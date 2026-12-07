@@ -25,7 +25,7 @@ Verrou des binaires tiers (PKG-001, schéma docs/AUDIT/lot6_schema.md) :
 
 Variables d'environnement facultatives (inactives en mode verrouillé : une valeur différente du
 verrou fait échouer le script) :
-    AZIMUT_FFMPEG_BRANCH       « n9.0 » par défaut ; « master » pour la branche de développement.
+    AZIMUT_FFMPEG_BRANCH       « n9.1 » par défaut ; « master » pour la branche de développement.
     AZIMUT_EXIFTOOL_VERSION    force une version d'ExifTool (ex. « 13.59 »).
 
 Usage : python packaging/fetch_binaries.py [--force] [--no-selftest] [--allow-unpinned]
@@ -102,7 +102,7 @@ class SourceError(Exception):
     """URL épinglée injoignable (code 4)."""
 
 
-FFMPEG_BRANCH = os.environ.get("AZIMUT_FFMPEG_BRANCH", "n9.0").strip() or "n9.0"
+FFMPEG_BRANCH = os.environ.get("AZIMUT_FFMPEG_BRANCH", "n9.1").strip() or "n9.1"
 USER_AGENT = "azimut-packaging/1.0 (+https://github.com)"
 
 sources: list[tuple[str, str, str]] = []        # (composant, url, sha256) pour BINARIES-SOURCES.txt
@@ -927,7 +927,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--platform", action="append", choices=PLATFORMS, metavar="TAG",
                         help="avec --update-lock : ne réécrit que cette plateforme (répétable)")
     parser.add_argument("--ffmpeg-branch", metavar="BRANCHE",
-                        help="avec --update-lock : branche FFmpeg (défaut : AZIMUT_FFMPEG_BRANCH ou n9.0)")
+                        help="avec --update-lock : branche FFmpeg (défaut : AZIMUT_FFMPEG_BRANCH ou n9.1)")
     parser.add_argument("--exiftool-version", metavar="VERSION",
                         help="avec --update-lock : version d'ExifTool à épingler")
     raw = list(sys.argv[1:] if argv is None else argv)
