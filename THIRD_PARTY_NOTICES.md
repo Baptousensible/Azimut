@@ -8,6 +8,8 @@
 |---|---|---|---|
 | Qt / PySide6 (Qt for Python) | Interface | LGPL v3 (ou GPL v3 / commerciale) | Respecter les obligations LGPL (relink, texte de licence) pour le paquet distribué. |
 | Pillow | Lecture/écriture d'images | MIT-CMU (HPND) | |
+| cryptography | Vérification Ed25519 des mises à jour | Apache-2.0 ou BSD-3-Clause | embarqué par PyInstaller ; aucun service payant |
+| packaging | Comparaison des versions PEP 440 | Apache-2.0 ou BSD-2-Clause | |
 | pillow-heif (facultatif) | HEIC/HEIF | BSD-3-Clause | embarque libheif (LGPL v3) |
 | rawpy (facultatif) | RAW | MIT | embarque LibRaw (LGPL v2.1 ou CDDL v1.0) |
 | send2trash (facultatif) | Corbeille système | BSD-3-Clause | |

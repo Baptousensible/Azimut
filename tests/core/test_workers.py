@@ -408,6 +408,24 @@ def test_map_parallel_empty_and_cancel(qapp):
     assert time.monotonic() - t0 < 8                                  # 40 × 0,5 s / 2 = 10 s sans annulation
 
 
+def test_map_parallel_can_continue_a_progress_scale(qapp):
+    """Deux pools successifs peuvent partager une même échelle de progression."""
+    def work(w):
+        first = w.map_parallel(lambda x: x, [1, 2], workers=2, label="Empreintes",
+                               progress_total=3)
+        second = w.map_parallel(lambda x: x, [3], workers=1, label="Visuel",
+                                progress_base=2, progress_total=3)
+        return first + second
+
+    _, rec = run_to_end(work)
+    assert rec.completed == [[1, 2, 3]]
+    assert rec.progress[0] == (0, 3, "Empreintes")
+    assert rec.progress[-1] == (3, 3, "Visuel")
+    assert all(total == 3 for _done, total, _label in rec.progress)
+    assert [done for done, _total, _label in rec.progress] == sorted(
+        done for done, _total, _label in rec.progress)
+
+
 def test_emit_progress_is_throttled(qapp):
     def work(w):
         for i in range(500):

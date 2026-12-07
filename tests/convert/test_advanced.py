@@ -156,6 +156,9 @@ def test_sliders_go_right_for_better_quality(window):
     tree = window.codec_tree
     crf = tree.rows("image_avif")["crf"]
     assert crf.value() == 39 and crf._values[0] == 63 and crf._values[-1] == 0
+    tip = crf.toolTip()
+    assert "Qualité de compression" in tip and "Vers la droite" in tip
+    assert "le nombre CRF diminue" in tip and "Constant Rate Factor" not in tip
     jpeg = tree.rows("image_jpeg")["quality"]
     assert jpeg._values[0] == 31 and jpeg._values[-1] == 2 and jpeg.value() == 3
     webp = tree.rows("image_webp")["quality"]
@@ -301,6 +304,150 @@ def test_window_reload_uses_saved_values(qapp):
     w2.close()
 
 
+def test_name_ext_is_an_option_defaulting_on(qapp):
+    """L'ancienne extension reste dans le nom par défaut, mais reste débrayable."""
+    from azimut.modules.convert.window import ConvertWindow
+
+    w = ConvertWindow()
+    assert w.chk_name_ext.isChecked()
+    assert "extension d'origine" in w.chk_name_ext.text()
+    assert "photo_jpg.avif" in w.chk_name_ext.toolTip()
+    assert w._convert_options().name_ext is True
+    w.chk_name_ext.setChecked(False)
+    assert w.prefs.get("name_ext") is False
+    assert w._convert_options().name_ext is False
+    w.close()
+
+    w2 = ConvertWindow()
+    assert not w2.chk_name_ext.isChecked()
+    assert w2._convert_options().name_ext is False
+    w2.close()
+
+
+def test_deinterlace_is_an_option_defaulting_on(qapp):
+    """Les vidéos entrelacées (VRO, DVD) sont corrigées par défaut, et restent débrayables."""
+    from azimut.modules.convert.window import ConvertWindow
+
+    w = ConvertWindow()
+    w.prefs.set("deinterlace", True)
+    w.chk_deinterlace.setChecked(True)
+    assert w._convert_options().deinterlace is True
+    assert "VRO" in w.chk_deinterlace.text() and "hachures" in w.chk_deinterlace.toolTip()
+    w.chk_deinterlace.setChecked(False)
+    assert w.prefs.get("deinterlace") is False
+    assert w._convert_options().deinterlace is False
+    w.close()
+
+    w2 = ConvertWindow()
+    assert not w2.chk_deinterlace.isChecked()
+    assert w2._convert_options().deinterlace is False
+    w2.prefs.set("deinterlace", True)          # ne pas laisser ce réglage aux tests suivants
+    w2.close()
+
+
+@pytest.mark.parametrize("deinterlace, expected_rate", [(True, "50/1"), (False, "25/1")])
+def test_on_run_applies_the_deinterlace_option(qapp, tmp_path, monkeypatch, deinterlace, expected_rate):
+    """Chemin réel fenêtre → worker → sortie : une source entrelacée passe à 50 i/s, ou reste à 25 i/s."""
+    import shutil
+    import subprocess
+    import time
+
+    from PySide6.QtTest import QTest
+
+    from azimut.modules.convert import engine
+    from azimut.modules.convert.window import ConvertWindow
+
+    ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
+    if not ffmpeg or not ffprobe:
+        pytest.skip("FFmpeg et FFprobe requis")
+    src = tmp_path / "clip.vro"
+    made = subprocess.run([ffmpeg, "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=360x288:d=1:r=50",
+                           "-vf", "tinterlace=interleave_top", "-c:v", "mpeg2video",
+                           "-flags", "+ilme+ildct", "-q:v", "3", "-an", "-f", "vob", str(src)],
+                          capture_output=True, text=True)
+    assert made.returncode == 0, made.stderr
+    out = tmp_path / "out"
+    win = ConvertWindow()
+    try:
+        win.codec_tree.choose("video", "video_webm_av1")
+        win._items = [engine.SourceItem(path=src, root=None, kind="video", size=src.stat().st_size)]
+        win._out_dir = str(out)
+        win._ffmpeg = Path(ffmpeg)
+        win._ffprobe = Path(ffprobe)
+        win._locate_binaries = lambda log=True: True
+        # Encodeurs déjà connus : pas de détection ni de test de pilote GPU au démarrage du worker.
+        win._encoders = engine.parse_encoders(subprocess.run([ffmpeg, "-hide_banner", "-encoders"],
+                                                             capture_output=True, text=True).stdout)
+        win._encoders_for = Path(ffmpeg)
+        win._hardware_failed = frozenset()
+        monkeypatch.setattr(engine, "disk_shortfalls", lambda *args, **kwargs: [])
+        win.chk_takeout.setChecked(False)              # pas de JSON compagnon à chercher
+        win.chk_deinterlace.setChecked(deinterlace)
+        win.on_run()
+        deadline = time.monotonic() + 90
+        while win.is_busy() and time.monotonic() < deadline:
+            QTest.qWait(20)
+        assert not win.is_busy()
+        produced = list(out.glob("*.webm"))
+        assert len(produced) == 1, produced
+        rate = subprocess.run([ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries",
+                               "stream=r_frame_rate", "-of", "csv=p=0", str(produced[0])],
+                              capture_output=True, text=True).stdout.strip()
+        assert rate == expected_rate
+    finally:
+        win.prefs.set("deinterlace", True)            # ne pas laisser ce réglage aux tests suivants
+        win.prefs.set("takeout", True)
+        win.close()
+        win.deleteLater()
+        qapp.processEvents()
+
+
+@pytest.mark.parametrize("keep_ext, expected", [(True, "photo_jpg.png"), (False, "photo.png")])
+def test_on_run_applies_the_name_ext_option(qapp, tmp_path, monkeypatch, keep_ext, expected):
+    """Le chemin réel fenêtre → worker → sortie suit l'option, dans les deux états."""
+    import shutil
+    import time
+
+    from PIL import Image
+    from PySide6.QtTest import QTest
+
+    from azimut.modules.convert import engine
+    from azimut.modules.convert.window import ConvertWindow
+
+    ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
+    if not ffmpeg or not ffprobe:
+        pytest.skip("FFmpeg et FFprobe requis")
+    src = tmp_path / "photo.jpg"
+    Image.new("RGB", (32, 24), (10, 120, 200)).save(src, format="JPEG")
+    out = tmp_path / "out"
+    win = ConvertWindow()
+    try:
+        win.codec_tree.choose("image", "image_png")
+        win._items = [engine.SourceItem(path=src, root=None, kind="image", size=src.stat().st_size)]
+        win._out_dir = str(out)
+        win._ffmpeg = Path(ffmpeg)
+        win._ffprobe = Path(ffprobe)
+        win._locate_binaries = lambda log=True: True
+        monkeypatch.setattr(engine, "disk_shortfalls", lambda *args, **kwargs: [])
+        if keep_ext:
+            assert win.chk_name_ext.isChecked()
+        else:
+            win.chk_name_ext.setChecked(False)
+        win.chk_takeout.setChecked(False)              # pas de rapport SANS_JSON parasite
+        win.on_run()
+        deadline = time.monotonic() + 20
+        while win.is_busy() and time.monotonic() < deadline:
+            QTest.qWait(20)
+        assert not win.is_busy()
+        assert (out / expected).is_file()
+        assert not (out / ("photo.png" if keep_ext else "photo_jpg.png")).exists()
+        assert not list(out.glob("*problemes.txt"))
+    finally:
+        win.close()
+        win.deleteLater()
+        qapp.processEvents()
+
+
 def test_video_list_marks_gpu_profiles_and_names_detected_hardware(qapp, monkeypatch):
     from azimut.modules.convert import engine
     from azimut.modules.convert.window import ConvertWindow
@@ -358,6 +505,13 @@ def test_cpu_vs_gpu_quality_hint_appears_with_hardware(qapp):
     w._on_encoders(probe_result({"libx264", "aac"}))
     assert not hint.isVisibleTo(w)
     w.close()
+
+
+def test_encoder_probe_is_a_quiet_startup_worker():
+    """La détection d'encodeurs ne doit pas ressembler à une conversion en cours."""
+    from azimut.modules.convert.workers import ProbeWorker
+    assert ProbeWorker.keeps_awake is False
+    assert ProbeWorker.announces_busy is False
 
 
 def test_probe_failure_reports_unknown_hardware(qapp):

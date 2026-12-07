@@ -10,8 +10,41 @@ from PySide6.QtCore import QObject
 from azimut.core.workers import BaseWorker, CancelledError
 from azimut.modules.dedup import actions
 from azimut.modules.dedup.actions import ApplyOptions, ApplyReport, UndoReport
-from azimut.modules.dedup.engine import Hooks, ScanCancelled, ScanOptions, ScanResult, scan
+from azimut.modules.dedup.engine import (
+    PHASE_DIMENSIONS,
+    PHASE_DURATIONS,
+    PHASE_FULL,
+    PHASE_INVENTORY,
+    PHASE_QUICK,
+    PHASE_VISUAL,
+    Hooks,
+    ScanCancelled,
+    ScanOptions,
+    ScanResult,
+    scan,
+)
 from azimut.modules.dedup.model import Group
+
+# Tranches de la barre globale (0–100 %) attribuées aux phases de l'analyse. Chaque phase
+# possède son propre total : sans cette projection, la barre repartirait de zéro à chaque
+# changement de phase — trois fois de suite pour une analyse exacts + similaires.
+_PHASE_SPANS: dict[str, tuple[int, int]] = {
+    PHASE_QUICK: (5, 35),
+    PHASE_FULL: (35, 65),
+    PHASE_VISUAL: (65, 90),
+    PHASE_DURATIONS: (90, 95),
+    PHASE_DIMENSIONS: (95, 100),
+}
+
+
+def phase_progress(label: str, done: int, total: int) -> tuple[int, int] | None:
+    """Projette (fait, total) d'une phase sur la barre globale ; None si le libellé est inconnu."""
+    span = _PHASE_SPANS.get(label)
+    if span is None or total <= 0:
+        return None
+    low, high = span
+    done = max(0, min(done, total))
+    return low + round((high - low) * done / total), 100
 
 
 class ScanWorker(BaseWorker):
@@ -25,12 +58,27 @@ class ScanWorker(BaseWorker):
         self.error_count = 0
         self.summary = ""
 
+    def emit_progress(self, done: int, total: int, label: str = "") -> None:
+        """Ramène chaque phase de l'analyse dans sa tranche d'une barre unique."""
+        mapped = phase_progress(label, done, total)
+        if mapped is None:
+            super().emit_progress(done, total, label)
+            return
+        # Début et fin de phase sont des jalons : la projection ramène la fin à une
+        # valeur globale inférieure à 100 (35, 65, 90…), donc le limiteur de BaseWorker
+        # la prendrait pour une émission intermédiaire et pourrait la supprimer.
+        milestone = total > 0 and (done <= 0 or done >= total)
+        super().emit_progress(*mapped, label, force=milestone)
+
     def _pmap(self, fn: Callable[[Any], Any], items: Sequence[Any], label: str) -> list[Any]:
         return self.map_parallel(fn, items, workers=4, label=label)
 
     def do_work(self) -> ScanResult:
         hooks = Hooks(cancel=self.is_cancelled, log=self.emit_log, progress=self.emit_progress,
                       status=self.emit_status, map_parallel=self._pmap)
+        # L'inventaire ne connaît pas son total : une bande animée vaut mieux qu'une barre
+        # absente pendant le parcours de milliers de fichiers.
+        self.emit_progress(0, 0, PHASE_INVENTORY)
         try:
             result = scan(self.options, hooks)
         except ScanCancelled:
@@ -39,6 +87,10 @@ class ScanWorker(BaseWorker):
         self.ok_count = len(result.groups)
         self.error_count = result.stats.unreadable
         self.summary = result.stats.summary()
+        # Les phases optionnelles (similaires, Live Photos, dimensions) peuvent être
+        # sautées : sans ce jalon final, la barre s'arrêtait sur la dernière tranche
+        # exécutée alors que l'analyse était bien terminée.
+        self.emit_progress(100, 100)
         return result
 
 

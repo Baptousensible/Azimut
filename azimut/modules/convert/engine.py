@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import uuid
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -19,7 +20,8 @@ from azimut.modules.convert.probe import (
     MediaProbe, build_media_probe_command as probe_cmd, input_flags, input_spec,
 )
 from azimut.modules.convert.profiles import (
-    ALL_EXTS, AUDIO_EXTS, COPY_PROFILE, IMAGE_EXTS, OTHER_KIND, RAW_EXTS, VIDEO_EXTS, Profile,
+    ALL_EXTS, AUDIO_EXTS, COPY_PROFILE, IMAGE_EXTS, INTERLACED_PRONE_EXTS, OTHER_KIND, RAW_EXTS,
+    VIDEO_EXTS, Profile,
 )
 
 _log = get_logger("convert.engine")
@@ -53,10 +55,16 @@ METADATA_EXCLUDED = (
 )
 
 
-def profile_fingerprint(profile: Profile) -> str:
-    """Empreinte stable des réglages qui influencent le fichier produit."""
+def profile_fingerprint(profile: Profile, *, deinterlace: bool = False) -> str:
+    """Empreinte stable des réglages qui influencent le fichier produit.
+
+    `deinterlace` ajoute le désentrelacement à l'empreinte : voir `fingerprint_for`, qui décide pour quel
+    fichier ce réglage compte vraiment.
+    """
     data = asdict(profile)
     data.pop("only_if_encoder", None)          # purement d'affichage : ne doit pas invalider « Déjà converti »
+    if deinterlace:
+        data["deinterlace"] = True
     payload = json.dumps(data, sort_keys=True, default=str, ensure_ascii=False)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
@@ -174,6 +182,29 @@ def metadata_copy_args(source: Path, target: Path) -> list[str]:
             *[f"--{tag}" for tag in METADATA_EXCLUDED], str(target)]
 
 EVEN_VF = "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p"
+
+# ── Désentrelacement ─────────────────────────────────────────────────────────
+# Un camescope (VRO, DV, Hi8) et un DVD enregistrent des images entrelacées : deux demi-images prises à
+# deux instants différents. AV1, VP9, H.264 progressif et le WebM n'ont aucun moyen de transporter
+# l'entrelacement ; sans désentrelacement, les deux demi-images sont encodées l'une sur l'autre et un
+# mouvement rapide montre des hachures horizontales (« peignage »). bwdif reconstruit une image pleine
+# à partir de chaque demi-image.
+#: Source annoncée entrelacée par la sonde : une image par demi-image, le rythme double (25i → 50p), ce
+#: qui restitue le vrai mouvement (le camescope a bien pris 50 demi-images par seconde). Un film téléciné
+#: (3:2) ressort lui aussi en 59,94 images/s, avec des images dupliquées : c'est correct à l'œil, et
+#: `fieldmatch` + `decimate` n'ont pas leur place ici (ils casseraient le vrai entrelacé 50/60i).
+DEINTERLACE_FIELD = "bwdif=mode=send_field:parity=auto:deint=all"
+#: Source annoncée progressive, ou sonde absente : bwdif ne traite que les images que le décodeur
+#: signale entrelacées et garde le rythme d'origine ; une source réellement progressive ressort
+#: inchangée (mesuré : 75 images → 75 images, même horodatage).
+DEINTERLACE_FRAME = "bwdif=mode=send_frame:parity=auto:deint=interlaced"
+
+
+def deinterlace_prefix(probe: MediaProbe | None, deinterlace: bool) -> str:
+    """Filtre à placer en tête de la chaîne vidéo (chaîne vide s'il est désactivé)."""
+    if not deinterlace:
+        return ""
+    return (DEINTERLACE_FIELD if probe is not None and probe.interlaced else DEINTERLACE_FRAME) + ","
 
 
 class EncoderMissingError(RuntimeError):
@@ -459,6 +490,20 @@ class Job:
     replace_size: int | None = None # taille attendue de cette sortie avant remplacement
 
 
+def fingerprint_for(job: Job, deinterlace: bool = True) -> str:
+    """Empreinte de la sortie de ce travail : le désentrelacement ne compte que là où il change les pixels.
+
+    Une vidéo convertie avant ce correctif garde ses hachures : son empreinte doit donc changer pour
+    qu'elle soit refaite au lieu de rester « Déjà converti ». La règle est limitée aux formats entrelacés
+    par nature (VRO, VOB, MPEG-2, DV…) : refaire tout un fonds de vidéos progressives déjà converties
+    coûterait des heures sans rien corriger. Un fichier d'un conteneur moderne réellement entrelacé garde
+    son empreinte d'origine ; il reste convertible en le sortant dans un autre dossier.
+    """
+    salt = (deinterlace and job.profile.kind == "video"
+            and job.item.path.suffix.lower() in INTERLACED_PRONE_EXTS)
+    return profile_fingerprint(job.profile, deinterlace=salt)
+
+
 def is_passthrough(item: SourceItem, profile: Profile) -> bool:
     """Un AVIF vers un profil AVIF (ou un WebM vers un profil WebM AV1) est copié, pas ré-encodé.
 
@@ -519,6 +564,36 @@ def _output_base(item: SourceItem, out_dir: Path | None, multi_roots: bool) -> P
     return out_dir / item.root.name if multi_roots else out_dir
 
 
+DISK_MARGIN = 64 * 1024 * 1024          # marge de sécurité avant un lot de conversions
+
+
+def disk_shortfalls(items: list[SourceItem], out_dir: Path | None) -> list[tuple[Path, int, int]]:
+    """Dossiers de sortie où l'espace libre ne couvre pas les sources plus une marge.
+
+    Retourne ``(dossier, espace requis, espace libre)``. Une source déjà convertie est
+    comptée aussi : le contrôle reste volontairement prudent et ne bloque jamais.
+    """
+    multi = len({str(item.root) for item in items if item.root is not None}) > 1
+    needed: dict[Path, int] = {}
+    for item in items:
+        base = _output_base(item, out_dir, multi)
+        if base is not None:
+            needed[base] = needed.get(base, 0) + item.size
+    shortfalls: list[tuple[Path, int, int]] = []
+    for base, size in needed.items():
+        probe = base
+        while not probe.exists() and probe.parent != probe:
+            probe = probe.parent
+        try:
+            free = shutil.disk_usage(probe).free
+        except OSError:
+            continue
+        required = size + DISK_MARGIN
+        if free < required:
+            shortfalls.append((base, required, free))
+    return shortfalls
+
+
 def _claim(dest: Path, taken: set[str]) -> Path:
     """Premier nom libre dans le lot (même schéma que unique_path : nom__1.ext)."""
     cand, i = dest, 0
@@ -529,7 +604,8 @@ def _claim(dest: Path, taken: set[str]) -> Path:
     return cand
 
 
-def _already_done(job: Job, base: Path | None = None, manifest: dict | None = None) -> tuple[bool, bool]:
+def _already_done(job: Job, base: Path | None = None, manifest: dict | None = None, *,
+                  deinterlace: bool = True) -> tuple[bool, bool]:
     """(déjà fait, remplacer la sortie existante).
 
     Sans manifeste (sortie créée avant cette version, ou par un autre outil), le comportement historique
@@ -549,7 +625,7 @@ def _already_done(job: Job, base: Path | None = None, manifest: dict | None = No
                                <= MANIFEST_MTIME_TOLERANCE)
             except (TypeError, ValueError):
                 same_source = False
-            if rec.get("profile") == profile_fingerprint(job.profile) and same_source and same_dest:
+            if rec.get("profile") == fingerprint_for(job, deinterlace) and same_source and same_dest:
                 return True, False
             if same_dest:
                 job.replace_size = size
@@ -579,7 +655,8 @@ def output_name(item: SourceItem, profile: Profile, *, name_ext: bool, passthrou
 def plan_jobs(items: list[SourceItem], profiles: dict[str, Profile], out_dir: Path | None,
               encoders: Collection[str] | None = None, *, check_disk: bool = True,
               name_ext: bool = False, manifests: dict[Path, dict] | None = None,
-              hardware_failed: Collection[str] | None = None) -> list[Job]:
+              hardware_failed: Collection[str] | None = None,
+              deinterlace: bool = True) -> list[Job]:
     """Une liste de Job alignée sur `items` : chemins de sortie, collisions, états initiaux.
 
     Les collisions de noms dans un lot sont résolues de façon déterministe (ordre alphabétique des sources),
@@ -608,7 +685,7 @@ def plan_jobs(items: list[SourceItem], profiles: dict[str, Profile], out_dir: Pa
         job.copy_dest = dest.with_name(job.item.path.name)
         if check_disk:
             manifest = (manifests or {}).get(base)
-            done, replace = _already_done(job, base, manifest)
+            done, replace = _already_done(job, base, manifest, deinterlace=deinterlace)
             if done:
                 job.state = STATE_SKIPPED
             elif replace:
@@ -783,26 +860,30 @@ def _probed_audio_args(profile: Profile, aenc: str, audio: list[dict], *, plain:
     return args
 
 
-def _probed_video_filter_args(profile: Profile, probe: MediaProbe, hdr_filter: str | None) -> list[str]:
+def _probed_video_filter_args(profile: Profile, probe: MediaProbe, hdr_filter: str | None, *,
+                              deinterlace: bool = True) -> list[str]:
     """Filtre et étiquettes de couleur ; HDR : tone-mapping vers SDR (« T ») ou 10 bits natif (« H », AV1 logiciel)."""
     even = EVEN_SCALE if profile.even_dims else None
+    pre = deinterlace_prefix(probe, deinterlace)
     if probe.hdr_trc and profile.kind == "video":
         if profile.hdr_mode == "H" and family(profile) == "av1" and not hardware_kind(profile):
-            vf = even or "null"
+            vf = pre + (even or "null")
             return ["-vf", vf, "-pix_fmt", "yuv420p10le", "-color_primaries", "bt2020",
                     "-color_trc", probe.hdr_trc, "-colorspace", "bt2020nc"]
         from azimut.modules.convert.probe import hdr_to_sdr_filter
         chain = hdr_filter or hdr_to_sdr_filter(probe.hdr_trc, None)
         chain = f"{even},{chain}" if even else chain
-        return ["-vf", _hardware_filter(profile, chain),
+        return ["-vf", _hardware_filter(profile, pre + chain),
                 "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"]
-    return ["-vf", _hardware_filter(profile, EVEN_VF if profile.even_dims else "format=yuv420p")]
+    chain = EVEN_VF if profile.even_dims else "format=yuv420p"
+    return ["-vf", _hardware_filter(profile, pre + chain)]
 
 
 def build_command(profile: Profile, source: Path, output: Path | str, *, ffmpeg: str | Path = "ffmpeg",
                   encoders: Collection[str] | None = None, probe: MediaProbe | None = None,
                   attempt: int = 0, hdr_filter: str | None = None, creation_time: str | None = None,
-                  lp_ok: bool = True, first_audio_only: bool = False, plain_audio: bool = False) -> list[str]:
+                  lp_ok: bool = True, first_audio_only: bool = False, plain_audio: bool = False,
+                  deinterlace: bool = True) -> list[str]:
     """Commande ffmpeg complète (progression sur stdout). `output` est normalement part_path(dest).
 
     Sans `probe` : comportement historique (`-map 0:a?`, `-sn`). Avec `probe` (sonde ffprobe) : pistes audio
@@ -823,13 +904,14 @@ def build_command(profile: Profile, source: Path, output: Path | str, *, ffmpeg:
         cmd += ["-c:v", venc, *_video_quality_args(profile, venc, still=True, lp_ok=lp_ok)]
     elif profile.kind == "video" and probe is None:
         cmd += ["-map", "0:V:0", "-map", "0:a?"]
-        vf = _hardware_filter(profile, EVEN_VF if profile.even_dims else "format=yuv420p")
-        cmd += ["-vf", vf, "-c:v", venc, *_video_quality_args(profile, venc, still=False, lp_ok=lp_ok)]
+        chain = deinterlace_prefix(None, deinterlace) + (EVEN_VF if profile.even_dims else "format=yuv420p")
+        cmd += ["-vf", _hardware_filter(profile, chain), "-c:v", venc,
+                *_video_quality_args(profile, venc, still=False, lp_ok=lp_ok)]
         cmd += [*_audio_args(profile, aenc, plain=plain_audio), "-sn", "-dn"]
     elif profile.kind == "video":
         audio = probe.audio[:1] if first_audio_only else probe.audio
         cmd += ["-map", "0:V:0"]
-        cmd += [*_probed_video_filter_args(profile, probe, hdr_filter), "-c:v", venc,
+        cmd += [*_probed_video_filter_args(profile, probe, hdr_filter, deinterlace=deinterlace), "-c:v", venc,
                 *_video_quality_args(profile, venc, still=False, lp_ok=lp_ok)]
         cmd += _probed_audio_args(profile, aenc, audio, plain=plain_audio)
         if probe.subs and profile.sub_codec:

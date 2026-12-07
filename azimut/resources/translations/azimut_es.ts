@@ -448,6 +448,75 @@
         <source>mère {a_files} fichiers / {a_folders} dossiers · fille {b_files} fichiers / {b_folders} dossiers · {diffs} dossier(s) différent(s)</source>
         <translation>principal {a_files} archivos / {a_folders} carpetas · secundaria {b_files} archivos / {b_folders} carpetas · {diffs} carpeta(s) diferente(s)</translation>
     </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="58"/>
+        <source> · contenu vérifié (hors vidéos)</source>
+        <translation> · contenido verificado (sin vídeos)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="120"/>
+        <source>Analyse visuelle (images, plus lente)</source>
+        <translation>Análisis visual (imágenes, más lento)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="165"/>
+        <source>Analyse visuelle des images…</source>
+        <translation>Análisis visual de las imágenes…</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="118"/>
+        <source>Empreintes (fichiers, rapide)</source>
+        <translation>Huellas (archivos, rápido)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="177"/>
+        <source>Empreintes BLAKE2b : {count} · images analysées : {images}.</source>
+        <translation>Huellas BLAKE2b: {count} · imágenes analizadas: {images}.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="157"/>
+        <source>Empreintes BLAKE2b : {count} · images à comparer visuellement : 0.</source>
+        <translation>Huellas BLAKE2b: {count} · imágenes por comparar visualmente: 0.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="93"/>
+        <location filename="../../modules/scope/workers.py" line="106"/>
+        <source>Empreintes</source>
+        <translation>Huellas</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="155"/>
+        <location filename="../../modules/scope/workers.py" line="164"/>
+        <location filename="../../modules/scope/workers.py" line="167"/>
+        <location filename="../../modules/scope/workers.py" line="184"/>
+        <source>Analyse visuelle</source>
+        <translation>Análisis visual</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="59"/>
+        <source> · contenu vérifié</source>
+        <translation> · contenido verificado</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="55"/>
+        <source> · contenu non vérifié pour {count}</source>
+        <translation> · contenido no verificado para {count}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="74"/>
+        <source>Calcul des empreintes (lecture seule)…</source>
+        <translation>Calculando huellas (solo lectura)…</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="193"/>
+        <source>Fichier illisible, contenu non vérifié : {path} ({error})</source>
+        <translation>Archivo ilegible, contenido no verificado: {path} ({error})</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="61"/>
+        <source>mère {a_files} / {a_folders} · fille {b_files} / {b_folders} · {diffs}{audit}</source>
+        <translation>padre {a_files} / {a_folders} · hija {b_files} / {b_folders} · {diffs}{audit}</translation>
+    </message>
 </context>
 <context>
     <name>ConvertNotification</name>
@@ -3500,6 +3569,86 @@ HIJA: {b}
         <source>Les dossiers analysés ne contiennent aucun dossier.</source>
         <translation>Las carpetas escaneadas no contienen ninguna carpeta.</translation>
     </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="694"/>
+        <location filename="../../modules/scope/treeview.py" line="1150"/>
+        <source>Double-cliquez pour ouvrir le fichier ; un type non lançable affiche son dossier.</source>
+        <translation>Haz doble clic para abrir el archivo; un tipo de archivo que no se puede abrir muestra su carpeta.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="692"/>
+        <location filename="../../modules/scope/treeview.py" line="1148"/>
+        <source>Contenu vidéo non vérifié : comparez les fichiers à la main.</source>
+        <translation>Contenido de vídeo no verificado: compara los archivos manualmente.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2214"/>
+        <source>Écart : 0 — aucun écart vérifié (vidéos non comparées)</source>
+        <translation>Desviación: 0 — ninguna diferencia verificada (vídeos no comparados)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2260"/>
+        <source>contenu vérifié identique</source>
+        <translation>contenido verificado idéntico</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2262"/>
+        <source>contenus vérifiés identiques</source>
+        <translation>contenidos verificados idénticos</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="558"/>
+        <location filename="../../modules/scope/treeview.py" line="2297"/>
+        <location filename="../../modules/scope/treeview.py" line="2305"/>
+        <source>Les vidéos ne sont pas comparées.</source>
+        <translation>Los vídeos no se comparan.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2312"/>
+        <source>Les vidéos ne sont pas vérifiées : leur contenu n&apos;entre pas dans ce total.</source>
+        <translation>Los vídeos no se verifican: su contenido no entra en este total.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2345"/>
+        <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus vérifiés (vidéos non comparées).</source>
+        <translation>Ambos árboles contienen las mismas carpetas y los mismos contenidos verificados (vídeos no comparados).</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2290"/>
+        <source>Dossiers présents des deux côtés dont les fichiers vérifiés ont le même contenu ; les noms peuvent différer.</source>
+        <translation>Carpetas presentes en ambos lados cuyos archivos verificados tienen el mismo contenido; los nombres pueden diferir.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2299"/>
+        <source>Dossiers présents des deux côtés, mais dont le contenu vérifié ou la répartition par type diffèrent, ou dont un fichier n&apos;a pas pu être vérifié.</source>
+        <translation>Carpetas presentes en ambos lados, pero cuyo contenido verificado o distribución por tipo difiere, o en las que no se pudo verificar un archivo.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2239"/>
+        <location filename="../../modules/scope/treeview.py" line="2241"/>
+        <source>Écart : répartition par type différente</source>
+        <translation>Desviación: distribución por tipo distinta</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2360"/>
+        <source>Écart : 0 — contenus identiques</source>
+        <translation>Desviación: 0 — contenidos idénticos</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2362"/>
+        <source>Écart : 0 — mêmes effectifs</source>
+        <translation>Desviación: 0 — mismos recuentos</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2492"/>
+        <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus.</source>
+        <translation>Ambos árboles contienen las mismas carpetas y los mismos contenidos.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2495"/>
+        <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes effectifs par type.</source>
+        <translation>Ambos árboles contienen las mismas carpetas y los mismos recuentos por tipo.</translation>
+    </message>
 </context>
 <context>
     <name>ScopeWindow</name>
@@ -3755,6 +3904,68 @@ Todas las casillas están marcadas de forma predeterminada; Los archivos ocultos
         <location filename="../../modules/scope/window.py" line="498"/>
         <source>Erreur</source>
         <translation>Error</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="166"/>
+        <location filename="../../modules/scope/window.py" line="168"/>
+        <location filename="../../modules/scope/window.py" line="259"/>
+        <source>Plein écran</source>
+        <translation>Pantalla completa</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="170"/>
+        <source>Afficher l&apos;arborescence et les options en plein écran, ou revenir à la fenêtre normale (F11)</source>
+        <translation>Mostrar el árbol y las opciones a pantalla completa, o volver a la ventana normal (F11)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="258"/>
+        <source>Quitter le plein écran</source>
+        <translation>Salir de la pantalla completa</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="925"/>
+        <source>Impossible d&apos;ouvrir : {path}</source>
+        <translation>No se puede abrir: {path}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="146"/>
+        <source>Compare les octets exacts des fichiers image, audio, documents et autres par empreinte BLAKE2b, en lecture seule. Pour les images lisibles par Pillow, un dHash complète l&apos;empreinte : un JPEG et son AVIF ou WebP, dans un même dossier et une même famille, sont reconnus comme la même image. Les vidéos ne sont pas analysées : leurs noms restent listés, et un double-clic les ouvre pour une vérification manuelle. Un JSON Takeout reste un document, compté si la famille Documents est active. Un renommage ne change pas le contenu.</source>
+        <translation>Compara los bytes exactos de los archivos de imagen, audio, documentos y otros mediante una huella BLAKE2b, solo lectura. En las imágenes que Pillow puede leer, un dHash completa la huella: un JPEG y su AVIF o WebP, en la misma carpeta y la misma familia, se reconocen como la misma imagen. Los vídeos no se analizan: sus nombres siguen listados y un doble clic los abre para verificarlos manualmente. Un JSON de Takeout sigue siendo un documento, contado si la familia Documentos está activa. Renombrar no cambia el contenido.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1015"/>
+        <source>Images lisibles par Pillow : octets exacts puis empreinte visuelle (dHash), pour reconnaître une conversion. Fichiers audio, documents et autres fichiers : octets exacts. Les vidéos ne sont pas vérifiées : leurs noms restent listés et un double-clic les ouvre pour une comparaison manuelle. Un JSON Takeout reste un document à part, pas un média.</source>
+        <translation>Imágenes que Pillow puede leer: bytes exactos y luego huella visual (dHash), para reconocer una conversión. Archivos de audio, documentos y otros archivos: bytes exactos. Los vídeos no se verifican: sus nombres siguen listados y un doble clic los abre para compararlos manualmente. Un JSON de Takeout sigue siendo un documento aparte, no un medio.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="885"/>
+        <source>Progression de l&apos;analyse :
+{lines}
+
+Empreintes : lecture des octets exacts (rapide).
+Analyse visuelle : images (plus lente).
+Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées ; les images sont déjà comptées dans les empreintes et comptent une seconde fois comme travail visuel.</source>
+        <translation>Progreso del análisis:
+{lines}
+
+Huellas: lectura de los bytes exactos (rápido).
+Análisis visual: imágenes (más lento).
+Los recuentos abarcan ambas carpetas. Los vídeos no se verifican; las imágenes ya se cuentan en las huellas y cuentan una segunda vez como trabajo visual.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1049"/>
+        <source>Sans vérification du contenu, Scope compare la structure et les effectifs — pas l&apos;identité des fichiers.</source>
+        <translation>Sin verificación del contenido, Scope compara la estructura y los recuentos, no la identidad de los archivos.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="142"/>
+        <source>Vérifier le contenu</source>
+        <translation>Verificar el contenido</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="144"/>
+        <source>Vérifier le contenu des fichiers</source>
+        <translation>Verificar el contenido de los archivos</translation>
     </message>
 </context>
 <context>
@@ -4858,6 +5069,103 @@ Aún se puede cancelar con “Cancelar última aplicación” (excluyendo valore
         <location filename="../../launcher/atlas_window.py" line="1071"/>
         <source>Fermer l&apos;onglet</source>
         <translation>Cerrar pestaña</translation>
+    </message>
+</context>
+<context>
+    <name>WelcomeDialog</name>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="194"/>
+        <location filename="../../launcher/welcome_dialog.py" line="220"/>
+        <location filename="../../launcher/welcome_dialog.py" line="485"/>
+        <location filename="../../launcher/welcome_dialog.py" line="486"/>
+        <source>Bienvenue dans Azimut</source>
+        <translation>Te damos la bienvenida a Azimut</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="221"/>
+        <location filename="../../launcher/welcome_dialog.py" line="488"/>
+        <source>Quelques réglages, puis vous êtes prêt.</source>
+        <translation>Unos ajustes y listo.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="236"/>
+        <location filename="../../launcher/welcome_dialog.py" line="517"/>
+        <source>Vos outils</source>
+        <translation>Tus herramientas</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="243"/>
+        <location filename="../../launcher/welcome_dialog.py" line="519"/>
+        <source>Six modules pour préparer, convertir, vérifier et ranger vos médias.</source>
+        <translation>Seis módulos para preparar, convertir, verificar y ordenar tus medios.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="282"/>
+        <location filename="../../launcher/welcome_dialog.py" line="489"/>
+        <source>Personnalisez Azimut</source>
+        <translation>Personaliza Azimut</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="334"/>
+        <location filename="../../launcher/welcome_dialog.py" line="509"/>
+        <source>Aperçu en direct</source>
+        <translation>Vista previa en directo</translation>
+    </message>    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="507"/>
+        <source>Chaque choix s&apos;applique immédiatement ; l&apos;aperçu en tient compte.</source>
+        <translation>Cada elección se aplica al instante; la vista previa la refleja.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="525"/>
+        <source>Ignorer</source>
+        <translation>Omitir</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="527"/>
+        <source>Fermer l&apos;accueil ; les réglages choisis sont conservés.</source>
+        <translation>Cierra la pantalla de bienvenida; se conservan los ajustes elegidos.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="528"/>
+        <source>Commencer</source>
+        <translation>Empezar</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="530"/>
+        <source>Ouvrir Azimut avec ces réglages. Vous pourrez les modifier dans Préférences.</source>
+        <translation>Abrir Azimut con estos ajustes. Podrás cambiarlos más tarde en Preferencias.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="536"/>
+        <source>Les icônes Papicons restent fixes ; choisissez Lucide Animées pour les voir s&apos;animer.</source>
+        <translation>Los iconos Papicons permanecen fijos; elige Lucide Animadas para verlos animarse.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="540"/>
+        <source>Les animations sont réduites : l&apos;icône reste fixe. Désactivez « Réduire les animations » pour la voir bouger.</source>
+        <translation>Las animaciones están reducidas: el icono permanece fijo. Desactiva «Reducir animaciones» para verlo moverse.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="544"/>
+        <source>Survolez l&apos;icône : elle s&apos;anime lorsque les animations sont actives.</source>
+        <translation>Pasa el cursor sobre el icono: se anima cuando las animaciones están activas.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="568"/>
+        <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
+        <translation>{language}: catálogo en camino, con respaldo en inglés y luego francés.</translation>
+    </message>
+    <message>
+        <source>Cliquez sur un outil pour le prévisualiser.</source>
+        <translation>Haz clic en una herramienta para previsualizarla.</translation>
+    </message>
+    <message>
+        <source>Choisissez votre langue</source>
+        <translation>Elija su idioma</translation>
+    </message>
+    <message>
+        <source>Suivant</source>
+        <translation>Siguiente</translation>
     </message>
 </context>
 </TS>

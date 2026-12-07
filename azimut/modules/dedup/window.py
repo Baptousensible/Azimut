@@ -25,9 +25,11 @@ from PySide6.QtGui import (
     QColor,
     QDesktopServices,
     QFont,
+    QKeySequence,
     QPainter,
     QPainterPath,
     QPen,
+    QShortcut,
     QStandardItem,
     QStandardItemModel,
 )
@@ -39,10 +41,12 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLayout,
+    QLineEdit,
     QMessageBox,
     QPushButton,
     QScrollArea,
     QSizePolicy,
+    QSpinBox,
     QStackedWidget,
     QTreeView,
     QVBoxLayout,
@@ -99,6 +103,7 @@ OPENABLE_EXTS = MEDIA_EXTS | {".pdf", ".txt"}
 
 ROLE = Qt.ItemDataRole.UserRole
 COLUMNS = (QCoreApplication.translate("DedupWindow", "Chemin"), QCoreApplication.translate("DedupWindow", "Côté"), QCoreApplication.translate("DedupWindow", "Taille"), QCoreApplication.translate("DedupWindow", "Date"), QCoreApplication.translate("DedupWindow", "Dimensions"), QCoreApplication.translate("DedupWindow", "Action"))
+COL_PATH, COL_SIDE, COL_SIZE, COL_DATE, COL_DIMENSIONS, COL_ACTION = range(len(COLUMNS))
 TOLERANCES = ((QCoreApplication.translate("DedupWindow", "Strict (1)"), 1), (QCoreApplication.translate("DedupWindow", "Équilibré (3)"), 3),
               (QCoreApplication.translate("DedupWindow", "Large (5)"), 5), (QCoreApplication.translate("DedupWindow", "Très large (7)"), 7))
 FILTERS = (QCoreApplication.translate("DedupWindow", "Tous"), QCoreApplication.translate("DedupWindow", "Doublons exacts"), QCoreApplication.translate("DedupWindow", "Images similaires"),
@@ -445,6 +450,12 @@ class DedupWindow(ModuleWindow):
     def __init__(self, spec: ModuleSpec, parent: QWidget | None = None) -> None:
         super().__init__(spec, parent)
         self._groups: list[Group] = []
+        self._review_active = False
+        self._review_queue: list[Group] = []
+        self._review_pos = -1
+        self._scan_order: dict[int, int] = {}
+        self._sort_column: int | None = None
+        self._sort_order = Qt.SortOrder.AscendingOrder
         self._result: ScanResult | None = None
         self._group_rows: dict[Group, QStandardItem] = {}
         self._item_rows: dict[FileItem, list[QStandardItem]] = {}
@@ -554,6 +565,14 @@ class DedupWindow(ModuleWindow):
         self.chk_hidden.setChecked(True)
         for w in (self.chk_recursive, self.chk_media, self.chk_hidden):
             scope_row.addWidget(w)
+        self.spin_min_size = QSpinBox()
+        self.spin_min_size.setRange(0, 10_000_000)
+        self.spin_min_size.setSingleStep(100)
+        self.spin_min_size.setSuffix(self.tr(" Ko"))
+        self.spin_min_size.setSpecialValueText(self.tr("Tous"))
+        self.spin_min_size.setToolTip(self.tr(
+            "Ignorer les fichiers plus petits que cette taille ; 0 analyse tout."))
+        scope_row.addWidget(self._inline_option(self.tr("Taille minimale :"), self.spin_min_size))
         options.body_layout.addWidget(self._option_group(self.tr("Portée de l'analyse"), scope_row))
 
         detect_row = FlowLayout(h_spacing=10, v_spacing=6)
@@ -648,14 +667,52 @@ class DedupWindow(ModuleWindow):
         self.subtabs.addWidget(options_scroll)
 
         # Résultats
-        bar = QHBoxLayout()
-        bar.addWidget(QLabel(self.tr("Afficher :")))
+        # Deux rangées : les contrôles gardent leur largeur naturelle (et passent à la
+        # ligne si besoin), tandis que les statistiques, longues, s'étalent dessous et
+        # s'enroulent au lieu d'être rognées ou de comprimer le filtre.
+        bar = QVBoxLayout()
+        bar.setSpacing(6)
+        controls = FlowLayout(h_spacing=8, v_spacing=6)
+        controls.addWidget(QLabel(self.tr("Afficher :")))
         self.cmb_filter = QComboBox()
         self.cmb_filter.addItems(FILTERS)
         self.cmb_filter.currentIndexChanged.connect(lambda _i: self._apply_filter())
-        bar.addWidget(self.cmb_filter)
-        bar.addStretch(1)
+        controls.addWidget(self.cmb_filter)
+        self.edit_search = QLineEdit()
+        self.edit_search.setPlaceholderText(self.tr("Rechercher un nom ou un dossier…"))
+        self.edit_search.setClearButtonEnabled(True)
+        self.edit_search.setToolTip(self.tr("Filtrer les groupes par nom de fichier ou par dossier (Ctrl+F)."))
+        self.edit_search.textChanged.connect(lambda _text: self._apply_filter())
+        controls.addWidget(self.edit_search)
+        find_shortcut = QShortcut(QKeySequence.StandardKey.Find, self)
+        find_shortcut.activated.connect(self.edit_search.setFocus)
+        # Deux actions explicites plutôt qu'un bouton à bascule : au-delà de 500 groupes
+        # l'arbre démarre replié, et « Tout déplier » est le premier geste attendu.
+        self.btn_expand = QPushButton(self.tr("Tout déplier"))
+        self.btn_expand.setProperty("kind", "secondary")
+        self.btn_expand.setEnabled(False)
+        self.btn_expand.clicked.connect(self._expand_all_groups)
+        controls.addWidget(self.btn_expand)
+        self.btn_collapse = QPushButton(self.tr("Tout replier"))
+        self.btn_collapse.setProperty("kind", "secondary")
+        self.btn_collapse.setEnabled(False)
+        self.btn_collapse.clicked.connect(self._collapse_all_groups)
+        controls.addWidget(self.btn_collapse)
+        self.btn_review = QPushButton(self.tr("Revue guidée"))
+        self.btn_review.setProperty("kind", "secondary")
+        self.btn_review.setEnabled(False)
+        self.btn_review.setToolTip(self.tr(
+            "Parcourt les groupes affichés un par un, sans rien supprimer : marquez puis appliquez."))
+        self.btn_review.clicked.connect(self._review_next)
+        controls.addWidget(self.btn_review)
+        self.lbl_review = QLabel("")
+        self.lbl_review.setProperty("role", "muted")
+        self.lbl_review.hide()
+        controls.addWidget(self.lbl_review)
+        bar.addLayout(controls)
         self.lbl_stats = QLabel()
+        self.lbl_stats.setWordWrap(True)
+        self.lbl_stats.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         bar.addWidget(self.lbl_stats)
         # Dans Dedup, la progression se lit sous les actions d'analyse, pas au-dessus.
         action_layout = self.action_bar.layout()
@@ -672,6 +729,13 @@ class DedupWindow(ModuleWindow):
         self.tree.setExpandsOnDoubleClick(False)
         self.tree.setUniformRowHeights(True)
         self.tree.setAlternatingRowColors(False)
+        # Le tri se fait en cliquant l'en-tête : les colonnes restent les seuls
+        # contrôles, sans liste « Trier : » qui masquait la relation avec les données.
+        self.tree.setSortingEnabled(False)
+        header = self.tree.header()
+        header.setSectionsClickable(True)
+        header.setSortIndicatorShown(False)
+        header.sectionClicked.connect(self._on_header_clicked)
         for col, width in enumerate((self.tree.PATH_DEFAULT_WIDTH, 70, 90, 130, 110, 90)):
             self.tree.setColumnWidth(col, width)
         self.tree.selectionModel().selectionChanged.connect(lambda *_: self._on_selection_changed())
@@ -831,6 +895,13 @@ class DedupWindow(ModuleWindow):
         if idx >= 0:
             self.cmb_live_max.setCurrentIndex(idx)
         self.chk_empty_dirs.setChecked(bool(p.get("remove_empty", False)))
+        self.spin_min_size.setValue(int(p.get("min_size_kb", 0) or 0))
+        column = int(p.get("sort_column", -1) or -1)
+        if 0 <= column < len(COLUMNS):
+            self._sort_column = column
+            self._sort_order = (Qt.SortOrder.DescendingOrder if p.get("sort_desc", False)
+                                else Qt.SortOrder.AscendingOrder)
+            self._sync_sort_indicator()
         idx = self.cmb_tolerance.findData(p.get("tolerance", 3))
         if idx >= 0:
             self.cmb_tolerance.setCurrentIndex(idx)
@@ -856,6 +927,9 @@ class DedupWindow(ModuleWindow):
         p.set("strategy", self.cmb_strategy.currentData())
         p.set("mode", self.cmb_mode.currentData())
         p.set("remove_empty", self.chk_empty_dirs.isChecked())
+        p.set("min_size_kb", self.spin_min_size.value())
+        p.set("sort_column", self._sort_column if self._sort_column is not None else -1)
+        p.set("sort_desc", self._sort_order == Qt.SortOrder.DescendingOrder)
 
     # ── Dossiers et protection ────────────────────────────────────────
 
@@ -1005,6 +1079,7 @@ class DedupWindow(ModuleWindow):
             exact=self.chk_exact.isChecked(), find_modified=self.chk_modified.isChecked(),
             live=self.chk_live.isChecked(), live_max_seconds=float(self.cmb_live_max.currentData()),
             live_drop_video=self.chk_live_drop.isChecked(), ffprobe=ffprobe,
+            min_size=self.spin_min_size.value() * 1024,
         )
 
     def on_run(self) -> None:
@@ -1026,6 +1101,10 @@ class DedupWindow(ModuleWindow):
                         on_failed=lambda msg: self._say("ERR", f"Échec de l'analyse : {msg}"),
                         on_cancelled=lambda: self._say("WARN", "Analyse annulée."),
                         lock_widgets=self._lockable(), import_progress=progresses,
+                        # La barre du bas et celle des zones d'import lisent les mêmes
+                        # valeurs, sans plafond à 90 %, et restent visibles au moins
+                        # aussi longtemps que l'animation d'import minimale.
+                        min_progress_ms=1000, progress_cap=None,
                         history_action="Analyse")
         self._show_subtab(1)                              # les résultats s'ouvrent au démarrage
         self._scroll_to_top()
@@ -1036,16 +1115,103 @@ class DedupWindow(ModuleWindow):
             return
         self._result = result
         self._groups = result.groups
+        self._scan_order = {id(g): number for number, g in enumerate(self._groups)}
+        self._apply_sort()
         self._populate()
         if not self._groups:
             self._say("OK", "Aucun doublon trouvé.")
 
     # ── Arbre des résultats ───────────────────────────────────────────
 
+    def _on_header_clicked(self, column: int) -> None:
+        """Trie groupes et fichiers depuis l'en-tête, sans liste de tri intermédiaire."""
+        if not 0 <= column < len(COLUMNS):
+            return
+        if column == self._sort_column:
+            self._sort_order = (Qt.SortOrder.DescendingOrder
+                                if self._sort_order == Qt.SortOrder.AscendingOrder
+                                else Qt.SortOrder.AscendingOrder)
+        else:
+            self._sort_column = column
+            # Les colonnes numériques ou de date sont plus utiles du plus grand au
+            # plus petit ; Chemin et Côté se lisent d'abord dans l'ordre naturel.
+            self._sort_order = (Qt.SortOrder.AscendingOrder
+                                if column in (COL_PATH, COL_SIDE)
+                                else Qt.SortOrder.DescendingOrder)
+        if self._groups:
+            self._apply_sort()
+            self._populate()
+        self._sync_sort_indicator()
+
+    def _sync_sort_indicator(self) -> None:
+        """Réapplique la flèche après la reconstruction du modèle par ``_populate``."""
+        header = self.tree.header()
+        if self._sort_column is None:
+            header.setSortIndicatorShown(False)
+            return
+        header.setSortIndicatorShown(True)
+        header.setSortIndicator(self._sort_column, self._sort_order)
+
+    def _apply_sort(self) -> None:
+        """Ordonne les groupes par agrégat et les fichiers par valeur de colonne."""
+        if self._sort_column is None:
+            self._groups.sort(key=lambda g: self._scan_order.get(id(g), 0))
+            return
+        column = self._sort_column
+        reverse = self._sort_order == Qt.SortOrder.DescendingOrder
+        groups, missing = self._split_dimension_rows(
+            self._groups, lambda g: max((it.pixels for it in g.items), default=0)) \
+            if column == COL_DIMENSIONS else (self._groups, [])
+        groups.sort(key=lambda g: self._group_sort_key(g, column), reverse=reverse)
+        self._groups[:] = groups + missing
+        for group in self._groups:
+            present, without = self._split_dimension_rows(
+                group.items, lambda it: it.pixels) \
+                if column == COL_DIMENSIONS else (group.items, [])
+            present.sort(key=lambda it: self._item_sort_key(it, column), reverse=reverse)
+            group.items[:] = present + without
+
+    @staticmethod
+    def _split_dimension_rows(rows: list, value) -> tuple[list, list]:
+        """Sépare les lignes sans dimensions : elles restent en fin de liste."""
+        present = [row for row in rows if value(row) > 0]
+        missing = [row for row in rows if value(row) <= 0]
+        return present, missing
+
+    @staticmethod
+    def _group_sort_key(group: Group, column: int):
+        items = group.items
+        if column == COL_PATH:
+            return min((str(it.path).casefold() for it in items), default="")
+        if column == COL_SIDE:
+            return tuple(sorted({it.side for it in items}))
+        if column == COL_SIZE:
+            return group.total_size
+        if column == COL_DATE:
+            return max((it.mtime for it in items), default=0.0)
+        if column == COL_DIMENSIONS:
+            return max((it.pixels for it in items), default=0)
+        return sum(1 for it in items if it.action == ACTION_DELETE)
+
+    @staticmethod
+    def _item_sort_key(item: FileItem, column: int):
+        if column == COL_PATH:
+            return str(item.path).casefold()
+        if column == COL_SIDE:
+            return item.side
+        if column == COL_SIZE:
+            return item.size
+        if column == COL_DATE:
+            return item.mtime
+        if column == COL_DIMENSIONS:
+            return item.pixels
+        return 0 if item.action == ACTION_KEEP else 1
+
     def _populate(self) -> None:
         self.tree.setUpdatesEnabled(False)
         self._tree_model.clear()
         self._tree_model.setHorizontalHeaderLabels(list(COLUMNS))
+        self._sync_sort_indicator()
         self._group_rows.clear()
         self._item_rows.clear()
         self._item_group.clear()
@@ -1070,6 +1236,8 @@ class DedupWindow(ModuleWindow):
         self._update_stats()
         self._on_selection_changed()
         self._update_action_states()
+        if hasattr(self, "btn_review"):
+            self._stop_review()                   # une nouvelle analyse ou un tri repart de zéro
 
     def _update_action_states(self, *_args: object) -> None:
         """N'allume que les actions qui ont réellement quelque chose à traiter."""
@@ -1077,6 +1245,9 @@ class DedupWindow(ModuleWindow):
         self.btn_apply.setEnabled(not busy and bool(plan_deletions(self._groups)))
         self.btn_export.setEnabled(not busy and bool(self._groups))
         self.btn_undo.setEnabled(not busy)
+        self.btn_expand.setEnabled(bool(self._groups))
+        self.btn_collapse.setEnabled(bool(self._groups))
+        self.btn_review.setEnabled(not busy and bool(self._groups))
         selected = bool(self._selected_objects())
         for button in getattr(self, "_correction_buttons", []):
             set_action_available(button, selected and not busy)
@@ -1109,14 +1280,77 @@ class DedupWindow(ModuleWindow):
         if self._result is None:
             self.lbl_stats.setText(self.tr("Aucune analyse effectuée."))
             return
-        self.lbl_stats.setText(self.tr(
+        text = self.tr(
             "{scanned} fichier(s) analysé(s) · {count} groupe(s) · {files} fichier(s) concerné(s) · "
             "gain libérable : {gain}").format(scanned=self._result.stats.scanned, count=count, files=files,
-                                               gain=format_size(gain)))
+                                               gain=format_size(gain))
+        if self._result.stats.small_skipped:
+            text += self.tr(" · {count} fichier(s) ignoré(s) (taille)").format(
+                count=self._result.stats.small_skipped)
+        visible = sum(1 for row in range(len(self._groups))
+                      if not self.tree.isRowHidden(row, QModelIndex()))
+        if visible != len(self._groups):
+            text += self.tr(" · {visible} groupe(s) affiché(s)").format(visible=visible)
+        self.lbl_stats.setText(text)
+
+    def _visible_groups(self) -> list[Group]:
+        """Groupes réellement affichés, dans l'ordre courant (filtre et recherche compris)."""
+        return [g for row, g in enumerate(self._groups)
+                if not self.tree.isRowHidden(row, QModelIndex())]
+
+    def _review_next(self) -> None:
+        """Revue guidée : sélectionne le groupe suivant et le déplie, sans supprimer."""
+        if not self._review_active:
+            self._review_queue = self._visible_groups()
+            if not self._review_queue:
+                return
+            self._review_active = True
+            self._review_pos = -1
+            self.btn_review.setText(self.tr("Groupe suivant"))
+            self.lbl_review.show()
+        self._review_pos += 1
+        if self._review_pos >= len(self._review_queue):
+            self._stop_review(terminated=True)
+            return
+        group = self._review_queue[self._review_pos]
+        row = self._groups.index(group)
+        index = self._tree_model.index(row, 0)
+        self.tree.expand(index)
+        self.tree.setCurrentIndex(index)
+        self.tree.scrollTo(index)
+        self.lbl_review.setText(self.tr("Revue {position}/{total} · groupe {id}").format(
+            position=self._review_pos + 1, total=len(self._review_queue), id=group.id))
+
+    def _stop_review(self, terminated: bool = False) -> None:
+        self._review_active = False
+        self._review_queue = []
+        self._review_pos = -1
+        self.btn_review.setText(self.tr("Revue guidée"))
+        if terminated:
+            self.lbl_review.setText(self.tr("Revue terminée."))
+        else:
+            self.lbl_review.hide()
+
+    def _expand_all_groups(self) -> None:
+        """Déplie tous les groupes : la liste reste consultable quand l'arbre démarre replié."""
+        self.tree.setUpdatesEnabled(False)
+        try:
+            self.tree.expandAll()
+        finally:
+            self.tree.setUpdatesEnabled(True)
+
+    def _collapse_all_groups(self) -> None:
+        """Replie tous les groupes pour retrouver une vue d'ensemble."""
+        self.tree.setUpdatesEnabled(False)
+        try:
+            self.tree.collapseAll()
+        finally:
+            self.tree.setUpdatesEnabled(True)
 
     def _apply_filter(self) -> None:
         mode = self.cmb_filter.currentIndex()
         wanted = FILTER_KINDS.get(mode)
+        query = self.edit_search.text().strip().casefold()
         for row, g in enumerate(self._groups):
             if wanted is not None:
                 hidden = g.kind != wanted
@@ -1124,7 +1358,10 @@ class DedupWindow(ModuleWindow):
                 hidden = not g.to_delete()
             else:
                 hidden = False
+            if not hidden and query:
+                hidden = not any(query in str(it.path).casefold() for it in g.items)
             self.tree.setRowHidden(row, QModelIndex(), hidden)
+        self._update_stats()
 
     # ── Sélection, aperçu, comparaison ────────────────────────────────
 

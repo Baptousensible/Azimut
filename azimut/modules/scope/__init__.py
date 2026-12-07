@@ -12,7 +12,7 @@ MODULE = ModuleSpec(
     tagline=QT_TRANSLATE_NOOP("Modules", "Comparer deux dossiers : même arborescence, même nombre de fichiers\u00a0? · Lecture seule"),
     icon="search",
     entry="azimut.modules.scope.window:ScopeWindow",
-    order=50,
+    order=40,
 )
 
 __all__ = ["MODULE"]

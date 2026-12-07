@@ -11,8 +11,8 @@ from PySide6.QtCore import (
     QTimer, QVariantAnimation, Signal,
 )
 from PySide6.QtGui import (
-    QAction, QColor, QCursor, QGuiApplication, QKeySequence, QMouseEvent, QPainter, QPalette, QPen,
-    QPixmap, QShortcut,
+    QAction, QColor, QCursor, QGuiApplication, QKeySequence, QMouseEvent, QPainter, QPainterPath,
+    QPalette, QPen, QPixmap, QShortcut,
 )
 from PySide6.QtWidgets import (
     QApplication,
@@ -34,7 +34,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from azimut import APP_NAME, __version__
+from azimut import __version__
+from azimut.core import power
 from azimut.core.history import HistoryStore
 from azimut.core.logs import get_logger
 from azimut.core.prefs import Preferences
@@ -45,6 +46,7 @@ from azimut.launcher.personal_note import personal_note_text
 from azimut.launcher.registry import discover_with_errors
 from azimut.launcher.tips_dialog import TipsPage
 from azimut.ui import icons
+from azimut.ui.about import about_html
 from azimut.ui.app import restart_application
 from azimut.ui.fonts import brand_font
 from azimut.ui.glass import (
@@ -57,8 +59,9 @@ from azimut.ui.glass import (
     LiquidButton,
 )
 from azimut.ui.page_stack import SlidingPageStack
-from azimut.ui.notification import notify_persistent
+from azimut.ui.notification import PersistentNotification, SleepGuardNotification, notify_persistent
 from azimut.ui.preferences_dialog import PreferencesPage
+from azimut.ui.updates_ui import UpdateController
 from azimut.ui.theme import (
     ThemeManager, caption_point_size, repolish, scaled, system_text_scale, token,
 )
@@ -90,7 +93,10 @@ class ModuleCard(Card):
     pathsDropped = Signal(str, list)   # id du module, chemins déposés
 
     def __init__(self, spec: ModuleSpec, parent: QWidget | None = None) -> None:
-        super().__init__("", parent, interactive=True)
+        # Six halos de verre qui suivent le curseur repeignaient trop de surfaces à la
+        # fois et faisaient apparaître des artefacts. La carte reste transparente, mais
+        # sans reflet de survol : seule son icône s'anime encore.
+        super().__init__("", parent, interactive=False, glass=True)
         self.spec = spec
         self._error = ""
         self.chips: dict[str, StatusChip] = {}
@@ -1184,6 +1190,113 @@ class _HeaderDetailLabel(QLabel):
         return QSize(max(hint.width(), width), hint.height())
 
 
+class _BrandLogo(QLabel):
+    """Emblème dont le couple d'aiguilles pivote avant l'ouverture de la note.
+
+    Seules les deux aiguilles tournent, autour du moyeu : le cadran, les graduations
+    et le circuit restent immobiles. Un disque central les faisait auparavant pivoter
+    avec elles, ce qui déformait le dessin au passage.
+    """
+
+    TURN_MS = 300
+    TURNED_ANGLE = 108.0
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._angle = 0.0
+        self._turning = False
+        self._needle_source: QPixmap | None = None
+        self._turn = QVariantAnimation(self)
+        self._turn.setDuration(self.TURN_MS)
+        self._turn.setEasingCurve(QEasingCurve.Type.InOutCubic)
+        self._turn.valueChanged.connect(lambda value: self._set_angle(float(value)))
+        self._turn.finished.connect(self._on_turn_finished)
+
+    def angle(self) -> float:
+        return self._angle
+
+    def is_turning(self) -> bool:
+        return self._turning
+
+    def set_emblem(self, base: QPixmap, needles: QPixmap | None = None) -> None:
+        """Affiche l'emblème, et le rendu des aiguilles qui en tournent.
+
+        ``needles`` vaut None quand le dessin ne s'y prête pas (icône de l'application
+        de l'en-tête compact) : la rotation est alors sautée et l'aiguille revient au
+        repos, sinon elle réapparaîtrait inclinée au retour de l'emblème.
+        """
+        super().setPixmap(base)
+        self._needle_source = needles if needles is not None and not needles.isNull() else None
+        if self._needle_source is None and (self._turning or abs(self._angle) > 1e-6):
+            self._turn.stop()
+            self._turning = False
+            self._set_angle(0.0)
+
+    def turn_to(self, angle: float) -> None:
+        """Fait pivoter les aiguilles autour du moyeu."""
+        self._turn.stop()
+        self._turning = False
+        target = float(angle)
+        if self._needle_source is None:
+            self._set_angle(0.0)
+            return
+        if (ThemeManager.instance().reduce_motion()
+                or abs(target - self._angle) < 0.05):
+            self._set_angle(target)
+            return
+        self._turn.setStartValue(self._angle)
+        self._turn.setEndValue(target)
+        self._turning = True
+        self._turn.start()
+
+    def _set_angle(self, angle: float) -> None:
+        self._angle = angle
+        self.update()
+
+    def _on_turn_finished(self) -> None:
+        self._turning = False
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - API Qt
+        """Peint l'emblème immobile, puis les deux aiguilles tournées sur le moyeu.
+
+        Le détourage ne couvre que les aiguilles : le cadran garde son orientation,
+        au lieu du disque central qui faisait pivoter le circuit avec elles.
+        """
+        pixmap = self.pixmap()
+        needles_pixmap = self._needle_source
+        if (abs(self._angle) < 0.05 or needles_pixmap is None
+                or pixmap is None or pixmap.isNull()):
+            super().paintEvent(event)
+            return
+        dpr = pixmap.devicePixelRatio() or 1.0
+        width = pixmap.width() / dpr
+        height = pixmap.height() / dpr
+        rect = QRectF((self.width() - width) / 2.0, (self.height() - height) / 2.0,
+                      width, height)
+        source = QRectF(pixmap.rect())
+        needles, hub = icons.emblem_needles(rect)
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        # Tout ce qui n'est pas aiguille est peint à sa place habituelle.
+        whole = QPainterPath()
+        whole.addRect(rect)
+        painter.save()
+        painter.setClipPath(whole.subtracted(needles))
+        painter.drawPixmap(rect, pixmap, source)
+        painter.restore()
+        # Les aiguilles, elles, tournent d'un bloc autour du moyeu : le détourage
+        # suit la rotation, si bien que seuls leurs pixels se déplacent.
+        painter.save()
+        painter.translate(hub)
+        painter.rotate(self._angle)
+        painter.translate(-hub)
+        painter.setClipPath(needles)
+        painter.drawPixmap(rect, needles_pixmap, QRectF(needles_pixmap.rect()))
+        painter.restore()
+        painter.end()
+
+
 class AtlasWindow(AuroraWindowMixin, QMainWindow):
     """Azimut — le couteau suisse pour convertir, dédoublonner et ranger vos médias."""
 
@@ -1205,6 +1318,9 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
     # 900 px : les trois rangées de cartes disposent de leur hauteur confortable
     # dès l'ouverture, avant le plafonnement éventuel à la taille de l'écran.
     DEFAULT_HEIGHT = 900
+    # La carte s'envole avant que l'aiguille n'ait fini sa rotation : l'ouverture garde
+    # l'élan de la fermeture au lieu d'attendre l'immobilisation du logo.
+    NOTE_LEAD_MS = 150
     TAB_ICON_SIZE = 16
     TAB_ZOOM_INTERVAL_MS = 90
     TAB_ZOOM_STEPS = 8
@@ -1231,7 +1347,16 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         self._errors = dict(errors or {})
         self._windows: dict[str, QMainWindow] = {}
         self._shutting_down = False
+        self._sleep_guard_active = False
+        self._sleep_guard_notification: SleepGuardNotification | None = None
+        self._sleep_guard_timer = QTimer(self)
+        self._sleep_guard_timer.setInterval(300)
+        self._sleep_guard_timer.timeout.connect(self._sync_sleep_guard)
         self._tab_busy: set[str] = set()
+        self._note_opening = False
+        self._note_open_timer = QTimer(self)
+        self._note_open_timer.setSingleShot(True)
+        self._note_open_timer.timeout.connect(self._open_personal_note)
         self._hovered_tab = -1
         self._restoring_tab_order = False
         self._tab_zoom_step = 0
@@ -1316,6 +1441,8 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         self._sync_header(animate=False)
         self._install_module_shortcuts()
         self._build_menu()
+        self._update_check_scheduled = False
+        self._update_controller = UpdateController(self, busy_provider=lambda: bool(self._tab_busy))
         self._remember_merged_layout_extra()
         self._sync_top_layout_action()
         self._update_layout_fallback()
@@ -1456,7 +1583,7 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
 
     # ── construction ──
     def _build_header(self) -> QHBoxLayout:
-        self.logo_label = QLabel()
+        self.logo_label = _BrandLogo()
         self.logo_label.setObjectName("AtlasWordmark")
         self.logo_label.setFixedSize(self._logo_size, self._logo_size)
         self.logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -1573,15 +1700,24 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
             lambda: self.showNormal() if self.isMaximized() else self.showMaximized())
 
         help_menu = bar.addMenu(self.tr("Aide"))
+        updates = help_menu.addAction(self.tr("Vérifier les mises à jour…"))
+        updates.triggered.connect(self._check_updates)
+        help_menu.addSeparator()
         help_action = help_menu.addAction(self.tr("Conseils de démarrage"))
         help_action.triggered.connect(self._on_tips)
 
+    def _check_updates_quietly(self) -> None:
+        """Vérification différée après l'accueil ; silencieuse en cas d'échec."""
+        if self._shutting_down or not self.isVisible():
+            return
+        self._update_controller.check(manual=False)
+
+    def _check_updates(self) -> None:
+        """Vérification demandée par le menu : le résultat est toujours expliqué."""
+        self._update_controller.check(manual=True)
+
     def _show_about(self) -> None:
-        # Hors du f-string : lupdate n'extrait pas un tr() imbriqué dans une f-string.
-        about_text = self.tr("Le couteau suisse de vos médias.")
-        QMessageBox.about(
-            self, self.tr("À propos d'Azimut"),
-            f"<b>{APP_NAME}</b> {__version__}<br>{about_text}")
+        QMessageBox.about(self, self.tr("À propos d'Azimut"), about_html())
 
     def _install_module_shortcuts(self) -> None:
         """Ctrl+1…9 ouvre le n-ième module ; Ctrl+Maj+1…9 l'ouvre en arrière-plan."""
@@ -1595,14 +1731,14 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         """Affiche l'emblème seul ; le nom est porté par le titre à côté."""
         if self._header_progress >= 0.5:
             # En-tête compact : l'emblème linéaire est trop fin, on garde le pictogramme historique.
-            self.logo_label.setPixmap(icons.app_icon().pixmap(self._logo_size, self._logo_size))
+            self.logo_label.set_emblem(icons.app_icon().pixmap(self._logo_size, self._logo_size))
             return
-        # Hauteur logique : brand_pixmap applique déjà la densité de l'écran.
-        pixmap = icons.brand_pixmap("azimut_emblem", self._logo_size, ThemeManager.instance().theme())
+        # Hauteur logique : brand_emblem applique déjà la densité de l'écran.
+        pixmap, needles = icons.brand_emblem(self._logo_size, ThemeManager.instance().theme())
         if pixmap.isNull():
-            self.logo_label.setPixmap(icons.pixmap("globe", min(34, self._logo_size), "primary"))
-        else:
-            self.logo_label.setPixmap(pixmap)
+            self.logo_label.set_emblem(icons.pixmap("globe", min(34, self._logo_size), "primary"))
+            return
+        self.logo_label.set_emblem(pixmap, needles)
 
     def _set_title_font(self, size: int) -> None:
         """Applique le lettrage du logotype au titre, à la taille courante.
@@ -1658,6 +1794,9 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         for label in (self.subtitle_label, self.version_label):
             if label.isHidden() == show_details:
                 label.setVisible(show_details)
+        notice = getattr(self, "_sleep_guard_notification", None)
+        if notice is not None:
+            notice.reposition()
 
     def _header_details_fit(self) -> bool:
         """Le sous-titre et la version tiennent-ils à côté de la navigation ?"""
@@ -2174,15 +2313,47 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         self.show_page(self.PAGE_TIPS)
 
     def _show_personal_note(self) -> None:
-        """Affiche la note personnelle depuis le titre ou le logo, sans indice visuel.
+        """Ouvre ou referme la note personnelle depuis le titre ou le logo.
 
         Le texte est long : il apparaît dans une notification permanente, dans le style
-        des toasts d'Azimut, que l'utilisateur ferme lui-même.
+        des toasts d'Azimut. Un nouveau clic sur le titre ou le logo la referme ; la
+        croix de la carte fait la même chose. À l'ouverture, les aiguilles de l'emblème
+        pivotent vers le bas et le splash sort du logo sans attendre qu'elles
+        s'immobilisent ; à la fermeture, la carte se referme puis elles reviennent.
         """
+        card = getattr(self, "_azimut_persistent_notification", None)
+        if isinstance(card, PersistentNotification):
+            if card.is_open():
+                card.close_persistent()
+            return
+        if self._note_opening:
+            return
         text = personal_note_text()
         if not text:
             return
-        notify_persistent(self, self.tr("Merci !"), text)
+        self._note_opening = True
+        self.logo_label.turn_to(self.logo_label.TURNED_ANGLE)
+        if ThemeManager.instance().reduce_motion():
+            self._open_personal_note()
+            return
+        # La carte décolle pendant que l'aiguille achève sa rotation : l'ouverture
+        # garde l'élan de la fermeture au lieu d'attendre la fin du geste.
+        self._note_open_timer.start(self.NOTE_LEAD_MS)
+
+    def _open_personal_note(self) -> None:
+        self._note_opening = False
+        if isinstance(getattr(self, "_azimut_persistent_notification", None),
+                      PersistentNotification):
+            return
+        card = notify_persistent(self, self.tr("Merci !"), personal_note_text(),
+                                 anchor=self.logo_label)
+        if isinstance(card, PersistentNotification):
+            card.closed.connect(self._return_personal_note_logo)
+
+    def _return_personal_note_logo(self) -> None:
+        """Ramène l'aiguille en place une fois la carte refermée."""
+        self._note_opening = False
+        self.logo_label.turn_to(0.0)
 
     def _on_preferences(self) -> None:
         """Affiche les préférences dans la navigation principale."""
@@ -2397,7 +2568,12 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         """Recale l'agencement dès l'affichage, avant que Qt n'applique sa largeur minimale."""
         requested = self._initial_width_target        # largeur demandée, avant tout élargissement
         super().showEvent(event)
+        self._sync_sleep_guard()
+        self._sleep_guard_timer.start()
         self._update_layout_fallback(force=True, width=requested)
+        if not self._update_check_scheduled:
+            self._update_check_scheduled = True
+            QTimer.singleShot(10_000, self._check_updates_quietly)
         # La police du thème et la hauteur du défilement se stabilisent juste après
         # l'affichage : une passe différée évite de figer une géométrie calculée trop tôt.
         QTimer.singleShot(120, self._fit_tools_cards)
@@ -2407,6 +2583,25 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
             QTimer.singleShot(30, self._restore_initial_width)
         else:
             self._initial_width_target = None
+
+    def _sync_sleep_guard(self) -> None:
+        """Suit l'état du garde-fou de veille et met le témoin flottant à jour."""
+        active = power.is_active()
+        if active == self._sleep_guard_active:
+            return
+        self._sleep_guard_active = active
+        if active:
+            if self._sleep_guard_notification is None:
+                self._sleep_guard_notification = SleepGuardNotification(self.centralWidget())
+                self._sleep_guard_notification.set_anchor(self.page_buttons[self.PAGE_TOOLS])
+            self._sleep_guard_notification.show_active()
+        elif self._sleep_guard_notification is not None:
+            self._sleep_guard_notification.show_inactive()
+
+    @property
+    def sleep_guard_notification(self) -> SleepGuardNotification | None:
+        """Témoin de veille courant, créé à la première activation du garde-fou."""
+        return self._sleep_guard_notification
 
     def _restore_initial_width(self) -> None:
         """Après un repli au démarrage, rend à la fenêtre sa largeur d'ouverture.

@@ -203,6 +203,25 @@ class Options:
     keep_prefix: bool = True
     add_type: bool = True
     use_mtime: bool = False
+    template: str = ""                       # modèle libre ; vide = comportement historique
+
+
+_INVALID_FILENAME = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+
+
+def render_template(template: str, when: datetime, *, prefix: str = "", acronym: str = "",
+                    index: int = 1, fmt: str = "%Y-%m-%d") -> str:
+    """Rend un modèle de nom : {date}, {prefix}, {type}, {index}.
+
+    Les caractères interdits dans un nom de fichier sont remplacés par « _ » ; un modèle
+    vide ou réduit à des séparateurs retombe sur le nom historique.
+    """
+    text = (template.replace("{date}", when.strftime(fmt))
+                    .replace("{prefix}", prefix)
+                    .replace("{type}", acronym)
+                    .replace("{index}", f"{index:03d}"))
+    text = _INVALID_FILENAME.sub("_", text).strip(" .")
+    return text or build_base(prefix, when, fmt, acronym)
 
 
 def compute_names(rows: Sequence[RenameRow], entries: dict[str, set[str]], options: Options) -> None:
@@ -212,6 +231,7 @@ def compute_names(rows: Sequence[RenameRow], entries: dict[str, set[str]], optio
     fichier qui ne bouge pas n'est jamais écrasé. ``entries`` : noms (en minuscules) présents par dossier.
     """
     fmt = DATE_FORMATS.get(options.fmt, DATE_FORMATS[DEFAULT_FORMAT])[1]
+    template = options.template.strip()
     by_folder: dict[str, list[RenameRow]] = defaultdict(list)
     for r in rows:
         r.new_name = r.old_name
@@ -225,6 +245,15 @@ def compute_names(rows: Sequence[RenameRow], entries: dict[str, set[str]], optio
         r.ext = Path(r.old_name).suffix
         prefix = sanitize_prefix(r.prefix) if options.keep_prefix else ""
         acronym = type_acronym(r.ext) if options.add_type else ""
+        if template:
+            # Le numéro d'ordre n'est connu qu'après le tri du dossier : on planifie
+            # toutes les lignes cochées, puis on rend le modèle dans la seconde passe.
+            if not r.checked:
+                r.status = STATUS_SKIPPED
+            else:
+                r.status = STATUS_RENAME
+                by_folder[str(r.folder)].append(r)
+            continue
         r.base = build_base(prefix, r.date, fmt, acronym)
         if re.fullmatch(re.escape(r.base) + r"(?:_\d{1,3})?" + re.escape(r.ext), r.old_name):
             r.status = STATUS_OK                    # déjà conforme : nom identique, ou identique + compteur _N
@@ -238,7 +267,13 @@ def compute_names(rows: Sequence[RenameRow], entries: dict[str, set[str]], optio
         taken = set(entries.get(folder, ()))
         for r in todo:                              # ces fichiers vont libérer leur nom
             taken.discard(r.old_name.lower())
-        for r in sorted(todo, key=lambda x: (x.date or datetime.min, x.old_name.lower())):
+        ordered = sorted(todo, key=lambda x: (x.date or datetime.min, x.old_name.lower()))
+        for position, r in enumerate(ordered, 1):
+            if template:
+                prefix = sanitize_prefix(r.prefix) if options.keep_prefix else ""
+                acronym = type_acronym(r.ext) if options.add_type else ""
+                r.base = render_template(template, r.date, prefix=prefix, acronym=acronym,
+                                         index=position, fmt=fmt)
             n, name = 1, r.base + r.ext
             while name.lower() in taken:
                 n += 1

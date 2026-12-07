@@ -14,7 +14,7 @@ from azimut.launcher import tips_dialog
 from azimut.ui.glass import GlassTabBar
 from azimut.ui.widgets import Card, IconLabel
 
-ORDER = ["takeout", "dedup", "convert", "rename", "scope", "tags"]
+ORDER = ["takeout", "dedup", "convert", "scope", "rename", "tags"]
 
 
 def _spec(module_id: str, order: int = 10) -> ModuleSpec:
@@ -31,6 +31,9 @@ def test_steps_follow_the_recommended_order(qt_app):
     specs = [_spec(module_id, index) for index, module_id in enumerate(reversed(ORDER))]
     dlg = tips_dialog.TipsDialog(specs)
     assert [module_id for module_id, _name, _desc in dlg.steps] == ORDER
+    descriptions = {module_id: description for module_id, _name, description in dlg.steps}
+    assert "comparez" in descriptions["scope"].lower()
+    assert "date" in descriptions["rename"].lower()
     assert all(description for _module_id, _name, description in dlg.steps)
 
 

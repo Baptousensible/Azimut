@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from azimut.core.fsutil import format_size, iter_files
+from azimut.core.imagehash import dhash_file, read_dimensions
 from azimut.core.logs import get_logger
 from azimut.modules.dedup import livephoto
 from azimut.modules.dedup.model import (
@@ -48,6 +49,16 @@ BLOCK = 1024 * 1024                # bloc de l'empreinte complète
 MAX_BUCKET = 3000                  # paquet de dHash au-delà duquel on abandonne
 MAX_TOLERANCE = 7                  # 8 tranches de 8 bits : distance ≤ 7 ⇒ une tranche identique
 FULL64 = (1 << 64) - 1
+
+# Libellés des phases d'analyse. Ils servent aussi de clés à la projection de progression
+# de ScanWorker : les renommer sans mettre à jour workers._PHASE_SPANS ferait repartir la
+# barre de zéro au milieu de l'analyse.
+PHASE_INVENTORY = "Inventaire"
+PHASE_QUICK = "Empreintes rapides"
+PHASE_FULL = "Empreintes complètes"
+PHASE_VISUAL = "Analyse visuelle"
+PHASE_DURATIONS = "Durée des vidéos"
+PHASE_DIMENSIONS = "Dimensions"
 
 
 class ScanCancelled(Exception):
@@ -144,12 +155,14 @@ class ScanOptions:
     live_max_seconds: float = livephoto.DEFAULT_MAX_SECONDS
     live_drop_video: bool = False              # proposer d'écarter la vidéo des Live Photos
     ffprobe: Path | None = None                # durée des vidéos (sans lui : jumelage par le nom seul)
+    min_size: int = 0                          # ignorer les fichiers sous cette taille (octets)
 
 
 @dataclass
 class ScanStats:
     scanned: int = 0
     empty: int = 0
+    small_skipped: int = 0
     symlinks: int = 0
     repeated: int = 0
     unreadable: int = 0
@@ -176,6 +189,9 @@ class ScanStats:
             QCoreApplication.translate("DedupStats", "{count} identique(s)").format(count=self.exact_groups),
             QCoreApplication.translate("DedupStats", "{count} similaire(s)").format(count=self.similar_groups),
         ]
+        if self.small_skipped:
+            parts.append(QCoreApplication.translate("DedupStats", "{count} ignoré(s) (taille)")
+                         .format(count=self.small_skipped))
         if self.live_groups:
             parts.append(QCoreApplication.translate("DedupStats", "{count} Live Photo(s)")
                          .format(count=self.live_groups))
@@ -226,6 +242,9 @@ def build_inventory(options: ScanOptions, hooks: Hooks, stats: ScanStats) -> lis
                 continue
             if st.st_size == 0:
                 stats.empty += 1
+                continue
+            if options.min_size and st.st_size < options.min_size:
+                stats.small_skipped += 1
                 continue
             real = os.path.normcase(os.path.realpath(path))
             if real in seen:
@@ -298,7 +317,7 @@ def find_exact_groups(items: list[FileItem], hooks: Hooks, stats: ScanStats) -> 
 
     hooks.status("Empreintes rapides…")
     quick = hooks.pmap(_guarded(hooks, lambda it: quick_digest(it.path, it.size)),
-                       candidates, "Empreintes rapides")
+                       candidates, PHASE_QUICK)
     hooks.check()
     quick_groups: dict[tuple[int, str], list[FileItem]] = {}
     for it, res in zip(candidates, quick, strict=False):
@@ -321,7 +340,7 @@ def find_exact_groups(items: list[FileItem], hooks: Hooks, stats: ScanStats) -> 
     if need_full:
         hooks.status("Empreintes complètes…")
         full = hooks.pmap(_guarded(hooks, lambda it: full_digest(it.path, hooks.cancel)),
-                          need_full, "Empreintes complètes")
+                          need_full, PHASE_FULL)
         hooks.check()
         full_groups: dict[tuple[int, str], list[FileItem]] = {}
         for it, digest in zip(need_full, full, strict=False):
@@ -335,42 +354,6 @@ def find_exact_groups(items: list[FileItem], hooks: Hooks, stats: ScanStats) -> 
 
 
 # ── 3. Images similaires ──────────────────────────────────────────────
-
-def _oriented_size(im: Any) -> tuple[int, int]:
-    width, height = im.size
-    try:
-        orientation = im.getexif().get(0x0112, 1)
-    except Exception:  # noqa: BLE001
-        orientation = 1
-    return (height, width) if orientation in (5, 6, 7, 8) else (width, height)
-
-
-def read_dimensions(path: Path) -> tuple[int, int]:
-    """Dimensions d'une image, orientation EXIF appliquée."""
-    from PIL import Image
-
-    with Image.open(path) as im:
-        return _oriented_size(im)
-
-
-def dhash_file(path: Path) -> tuple[int, int, int]:
-    """(dHash 64 bits, largeur, hauteur). Niveaux de gris, 9×8 LANCZOS, bit = gauche > droite."""
-    from PIL import Image, ImageOps
-
-    resample = getattr(Image, "Resampling", Image).LANCZOS
-    with Image.open(path) as im:
-        width, height = _oriented_size(im)
-        if im.format == "JPEG":
-            im.draft("L", (128, 128))
-        small = ImageOps.exif_transpose(im).convert("L").resize((9, 8), resample)
-    data = small.tobytes()
-    bits = 0
-    for row in range(8):
-        base = row * 9
-        for col in range(8):
-            bits = (bits << 1) | (1 if data[base + col] > data[base + col + 1] else 0)
-    return bits, width, height
-
 
 def _hash_image(item: FileItem) -> tuple[int, int, int] | None:
     try:
@@ -392,7 +375,7 @@ def find_similar_groups(exact: list[list[FileItem]], items: list[FileItem], opti
         return exact, []
 
     hooks.status("Analyse visuelle…")
-    res = hooks.pmap(_guarded(hooks, _hash_image), [u[0] for u in units], "Analyse visuelle")
+    res = hooks.pmap(_guarded(hooks, _hash_image), [u[0] for u in units], PHASE_VISUAL)
     hooks.check()
 
     valid: list[tuple[list[FileItem], int]] = []
@@ -502,7 +485,7 @@ def find_live_groups(items: list[FileItem], options: ScanOptions, hooks: Hooks,
         hooks.status("Durée des vidéos…")
         durations = hooks.pmap(_guarded(hooks, lambda it: livephoto.video_duration(ffprobe, it.path,
                                                                                     cancel=hooks.cancel)),
-                               videos, "Durée des vidéos")
+                               videos, PHASE_DURATIONS)
         hooks.check()
     else:
         hooks.log("WARN", "ffprobe absent : durée des vidéos non vérifiée (jumelage par le nom seul).")
@@ -555,7 +538,7 @@ def _fill_dimensions(groups: list[Group], hooks: Hooks) -> None:
     if not todo:
         return
     hooks.status("Lecture des dimensions…")
-    dims = hooks.pmap(_guarded(hooks, lambda it: read_dimensions(it.path)), todo, "Dimensions")
+    dims = hooks.pmap(_guarded(hooks, lambda it: read_dimensions(it.path)), todo, PHASE_DIMENSIONS)
     hooks.check()
     for it, wh in zip(todo, dims, strict=False):
         if wh is not None:

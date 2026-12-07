@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, Qt, Signal
-from PySide6.QtGui import QFont, QKeySequence, QMouseEvent, QPalette, QShortcut
+from PySide6.QtGui import QColor, QFont, QKeySequence, QMouseEvent, QPainter, QPalette, QShortcut
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QMessageBox, QPushButton, QStyle, QStyleFactory, QTabBar, QWidget,
@@ -129,6 +129,40 @@ def test_two_cards_sorted(make_atlas):
     assert win.windowTitle() == "Azimut"
 
 
+def test_actual_atlas_order_puts_scope_before_rename(make_atlas, monkeypatch):
+    """L'ordre réel des cartes et les raccourcis suivent Scope → Rename."""
+    from azimut.launcher.registry import discover
+
+    monkeypatch.setattr(atlas_window, "load_window_class", lambda spec: FakeWindow)
+    specs = discover()
+    win = make_atlas(specs)
+    assert [spec.id for spec in specs] == [
+        "takeout", "dedup", "convert", "scope", "rename", "tags"]
+    assert list(win.cards) == [spec.id for spec in specs]
+
+    ctrl4 = next(sc for sc in win.findChildren(QShortcut) if sc.key() == QKeySequence("Ctrl+4"))
+    ctrl5 = next(sc for sc in win.findChildren(QShortcut) if sc.key() == QKeySequence("Ctrl+5"))
+    ctrl4.activated.emit()
+    QApplication.processEvents()
+    assert "scope" in win._windows
+    ctrl5.activated.emit()
+    QApplication.processEvents()
+    assert "rename" in win._windows
+
+    win._on_module_closed("scope")
+    win._on_module_closed("rename")
+    ctrl_shift4 = next(sc for sc in win.findChildren(QShortcut)
+                       if sc.key() == QKeySequence("Ctrl+Shift+4"))
+    ctrl_shift5 = next(sc for sc in win.findChildren(QShortcut)
+                       if sc.key() == QKeySequence("Ctrl+Shift+5"))
+    ctrl_shift4.activated.emit()
+    QApplication.processEvents()
+    assert "scope" in win._windows
+    ctrl_shift5.activated.emit()
+    QApplication.processEvents()
+    assert "rename" in win._windows
+
+
 def test_header_uses_the_azimut_emblem_and_brand_font(make_atlas):
     win = make_atlas([_spec("fa")])
     assert win.title_label.text() == "Azimut"
@@ -231,7 +265,7 @@ def test_header_title_releases_the_width_of_a_bigger_zoom(make_atlas, themed_app
 def test_hidden_personal_note_opens_as_a_persistent_notification(make_atlas, monkeypatch):
     opened: list[tuple[object, str, str]] = []
 
-    def fake_notify(origin, title, message=""):
+    def fake_notify(origin, title, message="", *, anchor=None):
         opened.append((origin, title, message))
 
     monkeypatch.setattr(atlas_window, "notify_persistent", fake_notify)
@@ -244,11 +278,37 @@ def test_hidden_personal_note_opens_as_a_persistent_notification(make_atlas, mon
         assert widget.cursor().shape() == Qt.CursorShape.ArrowCursor
         assert widget.focusPolicy() == Qt.FocusPolicy.NoFocus
         QTest.mouseClick(widget, Qt.MouseButton.LeftButton)
+        QTest.qWait(win.logo_label.TURN_MS + win.NOTE_LEAD_MS + 80)
         QApplication.processEvents()
 
     assert [origin for origin, _title, _text in opened] == [win, win]
     assert opened[0][1] == "Merci !"
     assert opened[0][2].startswith("Merci d'avoir téléchargé cette application")
+
+
+def test_personal_note_toggles_from_the_logo(make_atlas):
+    """Un second clic sur le titre referme la carte ouverte depuis le logo."""
+    win = make_atlas([_spec("fa")])
+    win.show()
+    QApplication.processEvents()
+
+    QTest.mouseClick(win.logo_label, Qt.MouseButton.LeftButton)
+    assert win.logo_label.is_turning()
+    assert getattr(win, "_azimut_persistent_notification", None) is None
+    QTest.qWait(win.logo_label.TURN_MS + win.NOTE_LEAD_MS + 80)
+    card = win._azimut_persistent_notification
+    assert card is not None and card.is_open()
+    assert card._anchor is win.logo_label
+    assert abs(win.logo_label.angle() - win.logo_label.TURNED_ANGLE) < 0.5
+
+    QTest.mouseClick(win.title_label, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+    assert card._closing and not card.is_open()
+    QTest.qWait(card.CLOSE_MS + 80)
+    assert win._azimut_persistent_notification is None
+    assert win.logo_label.is_turning()
+    QTest.qWait(win.logo_label.TURN_MS + 80)
+    assert abs(win.logo_label.angle()) < 0.5
 
 
 def test_personal_note_stays_above_the_pages(make_atlas):
@@ -257,6 +317,7 @@ def test_personal_note_stays_above_the_pages(make_atlas):
     win.show()
     QApplication.processEvents()
     win._show_personal_note()
+    QTest.qWait(win.logo_label.TURN_MS + win.NOTE_LEAD_MS + 80)
     card = win._azimut_persistent_notification
     assert card is not None and card.isVisible()
 
@@ -293,7 +354,7 @@ def test_tips_and_preferences_are_pages(make_atlas):
     assert win.pages.currentWidget() is win.tips_page
     assert win.page_buttons[win.PAGE_TIPS].isChecked()
     assert [module_id for module_id, _name, _desc in win.tips_page.steps] == [
-        "takeout", "dedup", "convert", "rename", "scope", "tags"]
+        "takeout", "dedup", "convert", "scope", "rename", "tags"]
 
     win.page_buttons[win.PAGE_PREFERENCES].click()
     assert win.pages.currentIndex() == win.PAGE_PREFERENCES
@@ -354,6 +415,39 @@ def test_preferences_cancel_restores_then_language_save_relaunches(make_atlas, m
     finally:
         prefs.set("language", previous_language)
         manager.set_zoom(original_zoom)
+
+
+def test_scope_tab_shows_the_atlas_background_behind_the_cards(themed_app):
+    """L'onglet Scope ne pose pas de plaque : les gaps laissent voir le fond d'Atlas."""
+    from azimut.modules.scope import MODULE
+
+    class ColorAtlas(atlas_window.AtlasWindow):
+        def paintEvent(self, event):  # noqa: N802 - API Qt
+            super().paintEvent(event)
+            painter = QPainter(self)
+            painter.fillRect(self.rect(), QColor("#ff00ff"))
+            painter.end()
+
+    win = ColorAtlas([MODULE], {})
+    win.resize(1000, 800)
+    win.show()
+    QApplication.processEvents()
+    try:
+        scope = win.open_module("scope")
+        QApplication.processEvents()
+        card = scope._folders_card
+        action = scope.action_bar
+        points = (
+            card.mapTo(win, QPoint(-6, 8)),
+            card.mapTo(win, QPoint(8, card.height() + 4)),
+            action.mapTo(win, QPoint(8, action.height() + 4)),
+        )
+        image = win.grab().toImage()
+        assert all(image.pixelColor(point).name() == "#ff00ff" for point in points)
+    finally:
+        win.close()
+        win.deleteLater()
+        QApplication.processEvents()
 
 
 def test_shutdown_ui_destroys_the_window(qapp):
@@ -681,6 +775,24 @@ def test_tools_page_shares_the_active_tab_surface(make_atlas):
         assert widget.palette().color(QPalette.ColorRole.Base).name() == token("surface")
 
 
+def test_tool_cards_use_the_glass_surface_without_a_hover_halo(make_atlas):
+    """Les cartes d'outils sont translucides, mais ne peignent pas de halo au survol."""
+    from azimut.ui.glass import GlassFrame
+
+    win = make_atlas([_spec("fa")])
+    card = next(iter(win.cards.values()))
+    assert isinstance(card, GlassFrame)
+    assert card.property("glass") is True
+    assert card.property("flat") is False
+    assert card.property("interactive") is False
+    assert card._glass_surface == "glass_card"
+    assert card._glass_interactive is False
+
+    QApplication.sendEvent(card, QEvent(QEvent.Type.Enter))
+    QApplication.processEvents()
+    assert card._hover.value == 0.0
+
+
 def test_tools_tab_bar_follows_the_merged_header(make_atlas):
     """Agencement par défaut : une rangée de navigation, puis les onglets."""
     win = make_atlas([_spec("fa")])
@@ -885,6 +997,44 @@ def test_notifications_use_the_free_center_of_the_header(make_atlas, monkeypatch
     QApplication.processEvents()
     assert fallback.parentWidget() is win.centralWidget() and not fallback.inline
     fallback.dismiss()
+
+
+def test_sleep_guard_notification_follows_the_power_state(make_atlas, monkeypatch):
+    state = {"active": False}
+    monkeypatch.setattr(atlas_window.power, "is_active", lambda: state["active"])
+    win = make_atlas([_spec("fa")])
+    win.resize(1200, 900)
+    win.show()
+    QApplication.processEvents()
+    win._sleep_guard_timer.stop()
+    try:
+        assert win.sleep_guard_notification is None
+        state["active"] = True
+        win._sync_sleep_guard()
+        QApplication.processEvents()
+        notice = win.sleep_guard_notification
+        assert notice is not None and notice.isVisibleTo(win.centralWidget())
+        assert notice.is_expanded()
+        assert _wait_until(lambda: not notice._entering and notice._progress >= 0.999)
+        anchor = win.page_buttons[win.PAGE_TOOLS]
+        notice_right = notice.mapTo(win.centralWidget(), QPoint(notice.width(), 0)).x()
+        anchor_left = anchor.mapTo(win.centralWidget(), QPoint(0, 0)).x()
+        assert notice_right < anchor_left
+        assert anchor_left - notice_right <= 12
+        lane = win.notification_lane
+        lane_rect = lane.rect().translated(lane.mapTo(win.centralWidget(), QPoint(0, 0)))
+        assert notice._inline
+        assert lane_rect.contains(notice.geometry())
+        assert not notice.grab().isNull()
+
+        state["active"] = False
+        win._sync_sleep_guard()
+        QApplication.processEvents()
+        assert notice.is_closing() and notice.isVisible()
+        assert _wait_until(lambda: not notice.isVisible())
+        assert not notice.is_closing()
+    finally:
+        win.close()
 
 
 def test_top_layout_is_reversible_and_persisted(make_atlas):

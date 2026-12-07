@@ -170,6 +170,37 @@ class PreferencesPage(QWidget):
         accessibility_card.body_layout.addLayout(accessibility)
         content_layout.addWidget(accessibility_card)
 
+        # ── Notifications ────────────────────────────────────────────────────
+        notifications_card = Card(self.tr("Notifications"))
+        self.notification_sound = SwitchRow(self.tr("Son des notifications"), align_right=True)
+        self.notification_sound.setToolTip(self.tr(
+            "Joue un son court lorsqu'un traitement se termine."))
+        self._initial_sound = bool(self._prefs.get("notification_sound", True))
+        self.notification_sound.setChecked(self._initial_sound)
+        notifications_card.body_layout.addWidget(self.notification_sound)
+        content_layout.addWidget(notifications_card)
+
+        # ── Mises à jour ─────────────────────────────────────────────────────
+        updates_card = Card(self.tr("Mises à jour"))
+        self.updates_check = SwitchRow(self.tr("Rechercher les mises à jour au démarrage"),
+                                       align_right=True)
+        self.updates_check.setToolTip(self.tr(
+            "Azimut vérifie au plus une fois par jour, sans envoyer de données personnelles."))
+        self._initial_updates = bool(self._prefs.get("updates.check", True))
+        self.updates_check.setChecked(self._initial_updates)
+        updates_card.body_layout.addWidget(self.updates_check)
+        updates_hint = QLabel(self.tr(
+            "La vérification contacte GitHub et ne télécharge rien sans votre accord. "
+            "Aucune donnée d'utilisation n'est envoyée."))
+        updates_hint.setWordWrap(True)
+        updates_hint.setProperty("role", "muted")
+        updates_card.body_layout.addWidget(updates_hint)
+        self.check_updates_button = QPushButton(self.tr("Vérifier maintenant"))
+        self.check_updates_button.setProperty("kind", "secondary")
+        self.check_updates_button.clicked.connect(self._check_updates_now)
+        updates_card.body_layout.addWidget(self.check_updates_button, 0, Qt.AlignmentFlag.AlignLeft)
+        content_layout.addWidget(updates_card)
+
         # ── Langue ───────────────────────────────────────────────────────────
         language_card = Card(self.tr("Langue"))
         language_row = QHBoxLayout()
@@ -283,7 +314,8 @@ class PreferencesPage(QWidget):
         self.theme_combo.currentIndexChanged.connect(lambda _index=0: self._update_save_button())
         self.zoom_combo.currentIndexChanged.connect(lambda _index=0: self._update_save_button())
         self.icon_combo.currentIndexChanged.connect(lambda _index=0: self._update_save_button())
-        for check in (self.reduce_motion, self.reduce_transparency, self.high_contrast):
+        for check in (self.reduce_motion, self.reduce_transparency, self.high_contrast,
+                      self.notification_sound, self.updates_check):
             check.toggled.connect(lambda _checked=False: self._update_save_button())
         self._saved_timer = QTimer(self)
         self._saved_timer.setSingleShot(True)
@@ -348,6 +380,10 @@ class PreferencesPage(QWidget):
                             (self.high_contrast, "high_contrast")):
             if check.isChecked() != self._initial_flags[name]:
                 return True
+        if self.notification_sound.isChecked() != self._initial_sound:
+            return True
+        if self.updates_check.isChecked() != self._initial_updates:
+            return True
         return any(field.path() != self._initial_paths.get(name, "")
                    for name, field in self.fields.items())
 
@@ -543,6 +579,8 @@ class PreferencesPage(QWidget):
                             (self.reduce_transparency, "reduce_transparency"),
                             (self.high_contrast, "high_contrast")):
             check.setChecked(self._initial_flags[name])
+        self.notification_sound.setChecked(self._initial_sound)
+        self.updates_check.setChecked(self._initial_updates)
         for name, field in self.fields.items():
             field.set_path(self._initial_paths.get(name, ""))
         self.saved_note.hide()
@@ -579,6 +617,8 @@ class PreferencesPage(QWidget):
                                (self.reduce_transparency, self._theme.reduce_transparency),
                                (self.high_contrast, self._theme.high_contrast)):
             check.setChecked(bool(current()))
+        self.notification_sound.setChecked(bool(self._prefs.get("notification_sound", True)))
+        self.updates_check.setChecked(bool(self._prefs.get("updates.check", True)))
         self._remember_current()
 
     def _remember_current(self) -> None:
@@ -591,7 +631,19 @@ class PreferencesPage(QWidget):
                             (self.reduce_transparency, "reduce_transparency"),
                             (self.high_contrast, "high_contrast")):
             self._initial_flags[name] = check.isChecked()
+        self._initial_sound = self.notification_sound.isChecked()
+        self._initial_updates = self.updates_check.isChecked()
         self._initial_paths = {name: field.path() for name, field in self.fields.items()}
+
+    def _check_updates_now(self) -> None:
+        """Vérifie les mises à jour depuis les préférences, sans bloquer l'interface."""
+        from azimut.ui.updates_ui import ensure_update_controller
+
+        # Les Préférences sont un dialogue éphémère : le contrôleur doit vivre sur
+        # Atlas ou sur le module propriétaire, jamais sur cette page.
+        controller = ensure_update_controller(self)
+        self._update_controller = controller
+        controller.check(manual=True)
 
     def _save_clicked(self) -> None:
         """Enregistre les préférences ; relance seulement si la langue a changé."""
@@ -621,6 +673,10 @@ class PreferencesPage(QWidget):
                             (self.high_contrast, "high_contrast")):
             if check.isChecked() != self._initial_flags[name]:
                 getattr(self._theme, f"set_{name}")(check.isChecked())
+        if self.notification_sound.isChecked() != self._initial_sound:
+            self._prefs.set("notification_sound", self.notification_sound.isChecked())
+        if self.updates_check.isChecked() != self._initial_updates:
+            self._prefs.set("updates.check", self.updates_check.isChecked())
         language = str(self.language_combo.currentData() or i18n.AUTO)
         if language != self._prefs.get("language", i18n.AUTO):
             self._prefs.set("language", language)
@@ -659,7 +715,8 @@ class PreferencesDialog(GlassDialog):
         # Attributs historiques utilisés par les tests et les appelants existants.
         for name in ("theme_combo", "zoom_combo", "icon_combo", "language_combo", "save_button",
                      "fields", "chips", "detect_buttons", "reduce_motion",
-                     "reduce_transparency", "high_contrast"):
+                     "reduce_transparency", "high_contrast", "notification_sound",
+                     "updates_check", "check_updates_button"):
             setattr(self, name, getattr(self.page, name))
         self.fit_to_content(self.page.scroll, min_width=680)
 

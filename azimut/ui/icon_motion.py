@@ -7,9 +7,11 @@ pixmaps existants : rotation, translation, échelle et opacité propres à chaqu
 """
 from __future__ import annotations
 
+import math
+import time
 from collections.abc import Callable
 
-from PySide6.QtCore import QEasingCurve, QEvent, QObject, QSize, QVariantAnimation
+from PySide6.QtCore import QEasingCurve, QEvent, QObject, QSize, QTimer, Qt, QVariantAnimation
 from PySide6.QtGui import QCursor, QIcon, QPixmap
 from PySide6.QtWidgets import QTabBar, QWidget
 
@@ -180,6 +182,143 @@ class HoverPixmap(_HoverAnimation):
             self._set_pixmap(self._base_pixmap)
             return
         self._set_pixmap(icons.hovered_pixmap(self._base_pixmap, self._name, progress))
+
+
+# Battement commun des boucles de démonstration : toutes les icônes animées de
+# l'accueil s'animent au même instant, puis se reposent jusqu'au battement suivant.
+_BEAT_EPOCH = time.monotonic()
+
+
+def _ms_until_beat(interval_ms: int, minimum_ms: float = 0.0) -> int:
+    """Millisecondes jusqu'au prochain battement commun, au moins ``minimum_ms``."""
+    target = (time.monotonic() - _BEAT_EPOCH) * 1000.0 + max(0.0, minimum_ms)
+    remainder = target % interval_ms
+    delay = int(math.ceil((interval_ms - remainder) % interval_ms))
+    return delay or int(interval_ms)
+
+
+class DemoLoop(QObject):
+    """Rejoue l'animation de survol sans survol, sur un battement commun.
+
+    Sert aux aperçus de l'accueil, où l'utilisateur n'a pas à deviner qu'il faut
+    survoler l'icône : une courte boucle part peu après l'apparition, puis se répète
+    toutes les ``interval_ms``. Toutes les boucles partagent la même horloge : les
+    icônes d'une page s'animent ensemble, au même rythme, sans décalage.
+
+    « Réduire les animations » et le thème Papicons figent immédiatement le dessin ;
+    ``reload`` redessine le pixmap de repos quand le thème change.
+    """
+
+    INTERVAL_MS = 2600
+    FIRST_DELAY_MS = 500
+    DURATION_MS = 320
+
+    def __init__(self, watch: QWidget, get_pixmap: Callable[[], QPixmap],
+                 set_pixmap: Callable[[QPixmap], None],
+                 name_provider: Callable[[], str], *,
+                 reload: Callable[[], None] | None = None,
+                 interval_ms: int = INTERVAL_MS) -> None:
+        super().__init__(watch)
+        self._watch = watch
+        self._get_pixmap = get_pixmap
+        self._set_pixmap = set_pixmap
+        self._name_provider = name_provider
+        self._reload = reload
+        self._interval = max(800, int(interval_ms))
+        self._anim = QVariantAnimation(self)
+        self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._anim.valueChanged.connect(self._on_frame)
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.setTimerType(Qt.TimerType.PreciseTimer)
+        self._timer.timeout.connect(self._on_beat)
+        watch.installEventFilter(self)
+        manager = ThemeManager.instance()
+        manager.changed.connect(self._on_environment_changed)
+        manager.accessibility_changed.connect(self._on_environment_changed)
+
+    def is_animating(self) -> bool:
+        """Vrai si la boucle tourne (battement armé ou animation en cours)."""
+        return (self._timer.isActive()
+                or self._anim.state() == QVariantAnimation.State.Running)
+
+    def play(self) -> None:
+        """Rejoue un passage complet, si l'icône peut bouger maintenant."""
+        if self._get_pixmap().isNull() or not icons.motion_enabled():
+            return
+        if not self._watch.isVisible():
+            return
+        self._anim.stop()
+        self._anim.setDuration(icons.hover_duration(self._name_provider(), self.DURATION_MS))
+        self._anim.setStartValue(0.0)
+        self._anim.setEndValue(1.0)
+        self._anim.start()
+
+    def _on_beat(self) -> None:
+        """Battement commun : l'icône s'anime, puis prend rendez-vous au suivant."""
+        next_beat = _ms_until_beat(self._interval)
+        if next_beat < self._interval // 2:
+            # Réveillé avant l'heure par le minuteur : on se recale sans jouer,
+            # sinon l'icône partait deux fois d'affilée.
+            self._timer.start(next_beat)
+            return
+        self.play()
+        if icons.motion_enabled() and self._watch.isVisible():
+            self._timer.start(next_beat)
+
+    def stop(self) -> None:
+        """Arrête la boucle et repose le pixmap de repos."""
+        self._timer.stop()
+        self._anim.stop()
+        base = self._get_pixmap()
+        if not base.isNull():
+            self._set_pixmap(base)
+
+    def eventFilter(self, watched: object, event: QEvent) -> bool:  # noqa: N802
+        if watched is not self._watch:
+            return False
+        if event.type() == QEvent.Type.Show:
+            self._sync()
+        elif event.type() == QEvent.Type.Hide:
+            self.stop()
+        elif event.type() == QEvent.Type.Enter:
+            self.play()
+        return False
+
+    def _sync(self) -> None:
+        """Démarre ou arrête la boucle selon le jeu d'icônes et l'accessibilité."""
+        if icons.motion_enabled() and self._watch.isVisible():
+            if not self._timer.isActive():
+                # Première apparition : au prochain battement commun, après le temps
+                # de pose qui laisse la page se dessiner.
+                self._timer.start(_ms_until_beat(self._interval, self.FIRST_DELAY_MS))
+        else:
+            self.stop()
+
+    def _on_frame(self, value: object) -> None:
+        base = self._get_pixmap()
+        if base.isNull():
+            return
+        try:
+            progress = max(0.0, min(1.0, float(value)))
+        except (TypeError, ValueError):
+            return
+        if progress <= 0.001:
+            self._set_pixmap(base)
+            return
+        # La place libre autour du pixmap dans le libellé sert de marge : l'épingle de
+        # map-pin monte de 5 unités et sortait de sa case sans cela, rognée au bord.
+        dpr = base.devicePixelRatio() or 1.0
+        room = max(0.0, (self._watch.width() - base.width() / dpr) / 2.0)
+        self._set_pixmap(icons.hovered_pixmap(base, self._name_provider(), progress,
+                                              padding=room))
+
+    def _on_environment_changed(self, *_args: object) -> None:
+        """Thème ou accessibilité : le pixmap de repos est refait, puis la boucle repart."""
+        self.stop()
+        if self._reload is not None:
+            self._reload()
+        self._sync()
 
 
 class HoverTabIcons(QObject):

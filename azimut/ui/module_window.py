@@ -40,11 +40,13 @@ from azimut.core.prefs import ModulePrefs, Preferences
 from azimut.core.screenfit import fit_to_screen
 from azimut.core.workers import BaseWorker
 from azimut.ui import icons
+from azimut.ui.about import about_html
 from azimut.ui.flow_layout import FlowLayout
 from azimut.ui.glass import AuroraWindowMixin, GlassDialog, GlassFrame, LiquidButton
 from azimut.ui.notification import notify_window
 from azimut.ui.preferences_dialog import PreferencesDialog, source_labels
-from azimut.ui.theme import ThemeManager, repolish, scaled
+from azimut.ui.updates_ui import UpdateController, ensure_update_controller
+from azimut.ui.theme import ThemeManager, glass_style, ink_on, repolish, scaled
 from azimut.ui.widgets import Column, DataTable, ImportProgress, LiquidProgressBar, LogPanel, StatusChip, plain_tooltip
 
 log = get_logger(__name__)
@@ -147,7 +149,10 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         self._failure = ""
         self._cancel_requested = False
         self._close_pending = False
+        self._announce_busy = True
         self._min_progress_ms = 0
+        self._progress_cap: int | None = 90
+        self._import_value_ms: list[tuple[ImportProgress, int]] = []
         self._determinate_start = False
         self._progress_started_at = 0.0
         self._progress_hold_pending = False
@@ -258,6 +263,11 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         self.central_scroll.setWidgetResizable(True)
         self.central_scroll.setFrameShape(QScrollArea.Shape.NoFrame)
         self.central_scroll.setWidget(self._scroll_body)
+        # QScrollArea active l'auto-remplissage de son contenu : sans cela, la page
+        # pose un grand rectangle opaque qui masque le fond d'Azimut derrière les
+        # cartes (visible autour d'elles, surtout quand le fond est dégradé).
+        self._scroll_body.setAutoFillBackground(False)
+        self.central_scroll.viewport().setAutoFillBackground(False)
         outer.addWidget(self.central_scroll, 1)
         self.setCentralWidget(central)
 
@@ -354,6 +364,8 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         prefs = app_menu.addAction(self.tr("Préférences…"))
         prefs.setMenuRole(QAction.MenuRole.PreferencesRole)
         prefs.triggered.connect(self._open_preferences)
+        check_updates = app_menu.addAction(self.tr("Vérifier les mises à jour…"))
+        check_updates.triggered.connect(self._check_updates)
         app_menu.addSeparator()
         quit_action = app_menu.addAction(self.tr("Quitter"))
         quit_action.setMenuRole(QAction.MenuRole.QuitRole)
@@ -452,10 +464,7 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         ) == QMessageBox.StandardButton.Yes
 
     def _show_about(self) -> None:
-        QMessageBox.about(
-            self, self.tr("À propos d'Azimut"),
-            f"<b>{APP_NAME}</b> {__version__}<br>"
-            f"{html.escape(QCoreApplication.translate('Modules', self.spec.tagline))}")
+        QMessageBox.about(self, self.tr("À propos d'Azimut"), about_html())
 
     def set_embedded(self, embedded: bool) -> None:
         """Masque les commandes globales quand le module vit dans un onglet Azimut.
@@ -484,11 +493,14 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
                 if shortcut is not None:
                     button.setShortcut(shortcut)
 
-    # (attribut du bouton, icône, couleur) : blanc sur les boutons pleins, couleur du texte sinon
+    # (attribut du bouton, icône, couleur) : encre calculée sur le bouton plein, couleur
+    # du texte sinon. Les boutons propres à un module (échange des dossiers) suivent
+    # aussi le thème lorsqu'ils sont présents.
     _BUTTON_ICONS = (
-        ("run_button", "play", "#10171a"),
+        ("run_button", "play", ""),
         ("cancel_button", "cross", "text"), ("log_button", "list", "text"),
         ("prefs_button", "gears", "text"), ("help_button", "info", "text"),
+        ("btn_swap", "swap-horizontal", "text"),
     )
 
     def _refresh_button_icons(self) -> None:
@@ -496,7 +508,8 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         for attr, name, color in self._BUTTON_ICONS:
             btn = getattr(self, attr, None)
             if btn is not None:
-                btn.setIcon(icons.icon(name, color, scaled(18)))
+                tint = color or ink_on(glass_style(ThemeManager.instance().theme())["action"])
+                btn.setIcon(icons.icon(name, tint, scaled(18)))
 
     def _build_bottom(self) -> None:
         self.log_panel = LogPanel()
@@ -721,6 +734,7 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
                    import_progress: ImportProgress | Iterable[ImportProgress] | None = None,
                    show_progress: bool = True,
                    min_progress_ms: int = 0,
+                   progress_cap: int | None = 90,
                    determinate_start: bool = False,
                    history_action: str = "") -> None:
         """Lance un worker ; ``show_progress=False`` réserve sa progression à l'import.
@@ -728,26 +742,37 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         Certains modules affichent déjà l'avancement dans leur zone de dépôt. Dans ce cas,
         la barre de progression de la barre d'actions reste silencieuse pour ne pas doubler
         l'indicateur. ``min_progress_ms`` garde la barre visible au moins ce temps, même
-        quand le traitement est instantané, pour laisser voir son animation.
+        quand le traitement est instantané, pour laisser voir son animation. ``progress_cap``
+        réserve les derniers pour cent à l'animation de fin ; ``None`` laisse la barre suivre
+        exactement la progression du worker (Dedup, dont la zone d'import affiche la même).
         """
         if self._worker is not None:
             self.log_panel.append_log("WARN", self.tr(
                 "Un traitement est déjà en cours : nouvelle demande ignorée."))
             return
         self._worker = worker
+        self._announce_busy = bool(getattr(worker, "announces_busy", True))
         self._callbacks = {"completed": on_completed, "failed": on_failed, "cancelled": on_cancelled}
         self._history_action = history_action
         self._outcome, self._result, self._failure = None, None, ""
         self._cancel_requested = False
         self._min_progress_ms = max(0, int(min_progress_ms)) if show_progress else 0
+        self._progress_cap = (None if progress_cap is None else max(0, min(100, int(progress_cap)))) \
+            if show_progress else None
         self._determinate_start = bool(determinate_start) and show_progress
         self._progress_started_at = time.monotonic()
         self._progress_hold_pending = False
         self._progress_hold_timer.stop()
         self._progress_fill_anim.stop()
 
+        self._import_value_ms = []
         for progress in _import_progresses(import_progress):
             progress.begin_import()
+            if show_progress:
+                self._import_value_ms.append((progress, progress.value_ms))
+                # La barre du bas reçoit les mêmes valeurs : on retire l'animation propre
+                # de la zone d'import, sinon son pourcentage retarde sur celui du bas.
+                progress.value_ms = 0
             worker.progress.connect(progress.set_import_progress)
             worker.finished.connect(progress.end_import)
             self._connections.append((worker.progress, progress.set_import_progress))
@@ -779,7 +804,8 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
             signal.connect(slot)
             self._connections.append((signal, slot))
         self._update_buttons()
-        self.busyChanged.emit(True)
+        if self._announce_busy:
+            self.busyChanged.emit(True)
         worker.start()
 
     def cancel_current(self) -> None:
@@ -793,20 +819,23 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
 
     def _on_worker_progress(self, done: int, total: int, _label: str = "") -> None:
         if total <= 0:
-            if self._min_progress_ms > 0:
-                self.progress_bar.setRange(0, 0)
-                self.progress_bar.show()
-            else:
-                self.progress_bar.hide()
+            # Un worker qui publie sans total annonce une activité dont la durée est inconnue
+            # (inventaire d'un dossier) : bande animée plutôt qu'aucun retour visible.
+            self.progress_bar.setRange(0, 0)
+            self.progress_bar.show()
             return
         if self._min_progress_ms > 0:
             if done <= 0:
                 self.progress_bar.setRange(0, 0)         # bande liquide avant le premier point précis
             else:
-                # On garde les 10 derniers pour cent à l'animation de fin : un fichier
-                # unique atteindrait sinon 100 % avant même que la barre soit visible.
+                percent = max(0, min(100, round(done * 100 / total)))
+                if self._progress_cap is not None:
+                    # Un fichier unique atteindrait sinon 100 % avant même que la barre
+                    # soit visible ; les modules qui suivent une progression réelle
+                    # (Dedup) passent ``progress_cap=None`` pour rester alignés sur l'import.
+                    percent = min(self._progress_cap, percent)
                 self.progress_bar.setRange(0, 100)
-                self.progress_bar.setValue(max(0, min(90, round(done * 100 / total))))
+                self.progress_bar.setValue(percent)
             self.progress_bar.show()
             return
         if done <= 0 and not self._determinate_start:
@@ -886,14 +915,22 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
             except (RuntimeError, TypeError) as exc:
                 log.debug("Déconnexion de signal ignorée : %s", exc)
         self._connections = []
+        # La zone d'import a repris son animation propre pour les imports suivants ;
+        # sans cela, le premier scan Dedup la laissait définitivement en mode instantané.
+        for progress, value_ms in self._import_value_ms:
+            progress.value_ms = value_ms
+        self._import_value_ms = []
 
         outcome, result, failure = self._outcome, self._result, self._failure
         callbacks, locked, action = self._callbacks, self._locked, self._history_action
         closing = self._close_pending
+        announce_busy = self._announce_busy
+        self._announce_busy = True
         self._worker, self._last_worker = None, worker
         self._callbacks, self._locked, self._history_action = {}, [], ""
         self._outcome, self._result, self._failure, self._cancel_requested = None, None, "", False
-        self.busyChanged.emit(False)
+        if announce_busy:
+            self.busyChanged.emit(False)
 
         for widget, was_enabled in locked:
             if was_enabled:
@@ -1016,6 +1053,10 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         """
         super().showEvent(event)
         QTimer.singleShot(0, self._sync_side_panel_width)
+        if (not self._embedded and os.environ.get("AZIMUT_NO_UPDATE_CHECK") != "1"
+                and not getattr(self, "_update_check_scheduled", False)):
+            self._update_check_scheduled = True
+            QTimer.singleShot(10_000, self._check_updates_quietly)
 
     def event(self, event: QEvent) -> bool:  # noqa: N802 - API Qt
         """Le zoom suit l'écran : Qt prévient à l'affichage et à chaque changement d'écran."""
@@ -1061,6 +1102,20 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
     def _open_preferences(self) -> None:
         PreferencesDialog(self).exec()
         self.show_binary_status(self._binary_names)
+
+    def _ensure_update_controller(self) -> UpdateController:
+        """Réutilise le contrôleur de la fenêtre propriétaire, sinon en crée un."""
+        return ensure_update_controller(self, require_welcome=bool(self._embedded))
+
+    def _check_updates_quietly(self) -> None:
+        """Vérification automatique d'un module lancé seul, hors Atlas."""
+        if self._embedded:
+            return
+        self._ensure_update_controller().check(manual=False)
+
+    def _check_updates(self) -> None:
+        """Vérifie les mises à jour depuis un module, sans interrompre un traitement."""
+        self._ensure_update_controller().check(manual=True)
 
     @staticmethod
     def _shortcut_text(sequence: str) -> str:

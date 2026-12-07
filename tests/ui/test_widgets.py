@@ -425,6 +425,47 @@ def test_liquid_progress_bar_normalises_its_segments(qt_app):
     assert bar._segments == []
 
 
+def test_liquid_progress_bar_keeps_a_visible_groove_in_dark_theme(qt_app):
+    """Gouttière vide : elle se détache de la carte, même en thème sombre.
+
+    ``surface_alt`` y a la couleur de la surface : seule la barre pleine restait visible.
+    """
+    manager = ThemeManager.instance()
+    original = manager.theme()
+    try:
+        manager.set_theme("dark")
+        bar = LiquidProgressBar()
+        bar.resize(240, 20)
+        bar.setRange(0, 100)
+        bar.setValue(0)
+        bar.show()
+        qt_app.processEvents()
+        image = bar.grab().toImage()
+        groove = image.pixelColor(bar.width() - 8, bar.height() // 2)
+        assert groove != QColor(token("surface")), groove.name()
+        assert groove == QColor(token("surface_sunken")), groove.name()
+    finally:
+        manager.set_theme(original)
+
+
+def test_framed_preview_plate_stays_visible_in_dark_theme(qt_app):
+    """Plaque d'aperçu vide : elle se détache de la carte dans les deux thèmes."""
+    manager = ThemeManager.instance()
+    original = manager.theme()
+    try:
+        manager.set_theme("dark")
+        preview = ImagePreview(120, framed=True)
+        preview.show_text("Aucun aperçu")
+        preview.show()
+        qt_app.processEvents()
+        image = preview.label.grab().toImage()
+        plate = image.pixelColor(6, image.height() // 2)
+        assert plate == QColor(token("surface_sunken")), plate.name()
+        assert plate != QColor(token("surface"))
+    finally:
+        manager.set_theme(original)
+
+
 def test_import_progress_tracks_counts_and_is_temporary(qt_app):
     p = ImportProgress()
     assert isinstance(p.bar, LiquidProgressBar)
@@ -772,6 +813,9 @@ def test_load_preview_image_is_thumbnail(tmp_path):
 def test_load_preview_avif_falls_back_to_ffmpeg(tmp_path, monkeypatch):
     avif = _make_avif(tmp_path / "a.avif")
     monkeypatch.setattr(widgets, "_load_image_file", lambda *_: None)
+    # Qt 6.11+ décode l'AVIF nativement quand le plugin est présent : neutraliser
+    # aussi ce chemin garantit que le test exerce bien le repli ffmpeg.
+    monkeypatch.setattr(widgets, "_load_qt_image", lambda *_: None)
     image, text = load_preview(avif, 120)
     assert image is not None and not image.isNull() and text == ""
     assert image.width() <= 120 and image.height() <= 120
@@ -780,6 +824,9 @@ def test_load_preview_avif_falls_back_to_ffmpeg(tmp_path, monkeypatch):
 def test_load_preview_avif_without_ffmpeg_is_explicit(tmp_path, monkeypatch):
     avif = _make_avif(tmp_path / "a.avif")
     monkeypatch.setattr(widgets, "_load_image_file", lambda *_: None)
+    # Idem : sans cela, un Qt capable de lire l'AVIF rendrait le test vert sans
+    # jamais passer par le message d'absence de ffmpeg qu'il veut vérifier.
+    monkeypatch.setattr(widgets, "_load_qt_image", lambda *_: None)
     monkeypatch.setattr(widgets.binaries, "resolve",
                         lambda name, prefs=None: BinaryInfo(name, None, "missing", ""))
     image, text = load_preview(avif, 120)

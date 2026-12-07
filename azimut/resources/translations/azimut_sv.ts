@@ -448,6 +448,75 @@
         <source>mère {a_files} fichiers / {a_folders} dossiers · fille {b_files} fichiers / {b_folders} dossiers · {diffs} dossier(s) différent(s)</source>
         <translation>överordnad {a_files} filer / {a_folders} mappar · underordnad {b_files} filer / {b_folders} mappar · {diffs} avvikande mapp(ar)</translation>
     </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="58"/>
+        <source> · contenu vérifié (hors vidéos)</source>
+        <translation> · innehåll verifierat (exklusive videor)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="120"/>
+        <source>Analyse visuelle (images, plus lente)</source>
+        <translation>Visuell analys (bilder, långsammare)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="165"/>
+        <source>Analyse visuelle des images…</source>
+        <translation>Visuell analys av bilder…</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="118"/>
+        <source>Empreintes (fichiers, rapide)</source>
+        <translation>Fingeravtryck (filer, snabbt)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="177"/>
+        <source>Empreintes BLAKE2b : {count} · images analysées : {images}.</source>
+        <translation>BLAKE2b-fingeravtryck: {count} · analyserade bilder: {images}.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="157"/>
+        <source>Empreintes BLAKE2b : {count} · images à comparer visuellement : 0.</source>
+        <translation>BLAKE2b-fingeravtryck: {count} · bilder att jämföra visuellt: 0.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="93"/>
+        <location filename="../../modules/scope/workers.py" line="106"/>
+        <source>Empreintes</source>
+        <translation>Fingeravtryck</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="155"/>
+        <location filename="../../modules/scope/workers.py" line="164"/>
+        <location filename="../../modules/scope/workers.py" line="167"/>
+        <location filename="../../modules/scope/workers.py" line="184"/>
+        <source>Analyse visuelle</source>
+        <translation>Visuell analys</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="59"/>
+        <source> · contenu vérifié</source>
+        <translation> · innehåll verifierat</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="55"/>
+        <source> · contenu non vérifié pour {count}</source>
+        <translation> · innehåll inte verifierat för {count}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="74"/>
+        <source>Calcul des empreintes (lecture seule)…</source>
+        <translation>Beräknar fingeravtryck (skrivskyddat)…</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="193"/>
+        <source>Fichier illisible, contenu non vérifié : {path} ({error})</source>
+        <translation>Oläsbar fil, innehåll inte verifierat: {path} ({error})</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="61"/>
+        <source>mère {a_files} / {a_folders} · fille {b_files} / {b_folders} · {diffs}{audit}</source>
+        <translation>förälder {a_files} / {a_folders} · barn {b_files} / {b_folders} · {diffs}{audit}</translation>
+    </message>
 </context>
 <context>
     <name>ConvertNotification</name>
@@ -3500,6 +3569,86 @@ UNDERORDNAD MAPP: {b}
         <source>Les dossiers analysés ne contiennent aucun dossier.</source>
         <translation>De skannade mapparna innehåller inga mappar.</translation>
     </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="694"/>
+        <location filename="../../modules/scope/treeview.py" line="1150"/>
+        <source>Double-cliquez pour ouvrir le fichier ; un type non lançable affiche son dossier.</source>
+        <translation>Dubbelklicka för att öppna filen; en filtyp som inte kan startas visar i stället sin mapp.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="692"/>
+        <location filename="../../modules/scope/treeview.py" line="1148"/>
+        <source>Contenu vidéo non vérifié : comparez les fichiers à la main.</source>
+        <translation>Videoinnehåll kontrolleras inte: jämför filerna manuellt.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2214"/>
+        <source>Écart : 0 — aucun écart vérifié (vidéos non comparées)</source>
+        <translation>Skillnad: 0 — ingen verifierad skillnad (videor jämförs inte)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2260"/>
+        <source>contenu vérifié identique</source>
+        <translation>verifierat identiskt innehåll</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2262"/>
+        <source>contenus vérifiés identiques</source>
+        <translation>verifierade identiska innehåll</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="558"/>
+        <location filename="../../modules/scope/treeview.py" line="2297"/>
+        <location filename="../../modules/scope/treeview.py" line="2305"/>
+        <source>Les vidéos ne sont pas comparées.</source>
+        <translation>Videor jämförs inte.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2312"/>
+        <source>Les vidéos ne sont pas vérifiées : leur contenu n&apos;entre pas dans ce total.</source>
+        <translation>Videor kontrolleras inte: deras innehåll ingår inte i denna summa.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2345"/>
+        <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus vérifiés (vidéos non comparées).</source>
+        <translation>Båda träden innehåller samma mappar och samma verifierade innehåll (videor jämförs inte).</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2290"/>
+        <source>Dossiers présents des deux côtés dont les fichiers vérifiés ont le même contenu ; les noms peuvent différer.</source>
+        <translation>Mappar som finns på båda sidor och vars verifierade filer har samma innehåll; namnen kan skilja sig.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2299"/>
+        <source>Dossiers présents des deux côtés, mais dont le contenu vérifié ou la répartition par type diffèrent, ou dont un fichier n&apos;a pas pu être vérifié.</source>
+        <translation>Mappar som finns på båda sidor, men vars verifierade innehåll eller typfördelning skiljer sig, eller där en fil inte kunde kontrolleras.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2239"/>
+        <location filename="../../modules/scope/treeview.py" line="2241"/>
+        <source>Écart : répartition par type différente</source>
+        <translation>Skillnad: annan typfördelning</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2360"/>
+        <source>Écart : 0 — contenus identiques</source>
+        <translation>Skillnad: 0 — identiska innehåll</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2362"/>
+        <source>Écart : 0 — mêmes effectifs</source>
+        <translation>Skillnad: 0 — samma antal</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2492"/>
+        <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus.</source>
+        <translation>Båda träden innehåller samma mappar och samma innehåll.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2495"/>
+        <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes effectifs par type.</source>
+        <translation>Båda träden innehåller samma mappar och samma antal per typ.</translation>
+    </message>
 </context>
 <context>
     <name>ScopeWindow</name>
@@ -3755,6 +3904,68 @@ Alla rutor är markerade som standard; dolda och systemfiler ignoreras alltid.</
         <location filename="../../modules/scope/window.py" line="498"/>
         <source>Erreur</source>
         <translation>Fel</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="166"/>
+        <location filename="../../modules/scope/window.py" line="168"/>
+        <location filename="../../modules/scope/window.py" line="259"/>
+        <source>Plein écran</source>
+        <translation>Helskärm</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="170"/>
+        <source>Afficher l&apos;arborescence et les options en plein écran, ou revenir à la fenêtre normale (F11)</source>
+        <translation>Visa trädet och alternativen i helskärm, eller återgå till det normala fönstret (F11)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="258"/>
+        <source>Quitter le plein écran</source>
+        <translation>Lämna helskärm</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="925"/>
+        <source>Impossible d&apos;ouvrir : {path}</source>
+        <translation>Det gick inte att öppna: {path}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="146"/>
+        <source>Compare les octets exacts des fichiers image, audio, documents et autres par empreinte BLAKE2b, en lecture seule. Pour les images lisibles par Pillow, un dHash complète l&apos;empreinte : un JPEG et son AVIF ou WebP, dans un même dossier et une même famille, sont reconnus comme la même image. Les vidéos ne sont pas analysées : leurs noms restent listés, et un double-clic les ouvre pour une vérification manuelle. Un JSON Takeout reste un document, compté si la famille Documents est active. Un renommage ne change pas le contenu.</source>
+        <translation>Jämför de exakta byten för bild-, ljud-, dokument- och andra filer med ett BLAKE2b-fingeravtryck, skrivskyddat. För bilder som Pillow kan läsa kompletterar en dHash fingeravtrycket: en JPEG och dess AVIF eller WebP, i samma mapp och samma familj, känns igen som samma bild. Videor analyseras inte: deras namn listas fortfarande och ett dubbelklick öppnar dem för manuell kontroll. En Takeout-JSON är fortfarande ett dokument och räknas om familjen Dokument är aktiv. Att byta namn ändrar inte innehållet.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1015"/>
+        <source>Images lisibles par Pillow : octets exacts puis empreinte visuelle (dHash), pour reconnaître une conversion. Fichiers audio, documents et autres fichiers : octets exacts. Les vidéos ne sont pas vérifiées : leurs noms restent listés et un double-clic les ouvre pour une comparaison manuelle. Un JSON Takeout reste un document à part, pas un média.</source>
+        <translation>Bilder som Pillow kan läsa: exakta byten och sedan visuellt fingeravtryck (dHash), för att känna igen en konvertering. Ljud-, dokument- och andra filer: exakta byten. Videor kontrolleras inte: deras namn listas fortfarande och ett dubbelklick öppnar dem för manuell jämförelse. En Takeout-JSON är fortfarande ett separat dokument, inte media.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="885"/>
+        <source>Progression de l&apos;analyse :
+{lines}
+
+Empreintes : lecture des octets exacts (rapide).
+Analyse visuelle : images (plus lente).
+Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées ; les images sont déjà comptées dans les empreintes et comptent une seconde fois comme travail visuel.</source>
+        <translation>Analysens förlopp:
+{lines}
+
+Fingeravtryck: läser exakta byten (snabbt).
+Visuell analys: bilder (långsammare).
+Antalen gäller båda mapparna. Videor kontrolleras inte; bilder räknas redan i fingeravtrycken och räknas en andra gång som visuellt arbete.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1049"/>
+        <source>Sans vérification du contenu, Scope compare la structure et les effectifs — pas l&apos;identité des fichiers.</source>
+        <translation>Utan innehållskontroll jämför Scope struktur och antal — inte filernas identitet.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="142"/>
+        <source>Vérifier le contenu</source>
+        <translation>Kontrollera innehåll</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="144"/>
+        <source>Vérifier le contenu des fichiers</source>
+        <translation>Kontrollera filinnehåll</translation>
     </message>
 </context>
 <context>
@@ -4858,6 +5069,103 @@ Vill du lägga till denna väntande ändring?</translation>
         <location filename="../../launcher/atlas_window.py" line="1071"/>
         <source>Fermer l&apos;onglet</source>
         <translation>Stäng fliken</translation>
+    </message>
+</context>
+<context>
+    <name>WelcomeDialog</name>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="194"/>
+        <location filename="../../launcher/welcome_dialog.py" line="220"/>
+        <location filename="../../launcher/welcome_dialog.py" line="485"/>
+        <location filename="../../launcher/welcome_dialog.py" line="486"/>
+        <source>Bienvenue dans Azimut</source>
+        <translation>Välkommen till Azimut</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="221"/>
+        <location filename="../../launcher/welcome_dialog.py" line="488"/>
+        <source>Quelques réglages, puis vous êtes prêt.</source>
+        <translation>Några inställningar, sedan är du klar.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="236"/>
+        <location filename="../../launcher/welcome_dialog.py" line="517"/>
+        <source>Vos outils</source>
+        <translation>Dina verktyg</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="243"/>
+        <location filename="../../launcher/welcome_dialog.py" line="519"/>
+        <source>Six modules pour préparer, convertir, vérifier et ranger vos médias.</source>
+        <translation>Sex moduler för att förbereda, konvertera, kontrollera och ordna dina medier.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="282"/>
+        <location filename="../../launcher/welcome_dialog.py" line="489"/>
+        <source>Personnalisez Azimut</source>
+        <translation>Anpassa Azimut</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="334"/>
+        <location filename="../../launcher/welcome_dialog.py" line="509"/>
+        <source>Aperçu en direct</source>
+        <translation>Liveförhandsvisning</translation>
+    </message>    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="507"/>
+        <source>Chaque choix s&apos;applique immédiatement ; l&apos;aperçu en tient compte.</source>
+        <translation>Varje val tillämpas direkt; förhandsvisningen följer det.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="525"/>
+        <source>Ignorer</source>
+        <translation>Hoppa över</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="527"/>
+        <source>Fermer l&apos;accueil ; les réglages choisis sont conservés.</source>
+        <translation>Stäng välkomstskärmen; de valda inställningarna behålls.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="528"/>
+        <source>Commencer</source>
+        <translation>Kom igång</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="530"/>
+        <source>Ouvrir Azimut avec ces réglages. Vous pourrez les modifier dans Préférences.</source>
+        <translation>Öppna Azimut med dessa inställningar. Du kan ändra dem senare i Inställningar.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="536"/>
+        <source>Les icônes Papicons restent fixes ; choisissez Lucide Animées pour les voir s&apos;animer.</source>
+        <translation>Papicons-ikonerna står stilla; välj Lucide Animerade för att se dem röra sig.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="540"/>
+        <source>Les animations sont réduites : l&apos;icône reste fixe. Désactivez « Réduire les animations » pour la voir bouger.</source>
+        <translation>Animeringarna är reducerade: ikonen står stilla. Stäng av ”Minska animationer” för att se den röra sig.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="544"/>
+        <source>Survolez l&apos;icône : elle s&apos;anime lorsque les animations sont actives.</source>
+        <translation>Håll muspekaren över ikonen: den animeras när animeringar är på.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="568"/>
+        <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
+        <translation>{language}: katalogen kommer snart, med återgång till engelska och sedan franska.</translation>
+    </message>
+    <message>
+        <source>Cliquez sur un outil pour le prévisualiser.</source>
+        <translation>Klicka på ett verktyg för att förhandsvisa det.</translation>
+    </message>
+    <message>
+        <source>Choisissez votre langue</source>
+        <translation>Välj språk</translation>
+    </message>
+    <message>
+        <source>Suivant</source>
+        <translation>Nästa</translation>
     </message>
 </context>
 </TS>

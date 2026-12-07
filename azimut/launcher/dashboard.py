@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import deque
+import zipfile
 from pathlib import Path
 from typing import Iterable
 
@@ -24,7 +25,9 @@ from azimut.core.history import HistoryEntry, HistoryStore
 from azimut.core.logs import get_logger
 from azimut.core.module_spec import ModuleSpec
 from azimut.core.paths import user_log_dir
+from azimut.launcher.diagnostics import build_diagnostic
 from azimut.ui.controls import set_action_available
+from azimut.ui.file_dialog import choose_save_file
 from azimut.ui.glass import GlassTabBar
 from azimut.ui.widgets import Column, DataTable
 
@@ -177,10 +180,15 @@ class LogTab(QWidget):
         refresh.clicked.connect(lambda: self.refresh())
         open_dir = QPushButton(self.tr("Ouvrir le dossier des journaux"))
         open_dir.clicked.connect(lambda: self.open_folder())
+        self.diagnostic_button = QPushButton(self.tr("Exporter un diagnostic…"))
+        self.diagnostic_button.setToolTip(self.tr(
+            "Archive ZIP avec versions, binaires, journaux et préférences expurgées des chemins personnels."))
+        self.diagnostic_button.clicked.connect(self._export_diagnostic)
         self.info_label = QLabel("")
         bar = QHBoxLayout()
         bar.addWidget(refresh)
         bar.addWidget(open_dir)
+        bar.addWidget(self.diagnostic_button)
         bar.addStretch(1)
         bar.addWidget(self.info_label)
         layout = QVBoxLayout(self)
@@ -202,6 +210,18 @@ class LogTab(QWidget):
 
     def open_folder(self) -> None:
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(user_log_dir())))
+
+    def _export_diagnostic(self) -> None:
+        path = choose_save_file(self, self.tr("Exporter un diagnostic"), "azimut-diagnostic.zip",
+                                self.tr("Archive ZIP (*.zip)"))
+        if not path:
+            return
+        try:
+            build_diagnostic(Path(path))
+        except (OSError, zipfile.BadZipFile) as exc:
+            QMessageBox.critical(self, self.tr("Erreur"), str(exc))
+            return
+        self.info_label.setText(self.tr("Diagnostic exporté : {name}").format(name=Path(path).name))
 
 
 # ── Binaires ─────────────────────────────────────────────────────────────

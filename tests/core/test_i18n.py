@@ -256,6 +256,24 @@ def test_atlas_hint_translation_is_loaded(qapp):
 
 
 @pytest.mark.parametrize("code", CATALOG_CODES)
+def test_welcome_translations_load_without_xml_entities(qapp, code):
+    """L'accueil doit afficher du texte, jamais des entités XML comme ``&apos;``."""
+    ts_path = i18n.catalog_path(code).with_suffix(".ts")
+    expected = {key: value for key, value in _atlas_entries(ts_path).items()
+                if key[0] == "WelcomeDialog"}
+    assert expected
+    translator = QTranslator()
+    assert translator.load(str(i18n.catalog_path(code)))
+    qapp.installTranslator(translator)
+    try:
+        for (context, source), translation in expected.items():
+            assert "&apos;" not in translation and "&amp;" not in translation, source
+            assert QCoreApplication.translate(context, source) == translation, source
+    finally:
+        qapp.removeTranslator(translator)
+
+
+@pytest.mark.parametrize("code", CATALOG_CODES)
 def test_atlas_hint_translation_is_loaded_from_every_compiled_catalog(qapp, code):
     """Chaque .qm compilé doit restituer la traduction écrite dans son .ts."""
     ts_path = i18n.catalog_path(code).with_suffix(".ts")

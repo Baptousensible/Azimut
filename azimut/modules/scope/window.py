@@ -1,14 +1,14 @@
-"""Fenêtre d'Azimut Scope : compare deux dossiers (arborescence et nombre de fichiers), en lecture seule."""
+"""Fenêtre d'Azimut Scope : compare deux arborescences, familles et fichiers, en lecture seule."""
 from __future__ import annotations
 
 from functools import partial
 from pathlib import Path
 
-from PySide6.QtCore import QCoreApplication, QPoint, QSize, Qt, QTimer
-from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QLineEdit,
+from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QRect, QSize, Qt, QTimer
+from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
+from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
                                QMenu, QMessageBox, QPushButton, QScrollArea, QSizePolicy,
-                               QStackedWidget, QVBoxLayout, QWidget, QWidgetAction)
+                               QVBoxLayout, QWidget, QWidgetAction)
 
 from azimut.core.logs import get_logger
 from azimut.core.module_spec import ModuleSpec
@@ -17,22 +17,18 @@ from azimut.modules.scope.treeview import ComparisonTree
 from azimut.modules.scope.workers import CompareWorker
 from azimut.ui import icons
 from azimut.ui.file_dialog import choose_directory, choose_files, choose_save_file
-from azimut.ui.controls import CheckBox, CopyFeedbackButton
+from azimut.ui.controls import CheckBox, CopyFeedbackButton, SegmentedControl
 from azimut.ui.module_window import ModuleWindow
 from azimut.ui.theme import scaled
-from azimut.ui.widgets import Card, Column, DataTable, PathDropZone, StatusChip, plain_message
+from azimut.ui.widgets import Card, PathDropZone, SegmentLegend, plain_message
 
 _log = get_logger("scope.window")
 
 _CTX = "ScopeWindow"
 
-COLUMNS = [
-    Column("folder", QCoreApplication.translate(_CTX, "Dossier"), width=380, stretch=True),
-    Column("a", QCoreApplication.translate(_CTX, "Mère"), width=90, align="right"),
-    Column("b", QCoreApplication.translate(_CTX, "Fille"), width=90, align="right"),
-    Column("delta", QCoreApplication.translate(_CTX, "Écart"), width=80, align="right"),
-    Column("state", QCoreApplication.translate(_CTX, "État"), width=160),
-]
+DISPLAY_PARALLEL = "parallel"
+DISPLAY_MIXED = "mixed"
+_MAX_WIDGET_WIDTH = 16777215                 # QWIDGETSIZE_MAX, absent de PySide6.QtWidgets
 
 TYPE_CHOICES: tuple[tuple[str, str], ...] = (
     (eng.FILE_KIND_IMAGES, QCoreApplication.translate(_CTX, "Images")),
@@ -42,28 +38,47 @@ TYPE_CHOICES: tuple[tuple[str, str], ...] = (
     (eng.FILE_KIND_OTHER, QCoreApplication.translate(_CTX, "Autres fichiers")),
 )
 TYPE_LABELS = dict(TYPE_CHOICES)
-STATE_TEXT = {
-    eng.STATE_EQUAL: QCoreApplication.translate("ScopeWindow", "Identique"),
-    eng.STATE_DIFF: QCoreApplication.translate("ScopeWindow", "Différent"),
-    eng.STATE_ONLY_A: QCoreApplication.translate("ScopeWindow", "Absent de la fille"),
-    eng.STATE_ONLY_B: QCoreApplication.translate("ScopeWindow", "Absent de la mère"),
-}
 
-
-def _signed(value: int) -> str:
-    """Écart signé avec le vrai signe moins typographique."""
-    return ("+" if value > 0 else "−") + str(abs(value)) if value else "0"
+# Les phases de la barre : octets exacts, puis analyse visuelle des images.
+PROGRESS_COLORS = {"hash": "seg_copy", "visual": "seg_image"}
 
 
 class ScopeWindow(ModuleWindow):
-    """Compare le nombre de fichiers de deux arborescences, dossier par dossier."""
+    """Compare deux arborescences par effectifs, avec audit optionnel du contenu."""
 
     def __init__(self, spec: ModuleSpec = MODULE, parent: QWidget | None = None) -> None:
         super().__init__(spec, parent)
         self._cmp: eng.Comparison | None = None
         self._updating_types = False
+        self._applied_type_kinds: tuple[str, ...] = ()
+        self._segment_bounds: list[float] = []
+        # Mode « plein écran » : l'arborescence et ses options prennent tout l'écran.
+        self._focus_mode = False
+        self._focus_switching = False
+        self._focus_prev_state = Qt.WindowState.WindowNoState
+        self._focus_prev_geometry: QRect | None = None
+        self._focus_prev_normal_geometry: QRect | None = None
+        self._focus_target: QWidget | None = None
+        self._focus_viewport_height = 0
+        self._focus_two_columns: bool | None = None
+        self._focus_prev_minimum: QSize | None = None
+        self._focus_log_was_visible = False
+        # Une seule disposition : l'arbre est toujours utilisé, mélangé ou en parallèle.
+        saved_layout = str(self.prefs.get("scope_layout", DISPLAY_MIXED))
+        self._layout = saved_layout if saved_layout in (DISPLAY_PARALLEL, DISPLAY_MIXED) else DISPLAY_MIXED
         self.set_run_label(self.tr("Démarrer l'analyse"))
         self._build_ui()
+        # La recherche attend une courte pause : une requête large ouvrirait des
+        # milliers de lignes à chaque touche. Effacer reste immédiat.
+        self._search_timer = QTimer(self)
+        self._search_timer.setSingleShot(True)
+        self._search_timer.setInterval(180)
+        self._search_timer.timeout.connect(self._apply_search)
+        # Les recalculs différés passent par ce minuteur : il s'arrête à la fermeture
+        # au lieu de toucher un arbre déjà détruit.
+        self._focus_timer = QTimer(self)
+        self._focus_timer.setSingleShot(True)
+        self._focus_timer.timeout.connect(self._after_focus_change)
         self.copy_button = self.add_action_button(
             self.tr("Copier"), self._copy, kind="secondary",
             tooltip=self.tr("Copie le rapport texte"), button_class=CopyFeedbackButton)
@@ -74,6 +89,9 @@ class ScopeWindow(ModuleWindow):
         self._find_shortcut = QShortcut(QKeySequence.StandardKey.Find, self)
         self._find_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         self._find_shortcut.activated.connect(self._focus_search)
+        self._focus_shortcut = QShortcut(QKeySequence("F11"), self)
+        self._focus_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        self._focus_shortcut.activated.connect(self._toggle_focus_mode)
         self._clear_search_shortcut = QShortcut(QKeySequence("Esc"), self.search)
         self._clear_search_shortcut.setContext(Qt.ShortcutContext.WidgetShortcut)
         self._clear_search_shortcut.activated.connect(self._clear_search)
@@ -81,7 +99,11 @@ class ScopeWindow(ModuleWindow):
 
     def _build_ui(self) -> None:
         central = QWidget()
+        # Le conteneur défilant laisse voir la page Azimut derrière les cartes, au lieu
+        # d'une plaque de surface propre à Scope (dans les deux thèmes).
+        central.setObjectName("ScopeContent")
         lay = QVBoxLayout(central)
+        self._scope_layout = lay
         card = Card(self.tr("Dossiers à comparer"))
         self.field_a = PathDropZone(self.tr("Dossier mère (référence) :"))
         self.field_b = PathDropZone(self.tr("Dossier fille (copie) :"))
@@ -100,64 +122,160 @@ class ScopeWindow(ModuleWindow):
         fields.addWidget(self.btn_swap, 0, Qt.AlignmentFlag.AlignVCenter)
         fields.addWidget(self.field_b, 1)
         card.body_layout.addLayout(fields)
+        # Les cartes de préparation sont repliées en mode plein écran : seules
+        # l'arborescence et ses options y restent.
+        self._folders_card = card
         lay.addWidget(card)
+        # Légende visible des phases : elle explique la barre qui avance vite
+        # pendant les empreintes exactes, puis lentement pendant l'analyse visuelle
+        # des images.
+        self.progress_legend = SegmentLegend()
+        lay.addWidget(self.progress_legend)
         lay.addWidget(self.action_bar)
+        # En plein écran, une grille répartit les trois zones : actions et
+        # filtres dans la colonne de gauche, résumé mère/fille à droite sur
+        # toute la hauteur. Le conteneur n'est inséré qu'en plein écran.
+        self._focus_top = QWidget(central)
+        self._focus_top.setObjectName("ScopeFocusTop")
+        self._focus_top_layout = QGridLayout(self._focus_top)
+        self._focus_top_layout.setContentsMargins(0, 0, 0, 0)
+        self._focus_top_layout.setSpacing(scaled(8))
+        self._focus_top.hide()
+        self.progress_bar.valueChanged.connect(self._sync_legend_active)
 
-        bar = QHBoxLayout()
+        options = Card(self.tr("Filtres et affichage"))
+        self._options_card = options
+        self._options_title = options.title_label
+        self._options_outer = options.layout()
         self.chk_diff = CheckBox(self.tr("Afficher seulement les différences"))
         self.chk_diff.setChecked(bool(self.prefs.get("only_differences", False)))
         self.chk_diff.toggled.connect(self._on_diff_toggled)
-        bar.addWidget(self.chk_diff)
-        bar.addSpacing(6)
+        self.chk_content = CheckBox(self.tr("Vérifier le contenu"))
+        self.chk_content.setChecked(bool(self.prefs.get("scope_compare_content", False)))
+        self.chk_content.setAccessibleName(self.tr("Vérifier le contenu des fichiers"))
+        self.chk_content.setToolTip(self.tr(
+            "Compare les octets exacts des fichiers image, audio, documents et autres par "
+            "empreinte BLAKE2b, en lecture seule. Pour les images lisibles par Pillow, un dHash "
+            "complète l'empreinte : un JPEG et son AVIF ou WebP, dans un même dossier et une même "
+            "famille, sont reconnus comme la même image. Les vidéos ne sont pas analysées : leurs "
+            "noms restent listés, et un double-clic les ouvre pour une vérification manuelle. "
+            "Un JSON Takeout reste un document, compté si la famille Documents est active. "
+            "Un renommage ne change pas le contenu."))
+        self.chk_content.toggled.connect(self._on_content_toggled)
         self._build_type_menu()
-        bar.addWidget(self.type_button)
-        bar.addSpacing(6)
         self.search = QLineEdit()
-        self.search.setPlaceholderText(self.tr("Rechercher un dossier…"))
         self.search.setClearButtonEnabled(True)
-        self.search.setAccessibleName(self.tr("Rechercher un dossier"))
-        self.search.setToolTip(self.tr("Filtre les dossiers par nom, sans tenir compte des accents ni de la casse.\n"
-                                       "Ctrl+F pour y accéder, Échap pour effacer."))
         self.search.setMinimumWidth(scaled(200))
         self.search.setMaximumWidth(320)
         self.search.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.search.setEnabled(False)
-        bar.addWidget(self.search)
         self.lbl_search = QLabel()
         self.lbl_search.setProperty("role", "muted")
         self.lbl_search.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
-        self.lbl_search.setToolTip(self.tr("Dossiers dont le nom correspond à la recherche."))
+        self.lbl_search.setToolTip(self.tr(
+            "Dossiers dont le nom ou un fichier correspond à la recherche, même hors "
+            "du filtre « Seulement les différences »."))
         self.lbl_search.hide()
-        bar.addWidget(self.lbl_search)
-        bar.addStretch(1)
-        self.lbl_gap = StatusChip("", "neutre")
-        self.lbl_gap.setToolTip(self.tr("Écart global calculé comme fille − mère.\nUn nombre négatif signale des "
-                                        "éléments manquants dans la fille."))
-        self.lbl_gap.hide()
-        bar.addWidget(self.lbl_gap)
-        bar.addStretch(1)
-        self.btn_view = QPushButton(self.tr("Vue liste"))
-        self.btn_view.setToolTip(self.tr("Bascule entre l'arborescence et la liste détaillée des dossiers"))
-        self.btn_view.setProperty("kind", "secondary")
-        bar.addWidget(self.btn_view)
-        self.btn_view.clicked.connect(self._toggle_view)
-        lay.addLayout(bar)
+        self._refresh_search_ui()
 
-        self.lbl_summary = QLabel()
-        self.lbl_summary.setWordWrap(True)
-        self.lbl_summary.hide()
-        lay.addWidget(self.lbl_summary)
+        # Une seule commande d'affichage : l'arbre reste l'unique présentation.
+        self._display_row = QWidget()
+        display = QHBoxLayout(self._display_row)
+        display.setContentsMargins(0, 0, 0, 0)
+        display.setSpacing(8)
+        lbl_layout = QLabel(self.tr("Disposition"))
+        lbl_layout.setProperty("role", "muted")
+        display.addWidget(lbl_layout)
+        self.layout_control = SegmentedControl()
+        self.layout_control.addItem(self.tr("Mélangée"), DISPLAY_MIXED)
+        self.layout_control.addItem(self.tr("Parallèle"), DISPLAY_PARALLEL)
+        self.layout_control.setAccessibleName(self.tr("Disposition de la comparaison"))
+        self.layout_control.setToolTip(self.tr("Parallèle : mère à gauche, fille à droite. "
+                                               "Mélangée : une seule série de dossiers."))
+        layout_index = self.layout_control.findData(self._layout)
+        self.layout_control.setCurrentIndex(max(0, layout_index), animate=False)
+        display.addWidget(self.layout_control)
+        display.addStretch(1)
+
+        # Trois rangements, un seul visible : la ligne complète au repos, puis
+        # deux ou trois rangées compactes quand le plein écran rétrécit la carte.
+        self._filters_wide = QWidget()
+        self._wide_box = QVBoxLayout(self._filters_wide)
+        self._wide_box.setContentsMargins(0, 0, 0, 0)
+        self._wide_box.setSpacing(8)
+        self._wide_bar = QHBoxLayout()
+        self._wide_bar.setContentsMargins(0, 0, 0, 0)
+        self._wide_bar.setSpacing(scaled(8))
+        self._wide_bar.addStretch(1)
+        self._wide_box.addLayout(self._wide_bar)
+        self._wide_box.addWidget(self._display_row)
+
+        self._filters_compact2 = QWidget()
+        compact2 = QVBoxLayout(self._filters_compact2)
+        compact2.setContentsMargins(0, 0, 0, 0)
+        compact2.setSpacing(scaled(6))
+        self._compact2_rows = [QHBoxLayout(), QHBoxLayout()]
+        for row in self._compact2_rows:
+            row.setContentsMargins(0, 0, 0, 0)
+            row.setSpacing(scaled(8))
+            row.addStretch(1)
+            compact2.addLayout(row)
+        self._filters_compact2.hide()
+
+        self._filters_compact3 = QWidget()
+        compact3 = QVBoxLayout(self._filters_compact3)
+        compact3.setContentsMargins(0, 0, 0, 0)
+        compact3.setSpacing(scaled(6))
+        self._compact3_rows = [QHBoxLayout(), QHBoxLayout(), QHBoxLayout()]
+        for row in self._compact3_rows:
+            row.setContentsMargins(0, 0, 0, 0)
+            row.setSpacing(scaled(8))
+            row.addStretch(1)
+            compact3.addLayout(row)
+        self._filters_compact3.hide()
+
+        # Variante d'une seule rangée : tous les filtres, recherche et disposition
+        # compris, alignés côte à côte quand la largeur le permet.
+        self._filters_single = QWidget()
+        single = QHBoxLayout(self._filters_single)
+        single.setContentsMargins(0, 0, 0, 0)
+        single.setSpacing(scaled(8))
+        single.addStretch(1)
+        self._single_row = single
+        self._filters_single.hide()
+
+        options.body_layout.addWidget(self._filters_wide)
+        options.body_layout.addWidget(self._filters_compact2)
+        options.body_layout.addWidget(self._filters_compact3)
+        options.body_layout.addWidget(self._filters_single)
+        self.lbl_content_note = QLabel()
+        self.lbl_content_note.setProperty("role", "muted")
+        self.lbl_content_note.setWordWrap(True)
+        options.body_layout.addWidget(self.lbl_content_note)
+        self._refresh_content_note()
+        self._filter_mode = ""
+        self._filter_title_inline = False
+        self._apply_filter_layout("wide", inline_title=False)
+        lay.addWidget(options)
+
         self.tree = ComparisonTree()
+        self.tree.file_open_failed.connect(self._on_open_failed)
+        # L'écart est un résumé de la comparaison : il vit désormais dans l'en-tête
+        # mère/fille. L'alias garde l'API de la fenêtre et les tests existants.
+        self.lbl_gap = self.tree.gap
+        self.btn_focus = QPushButton(self.tr("Plein écran"))
+        self.btn_focus.setProperty("kind", "secondary")
+        self.btn_focus.setAccessibleName(self.tr("Plein écran"))
+        self.btn_focus.setToolTip(self.tr(
+            "Afficher l'arborescence et les options en plein écran, ou revenir à la "
+            "fenêtre normale (F11)"))
+        self.btn_focus.clicked.connect(self._toggle_focus_mode)
+        self.tree.add_tool_button(self.btn_focus)
         self.search.textChanged.connect(self._on_search_changed)
-        self.table = DataTable(COLUMNS)
-        self.table.set_empty_text(self.tr("Aucun écart affiché : lancez la comparaison ou ajustez les filtres."))
-        self.views = QStackedWidget()
-        self.views.addWidget(self.tree)               # 0 : mère à gauche, fille à droite, lignes parallèles
-        self.views.addWidget(self.table)              # 1 : liste dossier par dossier
         # La zone des résultats garde une hauteur exploitable même dans une fenêtre
         # basse : le défilement se fait alors sur l'onglet entier, pas en écrasant l'arbre.
-        self.views.setMinimumHeight(scaled(300))
-        lay.addWidget(self.views, 1)
+        self.tree.setMinimumHeight(scaled(300))
+        lay.addWidget(self.tree, 1)
 
         # L'onglet entier défile : les dossiers, les actions, les filtres et l'arbre
         # restent accessibles sans réduire la zone « Dossier » à quelques pixels.
@@ -167,13 +285,447 @@ class ScopeWindow(ModuleWindow):
         self.scroll.setFrameShape(QFrame.Shape.NoFrame)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.scroll.setWidget(central)
+        # QScrollArea active l'auto-remplissage de son contenu : sans cela, une plaque
+        # opaque masque le fond d'Azimut derrière les cartes, dans les deux thèmes.
+        central.setAutoFillBackground(False)
         self.scroll.viewport().setAutoFillBackground(False)
         self.set_content(self.scroll)
         self.field_a.pathChanged.connect(lambda _path: self._refresh_run_state())
         self.field_b.pathChanged.connect(lambda _path: self._refresh_run_state())
+        self.layout_control.currentIndexChanged.connect(self._apply_display)
+        self._apply_display()
         self._refresh_run_state()
-        self._lockables = [self.field_a, self.field_b, self.chk_diff, self.type_button, self.type_menu,
-                          self.btn_swap, self.search]
+        self._lockables = [self.field_a, self.field_b, self.chk_diff, self.chk_content, self.type_button,
+                          self.type_menu, self.btn_swap, self.search]
+        self._preserve_search_once = False
+
+    # ── Plein écran ─────────────────────────────────────────────────────────
+    def _toggle_focus_mode(self) -> None:
+        """Bascule entre la fenêtre complète et l'aperçu plein écran."""
+        self._set_focus_mode(not self._focus_mode)
+
+    def _set_focus_mode(self, enabled: bool, *, restore_window: bool = True) -> None:
+        """Donne tout l'écran à l'arborescence et aux options d'affichage.
+
+        Le mode replie les cartes de préparation, l'en-tête du module et la barre
+        d'outils : il ne reste que la barre d'actions, les filtres, la disposition
+        et l'arbre, qui occupent alors la totalité de la fenêtre. Les actions et la
+        progression restent donc joignables pendant une analyse. Dans Azimut, seule
+        la place de l'onglet est donnée à l'arbre : la fenêtre de l'application garde
+        son état, sans plein écran. F11 ou « Quitter le plein écran » rendent une
+        fenêtre normale au module autonome, même si le plein écran était déjà actif
+        avant le mode.
+        """
+        enabled = bool(enabled)
+        # Sans comparaison, il n'y a rien à agrandir : les champs de dossiers
+        # restent alors la seule chose utile à l'écran.
+        if enabled and self._cmp is None:
+            return
+        if enabled == self._focus_mode:
+            self._sync_focus_controls()
+            return
+
+        self._focus_mode = enabled
+        self._focus_switching = True
+        try:
+            if enabled:
+                target = self._focus_window()
+                self._focus_target = target
+                self._focus_viewport_height = 0
+                self._focus_log_was_visible = not self.log_dock.isHidden()
+                if self._focus_log_was_visible:
+                    self.log_dock.hide()
+                self._folders_card.hide()
+                # La note détaillée tient sur quatre lignes et fixerait la hauteur du
+                # bandeau : en plein écran, l'arbre primes, et son texte reste dans
+                # l'infobulle de « Vérifier le contenu ».
+                self.lbl_content_note.hide()
+                self.header.hide()
+                self.toolbar.hide()
+                self.menuBar().hide()
+                # Le minimum normal (960 px × zoom) empêcherait un petit écran de
+                # replier le bandeau : le mode plein écran n'a plus besoin des cartes
+                # de préparation, il peut donc s'adapter à la largeur disponible.
+                self._focus_prev_minimum = self.minimumSize()
+                self.setMinimumSize(*self._focus_minimum_size())
+                # Fenêtre autonome seulement : elle passe en vrai plein écran. Dans
+                # Azimut, la fenêtre de l'application garde son état ; seule la place
+                # de l'onglet revient à l'arborescence.
+                if target is self:
+                    self._focus_prev_state = target.windowState()
+                    self._focus_prev_geometry = target.geometry()
+                    self._focus_prev_normal_geometry = target.normalGeometry()
+                    # La barre d'actions reste visible : progression, annulation,
+                    # copie et export doivent rester joignables pendant une analyse.
+                    target.showFullScreen()
+                # La barre d'actions perd sa largeur pleine page : le résumé
+                # mère/fille vient à sa droite, les filtres restent dessous.
+                self._install_focus_top()
+                self._update_focus_options_width()
+            else:
+                self._restore_options_layout()
+                self._folders_card.show()
+                self.lbl_content_note.show()
+                self.header.show()
+                self.menuBar().setVisible(not self._embedded)
+                self.toolbar.setVisible(not self._embedded)
+                target = self._focus_target or self._focus_window()
+                self._focus_target = None
+                if restore_window and target is self:
+                    # Quitter le mode est explicite : on revient à une vraie fenêtre,
+                    # jamais à un plein écran antérieur que le bouton promet de quitter.
+                    previous = self._focus_prev_state
+                    if previous & Qt.WindowState.WindowFullScreen:
+                        target.showNormal()
+                        normal = self._focus_prev_normal_geometry
+                        if normal is not None and normal.isValid():
+                            target.setGeometry(normal)
+                    elif previous & Qt.WindowState.WindowMaximized:
+                        target.showMaximized()
+                    else:
+                        target.showNormal()
+                        if self._focus_prev_geometry is not None:
+                            target.setGeometry(self._focus_prev_geometry)
+                if self._focus_log_was_visible:
+                    self.log_dock.show()
+                self._focus_log_was_visible = False
+                self._focus_viewport_height = 0
+                if self._focus_prev_minimum is not None:
+                    self._focus_prev_minimum = None
+                    # Recalcule le minimum normal : le zoom a pu changer pendant
+                    # le plein écran, et l'ancienne valeur serait alors périmée.
+                    self._apply_window_limits()
+            self.tree.setMinimumHeight(scaled(300))
+            self._sync_focus_controls()
+        finally:
+            self._focus_switching = False
+        self._focus_timer.start(0)
+
+    def _focus_window(self) -> QWidget:
+        """Fenêtre de référence du mode : le module autonome, ou la fenêtre Azimut.
+
+        Dans Azimut, elle sert à mesurer la place disponible sans changer son état.
+        """
+        return self.window() if self._embedded else self
+
+    def _focus_minimum_size(self) -> tuple[int, int]:
+        """Minimum du plein écran : la rangée des statistiques et la sortie restent visibles."""
+        stats = self.tree.stats.minimumSizeHint().width() if hasattr(self, "tree") else 0
+        return max(scaled(520), stats + scaled(32)), scaled(400)
+
+    def _apply_window_limits(self) -> None:
+        """En plein écran, le minimum compact remplace celui du module."""
+        if getattr(self, "_focus_mode", False):
+            self.setMinimumSize(*self._focus_minimum_size())
+            return
+        super()._apply_window_limits()
+
+    def _apply_filter_layout(self, mode: str, *, inline_title: bool = False) -> None:
+        """Range les filtres : ligne complète au repos, 2 ou 3 rangées en plein écran.
+
+        En plein écran, le titre de la carte peut rejoindre la première rangée
+        (``inline_title``) : il n'occupe alors plus une ligne à lui seul. La carte
+        s'élargit de la largeur du titre, mais gagne une rangée en hauteur.
+        """
+        inline_title = mode == "single" or bool(inline_title and mode in ("compact2", "compact3"))
+        if mode == self._filter_mode and inline_title == self._filter_title_inline:
+            return
+        title = self._options_title
+        widgets = (self.chk_diff, self.chk_content, self.type_button,
+                   self.search, self.lbl_search, self._display_row)
+        if title is not None:
+            self._options_outer.removeWidget(title)
+            for row in (*self._compact2_rows, *self._compact3_rows, self._single_row):
+                row.removeWidget(title)
+        for widget in widgets:
+            self._wide_bar.removeWidget(widget)
+            self._wide_box.removeWidget(widget)
+            for row in (*self._compact2_rows, *self._compact3_rows, self._single_row):
+                row.removeWidget(widget)
+        if mode == "single":
+            for index, widget in enumerate((self.chk_diff, self.chk_content, self.type_button,
+                                            self.search, self.lbl_search, self._display_row)):
+                self._single_row.insertWidget(index, widget)
+            if title is not None:
+                self._single_row.insertWidget(0, title)
+            active = self._filters_single
+            hidden = (self._filters_wide, self._filters_compact2, self._filters_compact3)
+        elif mode == "compact2":
+            row0, row1 = self._compact2_rows
+            for index, widget in enumerate((self.chk_diff, self.chk_content, self.type_button)):
+                row0.insertWidget(index, widget)
+            for index, widget in enumerate((self.search, self.lbl_search, self._display_row)):
+                row1.insertWidget(index, widget)
+            if inline_title and title is not None:
+                row0.insertWidget(0, title)
+            active = self._filters_compact2
+            hidden = (self._filters_wide, self._filters_compact3, self._filters_single)
+        elif mode == "compact3":
+            row0, row1, row2 = self._compact3_rows
+            for index, widget in enumerate((self.chk_diff, self.chk_content)):
+                row0.insertWidget(index, widget)
+            for index, widget in enumerate((self.type_button, self.search)):
+                row1.insertWidget(index, widget)
+            for index, widget in enumerate((self.lbl_search, self._display_row)):
+                row2.insertWidget(index, widget)
+            if inline_title and title is not None:
+                row0.insertWidget(0, title)
+            active = self._filters_compact3
+            hidden = (self._filters_wide, self._filters_compact2, self._filters_single)
+        else:
+            for index, widget in enumerate((self.chk_diff, self.chk_content, self.type_button,
+                                            self.search, self.lbl_search)):
+                self._wide_bar.insertWidget(index, widget)
+            self._wide_box.addWidget(self._display_row)
+            active = self._filters_wide
+            hidden = (self._filters_compact2, self._filters_compact3, self._filters_single)
+        if not inline_title and title is not None:
+            self._options_outer.insertWidget(0, title)
+        active.show()
+        for widget in hidden:
+            widget.hide()
+        self._filter_mode = mode
+        self._filter_title_inline = inline_title
+
+    def _install_focus_top(self) -> None:
+        """Installe la grille du plein écran : actions et filtres à gauche, résumé à droite."""
+        index = self._scope_layout.indexOf(self.action_bar)
+        if index < 0:
+            return
+        self._scope_layout.removeWidget(self.action_bar)
+        self._scope_layout.removeWidget(self._options_card)
+        self._scope_layout.insertWidget(index, self._focus_top)
+        self._focus_top.show()
+        self._focus_top_layout.addWidget(self.action_bar, 0, 0)
+        self._focus_top_layout.addWidget(self._options_card, 1, 0)
+        summary = self.tree.release_summary()
+        self._focus_top_layout.addWidget(summary, 0, 1, 2, 1)
+        self._focus_top_layout.setColumnStretch(0, 0)
+        self._focus_top_layout.setColumnStretch(1, 1)
+        self._focus_two_columns = True
+        self.action_bar.show()
+        self._options_card.show()
+        summary.show()
+
+    def _remove_focus_top(self) -> None:
+        """Rend actions et filtres à la colonne, et le résumé à l'arbre."""
+        index = self._scope_layout.indexOf(self._focus_top)
+        if index >= 0:
+            self._focus_top_layout.removeWidget(self.action_bar)
+            self._focus_top_layout.removeWidget(self._options_card)
+            self._focus_top_layout.removeWidget(self.tree.sources)
+            self._scope_layout.removeWidget(self._focus_top)
+            self._scope_layout.insertWidget(index, self.action_bar)
+            self._scope_layout.insertWidget(index + 1, self._options_card)
+            self.action_bar.setMinimumWidth(0)
+            self.action_bar.setMaximumWidth(_MAX_WIDGET_WIDTH)
+            self._options_card.setMinimumWidth(0)
+            self._options_card.setMaximumWidth(_MAX_WIDGET_WIDTH)
+            self.action_bar.show()
+            self._options_card.show()
+        self._focus_top.hide()
+        if self.tree.sources.parent() is self._focus_top:
+            self.tree.restore_summary()
+        self._focus_two_columns = None
+
+    def _place_focus_top(self, two_columns: bool) -> None:
+        """Répartit les trois zones, ou les empile quand la largeur manque."""
+        if self._focus_two_columns == two_columns:
+            return
+        self._focus_two_columns = two_columns
+        layout = self._focus_top_layout
+        layout.removeWidget(self.action_bar)
+        layout.removeWidget(self._options_card)
+        layout.removeWidget(self.tree.sources)
+        if two_columns:
+            layout.addWidget(self.action_bar, 0, 0)
+            layout.addWidget(self._options_card, 1, 0)
+            layout.addWidget(self.tree.sources, 0, 1, 2, 1)
+            layout.setColumnStretch(0, 0)
+            layout.setColumnStretch(1, 1)
+        else:
+            layout.addWidget(self.action_bar, 0, 0, 1, 2)
+            layout.addWidget(self._options_card, 1, 0, 1, 2)
+            layout.addWidget(self.tree.sources, 2, 0, 1, 2)
+            layout.setColumnStretch(0, 1)
+            layout.setColumnStretch(1, 0)
+
+    def _action_bar_required_width(self) -> int:
+        """Largeur qui garde les quatre actions sur une seule ligne."""
+        margins = self.action_bar.layout().contentsMargins()
+        buttons = (self.run_button, self.cancel_button, self.copy_button, self.export_button)
+        spacing = 8                              # FlowLayout de ModuleWindow
+        return (margins.left() + margins.right()
+                + sum(button.sizeHint().width() for button in buttons)
+                + spacing * (len(buttons) - 1) + scaled(2))
+
+    def _restore_options_layout(self) -> None:
+        """Rend les filtres à la colonne principale, au-dessus de l'arbre."""
+        self._remove_focus_top()
+        self._apply_filter_layout("wide", inline_title=False)
+        self._options_card.setMinimumWidth(0)
+        self._options_card.setMaximumWidth(_MAX_WIDGET_WIDTH)
+        self._options_card.show()
+
+    def _filter_layout_options(self) -> list[tuple[str, bool, int]]:
+        """Rangements des filtres, du plus bas au plus haut, avec leur largeur requise.
+
+        Le titre en ligne sauve une rangée mais élargit la carte de sa propre largeur.
+        Les rangements sont donnés dans l'ordre vertical souhaitable : une rangée avec
+        tous les filtres, deux rangées avec titre en ligne, deux rangées avec titre
+        au-dessus, trois rangées avec titre en ligne, puis trois rangées avec titre
+        au-dessus. Les largeurs incluent les marges de la carte.
+        """
+        gap = scaled(8)
+        # Le titre reste collé à sa rangée : quelques pixels suffisent et la carte
+        # peut ainsi tenir à côté du résumé sur une fenêtre plus étroite.
+        title_gap = scaled(6)
+        visible_label = () if self.lbl_search.isHidden() else (self.lbl_search,)
+        title = self._options_title
+        title_w = title.sizeHint().width() if title is not None else 0
+
+        def row(*widgets: QWidget) -> int:
+            return (sum(max(widget.sizeHint().width(), widget.minimumWidth()) for widget in widgets)
+                    + gap * max(0, len(widgets) - 1))
+
+        margins = self._options_card.layout().contentsMargins()
+        chrome = margins.left() + margins.right() + scaled(8)
+        two = max(row(self.chk_diff, self.chk_content, self.type_button),
+                  row(self.search, *visible_label, self._display_row)) + chrome
+        three = max(row(self.chk_diff, self.chk_content),
+                    row(self.type_button, self.search),
+                    row(*visible_label, self._display_row)) + chrome
+        two_inline = max(row(self.chk_diff, self.chk_content, self.type_button) + title_w + title_gap,
+                         row(self.search, *visible_label, self._display_row)) + chrome
+        three_inline = max(row(self.chk_diff, self.chk_content) + title_w + title_gap,
+                           row(self.type_button, self.search),
+                           row(*visible_label, self._display_row)) + chrome
+        single = (title_w + title_gap
+                  + row(self.chk_diff, self.chk_content, self.type_button, self.search,
+                        *visible_label, self._display_row)
+                  + chrome)
+        return [
+            ("single", True, single),
+            ("compact2", True, two_inline),
+            ("compact2", False, two),
+            ("compact3", True, three_inline),
+            ("compact3", False, three),
+        ]
+
+    def _focus_content_width(self) -> int:
+        """Largeur utile du contenu, même si la page déborde déjà de l'hôte.
+
+        Le viewport peut être plus large que la fenêtre hôte quand un bandeau trop
+        large impose son minimum : on repart donc de la largeur de l'hôte pour
+        décider du repli, sinon la mesure s'auto-entretient.
+        """
+        target = self._focus_target if self._focus_target is not None else self
+        base = min(target.width(), self.width()) if self.width() > 0 else target.width()
+        chrome = self.width() - self.tree.width() if self.tree.width() > 0 else 0
+        if chrome <= 0:
+            margins = self._scope_layout.contentsMargins()
+            chrome = margins.left() + margins.right()
+        return max(0, base - chrome)
+
+    def _update_focus_options_width(self) -> None:
+        """Colonne de gauche = actions + filtres, colonne de droite = résumé."""
+        if not self._focus_mode:
+            return
+        available = self._focus_content_width()
+        if available <= 0:
+            return
+        required = self._action_bar_required_width()
+        sources_min = self.tree.sources.minimumSizeHint().width()
+        gap = self._focus_top_layout.spacing()
+        options = self._filter_layout_options()
+        # Le rangement le plus bas qui laisse au résumé son minimum ; le résumé
+        # reste alors à droite, sur toute la hauteur des deux zones de gauche.
+        choice = next((item for item in options
+                       if max(item[2], required) + gap + sources_min <= available), None)
+        two_columns = choice is not None
+        if choice is None:
+            choice = next((item for item in options if item[2] <= available), options[-1])
+        mode, inline_title, wanted = choice
+        self._place_focus_top(two_columns)
+        if two_columns:
+            self._options_card.setFixedWidth(wanted)
+            self.action_bar.setMinimumWidth(required)
+            self.action_bar.setMaximumWidth(_MAX_WIDGET_WIDTH)
+        else:
+            # Repli : le résumé passe sous les filtres, faute de largeur.
+            self._options_card.setMinimumWidth(0)
+            self._options_card.setMaximumWidth(_MAX_WIDGET_WIDTH)
+            self.action_bar.setMinimumWidth(0)
+            self.action_bar.setMaximumWidth(_MAX_WIDGET_WIDTH)
+        previous = (self._filter_mode, self._filter_title_inline)
+        self._apply_filter_layout(mode, inline_title=inline_title)
+        if (self._filter_mode, self._filter_title_inline) != previous:
+            # La hauteur du bandeau a changé : l'arbre doit se recaler.
+            self._focus_timer.start(0)
+
+    def _sync_focus_controls(self) -> None:
+        """Le bouton nomme exactement ce que fera le prochain clic."""
+        self.btn_focus.setText(self.tr("Quitter le plein écran") if self._focus_mode
+                               else self.tr("Plein écran"))
+        self.btn_focus.setAccessibleName(self.btn_focus.text())
+
+    def _after_focus_change(self) -> None:
+        """Recale l'arbre sur l'espace disponible une fois la fenêtre redimensionnée."""
+        if self._focus_mode:
+            self._update_focus_options_width()
+        self._fit_results_height()
+        if self._focus_mode:
+            self._reveal_results()                 # les options restent en tête du plein écran
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802 - API Qt
+        """Échap quitte le plein écran, sauf dans la recherche où il l'efface."""
+        if (event.key() == Qt.Key.Key_Escape and self._focus_mode
+                and not self.search.hasFocus()):
+            self._set_focus_mode(False)
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+    def changeEvent(self, event: QEvent) -> None:  # noqa: N802 - API Qt
+        """Si le gestionnaire de fenêtres sort du plein écran, replie le mode aussi.
+
+        La sortie vient de l'extérieur : on ne remet pas la fenêtre dans l'état
+        mémorisé, sinon un plein écran antérieur au mode serait réappliqué aussitôt.
+        """
+        super().changeEvent(event)
+        if (event.type() == QEvent.Type.WindowStateChange and self._focus_mode
+                and not self._focus_switching and not self._embedded):
+            # Un changement d'état peut précéder la fin de showFullScreen : on laisse
+            # la boucle d'événements se stabiliser avant de conclure à une sortie.
+            QTimer.singleShot(0, self._check_focus_fullscreen)
+
+    def _check_focus_fullscreen(self) -> None:
+        """Replie le mode si la fenêtre qui le porte n'est plus en plein écran."""
+        if not self._focus_mode or self._focus_switching:
+            return
+        target = self._focus_target
+        if (target is None or not target.isVisible() or target.isMinimized()
+                or target.isFullScreen()):
+            return
+        self._set_focus_mode(False, restore_window=False)
+
+    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - API Qt
+        """Fermer l'onglet pendant le mode rend d'abord la fenêtre hôte à son état précédent."""
+        if self._focus_mode:
+            self._set_focus_mode(False)
+        self._focus_timer.stop()
+        self._search_timer.stop()
+        super().closeEvent(event)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - API Qt
+        """En plein écran, l'arbre suit la nouvelle hauteur disponible."""
+        super().resizeEvent(event)
+        if not (self._focus_mode and self._cmp is not None):
+            return
+        self._update_focus_options_width()
+        viewport = self.scroll.viewport().height()
+        if viewport > 0 and viewport != self._focus_viewport_height:
+            self._fit_results_height()
 
     # ── Types de fichiers ────────────────────────────────────────────────────
     def _build_type_menu(self) -> None:
@@ -194,14 +746,35 @@ class ScopeWindow(ModuleWindow):
             self.type_menu.addAction(action)
             self.type_checks[kind] = check
 
+        # Le menu prépare le choix : cocher une famille ne relance plus l'analyse.
+        # « Valider » applique les cases et ne relance qu'une seule fois.
+        self.type_menu.addSeparator()
+        apply_holder = QWidget(self.type_menu)
+        apply_row = QHBoxLayout(apply_holder)
+        apply_row.setContentsMargins(12, 6, 12, 6)
+        apply_row.addStretch(1)
+        self.type_apply = QPushButton(self.tr("Valider"))
+        self.type_apply.setProperty("kind", "primary")
+        self.type_apply.setAccessibleName(self.tr("Valider les types de fichiers"))
+        self.type_apply.setToolTip(self.tr(
+            "Applique les familles cochées et relance la comparaison si elle est déjà affichée."))
+        self.type_apply.clicked.connect(self._apply_type_selection)
+        apply_row.addWidget(self.type_apply)
+        apply_action = QWidgetAction(self.type_menu)
+        apply_action.setDefaultWidget(apply_holder)
+        self.type_menu.addAction(apply_action)
+
         self.type_button = QPushButton()
         self.type_button.setProperty("kind", "secondary")
         self.type_button.setMenu(self.type_menu)
         self.type_button.setMinimumWidth(scaled(170))
         self.type_button.setAccessibleName(self.tr("Types de fichiers comparés"))
-        self.type_button.setToolTip(self.tr("Choisit les familles de fichiers comptées dans chaque dossier.\n"
-                                            "Toutes les cases sont cochées par défaut ; les fichiers cachés et "
-                                            "système sont toujours ignorés."))
+        self._type_tooltip = self.tr("Choisit les familles de fichiers comptées dans chaque dossier.\n"
+                                     "Toutes les cases sont cochées par défaut ; les fichiers cachés et "
+                                     "système sont toujours ignorés. Les changements s'appliquent "
+                                     "avec « Valider ».")
+        self.type_button.setToolTip(self._type_tooltip)
+        self._applied_type_kinds = self._selected_type_kinds()
         self._refresh_type_button()
 
     def _all_type_kinds(self) -> tuple[str, ...]:
@@ -239,7 +812,13 @@ class ScopeWindow(ModuleWindow):
         return self.tr("{label} + {count}").format(label=TYPE_LABELS[selected[0]], count=len(selected) - 1)
 
     def _refresh_type_button(self) -> None:
-        self.type_button.setText(f"{self._type_summary()}  ▾")
+        """Le bouton annonce la sélection ; un point signale un choix non validé."""
+        pending = self._selected_type_kinds() != self._applied_type_kinds
+        prefix = "● " if pending else ""
+        self.type_button.setText(f"{prefix}{self._type_summary()}  ▾")
+        self.type_button.setToolTip(
+            self.tr("Familles en attente : ouvrez le menu et cliquez sur « Valider » "
+                    "pour les appliquer.") if pending else self._type_tooltip)
 
     def _on_type_toggled(self, kind: str, checked: bool) -> None:
         if self._updating_types:
@@ -250,9 +829,21 @@ class ScopeWindow(ModuleWindow):
             self.type_checks[kind].setChecked(True)
             self._updating_types = False
             return
-        self.prefs.set("file_kinds", list(self._selected_type_kinds()))
+        # Le choix se prépare dans le menu : aucune analyse n'est relancée avant
+        # « Valider ». Le bouton annonce la sélection en attente.
         self._refresh_type_button()
         self._refresh_run_state()
+
+    def _apply_type_selection(self) -> None:
+        """Valide les cases du menu : enregistre le choix et relance une seule fois."""
+        chosen = self._selected_type_kinds()
+        if not chosen:
+            return
+        self._applied_type_kinds = chosen
+        self.prefs.set("file_kinds", list(chosen))
+        self._refresh_type_button()
+        self._refresh_run_state()
+        self.type_menu.close()
         if (self._cmp is not None and not self.is_busy()
                 and self.field_a.path().strip() and self.field_b.path().strip()):
             self.on_run()
@@ -302,7 +893,7 @@ class ScopeWindow(ModuleWindow):
                              and bool(self._selected_type_kinds()))
 
     # ── Analyse ─────────────────────────────────────────────────────────────
-    def on_run(self) -> None:
+    def on_run(self, *_args: object, preserve_search: bool = False) -> None:
         if self.is_busy():
             return
         a, b = eng.clean_path(self.field_a.path()), eng.clean_path(self.field_b.path())
@@ -318,15 +909,102 @@ class ScopeWindow(ModuleWindow):
         file_kinds = self._selected_type_kinds()
         if not file_kinds:
             return
+        # Une analyse lancée sans passer par « Valider » applique quand même la
+        # sélection courante : le réglage enregistré reste celui qui a servi.
+        self._applied_type_kinds = file_kinds
+        self.prefs.set("file_kinds", list(file_kinds))
+        self._refresh_type_button()
         self.copy_button.setEnabled(False)
         self.export_button.setEnabled(False)
-        self.run_worker(CompareWorker(a, b, file_kinds=file_kinds), on_completed=self._on_done,
+        self._preserve_search_once = bool(preserve_search)
+        worker = CompareWorker(a, b, file_kinds=file_kinds,
+                               compare_content=self.chk_content.isChecked())
+        worker.steps_planned.connect(self._on_segments)
+        self._reset_progress_legend()
+        self.run_worker(worker,
+                        on_completed=self._on_done,
                         lock_widgets=self._lockables,
                         on_failed=self._on_failed,
                         import_progress=[self.field_a.import_progress, self.field_b.import_progress],
+                        determinate_start=True,
                         history_action="Comparaison de dossiers")
 
+    def _on_segments(self, segments: object) -> None:
+        """Découpe la barre selon les phases annoncées par le worker.
+
+        Deux segments au plus : les empreintes exactes couvrent les fichiers audités
+        et sont rapides ; l'analyse visuelle ne couvre que les images, plus lentes.
+        Leur largeur suit les unités de travail annoncées, comme dans Convert.
+        """
+        entries: list[tuple[str, str, int]] = []
+        if isinstance(segments, (list, tuple)):
+            for item in segments:
+                if not isinstance(item, (list, tuple)) or len(item) != 3:
+                    continue
+                key, label, count = item
+                try:
+                    count = int(count)
+                except (TypeError, ValueError):
+                    continue
+                if count > 0:
+                    entries.append((str(label), PROGRESS_COLORS.get(str(key), "seg_copy"), count))
+        if not entries:
+            self._reset_progress_legend()
+            return
+        self.progress_bar.set_segments([(count, color) for _label, color, count in entries])
+        self.progress_legend.set_entries(entries)
+        total = sum(count for _label, _color, count in entries) or 1
+        running = 0.0
+        self._segment_bounds = []
+        for _label, _color, count in entries:
+            running += count
+            self._segment_bounds.append(running / total)
+        lines = "\n".join(f"{label} : {count}" for label, _color, count in entries)
+        tooltip = self.tr(
+            "Progression de l'analyse :\n{lines}\n\n"
+            "Empreintes : lecture des octets exacts (rapide).\n"
+            "Analyse visuelle : images (plus lente).\n"
+            "Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées ; "
+            "les images sont déjà comptées dans les empreintes et comptent une seconde fois "
+            "comme travail visuel.").format(lines=lines)
+        self.progress_bar.setToolTip(tooltip)
+        self.progress_legend.setToolTip(tooltip)
+        self._sync_legend_active(self.progress_bar.value())
+
+    def _on_worker_progress(self, done: int, total: int, _label: str = "") -> None:
+        """Après un rebasage (même valeur, nouvelle échelle), recale la phase active."""
+        super()._on_worker_progress(done, total, _label)
+        self._sync_legend_active(self.progress_bar.value())
+
+    def _sync_legend_active(self, value: int) -> None:
+        """Met en gras la phase sous le front de la barre."""
+        if not self._segment_bounds:
+            return
+        span = self.progress_bar.maximum() - self.progress_bar.minimum()
+        if span <= 0:
+            return
+        ratio = (float(value) - self.progress_bar.minimum()) / span
+        active = next((n for n, end in enumerate(self._segment_bounds) if ratio < end),
+                      len(self._segment_bounds) - 1)
+        self.progress_legend.set_active(active)
+
+    def _reset_progress_legend(self) -> None:
+        """Efface les segments et la légende (nouveau passage, fin ou annulation)."""
+        self.progress_bar.clear_segments()
+        self.progress_bar.setToolTip("")
+        self.progress_legend.clear_entries()
+        self._segment_bounds = []
+
+    def _on_worker_finished(self) -> None:
+        """La barre et sa légende disparaissent ensemble à la fin du worker."""
+        super()._on_worker_finished()
+        self._reset_progress_legend()
+
+    def _on_open_failed(self, target: str) -> None:
+        self.log_panel.append_log("WARN", self.tr("Impossible d'ouvrir : {path}").format(path=target))
+
     def _on_failed(self, message: str) -> None:
+        self._preserve_search_once = False
         self.log_panel.append_log("ERR", f"Échec de l'analyse : {message}")
         has_report = self._cmp is not None
         self.copy_button.setEnabled(has_report)
@@ -334,8 +1012,9 @@ class ScopeWindow(ModuleWindow):
 
     def _on_done(self, result: object) -> None:
         if isinstance(result, eng.Comparison):
-            if self.search.text():
-                self.search.clear()               # nouvelle comparaison : repartir d'une recherche vierge
+            if self.search.text() and not self._preserve_search_once:
+                self.search.clear()               # nouvelle analyse : repartir d'une recherche vierge
+            self._preserve_search_once = False
             self._cmp = result
             self._render()
             self._fit_results_height()
@@ -350,28 +1029,31 @@ class ScopeWindow(ModuleWindow):
         """
         if self._cmp is None:
             return
-        if self.views.currentIndex() == 0:
-            rows = self.tree.row_count()
-            row_h = self.tree.view.sizeHintForRow(0) or scaled(30)
-            chrome = (self.tree.sources.sizeHint().height()
-                      + self.tree.stats.sizeHint().height()
-                      + self.tree.view.header().sizeHint().height() + scaled(32))
-            desired = chrome + rows * row_h
-        else:
-            rows = self.table.data_model.rowCount()
-            desired = scaled(80) + rows * scaled(30)
+        rows = self.tree.row_count()
+        row_h = self.tree.active_view().sizeHintForRow(0) or scaled(30)
+        chrome = (self.tree.header_area.sizeHint().height()
+                  + self.tree.stats.sizeHint().height()
+                  + self.tree.kind_view.header().sizeHint().height() + scaled(32))
+        desired = chrome + rows * row_h
         if rows <= 0:
-            self.views.setMinimumHeight(scaled(300))
+            self.tree.setMinimumHeight(scaled(300))
             return
         content = self.scroll.widget()
         viewport = self.scroll.viewport().height()
         if content is not None and viewport > 0:
-            filter_y = self.chk_diff.mapTo(content, QPoint(0, 0)).y()
-            views_y = self.views.mapTo(content, QPoint(0, 0)).y()
-            cap = max(scaled(300), viewport - (views_y - filter_y) + scaled(8))
+            views_y = self.tree.mapTo(content, QPoint(0, 0)).y()
+            if self._focus_mode:
+                # Aucun chrome au-dessus des filtres : la mesure part du haut du
+                # contenu, pour que le plein écran n'ajoute aucune barre extérieure.
+                margin = content.layout().contentsMargins().bottom() if content.layout() else 0
+                cap = max(scaled(300), viewport - views_y - margin)
+                self._focus_viewport_height = viewport
+            else:
+                filter_y = self.chk_diff.mapTo(content, QPoint(0, 0)).y()
+                cap = max(scaled(300), viewport - (views_y - filter_y) + scaled(8))
         else:
             cap = scaled(520)
-        self.views.setMinimumHeight(max(scaled(300), min(cap, desired)))
+        self.tree.setMinimumHeight(max(scaled(300), min(cap, desired)))
 
     def _reveal_results(self) -> None:
         """Après l'analyse, place la barre de filtres en haut du défilement.
@@ -381,8 +1063,7 @@ class ScopeWindow(ModuleWindow):
         """
         if self._cmp is None or self.scroll is None:
             return
-        rows = (self.tree.row_count() if self.views.currentIndex() == 0
-                else self.table.data_model.rowCount())
+        rows = self.tree.row_count()
         if rows <= 0:
             return
         content = self.scroll.widget()
@@ -392,84 +1073,123 @@ class ScopeWindow(ModuleWindow):
         bar = self.scroll.verticalScrollBar()
         bar.setValue(max(0, min(target, bar.maximum())))
 
-    def _toggle_view(self) -> None:
-        showing_tree = self.views.currentIndex() == 0
-        self.views.setCurrentIndex(1 if showing_tree else 0)
-        self.btn_view.setText(self.tr("Vue arbre") if showing_tree else self.tr("Vue liste"))
-        self.lbl_summary.setVisible(self._cmp is not None and not showing_tree)
-        self.search.setVisible(not showing_tree)
+    def _apply_display(self, *_args: object) -> None:
+        """Applique la disposition : arbre mélangé ou deux arbres face à face."""
+        layout = str(self.layout_control.currentData() or self._layout)
+        self._layout = layout if layout in (DISPLAY_PARALLEL, DISPLAY_MIXED) else DISPLAY_MIXED
+        self.prefs.set("scope_layout", self._layout)
+        self.tree.set_tree_mode("kinds" if self._layout == DISPLAY_MIXED else "folders")
         self._update_search_label()
+        if self._cmp is not None:
+            self._fit_results_height()
 
     def _on_diff_toggled(self, value: bool) -> None:
         self.prefs.set("only_differences", bool(value))
         self._render()
 
+    def _refresh_content_note(self) -> None:
+        """Rappelle en permanence ce que couvre le mode de comparaison choisi."""
+        if self.chk_content.isChecked():
+            self.lbl_content_note.setText(self.tr(
+                "Images lisibles par Pillow : octets exacts puis empreinte visuelle (dHash), pour "
+                "reconnaître une conversion. Fichiers audio, documents et autres fichiers : octets "
+                "exacts. Les vidéos ne sont pas vérifiées : leurs noms restent listés et un double-clic "
+                "les ouvre pour une comparaison manuelle. Un JSON Takeout reste un document à part, "
+                "pas un média."))
+        else:
+            self.lbl_content_note.setText(self.tr(
+                "Sans vérification du contenu, Scope compare la structure et les effectifs — "
+                "pas l'identité des fichiers."))
+
+    def _on_content_toggled(self, value: bool) -> None:
+        """Recalcule avec les empreintes déjà calculées, ou relance l'analyse pour les obtenir."""
+        self.prefs.set("scope_compare_content", bool(value))
+        self._refresh_content_note()
+        if self._cmp is None or self.is_busy():
+            return
+        ready = self._cmp.a.digests is not None and self._cmp.b.digests is not None
+        if value and not ready:
+            # Les empreintes n'ont pas été calculées lors de l'analyse : il faut relire
+            # les fichiers. La case est déjà cochée, le worker lancé les calculera ;
+            # la recherche en cours doit survivre à cette relance.
+            self.on_run(preserve_search=True)
+            return
+        self._cmp = eng.compare(self._cmp.a, self._cmp.b, compare_content=bool(value))
+        self._render()
+        self._fit_results_height()
+
+    def _refresh_search_ui(self) -> None:
+        """La recherche porte sur les dossiers et les fichiers, visibles sans audit."""
+        self.search.setPlaceholderText(self.tr("Rechercher un dossier ou un fichier…"))
+        self.search.setAccessibleName(self.tr("Rechercher un dossier ou un fichier"))
+        self.search.setToolTip(self.tr(
+            "Ne garde que les dossiers et fichiers concernés et ouvre le chemin jusqu'aux "
+            "résultats, sans tenir compte des accents ni de la casse.\n"
+            "La recherche porte sur toute la comparaison, même avec « Seulement les différences »."
+            "\nCtrl+F pour y accéder, Échap pour effacer."))
+        self.lbl_search.setToolTip(
+            self.tr("Dossiers dont le nom ou un fichier correspond à la recherche, même hors "
+                    "du filtre « Seulement les différences »."))
+
     def _on_search_changed(self, text: str) -> None:
-        self.tree.set_search(text)
+        """Temporise la frappe ; un champ vidé s'applique tout de suite."""
+        if not text.strip():
+            self._search_timer.stop()
+            self._apply_search()
+            return
+        self._search_timer.start()
+
+    def _apply_search(self) -> None:
+        self.tree.set_search(self.search.text())
         self._update_search_label()
 
     def _update_search_label(self) -> None:
         query = self.search.text().strip()
-        if not query or self._cmp is None or self.views.currentIndex() != 0:
+        if not query or self._cmp is None:
             self.lbl_search.hide()
             return
         count = self.tree.search_result_count()
+        no_match = self.tree.search_no_match()
         if count:
             template = self.tr("{count} dossier") if count <= 1 else self.tr("{count} dossiers")
             self.lbl_search.setText(template.format(count=count))
-            self.lbl_search.setToolTip(self.tr("Dossiers dont le nom correspond à la recherche."))
             self.lbl_search.show()
-        elif self.tree.search_no_match():
+            if self._focus_mode:
+                # Le compteur peut allonger une rangée : la colonne s'ajuste.
+                self._update_focus_options_width()
+        elif no_match:
             self.lbl_search.setText(self.tr("Aucun résultat"))
-            self.lbl_search.setToolTip(self.tr("Aucun dossier ne correspond à la recherche dans les résultats affichés."))
+            self.lbl_search.setToolTip(
+                self.tr("Aucun dossier ni fichier ne correspond à la recherche."))
             self.lbl_search.show()
+            if self._focus_mode:
+                self._update_focus_options_width()
         else:
             self.lbl_search.hide()
+            if self._focus_mode:
+                self._update_focus_options_width()
 
     def _focus_search(self) -> None:
-        """Ctrl+F : affiche la vue arbre si besoin, puis sélectionne la recherche."""
+        """Ctrl+F : sélectionne le champ de recherche, quel que soit l'affichage actif."""
         if not self.search.isEnabled():
             return
-        if self.views.currentIndex() != 0:
-            self._toggle_view()
         self.search.setFocus(Qt.FocusReason.ShortcutFocusReason)
         self.search.selectAll()
 
     def _clear_search(self) -> None:
         if self.search.text():
             self.search.clear()
-        if self.tree.stack.currentWidget() is self.tree.view:
-            self.tree.view.setFocus(Qt.FocusReason.OtherFocusReason)
+        target = self.tree.active_view()
+        if target is not None:
+            target.setFocus(Qt.FocusReason.OtherFocusReason)
 
     def _render(self) -> None:
         cmp = self._cmp
         if cmp is None:
             return
         self.search.setEnabled(True)
-        rows = []
-        for r in cmp.rows:
-            if self.chk_diff.isChecked() and r.state == eng.STATE_EQUAL:
-                continue
-            rows.append({"folder": eng.tree_label(r.folder), "a": "—" if r.count_a is None else r.count_a,
-                         "b": "—" if r.count_b is None else r.count_b,
-                         "delta": f"{r.delta:+d}" if r.state != eng.STATE_EQUAL else "0",
-                         "_sort_delta": r.delta if r.state != eng.STATE_EQUAL else 0,
-                         "state": STATE_TEXT.get(r.state, r.state), "_tag": eng.STATE_TAGS[r.state]})
-        self.table.data_model.set_rows(rows)
         self.tree.set_comparison(cmp, self.chk_diff.isChecked())
-        self.lbl_summary.setText(self.tr("MÈRE : {a_folders} sous-dossiers · {a_files} fichiers     "
-                                         "FILLE : {b_folders} sous-dossiers · {b_files} fichiers").format(
-            a_folders=cmp.a.folders, a_files=cmp.a.files, b_folders=cmp.b.folders, b_files=cmp.b.files))
-        self.lbl_summary.setVisible(self.views.currentIndex() == 1)
-        has_missing = any(r.state in (eng.STATE_ONLY_A, eng.STATE_ONLY_B) for r in cmp.rows)
-        level = "ok" if cmp.identical else ("err" if has_missing else "warn")
-        dossiers = self.tr("dossier") if abs(cmp.folder_delta) <= 1 else self.tr("dossiers")
-        fichiers = self.tr("fichier") if abs(cmp.file_delta) <= 1 else self.tr("fichiers")
-        self.lbl_gap.set_state(self.tr("Écart : 0 — identiques") if cmp.identical else
-                               self.tr("Écart : {folders} {dossiers} · {files} {fichiers}").format(
-                                   folders=_signed(cmp.folder_delta), dossiers=dossiers,
-                                   files=_signed(cmp.file_delta), fichiers=fichiers), level)
-        self.lbl_gap.show()
+        self._apply_display()
         self.copy_button.setEnabled(True)
         self.export_button.setEnabled(True)
         self._update_search_label()
@@ -486,12 +1206,19 @@ class ScopeWindow(ModuleWindow):
 
     def _export(self) -> None:
         text = self._report()
-        if not text:
+        if not text or self._cmp is None:
             return
-        path = choose_save_file(self, self.tr("Exporter les résultats"), "comparaison_dossiers.txt",
-                                self.tr("Texte (*.txt)"))
+        filters = ";;".join((self.tr("Texte (*.txt)"), self.tr("CSV (*.csv)"),
+                              self.tr("HTML (*.html)")))
+        path = choose_save_file(
+            self, self.tr("Exporter les résultats"), "comparaison_dossiers.txt", filters)
         if not path:
             return
+        suffix = Path(path).suffix.lower()
+        if suffix == ".csv":
+            text = eng.report_csv(self._cmp, self.chk_diff.isChecked())
+        elif suffix in (".html", ".htm"):
+            text = eng.report_html(self._cmp, self.chk_diff.isChecked())
         try:
             Path(path).write_text(text, encoding="utf-8")
         except OSError as exc:

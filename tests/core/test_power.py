@@ -20,6 +20,15 @@ class FakeBackend:
         self.stops += 1
 
 
+def test_is_active_follows_the_guard_depth(monkeypatch):
+    guard = power._SleepGuard(factory=lambda: None)
+    monkeypatch.setattr(power, "_guard", guard)
+    assert not power.is_active()
+    with power.keep_awake():
+        assert power.is_active()
+    assert not power.is_active()
+
+
 def test_guard_holds_one_backend_for_nested_workers():
     backend = FakeBackend()
     guard = power._SleepGuard(factory=lambda: backend)

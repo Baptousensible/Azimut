@@ -394,6 +394,10 @@ class AuroraWindowMixin:
 
     def paintEvent(self, event) -> None:  # noqa: N802
         super().paintEvent(event)
+        # Dans Azimut, la page du module laisse voir le fond de la fenêtre hôte :
+        # peindre l'environnement ici poserait une plaque opaque sur l'aurore.
+        if self.property("embedded") is True:
+            return
         paint_environment(self)
 
     def resizeEvent(self, event) -> None:  # noqa: N802
@@ -469,9 +473,10 @@ class GlassFrame(QFrame):
     """
 
     def __init__(self, parent: QWidget | None = None, *, radius: float = 8,
-                 interactive: bool = False) -> None:
+                 interactive: bool = False, surface: str = "glass_panel") -> None:
         super().__init__(parent)
         self._glass_radius = float(radius)
+        self._glass_surface = surface
         self._glass_interactive = bool(interactive)
         self._glass_pointer = QPointF()
         self._glass_pointer_set = False
@@ -606,7 +611,7 @@ class GlassFrame(QFrame):
             painter.fillPath(path, QBrush(base))
 
         # 2. Voile neutre : le verre laisse passer la lumière sans teinter le contenu.
-        painter.fillPath(path, QColor(style["glass_panel"]))
+        painter.fillPath(path, QColor(style[self._glass_surface]))
 
         # 3. Réfraction : le fond est rééchantillonné dans l'anneau du bord.
         if source is not None:
@@ -644,13 +649,17 @@ class GlassFrame(QFrame):
             painter.fillPath(path, QBrush(glow))
         painter.restore()
 
-        # 6. Un liseré extérieur et un trait intérieur, tous deux neutres.
+        # 6. Un liseré extérieur et un trait intérieur, tous deux neutres. Les cartes
+        # d'outils n'ont qu'un trait fin : leur double bordure faisait un cadre trop
+        # présent, qui collait visuellement au texte.
+        card = self._glass_surface == "glass_card"
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.setPen(QPen(QColor(style["glass_stroke"]), 1.0))
+        painter.setPen(QPen(QColor(style["glass_stroke"]), 0.6 if card else 1.0))
         painter.drawPath(path)
-        inner_line = rect.adjusted(1.2, 1.2, -1.2, -1.2)
-        painter.setPen(QPen(QColor(255, 255, 255, 28 if dark else 48), 1.0))
-        painter.drawPath(rounded_path(inner_line, max(1.0, radius - 1)))
+        if not card:
+            inner_line = rect.adjusted(1.2, 1.2, -1.2, -1.2)
+            painter.setPen(QPen(QColor(255, 255, 255, 28 if dark else 48), 1.0))
+            painter.drawPath(rounded_path(inner_line, max(1.0, radius - 1)))
 
         # 7. Anneau de focus clavier (le QSS ne peut plus le dessiner : fond transparent).
         if self.property("keyboardFocus") is True:

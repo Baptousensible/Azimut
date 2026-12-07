@@ -2,7 +2,8 @@
 
 ## Prérequis
 
-- Python ≥ 3.11 et les dépendances de l'application (`PySide6` ≥ 6.6, < 6.13, etc.).
+- Python ≥ 3.11 et les dépendances de l'application (`PySide6` ≥ 6.6, < 6.13,
+  `cryptography` ≥ 44, `packaging` ≥ 24, etc.).
 - **PyInstaller** ≥ 6 : `pip install pyinstaller`.
 - Les binaires de la plateforme visée dans `bin/<plateforme>/` (voir `bin/README.md`), téléchargés par
   `python packaging/fetch_binaries.py` et vérifiés contre `packaging/binaries.lock.json` (voir plus bas).
@@ -48,7 +49,8 @@ bash packaging/make_tarball.sh   # Azimut-<version>-linux-<arch>.tar.gz
 ```
 
 Les trois paquets partagent la même disposition : application dans `/opt/azimut`, lanceur
-`/usr/bin/azimut`, entrée de menu `azimut.desktop` et icône 256×256. L'archive portable se lance
+`/usr/bin/azimut`, entrée de menu `azimut.desktop` et jeu d'icônes hicolor (16, 22, 24, 32,
+48, 64, 128, 256 et 512 px), pour que chaque bureau prenne le cran exact. L'archive portable se lance
 directement depuis son dossier (`./Azimut/Azimut`) et contient les instructions d'intégration.
 L'AppImage reste produite par `packaging/make_appimage.sh`. Les scripts adaptent l'architecture
 (`x86_64`/`amd64` ou `aarch64`/`arm64`) à partir de `uname -m`.
@@ -106,6 +108,22 @@ versionné (`/download/latest/`, `/redirect/latest/`, `/releases/latest/`) est c
 
 `AZIMUT_FFMPEG_BRANCH` et `AZIMUT_EXIFTOOL_VERSION` ne sont plus lues qu'avec `--update-lock` : en mode
 verrouillé, une valeur différente du verrou fait échouer le script (code 2) au lieu d'être ignorée en silence.
+
+## Manifeste et signature des mises à jour
+
+Le manifeste `update.json` est produit à partir des fichiers de `release/`, puis signé par
+`AZIMUT_UPDATE_SIGNING_KEY` en CI (voir [RELEASING.md](RELEASING.md)). En local :
+
+```bash
+python packaging/update_signing_key.py          # une fois : .secrets/update-signing.key
+python packaging/make_update_manifest.py --release-dir release --version 0.3.0
+python packaging/sign_update_manifest.py --manifest release/update.json \
+  --key .secrets/update-signing.key
+```
+
+La clé privée doit rester hors du dépôt. La clé publique correspondante est dans
+`azimut/core/updates/keys.py` ; sans elle, l'application refuse le manifeste. Le module
+`azimut/core/updates/` ne dépend pas de Qt et n'exécute jamais un fichier téléchargé.
 
 ## Résultat
 
@@ -166,7 +184,9 @@ Joindre les textes de licence et les mentions requises à la distribution.
 ## Hors périmètre
 
 La signature de code et la notarisation (macOS : certificat développeur Apple + notarisation ;
-Windows : certificat de signature, sans quoi SmartScreen avertit l'utilisateur) et les mises à
-jour automatiques ne sont pas couvertes par ce dépôt. Les paquets Linux (.deb, .rpm, .tar.gz)
+Windows : certificat de signature, sans quoi SmartScreen avertit l'utilisateur) ne sont pas
+couvertes par ce dépôt. La mise à jour silencieuse (sans confirmation) non plus : Azimut se
+contente d'un notifieur signé qui télécharge le paquet vérifié et ouvre l'installeur après
+accord de l'utilisateur (voir `RELEASING.md`). Les paquets Linux (.deb, .rpm, .tar.gz)
 et l'AppImage sont décrits ci-dessus ; les installateurs Windows et macOS sont décrits dans
 `RELEASING.md`. Pour un essai Nuitka, voir `packaging/nuitka_notes.md` (non testé).

@@ -26,8 +26,7 @@ fi
 
 echo "==> Préparation de $APPDIR"
 rm -rf "$APPDIR"
-mkdir -p "$APPDIR/usr/lib" "$APPDIR/usr/share/applications" \
-         "$APPDIR/usr/share/icons/hicolor/256x256/apps" "$OUT_DIR"
+mkdir -p "$APPDIR/usr/lib" "$APPDIR/usr/share/applications" "$OUT_DIR"
 cp -a "$DIST" "$APPDIR/usr/lib/azimut"
 
 # --- Bibliothèques de la plateforme Qt « xcb » (souvent absentes des systèmes légers) ---------------
@@ -55,7 +54,7 @@ for lib in "${EXTRA_LIBS[@]}"; do
   fi
 done
 
-# --- Point d'entrée, entrée de menu et icône ---------------------------------------------------------
+# --- Point d'entrée, entrée de menu et icônes --------------------------------------------------------
 cat > "$APPDIR/AppRun" <<'EOF'
 #!/bin/sh
 HERE="$(dirname "$(readlink -f "$0")")"
@@ -63,13 +62,11 @@ exec "$HERE/usr/lib/azimut/Azimut" "$@"
 EOF
 chmod +x "$APPDIR/AppRun"
 
-[ -f packaging/azimut.png ] || "$PYTHON" packaging/make_icons.py
-"$PYTHON" - packaging/azimut.png "$APPDIR/azimut.png" <<'PY'
-import sys
-from PIL import Image
-Image.open(sys.argv[1]).convert("RGBA").resize((256, 256), Image.LANCZOS).save(sys.argv[2])
-PY
-cp "$APPDIR/azimut.png" "$APPDIR/usr/share/icons/hicolor/256x256/apps/azimut.png"
+# Jeu hicolor complet (16 → 512 px), comme les paquets .deb/.rpm, et icône racine 256.
+[ -f packaging/icons/hicolor/256x256/apps/azimut.png ] || "$PYTHON" packaging/make_icons.py
+mkdir -p "$APPDIR/usr/share/icons"
+cp -a packaging/icons/hicolor "$APPDIR/usr/share/icons/"
+install -Dm644 packaging/icons/hicolor/256x256/apps/azimut.png "$APPDIR/azimut.png"
 ln -sf azimut.png "$APPDIR/.DirIcon"
 
 cat > "$APPDIR/azimut.desktop" <<EOF

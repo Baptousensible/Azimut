@@ -448,6 +448,75 @@
         <source>mère {a_files} fichiers / {a_folders} dossiers · fille {b_files} fichiers / {b_folders} dossiers · {diffs} dossier(s) différent(s)</source>
         <translation>मूल {a_files} फ़ाइलें / {a_folders} फ़ोल्डर · उप {b_files} फ़ाइलें / {b_folders} फ़ोल्डर · {diffs} अलग फ़ोल्डर</translation>
     </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="58"/>
+        <source> · contenu vérifié (hors vidéos)</source>
+        <translation> · सामग्री सत्यापित (वीडियो को छोड़कर)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="120"/>
+        <source>Analyse visuelle (images, plus lente)</source>
+        <translation>दृश्य विश्लेषण (छवियाँ, धीमा)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="165"/>
+        <source>Analyse visuelle des images…</source>
+        <translation>छवियों का दृश्य विश्लेषण…</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="118"/>
+        <source>Empreintes (fichiers, rapide)</source>
+        <translation>फ़िंगरप्रिंट (फ़ाइलें, तेज़)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="177"/>
+        <source>Empreintes BLAKE2b : {count} · images analysées : {images}.</source>
+        <translation>BLAKE2b फ़िंगरप्रिंट: {count} · विश्लेषित छवियाँ: {images}।</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="157"/>
+        <source>Empreintes BLAKE2b : {count} · images à comparer visuellement : 0.</source>
+        <translation>BLAKE2b फ़िंगरप्रिंट: {count} · दृश्य रूप से तुलना करने वाली छवियाँ: 0।</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="93"/>
+        <location filename="../../modules/scope/workers.py" line="106"/>
+        <source>Empreintes</source>
+        <translation>फ़िंगरप्रिंट</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="155"/>
+        <location filename="../../modules/scope/workers.py" line="164"/>
+        <location filename="../../modules/scope/workers.py" line="167"/>
+        <location filename="../../modules/scope/workers.py" line="184"/>
+        <source>Analyse visuelle</source>
+        <translation>दृश्य विश्लेषण</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="59"/>
+        <source> · contenu vérifié</source>
+        <translation> · सामग्री सत्यापित</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="55"/>
+        <source> · contenu non vérifié pour {count}</source>
+        <translation> · सामग्री {count} के लिए सत्यापित नहीं</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="74"/>
+        <source>Calcul des empreintes (lecture seule)…</source>
+        <translation>फ़िंगरप्रिंट की गणना (केवल पढ़ने के लिए)…</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="193"/>
+        <source>Fichier illisible, contenu non vérifié : {path} ({error})</source>
+        <translation>अपठनीय फ़ाइल, सामग्री सत्यापित नहीं: {path} ({error})</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="61"/>
+        <source>mère {a_files} / {a_folders} · fille {b_files} / {b_folders} · {diffs}{audit}</source>
+        <translation>मूल {a_files} / {a_folders} · उप {b_files} / {b_folders} · {diffs}{audit}</translation>
+    </message>
 </context>
 <context>
     <name>ConvertNotification</name>
@@ -3500,6 +3569,86 @@ FILLE : {b}
         <source>Les dossiers analysés ne contiennent aucun dossier.</source>
         <translation>स्कैन किए गए फ़ोल्डर में कोई फ़ोल्डर नहीं है.</translation>
     </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="694"/>
+        <location filename="../../modules/scope/treeview.py" line="1150"/>
+        <source>Double-cliquez pour ouvrir le fichier ; un type non lançable affiche son dossier.</source>
+        <translation>फ़ाइल खोलने के लिए डबल-क्लिक करें; जिस फ़ाइल प्रकार को लॉन्च नहीं किया जा सकता, वह अपना फ़ोल्डर दिखाता है।</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="692"/>
+        <location filename="../../modules/scope/treeview.py" line="1148"/>
+        <source>Contenu vidéo non vérifié : comparez les fichiers à la main.</source>
+        <translation>वीडियो सामग्री सत्यापित नहीं: फ़ाइलों की तुलना मैन्युअल रूप से करें।</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2214"/>
+        <source>Écart : 0 — aucun écart vérifié (vidéos non comparées)</source>
+        <translation>अंतर: 0 — कोई सत्यापित अंतर नहीं (वीडियो की तुलना नहीं की गई)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2260"/>
+        <source>contenu vérifié identique</source>
+        <translation>सत्यापित समान सामग्री</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2262"/>
+        <source>contenus vérifiés identiques</source>
+        <translation>सत्यापित समान सामग्री</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="558"/>
+        <location filename="../../modules/scope/treeview.py" line="2297"/>
+        <location filename="../../modules/scope/treeview.py" line="2305"/>
+        <source>Les vidéos ne sont pas comparées.</source>
+        <translation>वीडियो की तुलना नहीं की जाती।</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2312"/>
+        <source>Les vidéos ne sont pas vérifiées : leur contenu n&apos;entre pas dans ce total.</source>
+        <translation>वीडियो सत्यापित नहीं किए जाते: उनकी सामग्री इस कुल में शामिल नहीं है।</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2345"/>
+        <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus vérifiés (vidéos non comparées).</source>
+        <translation>दोनों वृक्षों में वही फ़ोल्डर और वही सत्यापित सामग्री हैं (वीडियो की तुलना नहीं की गई)।</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2290"/>
+        <source>Dossiers présents des deux côtés dont les fichiers vérifiés ont le même contenu ; les noms peuvent différer.</source>
+        <translation>दोनों ओर मौजूद फ़ोल्डर जिनकी सत्यापित फ़ाइलों की सामग्री समान है; नाम अलग हो सकते हैं।</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2299"/>
+        <source>Dossiers présents des deux côtés, mais dont le contenu vérifié ou la répartition par type diffèrent, ou dont un fichier n&apos;a pas pu être vérifié.</source>
+        <translation>दोनों ओर मौजूद फ़ोल्डर, लेकिन जिनकी सत्यापित सामग्री या प्रकार-वितरण अलग है, या जिनमें किसी फ़ाइल को सत्यापित नहीं किया जा सका।</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2239"/>
+        <location filename="../../modules/scope/treeview.py" line="2241"/>
+        <source>Écart : répartition par type différente</source>
+        <translation>अंतर: अलग प्रकार-वितरण</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2360"/>
+        <source>Écart : 0 — contenus identiques</source>
+        <translation>अंतर: 0 — समान सामग्री</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2362"/>
+        <source>Écart : 0 — mêmes effectifs</source>
+        <translation>अंतर: 0 — समान संख्याएँ</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2492"/>
+        <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus.</source>
+        <translation>दोनों वृक्षों में वही फ़ोल्डर और वही सामग्री हैं।</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2495"/>
+        <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes effectifs par type.</source>
+        <translation>दोनों वृक्षों में वही फ़ोल्डर और प्रकार के अनुसार वही संख्याएँ हैं।</translation>
+    </message>
 </context>
 <context>
     <name>ScopeWindow</name>
@@ -3755,6 +3904,68 @@ Toutes les cases sont cochées par défaut ; les fichiers cachés et système so
         <location filename="../../modules/scope/window.py" line="498"/>
         <source>Erreur</source>
         <translation>गलती</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="166"/>
+        <location filename="../../modules/scope/window.py" line="168"/>
+        <location filename="../../modules/scope/window.py" line="259"/>
+        <source>Plein écran</source>
+        <translation>पूरी स्क्रीन</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="170"/>
+        <source>Afficher l&apos;arborescence et les options en plein écran, ou revenir à la fenêtre normale (F11)</source>
+        <translation>पेड़ और विकल्पों को पूरी स्क्रीन में दिखाएँ या सामान्य विंडो पर लौटें (F11)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="258"/>
+        <source>Quitter le plein écran</source>
+        <translation>पूरी स्क्रीन से बाहर निकलें</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="925"/>
+        <source>Impossible d&apos;ouvrir : {path}</source>
+        <translation>खोल नहीं सका: {path}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="146"/>
+        <source>Compare les octets exacts des fichiers image, audio, documents et autres par empreinte BLAKE2b, en lecture seule. Pour les images lisibles par Pillow, un dHash complète l&apos;empreinte : un JPEG et son AVIF ou WebP, dans un même dossier et une même famille, sont reconnus comme la même image. Les vidéos ne sont pas analysées : leurs noms restent listés, et un double-clic les ouvre pour une vérification manuelle. Un JSON Takeout reste un document, compté si la famille Documents est active. Un renommage ne change pas le contenu.</source>
+        <translation>BLAKE2b फ़िंगरप्रिंट का उपयोग करके छवि, ऑडियो, दस्तावेज़ और अन्य फ़ाइलों के सटीक बाइट्स की तुलना करता है, केवल पढ़ने के लिए। Pillow द्वारा पढ़ी जा सकने वाली छवियों में dHash फ़िंगरप्रिंट को पूरा करता है: एक ही फ़ोल्डर और एक ही परिवार में JPEG और उसका AVIF या WebP एक ही छवि के रूप में पहचाने जाते हैं। वीडियो का विश्लेषण नहीं किया जाता: उनके नाम सूचीबद्ध रहते हैं, और डबल-क्लिक उन्हें मैन्युअल सत्यापन के लिए खोलता है। Takeout JSON दस्तावेज़ ही रहता है, और यदि दस्तावेज़ परिवार सक्रिय है तो गिना जाता है। नाम बदलने से सामग्री नहीं बदलती।</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1015"/>
+        <source>Images lisibles par Pillow : octets exacts puis empreinte visuelle (dHash), pour reconnaître une conversion. Fichiers audio, documents et autres fichiers : octets exacts. Les vidéos ne sont pas vérifiées : leurs noms restent listés et un double-clic les ouvre pour une comparaison manuelle. Un JSON Takeout reste un document à part, pas un média.</source>
+        <translation>Pillow द्वारा पढ़ी जा सकने वाली छवियाँ: सटीक बाइट्स, फिर दृश्य फ़िंगरप्रिंट (dHash), ताकि रूपांतरण पहचाना जा सके। ऑडियो, दस्तावेज़ और अन्य फ़ाइलें: सटीक बाइट्स। वीडियो सत्यापित नहीं किए जाते: उनके नाम सूचीबद्ध रहते हैं, और डबल-क्लिक उन्हें मैन्युअल तुलना के लिए खोलता है। Takeout JSON एक अलग दस्तावेज़ रहता है, मीडिया नहीं।</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="885"/>
+        <source>Progression de l&apos;analyse :
+{lines}
+
+Empreintes : lecture des octets exacts (rapide).
+Analyse visuelle : images (plus lente).
+Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées ; les images sont déjà comptées dans les empreintes et comptent une seconde fois comme travail visuel.</source>
+        <translation>विश्लेषण की प्रगति:
+{lines}
+
+फ़िंगरप्रिंट: सटीक बाइट्स पढ़ना (तेज़)।
+दृश्य विश्लेषण: छवियाँ (धीमा)।
+गणनाएँ दोनों फ़ोल्डरों पर लागू होती हैं। वीडियो सत्यापित नहीं किए जाते; छवियाँ पहले से ही फ़िंगरप्रिंट में गिनी जाती हैं और दृश्य कार्य के रूप में दूसरी बार गिनी जाती हैं।</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1049"/>
+        <source>Sans vérification du contenu, Scope compare la structure et les effectifs — pas l&apos;identité des fichiers.</source>
+        <translation>सामग्री सत्यापन के बिना, Scope संरचना और संख्याओं की तुलना करता है — फ़ाइलों की पहचान की नहीं।</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="142"/>
+        <source>Vérifier le contenu</source>
+        <translation>सामग्री सत्यापित करें</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="144"/>
+        <source>Vérifier le contenu des fichiers</source>
+        <translation>फ़ाइलों की सामग्री सत्यापित करें</translation>
     </message>
 </context>
 <context>
@@ -4858,6 +5069,103 @@ Ajouter cette modification en attente ?</source>
         <location filename="../../launcher/atlas_window.py" line="1071"/>
         <source>Fermer l&apos;onglet</source>
         <translation>टैब बंद करें</translation>
+    </message>
+</context>
+<context>
+    <name>WelcomeDialog</name>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="194"/>
+        <location filename="../../launcher/welcome_dialog.py" line="220"/>
+        <location filename="../../launcher/welcome_dialog.py" line="485"/>
+        <location filename="../../launcher/welcome_dialog.py" line="486"/>
+        <source>Bienvenue dans Azimut</source>
+        <translation>Azimut में आपका स्वागत है</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="221"/>
+        <location filename="../../launcher/welcome_dialog.py" line="488"/>
+        <source>Quelques réglages, puis vous êtes prêt.</source>
+        <translation>कुछ सेटिंग्स, फिर आप तैयार हैं।</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="236"/>
+        <location filename="../../launcher/welcome_dialog.py" line="517"/>
+        <source>Vos outils</source>
+        <translation>आपके उपकरण</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="243"/>
+        <location filename="../../launcher/welcome_dialog.py" line="519"/>
+        <source>Six modules pour préparer, convertir, vérifier et ranger vos médias.</source>
+        <translation>आपके मीडिया को तैयार करने, बदलने, जाँचने और व्यवस्थित करने के छह मॉड्यूल।</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="282"/>
+        <location filename="../../launcher/welcome_dialog.py" line="489"/>
+        <source>Personnalisez Azimut</source>
+        <translation>Azimut को अपना बनाएँ</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="334"/>
+        <location filename="../../launcher/welcome_dialog.py" line="509"/>
+        <source>Aperçu en direct</source>
+        <translation>लाइव पूर्वावलोकन</translation>
+    </message>    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="507"/>
+        <source>Chaque choix s&apos;applique immédiatement ; l&apos;aperçu en tient compte.</source>
+        <translation>हर चुनाव तुरंत लागू होता है; पूर्वावलोकन उसे दिखाता है।</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="525"/>
+        <source>Ignorer</source>
+        <translation>छोड़ें</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="527"/>
+        <source>Fermer l&apos;accueil ; les réglages choisis sont conservés.</source>
+        <translation>स्वागत स्क्रीन बंद करें; चुनी गई सेटिंग्स सुरक्षित रहती हैं।</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="528"/>
+        <source>Commencer</source>
+        <translation>शुरू करें</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="530"/>
+        <source>Ouvrir Azimut avec ces réglages. Vous pourrez les modifier dans Préférences.</source>
+        <translation>इन सेटिंग्स के साथ Azimut खोलें। आप इन्हें बाद में प्राथमिकताओं में बदल सकते हैं।</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="536"/>
+        <source>Les icônes Papicons restent fixes ; choisissez Lucide Animées pour les voir s&apos;animer.</source>
+        <translation>Papicons आइकन स्थिर रहते हैं; उन्हें हिलते देखने के लिए Lucide एनिमेटेड चुनें।</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="540"/>
+        <source>Les animations sont réduites : l&apos;icône reste fixe. Désactivez « Réduire les animations » pour la voir bouger.</source>
+        <translation>एनिमेशन सीमित हैं: आइकन स्थिर रहता है। इसे हिलते देखने के लिए “एनिमेशन कम करें” बंद करें।</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="544"/>
+        <source>Survolez l&apos;icône : elle s&apos;anime lorsque les animations sont actives.</source>
+        <translation>आइकन पर कर्सर ले जाएँ: एनिमेशन चालू होने पर यह हिलता है।</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="568"/>
+        <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
+        <translation>{language}: कैटलॉग जल्द आ रहा है, अंग्रेज़ी और फिर फ़्रेंच पर वापसी।</translation>
+    </message>
+    <message>
+        <source>Cliquez sur un outil pour le prévisualiser.</source>
+        <translation>किसी उपकरण का पूर्वावलोकन करने के लिए उस पर क्लिक करें।</translation>
+    </message>
+    <message>
+        <source>Choisissez votre langue</source>
+        <translation>अपनी भाषा चुनें</translation>
+    </message>
+    <message>
+        <source>Suivant</source>
+        <translation>अगला</translation>
     </message>
 </context>
 </TS>

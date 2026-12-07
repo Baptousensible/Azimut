@@ -16,6 +16,7 @@ htmlcov/
 # Construction
 dist/
 build/
+packaging/icons/
 dist-nuitka/
 *.spec
 !packaging/*.spec
@@ -42,8 +43,20 @@ azimut.zip
 # Roues Python déposées par erreur à la racine (AZ-H03)
 *.whl
 
+# Clé privée de signature des mises à jour : jamais versionnée, jamais publiée
+.secrets/
+
 # Rapports d'audit générés localement (lot 0 : collecter_rapports_locaux.sh)
 rapports_locaux/
 
 # Captures de mise au point (ne jamais versionner)
 _probe_*.png
+
+# Échantillons de camescope déposés à la racine pour les essais (VRO et son index) :
+# plusieurs centaines de Mo chacun, jamais versionnés.
+*.vro
+*.VRO
+*.ifo
+*.IFO
+*.bup
+*.BUP

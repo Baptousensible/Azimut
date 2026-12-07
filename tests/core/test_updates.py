@@ -1,0 +1,623 @@
+"""Tests : manifeste signé, vérification réseau, téléchargement et détection d'installation."""
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import os
+import sys
+import threading
+import urllib.error
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+from azimut.core.updates import install as install_mod
+from azimut.core.updates import manifest as manifest_mod
+from azimut.core.updates.install import InstallKind, InstallTarget, detect_install_target
+from azimut.core.updates.manifest import (
+    MAX_MANIFEST_BYTES,
+    SignatureError,
+    UpdateError,
+    build_asset_url,
+    key_id_for,
+    parse_manifest,
+)
+from azimut.core.updates.service import (
+    LATEST_MANIFEST_URL,
+    CancelledError,
+    DownloadError,
+    ManualUpdateRequired,
+    NetworkError,
+    UpdateService,
+    is_allowed_url,
+)
+
+NOW = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
+ASSET_BODY = b"azimut-update-payload" * 4096
+ASSET_NAME = "Azimut-0.3.0-windows-x64-portable.zip"
+
+
+def _public_b64(key: Ed25519PrivateKey) -> str:
+    return base64.b64encode(key.public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw)).decode("ascii")
+
+
+@pytest.fixture
+def signing_key(monkeypatch):
+    key = Ed25519PrivateKey.generate()
+    public = _public_b64(key)
+    monkeypatch.setitem(manifest_mod.PUBLIC_KEYS, key_id_for(public), public)
+    return key
+
+
+def _signature(key: Ed25519PrivateKey, raw: bytes, *, key_id: str | None = None) -> bytes:
+    identifier = key_id or key_id_for(_public_b64(key))
+    return json.dumps({
+        "key_id": identifier,
+        "signature": base64.b64encode(key.sign(raw)).decode("ascii"),
+    }).encode("utf-8")
+
+
+def _manifest_bytes(version: str = "0.3.0", *, size: int = len(ASSET_BODY),
+                    digest: str | None = None, name: str = ASSET_NAME,
+                    min_client: str | None = None,
+                    notes_url: str | None = None) -> bytes:
+    tag = f"v{version}"
+    payload = {
+        "schema": 1,
+        "version": version,
+        "tag": tag,
+        "published_at": "2026-12-06T12:00:00Z",
+        "notes_url": notes_url or f"https://github.com/Baptousensible/Azimut/releases/tag/{tag}",
+        "assets": {
+            "windows-x64-portable": {
+                "name": name,
+                "size": size,
+                "sha256": digest or hashlib.sha256(ASSET_BODY).hexdigest(),
+            },
+        },
+    }
+    if min_client is not None:
+        payload["min_client"] = min_client
+    return json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+
+
+def _signed(version: str = "0.3.0", key: Ed25519PrivateKey | None = None,
+            **kwargs) -> tuple[bytes, bytes]:
+    raw = _manifest_bytes(version, **kwargs)
+    assert key is not None
+    return raw, _signature(key, raw)
+
+
+class FakeResponse:
+    """Réponse HTTP minimale, avec le même contrat que urllib."""
+
+    def __init__(self, body: bytes, url: str, *, status: int = 200,
+                 headers: dict[str, str] | None = None) -> None:
+        self._body = body
+        self._url = url
+        self._position = 0
+        self.status = status
+        self.headers = headers or {}
+
+    def read(self, amount: int = -1) -> bytes:
+        if amount is None or amount < 0:
+            amount = len(self._body) - self._position
+        chunk = self._body[self._position:self._position + amount]
+        self._position += len(chunk)
+        return chunk
+
+    def geturl(self) -> str:
+        return self._url
+
+    def close(self) -> None:
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.close()
+
+
+class Routes:
+    """Ouvre des réponses par URL et enregistre les requêtes."""
+
+    def __init__(self, routes: dict[str, object]) -> None:
+        self.routes = routes
+        self.requests: list[tuple[str, dict[str, str]]] = []
+
+    def __call__(self, url: str, headers: dict[str, str], _timeout: float):
+        self.requests.append((url, dict(headers)))
+        value = self.routes.get(url)
+        if value is None:
+            raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+        if callable(value):
+            return value(headers)
+        return FakeResponse(value, url)  # type: ignore[arg-type]
+
+
+def _service(tmp_prefs, tmp_path, opener, *, current: str = "0.2.1",
+             target: InstallTarget | None = None, allow_loopback: bool = False) -> UpdateService:
+    return UpdateService(
+        tmp_prefs,
+        manifest_url="https://github.com/Baptousensible/Azimut/releases/latest/download/update.json",
+        current_version=current,
+        target=target or InstallTarget(InstallKind.PORTABLE, "windows-x64-portable"),
+        cache_dir=tmp_path / "cache",
+        opener=opener,
+        allow_loopback=allow_loopback,
+        now=lambda: NOW,
+    )
+
+
+# ── Manifeste et signature ────────────────────────────────────────────────
+def test_parse_manifest_accepts_a_correctly_signed_manifest(signing_key):
+    raw, signature = _signed(key=signing_key)
+    manifest = parse_manifest(raw, signature)
+    assert manifest.version_text == "0.3.0"
+    assert str(manifest.version) == "0.3.0"
+    assert manifest.tag == "v0.3.0"
+    assert manifest.notes_url.endswith("/tag/v0.3.0")
+    assert manifest.assets["windows-x64-portable"].size == len(ASSET_BODY)
+
+
+def test_tampered_manifest_is_rejected(signing_key):
+    raw, signature = _signed(key=signing_key)
+    with pytest.raises(SignatureError):
+        parse_manifest(raw.replace(b"0.3.0", b"0.3.1"), signature)
+
+
+def test_signature_from_unknown_key_is_rejected(signing_key):
+    raw = _manifest_bytes()
+    signature = _signature(signing_key, raw, key_id="0000000000000000")
+    with pytest.raises(SignatureError):
+        parse_manifest(raw, signature)
+
+
+def test_manifest_rejects_a_foreign_notes_url(signing_key):
+    raw, signature = _signed(key=signing_key, notes_url="https://example.com/notes")
+    with pytest.raises(UpdateError):
+        parse_manifest(raw, signature)
+
+
+def test_manifest_rejects_a_path_traversal_asset_name(signing_key):
+    raw, signature = _signed(key=signing_key, name="../evil.zip")
+    with pytest.raises(UpdateError):
+        parse_manifest(raw, signature)
+
+
+def test_manifest_rejects_an_invalid_hash(signing_key):
+    raw, signature = _signed(key=signing_key, digest="0" * 63)
+    with pytest.raises(UpdateError):
+        parse_manifest(raw, signature)
+
+
+def test_manifest_rejects_a_future_schema(signing_key):
+    raw = _manifest_bytes().replace(b'"schema": 1', b'"schema": 2')
+    signature = _signature(signing_key, raw)
+    with pytest.raises(UpdateError):
+        parse_manifest(raw, signature)
+
+
+def test_manifest_rejects_a_tag_that_does_not_match_the_version(signing_key):
+    raw = _manifest_bytes().replace(b'"tag": "v0.3.0"', b'"tag": "v0.3.1"')
+    signature = _signature(signing_key, raw)
+    with pytest.raises(UpdateError):
+        parse_manifest(raw, signature)
+
+
+def test_asset_url_is_rebuilt_and_cannot_be_arbitrary():
+    assert build_asset_url("v0.3.0", "Azimut-file.zip") == (
+        "https://github.com/Baptousensible/Azimut/releases/download/v0.3.0/Azimut-file.zip")
+    with pytest.raises(UpdateError):
+        build_asset_url("../../evil", "x.zip")
+    with pytest.raises(UpdateError):
+        build_asset_url("v0.3.0", "../x.zip")
+
+
+# ── Politique d'URL ───────────────────────────────────────────────────────
+@pytest.mark.parametrize("url,allowed", [
+    ("https://github.com/Baptousensible/Azimut/releases/download/v1/x.zip", True),
+    ("https://release-assets.githubusercontent.com/github-production-release-asset/1/x", True),
+    ("https://objects.githubusercontent.com/x", True),
+    ("https://github-production-release-asset-2e65be.s3.amazonaws.com/x", True),
+    ("http://github.com/x", False),
+    ("https://evil.example/x", False),
+    ("https://github.com.evil.example/x", False),
+    ("https://user:pass@github.com/x", False),
+    ("https://github.com:8443/x", False),
+])
+def test_url_policy(url, allowed):
+    assert is_allowed_url(url) is allowed
+
+
+def test_loopback_is_allowed_only_when_explicitly_enabled():
+    assert not is_allowed_url("http://127.0.0.1:8765/update.json")
+    assert is_allowed_url("http://127.0.0.1:8765/update.json", allow_loopback=True)
+    assert not is_allowed_url("http://10.0.0.1:8765/update.json", allow_loopback=True)
+    # La barrière de sécurité doit rester totale même avec un port malformé.
+    for malformed in ("https://github.com:abc/x", "https://github.com:99999/x",
+                      "https://github.com:0/x"):
+        assert is_allowed_url(malformed) is False
+
+
+# ── Vérification ──────────────────────────────────────────────────────────
+def _routes_for(raw: bytes, signature: bytes, body: bytes = ASSET_BODY,
+                version: str = "0.3.0", name: str = ASSET_NAME) -> Routes:
+    return Routes({
+        LATEST_MANIFEST_URL: raw,
+        LATEST_MANIFEST_URL + ".sig": signature,
+        build_asset_url(f"v{version}", name): body,
+    })
+
+
+def test_check_finds_a_new_version_and_builds_the_download_url(tmp_prefs, tmp_path, signing_key):
+    raw, signature = _signed(key=signing_key)
+    routes = _routes_for(raw, signature)
+    result = _service(tmp_prefs, tmp_path, routes).check(manual=True)
+    assert result is not None
+    assert result.asset is not None and result.asset.name == ASSET_NAME
+    assert result.url == build_asset_url("v0.3.0", ASSET_NAME)
+    assert tmp_prefs.get("updates.last_check") == NOW.isoformat()
+    assert [url for url, _headers in routes.requests] == [
+        LATEST_MANIFEST_URL, LATEST_MANIFEST_URL + ".sig"]
+
+
+def test_check_returns_none_when_up_to_date_and_records_the_check(tmp_prefs, tmp_path, signing_key):
+    raw, signature = _signed(version="0.2.1", key=signing_key)
+    routes = _routes_for(raw, signature, version="0.2.1")
+    assert _service(tmp_prefs, tmp_path, routes).check(manual=False) is None
+    assert tmp_prefs.get("updates.last_check") == NOW.isoformat()
+
+
+def test_automatic_check_respects_opt_out_and_the_24_hour_delay(tmp_prefs, tmp_path, signing_key):
+    raw, signature = _signed(key=signing_key)
+    routes = _routes_for(raw, signature)
+    service = _service(tmp_prefs, tmp_path, routes)
+    tmp_prefs.set("updates.check", False)
+    assert service.check(manual=False) is None
+    assert routes.requests == []
+    tmp_prefs.set("updates.check", True)
+    tmp_prefs.set("updates.last_check", (NOW - timedelta(hours=23)).isoformat())
+    assert service.check(manual=False) is None
+    assert routes.requests == []
+    tmp_prefs.set("updates.last_check", (NOW - timedelta(hours=25)).isoformat())
+    assert service.check(manual=False) is not None
+
+
+def test_manual_check_ignores_the_delay(tmp_prefs, tmp_path, signing_key):
+    raw, signature = _signed(key=signing_key)
+    routes = _routes_for(raw, signature)
+    tmp_prefs.set("updates.last_check", NOW.isoformat())
+    assert _service(tmp_prefs, tmp_path, routes).check(manual=True) is not None
+
+
+def test_skipped_version_is_hidden_automatically_but_not_manually(tmp_prefs, tmp_path, signing_key):
+    raw, signature = _signed(key=signing_key)
+    routes = _routes_for(raw, signature)
+    service = _service(tmp_prefs, tmp_path, routes)
+    tmp_prefs.set("updates.skipped_version", "0.3.0")
+    assert service.check(manual=False) is None
+    assert service.check(manual=True) is not None
+
+
+def test_a_version_older_than_the_high_water_mark_is_not_replayed(tmp_prefs, tmp_path, signing_key):
+    raw, signature = _signed(version="0.3.0", key=signing_key)
+    routes = _routes_for(raw, signature)
+    tmp_prefs.set("updates.highest_seen", "0.4.0")
+    assert _service(tmp_prefs, tmp_path, routes).check(manual=True) is None
+
+
+def test_a_too_old_client_is_asked_to_update_manually(tmp_prefs, tmp_path, signing_key):
+    raw, signature = _signed(key=signing_key, min_client="0.3.0")
+    routes = _routes_for(raw, signature)
+    with pytest.raises(ManualUpdateRequired) as caught:
+        _service(tmp_prefs, tmp_path, routes).check(manual=True)
+    assert caught.value.manifest.version_text == "0.3.0"
+
+
+def test_a_missing_asset_still_returns_the_release_for_manual_download(tmp_prefs, tmp_path, signing_key):
+    raw, signature = _signed(key=signing_key)
+    routes = _routes_for(raw, signature)
+    target = InstallTarget(InstallKind.DMG, "macos-arm64-dmg")
+    result = _service(tmp_prefs, tmp_path, routes, target=target).check(manual=True)
+    assert result is not None and result.asset is None and result.url is None
+
+
+def test_store_builds_do_not_check_or_download(tmp_prefs, tmp_path, signing_key):
+    raw, signature = _signed(key=signing_key)
+    routes = _routes_for(raw, signature)
+    target = InstallTarget(InstallKind.STORE, None)
+    assert _service(tmp_prefs, tmp_path, routes, target=target).check(manual=False) is None
+    assert routes.requests == []
+    assert tmp_prefs.get("updates.last_check") == NOW.isoformat()
+
+
+def test_check_retries_once_when_the_first_signature_is_stale(tmp_prefs, tmp_path, signing_key):
+    raw, signature = _signed(key=signing_key)
+    calls = {"count": 0}
+
+    def signature_route(_headers):
+        calls["count"] += 1
+        return FakeResponse(signature if calls["count"] > 1 else b'{"key_id":"bad"}',
+                            LATEST_MANIFEST_URL + ".sig")
+
+    routes = Routes({
+        LATEST_MANIFEST_URL: raw,
+        LATEST_MANIFEST_URL + ".sig": signature_route,
+    })
+    assert _service(tmp_prefs, tmp_path, routes).check(manual=True) is not None
+    assert calls["count"] == 2
+
+
+def test_check_rejects_an_oversized_manifest(tmp_prefs, tmp_path, signing_key):
+    raw = b"x" * (MAX_MANIFEST_BYTES + 1)
+    signature = _signature(signing_key, raw)
+    routes = Routes({LATEST_MANIFEST_URL: raw, LATEST_MANIFEST_URL + ".sig": signature})
+    with pytest.raises(UpdateError):
+        _service(tmp_prefs, tmp_path, routes).check(manual=True)
+
+
+def test_check_reports_a_network_failure(tmp_prefs, tmp_path):
+    class Offline:
+        def __call__(self, url, headers, timeout):
+            raise urllib.error.URLError("offline")
+
+    with pytest.raises(NetworkError):
+        _service(tmp_prefs, tmp_path, Offline()).check(manual=True)
+
+
+# ── Téléchargement ────────────────────────────────────────────────────────
+def _download_service(tmp_prefs, tmp_path, signing_key, body=ASSET_BODY,
+                      digest: str | None = None) -> tuple[UpdateService, object]:
+    raw, signature = _signed(key=signing_key, digest=digest)
+    routes = _routes_for(raw, signature, body=body)
+    service = _service(tmp_prefs, tmp_path, routes)
+    result = service.check(manual=True)
+    assert result is not None
+    return service, result
+
+
+def test_download_verifies_sha256_and_writes_atomically(tmp_prefs, tmp_path, signing_key):
+    service, result = _download_service(tmp_prefs, tmp_path, signing_key)
+    progress: list[tuple[int, int]] = []
+    path = service.download(result, progress=lambda done, total: progress.append((done, total)))
+    assert path.read_bytes() == ASSET_BODY
+    assert not path.with_name(path.name + ".part").exists()
+    assert progress[-1] == (len(ASSET_BODY), len(ASSET_BODY))
+
+
+def test_download_prunes_old_versions_but_keeps_an_unfinished_download(tmp_prefs, tmp_path,
+                                                                        signing_key):
+    service, result = _download_service(tmp_prefs, tmp_path, signing_key)
+    cache = service._cache_root  # noqa: SLF001 - contrat de rangement du cache
+    old = cache / "0.2.0"
+    old.mkdir(parents=True)
+    (old / "Azimut-0.2.0-old.zip").write_bytes(b"old")
+    partial = cache / "0.1.0"
+    partial.mkdir(parents=True)
+    (partial / "Azimut-0.1.0-old.zip.part").write_bytes(b"partial")
+    foreign = cache / "notes.txt"
+    foreign.write_text("à conserver", encoding="utf-8")
+
+    service.download(result)
+
+    assert not old.exists()
+    assert partial.is_dir()
+    assert foreign.read_text(encoding="utf-8") == "à conserver"
+
+
+def test_version_lock_wait_is_cancellable(tmp_prefs, tmp_path, signing_key):
+    if sys.platform == "win32":
+        pytest.skip("flock POSIX")
+    import fcntl
+
+    service, result = _download_service(tmp_prefs, tmp_path, signing_key)
+    lock_path = service._cache_root / f".{result.manifest.version_text}.lock"
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+    fcntl.flock(fd, fcntl.LOCK_EX)
+    cancel = threading.Event()
+    errors: list[BaseException] = []
+
+    def worker() -> None:
+        try:
+            service.download(result, cancel=cancel)
+        except BaseException as exc:  # noqa: BLE001 - le test inspecte l'exception du fil
+            errors.append(exc)
+
+    thread = threading.Thread(target=worker)
+    try:
+        thread.start()
+        threading.Timer(0.3, cancel.set).start()
+        thread.join(2)
+    finally:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
+    assert not thread.is_alive()
+    assert errors and isinstance(errors[0], CancelledError)
+
+
+def test_download_rejects_a_hash_mismatch_and_leaves_no_file(tmp_prefs, tmp_path, signing_key):
+    service, result = _download_service(tmp_prefs, tmp_path, signing_key, digest="0" * 64)
+    with pytest.raises(DownloadError):
+        service.download(result)
+    assert not service.download_path(result).exists()
+    assert not service.download_path(result).with_name(
+        service.download_path(result).name + ".part").exists()
+
+
+def test_download_resumes_from_a_partial_file(tmp_prefs, tmp_path, signing_key):
+    service, result = _download_service(tmp_prefs, tmp_path, signing_key)
+    dest = service.download_path(result)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    half = len(ASSET_BODY) // 2
+    (dest.with_name(dest.name + ".part")).write_bytes(ASSET_BODY[:half])
+
+    def resuming_opener(url, headers, _timeout):
+        start = 0
+        if "Range" in headers:
+            start = int(headers["Range"].removeprefix("bytes=").removesuffix("-"))
+        return FakeResponse(ASSET_BODY[start:], url, status=206 if start else 200,
+                            headers={"Content-Range": f"bytes {start}-{len(ASSET_BODY) - 1}/{len(ASSET_BODY)}"}
+                            if start else {})
+
+    service._opener = resuming_opener  # type: ignore[attr-defined]
+    path = service.download(result)
+    assert path.read_bytes() == ASSET_BODY
+    assert not path.with_name(path.name + ".part").exists()
+
+
+def test_download_path_rejects_a_non_string_version(tmp_prefs, tmp_path, signing_key):
+    service, result = _download_service(tmp_prefs, tmp_path, signing_key)
+    broken = SimpleNamespace(manifest=SimpleNamespace(version_text=None), asset=result.asset)
+    with pytest.raises(DownloadError):
+        service.download_path(broken)
+
+
+def test_download_resumes_after_a_cleanly_truncated_response(tmp_prefs, tmp_path, signing_key):
+    """Une fermeture propre avant la fin ne doit pas jeter le .part déjà reçu."""
+    service, result = _download_service(tmp_prefs, tmp_path, signing_key)
+    half = len(ASSET_BODY) // 2
+    calls: list[int] = []
+
+    def opener(url, headers, _timeout):
+        start = 0
+        if "Range" in headers:
+            start = int(headers["Range"].removeprefix("bytes=").removesuffix("-"))
+        calls.append(start)
+        if start == 0:
+            return FakeResponse(ASSET_BODY[:half], url, status=200)
+        return FakeResponse(
+            ASSET_BODY[start:], url, status=206,
+            headers={"Content-Range":
+                     f"bytes {start}-{len(ASSET_BODY) - 1}/{len(ASSET_BODY)}"})
+
+    service._opener = opener  # type: ignore[attr-defined]
+    path = service.download(result)
+    assert path.read_bytes() == ASSET_BODY
+    assert calls == [0, half]
+
+
+def test_download_finishes_an_already_complete_part_without_network(tmp_prefs, tmp_path,
+                                                                   signing_key):
+    service, result = _download_service(tmp_prefs, tmp_path, signing_key)
+    dest = service.download_path(result)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    part = dest.with_name(dest.name + ".part")
+    part.write_bytes(ASSET_BODY)
+
+    def forbidden(*_args):
+        raise AssertionError("aucun accès réseau attendu")
+
+    service._opener = forbidden  # type: ignore[attr-defined]
+    assert service.download(result) == dest
+    assert dest.read_bytes() == ASSET_BODY
+    assert not part.exists()
+
+
+def test_cancelled_download_keeps_the_part_for_next_time(tmp_prefs, tmp_path, signing_key):
+    body = b"x" * (3 * 1024 * 1024)
+    raw, signature = _signed(key=signing_key, size=len(body))
+    routes = _routes_for(raw, signature, body=body)
+    service = _service(tmp_prefs, tmp_path, routes)
+    result = service.check(manual=True)
+    assert result is not None
+    cancel = threading.Event()
+
+    def progress(done: int, _total: int) -> None:
+        if done:
+            cancel.set()
+
+    with pytest.raises(CancelledError):
+        service.download(result, progress=progress, cancel=cancel)
+    part = service.download_path(result).with_name(service.download_path(result).name + ".part")
+    assert part.is_file() and part.stat().st_size > 0
+
+
+# ── Détection d'installation ──────────────────────────────────────────────
+def test_windows_portable_and_inno_are_distinguished(tmp_path, monkeypatch):
+    monkeypatch.setattr(install_mod, "_windows_package_full_name", lambda: "")
+    monkeypatch.setattr(install_mod, "_windows_inno_location", lambda: None)
+    portable = detect_install_target(system="win32", executable=tmp_path / "Azimut.exe")
+    assert portable.kind is InstallKind.PORTABLE
+    assert portable.asset_key == "windows-x64-portable"
+    (tmp_path / "unins000.exe").write_bytes(b"uninstaller")
+    inno = detect_install_target(system="win32", executable=tmp_path / "Azimut.exe")
+    assert inno.kind is InstallKind.INNO
+    assert inno.asset_key == "windows-x64-installer"
+
+
+def test_windows_store_is_detected_without_asset(tmp_path, monkeypatch):
+    monkeypatch.setattr(install_mod, "_windows_package_full_name", lambda: "Azimut_1.0_x64__abc")
+    target = detect_install_target(system="win32", executable=tmp_path / "Azimut.exe")
+    assert target.kind is InstallKind.STORE and target.asset_key is None
+
+
+def test_macos_bundle_selects_the_architecture(tmp_path, monkeypatch):
+    monkeypatch.setattr(install_mod.platform, "machine", lambda: "arm64")
+    executable = tmp_path / "Azimut.app" / "Contents" / "MacOS" / "Azimut"
+    executable.parent.mkdir(parents=True)
+    executable.write_bytes(b"binary")
+    target = detect_install_target(system="darwin", executable=executable)
+    assert target.kind is InstallKind.DMG
+    assert target.asset_key == "macos-arm64-dmg"
+
+
+def test_linux_appimage_and_archive_are_distinguished(tmp_path, monkeypatch):
+    monkeypatch.setattr(install_mod.platform, "machine", lambda: "x86_64")
+    appimage = tmp_path / "Azimut.AppImage"
+    appimage.write_bytes(b"appimage")
+    image = detect_install_target(system="linux", executable=tmp_path / "Azimut",
+                                  env={"APPIMAGE": str(appimage)})
+    assert image.kind is InstallKind.APPIMAGE
+    assert image.asset_key == "linux-x64-appimage"
+    archive = detect_install_target(system="linux", executable=tmp_path / "Azimut", env={})
+    assert archive.kind is InstallKind.TAR
+    assert archive.asset_key == "linux-x64-tar"
+
+
+def test_linux_system_package_never_offers_a_direct_overwrite(tmp_path, monkeypatch):
+    monkeypatch.setattr(install_mod.platform, "machine", lambda: "x86_64")
+    monkeypatch.setattr(install_mod, "_linux_package_kind", lambda _path: InstallKind.DEB)
+    target = detect_install_target(system="linux", executable=Path("/opt/azimut/Azimut"), env={})
+    assert target.kind is InstallKind.DEB
+    assert target.asset_key == "linux-x64-deb"
+
+
+def test_linux_archive_in_opt_is_not_treated_as_a_system_package(monkeypatch):
+    """dpkg/rpm présents mais aucun paquet propriétaire : archive extraite à la main."""
+    monkeypatch.setattr(install_mod, "_linux_package_kind", lambda _path: InstallKind.UNKNOWN)
+    target = detect_install_target(system="linux", executable=Path("/opt/azimut/Azimut"), env={})
+    assert target.kind is InstallKind.TAR
+    assert target.asset_key == "linux-x64-tar"
+
+
+def test_linux_package_kind_requires_actual_package_ownership(monkeypatch):
+    monkeypatch.setattr(install_mod.shutil, "which", lambda _name: "/usr/bin/dpkg")
+    monkeypatch.setattr(install_mod.subprocess, "run",
+                        lambda *_args, **_kwargs: type("R", (), {"returncode": 1,
+                                                                  "stdout": ""})())
+    assert install_mod._linux_package_kind(Path("/opt/azimut/Azimut")) is InstallKind.UNKNOWN
+
+
+def test_is_under_accepts_equal_windows_paths_and_rejects_prefixes():
+    root = Path("C:/Program Files/Azimut")
+    assert install_mod._is_under(root, root, case_insensitive=True)
+    assert install_mod._is_under(root / "Azimut.exe", root, case_insensitive=True)
+    assert not install_mod._is_under(Path("C:/Program Files/Azimut2"), root,
+                                     case_insensitive=True)
+    assert not install_mod._is_under(Path("C:/Program Files/azimut/Azimut.exe"), root,
+                                     case_insensitive=False)
+
+
+def test_linux_arm64_has_no_package(tmp_path, monkeypatch):
+    monkeypatch.setattr(install_mod.platform, "machine", lambda: "aarch64")
+    target = detect_install_target(system="linux", executable=tmp_path / "Azimut", env={})
+    assert target.asset_key is None

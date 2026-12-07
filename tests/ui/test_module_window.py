@@ -7,12 +7,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import sys
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from PySide6.QtCore import QMimeData, QUrl
-from PySide6.QtGui import QCloseEvent, QKeySequence
+from PySide6.QtGui import QAction, QCloseEvent, QColor, QKeySequence, QPainter
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication, QLabel, QMainWindow, QPushButton, QScrollArea, QVBoxLayout, QWidget,
@@ -25,6 +26,7 @@ from azimut.core.history import HistoryStore
 from azimut.core.module_spec import ModuleSpec
 from azimut.core.prefs import Preferences
 from azimut.core.storage import LocalJsonStorage
+from azimut.core import workers as workers_mod
 from azimut.core.workers import BaseWorker
 from azimut.ui import module_window as mw
 from azimut.ui.flow_layout import FlowLayout
@@ -205,6 +207,18 @@ def test_standard_toolbar_buttons_and_shortcuts(make_window):
         assert btn.text() == text
 
 
+def test_standalone_module_may_check_before_the_welcome(make_window, qt_app):
+    win = make_window()
+    try:
+        win.set_embedded(False)
+        controller = win._ensure_update_controller()
+        assert controller._require_welcome is False
+        # Une seconde demande réutilise exactement le même contrôleur.
+        assert win._ensure_update_controller() is controller
+    finally:
+        win.deleteLater()
+
+
 def test_embedded_mode_hides_global_toolbar_controls(make_window, qt_app):
     win = make_window()
     win.show()
@@ -329,6 +343,43 @@ def test_set_content_and_side_panel(make_window):
     assert win.side_dock.isHidden()
 
 
+def test_main_scroll_content_stays_transparent(make_window):
+    """QScrollArea active l'auto-remplissage de son contenu : la page du module doit
+    le désactiver, sinon une plaque opaque masque le fond d'Azimut autour des cartes."""
+    win = make_window()
+    assert not win._scroll_body.autoFillBackground()
+    assert not win.central_scroll.autoFillBackground()
+    assert not win.central_scroll.viewport().autoFillBackground()
+
+
+def test_embedded_module_shows_the_host_background(make_window, qt_app):
+    """Une page embarquée ne peint pas son propre environnement : le fond de l'hôte
+    doit traverser le vide autour des cartes, comme dans Azimut."""
+    class ColorHost(QWidget):
+        def paintEvent(self, _event):  # noqa: N802 - API Qt
+            painter = QPainter(self)
+            painter.fillRect(self.rect(), QColor("#ff00ff"))
+            painter.end()
+
+    host = ColorHost()
+    host.resize(900, 700)
+    host.show()
+    win = make_window()
+    win.set_embedded(True)
+    win.setParent(host)
+    win.resize(host.size())
+    win.show()
+    qt_app.processEvents()
+    try:
+        point = win.central_scroll.viewport().mapTo(
+            host, win.central_scroll.viewport().rect().center())
+        assert host.grab().toImage().pixelColor(point).name() == "#ff00ff"
+    finally:
+        host.close()
+        host.deleteLater()
+        qt_app.processEvents()
+
+
 def test_side_panel_scroll_content_stays_transparent(make_window):
     """QScrollArea active l'auto-remplissage de son contenu : le panneau doit le désactiver,
     sinon un grand rectangle opaque remplace le fond en verre (Convert, Rename)."""
@@ -390,6 +441,22 @@ def test_module_content_does_not_force_horizontal_page_scroll(make_window, env, 
         assert table.width() <= win.central_scroll.viewport().width()
     finally:
         win.close()
+
+
+def test_run_button_icon_takes_the_ink_of_its_filled_label(make_window, env):
+    """Sur le bouton plein orange, l'icône suit l'encre du libellé (blanche en clair)."""
+    win = make_window()
+
+    def inks() -> set[str]:
+        image = win.run_button.icon().pixmap(18).toImage()
+        return {QColor.fromRgba(image.pixel(x, y)).name()
+                for y in range(image.height()) for x in range(image.width())
+                if QColor.fromRgba(image.pixel(x, y)).alpha() == 255}
+
+    env.theme.set_theme("light")
+    assert "#ffffff" in inks()
+    env.theme.set_theme("dark")
+    assert "#10171a" in inks()
 
 
 def test_add_action_button(make_window):
@@ -477,6 +544,44 @@ def test_menu_bar_exposes_core_commands(make_window):
     assert "Préférences…" in labels and "Quitter" in labels
 
 
+def test_about_describes_azimut_not_the_open_module(make_window, monkeypatch):
+    """« À propos d'Azimut » décrit Azimut, jamais l'outil actuellement ouvert."""
+    shown: dict[str, str] = {}
+    monkeypatch.setattr(mw.QMessageBox, "about",
+                        lambda _parent, title, text: shown.update(title=title, text=text))
+    win = make_window()
+    app_menu = win.menuBar().actions()[0].menu()
+    about_action = next(action for action in app_menu.actions()
+                        if action.menuRole() == QAction.MenuRole.AboutRole)
+    about_action.trigger()
+    assert shown["title"] == "À propos d'Azimut"
+    assert shown["text"] == (f"<b>Azimut</b> {__version__}<br>"
+                             "Le couteau suisse de vos médias.")
+    assert SPEC.tagline not in shown["text"]
+
+
+def test_about_dialog_follows_the_selected_language(make_window, qt_app, monkeypatch):
+    """Le contenu partagé reste traduit : la description ne retombe pas en français."""
+    from azimut.core import i18n
+
+    shown: dict[str, str] = {}
+    monkeypatch.setattr(mw.QMessageBox, "about",
+                        lambda _parent, title, text: shown.update(title=title, text=text))
+    win = make_window()
+    app_menu = win.menuBar().actions()[0].menu()
+    about_action = next(action for action in app_menu.actions()
+                        if action.menuRole() == QAction.MenuRole.AboutRole)
+    i18n.install(qt_app, "en")
+    try:
+        about_action.trigger()
+    finally:
+        i18n.uninstall(qt_app)
+    assert shown["title"] == "About Azimut"
+    assert shown["text"] == (f"<b>Azimut</b> {__version__}<br>"
+                             "The Swiss army knife of your media")
+    assert SPEC.tagline not in shown["text"]
+
+
 def test_edit_menu_exposes_the_module_undo_command(make_window):
     win = make_window()
     edit_menu = next(action.menu() for action in win.menuBar().actions() if action.text() == "Édition")
@@ -559,6 +664,14 @@ def test_progress_with_known_total_starts_with_the_animated_band_by_default(make
     assert not win.progress_bar.isHidden()
 
 
+def test_unknown_total_shows_the_animated_band(make_window):
+    """Inventaire sans total connu : une barre active, pas un silence visuel."""
+    win = make_window()
+    win._on_worker_progress(0, 0, "Inventaire")
+    assert win.progress_bar.minimum() == win.progress_bar.maximum() == 0
+    assert not win.progress_bar.isHidden()
+
+
 def test_determinate_start_shows_a_fixed_zero_for_convert(make_window, qt_app):
     """Convert demande explicitement un 0 % fixe pour laisser voir ses segments."""
     win = make_window()
@@ -580,6 +693,48 @@ def test_run_worker_keeps_the_liquid_bar_visible_for_a_minimum_time(make_window,
     assert wait_until(qt_app, lambda: not win.is_busy(), timeout=2)
     assert time.monotonic() - started >= 0.18       # le worker a fini bien avant, la barre est restée
     assert win.progress_bar.isHidden()
+
+
+def test_dedup_progress_can_follow_the_worker_without_the_90_percent_cap(make_window, qt_app):
+    win = make_window()
+    worker = BlockingWorker()
+    win.run_worker(worker, min_progress_ms=500, progress_cap=None)
+    assert worker.started.wait(5)
+    win._on_worker_progress(35, 100)
+    assert win.progress_bar.value() == 35        # pas de plafond à 90 : la valeur est réelle
+    win._on_worker_progress(100, 100)
+    assert win.progress_bar.value() == 100       # la barre rejoint la zone d'import
+    worker.release.set()
+    assert wait_until(qt_app, lambda: not win.is_busy())
+
+
+def test_import_zone_keeps_its_own_animation_after_a_run(make_window, qt_app):
+    """Le mode instantané imposé pendant un scan ne doit pas rester pour l'import suivant."""
+    win = make_window()
+    progress = ImportProgress()
+    progress.completion_ms = 20
+    progress.min_progress_ms = 0
+    progress.value_ms = 260
+    win.run_worker(QuickWorker(2), import_progress=progress)
+    assert progress.value_ms == 0
+    assert wait_until(qt_app, lambda: not win.is_busy())
+    assert progress.value_ms == 260
+
+
+def test_import_zone_and_bottom_bar_show_the_same_percentage(make_window, qt_app):
+    """Les deux barres consomment le même signal : leurs pourcentages doivent coïncider."""
+    win = make_window()
+    progress = ImportProgress()
+    progress.completion_ms = 20
+    progress.min_progress_ms = 0
+    worker = BlockingWorker()
+    win.run_worker(worker, import_progress=progress)
+    assert worker.started.wait(5)
+    worker.progress.emit(50, 100, "moitié")
+    assert progress.bar.value() == win.progress_bar.value() == 50
+    assert progress.bar.text() == win.progress_bar.text() == "50 %"
+    worker.release.set()
+    assert wait_until(qt_app, lambda: not win.is_busy())
 
 
 def test_run_worker_import_progress_is_temporary(make_window, qt_app):
@@ -666,6 +821,33 @@ def test_busy_changed_signal_tracks_worker_lifecycle(make_window, qt_app):
     w.release.set()
     assert wait_until(qt_app, lambda: not win.is_busy())
     assert states == [True, False]
+
+
+def test_quiet_worker_does_not_announce_busy_or_hold_sleep(make_window, qt_app, monkeypatch):
+    """Une sonde interne ne doit ni animer l'onglet ni afficher « Veille suspendue »."""
+    held: list[bool] = []
+
+    @contextmanager
+    def spy_keep_awake():
+        held.append(True)
+        yield
+
+    monkeypatch.setattr(workers_mod, "keep_awake", spy_keep_awake)
+
+    class QuietWorker(BlockingWorker):
+        keeps_awake = False
+        announces_busy = False
+
+    win = make_window()
+    states: list[bool] = []
+    win.busyChanged.connect(states.append)
+    w = QuietWorker()
+    win.run_worker(w)
+    assert w.started.wait(5)
+    assert win.is_busy() and states == [] and held == []
+    w.release.set()
+    assert wait_until(qt_app, lambda: not win.is_busy())
+    assert states == [] and held == []
 
 
 def test_lock_widgets_disabled_then_reenabled_and_second_worker_refused(make_window, qt_app):

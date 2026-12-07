@@ -148,8 +148,15 @@ class TipsPage(QWidget):
             ("takeout", self.tr("Demandez l'export à Google (Takeout), décompressez-le, puis réinjectez les dates et les positions GPS dans vos fichiers.")),
             ("dedup", self.tr("Écartez d'abord les doublons : les étapes suivantes seront plus rapides et plus sûres.")),
             ("convert", self.tr("Convertissez ensuite au format et à la qualité souhaités, par lots.")),
+            ("scope", self.tr("Comparez les effectifs des dossiers pour repérer les écarts. "
+                             "« Vérifier le contenu » compare les octets exacts et, pour les images "
+                             "lisibles par Pillow, une empreinte visuelle (dHash) : un JPEG et son AVIF ou "
+                             "WebP, dans un même dossier et une même famille, sont reconnus comme la même "
+                             "image. Un recadrage, une rotation ou une retouche importante peuvent ne pas "
+                             "l'être ; les vidéos ne sont pas vérifiées (double-clic pour les ouvrir et "
+                             "comparer manuellement), et l'audio et les documents restent comparés octet "
+                             "par octet. Un JSON Takeout reste un document, à filtrer si nécessaire.")),
             ("rename", self.tr("Inscrivez la date de prise de vue dans les noms pour classer les fichiers chronologiquement.")),
-            ("scope", self.tr("Comparez les dossiers avant et après pour vérifier que rien ne manque.")),
             ("tags", self.tr("Terminez par les métadonnées : lecture, complément ou suppression des EXIF, IPTC et XMP.")),
         )
         for number, (module_id, description) in enumerate(steps, start=1):
@@ -198,8 +205,9 @@ class TipsPage(QWidget):
                      "débrancher un disque pendant une écriture."),
              "pause"),
             ("Comparer source et destination",
-             self.tr("Après une copie ou une conversion, passez Scope sur les deux dossiers "
-                     "et gardez le rapport jusqu'à validation."),
+             self.tr("Après une copie, comparez le contenu. Pour une conversion d'image, activez "
+                     "« Vérifier le contenu » : le dHash reconnaît le JPEG et son AVIF ou WebP. Pour les "
+                     "vidéos, comparez la structure et les effectifs. Gardez le rapport jusqu'à validation."),
              "search"),
         )
         for index, (title, description, icon_name) in enumerate(precautions):

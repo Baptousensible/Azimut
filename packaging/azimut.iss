@@ -30,6 +30,9 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ; dialogue propose l'installation pour tous les utilisateurs si la personne le souhaite.
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
+; Ferme proprement Azimut (Restart Manager) avant de remplacer les fichiers ; l'UI lance
+; l'installeur puis quitte, ce qui laisse à Windows le temps de libérer l'exécutable.
+CloseApplications=yes
 
 [Languages]
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"

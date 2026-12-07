@@ -7,11 +7,14 @@ import time
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget
 
 from azimut.core.prefs import Preferences
 from azimut.ui.notification import (
     LiquidNotification,
+    SleepGuardNotification,
     notify_persistent,
     notify_window,
 )
@@ -219,6 +222,35 @@ def test_persistent_notification_opens_and_closes_as_a_splash(qt_app):
     host.close()
 
 
+def test_persistent_notification_genie_starts_from_its_anchor(qt_app):
+    """Le splash naît au centre du logo et non au centre de la future carte."""
+    host = _host(qt_app)
+    anchor = QLabel(host)
+    anchor.setGeometry(60, 12, 28, 28)
+    anchor.show()
+    qt_app.processEvents()
+
+    card = notify_persistent(host, "Merci !", "Texte", anchor=anchor)
+    qt_app.processEvents()
+    assert card is not None and card._start_pos is not None
+
+    # Au début, la goutte est peinte au centre local (largeur/2, pad + goutte/2).
+    z = ThemeManager.instance().zoom()
+    drop = max(16.0, 30.0 * z)
+    centre = anchor.mapTo(host, anchor.rect().center())
+    assert abs(card._start_pos.x() + card.width() / 2 - centre.x()) <= 1.5
+    assert abs(card._start_pos.y() + card._pad + drop / 2 - centre.y()) <= 1.5
+
+    assert _wait_for(qt_app, lambda: card._progress >= 0.999)
+    assert card.geometry().left() >= 0
+    anchor_left = anchor.mapTo(host, QPoint(0, 0)).x()
+    assert abs(card.geometry().left() + card._pad - anchor_left) <= 2
+    assert card.geometry().center().x() < host.width() // 2
+    card.close_button.click()
+    assert _wait_for(qt_app, lambda: not card.isVisible(), timeout=1.0)
+    host.close()
+
+
 def test_persistent_notification_returns_above_content_added_later(qt_app):
     """Un repli de module ou une page ajoutée après coup ne doit pas couvrir la carte."""
     host = _host(qt_app)
@@ -261,6 +293,66 @@ def test_persistent_notification_skips_the_splash_when_motion_is_reduced(qt_app,
         host.close()
     finally:
         manager.set_reduce_motion(False)
+
+
+def test_sleep_guard_notification_opens_then_collapses_to_a_round_icon(qt_app):
+    host = _host(qt_app)
+    host.resize(800, 420)
+    notice = SleepGuardNotification(host)
+    notice.auto_collapse_ms = 60
+    try:
+        notice.show_active()
+        qt_app.processEvents()
+        assert notice.isVisibleTo(host) and notice.is_expanded()
+        assert notice.title() == "Veille automatique suspendue"
+        assert notice.geometry().right() <= host.width()
+        assert notice.x() > host.width() // 2
+        assert not notice.grab().isNull()
+
+        assert _wait_for(qt_app, lambda: notice._progress > 0.95, timeout=1.5)
+        assert notice.width() > notice.height()
+
+        assert _wait_for(qt_app, lambda: not notice.is_expanded() and notice._progress == 0.0,
+                        timeout=1.5)
+        assert notice.width() == notice.height() < notice.CARD_WIDTH
+
+        notice.auto_collapse_ms = 800       # laisse l'animation de dépliage se terminer
+        QTest.mouseClick(notice, Qt.MouseButton.LeftButton, pos=notice.rect().center())
+        assert _wait_for(qt_app, lambda: notice._progress > 0.95, timeout=1.5)
+        assert notice.is_expanded() and notice.width() > notice.height()
+
+        notice.collapse()
+        assert _wait_for(qt_app, lambda: notice._progress == 0.0, timeout=1.5)
+        assert notice.width() == notice.height() < notice.CARD_WIDTH
+
+        notice.show_inactive()
+        assert notice.is_closing() and notice.isVisible()
+        assert _wait_for(qt_app, lambda: 0.0 < notice._exit < 1.0, timeout=1.0)
+        assert notice.isVisible()
+        assert _wait_for(qt_app, lambda: not notice.isVisible(), timeout=1.5)
+        assert not notice.is_closing()
+    finally:
+        host.close()
+
+
+def test_sleep_guard_notification_sits_just_left_of_its_anchor(qt_app):
+    from PySide6.QtWidgets import QPushButton
+
+    host = _host(qt_app)
+    anchor = QPushButton("Outils", host)
+    anchor.setGeometry(620, 30, 100, 38)
+    anchor.show()
+    notice = SleepGuardNotification(host)
+    notice.set_anchor(anchor)
+    notice.show_active()
+    qt_app.processEvents()
+    try:
+        assert notice.geometry().right() < anchor.geometry().left()
+        assert anchor.geometry().left() - notice.geometry().right() <= 12
+        assert abs(notice.geometry().center().y() - anchor.geometry().center().y()) <= 2
+    finally:
+        notice.show_inactive()
+        host.close()
 
 
 def test_persistent_notification_is_unique_per_window(qt_app):

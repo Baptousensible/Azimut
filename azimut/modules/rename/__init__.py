@@ -12,7 +12,7 @@ MODULE = ModuleSpec(
     icon="pen-alt",
     entry="azimut.modules.rename.window:RenameWindow",
     optional=("exiftool", "ffmpeg"),
-    order=40,
+    order=50,
 )
 
 __all__ = ["MODULE"]

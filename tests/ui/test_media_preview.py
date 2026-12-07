@@ -13,12 +13,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
 from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from azimut.core.prefs import Preferences
 from azimut.ui import widgets
-from azimut.ui.theme import ThemeManager
+from azimut.ui.theme import ThemeManager, token
 from azimut.ui.widgets import MediaPreview, SeekSlider, VideoPreview, _AudioBus
 
 needs_multimedia = pytest.mark.skipif(not widgets.MULTIMEDIA_AVAILABLE, reason="QtMultimedia (PySide6-Addons) requis")
@@ -159,6 +160,23 @@ def test_new_audio_bus_starts_at_full_volume():
     bus = _AudioBus()
     assert bus.level == 100
     assert bus.gain == 1.0
+
+
+def test_video_stage_stays_visible_on_a_card_in_dark_theme(qt_app):
+    """La scène vidéo garde sa plaque creusée sur une carte, même en thème sombre."""
+    manager = ThemeManager.instance()
+    original = manager.theme()
+    try:
+        manager.set_theme("dark")
+        video = VideoPreview(size=120)
+        video.show()
+        qt_app.processEvents()
+        frame = video._box.grab().toImage()
+        plate = frame.pixelColor(6, frame.height() // 2)
+        assert plate != QColor(token("surface")), plate.name()
+        assert plate == QColor(token("surface_sunken")), plate.name()
+    finally:
+        manager.set_theme(original)
 
 
 def test_volume_slider_starts_at_full_volume(qt_app):

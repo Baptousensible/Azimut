@@ -139,6 +139,36 @@ def test_application_and_brand_assets():
     assert icons.brand_pixmap("absent", 64).isNull()
 
 
+def test_app_icon_offers_the_standard_sizes_of_its_platform():
+    """La fenêtre et la barre des tâches demandent un cran précis, pas un PNG réduit."""
+    icons.clear_cache()
+    expected = set(icons._app_icon_sizes())
+    offered = {size.width() for size in icons.app_icon().availableSizes()}
+    assert expected <= offered
+    assert {16, 24, 32, 48, 256} <= expected
+    assert not icons.app_icon().pixmap(16).isNull()
+
+
+def test_app_icon_sizes_follow_each_os():
+    assert icons._app_icon_sizes("win32") == (16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
+    assert icons._app_icon_sizes("darwin") == (16, 32, 64, 128, 256, 512)
+    assert icons._app_icon_sizes("linux") == (16, 22, 24, 32, 48, 64, 128, 256, 512)
+
+
+def test_app_icon_keeps_the_macos_grid_margin():
+    """Sur macOS, le logo garde la marge du gabarit Apple, comme les autres apps du Dock."""
+    from azimut.core.paths import resource_path
+
+    source = icons.QPixmap(str(resource_path("azimut.png")))
+    padded = icons._app_icon_pixmap(source, 128, macos=True)
+    x0, y0, x1, y1 = _opaque_bounds(padded)
+    assert abs((x1 - x0 + 1) - round(128 * 824 / 1024)) <= 2
+    assert x0 >= 8 and y0 >= 8
+
+    full = icons._app_icon_pixmap(source, 128, macos=False)
+    assert _opaque_bounds(full)[0] < x0
+
+
 def test_brand_pixmap_keeps_its_logical_size_on_a_retina_screen(monkeypatch):
     """Sur un écran 2×, la hauteur demandée reste une hauteur logique."""
     monkeypatch.setattr(icons, "_device_pixel_ratio", lambda: 2.0)

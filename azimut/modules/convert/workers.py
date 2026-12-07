@@ -51,6 +51,7 @@ class ConvertOptions:
     name_ext: bool = False             # « photo_jpg.avif » plutôt que « photo.avif »
     takeout: bool = False              # réinjecter date et GPS depuis les JSON Google Takeout trouvés
     skip_takeout_json: bool = False    # ne pas recopier dans la sortie les JSON Takeout dont les données sont réinjectées
+    deinterlace: bool = True           # désentrelacer les vidéos entrelacées (VRO de camescope, DVD, DV)
     tz: str = tk.TZ_UTC           # fuseau des dates EXIF des images écrites
     low_priority: bool = True          # ffmpeg en priorité basse
     memory_guard: bool = True          # attendre si la mémoire est saturée avant le fichier suivant
@@ -118,6 +119,11 @@ class EncoderProbe:
 
 class ProbeWorker(BaseWorker):
     """Détecte les encodeurs et teste les pilotes matériels (résultat : EncoderProbe)."""
+
+    # Détection de démarrage : elle lance bien FFmpeg, mais ce n'est pas une conversion.
+    # Elle ne doit donc pas afficher « Veille suspendue » ni animer l'onglet du module.
+    keeps_awake = False
+    announces_busy = False
 
     def __init__(self, ffmpeg: Path, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -258,6 +264,7 @@ class ConvertWorker(BaseWorker):
         }
         self._profiles = self._share_cores(dict(profiles), self._parallel_by_kind)
         self._options = options or ConvertOptions()
+        self._deinterlace = self._options.deinterlace
         self._exiftool = exiftool
         self._lock = threading.Lock()
         self._out_dir = Path(out_dir).expanduser().absolute() if out_dir is not None else None
@@ -436,18 +443,31 @@ class ConvertWorker(BaseWorker):
         self.emit_status(" — ".join(parts))
 
     # ── Traitement ──
+    def _has_bwdif(self) -> bool:
+        """Vrai si ce FFmpeg expose le filtre de désentrelacement (liste inconnue : on tente)."""
+        filters = self._available_filters()
+        return filters is None or "bwdif" in filters
+
     def do_work(self) -> object:
         if self._encoders is None:
             self._encoders = detect_encoders(self, self._ffmpeg)
             self._hardware_failed = probe_hardware(self, self._ffmpeg, self._encoders or frozenset())
         self.check_cancelled()
+        # Désentrelacement effectif : réglage demandé, et filtre réellement présent. La décision est prise
+        # une seule fois pour tout le lot, afin que l'empreinte enregistrée dans le manifeste soit celle
+        # que le prochain passage recalculera (sinon « Déjà converti » ne correspondrait jamais).
+        if self._options.deinterlace and any(i.kind == "video" for i in self._items) and not self._has_bwdif():
+            self._deinterlace = False
+            self.emit_log("WARN", "Ce FFmpeg n'expose pas le filtre bwdif : les vidéos entrelacées garderont "
+                                  "leurs hachures. Mettez FFmpeg à jour pour les désentrelacer.")
         multi = len({str(i.root) for i in self._items if i.root is not None}) > 1
         bases = {engine._output_base(i, self._out_dir, multi) for i in self._items}
         bases.discard(None)
         manifests = {base: engine.load_manifest(base) for base in bases}
         jobs = engine.plan_jobs(self._items, self._profiles, self._out_dir, self._encoders,
                                 name_ext=self._options.name_ext, manifests=manifests,
-                                hardware_failed=self._hardware_failed)
+                                hardware_failed=self._hardware_failed,
+                                deinterlace=self._deinterlace)
         todo: list[Job] = []
         warned: set[str] = set()
         stats = {"skipped": 0, "unsupported": 0, "kept": 0, "copied": 0}
@@ -481,6 +501,7 @@ class ConvertWorker(BaseWorker):
         stats_lock = threading.Lock()
 
         def process(job: Job) -> None:
+            self.wait_if_paused()
             self.check_cancelled()
             if self._options.memory_guard:
                 self.wait_for_memory()
@@ -672,7 +693,8 @@ class ConvertWorker(BaseWorker):
                 except OSError:
                     continue
                 key = engine.manifest_key(job.final, base)
-                rec = {"profile": engine.profile_fingerprint(job.profile), "source": str(job.item.path),
+                rec = {"profile": engine.fingerprint_for(job, self._deinterlace),
+                       "source": str(job.item.path),
                        "source_size": job.item.size, "source_mtime": job.item.mtime, "dest_size": size}
                 if updated.get(key) != rec:
                     updated[key] = rec
@@ -923,6 +945,9 @@ class ConvertWorker(BaseWorker):
                 hdr_filter = probing.hdr_to_sdr_filter(info.hdr_trc, self._available_filters())
             if info.unusable_audio:
                 self.emit_log("WARN", f"{src.name} : {info.unusable_audio} piste(s) audio non décodable(s) ignorée(s).")
+            if info.interlaced and self._deinterlace:
+                self.emit_log("INFO", f"{src.name} : vidéo entrelacée ({info.field_order}) ; une image par "
+                                      "demi-image (50/60 i/s) pour supprimer les hachures en mouvement.")
         size_mb = job.item.size / (1024 * 1024)
         creation = sidecar.taken.strftime("%Y-%m-%dT%H:%M:%SZ") if sidecar and sidecar.taken else None
         attempts = probing.VIDEO_ATTEMPTS if is_video else probing.audio_attempts(src)
@@ -955,7 +980,8 @@ class ConvertWorker(BaseWorker):
                     cmd = engine.build_command(profile, src, tmp, ffmpeg=self._ffmpeg, encoders=self._encoders,
                                                probe=info, attempt=attempt, hdr_filter=hdr_filter,
                                                creation_time=creation, lp_ok=self._lp_ok,
-                                               first_audio_only=first_audio_only, plain_audio=plain_audio)
+                                               first_audio_only=first_audio_only, plain_audio=plain_audio,
+                                               deinterlace=self._deinterlace)
                 except engine.EncoderMissingError:
                     self.emit_log("ERR", self._missing_encoder_message(profile))
                     self._set_state(job, STATE_NO_ENCODER)

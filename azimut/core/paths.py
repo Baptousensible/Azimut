@@ -77,3 +77,19 @@ def user_log_dir() -> Path:
 def user_cache_dir() -> Path:
     """Cache : ``<user_data_dir>/cache``."""
     return _ensure(user_data_dir() / "cache")
+
+
+def update_cache_dir() -> Path:
+    """Cache des paquets de mise à jour, hors des données synchronisées ou sauvegardées.
+
+    Un installeur pèse plusieurs dizaines de mégaoctets : il n'a rien à faire dans un
+    profil itinérant Windows ni dans une sauvegarde Time Machine. On utilise donc le
+    cache système (``%LOCALAPPDATA%``, ``~/Library/Caches``, ``$XDG_CACHE_HOME``).
+    """
+    if sys.platform == "win32":
+        base = os.environ.get("LOCALAPPDATA")
+        root = Path(base) if base else Path.home() / "AppData" / "Local"
+        return _ensure(root / _APP_DIR_WIN_MAC / "cache" / "updates")
+    if sys.platform == "darwin":
+        return _ensure(Path.home() / "Library" / "Caches" / _APP_DIR_WIN_MAC / "updates")
+    return _ensure(_xdg("XDG_CACHE_HOME", Path.home() / ".cache") / _APP_DIR_LINUX / "updates")

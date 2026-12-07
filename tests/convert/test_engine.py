@@ -135,6 +135,45 @@ def test_video_mp4():
     assert tmp.name.startswith(".photo.") and tmp.name.endswith(".part.mp4")
 
 
+def _video_cmd(pid: str, **kw) -> list[str]:
+    p = profiles.get_profile(pid)
+    return engine.build_command(p, Path("/in/a.vob"), Path("/out/a" + p.out_ext), ffmpeg="ffmpeg",
+                                encoders=ALL_ENC, **kw)
+
+
+def test_video_deinterlacing_is_on_by_default_and_comes_first():
+    """Sans sonde, bwdif protège quand même la chaîne, en tête : avant l'échelle et le format."""
+    vf = value(_video_cmd("video_webm_av1"), "-vf")
+    assert vf.startswith(engine.DEINTERLACE_FRAME + ",")
+    assert "trunc(iw/2)*2" in vf and vf.endswith("format=yuv420p")
+
+
+def test_deinterlacing_can_be_disabled_and_never_touches_images():
+    assert "bwdif" not in value(_video_cmd("video_mkv_h264", deinterlace=False), "-vf")
+    assert "bwdif" not in value(_video_cmd("image_avif"), "-vf")        # une image : rien à désentrelacer
+
+
+def test_deinterlacing_stays_before_gpu_upload(monkeypatch):
+    monkeypatch.setattr(engine, "find_vaapi_device", lambda: "/dev/dri/renderD128")
+    vf = value(_video_cmd("video_mp4_h264_vaapi"), "-vf")
+    assert vf.startswith("bwdif=") and vf.endswith(",format=nv12,hwupload")
+
+
+def test_deinterlacing_invalidates_previous_outputs_of_interlaced_formats_only():
+    """Un VRO/VOB déjà converti garde ses hachures : son empreinte change, pas celle d'un MP4 progressif."""
+    video = profiles.get_profile("video_webm_av1")
+
+    def fingerprint(name: str, deinterlace: bool = True) -> str:
+        return engine.fingerprint_for(engine.Job(0, SourceItem(Path("/x") / name, None, "video", 10), video),
+                                      deinterlace)
+
+    assert fingerprint("clip.vro") != fingerprint("clip.vro", deinterlace=False)
+    assert fingerprint("clip.VOB") != fingerprint("clip.VOB", deinterlace=False)     # casse ignorée
+    assert fingerprint("clip.mp4") == fingerprint("clip.mp4", deinterlace=False)     # progressif : rien à refaire
+    image = engine.Job(0, SourceItem(Path("/x/a.jpg"), None, "image", 10), profiles.get_profile("image_avif"))
+    assert engine.fingerprint_for(image) == engine.fingerprint_for(image, deinterlace=False)
+
+
 def test_new_image_codec_flags():
     _, tmp, cmd = build("image_png")
     assert value(cmd, "-c:v") == "png" and value(cmd, "-compression_level") == "6" and tmp.suffix == ".png"
@@ -292,6 +331,34 @@ def test_manifest_detects_changed_profile_and_allows_safe_replacement(tmp_path):
     same = engine.plan_jobs([item], BY_KIND, None, ALL_ENC,
                             manifests={base: {job.dest.name: rec}})[0]
     assert same.state == engine.STATE_SKIPPED
+
+
+def test_old_video_outputs_are_redone_for_deinterlacing(tmp_path):
+    """Une vidéo produite avant le correctif ne doit pas rester « Déjà converti » : elle garde ses hachures."""
+    src = tmp_path / "S"; src.mkdir()
+    (src / "a.vro").write_bytes(b"source")
+    auto = engine.scan_inputs([str(src)]).items[0]
+    by_kind = {**BY_KIND, "video": profiles.get_profile("video_webm_av1")}
+    job = engine.plan_jobs([auto], by_kind, None, ALL_ENC)[0]
+    job.dest.parent.mkdir(parents=True, exist_ok=True)
+    job.dest.write_bytes(b"old")
+    base = job.dest.parent
+    before = {"profile": engine.fingerprint_for(job, deinterlace=False),
+              "source_size": auto.size, "source_mtime": auto.mtime, "dest_size": 3}
+    again = engine.plan_jobs([auto], by_kind, None, ALL_ENC,
+                             manifests={base: {job.dest.name: before}})[0]
+    assert again.state == engine.STATE_PENDING and again.replace_existing
+
+    # Contrôle : la sortie d'un .mp4 progressif reste « Déjà converti » (pas de réencodage en masse).
+    (src / "b.mp4").write_bytes(b"source")
+    progressif = [i for i in engine.scan_inputs([str(src)]).items if i.path.name == "b.mp4"][0]
+    job_b = engine.plan_jobs([progressif], by_kind, None, ALL_ENC)[0]
+    job_b.dest.write_bytes(b"old")
+    rec_b = {"profile": engine.fingerprint_for(job_b, deinterlace=False), "source_size": progressif.size,
+             "source_mtime": progressif.mtime, "dest_size": 3}
+    stayed = engine.plan_jobs([progressif], by_kind, None, ALL_ENC,
+                              manifests={base: {job_b.dest.name: rec_b}})[0]
+    assert stayed.state == engine.STATE_SKIPPED
 
 
 def test_part_path():

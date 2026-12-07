@@ -5,9 +5,10 @@ from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QEvent, Qt, QTimer
-from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFormLayout,
+from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFormLayout, QFrame,
                                QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton,
-                               QSizePolicy, QSplitter, QStackedWidget, QVBoxLayout, QWidget)
+                               QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QVBoxLayout,
+                               QWidget)
 
 from azimut.core import binaries
 from azimut.core.binaries import BinaryNotFoundError
@@ -103,7 +104,9 @@ class TagsWindow(ModuleWindow):
 
         self._drop = DropZone(self.tr("Glissez des fichiers ou des dossiers ici (ou cliquez pour parcourir)"))
         self._drop.setMinimumHeight(scaled(64))
-        self._drop.setMaximumHeight(90)
+        # Le maximum suit le zoom : à 150 %, un minimum de 96 px dépassait un plafond
+        # resté à 90 px, et Qt retenait la plus grande des deux contraintes.
+        self._drop.setMaximumHeight(scaled(90))
         self._drop.pathsDropped.connect(self.open_paths)
         outer.addWidget(self._drop)
 
@@ -234,12 +237,28 @@ class TagsWindow(ModuleWindow):
         self._align.setToolTip(self.tr("Après écriture de la date de prise de vue, la date de modification du fichier est alignée dessus."))
         self._align.setChecked(False)
         options.body_layout.addWidget(self._align)
+        self._backup = CheckBox(self.tr("Conserver une copie de l'original"))
+        self._backup.setToolTip(self.tr(
+            "ExifTool laisse une copie « fichier.ext_original » à côté de chaque fichier modifié. "
+            "Elle double temporairement l'espace occupé et n'est pas supprimée automatiquement."))
+        self._backup.setChecked(bool(self.prefs.get("tags_backup", False)))
+        self._backup.toggled.connect(lambda value: self.prefs.set("tags_backup", bool(value)))
+        options.body_layout.addWidget(self._backup)
         sl.addWidget(options)
         sl.addStretch(1)
-        self.set_side_panel(side, self.tr("Aperçu et préréglages"))
+        # Comme pour Dedup, le panneau défile au lieu d'imposer sa hauteur totale à la
+        # fenêtre : à 125 % ou 150 %, l'aperçu et les deux cartes dépassaient la hauteur
+        # disponible sur un écran 1100 × 760.
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidget(side)
+        side.setAutoFillBackground(False)
+        scroll.viewport().setAutoFillBackground(False)
+        self.set_side_panel(scroll, self.tr("Aperçu et préréglages"))
 
         self._lockables = [self._drop, self._edit_btn, self._del_btn, self._pend_remove, self._pend_clear,
-                           self._clear_btn, *self._preset_btns]
+                           self._clear_btn, self._backup, *self._preset_btns]
         self._arrange_split()
 
     def resizeEvent(self, event) -> None:  # noqa: N802 - API Qt
@@ -671,10 +690,14 @@ class TagsWindow(ModuleWindow):
             msg += "\n\nAttention : TOUTES les métadonnées modifiables seront supprimées."
         if refused:
             msg += f"\n\n{len(refused)} fichier(s) de format non modifiable ici seront ignorés."
-        msg += "\n\nL'état précédent est enregistré pour permettre l'annulation. Continuer ?"
+        msg += "\n\nL'état précédent est enregistré pour permettre l'annulation."
+        if self._backup.isChecked():
+            msg += "\nUne copie « _original » de chaque fichier sera conservée."
+        msg += " Continuer ?"
         if QMessageBox.question(self, self.tr("Confirmer l'application"), msg, _Yes | _No, _No) != _Yes:
             return
-        worker = WriteWorker(exiftool, targets, list(self._pending), self._align.isChecked())
+        worker = WriteWorker(exiftool, targets, list(self._pending), self._align.isChecked(),
+                             backup=self._backup.isChecked())
         self.run_worker(worker, on_completed=self._on_write_done,
                         on_cancelled=lambda: self._on_write_done(worker.result),
                         lock_widgets=self._lockables, history_action="Modification des métadonnées",

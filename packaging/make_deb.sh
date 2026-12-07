@@ -4,8 +4,8 @@
 # Usage : bash packaging/make_deb.sh        (après python packaging/build.py)
 #
 # Prérequis : dpkg-deb (paquet « dpkg » sous Debian/Ubuntu ; « sudo dnf install dpkg » sous Fedora).
-# Le paquet installe l'application dans /opt/azimut, un lanceur /usr/bin/azimut, l'icône et
-# l'entrée de menu ; il n'écrit rien dans les dossiers utilisateur.
+# Le paquet installe l'application dans /opt/azimut, un lanceur /usr/bin/azimut, les icônes
+# hicolor (16 → 512 px) et l'entrée de menu ; il n'écrit rien dans les dossiers utilisateur.
 set -euo pipefail
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/linux_common.sh"
@@ -28,12 +28,11 @@ mkdir -p "$PKGROOT/DEBIAN" \
          "$PKGROOT/opt/azimut" \
          "$PKGROOT/usr/bin" \
          "$PKGROOT/usr/share/applications" \
-         "$PKGROOT/usr/share/icons/hicolor/256x256/apps" \
          "$PKGROOT/usr/share/doc/azimut"
 
 cp -a "$DIST/." "$PKGROOT/opt/azimut/"
 ln -s /opt/azimut/Azimut "$PKGROOT/usr/bin/azimut"
-write_icon "$PKGROOT/usr/share/icons/hicolor/256x256/apps/azimut.png"
+write_icons "$PKGROOT"
 write_desktop "$PKGROOT/usr/share/applications/azimut.desktop"
 install -m 0644 THIRD_PARTY_NOTICES.md README.md "$PKGROOT/usr/share/doc/azimut/"
 
@@ -59,7 +58,7 @@ Installed-Size: $INSTALLED_SIZE
 Depends: libc6 (>= 2.35), libgl1, libegl1, libfontconfig1, libdbus-1-3
 Recommends: libxcb-cursor0, libxkbcommon-x11-0
 Description: Suite d'utilitaires pour fichiers photo, vidéo et audio
- Azimut réunit Takeout, Dedup, Convert, Rename, Scope et Tags dans une seule
+ Azimut réunit Takeout, Dedup, Convert, Scope, Rename et Tags dans une seule
  interface. FFmpeg, FFprobe et ExifTool sont inclus : rien d'autre à installer.
 EOF
 chmod 0755 "$PKGROOT/DEBIAN"

@@ -16,6 +16,8 @@ BITMAP_SUBS = frozenset({"hdmv_pgs_subtitle", "pgssub", "dvd_subtitle", "dvdsub"
                          "dvb_teletext", "xsub", "vobsub", "arib_caption"})
 HDR_TRANSFERS = {"smpte2084": "smpte2084", "arib-std-b67": "arib-std-b67"}
 AVCHD_EXTS = frozenset({".mts", ".m2ts"})
+#: Valeurs de `field_order` qui annoncent deux demi-images par image (« tt » = top field first).
+INTERLACED_FIELD_ORDERS = frozenset({"tt", "bb", "tb", "bt"})
 
 # Stratégies de lecture successives pour les sources abîmées (la première est la lecture normale).
 READ_STRATEGIES: tuple[tuple[str, ...], ...] = (
@@ -42,6 +44,12 @@ class MediaProbe:
     video_streams: int = 0
     width: int = 0                                      # première piste vidéo (0 si inconnu)
     height: int = 0
+    field_order: str = ""                               # « tt », « bb », « progressive », « unknown »…
+
+    @property
+    def interlaced(self) -> bool:
+        """Vrai si la première piste vidéo annonce deux demi-images par image (VRO, DVD, DV…)."""
+        return self.field_order in INTERLACED_FIELD_ORDERS
 
     @property
     def max_channels(self) -> int:
@@ -54,7 +62,8 @@ class MediaProbe:
 
 def build_media_probe_command(ffprobe: str | Path, source: str | Path) -> list[str]:
     return [str(ffprobe), *SAFE_INPUT_FLAGS, "-v", "error", "-show_entries",
-            "stream=index,codec_type,codec_name,codec_tag_string,channels,color_transfer,width,height:format=duration",
+            "stream=index,codec_type,codec_name,codec_tag_string,channels,color_transfer,width,height,"
+            "field_order:format=duration",
             "-of", "json", input_spec(source)]
 
 
@@ -89,6 +98,7 @@ def parse_media_probe(text: str) -> MediaProbe | None:
                     probe.height = int(s.get("height") or 0)
                 except (TypeError, ValueError):
                     probe.width = probe.height = 0
+                probe.field_order = str(s.get("field_order") or "").lower()
         elif kind == "audio":
             probe.audio_total += 1
             tag = str(s.get("codec_tag_string") or "").lower()

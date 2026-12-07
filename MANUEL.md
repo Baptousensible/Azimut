@@ -11,7 +11,9 @@ L'installation, la construction et la compatibilité sont traitées dans le
 ## Sommaire
 
 - [Lancer Azimut](#lancer-azimut)
+- [Mises à jour](#mises-à-jour)
 - [Les modules](#les-modules)
+- [Camescopes DVD : VRO, IFO et BUP](#camescopes-dvd--vro-ifo-et-bup)
 - [Dedup : lecteur intégré, quarantaine, corbeille et suppression définitive](#dedup--lecteur-intégré-quarantaine-corbeille-et-suppression-définitive)
 - [Où aller plus loin](#où-aller-plus-loin)
 
@@ -25,12 +27,45 @@ traitements, le journal de l'application et l'état des binaires.
 Un module peut être lancé directement :
 
 ```bash
+python main.py --welcome                    # rouvre l'accueil du premier lancement
 python main.py convert photo.heic          # Azimut transmet les chemins au module
 python -m azimut.modules.tags              # un module seul
 python main.py --list                      # modules disponibles
 python main.py --version
+python main.py --check-updates             # 0 = à jour, 10 = mise à jour disponible
 python main.py --selftest [rapport]        # vérifie l'installation
 ```
+
+## Mises à jour
+
+Azimut cherche une nouvelle version au plus une fois par 24 h : au démarrage, puis
+périodiquement tant que l'application reste ouverte. La recherche se désactive dans
+*Préférences → Mises à jour* ; le bouton « Vérifier maintenant » reste utilisable à tout
+moment. Aucune donnée d'utilisation n'est transmise : la requête se limite au manifeste public
+`update.json` de GitHub.
+
+Lorsqu'une version est disponible, une boîte indique la version, la taille et la date, avec un
+lien vers les notes. « Télécharger la mise à jour » affiche la progression ; le fichier est
+vérifié (taille et SHA-256) avant d'être proposé. « Plus tard » ferme la boîte ; « Ignorer cette
+version » évite qu'elle soit reproposée automatiquement (le bouton « Vérifier maintenant » la
+montre toujours). Un téléchargement interrompu reprend à l'endroit atteint.
+
+L'installation reste toujours sous votre contrôle :
+
+- **Windows** : l'installeur Inno s'ouvre après confirmation, puis Azimut se ferme pour le
+  laisser travailler. Windows peut afficher SmartScreen car l'application n'a pas de certificat
+  commercial ; la signature Ed25519 du manifeste et le SHA-256 protègent le fichier téléchargé.
+- **macOS** : le DMG vérifié s'ouvre ; faites glisser Azimut dans *Applications*. Gatekeeper peut
+  demander une confirmation, l'application étant signée localement (ad hoc), pas notariée.
+- **Linux — `.deb` / `.rpm`** : Azimut ouvre le dossier et indique le centre de logiciels ; il
+  n'exécute jamais `sudo` et ne remplace pas le paquet système lui-même.
+- **Linux — AppImage / `.tar.gz`** : Azimut ouvre le dossier ; remplacez l'ancien fichier ou le
+  dossier par la nouvelle version, puis relancez Azimut. L'AppImage téléchargée est rendue
+  exécutable automatiquement.
+- **Windows portable** : Azimut ouvre le dossier ; remplacez le dossier portable par le nouveau.
+
+Les versions installées depuis le Microsoft Store sont mises à jour par le Store : Azimut ne
+propose pas de téléchargement dans ce cas.
 
 ## Les modules
 
@@ -38,10 +73,35 @@ python main.py --selftest [rapport]        # vérifie l'installation
 |---|---|
 | **Takeout** (`takeout`) | Réinjecte dates et positions GPS d'un export Google Photos (JSON compagnons) dans les photos et vidéos, avec annulation. |
 | **Dedup** (`dedup`) | Détection et suppression des doublons : hachage du contenu, similarité visuelle, Live Photos (photo + courte vidéo), fichiers modifiés entre deux dossiers, comparaison par prévisualisation avec **lecteur audio et vidéo intégré** (lecture, déplacement, volume, sans ouvrir d'application externe). |
-| **Convert** (`convert`) | Conversion audio, vidéo et images via FFmpeg, par lots. Format de sortie au choix par famille (AVIF, WebP, H.264, Opus, FLAC…), qualité réglée à la main par curseurs (CRF, preset, débit). Chaque fichier produit est contrôlé (une sortie vide n'est jamais comptée comme réussie) ; option pour ne pas recopier les JSON Takeout déjà réinjectés. Le parallélisme est réglable par famille (images, audios, vidéos, copies) ou automatique à partir des cœurs et du réglage Threads ; en automatique, deux vidéos avancent ensemble si le codec choisi est accéléré par le GPU (NVENC, QSV, VA-API), une seule avec un encodeur processeur. À qualité visuelle égale, les profils GPU sont plus rapides et laissent le processeur libre, mais produisent souvent des fichiers plus volumineux que les profils CPU, plus lents et plus compacts. Les profils AV1 matériels (NVENC, QSV, VA-API) n'apparaissent que si FFmpeg expose l'encodeur correspondant. Au démarrage, chaque encodeur GPU listé par FFmpeg est testé par un petit encodage à vide : si le pilote ou le GPU ne répond pas, le profil est marqué indisponible avant le lancement au lieu d'échouer en cours de conversion. La progression est globale (0 à 100 % une seule fois pour tout le lot, les copies puis les images, les audios et les vidéos) : chaque fichier compte pour la même part, et la barre est découpée en segments colorés proportionnels au nombre d'images, d'audios, de vidéos et de copies à traiter. Le libellé indique l'étape en cours avec un temps restant estimé tenant compte de la taille et du type des fichiers, pour que les longues vidéos ne soient pas comptées comme des copies instantanées. Après un arrêt forcé ou un plantage, « Vérifier la sortie… » recherche les fichiers incomplets ou corrompus du dossier de sortie (temporaires d'encodage, tailles anormales, médias illisibles) et propose de les supprimer pour qu'une nouvelle conversion les recrée ; les originaux ne sont jamais touchés. |
+| **Convert** (`convert`) | Conversion audio, vidéo et images via FFmpeg, par lots. L'extension d'origine reste ajoutée au nouveau nom par défaut (« photo_jpg.avif ») ; une option permet de l'omettre (« photo.avif ») pour garder des noms alignés dans Scope. Format de sortie au choix par famille (AVIF, WebP, H.264, Opus, FLAC…), qualité réglée à la main par curseurs (CRF, preset, débit). Chaque fichier produit est contrôlé (une sortie vide n'est jamais comptée comme réussie) ; option pour ne pas recopier les JSON Takeout déjà réinjectés. Le parallélisme est réglable par famille (images, audios, vidéos, copies) ou automatique à partir des cœurs et du réglage Threads ; en automatique, deux vidéos avancent ensemble si le codec choisi est accéléré par le GPU (NVENC, QSV, VA-API), une seule avec un encodeur processeur. À qualité visuelle égale, les profils GPU sont plus rapides et laissent le processeur libre, mais produisent souvent des fichiers plus volumineux que les profils CPU, plus lents et plus compacts. Les profils AV1 matériels (NVENC, QSV, VA-API) n'apparaissent que si FFmpeg expose l'encodeur correspondant. Au démarrage, chaque encodeur GPU listé par FFmpeg est testé par un petit encodage à vide : si le pilote ou le GPU ne répond pas, le profil est marqué indisponible avant le lancement au lieu d'échouer en cours de conversion. La progression est globale (0 à 100 % une seule fois pour tout le lot, les copies puis les images, les audios et les vidéos) : chaque fichier compte pour la même part, et la barre est découpée en segments colorés proportionnels au nombre d'images, d'audios, de vidéos et de copies à traiter. Le libellé indique l'étape en cours avec un temps restant estimé tenant compte de la taille et du type des fichiers, pour que les longues vidéos ne soient pas comptées comme des copies instantanées. Après un arrêt forcé ou un plantage, « Vérifier la sortie… » recherche les fichiers incomplets ou corrompus du dossier de sortie (temporaires d'encodage, tailles anormales, médias illisibles) et propose de les supprimer pour qu'une nouvelle conversion les recrée ; les originaux ne sont jamais touchés. Les vidéos entrelacées (VRO de camescope, DVD, DV) sont désentrelacées automatiquement : une image par demi-image, le rythme double (25 → 50 i/s) et les hachures horizontales des mouvements rapides disparaissent ; la case « Désentrelacer les vidéos entrelacées » de la carte « Sortie » permet de conserver l'entrelacement d'origine. Une vidéo de ces formats déjà convertie par Azimut est refaite une fois au passage suivant, pour perdre ses hachures ; une sortie plus ancienne que le journal de reprise du dossier reste « Déjà convertie » et se refait en choisissant un autre dossier de sortie. |
+| **Scope** (`scope`) | Compare deux dossiers (arborescence et effectifs par type), en lecture seule : compare la structure et les effectifs d'une copie ou d'une conversion. Les noms restent listés à l'ouverture des familles ; l'audit optionnel « Vérifier le contenu » compare les empreintes BLAKE2b des images, des fichiers audio, des documents et des autres fichiers dans chaque dossier et signale les contenus manquants ou modifiés. Un contenu identique retrouvé sous un autre nom n'est pas compté ; un même nom dont le contenu change n'est pas automatiquement une différence, le contenu étant d'abord recherché ailleurs. L'audit compare les octets exacts ; pour les images lisibles par Pillow, un dHash complète l'empreinte et reconnaît un réencodage (JPEG → AVIF ou WebP) dans un même dossier et une même famille. Les vidéos ne sont pas vérifiées : leurs noms et effectifs restent listés, et un double-clic ouvre le fichier dans l'application associée pour une comparaison manuelle. Pendant l'audit, la barre de progression est découpée en deux phases légendées : empreintes exactes (rapide), puis analyse visuelle des images (plus lente). Les fichiers audio, les documents et les autres fichiers restent comparés octet par octet. Un JSON Takeout reste un document : avec « Tous les types », son absence est signalée séparément du média ; décochez « Documents et code » pour ne comparer que les médias. Le mode « Plein écran » (F11) replie la préparation et donne tout l'écran à l'arborescence et aux options de tri ; les actions et la progression restent accessibles, Échap en sort. La recherche (Ctrl+F) ne garde que les dossiers et fichiers concernés, ouvre le chemin jusqu'à eux et masque le reste ; elle porte sur toute la comparaison, même avec « Seulement les différences », et l'effacer rend l'arborescence d'avant la recherche. |
 | **Rename** (`rename`) | Inscrit la date de prise de vue (lue dans les métadonnées) dans le nom des photos, vidéos et fichiers audio, avec confirmation détaillée et annulation. |
-| **Scope** (`scope`) | Compare deux dossiers (arborescence et nombre de fichiers par dossier), en lecture seule : vérifie qu'une copie ou une conversion est complète. |
 | **Tags** (`tags`) | Lecture, modification et suppression des métadonnées (EXIF, IPTC, XMP) via ExifTool. |
+
+## Camescopes DVD : VRO, IFO et BUP
+
+Un disque de camescope DVD en mode VR range dans `DVD_RTAV` un seul `VR_MOVIE.VRO` (tout le flux
+MPEG-2 du disque), son index `VR_MANGR.IFO` (programmes, durées, date et heure d'enregistrement,
+marques de chapitre) et sa copie de secours `VR_MANGR.BUP`.
+
+**Convertir un VRO tel quel ne demande pas l'IFO** : FFmpeg le décode seul. L'IFO sert à retrouver
+les dates quand une copie a écrasé celles des fichiers, à découper le VRO en séquences, et à savoir
+ce qui reste lisible après des suppressions sur le camescope — une séquence supprimée reste dans le
+VRO jusqu'à réécriture de sa zone, et un programme peut être fait de morceaux disjoints.
+
+Azimut ne le lit pas. Convert ne le propose donc pas dans la file (sauf avec « Copier aussi les
+autres fichiers (PDF, documents…) », où il est recopié tel quel) ; Scope le range dans « Vidéos »
+et ne compare pas son contenu (un double-clic l'ouvre pour une vérification manuelle) ; Rename
+laisse un VRO sans date lisible en « Sans date — ignoré », sauf si la case « Sans métadonnées :
+utiliser la date de modification » est cochée.
+
+Gardez l'IFO et le BUP avec leurs VRO. `dvd-vr` (0.9.7, github.com/pixelb/dvd-vr, à compiler avec
+gcc et make ; aussi dans nixpkgs et Homebrew, absent des dépôts Fedora et Debian) lit cet index :
+`dvd-vr VR_MANGR.IFO` liste les programmes avec date et taille, `dvd-vr VR_MANGR.IFO VR_MOVIE.VRO`
+les extrait en respectant coupes et suppressions ; il ignore listes de lecture et chapitres.
+Certains camescopes écrivent un index propriétaire (Samsung) qu'il refuse avec « invalid DVD-VR IFO
+identifier » : aucune date n'en sort. VLC n'aide pas : ouvert sur `VR_MANGR.IFO`, il joue
+`VR_MOVIE.VRO` d'un bout à l'autre sans lire la table des programmes.
 
 ## Dedup : lecteur intégré, quarantaine, corbeille et suppression définitive
 

@@ -5,6 +5,9 @@ import os
 import sys
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# Aucun test ne contacte GitHub : la vérification automatique est désactivée ; les tests
+# du service utilisent un opener simulé.
+os.environ["AZIMUT_NO_UPDATE_CHECK"] = "1"
 
 import pytest
 
@@ -33,6 +36,13 @@ def _disable_sleep_guard(monkeypatch):
     """Les tests ne doivent jamais retenir la machine éveillée."""
     from azimut.core import power
     monkeypatch.setattr(power, "_guard", power._SleepGuard(factory=lambda: None))
+
+
+@pytest.fixture(autouse=True)
+def _silence_notification_sound(monkeypatch):
+    """Aucun test n'ouvre de sortie audio ; les tests du son appellent le module directement."""
+    from azimut.ui import notification
+    monkeypatch.setattr(notification, "play_notification_sound", lambda: None)
 
 
 @pytest.fixture(autouse=True)

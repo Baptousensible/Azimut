@@ -24,6 +24,8 @@ VIDEO_EXTS: frozenset[str] = frozenset({
     ".mp4", ".mkv", ".mov", ".avi", ".flv", ".wmv", ".m4v", ".mxf", ".ts", ".mts", ".m2ts",
     ".vob", ".mpg", ".mpeg", ".m2v", ".3gp", ".3g2", ".f4v", ".asf", ".ogv", ".webm",
     ".qt", ".m2t", ".dv", ".ogm", ".divx", ".rm", ".rmvb",
+    ".vro",                                     # camescope DVD (MPEG-2 entrelacé), comme Scope et Rename
+    ".mod", ".tod",                              # camescope JVC Everio : mêmes enregistrements MPEG-2
 })
 AUDIO_EXTS: frozenset[str] = frozenset({
     ".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg", ".opus", ".wma", ".amr", ".aiff", ".aif", ".mka",
@@ -32,6 +34,16 @@ AUDIO_EXTS: frozenset[str] = frozenset({
     ".m4r", ".m4b", ".oga", ".spx", ".ape", ".mpc", ".caf", ".au", ".3ga", ".weba", ".dts", ".tta", ".mp1", ".mpga",
 })
 ALL_EXTS: frozenset[str] = IMAGE_EXTS | RAW_EXTS | VIDEO_EXTS | AUDIO_EXTS
+
+#: Formats de camescope, de DVD et de télévision, où l'entrelacement est la règle plutôt que l'exception
+#: (le .avi y figure pour les captures DV). Leurs sorties déjà converties doivent être refaites pour perdre
+#: les hachures (voir ``engine.fingerprint_for``). Les conteneurs modernes (.mp4, .mkv, .mov) en sont
+#: exclus : un appareil photo ou un téléphone y écrit du progressif, et refaire ces vidéos ne corrigerait
+#: rien. Un .avi progressif déjà converti sera simplement refait une fois, sans dommage.
+INTERLACED_PRONE_EXTS: frozenset[str] = frozenset({
+    ".vro", ".vob", ".mpg", ".mpeg", ".m2v", ".dv", ".tod", ".mod", ".m2t", ".mts", ".m2ts", ".ts",
+    ".avi", ".mxf",
+})
 
 KINDS: tuple[str, ...] = ("image", "video", "audio")
 OTHER_KIND = "other"                       # fichier ni image, ni vidéo, ni audio (PDF, texte…) : copié tel quel

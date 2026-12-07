@@ -329,8 +329,8 @@ class CodecPanel(QWidget):
         rows: dict[str, SliderRow] = {}
         pid = profile.id
         if advanced.crf_range(profile):
-            rows["crf"] = SliderRow("CRF", "Constant Rate Factor : l'échelle est inversée pour que la droite "
-                                    "donne la meilleure qualité (CRF bas) et le fichier le plus gros.")
+            rows["crf"] = SliderRow("CRF", "Qualité de compression. Vers la droite : meilleure qualité et "
+                                    "fichier plus gros ; le nombre CRF diminue.")
         if advanced.preset_choices(profile):
             rows["preset"] = SliderRow(advanced.preset_word(profile).capitalize(),
                                        self._preset_tip(profile))

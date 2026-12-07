@@ -120,6 +120,13 @@ EXCLUDES += ["PyQt5", "PyQt6", "PySide2"]
 
 # Les fenêtres des modules sont importées par chaîne (load_window_class).
 HIDDEN_IMPORTS = collect_submodules("azimut")
+# Vérification Ed25519 des mises à jour : PyInstaller ne voit pas les modules chargés par
+# les hooks de cryptography s'ils ne sont pas explicitement listés.
+HIDDEN_IMPORTS += [
+    "cryptography.hazmat.primitives.asymmetric.ed25519",
+    "cryptography.hazmat.primitives.serialization",
+    "packaging.version",
+]
 
 EXTRA_DATAS: list = []
 EXTRA_BINARIES: list = []

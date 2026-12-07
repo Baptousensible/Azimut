@@ -21,12 +21,12 @@ des binaires.
 |---|---|
 | **Takeout** (`takeout`) | Réinjecte dates et positions GPS d'un export Google Photos (JSON compagnons) dans les photos et vidéos, avec annulation. |
 | **Dedup** (`dedup`) | Détection et suppression des doublons : hachage du contenu, similarité visuelle, Live Photos (photo + courte vidéo), fichiers modifiés entre deux dossiers, comparaison par prévisualisation avec **lecteur audio et vidéo intégré** (lecture, déplacement, volume, sans ouvrir d'application externe). |
-| **Convert** (`convert`) | Conversion audio, vidéo et images via FFmpeg, par lots. Format de sortie au choix par famille (AVIF, WebP, H.264, Opus, FLAC…), qualité réglée à la main par curseurs (CRF, preset, débit). Chaque fichier produit est contrôlé (une sortie vide n'est jamais comptée comme réussie) ; option pour ne pas recopier les JSON Takeout déjà réinjectés. |
+| **Convert** (`convert`) | Conversion audio, vidéo et images via FFmpeg, par lots. L'extension d'origine reste ajoutée au nouveau nom par défaut (« photo_jpg.avif ») ; une option permet de l'omettre (« photo.avif ») pour garder des noms alignés dans Scope. Format de sortie au choix par famille (AVIF, WebP, H.264, Opus, FLAC…), qualité réglée à la main par curseurs (CRF, preset, débit). Chaque fichier produit est contrôlé (une sortie vide n'est jamais comptée comme réussie) ; option pour ne pas recopier les JSON Takeout déjà réinjectés. Les vidéos entrelacées (VRO de camescope, DVD, DV) sont désentrelacées automatiquement en double rythme, ce qui supprime les hachures horizontales des mouvements rapides ; une vidéo de ces formats déjà convertie par Azimut est refaite une fois au passage suivant, pour perdre ses hachures. Une sortie plus ancienne que le journal de reprise du dossier reste « Déjà convertie » : pour la refaire, choisissez un autre dossier de sortie ou supprimez l'ancienne sortie. |
+| **Scope** (`scope`) | Compare deux dossiers (arborescence et effectifs par type), en lecture seule : compare la structure et les effectifs d'une copie ou d'une conversion. Les noms restent listés à l'ouverture des familles ; l'audit optionnel « Vérifier le contenu » compare les empreintes BLAKE2b des images, des fichiers audio, des documents et des autres fichiers dans chaque dossier et signale les contenus manquants ou modifiés. Un contenu identique retrouvé sous un autre nom n'est pas compté ; un même nom dont le contenu change n'est pas automatiquement une différence, le contenu étant d'abord recherché ailleurs. L'audit compare les octets exacts ; pour les images lisibles par Pillow, un dHash complète l'empreinte et reconnaît un réencodage (JPEG → AVIF ou WebP) dans un même dossier et une même famille. Les vidéos ne sont pas vérifiées : leurs noms et effectifs restent listés, et un double-clic ouvre le fichier dans l'application associée pour une comparaison manuelle. Pendant l'audit, la barre de progression est découpée en deux phases légendées : empreintes exactes (rapide), puis analyse visuelle des images (plus lente). Les fichiers audio, les documents et les autres fichiers restent comparés octet par octet. Un JSON Takeout reste un document : avec « Tous les types », son absence est signalée séparément du média ; décochez « Documents et code » pour ne comparer que les médias. Le mode « Plein écran » (F11) replie la préparation et donne tout l'écran à l'arborescence et aux options de tri ; les actions et la progression restent accessibles, Échap en sort. |
 | **Rename** (`rename`) | Inscrit la date de prise de vue (lue dans les métadonnées) dans le nom des photos, vidéos et fichiers audio, avec confirmation détaillée et annulation. |
-| **Scope** (`scope`) | Compare deux dossiers (arborescence et nombre de fichiers par dossier), en lecture seule : vérifie qu'une copie ou une conversion est complète. |
 | **Tags** (`tags`) | Lecture, modification et suppression des métadonnées (EXIF, IPTC, XMP) via ExifTool. |
 
-L'interface est livrée en 27 langues (catalogues Qt, français = langue source ; voir `tools/update_translations.py`).
+L'interface est livrée en 27 langues (catalogues Qt, français = langue source ; voir `tools/update_translations.py`). Les surfaces de mise à jour ajoutées récemment — dialogue, carte « Préférences → Mises à jour » et entrée de menu « Vérifier les mises à jour… » — sont encore en français source : leurs chaînes seront ajoutées aux catalogues à la prochaine mise à jour des traductions.
 
 Chaque module fonctionne seul (`python -m azimut.modules.<id>`) ou depuis Azimut.
 
@@ -66,13 +66,48 @@ Les releases GitHub proposent, en plus des paquets Windows et macOS :
 FFmpeg, FFprobe et ExifTool sont inclus dans tous ces paquets. La construction est décrite dans
 [BUILD.md](BUILD.md) et la publication dans [RELEASING.md](RELEASING.md).
 
+## Mises à jour
+
+Azimut vérifie les releases **au plus une fois par 24 h** : au démarrage, puis
+périodiquement tant que l'application reste ouverte. La vérification est un simple accès à
+`releases/latest/download/update.json` sur GitHub : aucune télémétrie, aucune donnée
+d'utilisation et aucun identifiant de suivi ne sont envoyés. GitHub voit l'adresse IP et
+l'agent utilisateur `Azimut/<version>`, comme pour tout accès HTTPS. La vérification peut être désactivée dans
+*Préférences → Mises à jour* ; « Vérifier maintenant » reste alors disponible.
+
+Le manifeste est **signé Ed25519** (`update.json.sig`) et l'application vérifie la signature
+avant d'en lire le moindre champ. Le téléchargement :
+
+- reprend après une coupure (`Range`) ;
+- affiche sa progression et peut être annulé ;
+- vérifie la taille et le SHA-256 annoncés dans le manifeste ;
+- écrit dans un fichier `.part`, puis renomme atomiquement après vérification.
+
+**Rien n'est installé automatiquement.** Windows ouvre l'installeur Inno après confirmation (et
+ferme Azimut), macOS ouvre le DMG, Linux ouvre le dossier du `.deb`/`.rpm`/`.tar.gz`/AppImage
+avec les instructions adaptées. Azimut ne lance jamais `sudo` et ne remplace jamais un paquet
+système à la place du gestionnaire de paquets. Les fichiers téléchargés portent la marque
+« venant d'Internet » (SmartScreen/Gatekeeper) lorsque le système le permet.
+
+Une version ignorée ne réapparaît pas automatiquement ; « Vérifier maintenant » la montre à
+nouveau. Les releases Windows Store (MSIX) ne sont pas couvertes par ce notifieur : le Store
+les met à jour lui-même.
+
+Vérification en ligne de commande, utile pour un serveur ou un script :
+
+```bash
+python main.py --check-updates   # 0 = à jour, 10 = mise à jour disponible, 1 = erreur
+```
+
 ## Lancement
 
 ```bash
 python main.py                        # ouvre Azimut
+python main.py --welcome              # rouvre l'accueil du premier lancement
 python main.py convert photo.heic     # lance directement un module avec des chemins
 python main.py --list                 # liste les modules (id, nom, binaires requis)
 python main.py --version              # affiche la version
+python main.py --check-updates        # vérifie les mises à jour (code 10 si disponible)
 python main.py --selftest [rapport]   # vérifie l'installation (code 0 si tout est en ordre)
 python -m azimut                      # équivalent de python main.py
 python -m azimut.modules.tags         # un module seul
@@ -94,12 +129,13 @@ main.py                    point d'entrée (Azimut)
 MANUEL.md                  manuel utilisateur
 azimut/
   core/                    socle : chemins, préférences, journaux, binaires, historique, workers
-  ui/                      thème, widgets, fenêtre de module, préférences
+  core/updates/            manifeste signé, téléchargement vérifié, détection d'installation
+  ui/                      thème, widgets, fenêtre de module, préférences, dialogue de mise à jour
   launcher/                Azimut : registry, cli, atlas_window, dashboard
-  modules/                 takeout, dedup, convert, rename, scope, tags
+  modules/                 takeout, dedup, convert, scope, rename, tags
   resources/               ressources embarquées
 bin/                       binaires par plateforme (README.md seulement dans le dépôt)
-packaging/                 spec PyInstaller, script de build, notes Nuitka
+packaging/                 spec PyInstaller, build, manifeste et signature des mises à jour
 tests/                     tests par composant (core, ui, launcher, modules)
 ```
 

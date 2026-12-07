@@ -38,8 +38,11 @@ def test_user_dirs_created_and_nested():
 def test_linux_xdg(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "d"))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "c"))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "k"))
     assert paths.user_data_dir() == tmp_path / "d" / "azimut"
     assert paths.user_config_dir() == tmp_path / "c" / "azimut"
+    assert paths.update_cache_dir() == tmp_path / "k" / "azimut" / "updates"
+    assert paths.update_cache_dir().is_dir()
     monkeypatch.delenv("XDG_DATA_HOME")
     assert paths.user_data_dir() == Path.home() / ".local" / "share" / "azimut"
 

@@ -4,8 +4,9 @@
 #   Linux   → Azimut-<version>-linux-x86_64.AppImage, .deb, .rpm et .tar.gz
 #   Windows → Azimut-<version>-windows-x64-setup.exe  (+ Azimut-<version>-windows-x64-portable.zip)
 #   macOS   → Azimut-<version>-macos-arm64.dmg        (+ Azimut-<version>-macos-x64.dmg, Intel)
-# Publication automatique sur la page « Releases » quand un tag « v* » est poussé
-# (ou quand une release est créée depuis GitHub avec un nouveau tag « v* »).
+# Publication automatique sur la page « Releases » quand un tag « v* » est poussé.
+# Ne créez pas la release depuis l'interface GitHub : le workflow la trouverait déjà
+# publiée et refuserait d'y ajouter des fichiers (release vide).
 #
 # Déclencheurs :
 #   - pull request          → tests uniquement ;
@@ -70,6 +71,23 @@ jobs:
       - run: pytest -q
 
   # --------------------------------------------------------------------------------------------
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803   # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: python -m pip install -U pip
+      - run: pip install -r requirements-dev.txt
+      - name: Vérifier le lint (aucun écart toléré)
+        run: python -m ruff check main.py azimut tests tools packaging
+
+  # --------------------------------------------------------------------------------------------
   audit:
     name: Audit des dépendances
     runs-on: ubuntu-22.04
@@ -88,7 +106,8 @@ jobs:
   # --------------------------------------------------------------------------------------------
   package:
     name: Paquet ${{ matrix.tag }}
-    needs: test
+    # L'audit des dépendances est bloquant : aucune release ne part avec un avis ouvert.
+    needs: [test, lint, audit]
     if: github.event_name != 'pull_request'
     strategy:
       fail-fast: false
@@ -261,19 +280,88 @@ jobs:
     needs: package
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-22.04
+    # Environnement « release » : la protection réelle est la règle d'approbation
+    # obligatoire configurée sur cet environnement dans GitHub (plus la protection des
+    # tags et les releases immuables). Le workflow ne peut pas vérifier lui-même qu'un
+    # humain a approuvé : la variable AZIMUT_RELEASE_GATE n'est qu'un rappel de
+    # configuration. GitHub crée l'environnement automatiquement s'il n'existe pas,
+    # sans règle de protection : configurez-le avant la première release.
+    environment: release
     permissions:
       contents: write                   # créer la release et y joindre les fichiers
       id-token: write                   # attestation de provenance (OIDC)
       attestations: write
     steps:
+      # Les scripts de manifeste et de signature viennent du dépôt ; ils ne sont pas
+      # dans les artefacts de build. Les outils de release sont lus depuis la branche
+      # par défaut, pas depuis le tag. En revanche, le YAML du workflow lui-même vient
+      # du tag : la revue d'approbation doit donc couvrir aussi ce diff, car une étape
+      # ajoutée au tag pourrait référencer le secret d'environnement.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803   # v6.1.0
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131   # v7.0.0
         with:
           pattern: Azimut-*
           path: release
           merge-multiple: true
 
+      # Les empreintes de requirements-signing.txt sont celles de Python 3.12 :
+      # sans cette étape, le python3 d'ubuntu-22.04 (3.10) refuse les roues et la
+      # release échoue avant la signature.
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      # Rappel de configuration : la variable d'environnement AZIMUT_RELEASE_GATE=1 doit
+      # exister. Elle ne prouve pas l'approbation (une variable de dépôt la satisferait) :
+      # la barrière réelle reste la règle de reviewers obligatoires de l'environnement.
+      - name: Vérifier l'environnement de release
+        env:
+          RELEASE_GATE: ${{ vars.AZIMUT_RELEASE_GATE }}
+        run: |
+          if [ "${RELEASE_GATE:-}" != "1" ]; then
+            echo "::error::Environnement « release » non configuré : créez la variable AZIMUT_RELEASE_GATE=1 et le secret d'environnement AZIMUT_UPDATE_SIGNING_KEY."
+            exit 1
+          fi
+
+      # Étape sans secret : dépendances et génération du manifeste à partir des artefacts.
+      - name: Préparer l'outil de signature
+        run: |
+          set -euo pipefail
+          python -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
+          python -m venv .release-venv
+          .release-venv/bin/pip install --disable-pip-version-check --no-cache-dir \
+            --only-binary=:all: --require-hashes -r packaging/requirements-signing.txt
+
+      - name: Générer le manifeste
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          .release-venv/bin/python packaging/make_update_manifest.py \
+            --release-dir release --version "$VERSION" --tag "$GITHUB_REF_NAME" \
+            --output release/update.json
+
+      # La clé n'est exposée qu'à cette étape, qui n'installe rien et n'exécute que le
+      # script relu de la branche par défaut. Sans elle, la release échoue avant publication.
+      - name: Signer le manifeste
+        env:
+          AZIMUT_UPDATE_SIGNING_KEY: ${{ secrets.AZIMUT_UPDATE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${AZIMUT_UPDATE_SIGNING_KEY:-}" ]; then
+            echo "::error::Secret AZIMUT_UPDATE_SIGNING_KEY absent : release refusée, aucun manifeste non signé ne sera publié."
+            exit 1
+          fi
+          .release-venv/bin/python packaging/sign_update_manifest.py \
+            --manifest release/update.json --output release/update.json.sig \
+            --key-id dd676563a2dbf3d3
+
       - name: Sommes de contrôle
         run: |
+          set -euo pipefail
           cd release
           sha256sum -- * | tee SHA256SUMS.txt
 
@@ -282,11 +370,12 @@ jobs:
         with:
           subject-path: "release/*"
 
-      - name: Publier la release
+      - name: Publier la release (brouillon, manifeste en dernier)
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          set -euo pipefail
           cat > notes.md <<'EOF'
           ## Téléchargements
 
@@ -309,11 +398,34 @@ jobs:
           Vérification : `SHA256SUMS.txt` (intégrité) et l'attestation de provenance :
 
           ```bash
-          gh attestation verify Azimut-* --repo "$GITHUB_REPOSITORY"
+          gh attestation verify Azimut-* --repo @REPO@
           ```
           EOF
+          # Le heredoc est quoté (aucune commande exécutée) : on remplace le marqueur
+          # par le dépôt réel pour que la commande publiée soit utilisable telle quelle.
+          sed -i "s|@REPO@|${GITHUB_REPOSITORY}|g" notes.md
           PRERELEASE=""
           case "$GITHUB_REF_NAME" in *-*) PRERELEASE="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" release/* \
-            --title "Azimut ${GITHUB_REF_NAME#v}" \
+          TAG="$GITHUB_REF_NAME"
+          # Reprise après un échec : un brouillon du même tag est supprimé puis recréé.
+          # Une release déjà publiée n'est jamais modifiée ici : ses assets sont publics,
+          # et y téléverser update.json avant sa signature exposerait un manifeste non signé.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" != "true" ]; then
+              echo "::error::La release $TAG est déjà publiée. Incrémentez la version pour publier une nouvelle release."
+              exit 1
+            fi
+            echo "Brouillon $TAG existant : suppression pour repartir d'un état propre."
+            gh release delete "$TAG" --yes
+          fi
+          # Le manifeste et sa signature sont mis en ligne en dernier : un client qui
+          # interroge « latest » ne peut jamais voir update.json sans update.json.sig.
+          gh release create "$TAG" --draft \
+            --title "Azimut ${TAG#v}" \
             --notes-file notes.md --verify-tag $PRERELEASE
+          find release -maxdepth 1 -type f \
+            ! -name 'update.json' ! -name 'update.json.sig' -print0 \
+            | xargs -0 -r gh release upload "$TAG" --clobber
+          gh release upload "$TAG" release/update.json.sig --clobber
+          gh release upload "$TAG" release/update.json --clobber
+          gh release edit "$TAG" --draft=false $PRERELEASE

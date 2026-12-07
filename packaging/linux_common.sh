@@ -29,15 +29,29 @@ require_dist() {
 }
 
 
+prepare_icons() {
+  # Régénère les icônes si le PNG de référence manque ou est plus récent.
+  local stamp=packaging/icons/hicolor/256x256/apps/azimut.png
+  if [ ! -f "$stamp" ] || [ packaging/azimut.png -nt "$stamp" ]; then
+    "$PYTHON" packaging/make_icons.py
+  fi
+}
+
+
+write_icons() {
+  # Installe toute l'arborescence hicolor (16 → 512 px) sous <racine>/usr/share/icons.
+  local root="$1"
+  prepare_icons
+  install -d "$root/usr/share/icons"
+  cp -a packaging/icons/hicolor "$root/usr/share/icons/"
+}
+
+
 write_icon() {
-  # Écrit l'icône 256×256 d'Azimut à l'emplacement demandé.
+  # Écrit l'icône 256×256 d'Azimut à l'emplacement demandé (.DirIcon, racine d'archive…).
   local dest="$1"
-  [ -f packaging/azimut.png ] || "$PYTHON" packaging/make_icons.py
-  "$PYTHON" - packaging/azimut.png "$dest" <<'PY'
-import sys
-from PIL import Image
-Image.open(sys.argv[1]).convert("RGBA").resize((256, 256), Image.LANCZOS).save(sys.argv[2])
-PY
+  prepare_icons
+  install -Dm644 packaging/icons/hicolor/256x256/apps/azimut.png "$dest"
 }
 
 

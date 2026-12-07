@@ -58,7 +58,7 @@ def test_discover_tolerates_failures(fake_modules):
 def test_actual_modules_follow_atlas_order():
     specs, errors = registry.discover_with_errors()
     assert not errors
-    assert [s.id for s in specs] == ["takeout", "dedup", "convert", "rename", "scope", "tags"]
+    assert [s.id for s in specs] == ["takeout", "dedup", "convert", "scope", "rename", "tags"]
 
 
 # ── ligne de commande ──

@@ -115,10 +115,16 @@ class Switch(QAbstractButton):
 
     C'est un vrai ``QAbstractButton`` : ``setChecked``, ``toggled``, la barre d'espace et
     l'anneau de focus se comportent comme pour une case à cocher.
+
+    ``animate_always`` laisse l'interrupteur montrer son propre mouvement même quand
+    « Réduire les animations » est actif : l'accueil s'en sert pour le réglage qui coupe
+    les animations, lequel étouffait sinon sa propre démonstration.
     """
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, *,
+                 animate_always: bool = False) -> None:
         super().__init__(parent)
+        self._animate_always = bool(animate_always)
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -149,7 +155,9 @@ class Switch(QAbstractButton):
 
     # ── Animation ───────────────────────────────────────────────────────────
     def _on_toggled(self, checked: bool) -> None:
-        if not self.isVisible() or ThemeManager.instance().reduce_motion():
+        reduced = (ThemeManager.instance().reduce_motion()
+                   and not self._animate_always)
+        if not self.isVisible() or reduced:
             self._timer.stop()
             self._p = self._target = 1.0 if checked else 0.0
             self.update()
@@ -289,7 +297,7 @@ class SwitchRow(QWidget):
     toggled = Signal(bool)
 
     def __init__(self, text: str, parent: QWidget | None = None, *,
-                 align_right: bool = False) -> None:
+                 align_right: bool = False, animate_always: bool = False) -> None:
         super().__init__(parent)
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 1, 0, 1)
@@ -297,7 +305,7 @@ class SwitchRow(QWidget):
         self.label = QLabel(text)
         self.label.setTextFormat(Qt.TextFormat.PlainText)
         self.label.setWordWrap(True)
-        self.switch = Switch()
+        self.switch = Switch(animate_always=animate_always)
         self.switch.toggled.connect(self.toggled.emit)
         self.switch.setAccessibleName(text)
         # Le libellé d'un réglage aligné à droite occupe la largeur libre : sinon
@@ -676,10 +684,23 @@ class SegmentedControl(QWidget):
         self._hover_animation.setEndValue(float(target))
         self._hover_animation.start()
 
+    def _rtl(self) -> bool:
+        """Le contrôle se dessine de droite à gauche dans une interface RTL."""
+        return self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+
+    def _visual_position(self, index: float) -> float:
+        """Position peinte d'un index logique (0 = premier choix, à droite en RTL)."""
+        return (len(self._items) - 1 - index) if self._rtl() else index
+
+    def _index_at_slot(self, slot: int) -> int:
+        """Index logique d'une case visuelle, de gauche à droite."""
+        return (len(self._items) - 1 - slot) if self._rtl() else slot
+
     def _hover_segment_at(self, x: float) -> int:
         if not self._items or not 0.0 <= x < self.width():
             return -1
-        return max(0, min(len(self._items) - 1, int(x // self._segment)))
+        slot = max(0, min(len(self._items) - 1, int(x // self._segment)))
+        return self._index_at_slot(slot)
 
     def mouseMoveEvent(self, event) -> None:  # noqa: N802
         index = self._hover_segment_at(event.position().x())
@@ -730,12 +751,13 @@ class SegmentedControl(QWidget):
         track = QRectF(0.5, 0.5, self.width() - 1.0, self.height() - 1.0)
         radius = self.height() / 2.0 - 0.5
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(color(token("surface_alt")))
+        painter.setBrush(color(token("surface_sunken")))
         painter.drawRoundedRect(track, radius, radius)
 
         # Pouce : écrêté dans la piste, liseré clair et ombre courte.
         position = max(0.0, min(float(len(self._items) - 1), self._position))
-        thumb = QRectF(self._segment * position + 3.0, 3.5,
+        visual_position = self._visual_position(position)
+        thumb = QRectF(self._segment * visual_position + 3.0, 3.5,
                        self._segment - 6.0, self.height() - 7.0)
         soft_ellipse(painter, thumb.center().x(), thumb.center().y() + 2.0,
                      thumb.width() / 2.0, thumb.height() / 3.0, QColor(0, 0, 0, 60),
@@ -752,7 +774,7 @@ class SegmentedControl(QWidget):
         hover_index = self._hover_paint_index
         if (self._hover_value > 0.01 and 0 <= hover_index < len(self._items)
                 and not ThemeManager.instance().reduce_transparency()):
-            box = QRectF(self._segment * hover_index, 0.0,
+            box = QRectF(self._segment * self._visual_position(hover_index), 0.0,
                          float(self._segment), float(self.height()))
             painter.save()
             painter.setClipPath(rounded_path(box.adjusted(2.0, 2.0, -2.0, -2.0), radius - 1.0))
@@ -772,7 +794,8 @@ class SegmentedControl(QWidget):
         # Libellés : gris régulier → texte un peu plus appuyé à mesure que le pouce arrive.
         for index, (text, _data) in enumerate(self._items):
             contrast = clamp01(1.0 - abs(position - index))
-            box = QRectF(self._segment * index, 0.0, float(self._segment), float(self.height()))
+            box = QRectF(self._segment * self._visual_position(index), 0.0,
+                         float(self._segment), float(self.height()))
             if contrast < 1.0:
                 painter.setOpacity(1.0 - contrast)
                 painter.setFont(self._label_font(SEGMENT_TEXT_WEIGHT))
@@ -793,13 +816,16 @@ class SegmentedControl(QWidget):
 
     def mousePressEvent(self, event) -> None:  # noqa: N802
         if self._items and event.button() == Qt.MouseButton.LeftButton:
-            index = max(0, min(len(self._items) - 1, int(event.position().x() // self._segment)))
-            self.setCurrentIndex(index)
+            slot = max(0, min(len(self._items) - 1,
+                               int(event.position().x() // self._segment)))
+            self.setCurrentIndex(self._index_at_slot(slot))
         super().mousePressEvent(event)
 
     def keyPressEvent(self, event) -> None:  # noqa: N802
         if event.key() in (Qt.Key.Key_Left, Qt.Key.Key_Right):
-            step = -1 if event.key() == Qt.Key.Key_Left else 1
+            # En RTL, la flèche gauche avance dans l'ordre de lecture.
+            forward = event.key() == (Qt.Key.Key_Left if self._rtl() else Qt.Key.Key_Right)
+            step = 1 if forward else -1
             self.setCurrentIndex(max(0, min(len(self._items) - 1, self._index + step)))
             return
         super().keyPressEvent(event)

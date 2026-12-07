@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 from dataclasses import replace
@@ -165,6 +166,68 @@ def test_small_av1_media_is_sent_to_libaom(profile_id, encoders, tmp_path):
     assert (video[0]["width"], video[0]["height"]) == (48, 48)
     if profile.kind == "video":
         assert any(s["codec_type"] == "audio" for s in streams), "l'audio doit survivre à la conversion"
+
+
+def _idet(path: Path) -> tuple[int, int, int]:
+    """(images vues TFF, BFF, progressives) selon `idet` : mesure le peignage réel des pixels."""
+    res = _run([FFMPEG, "-v", "info", "-i", str(path), "-vf", "idet", "-an", "-f", "null", "-"])
+    last = [line for line in res.stderr.splitlines() if "Multi frame detection" in line][-1]
+    match = re.search(r"TFF:\s+(\d+) BFF:\s+(\d+) Progressive:\s+(\d+)", last)
+    assert match, last
+    return (int(match.group(1)), int(match.group(2)), int(match.group(3)))
+
+
+def _video_rate(path: Path) -> str:
+    return _run([FFPROBE, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate",
+                 "-of", "csv=p=0", str(path)]).stdout.strip()
+
+
+@NEEDS_FFMPEG
+def test_interlaced_camcorder_source_has_no_combing_left(encoders, tmp_path):
+    """VRO / DVD : la sortie AV1 ne doit plus montrer de hachures, et le témoin sans bwdif doit en montrer."""
+    profile = profiles.get_profile("video_webm_av1")
+    reason = engine.profile_unavailable_reason(profile, encoders)
+    if reason:
+        pytest.skip(reason)
+    source = tmp_path / "camescope.vob"
+    res = _run([FFMPEG, "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=720x576:d=3:r=50",
+                "-vf", "tinterlace=interleave_top,setsar=16/15", "-c:v", "mpeg2video",
+                "-flags", "+ilme+ildct", "-q:v", "3", "-an", str(source)])
+    assert res.returncode == 0, res.stderr
+    info = probing.parse_media_probe(
+        _run([FFPROBE, *engine.build_media_probe_command(FFPROBE, source)[1:]]).stdout)
+    assert info is not None and info.interlaced, "la sonde doit annoncer l'entrelacement (field_order=tt)"
+
+    fixed = engine.part_path(tmp_path / "fixed.webm")
+    res = _run(engine.build_command(profile, source, fixed, ffmpeg=FFMPEG, encoders=encoders, probe=info))
+    assert res.returncode == 0, res.stderr
+    assert _video_rate(fixed) == "50/1", "une image par demi-image : 25i → 50p"
+    tff, _bff, progressive = _idet(fixed)
+    assert tff <= max(2, progressive // 10), f"peignage résiduel : {tff} image(s) sur {progressive}"
+
+    combed = engine.part_path(tmp_path / "combed.webm")
+    res = _run(engine.build_command(profile, source, combed, ffmpeg=FFMPEG, encoders=encoders,
+                                    probe=info, deinterlace=False))
+    assert res.returncode == 0, res.stderr
+    tff, _bff, progressive = _idet(combed)
+    assert tff > progressive // 2, "témoin : sans désentrelacement, la source montre bien ses hachures"
+
+
+@NEEDS_FFMPEG
+def test_progressive_source_keeps_its_frame_rate(samples, encoders, tmp_path):
+    """Le filet `deint=interlaced` ne double pas le rythme d'une source progressive."""
+    profile = profiles.get_profile("video_webm_av1")
+    reason = engine.profile_unavailable_reason(profile, encoders)
+    if reason:
+        pytest.skip(reason)
+    info = probing.parse_media_probe(
+        _run([FFPROBE, *engine.build_media_probe_command(FFPROBE, samples["video"])[1:]]).stdout)
+    assert info is not None and not info.interlaced
+    out = engine.part_path(tmp_path / "progressive.webm")
+    res = _run(engine.build_command(profile, samples["video"], out, ffmpeg=FFMPEG, encoders=encoders,
+                                    probe=info))
+    assert res.returncode == 0, res.stderr
+    assert _video_rate(out) == "10/1"
 
 
 @NEEDS_FFMPEG

@@ -448,6 +448,75 @@
         <source>mère {a_files} fichiers / {a_folders} dossiers · fille {b_files} fichiers / {b_folders} dossiers · {diffs} dossier(s) différent(s)</source>
         <translation>γονικός {a_files} αρχεία / {a_folders} φάκελοι · θυγατρικός {b_files} αρχεία / {b_folders} φάκελοι · {diffs} διαφορετικοί φάκελοι</translation>
     </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="58"/>
+        <source> · contenu vérifié (hors vidéos)</source>
+        <translation> · περιεχόμενο επαληθευμένο (χωρίς βίντεο)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="120"/>
+        <source>Analyse visuelle (images, plus lente)</source>
+        <translation>Οπτική ανάλυση (εικόνες, πιο αργή)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="165"/>
+        <source>Analyse visuelle des images…</source>
+        <translation>Οπτική ανάλυση των εικόνων…</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="118"/>
+        <source>Empreintes (fichiers, rapide)</source>
+        <translation>Αποτυπώματα (αρχεία, γρήγορα)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="177"/>
+        <source>Empreintes BLAKE2b : {count} · images analysées : {images}.</source>
+        <translation>Αποτυπώματα BLAKE2b: {count} · εικόνες που αναλύθηκαν: {images}.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="157"/>
+        <source>Empreintes BLAKE2b : {count} · images à comparer visuellement : 0.</source>
+        <translation>Αποτυπώματα BLAKE2b: {count} · εικόνες προς οπτική σύγκριση: 0.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="93"/>
+        <location filename="../../modules/scope/workers.py" line="106"/>
+        <source>Empreintes</source>
+        <translation>Αποτυπώματα</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="155"/>
+        <location filename="../../modules/scope/workers.py" line="164"/>
+        <location filename="../../modules/scope/workers.py" line="167"/>
+        <location filename="../../modules/scope/workers.py" line="184"/>
+        <source>Analyse visuelle</source>
+        <translation>Οπτική ανάλυση</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="59"/>
+        <source> · contenu vérifié</source>
+        <translation> · περιεχόμενο επαληθευμένο</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="55"/>
+        <source> · contenu non vérifié pour {count}</source>
+        <translation> · περιεχόμενο μη επαληθευμένο για {count}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="74"/>
+        <source>Calcul des empreintes (lecture seule)…</source>
+        <translation>Υπολογισμός αποτυπωμάτων (μόνο ανάγνωση)…</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="193"/>
+        <source>Fichier illisible, contenu non vérifié : {path} ({error})</source>
+        <translation>Μη αναγνώσιμο αρχείο, περιεχόμενο μη επαληθευμένο: {path} ({error})</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="61"/>
+        <source>mère {a_files} / {a_folders} · fille {b_files} / {b_folders} · {diffs}{audit}</source>
+        <translation>γονέας {a_files} / {a_folders} · θυγατρικός {b_files} / {b_folders} · {diffs}{audit}</translation>
+    </message>
 </context>
 <context>
     <name>ConvertNotification</name>
@@ -3500,6 +3569,86 @@ FILLE : {b}
         <source>Les dossiers analysés ne contiennent aucun dossier.</source>
         <translation>Οι σαρωμένοι φάκελοι δεν περιέχουν φακέλους.</translation>
     </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="694"/>
+        <location filename="../../modules/scope/treeview.py" line="1150"/>
+        <source>Double-cliquez pour ouvrir le fichier ; un type non lançable affiche son dossier.</source>
+        <translation>Κάντε διπλό κλικ για να ανοίξετε το αρχείο· ένας τύπος αρχείου που δεν μπορεί να εκκινηθεί εμφανίζει τον φάκελό του.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="692"/>
+        <location filename="../../modules/scope/treeview.py" line="1148"/>
+        <source>Contenu vidéo non vérifié : comparez les fichiers à la main.</source>
+        <translation>Το περιεχόμενο βίντεο δεν έχει επαληθευτεί: συγκρίνετε τα αρχεία μη αυτόματα.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2214"/>
+        <source>Écart : 0 — aucun écart vérifié (vidéos non comparées)</source>
+        <translation>Διαφορά: 0 — καμία επαληθευμένη διαφορά (τα βίντεο δεν συγκρίνονται)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2260"/>
+        <source>contenu vérifié identique</source>
+        <translation>επαληθευμένο πανομοιότυπο περιεχόμενο</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2262"/>
+        <source>contenus vérifiés identiques</source>
+        <translation>επαληθευμένα πανομοιότυπα περιεχόμενα</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="558"/>
+        <location filename="../../modules/scope/treeview.py" line="2297"/>
+        <location filename="../../modules/scope/treeview.py" line="2305"/>
+        <source>Les vidéos ne sont pas comparées.</source>
+        <translation>Τα βίντεο δεν συγκρίνονται.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2312"/>
+        <source>Les vidéos ne sont pas vérifiées : leur contenu n&apos;entre pas dans ce total.</source>
+        <translation>Τα βίντεο δεν επαληθεύονται: το περιεχόμενό τους δεν περιλαμβάνεται σε αυτό το σύνολο.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2345"/>
+        <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus vérifiés (vidéos non comparées).</source>
+        <translation>Και τα δύο δέντρα περιέχουν τους ίδιους φακέλους και το ίδιο επαληθευμένο περιεχόμενο (τα βίντεο δεν συγκρίνονται).</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2290"/>
+        <source>Dossiers présents des deux côtés dont les fichiers vérifiés ont le même contenu ; les noms peuvent différer.</source>
+        <translation>Φάκελοι που υπάρχουν και στις δύο πλευρές και των οποίων τα επαληθευμένα αρχεία έχουν το ίδιο περιεχόμενο· τα ονόματα μπορεί να διαφέρουν.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2299"/>
+        <source>Dossiers présents des deux côtés, mais dont le contenu vérifié ou la répartition par type diffèrent, ou dont un fichier n&apos;a pas pu être vérifié.</source>
+        <translation>Φάκελοι που υπάρχουν και στις δύο πλευρές, αλλά το επαληθευμένο περιεχόμενο ή η κατανομή ανά τύπο διαφέρει, ή όπου δεν ήταν δυνατή η επαλήθευση αρχείου.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2239"/>
+        <location filename="../../modules/scope/treeview.py" line="2241"/>
+        <source>Écart : répartition par type différente</source>
+        <translation>Διαφορά: διαφορετική κατανομή ανά τύπο</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2360"/>
+        <source>Écart : 0 — contenus identiques</source>
+        <translation>Διαφορά: 0 — πανομοιότυπα περιεχόμενα</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2362"/>
+        <source>Écart : 0 — mêmes effectifs</source>
+        <translation>Διαφορά: 0 — ίδιοι αριθμοί</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2492"/>
+        <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus.</source>
+        <translation>Και τα δύο δέντρα περιέχουν τους ίδιους φακέλους και τα ίδια περιεχόμενα.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2495"/>
+        <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes effectifs par type.</source>
+        <translation>Και τα δύο δέντρα περιέχουν τους ίδιους φακέλους και τους ίδιους αριθμούς ανά τύπο.</translation>
+    </message>
 </context>
 <context>
     <name>ScopeWindow</name>
@@ -3755,6 +3904,68 @@ Toutes les cases sont cochées par défaut ; les fichiers cachés et système so
         <location filename="../../modules/scope/window.py" line="498"/>
         <source>Erreur</source>
         <translation>Σφάλμα</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="166"/>
+        <location filename="../../modules/scope/window.py" line="168"/>
+        <location filename="../../modules/scope/window.py" line="259"/>
+        <source>Plein écran</source>
+        <translation>Πλήρης οθόνη</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="170"/>
+        <source>Afficher l&apos;arborescence et les options en plein écran, ou revenir à la fenêtre normale (F11)</source>
+        <translation>Εμφάνιση του δέντρου και των επιλογών σε πλήρη οθόνη ή επιστροφή στο κανονικό παράθυρο (F11)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="258"/>
+        <source>Quitter le plein écran</source>
+        <translation>Έξοδος από την πλήρη οθόνη</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="925"/>
+        <source>Impossible d&apos;ouvrir : {path}</source>
+        <translation>Δεν ήταν δυνατό το άνοιγμα: {path}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="146"/>
+        <source>Compare les octets exacts des fichiers image, audio, documents et autres par empreinte BLAKE2b, en lecture seule. Pour les images lisibles par Pillow, un dHash complète l&apos;empreinte : un JPEG et son AVIF ou WebP, dans un même dossier et une même famille, sont reconnus comme la même image. Les vidéos ne sont pas analysées : leurs noms restent listés, et un double-clic les ouvre pour une vérification manuelle. Un JSON Takeout reste un document, compté si la famille Documents est active. Un renommage ne change pas le contenu.</source>
+        <translation>Συγκρίνει τα ακριβή byte αρχείων εικόνας, ήχου, εγγράφων και άλλων με αποτύπωμα BLAKE2b, μόνο για ανάγνωση. Στις εικόνες που μπορεί να διαβάσει το Pillow, το dHash συμπληρώνει το αποτύπωμα: ένα JPEG και το AVIF ή WebP του, στον ίδιο φάκελο και την ίδια οικογένεια, αναγνωρίζονται ως η ίδια εικόνα. Τα βίντεο δεν αναλύονται: τα ονόματά τους παραμένουν στη λίστα και το διπλό κλικ τα ανοίγει για μη αυτόματο έλεγχο. Το JSON του Takeout παραμένει έγγραφο και μετράται αν η οικογένεια Έγγραφα είναι ενεργή. Η μετονομασία δεν αλλάζει το περιεχόμενο.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1015"/>
+        <source>Images lisibles par Pillow : octets exacts puis empreinte visuelle (dHash), pour reconnaître une conversion. Fichiers audio, documents et autres fichiers : octets exacts. Les vidéos ne sont pas vérifiées : leurs noms restent listés et un double-clic les ouvre pour une comparaison manuelle. Un JSON Takeout reste un document à part, pas un média.</source>
+        <translation>Εικόνες που μπορεί να διαβάσει το Pillow: ακριβή byte και μετά οπτικό αποτύπωμα (dHash), για αναγνώριση μετατροπής. Αρχεία ήχου, εγγράφων και άλλα: ακριβή byte. Τα βίντεο δεν επαληθεύονται: τα ονόματά τους παραμένουν στη λίστα και το διπλό κλικ τα ανοίγει για μη αυτόματη σύγκριση. Το JSON του Takeout παραμένει ξεχωριστό έγγραφο, όχι μέσο.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="885"/>
+        <source>Progression de l&apos;analyse :
+{lines}
+
+Empreintes : lecture des octets exacts (rapide).
+Analyse visuelle : images (plus lente).
+Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées ; les images sont déjà comptées dans les empreintes et comptent une seconde fois comme travail visuel.</source>
+        <translation>Πρόοδος ανάλυσης:
+{lines}
+
+Αποτυπώματα: ανάγνωση ακριβών byte (γρήγορη).
+Οπτική ανάλυση: εικόνες (πιο αργή).
+Οι μετρήσεις αφορούν και τους δύο φακέλους. Τα βίντεο δεν επαληθεύονται· οι εικόνες μετρώνται ήδη στα αποτυπώματα και μετρώνται δεύτερη φορά ως οπτική εργασία.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1049"/>
+        <source>Sans vérification du contenu, Scope compare la structure et les effectifs — pas l&apos;identité des fichiers.</source>
+        <translation>Χωρίς επαλήθευση περιεχομένου, το Scope συγκρίνει τη δομή και τους αριθμούς — όχι την ταυτότητα των αρχείων.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="142"/>
+        <source>Vérifier le contenu</source>
+        <translation>Έλεγχος περιεχομένου</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="144"/>
+        <source>Vérifier le contenu des fichiers</source>
+        <translation>Έλεγχος περιεχομένου αρχείων</translation>
     </message>
 </context>
 <context>
@@ -4858,6 +5069,103 @@ Ajouter cette modification en attente ?</source>
         <location filename="../../launcher/atlas_window.py" line="1071"/>
         <source>Fermer l&apos;onglet</source>
         <translation>Κλείσιμο καρτέλας</translation>
+    </message>
+</context>
+<context>
+    <name>WelcomeDialog</name>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="194"/>
+        <location filename="../../launcher/welcome_dialog.py" line="220"/>
+        <location filename="../../launcher/welcome_dialog.py" line="485"/>
+        <location filename="../../launcher/welcome_dialog.py" line="486"/>
+        <source>Bienvenue dans Azimut</source>
+        <translation>Καλώς ήρθατε στο Azimut</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="221"/>
+        <location filename="../../launcher/welcome_dialog.py" line="488"/>
+        <source>Quelques réglages, puis vous êtes prêt.</source>
+        <translation>Λίγες ρυθμίσεις και είστε έτοιμοι.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="236"/>
+        <location filename="../../launcher/welcome_dialog.py" line="517"/>
+        <source>Vos outils</source>
+        <translation>Τα εργαλεία σας</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="243"/>
+        <location filename="../../launcher/welcome_dialog.py" line="519"/>
+        <source>Six modules pour préparer, convertir, vérifier et ranger vos médias.</source>
+        <translation>Έξι μονάδες για προετοιμασία, μετατροπή, έλεγχο και τακτοποίηση των μέσων σας.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="282"/>
+        <location filename="../../launcher/welcome_dialog.py" line="489"/>
+        <source>Personnalisez Azimut</source>
+        <translation>Προσαρμόστε το Azimut</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="334"/>
+        <location filename="../../launcher/welcome_dialog.py" line="509"/>
+        <source>Aperçu en direct</source>
+        <translation>Ζωντανή προεπισκόπηση</translation>
+    </message>    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="507"/>
+        <source>Chaque choix s&apos;applique immédiatement ; l&apos;aperçu en tient compte.</source>
+        <translation>Κάθε επιλογή εφαρμόζεται αμέσως· η προεπισκόπηση την ακολουθεί.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="525"/>
+        <source>Ignorer</source>
+        <translation>Παράλειψη</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="527"/>
+        <source>Fermer l&apos;accueil ; les réglages choisis sont conservés.</source>
+        <translation>Κλείσιμο της οθόνης υποδοχής· οι επιλεγμένες ρυθμίσεις διατηρούνται.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="528"/>
+        <source>Commencer</source>
+        <translation>Έναρξη</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="530"/>
+        <source>Ouvrir Azimut avec ces réglages. Vous pourrez les modifier dans Préférences.</source>
+        <translation>Άνοιγμα του Azimut με αυτές τις ρυθμίσεις. Μπορείτε να τις αλλάξετε αργότερα στις Προτιμήσεις.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="536"/>
+        <source>Les icônes Papicons restent fixes ; choisissez Lucide Animées pour les voir s&apos;animer.</source>
+        <translation>Τα εικονίδια Papicons παραμένουν ακίνητα· επιλέξτε Lucide Κινούμενα για να τα δείτε να κινούνται.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="540"/>
+        <source>Les animations sont réduites : l&apos;icône reste fixe. Désactivez « Réduire les animations » pour la voir bouger.</source>
+        <translation>Οι κινήσεις είναι περιορισμένες: το εικονίδιο παραμένει ακίνητο. Απενεργοποιήστε το «Μειώστε τα κινούμενα σχέδια» για να το δείτε να κινείται.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="544"/>
+        <source>Survolez l&apos;icône : elle s&apos;anime lorsque les animations sont actives.</source>
+        <translation>Περάστε τον δείκτη πάνω από το εικονίδιο: κινείται όταν οι κινήσεις είναι ενεργές.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="568"/>
+        <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
+        <translation>{language}: ο κατάλογος έρχεται σύντομα, με εναλλακτική στα αγγλικά και μετά στα γαλλικά.</translation>
+    </message>
+    <message>
+        <source>Cliquez sur un outil pour le prévisualiser.</source>
+        <translation>Κάντε κλικ σε ένα εργαλείο για προεπισκόπηση.</translation>
+    </message>
+    <message>
+        <source>Choisissez votre langue</source>
+        <translation>Επιλέξτε γλώσσα</translation>
+    </message>
+    <message>
+        <source>Suivant</source>
+        <translation>Επόμενο</translation>
     </message>
 </context>
 </TS>

@@ -4,6 +4,7 @@ from __future__ import annotations
 import importlib
 from dataclasses import dataclass
 
+# Ordre de chargement uniquement : l'ordre affiché vient de ModuleSpec.order (tri dans le registre).
 MODULE_IDS: tuple[str, ...] = ("convert", "tags", "takeout", "dedup", "rename", "scope")
 
 

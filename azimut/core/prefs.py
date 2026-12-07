@@ -17,8 +17,10 @@ _log = get_logger("prefs")
 
 ZOOM_MIN, ZOOM_MAX = 0.8, 1.6
 _APPEARANCES = ("system", "dark", "light")
-_BOOL_KEYS = ("reduce_motion", "reduce_transparency", "high_contrast")
-_STR_KEYS = ("binaries.ffmpeg", "binaries.ffprobe", "binaries.exiftool", "last_dir")
+_BOOL_KEYS = ("reduce_motion", "reduce_transparency", "high_contrast", "notification_sound",
+              "welcome_seen", "updates.check")
+_STR_KEYS = ("binaries.ffmpeg", "binaries.ffprobe", "binaries.exiftool", "last_dir",
+             "updates.last_check", "updates.skipped_version", "updates.highest_seen")
 DEFAULTS: dict[str, Any] = {
     # Apparence retenue d'un lancement à l'autre ; « system » suit le réglage du bureau.
     "theme": "system",
@@ -26,6 +28,13 @@ DEFAULTS: dict[str, Any] = {
     "reduce_motion": False,
     "reduce_transparency": False,
     "high_contrast": False,
+    "notification_sound": True,
+    "welcome_seen": False,
+    # Mises à jour : vérification automatique au démarrage (opt-out), au plus une fois/24 h.
+    "updates.check": True,
+    "updates.last_check": "",
+    "updates.skipped_version": "",
+    "updates.highest_seen": "",
     "top_layout": "merged",
     # Papicons reste le thème d'icônes par défaut ; « animated » n'est appliqué que
     # lorsqu'il a été choisi explicitement dans les Préférences.

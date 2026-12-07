@@ -4,7 +4,8 @@
 # Usage : bash packaging/make_rpm.sh        (après python packaging/build.py)
 #
 # Prérequis : rpmbuild (paquet « rpm-build » sous Fedora/RHEL ; « rpm » sous Debian/Ubuntu).
-# Même disposition que le .deb : /opt/azimut, lanceur /usr/bin/azimut, icône et entrée de menu.
+# Même disposition que le .deb : /opt/azimut, lanceur /usr/bin/azimut, icônes hicolor (16 → 512) et
+# entrée de menu.
 set -euo pipefail
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/linux_common.sh"
@@ -35,7 +36,7 @@ SPEC="$TOPDIR/SPECS/azimut.spec"
 echo "==> Préparation de $TOPDIR"
 rm -rf "$TOPDIR"
 mkdir -p "$TOPDIR/BUILD" "$TOPDIR/BUILDROOT" "$TOPDIR/RPMS" "$TOPDIR/SOURCES" "$TOPDIR/SPECS" "$TOPDIR/SRPMS"
-write_icon "$TOPDIR/azimut.png"
+write_icons "$TOPDIR"
 write_desktop "$TOPDIR/azimut.desktop"
 
 cat > "$SPEC" <<EOF
@@ -55,7 +56,7 @@ AutoReqProv:    no
 Requires:       glibc >= 2.35
 
 %description
-Azimut réunit Takeout, Dedup, Convert, Rename, Scope et Tags dans une seule
+Azimut réunit Takeout, Dedup, Convert, Scope, Rename et Tags dans une seule
 interface. FFmpeg, FFprobe et ExifTool sont inclus : rien d'autre à installer.
 
 %prep
@@ -67,12 +68,12 @@ rm -rf %{buildroot}
 mkdir -p %{buildroot}/opt/azimut \\
          %{buildroot}/usr/bin \\
          %{buildroot}/usr/share/applications \\
-         %{buildroot}/usr/share/icons/hicolor/256x256/apps \\
+         %{buildroot}/usr/share/icons \\
          %{buildroot}/usr/share/doc/azimut
 cp -a "$ROOT/$DIST/." %{buildroot}/opt/azimut/
 ln -s /opt/azimut/Azimut %{buildroot}/usr/bin/azimut
 install -m 0644 "$ROOT/$TOPDIR/azimut.desktop" %{buildroot}/usr/share/applications/azimut.desktop
-install -m 0644 "$ROOT/$TOPDIR/azimut.png" %{buildroot}/usr/share/icons/hicolor/256x256/apps/azimut.png
+cp -a "$ROOT/$TOPDIR/usr/share/icons/hicolor" %{buildroot}/usr/share/icons/
 install -m 0644 "$ROOT/THIRD_PARTY_NOTICES.md" %{buildroot}/usr/share/doc/azimut/THIRD_PARTY_NOTICES.md
 install -m 0644 "$ROOT/README.md" %{buildroot}/usr/share/doc/azimut/README.md
 
@@ -81,7 +82,7 @@ install -m 0644 "$ROOT/README.md" %{buildroot}/usr/share/doc/azimut/README.md
 /opt/azimut
 /usr/bin/azimut
 /usr/share/applications/azimut.desktop
-/usr/share/icons/hicolor/256x256/apps/azimut.png
+/usr/share/icons/hicolor/*/apps/azimut.png
 /usr/share/doc/azimut/THIRD_PARTY_NOTICES.md
 /usr/share/doc/azimut/README.md
 

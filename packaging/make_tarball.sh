@@ -19,6 +19,7 @@ echo "==> Préparation de $STAGE"
 rm -rf "$STAGE"
 mkdir -p "$STAGE"
 cp -a "$DIST" "$STAGE/Azimut"
+write_icons "$STAGE"
 write_icon "$STAGE/azimut.png"
 write_desktop "$STAGE/azimut.desktop"
 install -m 0644 THIRD_PARTY_NOTICES.md "$STAGE/THIRD_PARTY_NOTICES.md"
@@ -34,7 +35,7 @@ Intégration au menu (facultative, pour tous les utilisateurs) :
   sudo cp -a Azimut/. /opt/azimut/
   sudo ln -sf /opt/azimut/Azimut /usr/local/bin/azimut
   sudo install -Dm644 azimut.desktop /usr/share/applications/azimut.desktop
-  sudo install -Dm644 azimut.png /usr/share/icons/hicolor/256x256/apps/azimut.png
+  sudo cp -a usr/share/icons/hicolor/. /usr/share/icons/hicolor/
 
 FFmpeg, FFprobe et ExifTool sont inclus dans Azimut/. Les préférences, l'historique
 et les journaux sont écrits dans les dossiers utilisateur, jamais dans le paquet.

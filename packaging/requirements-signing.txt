@@ -1,0 +1,15 @@
+# Dépendances du petit environnement qui signe le manifeste de release.
+#
+# Le job de release les installe avec --require-hashes : une roue compromise ou
+# remplacée sur PyPI ne peut pas être exécutée à côté de la clé de signature.
+# Les empreintes correspondent à la plateforme du runner de release :
+# ubuntu-22.04, Python 3.12, x86_64. Le job release installe explicitement Python
+# 3.12 via actions/setup-python : le python3 par défaut d'ubuntu-22.04 est 3.10 et
+# refuserait ces roues avec --require-hashes. cryptography est une roue abi3
+# compatible avec Python 3.12 ; cffi et pycparser sont ses dépendances d'exécution.
+cryptography==51.0.1 \
+    --hash=sha256:17805e0fa1d90997b0841d4091e7f96b333af9ad5807f6dfee3ea2e630f5ed54
+cffi==2.1.1 \
+    --hash=sha256:c1453022f490d2459a11819d83ad1d586e9ff65a12ac3e705ffebd46d3685dcf
+pycparser==3.12 \
+    --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e

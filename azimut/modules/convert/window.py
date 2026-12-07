@@ -1,7 +1,6 @@
 """Fenêtre d'Azimut Convert."""
 from __future__ import annotations
 
-import html
 import os
 from pathlib import Path
 
@@ -10,7 +9,7 @@ from dataclasses import replace
 from PySide6.QtCore import QCoreApplication, QPoint, QSize, Qt, QTimer
 from PySide6.QtGui import QAction, QCloseEvent
 from PySide6.QtWidgets import (
-    QComboBox, QHBoxLayout, QInputDialog, QLabel, QMenu, QMessageBox, QPushButton, QScrollArea, QSizePolicy,
+    QComboBox, QHBoxLayout, QInputDialog, QLabel, QMenu, QMessageBox, QPushButton, QScrollArea,
     QVBoxLayout, QWidget,
 )
 
@@ -37,8 +36,8 @@ from azimut.ui import icons
 from azimut.ui.controls import SwitchRow, set_action_available
 from azimut.ui.file_dialog import choose_directory, choose_files, media_filter
 from azimut.ui.module_window import ModuleWindow
-from azimut.ui.theme import ThemeManager, scaled, token
-from azimut.ui.widgets import Card, Column, DataTable, DropZone, plain_tooltip
+from azimut.ui.theme import ThemeManager, scaled
+from azimut.ui.widgets import Card, Column, DataTable, DropZone, SegmentLegend, plain_tooltip
 
 COLUMNS = [
     Column("file", QCoreApplication.translate("ConvertWindow", "Fichier"), width=320, stretch=True),
@@ -100,63 +99,6 @@ def _format_text(profile: Profile) -> str:
     """Colonne « Format et qualité » de la file : « AVIF — CRF 39 · preset 4 »."""
     detail = advanced.describe(profile)
     return f"{profile.label} — {detail}" if detail else profile.label
-
-
-class SegmentLegend(QLabel):
-    """Légende visible des segments de la barre : une pastille par famille et son effectif.
-
-    Elle reprend les libellés et les nombres déjà traduits par le worker ; seule la
-    famille en cours est mise en gras et en couleur pleine. Le texte est du HTML
-    reconstruit à chaque changement de thème pour suivre les jetons de couleur.
-    """
-
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.setTextFormat(Qt.TextFormat.RichText)
-        self.setWordWrap(True)
-        # Une longue légende ne doit pas élargir la fenêtre : elle passe à la ligne.
-        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        self._entries: list[tuple[str, str, int]] = []
-        self._active: int | None = None
-        self.hide()
-        ThemeManager.instance().changed.connect(self._render)
-
-    def set_entries(self, entries: list[tuple[str, str, int]]) -> None:
-        """Affiche ``(libellé, jeton de couleur, effectif)`` dans l'ordre de la barre."""
-        self._entries = [(str(label), str(color), int(count)) for label, color, count in entries]
-        self._active = 0 if self._entries else None
-        self._render()
-        self.setVisible(bool(self._entries))
-
-    def set_active(self, index: int | None) -> None:
-        """Met en avant la famille qui occupe la position courante de la barre."""
-        index = index if index is not None and 0 <= index < len(self._entries) else None
-        if index != self._active:
-            self._active = index
-            self._render()
-
-    def clear_entries(self) -> None:
-        """Revient à l'état de repos : légende vide et masquée."""
-        self._entries = []
-        self._active = None
-        self.clear()
-        self.hide()
-
-    def _render(self, *_args: object) -> None:
-        parts = []
-        for index, (label, color, count) in enumerate(self._entries):
-            active = index == self._active
-            text_color = token("text") if active else token("muted")
-            weight = "bold" if active else "normal"
-            # Espaces insécables dans chaque entrée : la pastille ne se sépare jamais
-            # de son libellé. Entre les entrées, un espace sécable autorise le retour
-            # à la ligne sans couper une famille en deux.
-            parts.append(
-                f'<span style="color:{token(color)};">●</span>&nbsp;'
-                f'<span style="color:{text_color}; font-weight:{weight};">'
-                f'{html.escape(label)}&nbsp;{count}</span>')
-        self.setText("&nbsp;&nbsp;&nbsp; ".join(parts))
-        self.setAccessibleName(" · ".join(f"{label} : {count}" for label, _color, count in self._entries))
 
 
 class ConvertWindow(ModuleWindow):
@@ -260,10 +202,23 @@ class ConvertWindow(ModuleWindow):
         self._sync_progress_bar_height()
         ThemeManager.instance().changed.connect(self._sync_progress_bar_height)
         lay.addWidget(self.action_bar)
+        self.pause_button = self._make_button(self.tr("Pause"), self._toggle_pause, "secondary",
+                                              tooltip=self.tr("Suspendre le lancement des prochains fichiers"))
+        self.pause_button.hide()
+        self.action_layout.addWidget(self.pause_button)
         self.set_content(central)
 
         side = QWidget()
         sl = QVBoxLayout(side)
+        # Le nommage reste visible dès l'ouverture du panneau, avant les réglages de format.
+        naming = Card()
+        self.chk_name_ext = SwitchRow(self.tr("Garder l'extension d'origine dans le nom"))
+        self.chk_name_ext.setToolTip(self.tr("« photo_jpg.avif » au lieu de « photo.avif » : évite les collisions "
+                                     "photo.jpg / photo.png et permet de retrouver le JSON Takeout."))
+        self.chk_name_ext.setChecked(bool(self.prefs.get("name_ext", True)))
+        self.chk_name_ext.toggled.connect(lambda v: self.prefs.set("name_ext", bool(v)))
+        naming.body_layout.addWidget(self.chk_name_ext)
+        sl.addWidget(naming)
         sl.addWidget(self._build_format_card())
 
         card_o = Card(self.tr("Sortie"))
@@ -287,18 +242,22 @@ class ConvertWindow(ModuleWindow):
                             "du dossier de sortie et propose de les supprimer pour les reconvertir."))
         self.action_layout.insertWidget(1, self.btn_verify)
         ThemeManager.instance().changed.connect(self._refresh_out_button)
-        self.chk_name_ext = SwitchRow(self.tr("Garder l'extension d'origine dans le nom"))
-        self.chk_name_ext.setToolTip(self.tr("« photo_jpg.avif » au lieu de « photo.avif » : évite les collisions "
-                                     "photo.jpg / photo.png et permet de retrouver le JSON Takeout."))
-        self.chk_name_ext.setChecked(bool(self.prefs.get("name_ext", True)))
-        self.chk_name_ext.toggled.connect(lambda v: self.prefs.set("name_ext", bool(v)))
+        self.chk_deinterlace = SwitchRow(self.tr("Désentrelacer les vidéos entrelacées (VRO, DVD, DV)"))
+        self.chk_deinterlace.setToolTip(self.tr(
+            "Un camescope ou un DVD enregistre deux demi-images par image. AV1, VP9 et le WebM ne savent pas "
+            "transporter l'entrelacement : sans désentrelacement, les mouvements rapides montrent des hachures "
+            "horizontales. Azimut reconstruit une image par demi-image (bwdif) et double le rythme "
+            "(25 → 50 images/s) pour garder un mouvement fluide ; les vidéos progressives ne sont pas "
+            "modifiées. Décochez pour conserver l'entrelacement d'origine."))
+        self.chk_deinterlace.setChecked(bool(self.prefs.get("deinterlace", True)))
+        self.chk_deinterlace.toggled.connect(lambda v: self.prefs.set("deinterlace", bool(v)))
         self.chk_takeout = SwitchRow(self.tr("Réinjecter date et GPS des JSON Google Takeout"))
         self.chk_takeout.setToolTip(self.tr("Si un JSON compagnon est trouvé à côté du fichier, sa date de prise de vue et "
                                     "sa position sont écrites dans le fichier converti (ExifTool)."))
         self.chk_takeout.setChecked(bool(self.prefs.get("takeout", True)))
         self.chk_takeout.toggled.connect(lambda v: self.prefs.set("takeout", bool(v)))
         card_o.body_layout.addWidget(self.chk_recursive)
-        card_o.body_layout.addWidget(self.chk_name_ext)
+        card_o.body_layout.addWidget(self.chk_deinterlace)
         self.chk_copy_others = SwitchRow(self.tr("Copier aussi les autres fichiers (PDF, documents…)"))
         self.chk_copy_others.setToolTip(self.tr("Les fichiers qui ne sont ni des images, ni des audios, ni des vidéos sont "
                                         "copiés tels quels dans le dossier de sortie, à la même place que dans la "
@@ -327,8 +286,8 @@ class ConvertWindow(ModuleWindow):
         self.set_side_panel(scroll, self.tr("Réglages"))
         self._lockables: list[QWidget] = [self.codec_tree, self.chk_recursive, self.btn_out, self.btn_verify,
                                           self.cmb_filter, self.btn_large, self.btn_remove, self.btn_clear,
-                                          self.chk_name_ext, self.chk_takeout, self.chk_copy_others,
-                                          self.chk_skip_json]
+                                          self.chk_name_ext, self.chk_deinterlace, self.chk_takeout,
+                                          self.chk_copy_others, self.chk_skip_json]
         self._sync_skip_json_enabled()
         self._update_large_filter()
         self._annotate_profiles()
@@ -873,6 +832,15 @@ class ConvertWindow(ModuleWindow):
             self.open_paths([folder])
 
     # ── Conversion ──────────────────────────────────────────────────────────
+    def _convert_options(self) -> ConvertOptions:
+        """Options hors profil, construites depuis les réglages visibles."""
+        tree = self.codec_tree
+        return ConvertOptions(name_ext=self.chk_name_ext.isChecked(), takeout=self.chk_takeout.isChecked(),
+                              skip_takeout_json=self.chk_skip_json.isChecked() and self.chk_skip_json.isEnabled(),
+                              deinterlace=self.chk_deinterlace.isChecked(),
+                              low_priority=tree.chk_low_priority.isChecked(),
+                              memory_guard=tree.chk_memory.isChecked())
+
     def on_run(self) -> None:
         if self.is_busy():
             return
@@ -892,19 +860,31 @@ class ConvertWindow(ModuleWindow):
         if out_dir is not None and out_dir.exists() and not out_dir.is_dir():
             self.log_panel.append_log("ERR", f"Le dossier de sortie est un fichier : {out_dir}")
             return
+        shortfalls = engine.disk_shortfalls(self._items, out_dir)
+        if shortfalls:
+            details = "\n".join(
+                self.tr("{base} : {needed} requis, {free} libres").format(
+                    base=base, needed=format_size(needed), free=format_size(free))
+                for base, needed, free in shortfalls)
+            answer = QMessageBox.question(
+                self, self.tr("Espace disque faible"),
+                self.tr("L'espace libre du dossier de sortie semble insuffisant :\n\n{details}\n\n"
+                        "La conversion peut échouer ou laisser des fichiers incomplets. Continuer ?")
+                .format(details=details),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No)
+            if answer != QMessageBox.StandardButton.Yes:
+                return
         encoders = self._encoders if self._encoders_for == self._ffmpeg else None
         try:
             exiftool = binaries.require("exiftool")
         except BinaryNotFoundError:
             exiftool = None
-        tree = self.codec_tree
-        options = ConvertOptions(name_ext=self.chk_name_ext.isChecked(), takeout=self.chk_takeout.isChecked(),
-                                 skip_takeout_json=self.chk_skip_json.isChecked() and self.chk_skip_json.isEnabled(),
-                                 low_priority=tree.chk_low_priority.isChecked(),
-                                 memory_guard=tree.chk_memory.isChecked())
+        options = self._convert_options()
         hardware_failed = self._hardware_failed if encoders is not None else frozenset()
         worker = ConvertWorker(self._items, self._profiles(), out_dir, self._ffmpeg, self._ffprobe, encoders,
-                               parallel_by_kind=tree.parallel_values(), options=options, exiftool=exiftool,
+                               parallel_by_kind=self.codec_tree.parallel_values(), options=options,
+                               exiftool=exiftool,
                                hardware_failed=hardware_failed)
         worker.job_updated.connect(self._on_job_updated)
         worker.status.connect(self._on_stage)
@@ -914,6 +894,8 @@ class ConvertWindow(ModuleWindow):
         self.run_worker(worker, on_completed=lambda _r: self._after_worker(),
                         on_failed=lambda _m: self._after_worker(), on_cancelled=self._on_cancelled,
                         lock_widgets=self._lockables, determinate_start=True, history_action="Conversion")
+        self.pause_button.setText(self.tr("Pause"))
+        self.pause_button.show()
 
     def _on_job_updated(self, index: int, values: object) -> None:
         if not isinstance(values, dict) or not 0 <= index < len(self._items):
@@ -1099,7 +1081,24 @@ class ConvertWindow(ModuleWindow):
         self._probe_timer.stop()
         super().closeEvent(event)
 
+    def _toggle_pause(self) -> None:
+        """Pause entre deux fichiers : ce qui encode déjà n'est pas interrompu."""
+        worker = self._worker
+        if worker is None:
+            return
+        if worker.is_paused():
+            worker.resume()
+            self.pause_button.setText(self.tr("Pause"))
+            self.log_panel.append_log("INFO", self.tr("Reprise de la conversion."))
+        else:
+            worker.pause()
+            self.pause_button.setText(self.tr("Reprendre"))
+            self.log_panel.append_log("INFO", self.tr(
+                "Pause demandée : les fichiers en cours se terminent, puis le lot attend."))
+
     def _after_worker(self) -> None:
+        self.pause_button.hide()
+        self.pause_button.setText(self.tr("Pause"))
         self.stage_label.clear()
         self.stage_label.hide()
         self.progress_bar.clear_segments()

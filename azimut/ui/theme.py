@@ -40,10 +40,19 @@ TITLE_SIZE_RATIO = 1.2          # nom du module et titre d'une boîte de dialogu
 # nom : (clair, sombre)
 # Palette « Azimut nuit » : fonds navy, surfaces ardoise, accent orange.
 _PALETTE: dict[str, tuple[str, str]] = {
-    "bg": ("#cbd5df", "#0b131e"),
-    "surface": ("#dde3e9", "#132338"),
-    "surface_alt": ("#ced8e2", "#132338"),
-    "border": ("#aebdcd", "#1e3552"),
+    # Variante claire : la page descend d'un cran, les surfaces montent, pour que
+    # les cartes se détachent sans perdre la douceur du thème.
+    "bg": ("#c5d0dc", "#0b131e"),
+    "surface": ("#f1f5f9", "#132338"),
+    "surface_alt": ("#e2e8f0", "#132338"),
+    # Creux qui doivent rester visibles *sur* une surface : pistes du sélecteur
+    # segmenté, gouttières de progression, plaques d'aperçu image et vidéo, boutons du
+    # sélecteur numérique. En sombre, ``surface_alt`` a exactement la couleur de la
+    # surface (tableaux à plat) : ce jeton-là en diffère. Les fonds désactivés (boutons,
+    # champs, indicateur radio, piste de curseur) restent sur ``surface_alt`` : leur état
+    # se lit au texte et au liseré, et un creux plus clair les ferait paraître relevés.
+    "surface_sunken": ("#e2e8f0", "#243449"),
+    "border": ("#9fb3c6", "#1e3552"),
     "text": ("#032b4c", "#f1f5f9"),
     "muted": ("#475569", "#94a3b8"),
     "primary": ("#e34b00", "#e8590c"),
@@ -55,8 +64,8 @@ _PALETTE: dict[str, tuple[str, str]] = {
     "accent": ("#e34b00", "#e8590c"),
     "focus": ("#b8400a", "#e8590c"),
     "accent_hover": ("#c2410c", "#f97316"),
-    "secondary": ("#ced8e2", "#1b2c45"),
-    "secondary_hover": ("#b8c6d6", "#24395a"),
+    "secondary": ("#dbe4ee", "#1b2c45"),
+    "secondary_hover": ("#c7d4e1", "#24395a"),
     # Textes des pastilles : sur leur fond clair, chaque teinte atteint 4,5:1.
     "ok_txt": ("#1f5138", "#7cc79a"),
     "warn_txt": ("#7a3a05", "#ffb27a"),
@@ -91,6 +100,8 @@ _GLASS: dict[str, dict[str, str]] = {
         "bg_bottom": "#0b131e",
         "glass_panel": "#f2132338",
         "glass_panel_alt": "#ff132338",
+        # Cartes d'outils : plus transparentes que le chrome, pour laisser voir l'aurore.
+        "glass_card": "#b8132338",
         "glass_rail": "#fa0b131e",
         "glass_stroke": "#661e3552",
         "glass_stroke_soft": "#331e3552",
@@ -112,27 +123,28 @@ _GLASS: dict[str, dict[str, str]] = {
         "action_hover": "#f97316",
     },
     "light": {
-        "bg_top": "#cbd5df",
-        "bg_bottom": "#cbd5df",
-        "glass_panel": "#fadde3e9",
-        "glass_panel_alt": "#dde3e9",
-        "glass_rail": "#f2ced8e2",
-        "glass_stroke": "#66aebdcd",
-        "glass_stroke_soft": "#33aebdcd",
-        "glass_shine": "#ccdde3e9",
-        "glass_field": "#dde3e9",
-        "glass_field_top": "#dde3e9",
-        "glass_field_bottom": "#cbd5df",
-        "glass_table": "#dde3e9",
-        "glass_table_alt": "#ced8e2",
-        "glass_menu": "#fcdde3e9",
-        "glass_button_top": "#dde3e9",
-        "glass_button_bottom": "#cbd5df",
-        "glass_button_hover_top": "#dde3e9",
-        "glass_button_hover_bottom": "#c3cedb",
-        "glass_button_pressed_top": "#c3cedb",
-        "glass_button_pressed_bottom": "#aebdcd",
-        "page_hover": "#14032b4c",
+        "bg_top": "#c5d0dc",
+        "bg_bottom": "#c5d0dc",
+        "glass_panel": "#fbf7f9fb",
+        "glass_panel_alt": "#f7f9fb",
+        "glass_card": "#e2f7f9fb",
+        "glass_rail": "#f4f1f5f9",
+        "glass_stroke": "#88a3b4c6",
+        "glass_stroke_soft": "#44a3b4c6",
+        "glass_shine": "#ccf7f9fb",
+        "glass_field": "#fdf7f9fb",
+        "glass_field_top": "#f7f9fb",
+        "glass_field_bottom": "#e2e8f0",
+        "glass_table": "#f7f9fb",
+        "glass_table_alt": "#eef3f7",
+        "glass_menu": "#fdf7f9fb",
+        "glass_button_top": "#e3ebf3",
+        "glass_button_bottom": "#d5e0ea",
+        "glass_button_hover_top": "#f1f5f9",
+        "glass_button_hover_bottom": "#e2e8f0",
+        "glass_button_pressed_top": "#c7d4e1",
+        "glass_button_pressed_bottom": "#b8c8d8",
+        "page_hover": "#18b8400a",
         # Orange d'action assombri : sur le fond clair, #e34b00 ne tenait que 2,7:1
         # (cases, curseurs, sélection) alors que le repère non textuel en demande 3.
         "action": "#b8400a",
@@ -140,12 +152,6 @@ _GLASS: dict[str, dict[str, str]] = {
     },
 }
 
-# (x, y, rayon, couleur, alpha) : halos peints dans le repère de la fenêtre.
-# La palette est volontairement plate : aucun halo ne vient décaler les fonds exacts.
-_AURORA: dict[str, tuple[tuple[float, float, float, str, int], ...]] = {
-    "dark": (),
-    "light": (),
-}
 # (x, y, rayon, couleur, alpha) : halos peints dans le repère de la fenêtre.
 _AURORA: dict[str, tuple[tuple[float, float, float, str, int], ...]] = {
     # Une seule nappe, très basse : elle donne de la profondeur au verre sans
@@ -373,6 +379,7 @@ QFrame#Card[embedded="true"] { background: transparent; border: none; }
 QFrame#Card QLabel#CardTitle { font-weight: 500; }
 /* En-têtes de boîte (Conseils, Préférences) : une hiérarchie légère, icône neutre. */
 QLabel#DialogTitle { font-size: $dialog_title_size; font-weight: 600; }
+QLabel#WelcomeTitle { font-size: $welcome_title_size; font-weight: 600; }
 QLabel#DialogSubtitle { color: $muted; }
 QLabel#DialogIcon { background-color: $surface; border: 1px solid $glass_stroke_soft; border-radius: 12px; }
 QLabel#TipsBadge { background-color: $accent_bg; color: $text; border: 1px solid $border;
@@ -391,8 +398,12 @@ QLabel#OptionGroupTitle { color: $muted; font-weight: 600; font-size: $caption_s
 QFrame#ContentCard { background-color: $surface; border: 1px solid $border; border-radius: 8px; }
 QFrame#ContentCard QLabel#CardTitle { font-weight: 500; }
 QLabel#ModuleName { font-size: $module_title_size; font-weight: 500; }
-QFrame#ContentCard[interactive="true"]:hover { background-color: $surface_alt; border-color: $focus; }
+QFrame#ContentCard[interactive="true"]:hover { background-color: $surface_sunken; border-color: $focus; }
 QFrame#ContentCard:focus[keyboardFocus="true"] { border-color: $focus; }
+/* Cartes d'outils en verre : la surface est peinte par GlassFrame, pas par le QSS. */
+QFrame#ContentCard[glass="true"] { background: transparent; border: none; }
+QFrame#ContentCard[glass="true"]:hover { background: transparent; border: none; }
+QFrame#ContentCard[glass="true"]:focus[keyboardFocus="true"] { border: 1px solid $focus; }
 QFrame#DropZone { background-color: transparent; border: 1px dashed $border; border-radius: 8px; }
 QFrame#DropZone[dragOver="true"] { border-color: $focus; background-color: $surface; }
 QFrame#DropZone:focus[keyboardFocus="true"] { border-color: $focus; }
@@ -458,13 +469,16 @@ QSpinBox, QDoubleSpinBox { padding-right: $p32; }
 QSpinBox::up-button, QDoubleSpinBox::up-button {
     subcontrol-origin: border; subcontrol-position: top right; width: $p24;
     border: none; border-left: 1px solid $glass_stroke_soft;
-    border-top-right-radius: 6px; background: $surface_alt; }
+    border-top-right-radius: 6px; background: $surface_sunken; }
 QSpinBox::down-button, QDoubleSpinBox::down-button {
     subcontrol-origin: border; subcontrol-position: bottom right; width: $p24;
     border: none; border-left: 1px solid $glass_stroke_soft;
-    border-bottom-right-radius: 6px; background: $surface_alt; }
+    border-bottom-right-radius: 6px; background: $surface_sunken; }
 QSpinBox::up-button:hover, QSpinBox::down-button:hover,
 QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover { background: $secondary; }
+/* Désactivé : les boutons reprennent le fond du champ, comme en thème clair. */
+QSpinBox::up-button:disabled, QSpinBox::down-button:disabled,
+QDoubleSpinBox::up-button:disabled, QDoubleSpinBox::down-button:disabled { background: $surface_alt; }
 QSpinBox::up-arrow, QDoubleSpinBox::up-arrow { image: $img_chevron_up; width: 12px; height: 12px; }
 QSpinBox::down-arrow, QDoubleSpinBox::down-arrow { image: $img_chevron_down; width: 12px; height: 12px; }
 QComboBox QAbstractItemView { background-color: $glass_menu; border: 1px solid $border; selection-background-color: $action; selection-color: #ffffff; outline: 0; }
@@ -502,7 +516,7 @@ QSlider::groove:vertical:disabled { background-color: $surface_alt; }
 QSlider::add-page:vertical:disabled { background-color: $muted; }
 QSlider::handle:vertical:disabled { border-color: $muted; background-color: $surface_alt; }
 
-QProgressBar { background-color: $surface_alt; border: 1px solid $border; border-radius: 6px;
+QProgressBar { background-color: $surface_sunken; border: 1px solid $border; border-radius: 6px;
                min-height: 12px; max-height: 12px; text-align: center; color: $text; }
 QProgressBar::chunk { background-color: $action; border-radius: 6px; }
 QWidget#ProgressStrip { background-color: $surface; border: 1px solid $border; border-radius: 8px; }
@@ -522,14 +536,24 @@ QTreeView#CodecTree::item:hover, QTreeView#CodecTree::item:selected { background
 QTreeView#CodecTree::branch { background-color: transparent; }
 QTreeView#CodecTree::branch:has-children:closed { image: $img_chevron_right; }
 QTreeView#CodecTree::branch:has-children:open { image: $img_chevron_down; }
-/* Comparaison de Scope : un seul arbre, fonds de ligne peints par la vue selon l'état du dossier. */
+/* Comparaison de Scope : fonds de ligne peints par la vue selon l'état du dossier.
+   Le face-à-face dessine son propre chevron devant chaque nom : on masque la
+   décoration native pour ne pas afficher deux indicateurs. */
 QTreeView#ScopeTree { background-color: $surface; border: 1px solid $border; border-radius: 8px;
                        selection-background-color: transparent; selection-color: $text; }
 QTreeView#ScopeTree::item { padding: 0; background: transparent; }
 QTreeView#ScopeTree::item:selected, QTreeView#ScopeTree::item:hover { background: transparent; }
 QTreeView#ScopeTree::branch, QTreeView#ScopeTree::branch:selected { background: transparent; }
-QTreeView#ScopeTree::branch:has-children:closed { image: $img_chevron_right; }
-QTreeView#ScopeTree::branch:has-children:open { image: $img_chevron_down; }
+/* La vue par type peint aussi ses fonds : le survol générique ne doit pas
+   recouvrir une ligne orange d'un fond bleu (sombre) ou clair (clair). */
+QTreeView#ScopeKindTree::item { background: transparent; }
+QTreeView#ScopeKindTree::item:selected, QTreeView#ScopeKindTree::item:hover { background: transparent; }
+QTreeView#ScopeKindTree::branch, QTreeView#ScopeKindTree::branch:selected { background: transparent; }
+/* Chevron de dépliage : dossiers et catégories sont tous deux repliables. */
+QTreeView#ScopeKindTree::branch:has-children:closed { image: $img_chevron_right; }
+QTreeView#ScopeKindTree::branch:has-children:open { image: $img_chevron_down; }
+QTreeView#ScopeTree::branch:has-children:closed { image: none; }
+QTreeView#ScopeTree::branch:has-children:open { image: none; }
 QTreeView#ScopeTree QHeaderView::section { background-color: $secondary; color: $text; padding: $p6 $p8;
                                            border: none; border-bottom: 1px solid $border; font-weight: 500; }
 QFrame#ScopeSources { background-color: $surface; border: 1px solid $border; border-radius: 8px; }
@@ -658,15 +682,47 @@ _FILLED_KINDS = (
     ("accent", "accent", "accent_hover"),
 )
 
+# Encres portées par un bouton plein : le blanc franc et l'encre des surfaces.
+INK_LIGHT = "#ffffff"
+INK_DARK = "#10171a"
+
+
+def _luminance(color: QColor) -> float:
+    """Luminance relative WCAG d'une couleur (0 → 1)."""
+    def channel(value: float) -> float:
+        value = max(0.0, min(1.0, value))
+        return value / 12.92 if value <= 0.03928 else ((value + 0.055) / 1.055) ** 2.4
+    red, green, blue, _alpha = color.getRgbF()
+    return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
+
+
+def contrast_ratio(first: str | QColor, second: str | QColor) -> float:
+    """Rapport de contraste WCAG entre deux couleurs (1 → 21)."""
+    first_lum, second_lum = _luminance(QColor(first)), _luminance(QColor(second))
+    high, low = max(first_lum, second_lum), min(first_lum, second_lum)
+    return (high + 0.05) / (low + 0.05)
+
+
+def ink_on(fill: str | QColor) -> str:
+    """Encre la plus lisible sur un fond plein : blanc ou encre des surfaces.
+
+    L'orange d'action du thème clair est volontairement assombri pour les repères non
+    textuels (cases, curseurs, sélection) : posé en aplat de bouton, l'encre foncée n'y
+    tenait que 2,6:1 et le libellé paraissait éteint. Le choix se fait donc sur le
+    contraste réel de chaque fond, pas sur une liste de teintes.
+    """
+    light = contrast_ratio(INK_LIGHT, fill)
+    dark = contrast_ratio(INK_DARK, fill)
+    return INK_LIGHT if light >= dark else INK_DARK
+
 
 def _kind_rules(p: dict[str, str], g: dict[str, str]) -> str:
     """Variantes de boutons (propriété dynamique « kind »)."""
     out: list[str] = []
     colors = {**p, **g}
     for kind, base, hover in _FILLED_KINDS:
-        # Orange : encre foncée plutôt que blanc (le blanc manque de contraste sur l'accent).
-        ink = "#10171a" if kind in ("primary", "accent") else "#ffffff"
         base_color, hover_color = colors[base], colors[hover]
+        ink = ink_on(base_color)
         pressed = QColor(base_color).darker(112).name()
         out.append(f'QPushButton[kind="{kind}"] {{ background-color: {base_color}; color: {ink}; '
                    f'border-color: {base_color}; }}')
@@ -716,13 +772,25 @@ def build_qss(theme: str, zoom: float = 1.0, *,
     title = max(floor, round(body * TITLE_SIZE_RATIO, 1))
     mapping["module_title_size"] = f"{title:g}pt"       # nom du module : rang de titre
     mapping["dialog_title_size"] = f"{title:g}pt"
+    mapping["welcome_title_size"] = f"{max(floor, round(body * 1.55, 1)):g}pt"
     mapping["side_title_size"] = f"{body:g}pt"          # « Réglages » : rang du corps
     mapping["caption_size"] = f"{max(floor, round(body * CAPTION_SIZE_RATIO, 1)):g}pt"
     images = build_images(theme, p)
     for name in ("check", "radio", "chevron_right", "chevron_down", "chevron_up"):
         mapping[f"img_{name}"] = f'url("{images[name]}")' if name in images else "none"
     qss = _QSS.substitute(mapping)
-    return qss.replace("__KINDS__", _kind_rules(p, g))
+    qss = qss.replace("__KINDS__", _kind_rules(p, g))
+    if theme == "light":
+        # Accents ciblés du thème clair : l'orange reste absent du sombre.
+        # Les CTA restent discrets, mais leur libellé et l'onglet actif portent
+        # désormais la couleur de la marque au lieu de se fondre dans le bleu.
+        qss += """
+QPushButton#AtlasPageButton:checked:enabled { color: $focus; }
+QPushButton#AtlasPageButton:checked:enabled:hover { color: $focus; }
+QFrame#ContentCard[glass="true"] QPushButton:enabled { color: $focus; }
+QFrame#ContentCard[glass="true"] QPushButton:enabled:hover { color: $focus; }
+""".replace("$focus", p["focus"])
+    return qss
 
 
 def _build_palette(theme: str, high_contrast: bool = False,

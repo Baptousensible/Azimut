@@ -19,7 +19,7 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
 
 ## Mise en place (une seule fois)
 
-1. **Copiez les fichiers** de ce dossier à la racine de votre dépôt (ils s'ajoutent ou remplacent) :
+1. **Ajoutez ces fichiers au dépôt** (ils viennent de ce dossier et du code de mise à jour ; ils s'ajoutent ou remplacent) :
 
    ```
    .github/workflows/build.yml      remplace l'ancien squelette
@@ -27,7 +27,7 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
    packaging/build.py               remplace l'actuel (une seule modification)
    packaging/fetch_binaries.py      nouveau : télécharge FFmpeg / ExifTool / Perl (verrouillés)
    packaging/binaries.lock.json     nouveau : URL + taille + SHA-256 des 13 archives épinglées
-   packaging/make_icons.py          nouveau : icônes .png / .ico / .icns
+   packaging/make_icons.py          nouveau : icônes .png / .ico / .icns / hicolor
    packaging/make_appimage.sh       nouveau
    packaging/make_deb.sh            nouveau : paquet Debian/Ubuntu
    packaging/make_rpm.sh            nouveau : paquet Fedora/RHEL/openSUSE
@@ -37,7 +37,13 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
    packaging/azimut.iss             nouveau : installeur Windows
    packaging/check_selftest.py      nouveau : contrôle « clé en main »
    packaging/print_version.py       nouveau
+   packaging/make_update_manifest.py  nouveau : manifeste update.json
+   packaging/sign_update_manifest.py  nouveau : signature Ed25519 détachée
+   packaging/update_signing_key.py    nouveau : génération de la clé (une fois)
+   packaging/requirements-signing.txt nouveau : dépendances de signature avec empreintes
+   azimut/core/updates/             nouveau : manifeste, service, détection d'installation
    requirements-build.txt           nouveau
+   tests/core/test_updates.py       nouveau (avec les tests UI, CLI et packaging associés)
    ```
 
 2. **Ajoutez à `.gitignore`** :
@@ -45,12 +51,48 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
    ```
    release/
    selftest*.json
+   .secrets/
    ```
 
 3. **Dépôt public** recommandé : les minutes GitHub Actions y sont illimitées (voir « Coût »).
-   Aucun réglage particulier n'est nécessaire : le workflow demande lui-même le droit d'écrire la release.
+   Le workflow demande lui-même le droit d'écrire la release, mais la clé de signature est un
+   secret : voir l'étape suivante.
 
-4. **Essai à blanc** : onglet *Actions* → *build* → *Run workflow*. Vous obtenez les paquets dans les
+4. **Clé de signature des mises à jour** (une seule fois) :
+
+   ```bash
+   python packaging/update_signing_key.py
+   ```
+
+   Le script écrit `.secrets/update-signing.key` en 0600, ignoré par Git, et affiche
+   `key_id` / `public_key` à recopier dans `azimut/core/updates/keys.py`. **Sauvegardez la clé
+   privée hors du dépôt et hors de la machine de build** (gestionnaire de secrets ou support
+   chiffré) : sans elle, plus aucune release ne peut être signée ; les versions installées
+   refuseront un manifeste signé par une autre clé. Pour faire tourner la clé, ajoutez la
+   nouvelle clé publique dans `keys.py` avant de changer le secret, sinon les anciennes
+   versions ne verront plus les mises à jour.
+
+   Dans GitHub : *Settings → Environments → New environment* → `release`, ajoutez une règle
+   d'approbation manuelle, puis *Environment secrets → New secret*, nom
+   **`AZIMUT_UPDATE_SIGNING_KEY`**, valeur = la ligne base64 du fichier (sans le commentaire
+   `#`). Ajoutez aussi la variable d'environnement **`AZIMUT_RELEASE_GATE=1`** : c'est un
+   rappel de configuration, pas une preuve d'approbation (une variable de dépôt la satisferait
+   aussi). La barrière réelle est la règle de **reviewers obligatoires** de l'environnement,
+   complétée par la protection des tags `v*` et les releases immuables. GitHub crée
+   automatiquement un environnement référencé s'il n'existe pas, sans aucune règle :
+   configurez donc `release` **avant** la première release. Supprimez le secret de dépôt du
+   même nom après l'avoir déplacé : un secret de dépôt resterait lisible par tous les jobs. La
+   CI échoue volontairement si le secret manque : elle ne publie jamais un manifeste non
+   signé. Le workflow vérifie aussi que l'identifiant de la clé est bien `dd676563a2dbf3d3`
+   (celui de `keys.py`).
+
+   Le job `release` déclare cet environnement et ne reçoit la clé que dans l'étape de signature,
+   après l'installation des dépendances et la génération du manifeste ; les scripts de release
+   sont lus depuis la branche par défaut, pas depuis le tag. Protégez malgré tout les tags (`v*`)
+   et activez les releases immuables dans les réglages du dépôt, pour qu'un asset publié ne
+   puisse pas être remplacé.
+
+5. **Essai à blanc** : onglet *Actions* → *build* → *Run workflow*. Vous obtenez les paquets dans les
    *Artifacts* de l'exécution (conservés 14 jours), sans rien publier. Faites-le avant la première vraie release.
 
 ## Publier une version
@@ -63,13 +105,38 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
    git push origin v0.2.0
    ```
 
-   (Ou, sur GitHub : *Releases* → *Draft a new release* → créer le tag `v0.2.0` → *Publish*. Le workflow se
-   déclenche de la même façon et rattache les fichiers à cette release.)
+   **Ne publiez pas la release depuis l'interface GitHub** (*Releases* → *Draft a new release*
+   → *Publish*) : le workflow la trouverait déjà publiée, refuserait d'y toucher et la release
+   resterait vide. Poussez uniquement le tag ; le workflow crée, remplit et publie la release.
 
-3. Patientez environ 20 à 40 minutes. Les fichiers et `SHA256SUMS.txt` apparaissent sur la page de la release.
+3. Patientez environ 20 à 40 minutes. Les fichiers, `update.json`, `update.json.sig` et
+   `SHA256SUMS.txt` apparaissent sur la page de la release. Le workflow crée d'abord un
+   **brouillon**, y dépose les paquets et les sommes, puis la signature, puis le manifeste, et
+   ne publie qu'à la fin : un client qui interroge `latest` ne peut jamais voir `update.json`
+   sans sa signature.
 
 Le workflow refuse de publier si le tag ne correspond pas à `__version__` (message explicite dans les logs).
 Un tag contenant un tiret (`v1.0.0-rc1`) crée une « pré-release ».
+
+## Migration depuis les versions ≤ 0.2.1
+
+Les versions publiées **0.2.1 et antérieures** ne contiennent pas le vérificateur de mises à
+jour (`azimut/core/updates/`) : leurs binaires déjà publiés ne peuvent pas recevoir cette
+fonctionnalité après coup. Elles ne reçoivent aucune notification et ne peuvent pas se mettre
+à jour seules ; ajouter un `update.json` à l'une de ces releases ne changerait rien, puisque
+leur code ne le lit pas.
+
+Une **réinstallation manuelle unique** est donc nécessaire : téléchargez l'installeur ou le
+paquet de la **0.2.2** (ou d'une version ultérieure) depuis la page *Releases*, puis installez-le
+par-dessus l'ancienne version, ou remplacez l'application ou le paquet, selon votre
+plateforme. **La 0.2.2 est la première version capable de se mettre à jour elle-même**, via le
+notifieur : à partir de là, celui-ci signale les versions suivantes, télécharge le fichier
+vérifié (signature Ed25519 et SHA-256) et ouvre l'installeur ou le dossier après confirmation.
+
+| Version | Vérificateur intégré | Passage à la version suivante |
+|---|---|---|
+| ≤ 0.2.1 | non | réinstallation manuelle unique |
+| ≥ 0.2.2 | oui | notification, téléchargement vérifié, installation après confirmation |
 
 ## Ce que voit l'utilisateur à la première ouverture
 
@@ -97,7 +164,8 @@ Apple Developer (99 $/an, signature + notarisation) : ce n'est pas gratuit, donc
 ## Ce que fait le workflow
 
 1. **test** : `pytest` sous Ubuntu, Windows et macOS (Python 3.12).
-2. **package** (en parallèle pour chaque plateforme) :
+2. **audit** : `pip-audit` sur les dépendances distribuées ; il est bloquant pour `package`.
+3. **package** (en parallèle pour chaque plateforme) :
    télécharge les binaires (`fetch_binaries.py`, qui exige `packaging/binaries.lock.json` et vérifie chaque
    empreinte) → construit avec PyInstaller (`build.py`, qui échoue si les
    binaires manquent) → lance `Azimut --selftest` sur le paquet → fabrique AppImage, `.deb`, `.rpm`,
@@ -106,7 +174,17 @@ Apple Developer (99 $/an, signature + notarisation) : ce n'est pas gratuit, donc
    DMG monté puis lancé).
    `check_selftest.py` exige que FFmpeg, FFprobe et ExifTool viennent du paquet et s'exécutent, et que HEIC,
    AVIF et la corbeille soient présents. Un paquet incomplet fait échouer le job : il n'est jamais publié.
-3. **release** (tags `v*` seulement) : réunit les fichiers, calcule `SHA256SUMS.txt`, crée la release.
+4. **release** (tags `v*` seulement) : réunit les fichiers, génère `update.json`, le signe avec
+   `AZIMUT_UPDATE_SIGNING_KEY` (étape isolée, environnement protégé), calcule `SHA256SUMS.txt`,
+   crée un brouillon, y dépose les paquets puis la signature puis le manifeste, et publie.
+   Sans secret, le job échoue avant toute publication ; l'outil de signature est épinglé à
+   `cryptography==51.0.1`, installé avec `--require-hashes` depuis
+   `packaging/requirements-signing.txt` (cryptography, cffi et pycparser).
+
+Si un build de release échoue après avoir créé le brouillon, relancez le workflow du même tag :
+le brouillon existant est supprimé et recréé proprement. Une release **déjà publiée** n'est
+jamais modifiée par ce workflow : pour corriger une release publique, incrémentez la version
+(le manifeste et les assets publiés ne doivent pas être remplacés sous les clients).
 
 La version Intel de macOS est marquée « optionnelle » : si elle échoue, la release part quand même sans elle
 (Apple a abandonné Intel et GitHub retirera ses runners Intel en 2027). Pour la supprimer, effacez sa ligne
@@ -118,8 +196,33 @@ dans la matrice de `build.yml`.
 |---|---|
 | Changer de version de FFmpeg (`master` = plus récent) | `python packaging/fetch_binaries.py --update-lock --ffmpeg-branch master`, relire le diff, committer le verrou |
 | Forcer une version d'ExifTool | `python packaging/fetch_binaries.py --update-lock --exiftool-version 13.59`, relire le diff, committer le verrou |
-| Votre vrai logo | committez `azimut/resources/azimut.png` (1024×1024, fond transparent) : `packaging/azimut.png`, `.ico` et `.icns` en sont déduits. Sans cela, une boussole de substitution est dessinée. |
+| Votre vrai logo | committez `azimut/resources/azimut.png` (1024×1024, fond transparent) : `packaging/azimut.png`, l'`.ico` Windows (16 → 256 px), l'`.icns` macOS (16 → 1024 px, marge du gabarit Apple) et les PNG hicolor Linux (16 → 512 px) en sont déduits. Sans cela, une boussole de substitution est dessinée. |
 | Nom de l'éditeur dans l'installeur | `AppPublisher` dans `packaging/azimut.iss` |
+| Clé de signature des mises à jour | `python packaging/update_signing_key.py --check` ; clé publique dans `azimut/core/updates/keys.py`, clé privée dans `.secrets/`, secret d'environnement GitHub `release` : `AZIMUT_UPDATE_SIGNING_KEY` |
+| Vérifier un manifeste local | voir « Vérifier un manifeste local » ci-dessous |
+
+**Vérifier un manifeste local.** `python main.py --check-updates` interroge **toujours** le
+manifeste public `https://github.com/Baptousensible/Azimut/releases/latest/download/update.json` :
+il ne lit pas un fichier local. Tant qu'aucune release **stable** publiée ne contient `update.json`,
+il renvoie donc `HTTP 404`, ce qui est normal (les brouillons et les pré-releases sont ignorés par
+`latest`). Pour vérifier un manifeste déjà signé, sans réseau ni modification de la signature :
+
+```bash
+python - <<'PY'
+from pathlib import Path
+from azimut.core.updates.manifest import parse_manifest
+
+manifest = Path("release/update.json").read_bytes()
+signature = Path("release/update.json.sig").read_bytes()
+print("Manifeste valide :", parse_manifest(manifest, signature).version_text)
+PY
+```
+
+`parse_manifest` vérifie la signature Ed25519 avec la clé publique de `azimut/core/updates/keys.py`,
+puis valide tous les champs (version, tag, dates, assets).
+
+Pour signer un manifeste local, utilisez `--output build/update.json.sig` : sans cela, le script
+écrase `release/update.json.sig` et vous ne vérifieriez plus la signature produite par la CI.
 
 `AZIMUT_FFMPEG_BRANCH` et `AZIMUT_EXIFTOOL_VERSION` restent lues par le script, mais **seulement** avec
 `--update-lock` : le mode utilisé par la CI s'appuie sur `packaging/binaries.lock.json`. Une variable qui
@@ -154,14 +257,31 @@ dist/Azimut/Azimut --selftest rapport.json && python packaging/check_selftest.py
   complète consomme plusieurs centaines de minutes facturables : privilégiez un dépôt public pour les builds, ou
   supprimez la ligne macOS Intel.
 
+## Traductions des nouvelles chaînes
+
+Les catalogues `.ts`/`.qm` existants ne sont pas modifiés par ce chantier : les chaînes des
+surfaces de mise à jour (dialogue, carte « Préférences → Mises à jour » et entrée de menu
+« Vérifier les mises à jour… ») s'affichent pour l'instant en français source, y compris
+lorsque l'interface est dans une autre langue. Avant une release destinée à être traduite, lancez
+`python tools/update_translations.py`, complétez les nouvelles entrées des 27 catalogues,
+recompilez les `.qm` et vérifiez le résultat par `python tools/update_translations.py --check`.
+Les catalogues concurrents ne doivent pas être écrasés par un `lupdate` global.
+
 ## Poids et limites connus
 
 - Les paquets sont lourds (compter 150 à 300 Mo) à cause des FFmpeg statiques complets ; c'est le prix du « tout inclus ».
 - Les paquets Linux sont construits sur Ubuntu 22.04 : ils exigent glibc ≥ 2.35 (Ubuntu 22.04+, Debian 12+,
   Fedora 36+). Ils ne couvrent ni RHEL 9 (glibc 2.34) ni Linux ARM64 tant que la CI ne produit pas ces builds.
 - Les paquets `.deb` et `.rpm` installent dans `/opt/azimut` et ne remplacent aucune bibliothèque système.
-- Pas de mise à jour automatique : l'installeur Windows met à jour sur place (même `AppId`), les autres systèmes
-  se remplacent à la main.
+- **Notifieur de mise à jour** (et non auto-update silencieux) : Azimut vérifie au plus une fois
+  par 24 h, au démarrage puis périodiquement, vérifie une signature Ed25519, télécharge avec
+  reprise et SHA-256, puis ouvre l'installeur ou le dossier. L'installeur Windows met à jour sur
+  place (même `AppId`, `CloseApplications=yes`) ; Linux et macOS restent installés par le
+  gestionnaire de paquets ou par glisser-déposer. Rien n'est exécuté sans confirmation et
+  `sudo` n'est jamais lancé.
+- **MSIX / Microsoft Store** : non implémenté. Un paquet Store serait mis à jour par le Store,
+  mais la virtualisation AppData peut gêner `Preferences` et `HistoryStore`, et `ERROR_PACKAGES_IN_USE`
+  peut interrompre une conversion longue ; c'est un chantier séparé.
 
 ## Si un build échoue
 

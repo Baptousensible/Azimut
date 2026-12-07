@@ -1,0 +1,154 @@
+"""Génère ``update.json`` à partir des fichiers d'une release Azimut.
+
+Le manifeste ne contient aucune URL : seuls le tag, le nom exact du fichier, sa taille
+et son SHA-256 sont inscrits. L'application reconstruit l'URL GitHub et vérifie la
+signature détachée avant de lire quoi que ce soit.
+
+Usage :
+    python packaging/make_update_manifest.py --release-dir release --version 0.3.0
+    python packaging/make_update_manifest.py --release-dir release --version 0.3.0 \
+        --tag v0.3.0 --output release/update.json
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REPOSITORY = "Baptousensible/Azimut"
+NOTES_URL = f"https://github.com/{REPOSITORY}/releases/tag/"
+VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$")
+TAG_RE = re.compile(r"^v\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$")
+
+# Nom exact produit par chaque job de la CI. L'ordre est celui du manifeste.
+ASSET_SUFFIXES: dict[str, str] = {
+    "windows-x64-installer": "windows-x64-setup.exe",
+    "windows-x64-portable": "windows-x64-portable.zip",
+    "macos-arm64-dmg": "macos-arm64.dmg",
+    "macos-x64-dmg": "macos-x64.dmg",
+    "linux-x64-appimage": "linux-x86_64.AppImage",
+    "linux-x64-deb": "linux-x86_64.deb",
+    "linux-x64-rpm": "linux-x86_64.rpm",
+    "linux-x64-tar": "linux-x86_64.tar.gz",
+}
+# macOS Intel est construit quand le runner le permet ; les autres plateformes sont exigées.
+OPTIONAL_ASSETS = frozenset({"macos-x64-dmg"})
+
+
+class ManifestBuildError(Exception):
+    """Erreur de génération du manifeste."""
+
+
+def _file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def default_version() -> str:
+    """Version courante lue dans ``azimut/__init__.py`` sans importer le paquet."""
+    text = (ROOT / "azimut" / "__init__.py").read_text(encoding="utf-8")
+    match = re.search(r"""__version__\s*(?::[^=\n]+)?=\s*["']([^"']+)["']""", text)
+    return match.group(1) if match else "0.0.0"
+
+
+def build_manifest(release_dir: Path, version: str, *, tag: str | None = None,
+                   published_at: str | None = None, require_all: bool = True,
+                   min_client: str | None = None) -> dict:
+    """Construit le dictionnaire du manifeste à partir des fichiers présents."""
+    if not VERSION_RE.fullmatch(version):
+        raise ManifestBuildError(f"Version invalide : {version!r}")
+    tag = tag or f"v{version}"
+    if not TAG_RE.fullmatch(tag) or tag != f"v{version}":
+        raise ManifestBuildError("Le tag doit être « v » suivi exactement de la version.")
+    release_dir = Path(release_dir)
+    if not release_dir.is_dir():
+        raise ManifestBuildError(f"Dossier de release introuvable : {release_dir}")
+    published = published_at or datetime.now(timezone.utc).replace(
+        microsecond=0).isoformat().replace("+00:00", "Z")
+    assets: dict[str, dict[str, object]] = {}
+    missing: list[str] = []
+    for key, suffix in ASSET_SUFFIXES.items():
+        name = f"Azimut-{version}-{suffix}"
+        path = release_dir / name
+        if not path.is_file():
+            if key in OPTIONAL_ASSETS:
+                continue
+            missing.append(key)
+            continue
+        if path.stat().st_size <= 0:
+            raise ManifestBuildError(f"Fichier vide : {path}")
+        assets[key] = {
+            "name": name,
+            "size": path.stat().st_size,
+            "sha256": _file_sha256(path),
+        }
+    if require_all and missing:
+        raise ManifestBuildError(
+            "Fichiers obligatoires absents : " + ", ".join(missing))
+    if not assets:
+        raise ManifestBuildError("Aucun fichier de release reconnu.")
+    data = {
+        "schema": 1,
+        "version": version,
+        "tag": tag,
+        "published_at": published,
+        "notes_url": NOTES_URL + tag,
+        "assets": assets,
+    }
+    if min_client:
+        if not VERSION_RE.fullmatch(min_client):
+            raise ManifestBuildError(f"Version client minimale invalide : {min_client!r}")
+        data["min_client"] = min_client
+    return data
+
+
+def write_manifest(data: dict, output: Path) -> None:
+    """Écrit un JSON stable, sans secret et sans URL de téléchargement."""
+    output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+                      encoding="utf-8", newline="\n")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--release-dir", type=Path, required=True,
+                        help="dossier contenant les fichiers produits par la CI")
+    parser.add_argument("--version", default=default_version(),
+                        help="version sans « v » (défaut : version du paquet)")
+    parser.add_argument("--tag", default=None, help="tag de release (défaut : v<version>)")
+    parser.add_argument("--output", type=Path, default=None,
+                        help="fichier de sortie (défaut : <release-dir>/update.json)")
+    parser.add_argument("--published-at", default=None,
+                        help="date ISO UTC (défaut : maintenant)")
+    parser.add_argument("--min-client", default=None,
+                        help="version minimale encore capable de se mettre à jour")
+    parser.add_argument("--allow-missing", action="store_true",
+                        help="ne pas exiger toutes les plateformes (tests locaux)")
+    args = parser.parse_args(argv)
+    output = args.output or (args.release_dir / "update.json")
+    try:
+        data = build_manifest(args.release_dir, args.version, tag=args.tag,
+                              published_at=args.published_at,
+                              require_all=not args.allow_missing,
+                              min_client=args.min_client)
+        write_manifest(data, output)
+    except (ManifestBuildError, OSError) as exc:
+        print(f"Erreur : {exc}", file=sys.stderr)
+        return 1
+    print(f"{len(data['assets'])} fichier(s) inscrit(s) dans {output}")
+    print(f"Version {data['version']} · tag {data['tag']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

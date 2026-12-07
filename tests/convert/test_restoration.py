@@ -73,6 +73,33 @@ def test_parse_probe_keeps_first_video_dimensions():
     assert (missing.width, missing.height) == (0, 0)
 
 
+def test_parse_probe_field_order_detects_interlacing():
+    tff = probe.parse_media_probe(ffprobe_json(streams=[
+        {"index": 0, "codec_type": "video", "codec_name": "mpeg2video", "field_order": "tt"}]))
+    assert tff.field_order == "tt" and tff.interlaced
+    bff = probe.parse_media_probe(ffprobe_json(streams=[
+        {"index": 0, "codec_type": "video", "codec_name": "dvvideo", "field_order": "bb"}]))
+    assert bff.interlaced
+    progressive = probe.parse_media_probe(ffprobe_json())        # H.264 progressif : champ absent
+    assert progressive.field_order == "" and not progressive.interlaced
+    assert any("field_order" in arg for arg in probe.build_media_probe_command("ffprobe", "a.vob"))
+
+
+def test_probed_interlaced_source_doubles_the_rate_unless_disabled():
+    info = probe.parse_media_probe(ffprobe_json(streams=[
+        {"index": 0, "codec_type": "video", "codec_name": "mpeg2video", "field_order": "tt"},
+        {"index": 1, "codec_type": "audio", "codec_name": "mp2", "channels": 2}]))
+    vf = val(build("video_webm_av1", info), "-vf")
+    assert vf.startswith(engine.DEINTERLACE_FIELD + ",") and "send_frame" not in vf
+    assert "bwdif" not in val(build("video_webm_av1", info, deinterlace=False), "-vf")
+
+
+def test_probed_progressive_source_keeps_its_frame_rate():
+    """Sonde muette sur l'entrelacement : filet send_frame, aucun doublement du rythme."""
+    vf = val(build("video_webm_av1", probe.parse_media_probe(ffprobe_json())), "-vf")
+    assert vf.startswith(engine.DEINTERLACE_FRAME + ",") and "send_field" not in vf
+
+
 def test_hlg_detected_and_filters():
     info = probe.parse_media_probe(ffprobe_json(streams=[
         {"index": 0, "codec_type": "video", "codec_name": "hevc", "color_transfer": "arib-std-b67"}]))
@@ -142,7 +169,8 @@ def test_hdr_tonemap_and_native():
     info = probe.parse_media_probe(ffprobe_json(streams=[
         {"index": 0, "codec_type": "video", "codec_name": "hevc", "color_transfer": "smpte2084"}]))
     tm = build("video_webm_av1", info, hdr_filter="zscale=X,format=yuv420p")
-    assert val(tm, "-vf").startswith("scale=trunc(iw/2)*2") and "zscale=X" in val(tm, "-vf")
+    vf = val(tm, "-vf")
+    assert "scale=trunc(iw/2)*2" in vf and vf.index("scale=trunc") < vf.index("zscale=X")
     assert val(tm, "-color_trc") == "bt709" and "-pix_fmt" not in tm
     native = build("video_webm_av1", info, profile=__import__("dataclasses").replace(
         profiles.get_profile("video_webm_av1"), hdr_mode="H"))

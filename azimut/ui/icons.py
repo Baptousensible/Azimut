@@ -17,10 +17,13 @@ from __future__ import annotations
 
 import math
 import re
+import sys
 from functools import lru_cache
 
-from PySide6.QtCore import QByteArray, QRectF, Qt
-from PySide6.QtGui import QColor, QGuiApplication, QIcon, QImage, QPainter, QPixmap, QScreen
+from PySide6.QtCore import QByteArray, QPointF, QRectF, Qt
+from PySide6.QtGui import (
+    QColor, QGuiApplication, QIcon, QImage, QPainter, QPainterPath, QPainterPathStroker, QPixmap,
+    QScreen, QTransform)
 from PySide6.QtSvg import QSvgRenderer
 
 from azimut.core.logs import get_logger
@@ -567,13 +570,51 @@ def tile_icon(name: str, background: str = "#003c6c", foreground: str = "#ffffff
     return QIcon(QPixmap.fromImage(image))
 
 
+# Tailles standard que chaque système demande à son gestionnaire de fenêtres :
+# Qt choisit alors le rendu exact au lieu de réduire un unique PNG 1024.
+_APP_ICON_SIZES = {
+    "win32": (16, 20, 24, 32, 40, 48, 64, 96, 128, 256),
+    "darwin": (16, 32, 64, 128, 256, 512),
+}
+_APP_ICON_SIZES_DEFAULT = (16, 22, 24, 32, 48, 64, 128, 256, 512)
+# Gabarit Apple : le dessin occupe 824 des 1024 px du canevas, comme les autres apps du Dock.
+_MACOS_ICON_CONTENT = 824 / 1024
+
+
+def _app_icon_sizes(platform: str | None = None) -> tuple[int, ...]:
+    return _APP_ICON_SIZES.get(platform or sys.platform, _APP_ICON_SIZES_DEFAULT)
+
+
+def _app_icon_pixmap(source: QPixmap, size: int, *, macos: bool | None = None) -> QPixmap:
+    """Rend le logo à une taille standard, avec la marge du gabarit macOS sur macOS."""
+    if macos is None:
+        macos = sys.platform == "darwin"
+    if not macos:
+        return source.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio,
+                             Qt.TransformationMode.SmoothTransformation)
+    content = max(1, round(size * _MACOS_ICON_CONTENT))
+    image = QImage(size, size, QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+    scaled = source.scaled(content, content, Qt.AspectRatioMode.KeepAspectRatio,
+                           Qt.TransformationMode.SmoothTransformation)
+    offset = (size - content) // 2
+    painter.drawPixmap(offset, offset, scaled)
+    painter.end()
+    return QPixmap.fromImage(image)
+
+
 @lru_cache(maxsize=1)
 def app_icon() -> QIcon:
-    """Icône de l'application (PNG embarqué), avec l'ancienne tuile en repli."""
+    """Icône de l'application : PNG embarqué décliné aux tailles standard de l'OS."""
     path = resource_path("azimut.png")
     if path.is_file():
-        icon = QIcon(str(path))
-        if not icon.isNull():
+        source = QPixmap(str(path))
+        if not source.isNull():
+            icon = QIcon()
+            for size in _app_icon_sizes():
+                icon.addPixmap(_app_icon_pixmap(source, size))
             return icon
     return tile_icon("globe")
 
@@ -602,6 +643,60 @@ def _brand_pixmap(name: str, height: int, variant: str, dpr: float) -> QPixmap:
                            Qt.TransformationMode.SmoothTransformation)
     pixmap.setDevicePixelRatio(dpr)
     return pixmap
+
+
+# Les aiguilles de l'emblème tournent : elles sont peintes depuis un rendu plus fin que
+# l'affichage, sinon leurs traits se brouillent dans le petit logo de l'en-tête.
+BRAND_NEEDLE_SUPERSAMPLE = 2
+
+
+# ── Découpe de l'aiguille de l'emblème ──────────────────────────────────────
+# Seules les deux aiguilles tournent, autour du moyeu : le cadran, les graduations et
+# le circuit restent immobiles. Le tracé reprend la silhouette exacte de l'aiguille
+# dans ``azimut_emblem*.png`` (288 × 258) : pointe nord-est, coin droit de la base,
+# pointe sud-ouest, coin gauche, plus le moyeu dont le liseré tourne avec elles.
+_EMBLEM_SIZE = (288.0, 258.0)
+_NEEDLE_KITE = ((209.5, 68.5), (160.5, 154.5), (77.0, 205.0), (126.5, 120.0))
+_NEEDLE_HUB = QPointF(143.5, 136.5)
+_NEEDLE_HUB_RADIUS = 10.5
+_NEEDLE_STROKE = 3.0        # trait du détourage : couvre l'antialiasing de l'asset
+
+
+@lru_cache(maxsize=1)
+def _needle_path() -> QPainterPath:
+    """Silhouette des deux aiguilles, dans les coordonnées de l'emblème source."""
+    kite = QPainterPath()
+    kite.moveTo(*_NEEDLE_KITE[0])
+    for point in _NEEDLE_KITE[1:]:
+        kite.lineTo(*point)
+    kite.closeSubpath()
+    stroker = QPainterPathStroker()
+    stroker.setWidth(_NEEDLE_STROKE)
+    stroker.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    stroker.setCapStyle(Qt.PenCapStyle.RoundCap)
+    hub = QPainterPath()
+    hub.addEllipse(_NEEDLE_HUB, _NEEDLE_HUB_RADIUS, _NEEDLE_HUB_RADIUS)
+    return kite.united(stroker.createStroke(kite)).united(hub)
+
+
+def brand_emblem(height: int, variant: str = "") -> tuple[QPixmap, QPixmap | None]:
+    """Emblème et rendu de ses aiguilles, pour une hauteur logique et un thème.
+
+    Les deux images viennent du même fichier ; seul le rendu des aiguilles est plus
+    fin, car c'est lui qui tourne. Les aiguilles valent None si l'asset manque.
+    """
+    base = brand_pixmap("azimut_emblem", height, variant)
+    if base.isNull():
+        return base, None
+    return base, brand_pixmap("azimut_emblem", height * BRAND_NEEDLE_SUPERSAMPLE, variant)
+
+
+def emblem_needles(rect: QRectF) -> tuple[QPainterPath, QPointF]:
+    """Détourage des aiguilles pour un emblème peint dans ``rect``, et son moyeu."""
+    transform = QTransform()
+    transform.translate(rect.left(), rect.top())
+    transform.scale(rect.width() / _EMBLEM_SIZE[0], rect.height() / _EMBLEM_SIZE[1])
+    return transform.map(_needle_path()), transform.map(_NEEDLE_HUB)
 
 
 def split_glyph(text: str) -> tuple[str, str]:

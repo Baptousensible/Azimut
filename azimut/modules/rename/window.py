@@ -160,6 +160,21 @@ class RenameWindow(ModuleWindow):
         card.body_layout.addWidget(self.date_example)
         self._sync_format_tooltip()
         card.body_layout.addWidget(self.cmb_format)
+        card.body_layout.addWidget(QLabel(self.tr("Modèle personnalisé (facultatif)")))
+        self.edit_template = QLineEdit()
+        self.edit_template.setPlaceholderText(self.tr("{type}_{prefix}_{date}_{index}"))
+        self.edit_template.setToolTip(self.tr(
+            "Remplace le format de date. Jetons : {date}, {prefix}, {type}, {index}. "
+            "L'index est numéroté par dossier, dans l'ordre des dates."))
+        self.edit_template.setText(str(p.get("template", "") or ""))
+        self.edit_template.textChanged.connect(self._on_template_changed)
+        card.body_layout.addWidget(self.edit_template)
+        self.template_example = QLabel()
+        self.template_example.setProperty("role", "muted")
+        self.template_example.setWordWrap(True)
+        card.body_layout.addWidget(self.template_example)
+        self.cmb_format.currentIndexChanged.connect(self._sync_template_example)
+        self._sync_template_example()
         self.chk_prefix = CheckBox(self.tr("Conserver le préfixe personnalisé"))
         self.chk_type = CheckBox(self.tr("Ajouter IMG / VID / AUD au début"))
         self.chk_mtime = CheckBox(self.tr("Sans métadonnées : utiliser la date de modification"))
@@ -205,15 +220,16 @@ class RenameWindow(ModuleWindow):
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidget(side)
         self.set_side_panel(scroll, self.tr("Réglages"))
-        self._lockables = [self.drop, self.cmb_format, self.chk_prefix, self.chk_type, self.chk_mtime,
-                           self.chk_recursive, self.cmb_filter, self.edit_prefix,
+        self._lockables = [self.drop, self.cmb_format, self.edit_template, self.chk_prefix, self.chk_type,
+                           self.chk_mtime, self.chk_recursive, self.cmb_filter, self.edit_prefix,
                            self.btn_set_prefix, self.btn_auto_prefix, self.btn_clear]
         self.busyChanged.connect(lambda _busy: self._refresh_check_buttons())
         self._refresh_check_buttons()
 
     def _options(self) -> eng.Options:
         return eng.Options(fmt=str(self.cmb_format.currentData()), keep_prefix=self.chk_prefix.isChecked(),
-                           add_type=self.chk_type.isChecked(), use_mtime=self.chk_mtime.isChecked())
+                           add_type=self.chk_type.isChecked(), use_mtime=self.chk_mtime.isChecked(),
+                           template=self.edit_template.text().strip())
 
     def _sync_format_tooltip(self, _index: int = 0) -> None:
         """Sépare le format de son exemple : la liste fermée reste lisible à 80 %."""
@@ -225,6 +241,23 @@ class RenameWindow(ModuleWindow):
         self.cmb_format.setAccessibleDescription(str(full))
         self.date_example.setText(str(example))
         self.date_example.setVisible(bool(example))
+
+    def _on_template_changed(self, text: str) -> None:
+        self.prefs.set("template", text)
+        self._sync_template_example()
+        self._recompute()
+
+    def _sync_template_example(self, _index: int = 0) -> None:
+        template = self.edit_template.text().strip()
+        if not template:
+            self.template_example.setText(self.tr(
+                "Facultatif : {type}_{prefix}_{date}_{index} ; sans modèle, le format choisi s'applique."))
+            return
+        fid = str(self.cmb_format.currentData())
+        fmt = eng.DATE_FORMATS.get(fid, eng.DATE_FORMATS[eng.DEFAULT_FORMAT])[1]
+        example = eng.render_template(template, datetime(2008, 6, 15, 14, 30, 0),
+                                      prefix="Vacances", acronym="IMG", index=1, fmt=fmt)
+        self.template_example.setText(self.tr("Exemple : {name}.jpg").format(name=example))
 
     def _on_option(self, key: str, value: object) -> None:
         self.prefs.set(key, value)

@@ -189,11 +189,12 @@ class WriteWorker(_ExifToolWorker):
     """
 
     def __init__(self, exiftool: Path, files: Sequence[Path | str], changes: Sequence[eng.TagChange],
-                 align_mtime: bool = False, parent=None) -> None:
+                 align_mtime: bool = False, parent=None, *, backup: bool = False) -> None:
         super().__init__(exiftool, parent)
         self._files = [Path(f) for f in files]
         self._changes = list(changes)
         self._align = align_mtime
+        self._backup = backup
         self.result: dict | None = None        # renseigné même si le lot est annulé
 
     def do_work(self) -> dict:
@@ -254,7 +255,7 @@ class WriteWorker(_ExifToolWorker):
             mtime = path.stat().st_mtime
         except OSError:
             mtime = None
-        ok, msg = self.write_tags(path, tag_args)
+        ok, msg = self.write_tags(path, tag_args, backup=self._backup)
         if not ok:
             self.error_count += 1
             self.emit_log("ERR", f"{path.name} : {msg}")

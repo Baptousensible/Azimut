@@ -6,7 +6,7 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QColor, QFont
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QSlider, QVBoxLayout, QWidget
 
@@ -18,7 +18,7 @@ from azimut.ui.controls import (
     ValueBubble,
     attach_value_bubble,
 )
-from azimut.ui.theme import ThemeManager
+from azimut.ui.theme import ThemeManager, token
 
 
 def test_switch_toggles_and_keeps_the_liquid_face(qapp) -> None:
@@ -109,6 +109,25 @@ def test_switch_snaps_when_motion_is_reduced(qapp) -> None:
         manager.set_reduce_motion(previous)
 
 
+def test_switch_can_show_its_own_slide_while_motion_is_reduced(qapp) -> None:
+    """Le réglage qui coupe les animations peut garder son propre retour visuel (accueil)."""
+    manager = ThemeManager.instance()
+    previous = manager.reduce_motion()
+    manager.set_reduce_motion(True)
+    try:
+        switch = Switch(animate_always=True)
+        switch.show()
+        qapp.processEvents()
+        switch.setChecked(True)
+        assert switch._timer.isActive()
+        assert switch._p == 0.0                    # le pouce part de zéro, sans sauter
+        QTest.qWait(80)
+        assert 0.0 < switch._p < 1.1
+    finally:
+        switch.close()
+        manager.set_reduce_motion(previous)
+
+
 def test_segmented_control_speaks_the_combo_language(qapp) -> None:
     control = SegmentedControl()
     control.addItem("Système", "system")
@@ -126,6 +145,24 @@ def test_segmented_control_speaks_the_combo_language(qapp) -> None:
     control.show()
     qapp.processEvents()
     assert control.width() == control._segment * 3
+    assert not control.grab().isNull()
+
+
+def test_segmented_control_mirrors_its_order_in_rtl(qapp) -> None:
+    """En arabe/hébreu, le premier choix est peint à droite et cliqué à droite."""
+    control = SegmentedControl()
+    for text, data in (("Système", "system"), ("Sombre", "dark"), ("Clair", "light")):
+        control.addItem(text, data)
+    control.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    control.show()
+    qapp.processEvents()
+
+    QTest.mouseClick(control, Qt.MouseButton.LeftButton,
+                     pos=QPoint(control._segment // 2, control.height() // 2))
+    assert control.currentIndex() == 2
+
+    QTest.keyClick(control, Qt.Key.Key_Right)
+    assert control.currentIndex() == 1
     assert not control.grab().isNull()
 
 
@@ -155,6 +192,42 @@ def test_segmented_control_follows_a_zoom_reduction(qapp) -> None:
         assert control._label_font(QFont.Weight.DemiBold).pixelSize() < large_font
     finally:
         manager.set_zoom(original_zoom)
+
+
+def _contrast(first: QColor, second: QColor) -> float:
+    """Rapport de contraste WCAG entre deux couleurs opaques."""
+    def luminance(value: QColor) -> float:
+        channels = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+                    for c in (value.redF(), value.greenF(), value.blueF())]
+        return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+    high, low = sorted((luminance(first), luminance(second)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def test_segmented_control_track_stands_out_in_dark_theme(qapp) -> None:
+    """La piste garde un fond visible en thème sombre.
+
+    ``surface_alt`` y vaut exactement la couleur de la surface : la piste se confondait
+    avec le panneau et seuls les libellés restaient visibles.
+    """
+    manager = ThemeManager.instance()
+    original = manager.theme()
+    try:
+        manager.set_theme("dark")
+        control = SegmentedControl()
+        for text in ("Système", "Sombre", "Clair"):
+            control.addItem(text)
+        control.show()
+        qapp.processEvents()
+        image = control.grab().toImage()
+        # Bord supérieur au milieu : ni pouce, ni halo, ni libellé à cet endroit.
+        track = image.pixelColor(control.width() // 2, 3)
+        assert _contrast(track, QColor(token("surface"))) >= 1.2, track.name()
+        # Les libellés au repos restent lisibles sur ce fond (AA, 4,5:1).
+        assert _contrast(QColor(token("muted")), track) >= 4.5, track.name()
+        control.close()
+    finally:
+        manager.set_theme(original)
 
 
 def test_segmented_control_has_a_hover_glow(qapp) -> None:

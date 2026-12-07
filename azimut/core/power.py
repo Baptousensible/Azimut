@@ -163,6 +163,12 @@ class _SleepGuard:
                     self._backend = None
             self._depth += 1
 
+    @property
+    def active(self) -> bool:
+        """Vrai tant qu'au moins un worker protège la machine de la veille."""
+        with self._lock:
+            return self._depth > 0
+
     def release(self) -> None:
         backend: _Backend | None = None
         with self._lock:
@@ -179,6 +185,11 @@ class _SleepGuard:
 
 
 _guard = _SleepGuard()
+
+
+def is_active() -> bool:
+    """Indique si un traitement protège actuellement la machine de la veille automatique."""
+    return _guard.active
 
 
 @contextmanager

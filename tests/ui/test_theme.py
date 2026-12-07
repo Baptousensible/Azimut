@@ -49,7 +49,7 @@ def manager(qt_app, prefs, monkeypatch):
 @pytest.mark.parametrize("theme", ["dark", "light"])
 def test_all_tokens_exist_in_both_themes(theme):
     pal = palette(theme)
-    assert len(TOKEN_NAMES) == 30
+    assert len(TOKEN_NAMES) == 31
     assert set(pal) == set(TOKEN_NAMES)
     for name in TOKEN_NAMES:
         assert re.fullmatch(r"#[0-9a-f]{6}", pal[name]), (theme, name)
@@ -57,11 +57,12 @@ def test_all_tokens_exist_in_both_themes(theme):
 
 def test_palette_values_match_spec():
     attendu = {
-        "bg": ("#cbd5df", "#0b131e"),
+        "bg": ("#c5d0dc", "#0b131e"),
         "primary": ("#e34b00", "#e8590c"),
         "ok_bg": ("#aacdba", "#17382a"),
-        "secondary_hover": ("#b8c6d6", "#24395a"),
+        "secondary_hover": ("#c7d4e1", "#24395a"),
         "danger": ("#c93b3b", "#c24141"),
+        "surface_sunken": ("#e2e8f0", "#243449"),
     }
     for name, (clair, sombre) in attendu.items():
         assert palette("light")[name] == clair
@@ -79,6 +80,65 @@ def test_orange_tokens_follow_the_theme_accent():
         for old in ("#a95a0b", "#eaa25c", "#8f4b08", "#f2b273", "#8a5109", "#e5ae6d",
                     "#f6ebdb", "#33291d", "#f3e7d8", "#33281d"):
             assert old not in qss
+
+
+def test_sunken_surface_stays_visible_on_the_surface():
+    """Pistes, gouttières et plaques d'aperçu gardent un fond perceptible.
+
+    En thème sombre, ``surface_alt`` a exactement la couleur de la surface : un fond
+    peint avec ce jeton disparaît dès qu'il est posé sur une carte.
+    """
+    for theme in ("dark", "light"):
+        colours = palette(theme)
+        assert colours["surface_sunken"] != colours["surface"], theme
+        assert colours["surface_sunken"] != colours["bg"], theme
+        # Les boutons haut/bas du sélecteur numérique portent ce fond, comme la barre
+        # de progression : sur la surface, ``surface_alt`` s'y confondait en sombre.
+        for selector in ("QSpinBox::up-button", "QSpinBox::down-button", "QProgressBar"):
+            rule = re.search(re.escape(selector) + r"[^}]*\}", build_qss(theme))
+            assert rule and colours["surface_sunken"] in rule.group(0), (theme, selector)
+
+
+def _wcag(first: str, second: str) -> float:
+    """Rapport de contraste WCAG, calculé ici pour ne pas tester le code avec lui-même."""
+    def luminance(hexa: str) -> float:
+        def channel(value: float) -> float:
+            value = max(0.0, min(1.0, value))
+            return value / 12.92 if value <= 0.03928 else ((value + 0.055) / 1.055) ** 2.4
+        red, green, blue, _alpha = QColor(hexa).getRgbF()
+        return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
+    high, low = sorted((luminance(first), luminance(second)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_filled_button_labels_meet_contrast(theme):
+    """L'encre des boutons pleins est choisie sur le contraste réel de leur fond."""
+    colours, glass = palette(theme), glass_style(theme)
+    qss = build_qss(theme)
+    for kind, base in (("primary", "action"), ("success", "success"),
+                       ("danger", "danger"), ("accent", "accent")):
+        rule = re.search(rf'QPushButton\[kind="{kind}"\] \{{[^}}]*\}}', qss)
+        assert rule, (theme, kind)
+        ink = re.search(r"; color: (#[0-9a-f]{6});", rule.group(0))
+        assert ink, (theme, kind)
+        fill = glass.get(base) or colours[base]
+        assert _wcag(ink.group(1), fill) >= 4.5, (theme, kind)
+
+
+def test_light_primary_button_keeps_its_orange_with_a_light_label():
+    """L'orange d'action du thème clair reste tel quel ; c'est le libellé qui s'éclaire.
+
+    Encre foncée sur cet orange assombri : 3,3:1, le bouton paraissait éteint.
+    """
+    def primary_rule(theme: str) -> str:
+        return re.search(r'QPushButton\[kind="primary"\] \{[^}]*\}',
+                         build_qss(theme)).group(0)
+
+    light = primary_rule("light")
+    assert glass_style("light")["action"] in light          # orange inchangé
+    assert "color: #ffffff" in light
+    assert "color: #10171a" in primary_rule("dark")         # orange vif : encre foncée
 
 
 def test_palette_unknown_theme():
@@ -141,10 +201,13 @@ def test_build_qss_covers_widgets_and_button_kinds():
         assert f'QPushButton[kind="{kind}"]' in qss
     assert "$" not in qss and "__KINDS__" not in qss
     assert "QTabWidget#ToolsTabs::pane { border: none; }" in qss
+    # La carte « Dossiers à comparer » garde la surface commune aux autres cartes.
+    assert 'QFrame#ContentCard[surface="page"]' not in qss
 
 
 def test_build_qss_zoom_scales_paddings():
     assert build_qss("dark", 1.6) != build_qss("dark", 1.0)
+
 
 
 def test_vertical_slider_fills_from_the_bottom():
@@ -222,10 +285,57 @@ def test_reduce_transparency_makes_glass_opaque():
     assert opaque["glass_shine"] == "#00FFFFFF"
 
 
+def test_tool_cards_have_a_translucent_veil_in_both_themes():
+    """Les cartes d'outils laissent passer l'aurore, sans devenir illisibles."""
+    for theme in ("light", "dark"):
+        veil = QColor(glass_style(theme)["glass_card"])
+        panel = QColor(glass_style(theme)["glass_panel"])
+        assert 140 <= veil.alpha() < panel.alpha() < 255
+        opaque = QColor(glass_style(theme, reduce_transparency=True)["glass_card"])
+        assert opaque.alpha() == 255
+    qss = build_qss("dark")
+    assert 'QFrame#ContentCard[glass="true"] { background: transparent' in qss
+
+
+def test_regular_cards_keep_their_opaque_surface():
+    """Le verre ne fuit pas vers les tableaux et formulaires qui utilisent aussi Card."""
+    qss = build_qss("light")
+    assert 'QFrame#ContentCard { background-color: $surface;' not in qss
+    assert f'QFrame#ContentCard {{ background-color: {palette("light")["surface"]};' in qss
+
+
 def test_high_contrast_uses_stronger_border():
-    assert palette("light")["border"] == "#aebdcd"
+    assert palette("light")["border"] == "#9fb3c6"
     assert palette("light", high_contrast=True)["border"] == "#94a3b8"
     assert "#94a3b8" in build_qss("light", high_contrast=True)
+
+
+def test_light_theme_separates_page_and_cards():
+    """La page claire descend, les surfaces montent : les cartes se détachent."""
+    light = palette("light")
+    assert light["bg"] == "#c5d0dc"
+    assert light["surface"] == "#f1f5f9"
+    assert light["surface_alt"] == "#e2e8f0"
+    veil = QColor(glass_style("light")["glass_card"])
+    assert veil.alpha() >= 220
+
+
+def test_scope_type_tree_keeps_its_row_color_on_hover():
+    """Le survol générique des arbres ne doit pas repeindre une ligne d'erreur."""
+    for theme in ("light", "dark"):
+        qss = build_qss(theme)
+        assert "QTreeView#ScopeKindTree::item { background: transparent; }" in qss
+        assert "QTreeView#ScopeKindTree::item:selected, QTreeView#ScopeKindTree::item:hover { background: transparent; }" in qss
+
+
+def test_light_theme_puts_orange_on_active_tab_and_card_ctas():
+    """Deux accents ciblés, sans repeindre les cartes ni toucher au thème sombre."""
+    light = build_qss("light")
+    assert "QPushButton#AtlasPageButton:checked:enabled { color: #b8400a; }" in light
+    assert 'QFrame#ContentCard[glass="true"] QPushButton:enabled { color: #b8400a; }' in light
+    dark = build_qss("dark")
+    assert "QPushButton#AtlasPageButton:checked:enabled { color:" not in dark
+    assert 'QFrame#ContentCard[glass="true"] QPushButton:enabled { color:' not in dark
 
 
 # ── ThemeManager ─────────────────────────────────────────────────────────────
@@ -279,7 +389,7 @@ def test_linux_color_scheme_reads_gnome_then_kde(monkeypatch):
 def test_token_follows_current_theme(manager):
     assert token("bg") == "#0b131e"
     manager.set_theme("light")
-    assert token("bg") == "#cbd5df"
+    assert token("bg") == "#c5d0dc"
     with pytest.raises(KeyError):
         token("inexistant")
 

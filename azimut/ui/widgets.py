@@ -96,7 +96,7 @@ from azimut.core.workers import LEVELS
 from azimut.ui import icons
 from azimut.ui.file_dialog import choose_directory, choose_file, choose_files, choose_save_file
 from azimut.ui.glass import GlassFrame
-from azimut.ui.icon_motion import HoverPixmap
+from azimut.ui.icon_motion import DemoLoop, HoverPixmap
 
 try:                                                  # PySide6-Addons : lecture vidéo intégrée
     from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer, QVideoSink
@@ -286,10 +286,14 @@ def _themed(color: str) -> str:
 
 
 class DialogHeader(QWidget):
-    """En-tête de boîte de dialogue : icône neutre, titre et sous-titre."""
+    """En-tête de boîte de dialogue : icône neutre, titre et sous-titre.
+
+    ``animate_icon=True`` fait boucler l'icône comme dans les aperçus animés de
+    l'accueil ; sinon elle ne s'anime qu'au survol.
+    """
 
     def __init__(self, title: str, subtitle: str = "", icon_name: str = "info",
-                 parent: QWidget | None = None) -> None:
+                 parent: QWidget | None = None, *, animate_icon: bool = False) -> None:
         super().__init__(parent)
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
@@ -301,10 +305,17 @@ class DialogHeader(QWidget):
         self.icon_label.setFixedSize(40, 40)
         self.icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._refresh_icon()
-        self._icon_hover = HoverPixmap(
-            self.icon_label, self.icon_label.pixmap, self.icon_label.setPixmap,
-            lambda: self._icon_name)
-        ThemeManager.instance().changed.connect(self._refresh_icon)
+        self._icon_hover: HoverPixmap | None = None
+        self._icon_loop: DemoLoop | None = None
+        if animate_icon:
+            self._icon_loop = DemoLoop(
+                self.icon_label, self.icon_label.pixmap, self.icon_label.setPixmap,
+                lambda: self._icon_name, reload=self._refresh_icon)
+        else:
+            self._icon_hover = HoverPixmap(
+                self.icon_label, self.icon_label.pixmap, self.icon_label.setPixmap,
+                lambda: self._icon_name)
+            ThemeManager.instance().changed.connect(self._refresh_icon)
         row.addWidget(self.icon_label, 0, Qt.AlignmentFlag.AlignTop)
 
         text = QVBoxLayout()
@@ -325,6 +336,10 @@ class DialogHeader(QWidget):
             self.icon_label.setPixmap(icons.pixmap(self._icon_name, 20, "muted"))
         else:
             self.icon_label.clear()
+
+    def icon_animating(self) -> bool:
+        """Vrai si la boucle de démonstration de l'icône est active."""
+        return self._icon_loop is not None and self._icon_loop.is_animating()
 
 
 _CHIP_ICON_TOKEN = {"ok": "ok_txt", "warn": "warn_txt", "err": "err_txt", "info": "info_txt", "neutre": "muted"}
@@ -373,22 +388,31 @@ class StatusChip(IconLabel):
 GOLDEN_RATIO = (1.0 + 5.0 ** 0.5) / 2.0
 
 
-class Card(QFrame):
-    """Bloc de contenu opaque avec titre optionnel ; ajouter les widgets dans `body_layout`.
+class Card(GlassFrame):
+    """Bloc de contenu avec titre optionnel ; ajouter les widgets dans `body_layout`.
 
-    Le verre est réservé au chrome (en-tête, onglets, menus) : une carte de contenu
-    reste une surface pleine, plus lisible pour les tableaux et les formulaires.
+    Par défaut la carte reste une surface pleine, plus lisible pour les tableaux et les
+    formulaires. ``glass=True`` la fait peindre comme une plaque de verre translucide
+    (cartes d'outils de l'Atlas), avec repli opaque en réduction de transparence.
     """
 
     body_layout: QVBoxLayout
 
     def __init__(self, title: str = "", parent: QWidget | None = None, *,
-                 interactive: bool = False) -> None:
-        super().__init__(parent)
+                 interactive: bool = False, glass: bool = False) -> None:
+        super().__init__(parent, radius=8, interactive=interactive,
+                         surface="glass_card" if glass else "glass_panel")
         self.setObjectName("ContentCard")
         self.setProperty("interactive", bool(interactive))
+        self.setProperty("glass", bool(glass))
+        # Une carte ordinaire garde la surface QSS opaque ; seule la carte en verre
+        # laisse GlassFrame peindre son fond translucide.
+        self.setProperty("flat", not glass)
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(16, 12, 16, 12)
+        # Les cartes en verre gagnent deux pixels de respiration : leur liseré fin
+        # reste lisible sans que le texte paraisse posé sur le cadre.
+        margin_x, margin_y = (18, 14) if glass else (16, 12)
+        outer.setContentsMargins(margin_x, margin_y, margin_x, margin_y)
         outer.setSpacing(8)
         self.title_label: QLabel | None = None
         if title:
@@ -661,7 +685,8 @@ class LiquidProgressBar(QProgressBar):
         painter.end()
 
     def _paint_track(self, painter: QPainter, track: QPainterPath, rect: QRectF) -> None:
-        painter.fillPath(track, QColor(token("surface_alt")))
+        # Gouttière creusée : elle doit se voir sur la carte dans les deux thèmes.
+        painter.fillPath(track, QColor(token("surface_sunken")))
         if not self._segments:
             return
         painter.save()
@@ -787,6 +812,63 @@ class LiquidProgressBar(QProgressBar):
         lead.quadTo(right - slant * 0.25 - 1.0, rect.center().y(), right - slant - 1.0, rect.bottom())
         painter.setPen(QPen(QColor(255, 255, 255, 75), 1.0))
         painter.drawPath(lead)
+
+
+class SegmentLegend(QLabel):
+    """Légende visible des segments de la barre : une pastille par segment et son effectif.
+
+    Elle reprend les libellés et les nombres déjà traduits par le worker ; seul le
+    segment en cours est mis en gras et en couleur pleine. Le texte est du HTML
+    reconstruit à chaque changement de thème pour suivre les jetons de couleur.
+    """
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setTextFormat(Qt.TextFormat.RichText)
+        self.setWordWrap(True)
+        # Une longue légende ne doit pas élargir la fenêtre : elle passe à la ligne.
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self._entries: list[tuple[str, str, int]] = []
+        self._active: int | None = None
+        self.hide()
+        ThemeManager.instance().changed.connect(self._render)
+
+    def set_entries(self, entries: list[tuple[str, str, int]]) -> None:
+        """Affiche ``(libellé, jeton de couleur, effectif)`` dans l'ordre de la barre."""
+        self._entries = [(str(label), str(color), int(count)) for label, color, count in entries]
+        self._active = 0 if self._entries else None
+        self._render()
+        self.setVisible(bool(self._entries))
+
+    def set_active(self, index: int | None) -> None:
+        """Met en avant le segment qui occupe la position courante de la barre."""
+        index = index if index is not None and 0 <= index < len(self._entries) else None
+        if index != self._active:
+            self._active = index
+            self._render()
+
+    def clear_entries(self) -> None:
+        """Revient à l'état de repos : légende vide et masquée."""
+        self._entries = []
+        self._active = None
+        self.clear()
+        self.hide()
+
+    def _render(self, *_args: object) -> None:
+        parts = []
+        for index, (label, color, count) in enumerate(self._entries):
+            active = index == self._active
+            text_color = token("text") if active else token("muted")
+            weight = "bold" if active else "normal"
+            # Espaces insécables dans chaque entrée : la pastille ne se sépare jamais
+            # de son libellé. Entre les entrées, un espace sécable autorise le retour
+            # à la ligne sans couper un segment en deux.
+            parts.append(
+                f'<span style="color:{token(color)};">●</span>&nbsp;'
+                f'<span style="color:{text_color}; font-weight:{weight};">'
+                f'{html.escape(label)}&nbsp;{count}</span>')
+        self.setText("&nbsp;&nbsp;&nbsp; ".join(parts))
+        self.setAccessibleName(" · ".join(f"{label} : {count}" for label, _color, count in self._entries))
 
 
 class ImportProgress(QWidget):
@@ -1943,8 +2025,12 @@ _ALIGN = {
 
 
 class RowTableModel(QAbstractTableModel):
-    """Modèle de lignes (dict {clé de colonne: valeur}) ; la clé spéciale « _tag » colore la ligne,
-    et « _sort_<clé> » fournit la valeur brute utilisée pour trier une colonne affichée en texte."""
+    """Modèle de lignes (dict {clé de colonne: valeur}).
+
+    « _tag » colore la ligne, « _sort_<clé> » fournit la valeur brute de tri,
+    « _icon_<clé> » / « _icon_token_<clé> » dessinent une icône éventuellement colorée
+    et « _fg_<clé> » colore une cellule précise.
+    """
 
     def __init__(self, columns: list[Column], parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -2023,11 +2109,12 @@ class RowTableModel(QAbstractTableModel):
             return str(raw)
         if role == Qt.ItemDataRole.DecorationRole:   # icône de cellule : clé « _icon_<colonne> » = nom d'icône
             name = row.get(f"_icon_{col.key}")
-            return icons.icon(str(name), "text", 16) if name else None
+            token_name = str(row.get(f"_icon_token_{col.key}", "text"))
+            return icons.icon(str(name), token_name, 16) if name else None
         if role == Qt.ItemDataRole.TextAlignmentRole:
             return _ALIGN.get(col.align, _ALIGN["left"])
         if role == Qt.ItemDataRole.ForegroundRole:
-            color = row.get("_fg")
+            color = row.get(f"_fg_{col.key}", row.get("_fg"))
             return QBrush(QColor(_themed(str(color)))) if color else None
         if role == Qt.ItemDataRole.BackgroundRole:
             tag = row.get("_tag")
@@ -2174,8 +2261,14 @@ class DataTable(QTableView):
         total = sum(preferred)
         if total <= available:
             widths = preferred
-            target = next((i for i in range(count - 1, -1, -1) if self._columns[i].stretch), count - 1)
-            widths[target] += available - total
+            stretch = [i for i in range(count) if self._columns[i].stretch]
+            if stretch:
+                share, remainder = divmod(available - total, len(stretch))
+                for i in stretch:
+                    widths[i] += share
+                widths[stretch[-1]] += remainder
+            else:
+                widths[-1] += available - total
         else:
             # Rétrécissement : chaque colonne garde d'abord de quoi lire son en-tête,
             # le reste est réparti au prorata des largeurs déclarées. Si les en-têtes
@@ -2942,7 +3035,7 @@ class VideoPreview(QWidget):
     # ── Interne ──────────────────────────────────────────────────────────────
     def _style(self, _name: str = "") -> None:
         self._box.setStyleSheet(
-            f"QFrame#VideoPreview {{ background-color: {token('surface_alt')}; "
+            f"QFrame#VideoPreview {{ background-color: {token('surface_sunken')}; "
             f"border: 1px solid {token('border')}; border-radius: 10px; }}")
         self.view.setStyleSheet(f"color: {token('muted')};")
         self._notice.setStyleSheet(
@@ -3173,8 +3266,9 @@ class ImagePreview(QWidget):
             self.label.setStyleSheet(
                 f"QLabel {{ background: transparent; border: none; color: {token('muted')}; padding: 8px; }}")
             return
+        # Plaque creusée : elle doit se voir sur la carte dans les deux thèmes.
         self.label.setStyleSheet(
-            f"QLabel {{ background-color: {token('surface_alt')}; color: {token('muted')}; "
+            f"QLabel {{ background-color: {token('surface_sunken')}; color: {token('muted')}; "
             f"border: 1px solid {token('border')}; border-radius: 10px; padding: 8px; }}")
 
     # ── API ──────────────────────────────────────────────────────────────────

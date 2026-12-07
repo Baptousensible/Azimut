@@ -10,7 +10,8 @@ import sys
 import threading
 import time
 import traceback
-from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Sequence, TypeVar
@@ -162,6 +163,11 @@ def _stop_and_reap(proc: subprocess.Popen) -> None:
 class BaseWorker(QThread):
     """Tâche exécutée dans un thread. Une instance = une exécution (ne pas relancer après annulation)."""
 
+    # Une sonde interne (détection d'encodeurs, par exemple) ne doit ni empêcher la
+    # veille ni faire croire à l'utilisateur qu'un traitement est lancé.
+    keeps_awake: bool = True
+    announces_busy: bool = True
+
     progress = Signal(int, int, str)     # (fait, total, libellé courant)
     status = Signal(str)                 # texte d'état court
     log = Signal(str, str)               # (niveau parmi LEVELS, texte)
@@ -177,6 +183,8 @@ class BaseWorker(QThread):
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._cancel_flag = threading.Event()
+        self._pause_gate = threading.Event()
+        self._pause_gate.set()
         self._procs: set[subprocess.Popen] = set()
         self._procs_lock = threading.Lock()
         self._progress_lock = threading.Lock()
@@ -194,7 +202,7 @@ class BaseWorker(QThread):
     # ── Cycle de vie ─────────────────────────────────────────────────────
     def run(self) -> None:
         try:
-            with keep_awake():
+            with keep_awake() if self.keeps_awake else nullcontext():
                 result = self.do_work()
         except CancelledError:
             self.cancelled.emit()
@@ -209,12 +217,29 @@ class BaseWorker(QThread):
     def cancel(self) -> None:
         """Thread-safe : lève le drapeau et termine les processus enregistrés (kill après 2 s)."""
         self._cancel_flag.set()
+        self._pause_gate.set()                 # une pause ne doit pas retarder l'annulation
         with self._procs_lock:
             procs = list(self._procs)
         self._terminate(procs)
 
     def is_cancelled(self) -> bool:
         return self._cancel_flag.is_set()
+
+    def pause(self) -> None:
+        """Suspend le lancement des prochains éléments ; ceux déjà en cours se terminent."""
+        self._pause_gate.clear()
+
+    def resume(self) -> None:
+        self._pause_gate.set()
+
+    def is_paused(self) -> bool:
+        return not self._pause_gate.is_set()
+
+    def wait_if_paused(self) -> None:
+        """Bloque au point d'arrêt suivant, en restant annulable pendant la pause."""
+        while not self._pause_gate.wait(0.1):
+            self.check_cancelled()
+        self.check_cancelled()
 
     def check_cancelled(self) -> None:
         if self._cancel_flag.is_set():
@@ -229,11 +254,17 @@ class BaseWorker(QThread):
             timer.start()
 
     # ── Émission de signaux ──────────────────────────────────────────────
-    def emit_progress(self, done: int, total: int, label: str = "") -> None:
-        """Limité à ~10 émissions par seconde, sauf quand ``done >= total``."""
+    def emit_progress(self, done: int, total: int, label: str = "", *,
+                      force: bool = False) -> None:
+        """Limité à ~10 émissions par seconde, sauf jalon explicite (``force``).
+
+        Un worker qui reprojette ses phases sur une échelle globale peut terminer une
+        phase à 35/100 : sans ``force``, le limiteur comparerait 35 à 100 et perdrait
+        ce jalon, alors que la phase vient réellement de finir.
+        """
         now = time.monotonic()
         with self._progress_lock:
-            if done < total and now - self._last_progress < _PROGRESS_INTERVAL:
+            if not force and done < total and now - self._last_progress < _PROGRESS_INTERVAL:
                 return
             self._last_progress = now
         self.progress.emit(int(done), int(total), label)
@@ -399,42 +430,48 @@ class BaseWorker(QThread):
 
     # ── Parallélisme ─────────────────────────────────────────────────────
     def map_parallel(self, fn: Callable[[T], R], items: Sequence[T], *, workers: int = 4,
-                     label: str = "", report_progress: bool = True) -> list[R | None]:
+                     label: str = "", report_progress: bool = True,
+                     progress_base: int = 0, progress_total: int | None = None) -> list[R | None]:
         """Applique ``fn`` à chaque élément sur ``workers`` threads ; résultats dans l'ordre de ``items``.
 
         Une exception dans ``fn`` donne ``None`` + un WARN. L'annulation lève ``CancelledError`` :
         les tâches non démarrées sont abandonnées, celles en cours se terminent.
         ``report_progress=False`` : le pool n'émet pas son propre compteur (une tâche qui publie déjà
         une progression globale, comme Convert, ne doit pas voir la barre repartir de zéro).
+        ``progress_base`` et ``progress_total`` permettent d'enchaîner plusieurs pools sur une même
+        échelle : le second reprend après le premier au lieu de repartir de 0 avec un autre total.
         """
         total = len(items)
         results: list = [None] * total
         if total == 0:
             return results
         self.check_cancelled()
+        base = max(0, int(progress_base))
+        span = base + total if progress_total is None else max(base + total, int(progress_total))
         if report_progress:
-            self.emit_progress(0, total, label)
+            self.emit_progress(base, span, label)
         executor = ThreadPoolExecutor(max_workers=max(1, min(int(workers), total)))
         done_count = 0
         try:
             futures = {executor.submit(fn, item): i for i, item in enumerate(items)}
-            pending = set(futures)
-            while pending:
+            # ``as_completed`` rend chaque tâche dès qu'elle finit. L'ancienne boucle
+            # ``wait`` rescannait toutes les tâches en attente à chaque réveil : avec
+            # des milliers de petits fichiers, elle devenait quadratique (17 s pour
+            # 10 000 empreintes au lieu de moins d'une seconde).
+            for fut in as_completed(futures):
                 self.check_cancelled()
-                finished, pending = wait(pending, timeout=_POLL, return_when=FIRST_COMPLETED)
-                for fut in finished:
-                    i = futures[fut]
-                    try:
-                        results[i] = fut.result()
-                    except CancelledError:
-                        raise
-                    except Exception as e:
-                        prefix = f"{label} : " if label else ""
-                        self.emit_log("WARN", f"{prefix}élément {i + 1}/{total} en échec "
-                                              f"({type(e).__name__} : {e})")
-                    done_count += 1
-                    if report_progress:
-                        self.emit_progress(done_count, total, label)
+                i = futures[fut]
+                try:
+                    results[i] = fut.result()
+                except CancelledError:
+                    raise
+                except Exception as e:
+                    prefix = f"{label} : " if label else ""
+                    self.emit_log("WARN", f"{prefix}élément {i + 1}/{total} en échec "
+                                          f"({type(e).__name__} : {e})")
+                done_count += 1
+                if report_progress:
+                    self.emit_progress(base + done_count, span, label)
         finally:
             executor.shutdown(wait=True, cancel_futures=True)
         return results
