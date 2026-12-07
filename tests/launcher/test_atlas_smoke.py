@@ -1009,6 +1009,10 @@ def test_sleep_guard_notification_follows_the_power_state(make_atlas, monkeypatc
     win._sleep_guard_timer.stop()
     try:
         assert win.sleep_guard_notification is None
+        # La capsule ne se place en ligne que si la voie de notification est déjà
+        # disposée : sur Windows, un seul processEvents() ne suffit pas toujours.
+        lane = win.notification_lane
+        assert _wait_until(lambda: lane.isVisible() and lane.width() > 0)
         state["active"] = True
         win._sync_sleep_guard()
         QApplication.processEvents()
@@ -1021,7 +1025,7 @@ def test_sleep_guard_notification_follows_the_power_state(make_atlas, monkeypatc
         anchor_left = anchor.mapTo(win.centralWidget(), QPoint(0, 0)).x()
         assert notice_right < anchor_left
         assert anchor_left - notice_right <= 12
-        lane = win.notification_lane
+        assert _wait_until(lambda: notice._inline)
         lane_rect = lane.rect().translated(lane.mapTo(win.centralWidget(), QPoint(0, 0)))
         assert notice._inline
         assert lane_rect.contains(notice.geometry())

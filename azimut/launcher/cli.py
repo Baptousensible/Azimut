@@ -114,6 +114,10 @@ def _windows_message(message: str) -> None:
     """Affiche une erreur native quand Windows n'a plus de fenêtre pour la montrer."""
     if sys.platform != "win32":
         return
+    # Une console, même redirigée, a déjà reçu le texte : une boîte modale y bloquerait
+    # un processus sans utilisateur pour la fermer (tests, CI, lancement scripté).
+    if sys.stderr is not None:
+        return
     try:
         import ctypes
 

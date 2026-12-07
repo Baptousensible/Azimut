@@ -129,11 +129,14 @@ def _is_under(path: Path, parent: Path, *, case_insensitive: bool | None = None)
         return False
     if case_insensitive is None:
         case_insensitive = sys.platform == "win32"
+    # Comparer les chaînes, pas les objets Path : sous Windows, deux Path ne différant
+    # que par la casse sont égaux même quand on demande une comparaison sensible.
+    separator = "\\" if sys.platform == "win32" else "/"
+    left = str(path).replace("/", separator).rstrip(separator)
+    right = str(parent).replace("/", separator).rstrip(separator)
     if case_insensitive:
-        left = str(path).lower().replace("/", "\\").rstrip("\\")
-        right = str(parent).lower().replace("/", "\\").rstrip("\\")
-        return left == right or left.startswith(right + "\\")
-    return path == parent or parent in path.parents
+        left, right = left.lower(), right.lower()
+    return left == right or left.startswith(right + separator)
 
 
 def _linux_package_kind(executable: Path) -> InstallKind:
