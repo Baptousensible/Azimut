@@ -676,7 +676,7 @@ def test_double_click_opens_the_file_of_the_clicked_side(qapp, tmp_path, monkeyp
         videos = next(model.index(row, 0, root) for row in range(model.rowCount(root))
                       if model.index(row, 0, root).data(KIND_ROLE) == eng.FILE_KIND_VIDEOS)
         assert tree.kind_view._activate_file(model.index(0, 0, videos))
-        assert opened[-1] == str(root_a / "clip.mp4")
+        assert Path(opened[-1]) == root_a / "clip.mp4"
     finally:
         tree.close()
 
@@ -754,7 +754,7 @@ def test_real_double_click_opens_and_reports_failure(qapp, tmp_path, monkeypatch
         qapp.processEvents()
         QTest.mouseDClick(view.viewport(), Qt.MouseButton.LeftButton, pos=rect.center())
         qapp.processEvents()
-        assert attempts[-1] == str(root_a / "clip.mp4")
+        assert Path(attempts[-1]) == root_a / "clip.mp4"
     finally:
         tree.close()
 
