@@ -52,6 +52,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from shiboken6 import isValid
 
 from azimut.core import binaries
 from azimut.core.fsutil import format_size
@@ -1028,8 +1029,12 @@ class DedupWindow(ModuleWindow):
 
     def _release_players(self) -> None:
         """Coupe le son et lâche les fichiers des deux aperçus (déplacements, suppressions, fermeture)."""
-        for preview in (self.preview_a, self.preview_b):
-            preview.release()
+        for name in ("preview_a", "preview_b"):
+            preview = getattr(self, name, None)
+            # Une fenêtre à demi construite (ou déjà détruite par Qt) n'a pas d'aperçu
+            # utilisable : la fermeture doit rester sans effet plutôt que lever.
+            if preview is not None and isValid(preview):
+                preview.release()
 
     def closeEvent(self, event) -> None:  # noqa: N802 - API Qt
         self._release_players()

@@ -16,6 +16,7 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
+from shiboken6 import isValid
 
 from azimut.core.prefs import Preferences
 from azimut.ui import widgets
@@ -53,6 +54,25 @@ def manager(qt_app, tmp_path, monkeypatch):
     yield tm
     bus = _AudioBus.instance()                                   # état commun remis à zéro entre les tests
     bus.level, bus.muted = 100, False
+
+
+@pytest.fixture(autouse=True)
+def _release_players(manager, qt_app):
+    """Vide les lecteurs créés par le test avant de rendre la main.
+
+    Laissé chargé, un QMediaPlayer est détruit plus tard, pendant les événements d'un autre
+    test : sur Qt 6.12 + FFmpeg, cette destruction différée peut bloquer le thread principal
+    en attendant le démultiplexeur. Couper la source ici garde la sortie déterministe.
+    """
+    yield
+    for widget in QApplication.allWidgets():
+        if not isValid(widget):
+            continue
+        if isinstance(widget, MediaPreview):
+            widget.release()
+        elif isinstance(widget, VideoPreview):
+            widget.stop()
+    qt_app.processEvents()
 
 
 def _wav(path: Path, seconds: float = 0.2) -> Path:

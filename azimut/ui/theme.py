@@ -10,6 +10,7 @@ from typing import Any
 from PySide6.QtCore import QEvent, QObject, Qt, Signal
 from PySide6.QtGui import QColor, QFocusEvent, QFont, QGuiApplication, QPalette, QScreen
 from PySide6.QtWidgets import QAbstractButton, QApplication, QWidget
+from shiboken6 import isValid
 
 from azimut.core import system_accessibility
 from azimut.core.logs import get_logger
@@ -317,6 +318,10 @@ class _FocusRingFilter(QObject):
     """
 
     def eventFilter(self, watched: object, event: QEvent) -> bool:  # noqa: N802
+        # Filtre installé sur toute l'application : pendant la destruction d'un widget,
+        # Qt peut encore l'appeler avec un objet ou un événement déjà détruit.
+        if not isValid(event) or not isValid(watched):
+            return False
         kind = event.type()
         if kind not in _FOCUS_EVENTS:
             return False

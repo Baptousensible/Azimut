@@ -117,11 +117,23 @@ def test_switch_can_show_its_own_slide_while_motion_is_reduced(qapp) -> None:
     try:
         switch = Switch(animate_always=True)
         switch.show()
-        qapp.processEvents()
+        # Certains bureaux hors écran (macOS) n'exposent la visibilité qu'après
+        # quelques tours de boucle : l'animation ne démarre que si le widget est visible.
+        for _ in range(100):
+            qapp.processEvents()
+            if switch.isVisible():
+                break
+            QTest.qWait(10)
+        assert switch.isVisible()
         switch.setChecked(True)
         assert switch._timer.isActive()
         assert switch._p == 0.0                    # le pouce part de zéro, sans sauter
-        QTest.qWait(80)
+        # Le premier tick peut tarder sur un runner chargé : attendre son effet
+        # plutôt qu'une durée fixe, sans jamais dépasser une seconde.
+        for _ in range(100):
+            if switch._p > 0.0:
+                break
+            QTest.qWait(10)
         assert 0.0 < switch._p < 1.1
     finally:
         switch.close()

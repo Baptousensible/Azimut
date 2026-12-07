@@ -145,7 +145,9 @@ def test_app_icon_offers_the_standard_sizes_of_its_platform():
     expected = set(icons._app_icon_sizes())
     offered = {size.width() for size in icons.app_icon().availableSizes()}
     assert expected <= offered
-    assert {16, 24, 32, 48, 256} <= expected
+    # 16, 32 et 256 existent sur Windows, macOS et Linux ; 24 et 48 sont propres
+    # à Windows et Linux (macOS utilise 32/64/128/512, voir le test suivant).
+    assert {16, 32, 256} <= expected
     assert not icons.app_icon().pixmap(16).isNull()
 
 

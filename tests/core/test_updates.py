@@ -593,6 +593,9 @@ def test_linux_system_package_never_offers_a_direct_overwrite(tmp_path, monkeypa
 
 def test_linux_archive_in_opt_is_not_treated_as_a_system_package(monkeypatch):
     """dpkg/rpm présents mais aucun paquet propriétaire : archive extraite à la main."""
+    # La machine hôte (macOS sur le runner) ne doit pas décider de l'architecture
+    # d'une installation Linux simulée.
+    monkeypatch.setattr(install_mod.platform, "machine", lambda: "x86_64")
     monkeypatch.setattr(install_mod, "_linux_package_kind", lambda _path: InstallKind.UNKNOWN)
     target = detect_install_target(system="linux", executable=Path("/opt/azimut/Azimut"), env={})
     assert target.kind is InstallKind.TAR

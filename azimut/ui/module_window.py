@@ -1196,14 +1196,18 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
             event.ignore()
 
     def closeEvent(self, event: QCloseEvent) -> None:
-        worker = self._worker
+        # Une fenêtre détruite par Qt peut recevoir closeEvent après que PySide a vidé
+        # ses attributs Python : getattr évite un AttributeError pendant la destruction.
+        worker = getattr(self, "_worker", None)
         if worker is not None:
             self.cancel_current()
             if not worker.wait(_CLOSE_WAIT_MS):
                 # Ne jamais détruire un QThread en cours : la fermeture est reportée à sa fin réelle.
                 log.warning("Le traitement ne s'est pas arrêté dans %d ms : fermeture reportée.", _CLOSE_WAIT_MS)
                 self._close_pending = True
-                self.log_panel.append_log("WARN", self.tr("Fermeture reportée : le traitement doit s'arrêter."))
+                log_panel = getattr(self, "log_panel", None)
+                if log_panel is not None:
+                    log_panel.append_log("WARN", self.tr("Fermeture reportée : le traitement doit s'arrêter."))
                 event.ignore()
                 return
             QCoreApplication.processEvents()                 # traite les signaux en attente (historique, rappels)

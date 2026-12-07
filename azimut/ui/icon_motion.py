@@ -10,10 +10,12 @@ from __future__ import annotations
 import math
 import time
 from collections.abc import Callable
+from contextlib import suppress
 
 from PySide6.QtCore import QEasingCurve, QEvent, QObject, QSize, QTimer, Qt, QVariantAnimation
 from PySide6.QtGui import QCursor, QIcon, QPixmap
 from PySide6.QtWidgets import QTabBar, QWidget
+from shiboken6 import isValid
 
 from azimut.ui import icons
 from azimut.ui.theme import ThemeManager
@@ -26,7 +28,7 @@ class _HoverAnimation(QObject):
 
     def __init__(self, watch: QWidget) -> None:
         super().__init__(watch)
-        self._watch = watch
+        self._watch: QWidget | None = watch
         self._progress = 0.0
         self._active = False
         self._anim = QVariantAnimation(self)
@@ -35,12 +37,35 @@ class _HoverAnimation(QObject):
         self._anim.valueChanged.connect(self._on_frame)
         self._anim.finished.connect(self._on_finished)
         watch.installEventFilter(self)
-        manager = ThemeManager.instance()
-        manager.changed.connect(self._on_environment_changed)
-        manager.accessibility_changed.connect(self._on_environment_changed)
+        # Les connexions au thème sont globales : sans cette déconnexion, un widget
+        # détruit continuait de recevoir des signaux et de peindre son icône, ce qui
+        # levait « Internal C++ object already deleted » dans la boucle d'événements.
+        watch.destroyed.connect(self._on_watch_destroyed)
+        self._manager = ThemeManager.instance()
+        self._manager.changed.connect(self._on_environment_changed)
+        self._manager.accessibility_changed.connect(self._on_environment_changed)
+
+    def _watch_alive(self) -> bool:
+        # Pendant la destruction d'un widget, Qt appelle encore ses filtres alors que
+        # PySide a déjà vidé les attributs Python du filtre : getattr est indispensable.
+        watch = getattr(self, "_watch", None)
+        return watch is not None and isValid(watch)
+
+    def _on_watch_destroyed(self, *_args: object) -> None:
+        """Le widget surveillé n'existe plus : on coupe l'animation et les signaux."""
+        self._watch = None
+        anim = getattr(self, "_anim", None)
+        if anim is not None:
+            anim.stop()
+        # Le singleton reste accessible même si les attributs de l'objet ont été vidés.
+        manager = getattr(self, "_manager", None) or ThemeManager.instance()
+        for signal in (manager.changed, manager.accessibility_changed):
+            with suppress(RuntimeError, TypeError):
+                signal.disconnect(self._on_environment_changed)
 
     def eventFilter(self, watched: object, event: QEvent) -> bool:  # noqa: N802
-        if watched is not self._watch:
+        watch = getattr(self, "_watch", None)
+        if watch is None or watched is not watch or not self._watch_alive():
             return False
         if event.type() == QEvent.Type.Enter:
             self._to(1.0)
@@ -49,6 +74,8 @@ class _HoverAnimation(QObject):
         return False
 
     def _to(self, target: float) -> None:
+        if not self._watch_alive():
+            return
         if target > 0.0:
             if not icons.motion_enabled():
                 self._restore()
@@ -80,11 +107,14 @@ class _HoverAnimation(QObject):
 
     def _on_environment_changed(self, *_args: object) -> None:
         """Le thème ou l'accessibilité change : on repose immédiatement l'icône."""
+        if not self._watch_alive():
+            self._on_watch_destroyed()
+            return
         self._anim.stop()
         self._restore()
 
     def _restore(self) -> None:
-        if self._active:
+        if self._watch_alive() and getattr(self, "_active", False):
             self._apply(0.0)
         self._active = False
         self._progress = 0.0
@@ -110,6 +140,9 @@ class HoverIcon(_HoverAnimation):
         super().__init__(widget)
 
     def _capture(self) -> bool:
+        watch = self._watch
+        if watch is None or not isValid(watch):
+            return False
         icon = self._get_icon()
         if icon.isNull():
             return False
@@ -120,7 +153,7 @@ class HoverIcon(_HoverAnimation):
         # (souvent 16 px alors que le pictogramme est rendu en 18 px) : garder la
         # taille native évite de le rétrécir pendant l'animation.
         sizes = [size for size in icon.availableSizes() if size.isValid()]
-        size = sizes[0] if sizes else self._watch.iconSize()
+        size = sizes[0] if sizes else watch.iconSize()
         if not size.isValid() or size.width() <= 0 or size.height() <= 0:
             size = QSize(18, 18)
         base = icon.pixmap(size, QIcon.Mode.Normal)
@@ -135,7 +168,7 @@ class HoverIcon(_HoverAnimation):
         return True
 
     def _apply(self, progress: float) -> None:
-        if not self._active:
+        if not getattr(self, "_active", False) or not self._watch_alive():
             return
         if progress <= 0.001:
             self._set_icon(self._base_icon)
@@ -176,7 +209,7 @@ class HoverPixmap(_HoverAnimation):
         return True
 
     def _apply(self, progress: float) -> None:
-        if not self._active:
+        if not getattr(self, "_active", False) or not self._watch_alive():
             return
         if progress <= 0.001:
             self._set_pixmap(self._base_pixmap)
@@ -219,7 +252,7 @@ class DemoLoop(QObject):
                  reload: Callable[[], None] | None = None,
                  interval_ms: int = INTERVAL_MS) -> None:
         super().__init__(watch)
-        self._watch = watch
+        self._watch: QWidget | None = watch
         self._get_pixmap = get_pixmap
         self._set_pixmap = set_pixmap
         self._name_provider = name_provider
@@ -233,9 +266,27 @@ class DemoLoop(QObject):
         self._timer.setTimerType(Qt.TimerType.PreciseTimer)
         self._timer.timeout.connect(self._on_beat)
         watch.installEventFilter(self)
-        manager = ThemeManager.instance()
-        manager.changed.connect(self._on_environment_changed)
-        manager.accessibility_changed.connect(self._on_environment_changed)
+        watch.destroyed.connect(self._on_watch_destroyed)
+        self._manager = ThemeManager.instance()
+        self._manager.changed.connect(self._on_environment_changed)
+        self._manager.accessibility_changed.connect(self._on_environment_changed)
+
+    def _watch_alive(self) -> bool:
+        watch = getattr(self, "_watch", None)
+        return watch is not None and isValid(watch)
+
+    def _on_watch_destroyed(self, *_args: object) -> None:
+        self._watch = None
+        timer = getattr(self, "_timer", None)
+        if timer is not None:
+            timer.stop()
+        anim = getattr(self, "_anim", None)
+        if anim is not None:
+            anim.stop()
+        manager = getattr(self, "_manager", None) or ThemeManager.instance()
+        for signal in (manager.changed, manager.accessibility_changed):
+            with suppress(RuntimeError, TypeError):
+                signal.disconnect(self._on_environment_changed)
 
     def is_animating(self) -> bool:
         """Vrai si la boucle tourne (battement armé ou animation en cours)."""
@@ -244,9 +295,12 @@ class DemoLoop(QObject):
 
     def play(self) -> None:
         """Rejoue un passage complet, si l'icône peut bouger maintenant."""
+        watch = getattr(self, "_watch", None)
+        if watch is None or not isValid(watch):
+            return
         if self._get_pixmap().isNull() or not icons.motion_enabled():
             return
-        if not self._watch.isVisible():
+        if not watch.isVisible():
             return
         self._anim.stop()
         self._anim.setDuration(icons.hover_duration(self._name_provider(), self.DURATION_MS))
@@ -256,6 +310,8 @@ class DemoLoop(QObject):
 
     def _on_beat(self) -> None:
         """Battement commun : l'icône s'anime, puis prend rendez-vous au suivant."""
+        if not self._watch_alive():
+            return
         next_beat = _ms_until_beat(self._interval)
         if next_beat < self._interval // 2:
             # Réveillé avant l'heure par le minuteur : on se recale sans jouer,
@@ -263,19 +319,27 @@ class DemoLoop(QObject):
             self._timer.start(next_beat)
             return
         self.play()
-        if icons.motion_enabled() and self._watch.isVisible():
+        watch = self._watch
+        if watch is not None and isValid(watch) and icons.motion_enabled() and watch.isVisible():
             self._timer.start(next_beat)
 
     def stop(self) -> None:
         """Arrête la boucle et repose le pixmap de repos."""
-        self._timer.stop()
-        self._anim.stop()
+        timer = getattr(self, "_timer", None)
+        if timer is not None:
+            timer.stop()
+        anim = getattr(self, "_anim", None)
+        if anim is not None:
+            anim.stop()
+        if not self._watch_alive():
+            return
         base = self._get_pixmap()
         if not base.isNull():
             self._set_pixmap(base)
 
     def eventFilter(self, watched: object, event: QEvent) -> bool:  # noqa: N802
-        if watched is not self._watch:
+        watch = getattr(self, "_watch", None)
+        if watch is None or watched is not watch or not self._watch_alive():
             return False
         if event.type() == QEvent.Type.Show:
             self._sync()
@@ -287,7 +351,10 @@ class DemoLoop(QObject):
 
     def _sync(self) -> None:
         """Démarre ou arrête la boucle selon le jeu d'icônes et l'accessibilité."""
-        if icons.motion_enabled() and self._watch.isVisible():
+        watch = getattr(self, "_watch", None)
+        if watch is None or not isValid(watch):
+            return
+        if icons.motion_enabled() and watch.isVisible():
             if not self._timer.isActive():
                 # Première apparition : au prochain battement commun, après le temps
                 # de pose qui laisse la page se dessiner.
@@ -296,6 +363,8 @@ class DemoLoop(QObject):
             self.stop()
 
     def _on_frame(self, value: object) -> None:
+        if not self._watch_alive():
+            return
         base = self._get_pixmap()
         if base.isNull():
             return
@@ -315,6 +384,9 @@ class DemoLoop(QObject):
 
     def _on_environment_changed(self, *_args: object) -> None:
         """Thème ou accessibilité : le pixmap de repos est refait, puis la boucle repart."""
+        if not self._watch_alive():
+            self._on_watch_destroyed()
+            return
         self.stop()
         if self._reload is not None:
             self._reload()
@@ -328,7 +400,7 @@ class HoverTabIcons(QObject):
 
     def __init__(self, bar: QTabBar) -> None:
         super().__init__(bar)
-        self._bar = bar
+        self._bar: QTabBar | None = bar
         self._index = -1
         self._progress = 0.0
         self._base_icon = QIcon()
@@ -342,35 +414,54 @@ class HoverTabIcons(QObject):
         self._anim.finished.connect(self._on_finished)
         bar.setMouseTracking(True)
         bar.installEventFilter(self)
-        manager = ThemeManager.instance()
-        manager.changed.connect(self._restore)
-        manager.accessibility_changed.connect(self._restore)
+        bar.destroyed.connect(self._on_bar_destroyed)
+        self._manager = ThemeManager.instance()
+        self._manager.changed.connect(self._restore)
+        self._manager.accessibility_changed.connect(self._restore)
+
+    def _bar_alive(self) -> bool:
+        bar = getattr(self, "_bar", None)
+        return bar is not None and isValid(bar)
+
+    def _on_bar_destroyed(self, *_args: object) -> None:
+        self._bar = None
+        anim = getattr(self, "_anim", None)
+        if anim is not None:
+            anim.stop()
+        manager = getattr(self, "_manager", None) or ThemeManager.instance()
+        for signal in (manager.changed, manager.accessibility_changed):
+            with suppress(RuntimeError, TypeError):
+                signal.disconnect(self._restore)
 
     def eventFilter(self, watched: object, event: QEvent) -> bool:  # noqa: N802
-        if watched is not self._bar:
+        bar = getattr(self, "_bar", None)
+        if bar is None or watched is not bar or not self._bar_alive():
             return False
         if event.type() == QEvent.Type.MouseMove:
-            self._hover_at(self._bar.tabAt(event.position().toPoint()))
+            self._hover_at(bar.tabAt(event.position().toPoint()))
         elif event.type() == QEvent.Type.Enter:
-            self._hover_at(self._bar.tabAt(self._bar.mapFromGlobal(QCursor.pos())))
+            self._hover_at(bar.tabAt(bar.mapFromGlobal(QCursor.pos())))
         elif event.type() in (QEvent.Type.Leave, QEvent.Type.Hide):
             self._leave()
         return False
 
     def _hover_at(self, index: int) -> None:
+        bar = getattr(self, "_bar", None)
+        if bar is None or not isValid(bar):
+            return
         if index == self._index:
             return
         self._restore()
         if index < 0 or not icons.motion_enabled():
             return
-        icon = self._bar.tabIcon(index)
+        icon = bar.tabIcon(index)
         if icon.isNull():
             return
         name = icons.icon_name(icon)
         if not name:
             return
         sizes = [size for size in icon.availableSizes() if size.isValid()]
-        size = sizes[0] if sizes else self._bar.iconSize()
+        size = sizes[0] if sizes else bar.iconSize()
         if not size.isValid() or size.width() <= 0:
             size = QSize(18, 18)
         base = icon.pixmap(size, QIcon.Mode.Normal)
@@ -389,7 +480,7 @@ class HoverTabIcons(QObject):
         self._anim.start()
 
     def _leave(self) -> None:
-        if self._index < 0:
+        if getattr(self, "_index", -1) < 0:
             return
         self._anim.stop()
         self._anim.setStartValue(self._progress)
@@ -397,17 +488,18 @@ class HoverTabIcons(QObject):
         self._anim.start()
 
     def _on_frame(self, value: object) -> None:
-        if self._index < 0:
+        if getattr(self, "_index", -1) < 0:
             return
         try:
             self._progress = max(0.0, min(1.0, float(value)))
         except (TypeError, ValueError):
             return
-        if not 0 <= self._index < self._bar.count():
+        bar = getattr(self, "_bar", None)
+        if bar is None or not isValid(bar) or not 0 <= self._index < bar.count():
             self._restore()
             return
         if self._progress <= 0.001:
-            self._bar.setTabIcon(self._index, self._base_icon)
+            bar.setTabIcon(self._index, self._base_icon)
             return
         animated = QIcon()
         animated.addPixmap(
@@ -415,16 +507,23 @@ class HoverTabIcons(QObject):
             QIcon.Mode.Normal)
         if not self._disabled_pixmap.isNull():
             animated.addPixmap(self._disabled_pixmap, QIcon.Mode.Disabled)
-        self._bar.setTabIcon(self._index, animated)
+        bar.setTabIcon(self._index, animated)
 
     def _on_finished(self) -> None:
-        if self._progress <= 0.001:
+        if getattr(self, "_progress", 0.0) <= 0.001:
             self._restore()
 
     def _restore(self, *_args: object) -> None:
-        if self._index >= 0 and self._index < self._bar.count() and not self._base_icon.isNull():
-            self._bar.setTabIcon(self._index, self._base_icon)
-        self._anim.stop()
+        if not self._bar_alive():
+            self._on_bar_destroyed()
+        bar = getattr(self, "_bar", None)
+        index = getattr(self, "_index", -1)
+        base = getattr(self, "_base_icon", QIcon())
+        if bar is not None and isValid(bar) and index >= 0 and index < bar.count() and not base.isNull():
+            bar.setTabIcon(index, base)
+        anim = getattr(self, "_anim", None)
+        if anim is not None:
+            anim.stop()
         self._index = -1
         self._progress = 0.0
         self._base_icon = QIcon()
