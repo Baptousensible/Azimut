@@ -63,16 +63,34 @@ def _release_players(manager, qt_app):
     Laissé chargé, un QMediaPlayer est détruit plus tard, pendant les événements d'un autre
     test : sur Qt 6.12 + FFmpeg, cette destruction différée peut bloquer le thread principal
     en attendant le démultiplexeur. Couper la source ici garde la sortie déterministe.
+
+    Seuls les aperçus construits par le test sont suivis : parcourir tous les widgets
+    atteindrait des objets en cours de destruction, dont Qt interdit alors l'accès.
     """
-    yield
-    for widget in QApplication.allWidgets():
-        if not isValid(widget):
-            continue
-        if isinstance(widget, MediaPreview):
-            widget.release()
-        elif isinstance(widget, VideoPreview):
-            widget.stop()
-    qt_app.processEvents()
+    created: list[MediaPreview | VideoPreview] = []
+    init_media, init_video = MediaPreview.__init__, VideoPreview.__init__
+
+    def track_media(self, *args, **kwargs):
+        init_media(self, *args, **kwargs)
+        created.append(self)
+
+    def track_video(self, *args, **kwargs):
+        init_video(self, *args, **kwargs)
+        created.append(self)
+
+    MediaPreview.__init__, VideoPreview.__init__ = track_media, track_video
+    try:
+        yield
+    finally:
+        MediaPreview.__init__, VideoPreview.__init__ = init_media, init_video
+        for widget in created:
+            if not isValid(widget):
+                continue
+            if isinstance(widget, MediaPreview):
+                widget.release()
+            else:
+                widget.stop()
+        qt_app.processEvents()
 
 
 def _wav(path: Path, seconds: float = 0.2) -> Path:

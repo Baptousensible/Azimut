@@ -482,7 +482,12 @@ def test_import_progress_tracks_counts_and_is_temporary(qt_app):
     p.end_import()
     assert not p.is_importing() and p.is_completed()
     assert p.done_label.isVisible() and p.bar.isHidden()
-    QTest.qWait(80)
+    # Le masquage est planifié après completion_ms : attendre son effet plutôt qu'une
+    # durée fixe, trop juste sur un runner macOS chargé.
+    for _ in range(100):
+        if p.isHidden():
+            break
+        QTest.qWait(10)
     assert p.isHidden() and not p.is_completed()
 
 
