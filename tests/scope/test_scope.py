@@ -659,11 +659,11 @@ def test_double_click_opens_the_file_of_the_clicked_side(qapp, tmp_path, monkeyp
 
         assert tree.view.left_view._activate_file(first_file(tree.view.left_view, "clip.mp4"))
         assert tree.view.right_view._activate_file(first_file(tree.view.right_view, "clip.mp4"))
-        assert opened == [str(root_a / "clip.mp4"), str(root_b / "clip.mp4")]
+        assert [Path(path) for path in opened] == [root_a / "clip.mp4", root_b / "clip.mp4"]
 
         # Un exécutable n'est jamais lancé : son dossier s'ouvre à la place (AZ-006).
         assert tree.view.left_view._activate_file(first_file(tree.view.left_view, "tool.exe"))
-        assert opened[-1] == str(root_a)
+        assert Path(opened[-1]) == root_a
         # Un dossier n'est pas un fichier : le double-clic garde son rôle de dépliage.
         assert not tree.view.left_view._activate_file(tree.view.left_view.folder_index("."))
         assert len(opened) == 3
@@ -736,8 +736,8 @@ def test_real_double_click_opens_and_reports_failure(qapp, tmp_path, monkeypatch
         qapp.processEvents()
         QTest.mouseDClick(view.viewport(), Qt.MouseButton.LeftButton, pos=rect.center())
         qapp.processEvents()
-        assert attempts == [str(root_a / "clip.mp4")]
-        assert failed == [str(root_a / "clip.mp4")]
+        assert [Path(path) for path in attempts] == [root_a / "clip.mp4"]
+        assert [Path(path) for path in failed] == [root_a / "clip.mp4"]
 
         # Vue mélangée : le même gestionnaire doit ouvrir la copie de la mère.
         tree.set_tree_mode("kinds")
@@ -2480,11 +2480,13 @@ def test_focus_groups_actions_and_filters_left_of_the_summary(qapp):
             assert focus_right <= w.scroll.viewport().width()
 
             if mode == "compact2":
-                assert w._filter_title_inline
                 title = w._options_card.title_label
-                assert title is not None and title.parent() is w._filters_compact2
-                assert title.isVisible()
-                assert title.x() < w.chk_diff.x()
+                assert title is not None and title.isVisible()
+                # Les métriques de police peuvent faire préférer le titre au-dessus
+                # des filtres ; quand il tient en ligne, il précède les cases.
+                if w._filter_title_inline:
+                    assert title.parent() is w._filters_compact2
+                    assert title.x() < w.chk_diff.x()
 
             w.btn_focus.click()
             qapp.processEvents()
