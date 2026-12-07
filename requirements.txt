@@ -7,9 +7,7 @@ PySide6-Essentials>=6.6,<6.12; python_version < "3.12"
 PySide6-Addons>=6.6,<6.13; python_version >= "3.12"   # QtMultimedia : lecture des vidéos dans l'aperçu de Tags
 PySide6-Addons>=6.6,<6.12; python_version < "3.12"
 Pillow>=13.0.0        # écriture AVIF ; versions antérieures concernées par des avis de sécurité
-# cryptography 49+ n'a plus de roue macOS Intel : PyPI ne fournit que l'archive source,
-# compilée contre un OpenSSL système que PyInstaller embarque mal (paquet macOS cassé).
-cryptography>=44,<49  # vérification Ed25519 du manifeste de mise à jour (aucun service payant)
+cryptography>=44      # vérification Ed25519 du manifeste de mise à jour (aucun service payant)
 packaging>=24         # comparaison de versions PEP 440, indépendante de la version courante
 # pillow-heif>=1.3.0  # optionnel : HEIC/HEIF
 # send2trash>=1.8     # optionnel : corbeille système
