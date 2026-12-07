@@ -69,11 +69,14 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
    privée hors du dépôt et hors de la machine de build** (gestionnaire de secrets ou support
    chiffré) : sans elle, plus aucune release ne peut être signée ; les versions installées
    refuseront un manifeste signé par une autre clé. Pour faire tourner la clé, ajoutez la
-   nouvelle clé publique dans `keys.py` avant de changer le secret, sinon les anciennes
-   versions ne verront plus les mises à jour.
+   nouvelle clé publique dans `keys.py` **et** mettez à jour l'option `--key-id` de l'étape
+   « Signer le manifeste » dans `build.yml` avant de changer le secret, sinon les anciennes
+   versions ne verront plus les mises à jour et la signature sera refusée.
 
    Dans GitHub : *Settings → Environments → New environment* → `release`, ajoutez une règle
-   d'approbation manuelle, puis *Environment secrets → New secret*, nom
+   d'approbation manuelle et, dans *Deployment branches and tags*, n'autorisez que la branche
+   `main` et les tags `v*` (sinon un workflow d'une autre branche pourrait demander le secret).
+   Puis *Environment secrets → New secret*, nom
    **`AZIMUT_UPDATE_SIGNING_KEY`**, valeur = la ligne base64 du fichier (sans le commentaire
    `#`). Ajoutez aussi la variable d'environnement **`AZIMUT_RELEASE_GATE=1`** : c'est un
    rappel de configuration, pas une preuve d'approbation (une variable de dépôt la satisferait
@@ -109,7 +112,12 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
    → *Publish*) : le workflow la trouverait déjà publiée, refuserait d'y toucher et la release
    resterait vide. Poussez uniquement le tag ; le workflow crée, remplit et publie la release.
 
-3. Patientez environ 20 à 40 minutes. Les fichiers, `update.json`, `update.json.sig` et
+3. **Approuvez le déploiement** : le job `release` déclare l'environnement protégé
+   `release`, GitHub le met donc en attente. Ouvrez l'exécution, cliquez sur
+   *Review deployments*, cochez `release`, puis *Approve and deploy*. Sans cette
+   approbation, le job reste bloqué et finit par expirer (30 jours).
+
+4. Patientez environ 20 à 40 minutes. Les fichiers, `update.json`, `update.json.sig` et
    `SHA256SUMS.txt` apparaissent sur la page de la release. Le workflow crée d'abord un
    **brouillon**, y dépose les paquets et les sommes, puis la signature, puis le manifeste, et
    ne publie qu'à la fin : un client qui interroge `latest` ne peut jamais voir `update.json`
@@ -164,8 +172,10 @@ Apple Developer (99 $/an, signature + notarisation) : ce n'est pas gratuit, donc
 ## Ce que fait le workflow
 
 1. **test** : `pytest` sous Ubuntu, Windows et macOS (Python 3.12).
-2. **audit** : `pip-audit` sur les dépendances distribuées ; il est bloquant pour `package`.
-3. **package** (en parallèle pour chaque plateforme) :
+2. **lint** : `ruff check` sur `main.py`, `azimut`, `tests`, `tools` et `packaging` ; il est
+   bloquant pour `package`.
+3. **audit** : `pip-audit` sur les dépendances distribuées ; il est bloquant pour `package`.
+4. **package** (en parallèle pour chaque plateforme) :
    télécharge les binaires (`fetch_binaries.py`, qui exige `packaging/binaries.lock.json` et vérifie chaque
    empreinte) → construit avec PyInstaller (`build.py`, qui échoue si les
    binaires manquent) → lance `Azimut --selftest` sur le paquet → fabrique AppImage, `.deb`, `.rpm`,
@@ -174,8 +184,9 @@ Apple Developer (99 $/an, signature + notarisation) : ce n'est pas gratuit, donc
    DMG monté puis lancé).
    `check_selftest.py` exige que FFmpeg, FFprobe et ExifTool viennent du paquet et s'exécutent, et que HEIC,
    AVIF et la corbeille soient présents. Un paquet incomplet fait échouer le job : il n'est jamais publié.
-4. **release** (tags `v*` seulement) : réunit les fichiers, génère `update.json`, le signe avec
-   `AZIMUT_UPDATE_SIGNING_KEY` (étape isolée, environnement protégé), calcule `SHA256SUMS.txt`,
+5. **release** (tags `v*` seulement) : réunit les fichiers, génère `update.json`, le signe avec
+   `AZIMUT_UPDATE_SIGNING_KEY` (étape isolée, environnement protégé et restreint à `main` et
+   aux tags `v*`, déploiement à approuver dans GitHub), calcule `SHA256SUMS.txt`,
    crée un brouillon, y dépose les paquets puis la signature puis le manifeste, et publie.
    Sans secret, le job échoue avant toute publication ; l'outil de signature est épinglé à
    `cryptography==51.0.1`, installé avec `--require-hashes` depuis

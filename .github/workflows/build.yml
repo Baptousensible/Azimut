@@ -357,7 +357,7 @@ jobs:
           fi
           .release-venv/bin/python packaging/sign_update_manifest.py \
             --manifest release/update.json --output release/update.json.sig \
-            --key-id dd676563a2dbf3d3
+            --key-id dd676563a2dbf3d3   # à aligner avec azimut/core/updates/keys.py lors d'une rotation
 
       - name: Sommes de contrôle
         run: |
@@ -394,6 +394,12 @@ jobs:
           Windows (SmartScreen) et macOS (Gatekeeper) demandent une confirmation.
           Linux : `sudo apt install ./Azimut-*.deb` (Debian/Ubuntu/Mint), `sudo dnf install ./Azimut-*.rpm`
           (Fedora/RHEL 10+/openSUSE), ou l'archive/AppImage (`chmod +x` puis double-clic).
+
+          ## Migration depuis les versions antérieures à 0.2.2
+
+          Les versions **antérieures à 0.2.2** ne contiennent pas le vérificateur de mise à jour :
+          installez une fois la 0.2.2 manuellement par-dessus l'ancienne version. À partir de la
+          0.2.2, les versions suivantes sont signalées et téléchargées automatiquement.
 
           Vérification : `SHA256SUMS.txt` (intégrité) et l'attestation de provenance :
 
