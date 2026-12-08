@@ -118,7 +118,8 @@ def main() -> int:
                         default=Path(__file__).resolve().parents[1] / ".secrets" / "update-signing.key",
                         help="chemin de la clé privée (défaut : .secrets/update-signing.key)")
     parser.add_argument("--force", action="store_true",
-                        help="remplacer une clé existante (les anciennes releases ne seront plus vérifiables)")
+                        help="remplacer une clé existante (conservez l'ancienne clé publique dans keys.py "
+                             "pour continuer à vérifier les anciennes releases)")
     parser.add_argument("--check", action="store_true",
                         help="relire la clé existante et afficher sa clé publique")
     args = parser.parse_args()

@@ -292,11 +292,12 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-22.04
     # Environnement « release » : la protection réelle est la règle d'approbation
-    # obligatoire configurée sur cet environnement dans GitHub (plus la protection des
-    # tags et les releases immuables). Le workflow ne peut pas vérifier lui-même qu'un
-    # humain a approuvé : la variable AZIMUT_RELEASE_GATE n'est qu'un rappel de
-    # configuration. GitHub crée l'environnement automatiquement s'il n'existe pas,
-    # sans règle de protection : configurez-le avant la première release.
+    # obligatoire configurée sur cet environnement dans GitHub. Les protections des
+    # tags v* et des releases immuables sont recommandées, mais ne sont pas activées
+    # par ce dépôt. Le workflow ne peut pas vérifier lui-même qu'un humain a approuvé :
+    # la variable AZIMUT_RELEASE_GATE n'est qu'un rappel de configuration. GitHub crée
+    # l'environnement automatiquement s'il n'existe pas, sans règle de protection :
+    # configurez-le avant la première release.
     environment: release
     permissions:
       contents: write                   # créer la release et y joindre les fichiers
@@ -312,6 +313,21 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
+
+      # Un tag peut pointer sur n'importe quel commit : sans ce contrôle, un tag créé
+      # hors de main publierait du code jamais relu ni testé sur la branche par défaut.
+      # L'API compare répond « behind » (le tag est un ancêtre) ou « identical ».
+      - name: Vérifier que le tag est un ancêtre de la branche par défaut
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          STATUS="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${DEFAULT_BRANCH}...${GITHUB_SHA}" --jq .status)"
+          if [[ "$STATUS" != "behind" && "$STATUS" != "identical" ]]; then
+            echo "::error::Le commit du tag ${GITHUB_REF_NAME} n'est pas un ancêtre de ${DEFAULT_BRANCH} (compare: ${STATUS}). Publication refusée."
+            exit 1
+          fi
 
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131   # v7.0.0
         with:

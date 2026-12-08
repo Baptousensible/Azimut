@@ -80,8 +80,9 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
    **`AZIMUT_UPDATE_SIGNING_KEY`**, valeur = la ligne base64 du fichier (sans le commentaire
    `#`). Ajoutez aussi la variable d'environnement **`AZIMUT_RELEASE_GATE=1`** : c'est un
    rappel de configuration, pas une preuve d'approbation (une variable de dépôt la satisferait
-   aussi). La barrière réelle est la règle de **reviewers obligatoires** de l'environnement,
-   complétée par la protection des tags `v*` et les releases immuables. GitHub crée
+   aussi). La barrière réelle est la règle de **reviewers obligatoires** de l'environnement.
+   Les protections des tags `v*` et des releases immuables sont **recommandées** mais ne sont
+   pas activées par défaut : vérifiez-les dans les réglages du dépôt. GitHub crée
    automatiquement un environnement référencé s'il n'existe pas, sans aucune règle :
    configurez donc `release` **avant** la première release. Supprimez le secret de dépôt du
    même nom après l'avoir déplacé : un secret de dépôt resterait lisible par tous les jobs. La
@@ -93,7 +94,8 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
    après l'installation des dépendances et la génération du manifeste ; les scripts de release
    sont lus depuis la branche par défaut, pas depuis le tag. Protégez malgré tout les tags (`v*`)
    et activez les releases immuables dans les réglages du dépôt, pour qu'un asset publié ne
-   puisse pas être remplacé.
+   puisse pas être remplacé. Le job `release` vérifie en outre que le commit du tag est un
+   ancêtre de `main` et refuse la publication sinon.
 
 5. **Essai à blanc** : onglet *Actions* → *build* → *Run workflow*. Vous obtenez les paquets dans les
    *Artifacts* de l'exécution (conservés 14 jours), sans rien publier. Faites-le avant la première vraie release.
@@ -171,7 +173,7 @@ Apple Developer (99 $/an, signature + notarisation) : ce n'est pas gratuit, donc
 
 ## Ce que fait le workflow
 
-1. **test** : `pytest` sous Ubuntu, Windows et macOS (Python 3.12).
+1. **test** : `pytest` sous Ubuntu (Python 3.11 et 3.12), Windows et macOS (Python 3.12).
 2. **lint** : `ruff check` sur `main.py`, `azimut`, `tests`, `tools` et `packaging` ; il est
    bloquant pour `package`.
 3. **audit** : `pip-audit` sur les dépendances distribuées ; il est bloquant pour `package`.
