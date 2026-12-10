@@ -122,7 +122,11 @@ def _open_regular(path: Path, limit: int) -> int:
     Le journal et ses métadonnées viennent d'un dossier reçu : un FIFO (taille 0 pour `stat`) ou un
     lien vers `/dev/zero` ne doit ni figer le fil appelant ni faire lire un flux sans fin.
     """
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    # O_BINARY explicite : sous Windows, os.open ouvre sinon en mode texte et
+    # os.read s'arrête sur un octet 0x1A ou convertit les fins de ligne (clé et
+    # journal lus de travers).
+    flags = (os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+             | getattr(os, "O_BINARY", 0))
     fd = os.open(path, flags)
     try:
         st = os.fstat(fd)
@@ -147,7 +151,8 @@ def _journal_key() -> bytes | None:
     path = user_data_dir() / JOURNAL_KEY_NAME
     try:
         try:
-            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0),
+                         0o600)
         except FileExistsError:
             _log.debug("Clé du journal déjà créée : %s", path)
         else:
