@@ -113,6 +113,9 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
    git push origin v0.2.0
    ```
 
+   Le tag `v*` est protégé : seul un administrateur du dépôt peut le créer, le déplacer ou
+   le supprimer. Un collaborateur avec un rôle inférieur doit passer par un administrateur.
+
    **Ne publiez pas la release depuis l'interface GitHub** (*Releases* → *Draft a new release*
    → *Publish*) : le workflow la trouverait déjà publiée, refuserait d'y toucher et la release
    resterait vide. Poussez uniquement le tag ; le workflow crée, remplit et publie la release.
