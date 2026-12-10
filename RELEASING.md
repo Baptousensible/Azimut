@@ -82,9 +82,11 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
    rappel de configuration, pas une preuve d'approbation (une variable de dépôt la satisferait
    aussi). La barrière réelle est la règle de **reviewers obligatoires** de l'environnement.
    Sur ce dépôt, les releases immuables sont **activées** (Settings → Releases → « Enable
-   release immutability ») : les fichiers et le tag d'une release publiée ne peuvent plus
-   changer. La protection des tags `v*` reste **recommandée** : vérifiez-la dans les réglages
-   du dépôt. GitHub crée automatiquement un environnement référencé s'il n'existe pas, sans
+   release immutability ») : les fichiers d'une release publiée ne peuvent plus être remplacés
+   ni supprimés un par un, et son tag ne peut plus être déplacé. L'option ne s'applique qu'aux
+   releases publiées **après** son activation ; la 0.2.3 déjà publiée reste modifiable. La
+   protection des tags `v*` reste **recommandée** : vérifiez-la dans les réglages du dépôt.
+   GitHub crée automatiquement un environnement référencé s'il n'existe pas, sans
    aucune règle : configurez donc `release` **avant** la première release. Supprimez le secret
    de dépôt du même nom après l'avoir déplacé : un secret de dépôt resterait lisible par tous
    les jobs. La CI échoue volontairement si le secret manque : elle ne publie jamais un
