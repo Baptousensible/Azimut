@@ -373,6 +373,13 @@ def test_journal_meta_resolves_each_root_once(tmp_path, monkeypatch):
     assert sum(1 for path in calls if path == root) == 1
 
 
+def test_journal_key_keeps_binary_bytes(monkeypatch):
+    """La clé HMAC est lue en binaire : un octet 0x1A la tronquerait en mode texte (Windows)."""
+    key = bytes([0x1A]) * 32
+    monkeypatch.setattr(actions.os, "urandom", lambda size: key[:size])
+    assert actions._journal_key() == key
+
+
 def test_journal_metadata_is_signed_and_cannot_be_widened(tmp_path):
     """Les racines d'un journal ne sont crues que si leur signature locale correspond."""
     _a, _b, groups = make_scene(tmp_path)

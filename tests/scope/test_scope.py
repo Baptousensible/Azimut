@@ -2760,13 +2760,10 @@ def test_scope_swap_icon_follows_the_theme(qapp):
 
     manager = ThemeManager.instance()
     previous = manager.appearance()
-    manager.set_theme("dark")
-    manager.apply(qapp)
+    manager.set_theme("dark")                  # applique déjà palette et feuille de style
     win = ScopeWindow(MODULE)
     try:
         assert palette("dark")["text"] in icon_colours(win.btn_swap)
-        # set_theme réapplique déjà palette et feuille de style : un second appel
-        # identique faisait planter Qt 6.12.1 sous Linux (segfault au setStyleSheet).
         manager.set_theme("light")
         qapp.processEvents()
         assert palette("light")["text"] in icon_colours(win.btn_swap)

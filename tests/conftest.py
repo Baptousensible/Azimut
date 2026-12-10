@@ -60,6 +60,32 @@ def _reset_translators():
         i18n.uninstall(app)
 
 
+@pytest.fixture(autouse=True)
+def _destroy_leftover_windows():
+    """Ferme les fenêtres laissées par le test, avant que Python ne les libère plus tard.
+
+    Un QWidget encore vivant est détruit par le ramasse-miettes de Python au milieu d'un
+    appel Qt d'un autre test ; sous Linux (plateforme offscreen), cette libération
+    tardive corrompt la liste des fenêtres de Qt et fait planter
+    ``QGuiApplication.topLevelWindows()``. On supprime donc les fenêtres ici, en fin de
+    test, quand l'état Qt est encore maîtrisé.
+    """
+    yield
+    from PySide6.QtCore import QCoreApplication, QEvent
+    app = QCoreApplication.instance()
+    if app is None or not hasattr(app, "topLevelWidgets"):
+        return
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    for widget in app.topLevelWidgets():
+        try:
+            widget.close()
+            widget.deleteLater()
+        except RuntimeError:                    # objet C++ déjà détruit
+            continue
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    app.processEvents()
+
+
 @pytest.fixture(scope="session")
 def qapp():
     """Application Qt unique (QApplication si QtWidgets est disponible, sinon QCoreApplication)."""
