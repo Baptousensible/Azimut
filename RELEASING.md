@@ -116,6 +116,9 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
    Le tag `v*` est protégé : seul un administrateur du dépôt peut le créer, le déplacer ou
    le supprimer. Un collaborateur avec un rôle inférieur doit passer par un administrateur.
 
+   Le build du tag vérifie aussi qu'aucune chaîne du code ne manque aux catalogues
+   (`python tools/update_translations.py --missing`) : sinon la CI s'arrête avant les paquets.
+
    **Ne publiez pas la release depuis l'interface GitHub** (*Releases* → *Draft a new release*
    → *Publish*) : le workflow la trouverait déjà publiée, refuserait d'y toucher et la release
    resterait vide. Poussez uniquement le tag ; le workflow crée, remplit et publie la release.
@@ -287,6 +290,10 @@ release destinée à être traduite, lancez `python tools/update_translations.py
 nouvelles entrées des 27 catalogues, recompilez les `.qm` et vérifiez le résultat par
 `python tools/update_translations.py --check`. Les catalogues concurrents ne doivent pas être
 écrasés par un `lupdate` global.
+
+Un tag `v*` lance `python tools/update_translations.py --missing` avant les paquets : si une
+chaîne du code manque à un catalogue, la CI s'arrête. La branche `main`, elle, peut avancer
+entre deux campagnes de traduction ; seule une release est bloquée.
 
 ## Poids et limites connus
 

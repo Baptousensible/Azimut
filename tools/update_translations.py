@@ -5,6 +5,7 @@ Usage :
     python tools/update_translations.py --release  # compile seulement les .ts existants
     python tools/update_translations.py --check    # vérifie que les .ts sont à jour, sans les modifier
     python tools/update_translations.py --stats    # avancement des traductions, langue par langue
+    python tools/update_translations.py --missing  # échoue si une chaîne du code manque aux catalogues
 
 Les chaînes source sont en français ; ``pyside6-lupdate`` extrait les appels ``tr()``,
 ``QCoreApplication.translate()`` et les marqueurs ``QT_TRANSLATE_NOOP()``. Après l'ajout de
@@ -18,6 +19,7 @@ import argparse
 import shutil
 import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -111,6 +113,55 @@ def stats() -> int:
     return 0 if all(total == total_ref for _, total, _ in rows) else 1
 
 
+def _active_messages(catalog: Path) -> set[tuple[str, str]]:
+    """(contexte, source) des messages actifs d'un catalogue, entrées « vanished » exclues."""
+    entries: set[tuple[str, str]] = set()
+    for context in ET.parse(catalog).getroot().findall("context"):
+        name = context.findtext("name") or ""
+        for message in context.findall("message"):
+            translation = message.find("translation")
+            if translation is not None and translation.get("type") == "vanished":
+                continue
+            entries.add((name, message.findtext("source") or ""))
+    return entries
+
+
+def _missing_in_catalogs(fresh: set[tuple[str, str]],
+                         catalogs: list[Path]) -> dict[str, set[tuple[str, str]]]:
+    """Chaînes du code absentes de chaque catalogue, rangées par nom de fichier."""
+    return {catalog.name: fresh - _active_messages(catalog) for catalog in catalogs}
+
+
+def missing() -> int:
+    """Échoue si une chaîne du code manque d'un catalogue (0 = tout est présent).
+
+    Sert de garde avant une release : une chaîne absente des catalogues s'affiche en
+    français dans toutes les langues, ce qui ne doit pas partir dans un paquet.
+    """
+    catalogs = _catalogs()
+    with tempfile.TemporaryDirectory(prefix="azimut-i18n-") as tmp:
+        fresh_path = Path(tmp) / "fresh.ts"
+        subprocess.run([_tool("pyside6-lupdate"), *_source_files(), "-no-obsolete",
+                        "-ts", str(fresh_path)], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+        fresh = _active_messages(fresh_path)
+    gaps = _missing_in_catalogs(fresh, catalogs)
+    absent = set().union(*gaps.values())
+    if not absent:
+        print(f"{len(catalogs)} catalogues contiennent les {len(fresh)} chaînes du code.")
+        return 0
+    print(f"{len(absent)} chaîne(s) du code absente(s) des catalogues :")
+    for context, source in sorted(absent)[:20]:
+        print(f"  [{context}] {source}")
+    if len(absent) > 20:
+        print(f"  … et {len(absent) - 20} autres")
+    for name, gap in sorted(gaps.items()):
+        if gap:
+            print(f"  {name} : {len(gap)} absente(s)")
+    print("Lancez « python tools/update_translations.py », traduisez les nouvelles entrées, "
+          "puis recompilez : une release ne doit pas afficher du français dans une autre langue.")
+    return 1
+
+
 def check() -> int:
     """Vérifie que les ``.ts`` correspondent au code, sans les laisser modifiés."""
     catalogs = _catalogs()
@@ -137,8 +188,13 @@ def main() -> int:
     parser.add_argument("--release", action="store_true", help="ne pas lancer lupdate")
     parser.add_argument("--check", action="store_true",
                         help="vérifier que les .ts sont à jour (code retour 1 sinon)")
-    parser.add_argument("--stats", action="store_true", help="afficher l'avancement des traductions")
+    parser.add_argument("--stats", action="store_true",
+                        help="afficher l'avancement des traductions")
+    parser.add_argument("--missing", action="store_true",
+                        help="échouer si une chaîne du code manque à un catalogue")
     args = parser.parse_args()
+    if args.missing:
+        return missing()
     if args.stats:
         stats()
     if args.check:

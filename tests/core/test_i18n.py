@@ -190,6 +190,20 @@ def test_every_catalog_lists_the_same_messages():
         assert _messages(path) == reference, f"{path.name} n'est pas synchronisé avec le code"
 
 
+def test_missing_reports_a_string_absent_from_a_catalog(tmp_path):
+    """Le contrôle de couverture signale une chaîne du code qu'un catalogue ne contient pas."""
+    from tools.update_translations import _missing_in_catalogs
+    catalog = tmp_path / "azimut_test.ts"
+    catalog.write_text(
+        '<?xml version="1.0" encoding="utf-8"?>'
+        '<!DOCTYPE TS><TS version="2.1" language="en_US">'
+        '<context><name>Demo</name>'
+        '<message><source>Présente</source><translation>Present</translation></message>'
+        '</context></TS>', encoding="utf-8")
+    gaps = _missing_in_catalogs({("Demo", "Présente"), ("Demo", "Absente")}, [catalog])
+    assert gaps == {"azimut_test.ts": {("Demo", "Absente")}}
+
+
 def test_english_catalog_translates_every_message():
     """L'anglais est le repli de toutes les langues : la moindre entrée vide laisserait fuir le français."""
     root = ET.parse(i18n.catalog_path("en").with_suffix(".ts")).getroot()

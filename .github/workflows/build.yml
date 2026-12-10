@@ -111,9 +111,11 @@ jobs:
     # vérification du job de release. Sur un push de branche, cette étape ne fait rien.
     # Limite : un tag qui modifie ce fichier peut retirer ce contrôle. La barrière réelle reste la
     # protection des tags v* (création réservée) et l'approbation de l'environnement « release ».
+    # Sur un tag, ce job vérifie aussi qu'aucune chaîne du code ne manque aux catalogues :
+    # une release ne doit pas afficher du français dans les autres langues.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-22.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -129,6 +131,27 @@ jobs:
             echo "::error::Le commit du tag ${GITHUB_REF_NAME} n'est pas un ancêtre de ${DEFAULT_BRANCH} (compare: ${STATUS}). Paquets refusés."
             exit 1
           fi
+
+      # Contrôle de couverture des traductions, réservé aux tags : la branche main peut
+      # avancer entre deux campagnes et une release doit, elle, être complète.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803   # v6.1.0
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Installer PySide6 (lupdate)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          python -m pip install -U pip
+          pip install -r requirements.txt
+      - name: Aucune chaîne du code absente des catalogues
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: python tools/update_translations.py --missing
 
   # --------------------------------------------------------------------------------------------
   package:
