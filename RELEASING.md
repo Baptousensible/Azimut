@@ -81,21 +81,21 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
    `#`). Ajoutez aussi la variable d'environnement **`AZIMUT_RELEASE_GATE=1`** : c'est un
    rappel de configuration, pas une preuve d'approbation (une variable de dépôt la satisferait
    aussi). La barrière réelle est la règle de **reviewers obligatoires** de l'environnement.
-   Les protections des tags `v*` et des releases immuables sont **recommandées** mais ne sont
-   pas activées par défaut : vérifiez-les dans les réglages du dépôt. GitHub crée
-   automatiquement un environnement référencé s'il n'existe pas, sans aucune règle :
-   configurez donc `release` **avant** la première release. Supprimez le secret de dépôt du
-   même nom après l'avoir déplacé : un secret de dépôt resterait lisible par tous les jobs. La
-   CI échoue volontairement si le secret manque : elle ne publie jamais un manifeste non
-   signé. Le workflow vérifie aussi que l'identifiant de la clé est bien `dd676563a2dbf3d3`
-   (celui de `keys.py`).
+   Sur ce dépôt, les releases immuables sont **activées** (Settings → Releases → « Enable
+   release immutability ») : les fichiers et le tag d'une release publiée ne peuvent plus
+   changer. La protection des tags `v*` reste **recommandée** : vérifiez-la dans les réglages
+   du dépôt. GitHub crée automatiquement un environnement référencé s'il n'existe pas, sans
+   aucune règle : configurez donc `release` **avant** la première release. Supprimez le secret
+   de dépôt du même nom après l'avoir déplacé : un secret de dépôt resterait lisible par tous
+   les jobs. La CI échoue volontairement si le secret manque : elle ne publie jamais un
+   manifeste non signé. Le workflow vérifie aussi que l'identifiant de la clé est bien
+   `dd676563a2dbf3d3` (celui de `keys.py`).
 
    Le job `release` déclare cet environnement et ne reçoit la clé que dans l'étape de signature,
    après l'installation des dépendances et la génération du manifeste ; les scripts de release
-   sont lus depuis la branche par défaut, pas depuis le tag. Protégez malgré tout les tags (`v*`)
-   et activez les releases immuables dans les réglages du dépôt, pour qu'un asset publié ne
-   puisse pas être remplacé. Le job `release` vérifie en outre que le commit du tag est un
-   ancêtre de `main` et refuse la publication sinon.
+   sont lus depuis la branche par défaut, pas depuis le tag. Protégez malgré tout les tags (`v*`) :
+   les releases immuables empêchent déjà qu'un asset publié soit remplacé. Le job `release`
+   vérifie en outre que le commit du tag est un ancêtre de `main` et refuse la publication sinon.
 
 5. **Essai à blanc** : onglet *Actions* → *build* → *Run workflow*. Vous obtenez les paquets dans les
    *Artifacts* de l'exécution (conservés 14 jours), sans rien publier. Faites-le avant la première vraie release.

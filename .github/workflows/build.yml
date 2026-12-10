@@ -330,9 +330,9 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-22.04
     # Environnement « release » : la protection réelle est la règle d'approbation
-    # obligatoire configurée sur cet environnement dans GitHub. Les protections des
-    # tags v* et des releases immuables sont recommandées, mais ne sont pas activées
-    # par ce dépôt. Le workflow ne peut pas vérifier lui-même qu'un humain a approuvé :
+    # obligatoire configurée sur cet environnement dans GitHub. Les releases immuables
+    # sont activées pour ce dépôt ; la protection des tags v* reste recommandée.
+    # Le workflow ne peut pas vérifier lui-même qu'un humain a approuvé :
     # la variable AZIMUT_RELEASE_GATE n'est qu'un rappel de configuration. GitHub crée
     # l'environnement automatiquement s'il n'existe pas, sans règle de protection :
     # configurez-le avant la première release.
