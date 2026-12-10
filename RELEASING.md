@@ -274,8 +274,8 @@ dist/Azimut/Azimut --selftest rapport.json && python packaging/check_selftest.py
 
 Les chaînes ajoutées depuis la dernière campagne de traduction — dont les surfaces de mise à
 jour (dialogue, carte « Préférences → Mises à jour » et entrée de menu « Vérifier les mises à
-jour… ») — sont présentes dans les catalogues mais pas encore traduites : elles s'affichent pour
-l'instant en français source, y compris lorsque l'interface est dans une autre langue. Avant une
+jour… ») — ne sont pas encore dans les catalogues : elles s'affichent pour l'instant en français
+source, y compris lorsque l'interface est dans une autre langue. Avant une
 release destinée à être traduite, lancez `python tools/update_translations.py`, complétez les
 nouvelles entrées des 27 catalogues, recompilez les `.qm` et vérifiez le résultat par
 `python tools/update_translations.py --check`. Les catalogues concurrents ne doivent pas être

@@ -557,11 +557,11 @@ def test_option_rows_separate_checkboxes_and_align_controls(qapp):
 
     w = DedupWindow(MODULE)
     try:
-        w.resize(1250, 800)
+        w.resize(2200, 800)                     # la rangée tient malgré les polices du système
         w.show()
         qapp.processEvents()
         first, second = w.chk_recursive, w.chk_media
-        assert first.geometry().top() == second.geometry().top()      # la rangée tient ici
+        assert first.geometry().top() == second.geometry().top()
         gap = second.geometry().left() - first.geometry().right() - 1
         assert gap >= scaled(OPTION_GAP) - 2
         # « Similaires » et sa tolérance restent un seul élément : la liste ne peut

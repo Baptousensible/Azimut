@@ -653,7 +653,9 @@ def test_outline_style_frames_the_selected_row_and_updates_live(qapp, tmp_path):
         assert _same_colour(image, rect.center().x(), rect.bottom(), accent)
         assert _same_colour(image, image.width() - 1, middle, accent)
         assert not _same_colour(image, 1, middle, accent)       # pas de barre au début
-        assert _same_colour(image, 200, middle, token("err_bg"))
+        side_x = (win.tree.columnViewportPosition(COL_SIDE)
+                  + win.tree.columnWidth(COL_SIDE) - 12)
+        assert _same_colour(image, side_x, middle, token("err_bg"))
 
         manager.set_selection_style("bar")                     # changement à chaud
         qapp.processEvents()
