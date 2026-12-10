@@ -16,5 +16,5 @@ packaging>=24         # comparaison de versions PEP 440, indépendante de la ver
 # Le paquet les embarque déjà ; une installation depuis les sources doit faire de même.
 pillow-heif>=1.8      # HEIC / HEIF
 send2trash>=1.8       # corbeille système
-rawpy>=0.19           # lecture des RAW (NEF, CR2, DNG…)
+rawpy>=0.28.0           # lecture des RAW (NEF, CR2, DNG…)
 psutil>=5.9           # garde-fou mémoire plus précis
