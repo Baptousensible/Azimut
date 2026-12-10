@@ -85,7 +85,8 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
    release immutability ») : les fichiers d'une release publiée ne peuvent plus être remplacés
    ni supprimés un par un, et son tag ne peut plus être déplacé. L'option ne s'applique qu'aux
    releases publiées **après** son activation ; la 0.2.3 déjà publiée reste modifiable. La
-   protection des tags `v*` reste **recommandée** : vérifiez-la dans les réglages du dépôt.
+   protection des tags `v*` est **active** : un ruleset « Tags de version (v*) » réserve la
+   création, le déplacement et la suppression de ces tags à l'administration du dépôt.
    GitHub crée automatiquement un environnement référencé s'il n'existe pas, sans
    aucune règle : configurez donc `release` **avant** la première release. Supprimez le secret
    de dépôt du même nom après l'avoir déplacé : un secret de dépôt resterait lisible par tous
@@ -214,6 +215,7 @@ dans la matrice de `build.yml`.
 | Votre vrai logo | committez `azimut/resources/azimut.png` (1024×1024, fond transparent) : `packaging/azimut.png`, l'`.ico` Windows (15 crans cibles, 16 → 256 px), l'`.icns` macOS (10 emplacements : 16 et 32 px en ARGB, 128 → 1024 px et crans 2× en PNG, marge du gabarit Apple) et les 13 PNG hicolor Linux (16 → 512 px) en sont déduits. `build.py` les régénère à chaque build. Un `azimut/resources/azimut.svg` éventuel part en plus dans `hicolor/scalable`. Sans logo, une boussole de substitution est dessinée. |
 | Nom de l'éditeur dans l'installeur | `AppPublisher` dans `packaging/azimut.iss` |
 | Clé de signature des mises à jour | `python packaging/update_signing_key.py --check` ; clé publique dans `azimut/core/updates/keys.py`, clé privée dans `.secrets/`, secret d'environnement GitHub `release` : `AZIMUT_UPDATE_SIGNING_KEY` |
+| Protéger les tags de version | déjà actif : *Settings → Rules → Rulesets*, « Tags de version (v*) » couvre `refs/tags/v*` ; seule l'administration du dépôt peut créer, déplacer ou supprimer un tel tag |
 | Vérifier un manifeste local | voir « Vérifier un manifeste local » ci-dessous |
 
 **Vérifier un manifeste local.** `python main.py --check-updates` interroge **toujours** le
