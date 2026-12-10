@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import os
+import random
+from datetime import datetime
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -418,7 +420,13 @@ def test_on_run_applies_the_name_ext_option(qapp, tmp_path, monkeypatch, keep_ex
     if not ffmpeg or not ffprobe:
         pytest.skip("FFmpeg et FFprobe requis")
     src = tmp_path / "photo.jpg"
-    Image.new("RGB", (32, 24), (10, 120, 200)).save(src, format="JPEG")
+    # Bruit : le PNG produit est plus gros que le JPEG, ce qui vérifie aussi que l'anti-grossissement
+    # n'annule plus un format sans perte.
+    rng = random.Random(7)
+    pixels = [(rng.randrange(256), rng.randrange(256), rng.randrange(256)) for _ in range(120 * 90)]
+    image = Image.new("RGB", (120, 90))
+    image.putdata(pixels)
+    image.save(src, format="JPEG", quality=95)
     out = tmp_path / "out"
     win = ConvertWindow()
     try:
@@ -445,6 +453,59 @@ def test_on_run_applies_the_name_ext_option(qapp, tmp_path, monkeypatch, keep_ex
     finally:
         win.close()
         win.deleteLater()
+        qapp.processEvents()
+
+
+def test_on_run_refuses_a_codec_that_cannot_work_here(qapp, monkeypatch):
+    """Un codec indisponible doit bloquer le départ, pas faire échouer chaque fichier."""
+    from PySide6.QtWidgets import QMessageBox
+
+    from azimut.modules.convert.window import ConvertWindow
+
+    w = ConvertWindow()
+    try:
+        w._ffmpeg, w._ffprobe = Path("ffmpeg"), Path("ffprobe")
+        w._locate_binaries = lambda log=True: True
+        w._on_encoders(probe_result({"libx264", "aac"}))
+        w.codec_tree.choose("video", "video_mp4_h265_nvenc")
+        w._items = [engine.SourceItem(path=Path("film.mkv"), root=None, kind="video", size=10)]
+        shown: list[str] = []
+        monkeypatch.setattr(QMessageBox, "warning",
+                            lambda *_args, **_kwargs: shown.append(_args[2]))
+        w.on_run()
+        assert shown and "H.265 NVIDIA" in shown[0]
+        assert not w.is_busy()
+    finally:
+        w.close()
+        w.deleteLater()
+        qapp.processEvents()
+
+
+def test_stale_encoder_list_does_not_block_a_new_ffmpeg(qapp, tmp_path, monkeypatch):
+    """Après un changement de FFmpeg, l'ancienne détection ne doit pas refuser le départ."""
+    from PySide6.QtWidgets import QMessageBox
+
+    from azimut.modules.convert.window import ConvertWindow
+
+    w = ConvertWindow()
+    try:
+        w._ffmpeg, w._ffprobe = Path("new-ffmpeg"), Path("ffprobe")
+        w._encoders, w._encoders_for = frozenset({"h264_nvenc", "aac"}), Path("old-ffmpeg")
+        w._hardware_failed = frozenset({"h264_nvenc"})
+        w._locate_binaries = lambda log=True: True
+        w.codec_tree.choose("video", "video_mp4_h264")
+        w._items = [engine.SourceItem(path=Path("film.mkv"), root=None, kind="video", size=10)]
+        w._out_dir = str(tmp_path)
+        shown: list[str] = []
+        started: list[object] = []
+        monkeypatch.setattr(QMessageBox, "warning", lambda *_args, **_kwargs: shown.append(_args[2]))
+        monkeypatch.setattr(engine, "disk_shortfalls", lambda *_args, **_kwargs: [])
+        monkeypatch.setattr(w, "run_worker", lambda worker, **_kwargs: started.append(worker))
+        w.on_run()
+        assert not shown and started
+    finally:
+        w.close()
+        w.deleteLater()
         qapp.processEvents()
 
 
@@ -580,9 +641,28 @@ def test_probe_hardware_only_tests_listed_hardware_encoders(qapp, monkeypatch):
 
     monkeypatch.setattr(w, "run_process", fake_run)
     monkeypatch.setattr(w, "emit_log", lambda *_args, **_kwargs: None)
-    failed = workers.probe_hardware(w, Path("ffmpeg"), {"h264_nvenc", "hevc_nvenc", "h264_qsv", "libx264"})
-    assert failed == frozenset({"hevc_nvenc", "h264_qsv"})
-    assert len(calls) == 3 and all(cmd[0] == "ffmpeg" for cmd in calls)
+    monkeypatch.setattr(engine, "find_vaapi_device", lambda: "/dev/dri/renderD128")
+    failed = workers.probe_hardware(w, Path("ffmpeg"),
+                                   {"h264_nvenc", "hevc_nvenc", "h264_qsv", "h264_vaapi", "libx264"})
+    assert failed == frozenset({"hevc_nvenc", "h264_qsv", "h264_vaapi"})
+    assert len(calls) == 4 and all(cmd[0] == "ffmpeg" for cmd in calls)
+
+
+def test_probe_hardware_skips_vaapi_without_a_device(qapp, monkeypatch):
+    """Sans /dev/dri/renderD*, tester VA-API ne prouverait rien et retarderait le démarrage."""
+    from azimut.core.workers import BaseWorker
+    from azimut.modules.convert import workers
+
+    class FakeWorker(BaseWorker):
+        pass
+
+    w = FakeWorker()
+    calls: list[list[str]] = []
+    monkeypatch.setattr(w, "run_process", lambda cmd, **_kwargs: calls.append(cmd))
+    monkeypatch.setattr(w, "emit_log", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(engine, "find_vaapi_device", lambda: None)
+    assert workers.probe_hardware(w, Path("ffmpeg"), {"h264_vaapi", "libx264"}) == frozenset()
+    assert calls == []
 
 
 def test_closing_window_cancels_the_pending_encoder_probe(qapp):
@@ -938,3 +1018,264 @@ def test_worker_shares_cores_when_parallel():
 def test_default_video_threads_bounds():
     assert advanced.default_video_threads(1) == 2 and advanced.default_video_threads(8) == 4
     assert advanced.default_video_threads(64) == 6
+
+
+def test_convert_table_shows_file_date_and_size_after(tmp_path, qapp):
+    """La file affiche la date du fichier et la taille de sortie, juste après la taille source."""
+    from azimut.modules.convert.engine import SourceItem
+    from azimut.modules.convert.window import COLUMNS, ConvertWindow
+
+    keys = [column.key for column in COLUMNS]
+    assert "date" in keys
+    assert keys.index("size_out") == keys.index("size") + 1
+    win = ConvertWindow()
+    win._probe_timer.stop()
+    try:
+        source = tmp_path / "photo.jpg"
+        source.write_bytes(b"x" * 128)
+        item = SourceItem(source, None, "image", 128)
+        win._items = [item]
+        win._render_queue()
+        row = win.table.data_model.rows()[0]
+        assert row["date"] == datetime.fromtimestamp(source.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
+        assert row["size_out"] == ""
+        win._on_job_updated(0, {"size_out": 64})
+        row = win.table.data_model.rows()[0]
+        assert row["_sort_size_out"] == 64 and row["size_out"]
+        # Un changement de filtre reconstruit les lignes : la taille finale reste connue.
+        win._render_queue()
+        assert win.table.data_model.rows()[0]["_sort_size_out"] == 64
+    finally:
+        win.close()
+        win.deleteLater()
+
+
+def test_worker_announces_size_for_a_skipped_kept_source(tmp_path):
+    """Une source conservée d'un passage précédent a une copie, pas de destination : sa taille compte."""
+    from azimut.modules.convert.engine import Job, SourceItem
+    from azimut.modules.convert.workers import ConvertOptions, ConvertWorker
+
+    source = tmp_path / "photo.jpg"
+    source.write_bytes(b"1234567")
+    copy_dest = tmp_path / "out" / source.name
+    copy_dest.parent.mkdir()
+    copy_dest.write_bytes(b"1234567")
+    item = SourceItem(source, None, "image", 7)
+    profs = {k: profiles.default_profile(k) for k in profiles.KINDS}
+    worker = ConvertWorker([item], profs, tmp_path / "out", Path("ffmpeg"), Path("ffprobe"),
+                           ALL_ENC, options=ConvertOptions(memory_guard=False))
+    job = Job(0, item, profs["image"], dest=tmp_path / "out" / "photo_avif.avif", copy_dest=copy_dest)
+    seen: list[tuple[int, dict]] = []
+    worker.job_updated.connect(lambda index, values: seen.append((index, dict(values))))
+    worker._publish_output_size(job)
+    assert seen == [(0, {"size_out": 7})]
+
+
+def test_worker_announces_output_size_after_a_copy(tmp_path):
+    """La colonne « Taille après » reçoit la taille réelle, même pour un fichier simplement copié."""
+    from azimut.modules.convert.engine import OTHER_KIND, Job, SourceItem
+    from azimut.modules.convert.workers import ConvertOptions, ConvertWorker
+
+    source = tmp_path / "document.pdf"
+    source.write_bytes(b"hello")
+    target = tmp_path / "out" / "document.pdf"
+    item = SourceItem(source, None, OTHER_KIND, 5)
+    profs = {k: profiles.default_profile(k) for k in profiles.KINDS}
+    profs[OTHER_KIND] = profiles.COPY_PROFILE
+    worker = ConvertWorker([item], profs, tmp_path / "out", Path("ffmpeg"), Path("ffprobe"),
+                           ALL_ENC, options=ConvertOptions(memory_guard=False))
+    job = Job(0, item, profiles.COPY_PROFILE, dest=target, copy_dest=target)
+    seen: list[tuple[int, dict]] = []
+    worker.job_updated.connect(lambda index, values: seen.append((index, dict(values))))
+    assert worker._convert_one(job) == "copied"
+    assert target.read_bytes() == b"hello"
+    assert any(values.get("size_out") == 5 for _index, values in seen)
+
+
+def test_settings_panel_retracts_to_a_rail_and_returns_on_click(qapp):
+    """Pendant la conversion, le panneau se replie ; un clic sur le rail le rouvre."""
+    from azimut.modules.convert.window import ConvertWindow
+
+    win = ConvertWindow()
+    win._probe_timer.stop()
+    try:
+        win.resize(1180, 780)
+        win.show()
+        qapp.processEvents()
+        win._conversion_active = True
+        win._retract_settings_panel()
+        assert win.side_dock is not None and win.side_dock.isHidden()
+        assert win._rail_dock is not None and not win._rail_dock.isHidden()
+        assert win._collapse_settings.isHidden()
+        win._settings_rail.click()
+        assert not win.side_dock.isHidden()
+        assert win._rail_dock.isHidden()
+        assert not win._collapse_settings.isHidden()
+        assert win._collapse_settings.hasFocus()
+        win._collapse_settings.click()
+        assert win.side_dock.isHidden()
+        assert not win._rail_dock.isHidden()
+        assert win._collapse_settings.isHidden()
+        win._settings_rail.click()
+        assert not win.side_dock.isHidden()
+        win._after_worker()
+        assert not win.side_dock.isHidden()
+        assert win._rail_dock.isHidden()
+        assert win._collapse_settings.isHidden()
+    finally:
+        win.close()
+        win.deleteLater()
+
+
+def test_convert_fullscreen_folds_the_header_and_drop_zone(tmp_path, qapp):
+    """« Plein écran » replie la préparation et le panneau ; Échap les rend."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from azimut.modules.convert.engine import SourceItem
+    from azimut.modules.convert.window import ConvertWindow
+
+    win = ConvertWindow()
+    win._probe_timer.stop()
+    try:
+        source = tmp_path / "photo.jpg"
+        source.write_bytes(b"x" * 32)
+        win._items = [SourceItem(source, None, "image", 32)]
+        win._render_queue()
+        win.resize(1180, 780)
+        win.show()
+        qapp.processEvents()
+        assert win.btn_focus.isEnabled()
+
+        win._set_focus_mode(True)
+        assert win._focus_mode and win.isFullScreen()
+        assert win.header.isHidden() and win.drop.isHidden()
+        assert win.side_dock is not None and win.side_dock.isHidden()
+        assert win._rail_dock is not None and not win._rail_dock.isHidden()
+        assert win.btn_focus.text() == "Quitter le plein écran"
+
+        QTest.keyClick(win, Qt.Key.Key_Escape)
+        qapp.processEvents()
+        QTest.qWait(30)
+        assert not win._focus_mode and not win.isFullScreen()
+        assert not win.header.isHidden() and not win.drop.isHidden()
+        assert not win.side_dock.isHidden() and win._rail_dock.isHidden()
+        assert win.btn_focus.text() == "Plein écran"
+    finally:
+        win.close()
+        win.deleteLater()
+
+
+def test_convert_f11_and_the_button_toggle_fullscreen(tmp_path, qapp):
+    """F11 entre dans le mode ; le bouton en sort."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from azimut.modules.convert.engine import SourceItem
+    from azimut.modules.convert.window import ConvertWindow
+
+    win = ConvertWindow()
+    win._probe_timer.stop()
+    try:
+        source = tmp_path / "photo.png"
+        source.write_bytes(b"x" * 32)
+        win._items = [SourceItem(source, None, "image", 32)]
+        win._render_queue()
+        win.resize(1180, 780)
+        win.show()
+        qapp.processEvents()
+        win.table.setFocus()
+        QTest.keyClick(win, Qt.Key.Key_F11)
+        qapp.processEvents()
+        QTest.qWait(30)
+        assert win._focus_mode and win.isFullScreen()
+        assert "F11" in win.btn_focus.toolTip()
+        assert any("F11" in shortcut for shortcut, _label in win._help_shortcuts())
+
+        win.btn_focus.click()
+        qapp.processEvents()
+        QTest.qWait(30)
+        assert not win._focus_mode and not win.isFullScreen()
+        assert not win.header.isHidden()
+    finally:
+        win.close()
+        win.deleteLater()
+
+
+def test_convert_escape_leaves_fullscreen_without_cancelling(tmp_path, qapp):
+    """Échap quitte le plein écran, même pendant une conversion : Annuler reste le seul arrêt."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from azimut.modules.convert.engine import SourceItem
+    from azimut.modules.convert.window import ConvertWindow
+
+    win = ConvertWindow()
+    win._probe_timer.stop()
+    cancelled: list[bool] = []
+    try:
+        source = tmp_path / "photo.jpg"
+        source.write_bytes(b"x" * 32)
+        win._items = [SourceItem(source, None, "image", 32)]
+        win._render_queue()
+        win.resize(1180, 780)
+        win.show()
+        qapp.processEvents()
+        win._set_focus_mode(True)
+        assert win._focus_mode
+        win.is_busy = lambda: True                 # simule un lot en cours
+        win.cancel_current = lambda: cancelled.append(True)
+        QTest.keyClick(win, Qt.Key.Key_Escape)
+        qapp.processEvents()
+        QTest.qWait(30)
+        assert not win._focus_mode
+        assert cancelled == []
+    finally:
+        win.close()
+        win.deleteLater()
+
+
+def test_convert_empty_queue_keeps_fullscreen_disabled(qapp):
+    """Sans fichier, le bouton Plein écran reste inactif et le mode ne s'ouvre pas."""
+    from azimut.modules.convert.window import ConvertWindow
+
+    win = ConvertWindow()
+    win._probe_timer.stop()
+    try:
+        win.show()
+        qapp.processEvents()
+        assert not win.btn_focus.isEnabled()
+        win._set_focus_mode(True)
+        assert not win._focus_mode
+    finally:
+        win.close()
+        win.deleteLater()
+
+
+def test_convert_fullscreen_keeps_the_rail_until_the_batch_ends(tmp_path, qapp):
+    """Sortir du plein écran pendant un lot laisse le rail ; la fin du lot rend le panneau."""
+    from azimut.modules.convert.engine import SourceItem
+    from azimut.modules.convert.window import ConvertWindow
+
+    win = ConvertWindow()
+    win._probe_timer.stop()
+    try:
+        source = tmp_path / "photo.jpg"
+        source.write_bytes(b"x" * 32)
+        win._items = [SourceItem(source, None, "image", 32)]
+        win._render_queue()
+        win.resize(1180, 780)
+        win.show()
+        qapp.processEvents()
+        win._conversion_active = True
+        win._set_focus_mode(True)
+        assert win.side_dock is not None and win.side_dock.isHidden()
+        win._set_focus_mode(False)
+        assert win.side_dock.isHidden()
+        assert win._rail_dock is not None and not win._rail_dock.isHidden()
+        win._after_worker()
+        assert not win.side_dock.isHidden()
+        assert win._rail_dock.isHidden()
+    finally:
+        win.close()
+        win.deleteLater()

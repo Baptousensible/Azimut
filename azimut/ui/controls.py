@@ -59,7 +59,7 @@ from azimut.ui.motion import (
     soft_ellipse,
     spring,
 )
-from azimut.ui.theme import ThemeManager, scaled, token
+from azimut.ui.theme import ThemeManager, normalize_selection_style, scaled, token
 
 
 
@@ -77,6 +77,11 @@ def fit_combo_to_panel(combo: QComboBox, length: int = 10) -> QComboBox:
 
 FRAME_MS = 16
 SETTLE_S = 1.2          # au-delà, le ressort est posé : on arrête l'horloge
+# Écart entre la case et son libellé, puis entre deux réglages d'une même rangée.
+# Le second doit rester nettement plus large : sinon la case suivante touche
+# presque le libellé précédent et l'on ne voit plus à quel texte elle appartient.
+CHECK_TEXT_GAP = 8
+OPTION_GAP = 18
 INK_ON_ACCENT = "#10171a"
 # Graisses des libellés du sélecteur segmenté : régulier au repos, médium pour le
 # segment actif. Le pouce et la couleur portent déjà la sélection, le gras n'a pas
@@ -105,6 +110,100 @@ def set_action_available(button: QAbstractButton, available: bool, *,
         style.unpolish(button)
         style.polish(button)
         button.update()
+
+
+class SelectionPreview(QWidget):
+    """Aperçu d'une ligne sélectionnée avec le marquage choisi.
+
+    La ligne du milieu est sélectionnée : une barre orange la borde au début, ou
+    un fin encadrement orange l'entoure. L'aperçu suit le thème et le choix faits
+    dans les préférences, sans attendre l'enregistrement.
+    """
+
+    ROWS = 3
+    HEIGHT = 88
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        manager = ThemeManager.instance()
+        self._style = manager.selection_style()
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self._refresh_metrics()
+        manager.changed.connect(self._refresh_metrics)
+        manager.accessibility_changed.connect(self._refresh_metrics)
+        manager.selection_style_changed.connect(self.set_style)
+        self.setAccessibleName(self.tr("Aperçu de la ligne sélectionnée"))
+
+    def _refresh_metrics(self, *_args: object) -> None:
+        """Suit la taille du texte : l'aperçu garde ses proportions à chaque zoom."""
+        self.setFixedHeight(scaled(self.HEIGHT))
+        self.setMinimumWidth(scaled(180))
+        self.updateGeometry()
+        self.update()
+
+    def style(self) -> str:
+        return self._style
+
+    def set_style(self, style: str) -> None:
+        """Montre le marquage demandé sans changer le réglage enregistré."""
+        style = normalize_selection_style(style)
+        if style != self._style:
+            self._style = style
+            self.update()
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - API Qt
+        return QSize(scaled(260), scaled(self.HEIGHT))
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 - API Qt
+        return QSize(scaled(180), scaled(self.HEIGHT))
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - API Qt
+        del event
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        frame = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        painter.setPen(QPen(QColor(token("border")), 1))
+        painter.setBrush(QColor(token("surface")))
+        painter.drawRoundedRect(frame, scaled(8), scaled(8))
+
+        inset_x, inset_y = scaled(9), scaled(8)
+        gap = scaled(4)
+        width = frame.width() - 2 * inset_x
+        height = (frame.height() - 2 * inset_y - gap * (self.ROWS - 1)) / self.ROWS
+        rows = [QRectF(frame.left() + inset_x, frame.top() + inset_y + index * (height + gap),
+                       width, height) for index in range(self.ROWS)]
+        selected = 1
+        for index, row in enumerate(rows):
+            if index == selected:
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(QColor(token("ok_bg")))
+                painter.drawRoundedRect(row, scaled(3), scaled(3))
+            line = QColor(token("text" if index == selected else "muted"))
+            line.setAlpha(110)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(line)
+            top = row.top() + (row.height() - scaled(4)) / 2
+            painter.drawRoundedRect(
+                QRectF(row.left() + scaled(10), top, row.width() * 0.42, scaled(4)),
+                scaled(2), scaled(2))
+            painter.drawRoundedRect(
+                QRectF(row.left() + row.width() * 0.52, top, row.width() * 0.22, scaled(4)),
+                scaled(2), scaled(2))
+
+        row = rows[selected]
+        accent = QColor(token("accent"))
+        if self._style == "outline":
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(accent, max(1.0, float(scaled(1)))))
+            painter.drawRoundedRect(row.adjusted(0.5, 0.5, -0.5, -0.5),
+                                    scaled(3), scaled(3))
+        else:
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(accent)
+            bar = max(2.0, float(scaled(3)))
+            x = row.right() - bar if self.layoutDirection() == Qt.LayoutDirection.RightToLeft else row.left()
+            painter.drawRect(QRectF(x, row.top(), bar, row.height()))
+        painter.end()
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -381,7 +480,7 @@ class CheckBox(QCheckBox):
     def _apply_metrics(self) -> None:
         self._side = float(scaled(16))                     # côté de la case, comme le QSS
         self._border = float(max(2, scaled(2)))
-        self._gap = float(scaled(8))
+        self._gap = float(scaled(CHECK_TEXT_GAP))
         self._radius = max(3.0, round(self._side * 0.31))  # $ind_r
         self._box = self._side + 2.0 * self._border
 

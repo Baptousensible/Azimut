@@ -26,6 +26,7 @@ from PySide6.QtGui import (
     QScreen, QTransform)
 from PySide6.QtSvg import QSvgRenderer
 
+from azimut.core.icon_sizes import runtime_sizes
 from azimut.core.logs import get_logger
 from azimut.core.paths import resource_path
 from azimut.ui.icon_animation import ANIMATIONS, State
@@ -135,14 +136,19 @@ def _current_theme() -> str:
         return "papicons"
 
 
-def _source_path(name: str):
-    """Fichier SVG du thème courant, ou repli Papicons si le thème animé ne couvre pas ce nom."""
-    if _current_theme() == "animated":
+def _source_path_for(name: str, theme: str):
+    """Fichier SVG du thème demandé, ou repli Papicons s'il ne couvre pas ce nom."""
+    if theme == "animated":
         animated = resource_path("icons_animated", f"{name}.svg")
         if animated.is_file():
             return animated
     papicons = resource_path("icons", f"{name}.svg")
     return papicons if papicons.is_file() else None
+
+
+def _source_path(name: str):
+    """Fichier SVG du thème courant."""
+    return _source_path_for(name, _current_theme())
 
 
 def available(name: str) -> bool:
@@ -389,8 +395,8 @@ def _render_scale() -> float:
     return max(_MIN_RENDER_DPR, _device_pixel_ratio())
 
 
-@lru_cache(maxsize=512)
-def _render(name: str, color_hex: str, size: int, dpr: float, scale: float = 1.0) -> QPixmap:
+def _paint_svg(svg: str, size: int, dpr: float, scale: float) -> QPixmap:
+    """Peint un SVG coloré dans une case nette, au facteur d'écran demandé."""
     side = max(1, round(size * dpr))
     # Pas de plafond à 1 : le calibrage Papicons agrandit certaines icônes animées
     # (croix, coche, chevrons). Leur encombrement calibré reste dans la case.
@@ -398,7 +404,6 @@ def _render(name: str, color_hex: str, size: int, dpr: float, scale: float = 1.0
     offset = (side - inner) / 2
     image = QImage(side, side, QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(Qt.GlobalColor.transparent)
-    svg = _colored_svg(name, color_hex)
     renderer = QSvgRenderer(QByteArray(svg.encode("utf-8")))
     if renderer.isValid():
         painter = QPainter(image)
@@ -408,6 +413,11 @@ def _render(name: str, color_hex: str, size: int, dpr: float, scale: float = 1.0
     pixmap = QPixmap.fromImage(image)
     pixmap.setDevicePixelRatio(dpr)
     return pixmap
+
+
+@lru_cache(maxsize=512)
+def _render(name: str, color_hex: str, size: int, dpr: float, scale: float = 1.0) -> QPixmap:
+    return _paint_svg(_colored_svg(name, color_hex), size, dpr, scale)
 
 
 def pixmap(name: str, size: int = 20, color: str | QColor | None = None,
@@ -423,6 +433,34 @@ def pixmap(name: str, size: int = 20, color: str | QColor | None = None,
         return QPixmap()
     return _render(name, _resolve_color(color), int(size), _render_scale(),
                    _draw_scale(name, scale))
+
+
+def preview_pixmap(name: str, size: int = 20, color: str | QColor | None = None,
+                   icon_theme: str = "papicons") -> QPixmap:
+    """Icône d'un thème choisi, sans changer le thème actif (aperçu des préférences)."""
+    from azimut.ui.theme import normalize_icon_theme
+    theme = normalize_icon_theme(icon_theme)
+    path = _source_path_for(name, theme)
+    if path is None:
+        return QPixmap()
+    return _render_preview(name, _resolve_color(color), max(1, int(size)),
+                           _render_scale(), theme, str(path))
+
+
+@lru_cache(maxsize=64)
+def _render_preview(name: str, color_hex: str, size: int, dpr: float, theme: str,
+                    path_text: str) -> QPixmap:
+    """Rendu d'aperçu : même géométrie que le thème actif, sans toucher ses caches."""
+    with open(path_text, "r", encoding="utf-8") as handle:
+        svg = handle.read()
+    if "currentColor" in svg:
+        svg = svg.replace("currentColor", color_hex)
+    else:
+        svg = _FILL.sub(f'fill="{color_hex}"', svg)
+    animated = path_text.replace("\\", "/").split("/")[-2] == "icons_animated"
+    scale = (_PAPICON_MATCH.get(name, _ANIMATED_DRAW_SCALE)
+             if theme == "animated" and animated else 1.0)
+    return _paint_svg(svg, size, dpr, scale)
 
 
 def _draw_state(painter: QPainter, image: QImage, state: State, side: float,
@@ -570,19 +608,17 @@ def tile_icon(name: str, background: str = "#003c6c", foreground: str = "#ffffff
     return QIcon(QPixmap.fromImage(image))
 
 
-# Tailles standard que chaque système demande à son gestionnaire de fenêtres :
-# Qt choisit alors le rendu exact au lieu de réduire un unique PNG 1024.
-_APP_ICON_SIZES = {
-    "win32": (16, 20, 24, 32, 40, 48, 64, 96, 128, 256),
-    "darwin": (16, 32, 64, 128, 256, 512),
-}
-_APP_ICON_SIZES_DEFAULT = (16, 22, 24, 32, 48, 64, 128, 256, 512)
 # Gabarit Apple : le dessin occupe 824 des 1024 px du canevas, comme les autres apps du Dock.
 _MACOS_ICON_CONTENT = 824 / 1024
 
 
 def _app_icon_sizes(platform: str | None = None) -> tuple[int, ...]:
-    return _APP_ICON_SIZES.get(platform or sys.platform, _APP_ICON_SIZES_DEFAULT)
+    """Crans que Qt décline dans le QIcon, identiques aux fichiers de chaque OS.
+
+    La liste vient de ``azimut/core/icon_sizes.py``, partagée avec les paquets : une
+    taille ajoutée pour le .ico, le .icns ou hicolor est donc aussi offerte à la fenêtre.
+    """
+    return runtime_sizes(platform)
 
 
 def _app_icon_pixmap(source: QPixmap, size: int, *, macos: bool | None = None) -> QPixmap:

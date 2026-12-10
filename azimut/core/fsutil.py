@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import stat
 import sys
 import tempfile
 from contextlib import contextmanager
@@ -10,6 +11,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Iterator
 
 from azimut.core.logs import get_logger
+from azimut.core.paths import user_cache_dir
 
 _log = get_logger("fsutil")
 
@@ -161,6 +163,16 @@ def safe_relative(path: Path, root: Path) -> Path:
         raise ValueError(f"« {path} » est en dehors de « {root} ».") from None
 
 
+def file_suffix(name: str) -> str:
+    """Suffixe d'un nom, même règle que ``Path(name).suffix``, sans construire de Path.
+
+    Un point initial (``.bashrc``) ou final (``a.``) ne crée pas d'extension ;
+    ``..jpg`` en a une (``.jpg``), comme avec ``Path``.
+    """
+    dot = name.rfind(".")
+    return name[dot:] if 0 < dot < len(name) - 1 else ""
+
+
 def _norm_ext(ext: str) -> str:
     ext = ext.lower()
     return ext if ext.startswith(".") else "." + ext
@@ -242,14 +254,45 @@ class FolderLockError(RuntimeError):
     """Le dossier est déjà en cours de traitement par une autre instance d'Azimut."""
 
 
+def _lock_dir() -> Path:
+    """Dossier des verrous : cache de l'utilisateur (privé), jamais le dossier temporaire partagé."""
+    return user_cache_dir() / "locks"
+
+
 def _lock_path(folder: Path) -> Path:
-    """Fichier de verrou stable pour un dossier, hors de l'export (dossier temporaire système)."""
+    """Fichier de verrou stable pour un dossier, hors de l'export et hors de ``/tmp``.
+
+    Le dossier temporaire système est partagé entre utilisateurs (``/tmp`` sous Linux) : un
+    autre compte pouvait y créer ``azimut-locks`` et un lien symbolique au nom du verrou, puis
+    faire écrire Azimut à travers ce lien (CWE-377/CWE-59). Le cache de l'utilisateur est privé.
+    """
     try:
         real = os.path.realpath(folder)
     except OSError:
         real = os.path.abspath(str(folder))
+    # SHA-1 sert d'identifiant stable, pas de garantie de sécurité : aucune donnée secrète.
     digest = hashlib.sha1(os.fsencode(real)).hexdigest()
-    return Path(tempfile.gettempdir()) / "azimut-locks" / f"{digest}.lock"
+    return _lock_dir() / f"{digest}.lock"
+
+
+def _prepare_lock_dir(directory: Path) -> None:
+    """Crée le dossier des verrous et le réserve au propriétaire (0700)."""
+    directory.mkdir(parents=True, exist_ok=True)
+    if os.name == "posix":
+        os.chmod(directory, 0o700)
+
+
+def _open_lock_file(path: Path):
+    """Ouvre un verrou sans suivre un lien symbolique ni accepter un fichier spécial."""
+    flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o600)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"verrou qui n'est pas un fichier régulier : {path}")
+        return os.fdopen(fd, "a+b")
+    except BaseException:
+        os.close(fd)
+        raise
 
 
 @contextmanager
@@ -258,14 +301,15 @@ def folder_lock(folder: Path) -> Iterator[None]:
 
     ``flock`` (POSIX) et ``msvcrt.locking`` (Windows) sont rendus à la fermeture du fichier ou à la
     mort du processus : un plantage ne laisse donc jamais de verrou définitif. Le fichier vit dans
-    le dossier temporaire — aucun fichier n'est déposé dans l'export, qui peut être en lecture seule.
+    le cache privé de l'utilisateur — aucun fichier n'est déposé dans l'export, qui peut être en
+    lecture seule, et aucun autre compte ne peut s'y substituer à un verrou.
     """
-    path = _lock_path(Path(folder))
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        handle = open(path, "a+b")
+        path = _lock_path(Path(folder))
+        _prepare_lock_dir(path.parent)
+        handle = _open_lock_file(path)
     except OSError as exc:
-        _log.debug("Verrou de dossier indisponible (%s) : %s", path, exc)
+        _log.debug("Verrou de dossier indisponible (%s) : %s", folder, exc)
         yield
         return
     try:

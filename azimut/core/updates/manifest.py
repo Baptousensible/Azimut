@@ -104,7 +104,8 @@ def verify_signature(manifest_bytes: bytes, signature_bytes: bytes) -> str:
         raise SignatureError("Taille de signature invalide.")
     try:
         payload = json.loads(signature_bytes.decode("utf-8"))
-    except (UnicodeDecodeError, ValueError) as exc:
+    except (UnicodeDecodeError, ValueError, RecursionError) as exc:
+        # Signature non fiable (fichier servi par le réseau) : jamais de RecursionError non gérée.
         raise SignatureError("Signature de mise à jour illisible.") from exc
     if not isinstance(payload, dict):
         raise SignatureError("Signature de mise à jour illisible.")
@@ -207,7 +208,7 @@ def parse_manifest(manifest_bytes: bytes, signature_bytes: bytes) -> Manifest:
     verify_signature(manifest_bytes, signature_bytes)
     try:
         data = json.loads(manifest_bytes.decode("utf-8"))
-    except (UnicodeDecodeError, ValueError) as exc:
+    except (UnicodeDecodeError, ValueError, RecursionError) as exc:
         raise ManifestError("Manifeste de mise à jour illisible.") from exc
     if not isinstance(data, dict):
         raise ManifestError("Manifeste de mise à jour illisible.")

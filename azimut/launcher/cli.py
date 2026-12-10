@@ -162,6 +162,13 @@ def _cmd_apply_update(args: list[str]) -> int:
     if starter is None:
         return 2
     _wait_for_process_exit(pid)
+    # L'attente peut durer 30 s : on revérifie l'empreinte une dernière fois pour fermer la
+    # fenêtre entre le contrôle et le lancement.
+    if not verify_file(installer, size, sha256):
+        _write(sys.stderr, "Erreur : installeur de mise à jour modifié pendant la fermeture d'Azimut.")
+        _windows_message("Le fichier de mise à jour a changé pendant la fermeture d'Azimut. "
+                         "Relancez Azimut et téléchargez à nouveau la mise à jour.")
+        return 2
     try:
         starter(str(installer))
     except OSError:

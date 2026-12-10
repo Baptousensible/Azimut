@@ -489,6 +489,24 @@ def test_flow_layout_wraps_long_buttons(qt_app):
     assert len({button.y() for button in buttons}) > 1
 
 
+def test_flow_layout_centres_a_short_widget_in_its_line(qt_app):
+    """Une case plus courte qu'une liste reste sur le même axe vertical qu'elle."""
+    from PySide6.QtWidgets import QCheckBox, QComboBox
+
+    host = QWidget()
+    host.setFixedSize(400, 120)
+    flow = FlowLayout(h_spacing=18, v_spacing=6)
+    host.setLayout(flow)
+    check = QCheckBox("Une option")
+    combo = QComboBox()
+    combo.addItem("Une valeur")
+    flow.addWidget(check)
+    flow.addWidget(combo)
+    host.show()
+    qt_app.processEvents()
+    assert abs(check.geometry().center().y() - combo.geometry().center().y()) <= 1
+
+
 def test_action_bar_uses_the_wrapping_layout(make_window):
     assert isinstance(make_window().action_layout, FlowLayout)
 
@@ -957,6 +975,10 @@ def test_preferences_dialog_initial_state(env):
     # Le sélecteur doit proposer les deux crans sous 90 %, seuls à atteindre le plancher du moteur.
     assert [dlg.zoom_combo.itemData(i) for i in range(dlg.zoom_combo.count())][:3] == [0.8, 0.85, 0.9]
     assert dlg.icon_combo.currentData() == "papicons"
+    assert dlg.selection_combo.currentData() == "bar"
+    assert any(label.text() == "Sélection de ligne" for label in dlg.findChildren(QLabel))
+    assert "tableaux et les arbres" in dlg.selection_combo.toolTip()
+    assert dlg.appearance_preview.state()[3] == "bar"
     assert set(dlg.fields) == {"ffmpeg", "ffprobe", "exiftool"}
     assert dlg.chips["ffmpeg"].text() == "embarqué · 7.1"
     assert dlg.chips["exiftool"].text() == "introuvable"
@@ -994,12 +1016,68 @@ def test_preferences_dialog_saves_on_accept(env, monkeypatch, tmp_path):
     assert refreshed == [1]
 
 
+def test_preferences_appearance_preview_follows_each_display_choice(env):
+    """Thème, taille, icônes et sélection changent l'aperçu avant « Enregistrer »."""
+    dlg = PreferencesDialog()
+    zoom = float(dlg.zoom_combo.currentData())
+    assert dlg.appearance_preview.state() == (
+        "system", zoom, "papicons", "bar", dlg.high_contrast.isChecked())
+    assert env.theme.appearance() == "system"
+    dlg.theme_combo.setCurrentIndex(dlg.theme_combo.findData("light"))
+    dlg.zoom_combo.setCurrentIndex(dlg.zoom_combo.findData(1.25))
+    dlg.icon_combo.setCurrentIndex(dlg.icon_combo.findData("animated"))
+    dlg.selection_combo.setCurrentIndex(dlg.selection_combo.findData("outline"))
+    assert dlg.appearance_preview.state()[:4] == ("light", 1.25, "animated", "outline")
+    assert env.theme.appearance() == "system"       # rien n'est appliqué avant la validation
+    assert env.theme.selection_style() == "bar"
+    dlg.accept()
+    assert env.theme.appearance() == "light" and env.theme.zoom() == 1.25
+    assert env.theme.icon_theme() == "animated"
+    assert env.theme.selection_style() == "outline"
+    assert env.prefs.get("selection_style") == "outline"
+
+
+def test_preferences_appearance_preview_grows_with_the_chosen_text_size(env):
+    """L'aperçu suit la taille choisie, sans attendre l'enregistrement."""
+    dlg = PreferencesDialog()
+    dlg.zoom_combo.setCurrentIndex(dlg.zoom_combo.findData(0.8))
+    small = dlg.appearance_preview.height()
+    dlg.zoom_combo.setCurrentIndex(dlg.zoom_combo.findData(1.5))
+    assert dlg.appearance_preview.height() > small
+
+
 def test_preferences_dialog_reject_writes_nothing(env):
     dlg = PreferencesDialog()
     dlg.theme_combo.setCurrentIndex(dlg.theme_combo.findData("light"))
     dlg.fields["ffmpeg"].set_path("/quelque/part")
     dlg.reject()
     assert env.theme.theme() == "dark" and not env.prefs.get("binaries.ffmpeg")
+
+
+def test_preferences_appearance_preview_fits_at_150_percent(env, qt_app):
+    """À 150 %, l'aperçu reste dans la carte, sans défilement horizontal."""
+    env.theme.set_zoom(1.5)
+    dlg = PreferencesDialog()
+    try:
+        dlg.resize(760, 900)
+        dlg.show()
+        qt_app.processEvents()
+        page = dlg.page
+        assert page.scroll.horizontalScrollBar().maximum() == 0
+        right = dlg.appearance_preview.mapTo(
+            page.scroll.viewport(), dlg.appearance_preview.rect().bottomRight()).x()
+        assert right <= page.scroll.viewport().width()
+    finally:
+        dlg.close()
+
+
+def test_preferences_reject_keeps_the_selection_style(env):
+    """Annuler ne change ni la préférence ni l'aperçu enregistré."""
+    dlg = PreferencesDialog()
+    dlg.selection_combo.setCurrentIndex(dlg.selection_combo.findData("outline"))
+    dlg.reject()
+    assert env.theme.selection_style() == "bar"
+    assert env.prefs.get("selection_style") == "bar"
 
 
 def test_preferences_dialog_saves_accessibility_flags(env):

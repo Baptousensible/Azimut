@@ -63,7 +63,8 @@ EOF
 chmod +x "$APPDIR/AppRun"
 
 # Jeu hicolor complet (16 → 512 px), comme les paquets .deb/.rpm, et icône racine 256.
-[ -f packaging/icons/hicolor/256x256/apps/azimut.png ] || "$PYTHON" packaging/make_icons.py
+# Toujours régénéré depuis le logo : le script est idempotent et prend une seconde.
+"$PYTHON" packaging/make_icons.py
 mkdir -p "$APPDIR/usr/share/icons"
 cp -a packaging/icons/hicolor "$APPDIR/usr/share/icons/"
 install -Dm644 packaging/icons/hicolor/256x256/apps/azimut.png "$APPDIR/azimut.png"

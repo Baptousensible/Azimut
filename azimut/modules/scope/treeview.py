@@ -63,7 +63,8 @@ from PySide6.QtWidgets import (
 
 from azimut.modules.scope import engine as eng
 from azimut.ui import icons
-from azimut.ui.theme import ThemeManager, action_color, scaled, token
+from azimut.ui.selection import attach_row_marker, paint_row_markers
+from azimut.ui.theme import ThemeManager, scaled, token
 from azimut.ui.widgets import OPENABLE_EXTS, StatusChip, plain_tooltip
 
 
@@ -802,14 +803,11 @@ class _KindDelegate(QStyledItemDelegate):
         audited = bool(index.data(AUDITED_ROLE))
         counts = index.data(COUNTS_ROLE)
         count_a, count_b = counts if isinstance(counts, (tuple, list)) and len(counts) == 2 else (None, None)
-        view = self.parent()
-        selected = bool(view is not None and view.currentIndex() == index)
         # Dossiers et familles portent les écarts d'effectifs ; un fichier ne porte
-        # un écart que si son contenu a été vérifié.
+        # un écart que si son contenu a été vérifié. La ligne courante garde ces
+        # couleurs : la barre ou le cadre orange signale la sélection.
         flagged = _line_is_flagged(state, folder=folder, category=category, audited=audited)
-        if selected:
-            color = QColor("#ffffff")
-        elif not flagged:
+        if not flagged:
             color = QColor(token("text"))
         elif folder:
             color = QColor(token("warn_txt"))       # dossier : ambre
@@ -818,9 +816,8 @@ class _KindDelegate(QStyledItemDelegate):
 
         rect = option.rect.adjusted(scaled(4), 0, -scaled(8), 0)
         icon_size = scaled(18) if folder else scaled(16)
-        icon_token = "text" if selected else ((
-            "warn_txt" if flagged else "accent") if folder
-            else ("err_txt" if flagged else "muted"))
+        icon_token = (("warn_txt" if flagged else "accent") if folder
+                      else ("err_txt" if flagged else "muted"))
         icon_name = "folder" if folder else _kind_icon(str(index.data(KIND_ROLE) or ""))
         pixmap = icons.pixmap(icon_name, icon_size, token(icon_token))
 
@@ -850,7 +847,7 @@ class _KindDelegate(QStyledItemDelegate):
                                   Qt.TextElideMode.ElideMiddle, text_width)
         painter.drawText(QRectF(text_left, rect.top(), text_width, rect.height()),
                          int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), text)
-        counts_color = color if selected or flagged else QColor(token("muted"))
+        counts_color = color if flagged else QColor(token("muted"))
         painter.setPen(counts_color)
         painter.drawText(QRectF(rect.right() - counts_width, rect.top(), counts_width, rect.height()),
                          int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter), counts_text)
@@ -865,6 +862,14 @@ class _ActivatableTreeView(QTreeView):
     """Base des vues de Scope : un fichier s'ouvre au double-clic, un dossier se déplie."""
 
     fileActivated = Signal(str)
+
+    def setModel(self, model) -> None:  # noqa: N802 - API Qt
+        super().setModel(model)
+        attach_row_marker(self, use_current=True)
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - API Qt
+        super().paintEvent(event)
+        paint_row_markers(self, event)
 
     def _activate_file(self, index: QModelIndex) -> bool:
         """Ouvre la ligne si c'est un fichier ; renvoie False pour un dossier ou une famille."""
@@ -1045,7 +1050,7 @@ class _KindTreeView(_ActivatableTreeView):
                 base = _mix(base, QColor(token("warn_bg")), 0.46)
             else:
                 base = _mix(base, QColor(token("err_bg")), 0.76)
-        painter.fillRect(option.rect, QColor(action_color()) if selected else base)
+        painter.fillRect(option.rect, base)
         if folder == self._hover and not selected:
             painter.fillRect(option.rect, _hover_veil())
         if flagged:
@@ -1311,13 +1316,11 @@ class _SideDelegate(QStyledItemDelegate):
         state = str(index.data(STATE_ROLE) or eng.STATE_EQUAL)
         audited = bool(index.data(AUDITED_ROLE))
         view = self.parent()
-        selected = bool(view is not None and view.currentIndex() == index)
         # Dossiers et familles portent les écarts d'effectifs ; un fichier ne porte
-        # un écart que si son contenu a été vérifié.
+        # un écart que si son contenu a été vérifié. La ligne courante garde ces
+        # couleurs : la barre ou le cadre orange signale la sélection.
         flagged = _line_is_flagged(state, folder=is_folder, category=category, audited=audited)
-        if selected:
-            color = QColor("#ffffff")
-        elif not present:
+        if not present:
             # Le tiret d'un nom absent reste neutre hors audit du contenu.
             color = QColor(token("muted" if is_folder or not flagged else "err_txt"))
         elif flagged:
@@ -1347,10 +1350,10 @@ class _SideDelegate(QStyledItemDelegate):
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)
         icon_name = "folder" if is_folder else _kind_icon(str(index.data(KIND_ROLE) or ""))
-        icon_color = (QColor("#ffffff") if selected else QColor(
+        icon_color = QColor(
             token("warn_txt" if state == eng.STATE_DIFF else "err_txt")
             if not is_folder and flagged
-            else token("accent" if is_folder else "muted")))
+            else token("accent" if is_folder else "muted"))
         pixmap = icons.pixmap(icon_name, icon_size, icon_color)
         if not pixmap.isNull():
             painter.drawPixmap(int(text_left), int(rect.center().y() - icon_size / 2),
@@ -1363,7 +1366,7 @@ class _SideDelegate(QStyledItemDelegate):
         painter.setPen(color)
         painter.drawText(QRectF(text_left, rect.top(), text_width, rect.height()),
                          int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), shown)
-        counts_color = color if selected or flagged else QColor(token("muted"))
+        counts_color = color if flagged else QColor(token("muted"))
         if not present:
             counts_color = color
         painter.setPen(counts_color)
@@ -1371,9 +1374,7 @@ class _SideDelegate(QStyledItemDelegate):
                          int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter), counts_text)
         if has_children:
             expanded = bool(view is not None and view.isExpanded(index))
-            if selected:
-                icon_color = QColor("#ffffff")
-            elif not present:
+            if not present:
                 icon_color = QColor(token("muted"))
             else:
                 icon_color = QColor(token("accent") if expanded else "text")
@@ -1458,13 +1459,11 @@ class _SideTreeView(_ActivatableTreeView):
         audited = bool(index.data(AUDITED_ROLE))
         # Hors audit du contenu, un fichier présent d'un seul côté n'est pas une différence affirmée.
         flagged = _line_is_flagged(state, folder=is_folder, category=is_category, audited=audited)
-        current = self.currentIndex()
-        selected = bool(current.isValid() and current == index)
         base = QColor(token("surface_alt"))
         if flagged:
             # Dossier : ambre. Famille ou fichier vérifié : rouge, le niveau prioritaire.
             base = _mix(base, QColor(token("warn_bg" if is_folder else "err_bg")), 0.72)
-        painter.fillRect(option.rect, QColor(action_color()) if selected else base)
+        painter.fillRect(option.rect, base)
         if flagged:
             color = token("warn_txt" if is_folder else "err_txt")
             painter.fillRect(QRect(option.rect.left(), option.rect.top(), max(3, scaled(3)),

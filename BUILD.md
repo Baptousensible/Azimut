@@ -5,9 +5,10 @@
 - Python ≥ 3.11 et les dépendances de l'application (`PySide6` ≥ 6.6, < 6.13,
   `cryptography` ≥ 44, `packaging` ≥ 24, etc.).
 - **PyInstaller** ≥ 6 : `pip install pyinstaller`.
-- Les binaires de la plateforme visée dans `bin/<plateforme>/` (voir `bin/README.md`), téléchargés par
-  `python packaging/fetch_binaries.py` et vérifiés contre `packaging/binaries.lock.json` (voir plus bas).
-  Sans eux, le build réussit mais le paquet dépendra du `PATH` ou des préférences.
+- Les binaires de la plateforme visée dans `bin/<plateforme>/` (voir `bin/README.md`), téléchargés
+  automatiquement par `python packaging/build.py` et vérifiés contre `packaging/binaries.lock.json`
+  (voir plus bas). Le build échoue si le téléchargement est impossible : jamais de paquet incomplet.
+  Pour un build de développement sans binaires : `AZIMUT_SKIP_BINARIES=1`.
 - Le build se fait **sur la plateforme visée** : PyInstaller ne compile pas en croisé.
   Sous macOS, les builds `arm64` et `x64` sont distincts.
 - Pour les paquets Linux : `dpkg-deb` (paquet `dpkg` sous Debian/Ubuntu, `dnf install dpkg` sous Fedora)
@@ -36,7 +37,12 @@ python packaging/build.py
 Fichier unique (déconseillé, voir plus bas) : `AZIMUT_ONEFILE=1 python packaging/build.py`
 (PowerShell : `$env:AZIMUT_ONEFILE = "1"`).
 
-Équivalent direct : `python -m PyInstaller packaging/azimut.spec --noconfirm --clean`.
+Pour ne pas télécharger les binaires (build de développement seulement) :
+`AZIMUT_SKIP_BINARIES=1 python packaging/build.py`. Le paquet dépend alors du `PATH` ou des
+préférences, et n'est pas « clé en main ».
+
+Équivalent direct : `python -m PyInstaller packaging/azimut.spec --noconfirm --clean`
+(mais il faut avoir lancé `python packaging/fetch_binaries.py` avant).
 
 ## Paquets Linux (.deb, .rpm, archive portable)
 
@@ -49,11 +55,35 @@ bash packaging/make_tarball.sh   # Azimut-<version>-linux-<arch>.tar.gz
 ```
 
 Les trois paquets partagent la même disposition : application dans `/opt/azimut`, lanceur
-`/usr/bin/azimut`, entrée de menu `azimut.desktop` et jeu d'icônes hicolor (16, 22, 24, 32,
-48, 64, 128, 256 et 512 px), pour que chaque bureau prenne le cran exact. L'archive portable se lance
+`/usr/bin/azimut`, entrée de menu `azimut.desktop` et jeu d'icônes hicolor (13 crans, 16 → 512 px ;
+voir « Icônes » plus bas), pour que chaque bureau prenne le cran exact. L'archive portable se lance
 directement depuis son dossier (`./Azimut/Azimut`) et contient les instructions d'intégration.
 L'AppImage reste produite par `packaging/make_appimage.sh`. Les scripts adaptent l'architecture
 (`x86_64`/`amd64` ou `aarch64`/`arm64`) à partir de `uname -m`.
+
+## Icônes : une variante par taille et par système
+
+`python packaging/make_icons.py` déduit toutes les variantes de `azimut/resources/azimut.png`
+(1024 × 1024, fond transparent). `python packaging/build.py` le lance à chaque build, juste avant
+PyInstaller : un logo remplacé ne peut pas laisser un ancien `.ico` ou `.icns`. La génération est
+idempotente. `--check` vérifie qu'un jeu existant est complet et bien encodé, sans rien écrire
+(il ne détecte pas un logo plus récent : c'est le rôle de `build.py`).
+
+| Système | Fichiers produits | Variantes de taille |
+|---|---|---|
+| Windows | `packaging/azimut.ico` (exécutable, installeur, barre des tâches) | 16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256 px — les crans cibles Win32, pour un rendu net de 100 % à 400 % |
+| macOS | `packaging/azimut.icns` (bundle, Dock, Finder) | 10 emplacements, comme `iconutil` : `ic04`/`ic05` en ARGB (16 et 32 px), `ic07` → `ic14` en PNG (128, 256, 512, 1024 px et crans 2× 32, 64, 256, 512) ; dessin de 824 px dans un canevas de 1024 (marge Apple) |
+| Linux | `packaging/icons/hicolor/<taille>x<taille>/apps/azimut.png` (.deb, .rpm, AppImage, tar.gz) | 16, 22, 24, 32, 36, 48, 64, 72, 96, 128, 192, 256, 512 px — les 13 crans freedesktop |
+
+L'icône de fenêtre (`QIcon`) reprend les crans de chaque OS : les tailles sont définies
+une seule fois dans `azimut/core/icon_sizes.py`, lue par `make_icons.py` et par `azimut/ui/icons.py`.
+Un cran ajouté dans une liste part dans le format de cet OS ; le QIcon reprend les valeurs de la table.
+
+Les paquets Linux n'ont pas de dossier `scalable` : le logo source est un PNG. Si un jour
+`azimut/resources/azimut.svg` existe, `make_icons.py` l'installe dans
+`hicolor/scalable/apps/azimut.svg` et tous les paquets le reprennent automatiquement. Le spec
+PyInstaller refuse désormais de construire Windows ou macOS sans `.ico`/`.icns` : jamais d'icône
+générique dans un paquet.
 
 ## Binaires tiers : le verrou `packaging/binaries.lock.json`
 
@@ -147,12 +177,21 @@ Ordres de grandeur **à vérifier sur les builds retenus** (ils varient selon la
 - builds FFmpeg statiques complets : typiquement de plusieurs dizaines à plus d'une centaine de Mo par plateforme ;
 - PySide6 : environ une centaine de Mo après exclusion des modules inutiles ;
 - ExifTool : quelques dizaines de Mo selon la plateforme (Perl embarqué sous Windows) ;
-- `rawpy` (libraw) et `pillow-heif` (libheif) : quelques dizaines de Mo à eux deux. Ils sont facultatifs :
-  les retirer de `requirements-build.txt` supprime la lecture des RAW et des HEIC, le reste fonctionne.
+- `rawpy` (libraw) et `pillow-heif` (libheif) : quelques dizaines de Mo à eux deux. Ils sont
+  inclus par défaut via `requirements.txt` ; les retirer supprimerait la lecture des RAW et des HEIC.
 
-Pistes de réduction :
+La taille n'est plus un critère de conception : le paquet doit être complet. `packaging/check_selftest.py`
+échoue maintenant si un encodeur FFmpeg utilisé par les profils de Convert manque. Un build FFmpeg
+« essentials » n'est donc plus accepté : il faut `libx264`, `libx265`, `libsvtav1` ou `libaom-av1`,
+`libvpx-vp9`, `libtheora`, `prores_ks`, `libwebp`, `libjxl`, `libopenjpeg`, `qoi` et les encodeurs audio.
+Les encodeurs matériels restent facultatifs : ils dépendent de la machine, pas du paquet.
 
-- utiliser des builds FFmpeg « essentials » ou allégés (seuls les codecs utiles) ;
+Exception macOS : aucun build public complet ne fournit `libjxl` pour macOS Intel. Son absence est
+donc un avertissement sur macOS, pas un échec. Les autres encodeurs restent obligatoires. Pour
+supprimer cette exception, il faut produire un FFmpeg macOS avec `--enable-libjxl`.
+
+Pistes de réduction de la taille, sans retirer de codec :
+
 - compléter la liste d'exclusions Qt dans `packaging/azimut.spec` si de nouveaux modules Qt ne sont pas utilisés ;
 - préférer `onedir` à `onefile` : démarrage plus rapide (pas d'extraction à chaque lancement)
   et permissions d'exécution des binaires embarqués préservées plus sûrement.

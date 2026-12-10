@@ -46,9 +46,11 @@ SIMILAR_EXTS = IMAGE_EXTS          # les RAW, les vidéos et les audios ne sont 
 QUICK_LIMIT = 128 * 1024           # au plus : fichier entier haché d'emblée
 SAMPLE = 64 * 1024                 # taille de chaque échantillon (début, milieu, fin)
 BLOCK = 1024 * 1024                # bloc de l'empreinte complète
-MAX_BUCKET = 3000                  # paquet de dHash au-delà duquel on abandonne
-MAX_TOLERANCE = 7                  # 8 tranches de 8 bits : distance ≤ 7 ⇒ une tranche identique
+LARGE_BUCKET = 3000                # paquet signalé, mais plus jamais abandonné
+MAX_TOLERANCE = 7                  # écart maximal ; l'index découpe 64 bits en tolérance + 1 tranches
 FULL64 = (1 << 64) - 1
+PARALLEL_MIN_BYTES = 256 * 1024    # en dessous : la série est plus rapide que les threads
+PARALLEL_FULL_BYTES = 4 * 1024 * 1024   # au-delà : quatre threads
 
 # Libellés des phases d'analyse. Ils servent aussi de clés à la projection de progression
 # de ScanWorker : les renommer sans mettre à jour workers._PHASE_SPANS ferait repartir la
@@ -83,6 +85,24 @@ def _no_status(text: str) -> None:
     return None
 
 
+def worker_count(items: Sequence[Any]) -> int:
+    """Nombre de threads adapté à la taille médiane des fichiers.
+
+    Quatre threads ralentissent des milliers de petits fichiers (5,55 s contre 4,04 s en
+    série sur la machine de l'audit) ; ils restent utiles pour de gros médias. La médiane
+    ignore les quelques fichiers énormes qui fausseraient une moyenne.
+    """
+    sizes = sorted(it.size for it in items if getattr(it, "size", 0) > 0)
+    if not sizes:
+        return 1
+    median = sizes[len(sizes) // 2]
+    if median < PARALLEL_MIN_BYTES:
+        return 1
+    if median < PARALLEL_FULL_BYTES:
+        return 2
+    return 4
+
+
 @dataclass
 class Hooks:
     """Liens avec l'extérieur. Un ScanWorker y branche cancel, emit_log, emit_progress, emit_status
@@ -93,7 +113,7 @@ class Hooks:
     progress: Callable[[int, int, str], None] = _no_progress
     status: Callable[[str], None] = _no_status
     map_parallel: Callable[[Callable[[Any], Any], Sequence[Any], str], list[Any]] | None = None
-    workers: int = 4
+    workers: int | None = None          # None : choisi selon la taille des fichiers
 
     def check(self) -> None:
         if self.cancel():
@@ -121,7 +141,7 @@ class Hooks:
         results: list[Any] = [None] * total
         if total == 0:
             return results
-        pool = ThreadPoolExecutor(max_workers=max(1, self.workers))
+        pool = ThreadPoolExecutor(max_workers=max(1, self.workers or worker_count(items)))
         try:
             futures = {pool.submit(self._run_one, fn, it): i for i, it in enumerate(items)}
             done = 0
@@ -167,7 +187,6 @@ class ScanStats:
     repeated: int = 0
     unreadable: int = 0
     uniform_skipped: int = 0
-    skipped_buckets: int = 0
     exact_groups: int = 0
     similar_groups: int = 0
     live_groups: int = 0
@@ -246,17 +265,20 @@ def build_inventory(options: ScanOptions, hooks: Hooks, stats: ScanStats) -> lis
             if options.min_size and st.st_size < options.min_size:
                 stats.small_skipped += 1
                 continue
-            real = os.path.normcase(os.path.realpath(path))
-            if real in seen:
-                stats.repeated += 1
-                continue
-            seen.add(real)
-            if st.st_ino:                       # deux noms du même fichier (lien physique, alias du FS)
+            # Le couple (périphérique, inode) reconnaît le même fichier sans résoudre le chemin
+            # complet : `realpath` relisait chaque dossier parent (6,6 s pour 12 000 fichiers).
+            if st.st_ino:
                 inode = (st.st_dev, st.st_ino)
                 if inode in seen_inodes:
                     stats.repeated += 1
                     continue
                 seen_inodes.add(inode)
+            else:                               # système de fichiers sans inode : repli sur le chemin réel
+                real = os.path.normcase(os.path.realpath(path))
+                if real in seen:
+                    stats.repeated += 1
+                    continue
+                seen.add(real)
             items.append(FileItem(path=Path(path), side=side, root=root, size=st.st_size,
                                   mtime=st.st_mtime, protected=protected))
             stats.scanned += 1
@@ -270,7 +292,7 @@ def quick_digest(path: Path, size: int) -> tuple[str, bool]:
     """Empreinte rapide. (hex, True) si elle couvre tout le fichier (≤ 128 Ko), sinon (hex, False)."""
     with open(path, "rb") as f:
         if size <= QUICK_LIMIT:
-            h = hashlib.blake2b(f.read(QUICK_LIMIT), digest_size=32)
+            h = hashlib.blake2b(f.read(size), digest_size=32)   # pas de tampon de 128 Kio pour un petit fichier
             return h.hexdigest(), True
         h = hashlib.blake2b(size.to_bytes(8, "little"), digest_size=16)
         h.update(f.read(SAMPLE))
@@ -406,28 +428,61 @@ def find_similar_groups(exact: list[list[FileItem]], items: list[FileItem], opti
             x = parent[x]
         return x
 
-    buckets: dict[tuple[int, int], list[int]] = {}
+    # Empreintes identiques : un seul représentant. Avant, 3 001 images au même dHash
+    # remplissaient les huit paquets et étaient toutes abandonnées ; elles forment
+    # maintenant un groupe, sans comparaison deux à deux.
+    representatives: dict[int, int] = {}
     for idx, h in enumerate(hashes):
-        for chunk in range(8):
-            buckets.setdefault((chunk, (h >> (8 * chunk)) & 0xFF), []).append(idx)
+        first = representatives.setdefault(h, idx)
+        if first != idx:
+            parent[idx] = first
 
-    for members in buckets.values():
+    # Partager les 64 bits en « tolérance + 1 » tranches : deux hashes à distance ≤ tol
+    # en partagent forcément une. Des tranches plus larges réduisent beaucoup les paires
+    # candidates : quatre tranches de 16 bits à tolérance 3 au lieu de huit tranches de
+    # 8 bits. Aucun plafond : un paquet de milliers d'images est comparé, pas écarté.
+    parts = 0 if tol == 0 else min(tol + 1, 8)
+    shifts: list[tuple[int, int]] = []
+    width, extra = divmod(64, parts) if parts else (0, 0)
+    offset = 0
+    for index in range(parts):
+        bits = width + (1 if index < extra else 0)
+        shifts.append((offset, (1 << bits) - 1))
+        offset += bits
+    chunk_values = [tuple((h >> shift) & mask for shift, mask in shifts) for h in hashes]
+    buckets: dict[tuple[int, int], list[int]] = {}
+    for idx in representatives.values():
+        for chunk, value in enumerate(chunk_values[idx]):
+            buckets.setdefault((chunk, value), []).append(idx)
+    largest = max((len(members) for members in buckets.values()), default=0)
+    if largest > LARGE_BUCKET:
+        hooks.log("INFO", f"Paquet de {largest} empreintes proches : comparaison complète, "
+                          "aucune image écartée.")
+
+    # Une paire proche n'est traitée que dans la première tranche où elle est égale : les
+    # tranches sont parcourues dans l'ordre et les valeurs déjà égales le disent. La distance
+    # passe avant l'union : une paire lointaine (le cas courant) ne paie pas deux parcours
+    # d'ensemble. Aucun ensemble de paires en mémoire, donc pas de pic sur une grande grappe.
+    for (chunk, _value), members in sorted(buckets.items()):
         if len(members) < 2:
-            continue
-        if len(members) > MAX_BUCKET:
-            stats.skipped_buckets += 1
-            hooks.log("WARN", f"Paquet de {len(members)} images quasi identiques ignoré (trop volumineux).")
             continue
         hooks.check()
         for a in range(len(members) - 1):
             ia = members[a]
             ha = hashes[ia]
+            va = chunk_values[ia]
             if a % 128 == 0:
                 hooks.check()
             for b in range(a + 1, len(members)):
                 ib = members[b]
+                if (ha ^ hashes[ib]).bit_count() > tol:
+                    continue
+                if chunk:
+                    vb = chunk_values[ib]
+                    if any(va[earlier] == vb[earlier] for earlier in range(chunk)):
+                        continue
                 ra, rb = find(ia), find(ib)
-                if ra != rb and (ha ^ hashes[ib]).bit_count() <= tol:
+                if ra != rb:
                     parent[rb] = ra
 
     comps: dict[int, list[int]] = {}
@@ -442,6 +497,7 @@ def find_similar_groups(exact: list[list[FileItem]], items: list[FileItem], opti
     for comp in comps.values():
         pending = set(comp)
         while pending:
+            hooks.check()
             anchor = max(pending, key=lambda idx: (valid[idx][0][0].pixels, valid[idx][0][0].size,
                                                    str(valid[idx][0][0].path).lower()))
             ah = hashes[anchor]

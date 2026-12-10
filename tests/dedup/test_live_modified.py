@@ -543,6 +543,40 @@ def test_window_options_are_grouped_by_category(qapp):
     w.close()
 
 
+def test_option_rows_separate_checkboxes_and_align_controls(qapp):
+    """Une case voisine garde une distance nette, et un contrôle plus haut ne décale rien.
+
+    Sur un MacBook, l'écart entre deux cases valait celui qui sépare une case de son
+    libellé : la case suivante semblait appartenir au texte précédent. Une liste,
+    plus haute qu'une case, poussait aussi le texte des cases quelques pixels plus bas.
+    """
+    from azimut.modules.dedup import MODULE
+    from azimut.modules.dedup.window import DedupWindow
+    from azimut.ui.controls import OPTION_GAP
+    from azimut.ui.theme import scaled
+
+    w = DedupWindow(MODULE)
+    try:
+        w.resize(1250, 800)
+        w.show()
+        qapp.processEvents()
+        first, second = w.chk_recursive, w.chk_media
+        assert first.geometry().top() == second.geometry().top()      # la rangée tient ici
+        gap = second.geometry().left() - first.geometry().right() - 1
+        assert gap >= scaled(OPTION_GAP) - 2
+        # « Similaires » et sa tolérance restent un seul élément : la liste ne peut
+        # plus descendre seule sous la ligne.
+        assert w.chk_similar.parentWidget() is w.cmb_tolerance.parentWidget()
+        def center(widget) -> int:
+            return widget.mapTo(w, widget.rect().center()).y()
+
+        assert abs(center(w.cmb_tolerance) - center(w.chk_similar)) <= 2
+        # Et la liste partage l'axe des cases de sa ligne.
+        assert abs(center(w.cmb_tolerance) - center(w.chk_exact)) <= 2
+    finally:
+        w.close()
+
+
 def test_start_analysis_keeps_the_page_scroll_at_the_top(qapp, tmp_path, monkeypatch):
     from azimut.modules.dedup import MODULE
     from azimut.modules.dedup.window import DedupWindow

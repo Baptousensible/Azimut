@@ -775,11 +775,16 @@ def test_tools_page_shares_the_active_tab_surface(make_atlas):
         assert widget.palette().color(QPalette.ColorRole.Base).name() == token("surface")
 
 
-def test_tool_cards_use_the_glass_surface_without_a_hover_halo(make_atlas):
-    """Les cartes d'outils sont translucides, mais ne peignent pas de halo au survol."""
+def test_tool_cards_light_up_gently_on_hover(make_atlas, monkeypatch):
+    """Les cartes reprennent le voile et le halo des boutons de page, sans suivi du curseur."""
     from azimut.ui.glass import GlassFrame
 
     win = make_atlas([_spec("fa")])
+    # Le test simule Enter sans déplacer le curseur : le recalage automatique de la
+    # grille (fit différé) éteindrait sinon le halo au premier passage de la boucle.
+    monkeypatch.setattr(win, "_resync_card_hover", lambda: None)
+    win.show()
+    QTest.qWait(120)
     card = next(iter(win.cards.values()))
     assert isinstance(card, GlassFrame)
     assert card.property("glass") is True
@@ -787,38 +792,68 @@ def test_tool_cards_use_the_glass_surface_without_a_hover_halo(make_atlas):
     assert card.property("interactive") is False
     assert card._glass_surface == "glass_card"
     assert card._glass_interactive is False
+    # Le reflet guidé par le curseur reste coupé ; le halo fixe est actif.
+    assert card._glass_hover_glow is True
+    assert card._glass_pointer_set is False
 
+    before = card.grab().toImage()
     QApplication.sendEvent(card, QEvent(QEvent.Type.Enter))
-    QApplication.processEvents()
+    QTest.qWait(260)
+    assert card._hover.value > 0.9
+    assert card.grab().toImage() != before
+
+    # Le halo se recale quand on lui dit quel widget est sous le curseur (défilement).
+    card.sync_hover(card.tagline_label)
+    QTest.qWait(260)
+    assert card._hover.value > 0.9
+    card.sync_hover(win)
+    QTest.qWait(260)
+    assert card._hover.value < 0.1
+
+    card.hide()
     assert card._hover.value == 0.0
 
 
-def test_tools_tab_bar_follows_the_merged_header(make_atlas):
-    """Agencement par défaut : une rangée de navigation, puis les onglets."""
+def test_scrolling_the_tools_page_rechecks_every_card_hover(make_atlas, monkeypatch):
+    """Le défilement de la grille recale le halo, même sans Enter ni Leave."""
+    from azimut.ui.glass import GlassFrame
+
+    win = make_atlas([_spec("fa")])
+    cards = list(win.cards.values())
+    checked: list[object] = []
+    monkeypatch.setattr(GlassFrame, "sync_hover",
+                        lambda self, under=None: checked.append((self, under)))
+    win.tools_home.verticalScrollBar().valueChanged.emit(1)
+    assert {self for self, _ in checked} == set(cards)
+
+
+def test_tool_card_hover_stays_visible_with_reduced_transparency(make_atlas, monkeypatch):
+    """Le repli opaque garde un voile de survol lisible, sans halo translucide."""
+    from azimut.ui.theme import ThemeManager
+
+    monkeypatch.setattr(ThemeManager.instance(), "reduce_transparency", lambda: True)
+    win = make_atlas([_spec("fa")])
+    card = next(iter(win.cards.values()))
+    card._hover.value = 0.0
+    card.update()
+    QApplication.processEvents()
+    before = card.grab().toImage()
+    card._hover.value = 1.0
+    card.update()
+    QApplication.processEvents()
+    assert card.grab().toImage() != before
+
+
+def test_tools_tab_bar_follows_the_header(make_atlas):
+    """Agencement unique : une rangée de navigation dans l'en-tête, puis les onglets."""
     win = make_atlas([_spec("fa")])
     win.show()
     QApplication.processEvents()
     assert win.page_switch.parentWidget() is win.header_nav_host
-    assert win.page_bar_host.isHidden()
     bar = win.tools_page.tabBar()
     header_bottom = win.header_bar.mapTo(win, QPoint(0, win.header_bar.height())).y()
     bar_top = bar.mapTo(win, QPoint(0, 0)).y()
     assert 10 <= bar_top - header_bottom <= 14          # 12 px de respiration
-
-
-def test_tools_tab_bar_touches_the_page_bar_in_classic_layout(make_atlas):
-    """Ancien agencement restorable : la barre de pages touche les onglets."""
-    win = make_atlas([_spec("fa")])
-    win._set_top_layout(win.TOP_LAYOUT_CLASSIC, persist=False)
-    win.show()
-    QApplication.processEvents()
-    assert win.page_switch.parentWidget() is win.page_bar_host
-    assert not win.page_bar_host.isHidden()
-    bar = win.tools_page.tabBar()
-    button = win.page_buttons[win.PAGE_TOOLS]
-    bar_top = bar.mapTo(win, QPoint(0, 0)).y()
-    button_bottom = button.mapTo(win, QPoint(0, button.height())).y()
-    assert 0 <= bar_top - button_bottom <= 2
 
 
 def test_page_navigation_replaces_the_header_shortcuts(make_atlas):
@@ -902,7 +937,6 @@ def test_header_compacts_when_a_module_tab_is_open(make_atlas, monkeypatch):
     assert win.header_bar.width() == win.header_host.width()
     assert win.header_bar.height() == win.HEADER_WORDMARK + 2 * win.HEADER_VPAD
     assert win.page_switch.parentWidget() is win.header_nav_host
-    assert win.page_bar_host.isHidden()
 
     win.open_module("fa")
     QTest.qWait(win.HEADER_ANIMATION_MS + 30)
@@ -917,7 +951,6 @@ def test_header_compacts_when_a_module_tab_is_open(make_atlas, monkeypatch):
     assert win.header_bar.width() == win.header_host.width()
     assert win.subtitle_label.isHidden() and win.version_label.isHidden()
     assert win.page_switch.parentWidget() is win.header_nav_host
-    assert win.page_bar_host.isHidden()
 
     # La largeur reste pleine quand la fenêtre est redimensionnée.
     win.resize(1200, 820)
@@ -935,7 +968,6 @@ def test_header_compacts_when_a_module_tab_is_open(make_atlas, monkeypatch):
     assert win.header_bar.width() == win.header_host.width()
     assert win.header_bar.height() == win.HEADER_WORDMARK + 2 * win.HEADER_VPAD
     assert win.page_switch.parentWidget() is win.header_nav_host
-    assert win.page_bar_host.isHidden()
     # À 1200 px, le sous-titre et la version retrouvent leur place.
     assert not win.subtitle_label.isHidden() and not win.version_label.isHidden()
 
@@ -955,7 +987,6 @@ def test_page_selector_stays_anchored_in_the_header(make_atlas, monkeypatch):
         win._apply_header_progress(progress)
         QApplication.processEvents()
         assert selector.parentWidget() is win.header_nav_host
-        assert win.page_bar_host.isHidden()
         assert selector.x() == x and selector.width() == width
         switch_rect = QRect(selector.mapTo(win, QPoint(0, 0)), selector.size())
         bar_rect = QRect(win.header_bar.mapTo(win, QPoint(0, 0)), win.header_bar.size())
@@ -1042,57 +1073,27 @@ def test_sleep_guard_notification_follows_the_power_state(make_atlas, monkeypatc
         win.close()
 
 
-def test_top_layout_is_reversible_and_persisted(make_atlas):
-    """Le menu « Présentation » revient à l'ancien agencement et mémorise le choix."""
+def test_page_navigation_is_always_in_the_header(make_atlas, themed_app):
+    """L'option a disparu : le sélecteur reste dans l'en-tête, même étroit et zoomé."""
+    themed_app.set_zoom(1.5)
     win = make_atlas([_spec("fa")])
-    win.show()
-    QApplication.processEvents()
-    assert win._top_layout == win.TOP_LAYOUT_MERGED and win.top_layout_action.isChecked()
-
-    win.top_layout_action.setChecked(False)
-    QApplication.processEvents()
-    assert win._top_layout == win.TOP_LAYOUT_CLASSIC
-    assert win.page_switch.parentWidget() is win.page_bar_host
-    assert not win.page_bar_host.isHidden() and win.header_nav_host.isHidden()
-    assert Preferences.instance().get("top_layout") == "classic"
-
-    win.top_layout_action.setChecked(True)
-    QApplication.processEvents()
-    assert win._top_layout == win.TOP_LAYOUT_MERGED
-    assert win.page_switch.parentWidget() is win.header_nav_host
-    assert win.page_bar_host.isHidden()
-    assert Preferences.instance().get("top_layout") == "merged"
-
-
-@pytest.mark.parametrize("zoom", [1.25, 1.5])
-def test_narrow_window_at_high_zoom_falls_back_to_classic_without_widening(make_atlas, themed_app, zoom):
-    """À 125 % et 150 %, une fenêtre étroite bascule d'elle-même vers l'ancien agencement."""
-    themed_app.set_zoom(1.0)
-    win = make_atlas([_spec("fa")])
-    win.show()
-    QTest.qWait(50)
     win.resize(850, 800)
-    QTest.qWait(50)
-    assert win._top_layout == win.TOP_LAYOUT_MERGED
-    assert win.width() == 850
+    win.show()
+    QTest.qWait(120)
 
-    themed_app.set_zoom(zoom)
-    QTest.qWait(80)
-
-    # Le repli est effectif, sans élargir la fenêtre, et le choix utilisateur reste
-    # « en-tête regroupé » pour le jour où la fenêtre redeviendra assez large.
-    assert win.width() == 850
-    assert win._top_layout == win.TOP_LAYOUT_CLASSIC
-    assert win._layout_preference == win.TOP_LAYOUT_MERGED
-    assert win.page_bar_host.isVisible()
-    assert win.header_nav_host.isHidden()
-    assert win.page_switch.width() <= win.page_bar_host.width()
-
-    win.resize(1200, 800)
-    QTest.qWait(50)
-    assert win._top_layout == win.TOP_LAYOUT_MERGED
-    assert not win.page_bar_host.isVisible()
+    labels: list[str] = []
+    for top_action in win.menuBar().actions():
+        menu = top_action.menu()
+        if menu is not None:
+            labels += [action.text() for action in menu.actions()]
+    assert "Navigation dans l'en-tête" not in labels
+    assert not hasattr(win, "top_layout_action")
+    assert not hasattr(win, "page_bar_host")
+    assert win.page_switch.parentWidget() is win.header_nav_host
     assert win.header_nav_host.isVisible()
+    cell = QRect(win.page_switch.mapTo(win, QPoint(0, 0)), win.page_switch.size())
+    header = QRect(win.header_bar.mapTo(win, QPoint(0, 0)), win.header_bar.size())
+    assert header.contains(cell), (cell, header)
 
 
 def test_default_opening_at_100_percent_keeps_the_computed_width(make_atlas, themed_app, monkeypatch):
@@ -1100,8 +1101,6 @@ def test_default_opening_at_100_percent_keeps_the_computed_width(make_atlas, the
 
     Au démarrage, ``create_app()`` applique le zoom mémorisé dans les préférences — 100 %
     par défaut — avant de construire la fenêtre : aucun redimensionnement ne doit suivre.
-    L'écran est neutralisé : la CI Qt hors écran mesure 800×800, où la largeur calculée
-    déclenche légitimement le repli vers l'ancien agencement.
     """
     monkeypatch.setattr(atlas_mod, "fit_to_screen", lambda w, h, avail: (w, h))
     assert Preferences.instance().get("zoom", 1.0) == pytest.approx(1.0)   # échelle par défaut
@@ -1112,27 +1111,8 @@ def test_default_opening_at_100_percent_keeps_the_computed_width(make_atlas, the
 
     assert themed_app.zoom() == pytest.approx(1.0)
     assert win.width() == win.DEFAULT_WIDTH
-    assert win._top_layout == win.TOP_LAYOUT_MERGED
-    assert win.header_nav_host.isVisible() and win.page_bar_host.isHidden()
-
-
-def test_narrow_opening_at_100_percent_falls_back_instead_of_widening(make_atlas, themed_app):
-    """À 100 %, une fenêtre plus étroite que l'en-tête regroupé se replie au lieu d'être élargie.
-
-    Sans repli, Qt élargissait la fenêtre jusqu'au minimum de l'en-tête regroupé (700 → 775 px).
-    L'ancien agencement tient, lui, dans cette largeur : il est préféré à une fenêtre agrandie.
-    """
-    themed_app.set_zoom(1.0)                 # échelle par défaut : le repli n'est pas lié au zoom
-    win = make_atlas([_spec("fa")])
-    win.resize(700, 640)
-    win.show()
-    QTest.qWait(120)                         # le repli s'applique après la première frame
-
-    assert win.width() == 700
-    assert win._top_layout == win.TOP_LAYOUT_CLASSIC
-    assert win._layout_preference == win.TOP_LAYOUT_MERGED
-    assert win.page_bar_host.isVisible() and win.header_nav_host.isHidden()
-    assert win.page_switch.width() <= win.page_bar_host.width()
+    assert win.header_nav_host.isVisible()
+    assert win.page_switch.parentWidget() is win.header_nav_host
 
 
 def test_window_takes_the_zoom_remembered_for_the_screen_it_is_on(make_atlas, themed_app, monkeypatch):
@@ -1160,64 +1140,53 @@ def test_window_takes_the_zoom_remembered_for_the_screen_it_is_on(make_atlas, th
     assert manager.zoom() == pytest.approx(1.0)
 
 
-@pytest.mark.parametrize("zoom", [1.25, 1.5])
-def test_direct_opening_at_high_zoom_keeps_the_requested_width(make_atlas, themed_app, zoom):
-    """Ouverte directement à 125 % ou 150 %, une fenêtre de 850 px garde sa largeur.
+def test_page_navigation_stays_in_the_header_with_a_wide_module(make_atlas, themed_app, monkeypatch):
+    """Un module large ne pousse pas le sélecteur hors de l'en-tête à 90 %.
 
-    Le zoom est déjà actif quand la fenêtre est construite, comme au démarrage avec une
-    préférence d'échelle enregistrée (100 % par défaut), et non modifié à chaud comme dans
-    le test précédent.
+    Mesuré sur un MacBook en plein écran : 150 %, ouverture d'un outil, puis 90 %
+    plaçait « Outils / Conseils / Préférences » en bas à gauche, hors de la barre
+    Azimut. Le minimum de la fenêtre comptait la largeur du module ouvert (≈ 1 470 px).
+    L'en-tête doit rester le seul propriétaire du sélecteur.
     """
-    themed_app.set_zoom(zoom)                # le zoom est déjà actif au moment d'ouvrir
-    assert themed_app.zoom() == pytest.approx(zoom)
+
+    class WideWindow(FakeWindow):
+        def __init__(self, spec, parent=None):
+            super().__init__(spec, parent)
+            self.setMinimumSize(1800, 700)
+
+    monkeypatch.setattr(atlas_window, "load_window_class", lambda spec: WideWindow)
+    themed_app.set_zoom(1.5)
     win = make_atlas([_spec("fa")])
-    win.resize(850, 800)
+    win.resize(1400, 860)
+    # Plein écran : la fenêtre garde la largeur de l'écran, même si le module ouvert
+    # réclame davantage. Sans ce plafond, Qt élargirait la fenêtre à 1 852 px et le
+    # test ne reproduirait plus le cas mesuré (1 440 px, minimum du module 1 470 px).
+    win.setFixedWidth(1400)
     win.show()
-    QTest.qWait(120)                         # le repli s'applique après la première frame
-
-    # Le repli est effectif, mais la fenêtre n'est ni rétrécie (776 px) ni élargie
-    # (858 px) : elle garde la largeur demandée.
-    assert win.width() == 850
-    assert win._top_layout == win.TOP_LAYOUT_CLASSIC
-    assert win._layout_preference == win.TOP_LAYOUT_MERGED
-    assert win.page_bar_host.isVisible() and win.header_nav_host.isHidden()
-    assert win.page_switch.width() <= win.page_bar_host.width()
-
-
-def test_switching_layout_while_a_module_is_open_keeps_the_window_width(make_atlas, monkeypatch):
-    monkeypatch.setattr(atlas_window, "load_window_class", lambda spec: FakeWindow)
-    win = make_atlas([_spec("fa")])
-    win.resize(1200, 820)
-    win.show()
-    QApplication.processEvents()
+    QTest.qWait(80)
     win.open_module("fa")
-    QTest.qWait(win.HEADER_ANIMATION_MS + 30)
-    width = win.width()
+    QTest.qWait(win.HEADER_ANIMATION_MS + 60)
 
-    win.top_layout_action.setChecked(False)
-    QTest.qWait(50)
-    assert win.width() == width
-    assert win.page_switch.parentWidget() is win.page_bar_host
-    assert win.page_bar_host.isVisible()
-    assert win.header_bar.width() < win.header_host.width()   # compact à mi-largeur
+    themed_app.set_zoom(0.9)
+    QTest.qWait(120)
 
-    win.top_layout_action.setChecked(True)
-    QTest.qWait(50)
-    assert win.width() == width
+    assert win.width() == 1400
     assert win.page_switch.parentWidget() is win.header_nav_host
-    assert win.page_bar_host.isHidden()
-    assert win.header_bar.width() == win.header_host.width()
+    assert win.header_nav_host.isVisible()
+    cell = QRect(win.page_switch.mapTo(win, QPoint(0, 0)), win.page_switch.size())
+    header = QRect(win.header_bar.mapTo(win, QPoint(0, 0)), win.header_bar.size())
+    assert header.contains(cell), (cell, header)
 
 
-def test_classic_layout_is_restored_at_startup(make_atlas):
+def test_saved_classic_layout_is_ignored_at_startup(make_atlas):
+    """Une ancienne préférence « classic » ne remet plus la barre sous l'en-tête."""
     Preferences.instance().set("top_layout", "classic")
     try:
         win = make_atlas([_spec("fa")])
         win.show()
         QApplication.processEvents()
-        assert win._top_layout == win.TOP_LAYOUT_CLASSIC
-        assert not win.top_layout_action.isChecked()
-        assert win.page_switch.parentWidget() is win.page_bar_host
+        assert win.page_switch.parentWidget() is win.header_nav_host
+        assert win.header_nav_host.isVisible()
     finally:
         Preferences.instance().set("top_layout", "merged")
 

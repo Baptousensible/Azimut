@@ -429,6 +429,15 @@ def test_content_audit_requires_digests(tmp_path):
         eng.compare(eng.scan_structure(a), eng.scan_structure(b), compare_content=True)
 
 
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="tube nommé POSIX")
+def test_full_digest_refuses_a_named_pipe(tmp_path):
+    """Un tube nommé ne doit pas figer l'audit : il est refusé avant toute lecture."""
+    fifo = tmp_path / "photo.jpg"
+    os.mkfifo(fifo)
+    with pytest.raises(OSError):
+        eng.full_digest(fifo)
+
+
 def test_file_rows_filter_only_missing_files(tmp_path):
     a, b = tmp_path / "a", tmp_path / "b"
     a.mkdir()
@@ -593,6 +602,18 @@ def test_reports_say_videos_are_not_compared():
     assert "Vidéos non comparées" in csv_data
     assert "Identique (vidéos non comparées)" in html
     assert "Identique (vidéos non comparées)" in csv_data
+
+
+def test_report_csv_neutralizes_a_formula_in_a_folder_name():
+    """Un dossier nommé « =… » ne doit pas devenir une formule dans le CSV exporté (CWE-1236)."""
+    import csv
+    import io
+
+    bad = '=HYPERLINK("http://example.invalid","x")'
+    cmp = eng.Comparison(eng.Structure(Path("/mere")), eng.Structure(Path("/fille")),
+                         [eng.Row(bad, 1, 2)])
+    rows = list(csv.reader(io.StringIO(eng.report_csv(cmp)), delimiter=";"))
+    assert rows[1][0] == "'" + bad
 
 
 def test_video_notes_require_the_content_audit(qapp, tmp_path):
@@ -1338,6 +1359,33 @@ def test_type_selection_waits_for_validate_before_reanalysing(tmp_path, qapp):
         w.type_checks[eng.FILE_KIND_VIDEOS].setChecked(False)
         assert runs == ["run"]
         assert w.type_button.text().startswith("● ")
+    finally:
+        w.close()
+
+
+def test_filters_keep_each_checkbox_with_its_label_and_one_chevron(qapp):
+    """Deux cases voisines restent séparées, et le bouton des types n'a qu'un chevron.
+
+    Sur un MacBook, la case suivante touchait presque le libellé précédent, et
+    l'indicateur natif du menu s'ajoutait au chevron écrit dans le libellé.
+    """
+    from azimut.modules.scope import MODULE
+    from azimut.modules.scope.window import ScopeWindow
+    from azimut.ui.controls import OPTION_GAP
+    from azimut.ui.theme import scaled
+
+    w = ScopeWindow(MODULE)
+    try:
+        w.resize(1100, 760)
+        w.show()
+        qapp.processEvents()
+        gap = w.chk_content.geometry().left() - w.chk_diff.geometry().right() - 1
+        assert gap >= scaled(OPTION_GAP) - 2
+        # Le champ de recherche, plus haut qu'une case, partage le même axe vertical.
+        assert abs(w.search.mapTo(w._options_card, w.search.rect().center()).y()
+                   - w.chk_diff.mapTo(w._options_card, w.chk_diff.rect().center()).y()) <= 2
+        assert "▾" not in w.type_button.text()
+        assert w.type_button.property("hasMenu") is True
     finally:
         w.close()
 

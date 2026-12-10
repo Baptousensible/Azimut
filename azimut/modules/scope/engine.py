@@ -22,6 +22,7 @@ import hashlib
 import os
 import platform
 import re
+import stat
 import unicodedata
 import urllib.parse
 from collections import deque
@@ -29,6 +30,8 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from azimut.core.csvutil import csv_safe
+from azimut.core.fsutil import file_suffix
 from azimut.core.imagehash import dhash_file
 
 EXCLUDED_EXTS = frozenset({
@@ -116,7 +119,7 @@ def _matches_kinds(name: str, kinds: frozenset[str]) -> bool:
         return False
     if FILE_KIND_ALL in kinds:
         return True
-    suffix = Path(name).suffix.lower()
+    suffix = file_suffix(name).lower()
     if FILE_KIND_DEFAULT in kinds and suffix not in EXCLUDED_EXTS:
         return True
     if FILE_KIND_MEDIA in kinds and (
@@ -156,7 +159,7 @@ def is_valid_file(name: str) -> bool:
 
 def file_category(name: str) -> str:
     """Famille d'un fichier déjà retenu par le filtre : images, vidéos, audio, documents ou autres."""
-    suffix = Path(name).suffix.lower()
+    suffix = file_suffix(name).lower()
     if suffix in IMAGE_EXTS:
         return FILE_KIND_IMAGES
     if suffix in VIDEO_EXTS:
@@ -178,12 +181,18 @@ def content_audited(kind: str) -> bool:
     return kind != FILE_KIND_VIDEOS
 
 
+_DIGITS = re.compile(r"(\d+)")
+
+
 def _natural_key(name: str) -> tuple:
     """Tri naturel et insensible aux accents, indépendant de Qt."""
-    folded = "".join(char for char in unicodedata.normalize("NFKD", name)
-                     if not unicodedata.combining(char)).lower()
+    if name.isascii():                              # cas courant : ni normalisation ni repli d'accents
+        folded = name.lower()
+    else:
+        folded = "".join(char for char in unicodedata.normalize("NFKD", name)
+                         if not unicodedata.combining(char)).lower()
     return tuple((1, int(part)) if part.isdigit() else (0, part)
-                 for part in re.split(r"(\d+)", folded) if part)
+                 for part in _DIGITS.split(folded) if part)
 
 
 @dataclass
@@ -310,9 +319,19 @@ def full_digest(path: Path | str, cancel: Callable[[], bool] | None = None) -> s
 
     Même algorithme que Dedup (BLAKE2b, 32 octets). ``None`` si l'annulation est
     demandée pendant la lecture ; les erreurs d'accès sont laissées à l'appelant.
+    Un objet qui n'est pas un fichier régulier (tube nommé, périphérique) est refusé au lieu
+    d'être ouvert : ``open()`` sur un tube nommé bloque tant qu'aucun écrivain n'écrit, ce qui
+    figerait l'audit sans annulation possible.
     """
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"n'est pas un fichier régulier : {path}")
+    except BaseException:
+        os.close(fd)
+        raise
     h = hashlib.blake2b(digest_size=32)
-    with open(path, "rb") as f:
+    with os.fdopen(fd, "rb") as f:
         while True:
             if cancel is not None and cancel():
                 return None
@@ -934,7 +953,7 @@ def report_csv(cmp: Comparison, only_differences: bool = False) -> str:
         state = row_state(cmp, r)
         if only_differences and state == STATE_EQUAL:
             continue
-        line = [r.folder, "" if r.count_a is None else r.count_a,
+        line = [csv_safe(r.folder), "" if r.count_a is None else r.count_a,
                 "" if r.count_b is None else r.count_b, _report_state(cmp, state)]
         if cmp.compare_content:
             line.append(summaries.get(r.folder, ContentSummary()).unverified_files)

@@ -1094,8 +1094,8 @@ class SleepGuardNotification(QWidget):
             return None
         rect = QRect(lane.mapTo(parent, QPoint(0, 0)), lane.size())
         anchor_rect = anchor.rect().translated(anchor.mapTo(parent, QPoint(0, 0)))
-        # En agencement classique, l'onglet vit sous l'en-tête : la capsule
-        # resterait trop loin de lui, on garde alors la carte flottante.
+        # Si l'ancre n'est pas dans l'en-tête, la capsule resterait trop loin :
+        # on garde alors la carte flottante.
         if not (rect.top() - 8 <= anchor_rect.center().y() <= rect.bottom() + 8):
             return None
         if rect.width() < max(1, round(INLINE_MIN_WIDTH * z)):

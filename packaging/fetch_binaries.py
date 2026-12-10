@@ -709,8 +709,10 @@ def write_sources(dest: Path, tag: str) -> None:
 
 def expected_files(tag: str) -> list[str]:
     if tag.startswith("windows"):
-        return ["ffmpeg.exe", "ffprobe.exe", "exiftool.exe", "exiftool_files"]
-    return ["ffmpeg", "ffprobe", "exiftool", "exiftool-perl/lib", "perl/bin/perl"]
+        return ["ffmpeg.exe", "ffprobe.exe", "exiftool.exe", "exiftool_files",
+                "BINARIES-SOURCES.txt"]
+    return ["ffmpeg", "ffprobe", "exiftool", "exiftool-perl/exiftool",
+            "exiftool-perl/lib", "perl/bin/perl", "BINARIES-SOURCES.txt"]
 
 
 def verify(dest: Path, tag: str) -> bool:

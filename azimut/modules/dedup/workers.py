@@ -22,6 +22,7 @@ from azimut.modules.dedup.engine import (
     ScanOptions,
     ScanResult,
     scan,
+    worker_count,
 )
 from azimut.modules.dedup.model import Group
 
@@ -71,7 +72,7 @@ class ScanWorker(BaseWorker):
         super().emit_progress(*mapped, label, force=milestone)
 
     def _pmap(self, fn: Callable[[Any], Any], items: Sequence[Any], label: str) -> list[Any]:
-        return self.map_parallel(fn, items, workers=4, label=label)
+        return self.map_parallel(fn, items, workers=worker_count(items), label=label)
 
     def do_work(self) -> ScanResult:
         hooks = Hooks(cancel=self.is_cancelled, log=self.emit_log, progress=self.emit_progress,

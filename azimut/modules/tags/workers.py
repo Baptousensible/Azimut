@@ -86,8 +86,11 @@ class _ExifToolWorker(BaseWorker):
             try:
                 if backup:
                     original = Path(f"{path}_original")
-                    if not original.exists():
-                        shutil.copy2(path, original)
+                    try:
+                        eng.copy_backup_exclusive(path, original)
+                    except FileExistsError as exc:
+                        # Copie déjà présente : jamais écrasée (S110 : pas de « pass » muet).
+                        _log.debug("Copie « _original » déjà présente (%s) : %s", original, exc)
                 shutil.copystat(path, temp)          # droits, dates et xattrs du fichier d'origine
                 os.replace(temp, path)               # même dossier : remplacement atomique
             except OSError as exc:

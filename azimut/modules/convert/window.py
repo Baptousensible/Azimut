@@ -2,15 +2,16 @@
 from __future__ import annotations
 
 import os
+from datetime import datetime
 from pathlib import Path
 
 from dataclasses import replace
 
-from PySide6.QtCore import QCoreApplication, QPoint, QSize, Qt, QTimer
-from PySide6.QtGui import QAction, QCloseEvent
+from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QRect, QSize, Qt, QTimer
+from PySide6.QtGui import QAction, QCloseEvent, QColor, QKeySequence, QPainter, QShortcut
 from PySide6.QtWidgets import (
-    QComboBox, QHBoxLayout, QInputDialog, QLabel, QMenu, QMessageBox, QPushButton, QScrollArea,
-    QVBoxLayout, QWidget,
+    QAbstractButton, QApplication, QComboBox, QDockWidget, QHBoxLayout, QInputDialog, QLabel, QMenu,
+    QMessageBox, QPushButton, QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
 )
 
 from azimut.core import binaries
@@ -36,16 +37,18 @@ from azimut.ui import icons
 from azimut.ui.controls import SwitchRow, set_action_available
 from azimut.ui.file_dialog import choose_directory, choose_files, media_filter
 from azimut.ui.module_window import ModuleWindow
-from azimut.ui.theme import ThemeManager, scaled
+from azimut.ui.theme import ThemeManager, scaled, token
 from azimut.ui.widgets import Card, Column, DataTable, DropZone, SegmentLegend, plain_tooltip
 
 COLUMNS = [
-    Column("file", QCoreApplication.translate("ConvertWindow", "Fichier"), width=320, stretch=True),
-    Column("kind", QCoreApplication.translate("ConvertWindow", "Type"), width=80),
-    Column("size", QCoreApplication.translate("ConvertWindow", "Taille"), width=90, align="right"),
-    Column("profile", QCoreApplication.translate("ConvertWindow", "Format et qualité"), width=260),
-    Column("state", QCoreApplication.translate("ConvertWindow", "État"), width=150),
-    Column("progress", QCoreApplication.translate("ConvertWindow", "Progression"), width=100, align="center"),
+    Column("file", QCoreApplication.translate("ConvertWindow", "Fichier"), width=250, stretch=True),
+    Column("kind", QCoreApplication.translate("ConvertWindow", "Type"), width=70),
+    Column("date", QCoreApplication.translate("ModuleWindow", "Date"), width=150),
+    Column("size", QCoreApplication.translate("ConvertWindow", "Taille avant"), width=90, align="right"),
+    Column("size_out", QCoreApplication.translate("ConvertWindow", "Taille après"), width=90, align="right"),
+    Column("profile", QCoreApplication.translate("ConvertWindow", "Format et qualité"), width=210),
+    Column("state", QCoreApplication.translate("ConvertWindow", "État"), width=120),
+    Column("progress", QCoreApplication.translate("ConvertWindow", "Progression"), width=80, align="center"),
 ]
 
 FILTERS = (
@@ -101,6 +104,67 @@ def _format_text(profile: Profile) -> str:
     return f"{profile.label} — {detail}" if detail else profile.label
 
 
+def _format_file_date(timestamp: float) -> str:
+    """Date de modification locale de la source, telle que Takeout peut la réaligner."""
+    if timestamp <= 0:
+        return "—"
+    return datetime.fromtimestamp(timestamp).strftime("%Y-%m-%d %H:%M")
+
+
+class SettingsRail(QAbstractButton):
+    """Onglet vertical du panneau Réglages, laissé visible quand le panneau est replié."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("SettingsRail")
+        self._text = QCoreApplication.translate("ConvertWindow", "Réglages")
+        self.setText(self._text)                 # rôle d'accessibilité « bouton » et nom lisible
+        self.setAccessibleName(self._text)
+        self.setToolTip(self._text)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        # Sans politique verticale extensible, le dock se réduit à une hauteur nulle.
+        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
+        self.setMinimumHeight(1)
+        self._sync_width()
+        ThemeManager.instance().changed.connect(self._sync_width)
+        ThemeManager.instance().changed.connect(self.update)
+
+    def _sync_width(self, *_args: object) -> None:
+        self.setFixedWidth(scaled(30))
+
+    def focusInEvent(self, event: QEvent) -> None:  # noqa: N802 - API Qt
+        self.update()
+        super().focusInEvent(event)
+
+    def focusOutEvent(self, event: QEvent) -> None:  # noqa: N802 - API Qt
+        self.update()
+        super().focusOutEvent(event)
+
+    def paintEvent(self, _event) -> None:  # noqa: N802 - API Qt
+        painter = QPainter(self)
+        try:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            border = QColor(token("focus") if self.hasFocus() else token("border"))
+            painter.setPen(border)
+            painter.setBrush(QColor(token("surface_alt")))
+            radius = scaled(8)
+            painter.drawRoundedRect(self.rect().adjusted(0, 0, -1, -1), radius, radius)
+            chevron = icons.pixmap("chevron-left", scaled(14), "muted")
+            chevron_size = chevron.deviceIndependentSize()
+            painter.drawPixmap(round((self.width() - chevron_size.width()) / 2), scaled(10), chevron)
+            painter.setPen(QColor(token("muted")))
+            painter.setFont(self.font())
+            # Texte vertical : le panneau replié garde une largeur de 30 px seulement.
+            painter.translate(self.width() / 2, self.height() / 2)
+            painter.rotate(-90)
+            painter.drawText(QRect(-self.height() // 2, -self.width() // 2,
+                                   self.height(), self.width()),
+                             int(Qt.AlignmentFlag.AlignCenter), self._text)
+        finally:
+            painter.end()
+
+
 class ConvertWindow(ModuleWindow):
     """File d'attente de conversion : format de sortie et qualité réglés par famille de fichiers."""
 
@@ -120,10 +184,25 @@ class ConvertWindow(ModuleWindow):
         self._pending: list[list[str]] = []
         self._visible: list[int] = []
         self._segment_bounds: list[float] = []
+        self._sizes_out: dict[str, int] = {}
+        # Pendant une conversion, les réglages se replient dans un rail de 30 px ;
+        # un clic sur le rail rouvre le panneau, un clic sur son chevron le replie.
+        self._conversion_active = False
+        self._settings_retracted = False
+        self._focus_mode = False
+        self._focus_switching = False
+        self._focus_target: QWidget | None = None
+        self._focus_prev_state = Qt.WindowState.WindowNoState
+        self._focus_prev_geometry = None
+        self._focus_prev_normal_geometry = None
+        self._focus_log_was_visible = False
         self.set_run_label(self.tr("Démarrer la conversion"))
         self._migrate_legacy_prefs()
         self._migrate_parallel_prefs()
         self._build_ui()
+        self._focus_shortcut = QShortcut(QKeySequence("F11"), self)
+        self._focus_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        self._focus_shortcut.activated.connect(self._toggle_focus_mode)
         self._locate_binaries(log=True)
         self.show_binary_status(("ffmpeg", "ffprobe"))
         # Timer possédé par la fenêtre (et non un singleShot détaché) : une fenêtre fermée
@@ -181,6 +260,12 @@ class ConvertWindow(ModuleWindow):
         bar.addWidget(self.btn_remove)
         bar.addWidget(self.btn_clear)
         bar.addStretch(1)
+        self.btn_focus = QPushButton(self.tr("Plein écran"))
+        self.btn_focus.setProperty("kind", "secondary")
+        self.btn_focus.setAccessibleName(self.tr("Plein écran"))
+        self.btn_focus.setEnabled(False)
+        self.btn_focus.clicked.connect(self._toggle_focus_mode)
+        bar.addWidget(self.btn_focus)
         lay.addLayout(bar)
 
         self.table = DataTable(COLUMNS)
@@ -284,6 +369,7 @@ class ConvertWindow(ModuleWindow):
         scroll.setWidget(side)
         # La largeur vient de ModuleWindow : elle est commune à tous les panneaux de réglages.
         self.set_side_panel(scroll, self.tr("Réglages"))
+        self._build_settings_rail()
         self._lockables: list[QWidget] = [self.codec_tree, self.chk_recursive, self.btn_out, self.btn_verify,
                                           self.cmb_filter, self.btn_large, self.btn_remove, self.btn_clear,
                                           self.chk_name_ext, self.chk_deinterlace, self.chk_takeout,
@@ -319,6 +405,228 @@ class ConvertWindow(ModuleWindow):
         tree.hdrChanged.connect(self._on_hdr_changed)
         tree.performanceChanged.connect(self._on_perf_changed)
         return card
+
+    # ── Panneau de réglages repliable ───────────────────────────────────────
+    def _build_settings_rail(self) -> None:
+        """Rail vertical affiché quand le panneau est replié : un clic le déroule."""
+        rail = self._settings_rail = SettingsRail()
+        rail.clicked.connect(lambda _checked=False: self._open_settings_panel())
+        dock = self._rail_dock = QDockWidget(self)
+        dock.setObjectName("SideRailDock")
+        dock.setFeatures(QDockWidget.DockWidgetFeature.NoDockWidgetFeatures)
+        dock.setAllowedAreas(Qt.DockWidgetArea.RightDockWidgetArea)
+        title = QWidget()
+        title.setFixedHeight(0)
+        dock.setTitleBarWidget(title)
+        dock.setWidget(rail)
+        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, dock)
+        dock.hide()
+
+        self._collapse_settings = QToolButton()
+        button = self._collapse_settings
+        button.setAutoRaise(True)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.setFixedSize(scaled(28), scaled(28))
+        button.setIconSize(QSize(scaled(16), scaled(16)))
+        button.setToolTip(self.tr("Réglages"))
+        button.setAccessibleName(self.tr("Réglages"))
+        button.clicked.connect(self._collapse_settings_panel)
+        button.hide()
+        if self.side_dock is not None:
+            title_bar = self.side_dock.titleBarWidget()
+            if title_bar is not None and title_bar.layout() is not None:
+                title_bar.layout().addWidget(button)
+        ThemeManager.instance().changed.connect(self._refresh_collapse_icon)
+        self._refresh_collapse_icon()
+        ThemeManager.instance().changed.connect(self._sync_settings_rail)
+        self._sync_settings_rail()
+
+    def _sync_settings_rail(self, *_args: object) -> None:
+        dock = getattr(self, "_rail_dock", None)
+        if dock is None:
+            return
+        width = scaled(30)
+        dock.setMinimumSize(width, 0)
+        dock.setMaximumWidth(width)
+
+    def _refresh_collapse_icon(self, *_args: object) -> None:
+        button = getattr(self, "_collapse_settings", None)
+        if button is not None:
+            button.setIcon(icons.icon("chevron-right", "text", scaled(16)))
+            button.setIconSize(QSize(scaled(16), scaled(16)))
+
+    def _retract_settings_panel(self) -> None:
+        """Le panneau laisse toute la largeur au tableau ; le rail permet de le rouvrir."""
+        self._settings_retracted = True
+        if self._collapse_settings is not None:
+            self._collapse_settings.hide()
+        if self.side_dock is not None:
+            focus = QApplication.focusWidget()
+            if focus is not None and (focus is self.side_dock or self.side_dock.isAncestorOf(focus)):
+                self.table.setFocus()
+            self.side_dock.hide()
+        if self._rail_dock is not None:
+            self._rail_dock.show()
+
+    def _restore_settings_panel(self) -> None:
+        """Le panneau complet reprend sa place."""
+        self._settings_retracted = False
+        if self._collapse_settings is not None:
+            self._collapse_settings.hide()
+        if self._rail_dock is not None:
+            self._rail_dock.hide()
+        if self.side_dock is not None:
+            self.side_dock.show()
+            self._sync_side_panel_width()
+
+    def _open_settings_panel(self) -> None:
+        """Clic sur le rail : le panneau complet s'ouvre et reste ouvert."""
+        if not self._settings_retracted:
+            return
+        if self._rail_dock is not None:
+            self._rail_dock.hide()          # une seule barre latérale : le panneau prend toute la hauteur
+        if self.side_dock is not None:
+            if self.side_dock.isHidden():
+                self.side_dock.show()
+                self._sync_side_panel_width()
+        if self._collapse_settings is not None:
+            self._collapse_settings.show()
+            self._collapse_settings.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    def _collapse_settings_panel(self) -> None:
+        """Clic sur le chevron du panneau : il se replie dans le rail."""
+        if not self._settings_retracted:
+            return
+        if self.side_dock is not None:
+            self.side_dock.hide()
+        if self._rail_dock is not None:
+            self._rail_dock.show()
+        if self._collapse_settings is not None:
+            self._collapse_settings.hide()
+        self.table.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    # ── Plein écran ─────────────────────────────────────────────────────────
+    def _toggle_focus_mode(self) -> None:
+        """Bascule entre la fenêtre complète et la liste en plein écran."""
+        self._set_focus_mode(not self._focus_mode)
+
+    def _set_focus_mode(self, enabled: bool, *, restore_window: bool = True) -> None:
+        """Donne tout l'écran à la liste et à ses actions.
+
+        L'en-tête, la barre d'outils, le menu et la zone de dépôt se replient. Le
+        panneau Réglages se replie aussi dans son rail : un clic le rouvre. Dans
+        Azimut, seule la place de l'onglet est donnée à la liste.
+        """
+        enabled = bool(enabled)
+        if enabled and not self._items:
+            return
+        if enabled == self._focus_mode:
+            self._sync_focus_controls()
+            return
+
+        self._focus_mode = enabled
+        self._focus_switching = True
+        try:
+            if enabled:
+                self._focus_target = self.window() if self._embedded else self
+                self._focus_log_was_visible = not self.log_dock.isHidden()
+                self.header.hide()
+                self.toolbar.hide()
+                self.menuBar().hide()
+                self.drop.hide()
+                if self._focus_log_was_visible:
+                    self.log_dock.hide()
+                self._retract_settings_panel()
+                self._apply_window_limits()
+                if not self._embedded:
+                    self._focus_prev_state = self.windowState()
+                    self._focus_prev_geometry = self.geometry()
+                    self._focus_prev_normal_geometry = self.normalGeometry()
+                    self.showFullScreen()
+                self.table.setFocus(Qt.FocusReason.OtherFocusReason)
+            else:
+                self.header.show()
+                self.drop.show()
+                if self._focus_log_was_visible:
+                    self.log_dock.show()
+                self._focus_log_was_visible = False
+                target = self._focus_target or self
+                self._focus_target = None
+                if restore_window and not self._embedded and target is self:
+                    previous = self._focus_prev_state
+                    if previous & Qt.WindowState.WindowFullScreen:
+                        self.showNormal()
+                        normal = self._focus_prev_normal_geometry
+                        if normal is not None and normal.isValid():
+                            self.setGeometry(normal)
+                    elif previous & Qt.WindowState.WindowMaximized:
+                        self.showMaximized()
+                    else:
+                        self.showNormal()
+                        if self._focus_prev_geometry is not None:
+                            self.setGeometry(self._focus_prev_geometry)
+                if not self._embedded:
+                    self.toolbar.show()
+                    self.menuBar().show()
+                self._apply_window_limits()
+                if not self._conversion_active:
+                    self._restore_settings_panel()
+            self._sync_focus_controls()
+        finally:
+            self._focus_switching = False
+
+    def _sync_focus_controls(self) -> None:
+        """Le bouton nomme exactement ce que fera le prochain clic."""
+        button = getattr(self, "btn_focus", None)
+        if button is None:
+            return
+        button.setText(self.tr("Quitter le plein écran") if self._focus_mode
+                       else self.tr("Plein écran"))
+        button.setAccessibleName(button.text())
+        button.setToolTip(f"{button.text()} (F11)")
+        button.setEnabled(bool(self._items) or self._focus_mode)
+
+    def _focus_minimum_size(self) -> tuple[int, int]:
+        """Minimum du plein écran : le tableau et les actions restent utiles."""
+        return scaled(720), scaled(400)
+
+    def _apply_window_limits(self) -> None:
+        """En plein écran, un minimum compact remplace celui du module."""
+        if getattr(self, "_focus_mode", False):
+            self.setMinimumSize(*self._focus_minimum_size())
+            return
+        super()._apply_window_limits()
+
+    def _check_focus_fullscreen(self) -> None:
+        """Replie le mode si le gestionnaire de fenêtres sort du plein écran."""
+        if not self._focus_mode or self._focus_switching:
+            return
+        target = self._focus_target
+        if (target is None or not target.isVisible() or target.isMinimized()
+                or target.isFullScreen()):
+            return
+        self._set_focus_mode(False, restore_window=False)
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802 - API Qt
+        """Échap quitte le plein écran ; l'annulation reste sur le bouton Annuler."""
+        if event.key() == Qt.Key.Key_Escape and self._focus_mode:
+            self._set_focus_mode(False)
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+    def _help_shortcuts(self) -> list[tuple[str, str]]:
+        """Ajoute F11 à l'aide commune de l'ossature."""
+        entries = super()._help_shortcuts()
+        entries.append((self._shortcut_text("F11"), self.tr("Plein écran")))
+        return entries
+
+    def changeEvent(self, event: QEvent) -> None:  # noqa: N802 - API Qt
+        """Une sortie de plein écran venue de l'extérieur replie le mode aussi."""
+        super().changeEvent(event)
+        if (event.type() == QEvent.Type.WindowStateChange and self._focus_mode
+                and not self._focus_switching and not self._embedded):
+            QTimer.singleShot(0, self._check_focus_fullscreen)
 
     def _migrate_legacy_prefs(self) -> None:
         """Reprend le choix et les réglages enregistrés avec les anciens profils (AVIF « HQ », WebM « max »…)."""
@@ -618,6 +926,7 @@ class ConvertWindow(ModuleWindow):
         busy = self.is_busy()
         set_action_available(self.btn_remove, bool(self.table.selected_rows()) and not busy)
         set_action_available(self.btn_clear, bool(self._items) and not busy)
+        self._sync_focus_controls()
         self._refresh_run_state()
 
     def _refresh_run_state(self) -> None:
@@ -669,8 +978,11 @@ class ConvertWindow(ModuleWindow):
 
     def _row_for(self, item: SourceItem, profiles: dict[str, Profile], state: str) -> dict:
         shown = item.path.name if item.root is None else f"{item.root.name}/{item.rel.as_posix()}"
-        return {"file": shown, "kind": KIND_TEXT.get(item.kind, KIND_LABELS[item.kind]), "size": format_size(item.size),
-                "_sort_size": item.size,
+        size_out = self._sizes_out.get(path_key(item.path))
+        return {"file": shown, "kind": KIND_TEXT.get(item.kind, KIND_LABELS[item.kind]),
+                "date": _format_file_date(item.mtime), "_sort_date": item.mtime,
+                "size": format_size(item.size), "_sort_size": item.size,
+                "size_out": format_size(size_out) if size_out else "", "_sort_size_out": size_out or 0,
                 "profile": _format_text(profiles[item.kind]), "state": STATE_TEXT.get(state, state),
                 "progress": "", "_tag": state_tag(state)}
 
@@ -747,9 +1059,13 @@ class ConvertWindow(ModuleWindow):
         if not sel:
             return
         drop = {self._visible[i] for i in sel if 0 <= i < len(self._visible)}
+        for i in drop:
+            self._sizes_out.pop(path_key(self._items[i].path), None)
         self._items = [it for i, it in enumerate(self._items) if i not in drop]
         self._keys = {path_key(i.path) for i in self._items}
         self._render_queue()
+        if self._focus_mode and not self._items:
+            self._set_focus_mode(False)
 
     def _on_clear(self) -> None:
         if self.is_busy() or not self._items:
@@ -759,8 +1075,11 @@ class ConvertWindow(ModuleWindow):
         self._items.clear()
         self._keys.clear()
         self._visible.clear()
+        self._sizes_out.clear()
         self.table.data_model.clear()
         self._refresh_queue_actions()
+        if self._focus_mode:
+            self._set_focus_mode(False)
 
     def _choose_output_dir(self) -> None:
         """Choisit le dossier de sortie ; vide = « <source>_Converted » à côté des sources."""
@@ -849,6 +1168,27 @@ class ConvertWindow(ModuleWindow):
             return
         if not self._locate_binaries(log=True) or self._ffmpeg is None or self._ffprobe is None:
             return
+        # Une seule décision pour le contrôle et pour le worker : une liste de détection qui
+        # appartient à un autre FFmpeg ne doit ni bloquer le départ ni filtrer les profils.
+        encoders = self._encoders if self._encoders_for == self._ffmpeg else None
+        hardware_failed = self._hardware_failed if encoders is not None else frozenset()
+        profiles = self._profiles()
+        present = {item.kind for item in self._items}
+        blocked: list[tuple[Profile, str]] = []
+        for kind in KINDS:
+            if kind not in present:
+                continue
+            reason = profile_unavailable_reason(profiles[kind], encoders, hardware_failed)
+            if reason:
+                blocked.append((profiles[kind], reason))
+        if blocked:
+            details = "\n".join(f"• {profile.label} — {reason}" for profile, reason in blocked)
+            QMessageBox.warning(
+                self, self.tr("Codec indisponible"),
+                self.tr("Impossible de démarrer : le codec choisi ne peut pas fonctionner ici.\n\n"
+                        "{details}\n\nChoisissez un autre codec, ou vérifiez FFmpeg dans les Préférences.")
+                .format(details=details))
+            return
         txt = self._out_dir.strip()
         # Un chemin relatif saisi à la main serait refusé par les fichiers d'arguments ExifTool :
         # on le fixe ici, une fois pour toutes, avant de lancer le worker.
@@ -875,14 +1215,15 @@ class ConvertWindow(ModuleWindow):
                 QMessageBox.StandardButton.No)
             if answer != QMessageBox.StandardButton.Yes:
                 return
-        encoders = self._encoders if self._encoders_for == self._ffmpeg else None
         try:
             exiftool = binaries.require("exiftool")
         except BinaryNotFoundError:
             exiftool = None
         options = self._convert_options()
-        hardware_failed = self._hardware_failed if encoders is not None else frozenset()
-        worker = ConvertWorker(self._items, self._profiles(), out_dir, self._ffmpeg, self._ffprobe, encoders,
+        # Nouveau passage : aucune taille de la sortie précédente ne doit rester affichée.
+        self._sizes_out.clear()
+        self._render_queue()
+        worker = ConvertWorker(self._items, profiles, out_dir, self._ffmpeg, self._ffprobe, encoders,
                                parallel_by_kind=self.codec_tree.parallel_values(), options=options,
                                exiftool=exiftool,
                                hardware_failed=hardware_failed)
@@ -891,19 +1232,33 @@ class ConvertWindow(ModuleWindow):
         worker.steps_planned.connect(self._on_segments)
         self.stage_label.setText(self.tr("Préparation de la conversion…"))
         self.stage_label.show()
+        self._conversion_active = True
         self.run_worker(worker, on_completed=lambda _r: self._after_worker(),
                         on_failed=lambda _m: self._after_worker(), on_cancelled=self._on_cancelled,
                         lock_widgets=self._lockables, determinate_start=True, history_action="Conversion")
+        self._retract_settings_panel()
         self.pause_button.setText(self.tr("Pause"))
         self.pause_button.show()
 
     def _on_job_updated(self, index: int, values: object) -> None:
         if not isinstance(values, dict) or not 0 <= index < len(self._items):
             return
+        upd: dict = {}
+        if "size_out" in values:
+            try:
+                size_out = max(0, int(values["size_out"]))
+            except (TypeError, ValueError):
+                size_out = 0
+            key = path_key(self._items[index].path)
+            if size_out:
+                self._sizes_out[key] = size_out
+            else:
+                self._sizes_out.pop(key, None)
+            upd["size_out"] = format_size(size_out) if size_out else ""
+            upd["_sort_size_out"] = size_out
         row = self._view_row(index)
         if row is None:
             return                                      # ligne masquée par le filtre : rien à peindre
-        upd: dict = {}
         if "state" in values:
             upd["state"] = STATE_TEXT.get(str(values["state"]), str(values["state"]))
             upd["_tag"] = state_tag(values["state"])
@@ -1077,7 +1432,9 @@ class ConvertWindow(ModuleWindow):
 
     # ── Fin de traitement ───────────────────────────────────────────────────
     def closeEvent(self, event: QCloseEvent) -> None:
-        """Annule la sonde en attente : une fenêtre fermée ne doit plus lancer FFmpeg."""
+        """Quitte le plein écran et annule la sonde en attente."""
+        if self._focus_mode:
+            self._set_focus_mode(False)
         self._probe_timer.stop()
         super().closeEvent(event)
 
@@ -1097,6 +1454,12 @@ class ConvertWindow(ModuleWindow):
                 "Pause demandée : les fichiers en cours se terminent, puis le lot attend."))
 
     def _after_worker(self) -> None:
+        # Seule la fin de la conversion rend le panneau complet ; une sonde ou une
+        # vérification ne doit pas toucher à la mise en page choisie pour la conversion.
+        if self._conversion_active:
+            self._conversion_active = False
+            if not self._focus_mode:
+                self._restore_settings_panel()
         self.pause_button.hide()
         self.pause_button.setText(self.tr("Pause"))
         self.stage_label.clear()
@@ -1105,6 +1468,7 @@ class ConvertWindow(ModuleWindow):
         self.progress_bar.setToolTip("")
         self.progress_legend.clear_entries()
         self._segment_bounds = []
+        self._sync_focus_controls()
         QTimer.singleShot(0, self._drain_pending)
 
     def _drain_pending(self) -> None:

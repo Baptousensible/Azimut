@@ -133,6 +133,30 @@ def test_collisions_get_counters_and_never_overwrite_unmoved_files(tmp_path):
     assert sorted(names_of(rows)) == ["IMG_2008-06-15_14-30-00_2.jpg", "IMG_2008-06-15_14-30-00_3.jpg"]
 
 
+def test_many_files_in_the_same_second_get_distinct_linear_counters(tmp_path):
+    """Un lot au même horodatage ne repart pas de _2 à chaque ligne (compteur mémorisé)."""
+    rows = [row(tmp_path / f"IMG_{i:04d}.jpg", prefix="") for i in range(300)]
+    eng.compute_names(rows, eng.folder_entries(rows), Options())
+    names = [r.new_name for r in rows]
+    assert len(set(name.lower() for name in names)) == 300
+    assert "IMG_2008-06-15_14-30-00.jpg" in names
+    assert "IMG_2008-06-15_14-30-00_300.jpg" in names
+
+
+def test_a_double_dot_name_keeps_its_extension(tmp_path):
+    """Comme ``Path('..jpg').suffix`` : le point initial ne fait pas disparaître l'extension."""
+    r = row(tmp_path / "..jpg", prefix="")
+    eng.compute_names([r], {}, Options())
+    assert r.ext == ".jpg" and r.new_name.endswith(".jpg")
+
+
+def test_same_base_with_two_extensions_keeps_both_names(tmp_path):
+    """Le compteur est suivi par (radical, extension) : .jpg et .MOV ne se décalent pas."""
+    rows = [row(tmp_path / "a.jpg", prefix=""), row(tmp_path / "b.MOV", prefix="")]
+    eng.compute_names(rows, eng.folder_entries(rows), Options(add_type=False))
+    assert [r.new_name for r in rows] == ["2008-06-15_14-30-00.jpg", "2008-06-15_14-30-00.MOV"]
+
+
 def test_name_freed_by_a_renamed_file_can_be_reused(tmp_path):
     # b.jpg doit devenir le nom actuel de a.jpg, qui lui-même se renomme : pas de compteur inutile
     (tmp_path / "IMG_2008-06-15_14-30-00.jpg").write_bytes(b"1")
@@ -378,6 +402,33 @@ def test_window_filters_checkboxes_prefix_and_export(tmp_path, qapp, monkeypatch
     text = target.read_text(encoding="utf-8-sig")
     assert text.splitlines()[0].startswith("chemin,ancien_nom") and "Autre_2008-06-15_14-30-00.jpg" in text
     w.close()
+
+
+def test_window_offers_and_applies_custom_date_format(tmp_path, qapp):
+    """Le format personnalisé se saisit, s'applique et retombe sur le format complet s'il est vide."""
+    from azimut.modules.rename import MODULE
+    from azimut.modules.rename.window import RenameWindow
+
+    w = RenameWindow(MODULE)
+    try:
+        index = w.cmb_format.findData(eng.DATE_FORMAT_CUSTOM)
+        assert index == w.cmb_format.count() - 1 and index > 0
+        assert w.edit_date_format.isHidden()
+        w.cmb_format.setCurrentIndex(index)
+        assert not w.edit_date_format.isHidden()
+        w.edit_date_format.setText("%d-%m-%Y")
+        (tmp_path / "a.jpg").write_bytes(b"x")
+        rows = [row(tmp_path / "a.jpg", prefix="")]
+        w._rows, w._entries, w._base_dir = rows, eng.folder_entries(rows), tmp_path
+        w._recompute()
+        assert rows[0].new_name == "IMG_15-06-2008.jpg"
+        assert w.date_example.text() == "15-06-2008"
+        assert w.prefs.get("date_pattern") == "%d-%m-%Y"
+        w.edit_date_format.setText("sans jeton")
+        assert w.date_example.text().startswith("Non valide")
+        assert rows[0].new_name == "IMG_2008-06-15_14-30-00.jpg"
+    finally:
+        w.close()
 
 
 def test_open_paths_keeps_drop_zone_unchanged(tmp_path, qapp, monkeypatch):

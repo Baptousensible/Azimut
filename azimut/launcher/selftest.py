@@ -7,9 +7,11 @@ Qt inutilisable donnent un code de sortie 1 ; les composants facultatifs ne sont
 """
 from __future__ import annotations
 
+import importlib
 import json
 import os
 import platform
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -63,6 +65,31 @@ def _check_send2trash() -> dict[str, Any]:
         return {"ok": False, "optional": True}
 
 
+def _check_extras() -> dict[str, bool]:
+    """Modules complets attendus dans un paquet clé en main."""
+    result: dict[str, bool] = {}
+    for name in ("rawpy", "psutil"):
+        try:
+            importlib.import_module(name)
+            result[name] = True
+        except Exception:  # noqa: BLE001 - un module facultatif absent ne bloque pas l'auto-test
+            result[name] = False
+    return result
+
+
+def _ffmpeg_encoders(path: Path) -> list[str] | None:
+    """Encodeurs listés par FFmpeg, gardés dans le rapport pour le contrôle hors du paquet monté."""
+    try:
+        result = subprocess.run([str(path), "-hide_banner", "-encoders"],
+                                capture_output=True, text=True, timeout=60, check=False)
+        if result.returncode != 0:
+            return None
+        return sorted({line.split()[1] for line in result.stdout.splitlines()
+                       if len(line.split()) > 1})
+    except Exception:  # noqa: BLE001 - un rapport sans encodeurs fera échouer le contrôle, pas l'auto-test
+        return None
+
+
 def _check_binaries() -> dict[str, Any]:
     """Résout chaque binaire connu et le **lance** (la version doit être lisible)."""
     from azimut.core import binaries
@@ -72,7 +99,7 @@ def _check_binaries() -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001
         return {**out, "error": f"{type(exc).__name__}: {exc}"}
     for name, info in found.items():
-        out["items"][name] = {
+        entry: dict[str, Any] = {
             "available": info.available,
             "source": info.source,
             "path": str(info.path) if info.path else None,
@@ -80,6 +107,11 @@ def _check_binaries() -> dict[str, Any]:
             "runs": bool(info.version),          # version lue = le binaire s'exécute vraiment
             "outdated": info.outdated,           # version antérieure au minimum de sécurité (AZ-009)
         }
+        if name == "ffmpeg" and info.path is not None and info.version:
+            encoders = _ffmpeg_encoders(info.path)
+            if encoders is not None:
+                entry["encoders"] = encoders
+        out["items"][name] = entry
     return out
 
 
@@ -108,6 +140,7 @@ def collect() -> tuple[dict[str, Any], list[str]]:
         "platform": platform.platform(), "machine": platform.machine(),
         "frozen": is_frozen(), "app_root": str(app_root()),
         "qt": _check_qt(), "pillow": _check_pillow(), "send2trash": _check_send2trash(),
+        "extras": _check_extras(),
     }
     problems: list[str] = []
     if not report["qt"].get("ok"):

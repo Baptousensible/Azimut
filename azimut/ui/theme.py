@@ -23,6 +23,8 @@ THEMES: tuple[str, ...] = ("dark", "light")
 APPEARANCES: tuple[str, ...] = ("system", "dark", "light")
 # Thèmes d'icônes : Papicons (historique) et Lucide Animées (lucide-animated, animé au survol).
 ICON_THEMES: tuple[str, ...] = ("papicons", "animated")
+# Marquage de la ligne choisie, dans tous les tableaux et arbres : barre ou encadrement.
+SELECTION_STYLES: tuple[str, ...] = ("bar", "outline")
 ZOOM_MIN, ZOOM_MAX = 0.8, 1.6
 # Crans de zoom proposés dans les préférences ; le calibrage du premier lancement y retombe.
 ZOOM_STEPS: tuple[float, ...] = (0.8, 0.85, 0.9, 1.0, 1.1, 1.25, 1.5)
@@ -208,6 +210,12 @@ def normalize_icon_theme(value: Any) -> str:
     if name == "lucide":
         return "animated"
     return name if name in ICON_THEMES else "papicons"
+
+
+def normalize_selection_style(value: Any) -> str:
+    """Marquage de ligne valide ; toute valeur inconnue revient à la barre orange."""
+    name = str(value or "").strip().lower()
+    return name if name in SELECTION_STYLES else "bar"
 
 
 def point_size_floor(base_point_size: float) -> float:
@@ -529,11 +537,17 @@ QWidget#ProgressStrip { background-color: $surface; border: 1px solid $border; b
 /* ── Tableaux et arbres : surfaces opaques, lisibles au premier plan ── */
 QTableView, QTreeView, QListView { background-color: $surface; alternate-background-color: $surface_alt;
                                    border: 1px solid $border; border-radius: 8px;
-                                   gridline-color: $border; outline: 0; }
+                                   gridline-color: $border; outline: 0;
+                                   selection-background-color: transparent; selection-color: $text; }
 QTableView::item, QTreeView::item { padding: $p2 $p4; }
 QTableView::item:hover, QTreeView::item:hover, QListView::item:hover { background-color: $secondary; }
 QTableView:disabled, QTreeView:disabled, QListView:disabled { color: $muted; }
-QTableView::item:selected, QTreeView::item:selected, QListView::item:selected { background-color: $action; color: #ffffff; }
+/* La ligne choisie n'a plus de fond orange : la vue peint une barre ou un cadre
+   orange par-dessus (voir azimut.ui.selection). Le texte garde sa couleur lisible :
+   les tableaux la reprennent du modèle dans leur délégué de ligne. */
+QTableView::item:selected, QTreeView::item:selected, QListView::item:selected { background-color: transparent; }
+/* Les listes déroulantes restent des contrôles : leur survol de menu garde le fond orange. */
+QComboBox QAbstractItemView::item:selected { background-color: $action; color: #ffffff; }
 /* Arborescence « Format et qualité » (Azimut Convert) : fond transparent dans la carte, chevrons dessinés */
 QTreeView#CodecTree { background-color: transparent; border: none; }
 QTreeView#CodecTree::item { padding: 0; }
@@ -541,6 +555,13 @@ QTreeView#CodecTree::item:hover, QTreeView#CodecTree::item:selected { background
 QTreeView#CodecTree::branch { background-color: transparent; }
 QTreeView#CodecTree::branch:has-children:closed { image: $img_chevron_right; }
 QTreeView#CodecTree::branch:has-children:open { image: $img_chevron_down; }
+/* Dedup : le vert/rouge de l'action reste visible sous la sélection ; la vue peint
+   une barre orange au début de la ligne ou un fin encadrement orange, jamais un
+   fond orange. Le délégué de l'arbre écarte l'état sélectionné pour peindre les
+   cellules ; ces règles suppriment le fond natif des branches et du survol. */
+QTreeView#DedupTree { selection-background-color: transparent; selection-color: $text; }
+QTreeView#DedupTree::item:selected, QTreeView#DedupTree::item:hover { background: transparent; }
+QTreeView#DedupTree::branch, QTreeView#DedupTree::branch:selected { background: transparent; }
 /* Comparaison de Scope : fonds de ligne peints par la vue selon l'état du dossier.
    Le face-à-face dessine son propre chevron devant chaque nom : on masque la
    décoration native pour ne pas afficher deux indicateurs. */
@@ -604,6 +625,8 @@ QDockWidget { color: $text; }
 QDockWidget::title { background-color: $glass_rail; padding: $p6 $p10; border-bottom: 1px solid $border; }
 QDockWidget#SideDock { background: transparent; border: none; }
 QDockWidget#SideDock::title { background: transparent; border: none; padding: 0; margin: 0; }
+QDockWidget#SideRailDock { background: transparent; border: none; }
+QDockWidget#SideRailDock::title { background: transparent; border: none; padding: 0; margin: 0; }
 QWidget#SideDockTitleBar { background: transparent; }
 QLabel#SideDockTitle { background-color: $surface_alt; border: 1px solid $border; border-radius: 8px;
                        padding: $p6 $p10; font-size: $side_title_size; font-weight: 600; }
@@ -837,8 +860,8 @@ class ThemeManager(QObject):
     """
 
     changed = Signal(str)                     # "dark" | "light" (émis aussi quand le zoom change)
-    zoomChanging = Signal(float)              # avant l'application d'un nouveau zoom
     accessibility_changed = Signal()          # animation, transparence ou contraste modifiés
+    selection_style_changed = Signal(str)     # "bar" | "outline"
 
     _instance: "ThemeManager | None" = None
 
@@ -848,6 +871,11 @@ class ThemeManager(QObject):
         self._appearance: str = self._stored_appearance()
         self._theme: str = self._resolve(self._appearance)
         self._icon_theme: str = normalize_icon_theme(self._prefs.get("icon_theme", "papicons"))
+        stored_selection = self._prefs.get("selection_style", "bar")
+        if not self._prefs.contains("selection_style"):
+            # Migration : la clé de la version 0.2.3 de travail s'appelait « dedup_selection_style ».
+            stored_selection = self._prefs.get("dedup_selection_style", stored_selection)
+        self._selection_style: str = normalize_selection_style(stored_selection)
         # Une préférence explicite gagne ; sinon, on reprend le réglage du système.
         self._explicit: dict[str, bool] = {}
         self._flags: dict[str, bool] = {
@@ -876,6 +904,13 @@ class ThemeManager(QObject):
     # ── Accesseurs ──────────────────────────────────────────────────────────
     def theme(self) -> str:
         return self._theme
+
+    def resolved_theme(self, appearance: str | None = None) -> str:
+        """Thème effectif d'un choix, sans l'appliquer : sert aux aperçus en direct."""
+        name = self._appearance if appearance is None else str(appearance)
+        if name not in APPEARANCES:
+            name = self._appearance
+        return self._resolve(name)
 
     def zoom(self) -> float:
         return self._zoom
@@ -968,9 +1003,6 @@ class ThemeManager(QObject):
         z = clamp_zoom(z)
         if abs(z - self._zoom) < 1e-9:
             return
-        # Certaines fenêtres doivent se replier avant que la nouvelle police ne
-        # impose une largeur minimale plus grande (voir AtlasWindow).
-        self.zoomChanging.emit(z)
         self._zoom = z
         self._reapply()
         self.changed.emit(self._theme)
@@ -995,6 +1027,10 @@ class ThemeManager(QObject):
     def icon_theme(self) -> str:
         """Thème d'icônes persisté : « papicons » ou « animated »."""
         return self._icon_theme
+
+    def selection_style(self) -> str:
+        """Marquage de la ligne choisie dans les tableaux et arbres : « bar » ou « outline »."""
+        return self._selection_style
 
     def reduce_motion(self) -> bool:
         return self._flags["reduce_motion"]
@@ -1051,6 +1087,15 @@ class ThemeManager(QObject):
         from azimut.ui import icons               # import tardif : icons lit ThemeManager
         icons.clear_cache()
         self.changed.emit(self._theme)
+
+    def set_selection_style(self, name: str) -> None:
+        """Change le marquage de la ligne choisie dans toute l'application et le mémorise."""
+        style = normalize_selection_style(name)
+        if style == self._selection_style:
+            return
+        self._selection_style = style
+        self._prefs.set("selection_style", style)
+        self.selection_style_changed.emit(style)
 
     def set_zoom(self, z: float) -> None:
         """Choisit le zoom, mémorisé pour l'écran d'où vient le choix."""
@@ -1199,6 +1244,11 @@ class ThemeManager(QObject):
                 from azimut.ui import icons
                 icons.clear_cache()
                 self.changed.emit(self._theme)
+        elif key == "selection_style":
+            style = normalize_selection_style(value)
+            if style != self._selection_style:
+                self._selection_style = style
+                self.selection_style_changed.emit(style)
         elif key in self._flags:
             self._explicit[key] = True
             self._flags[key] = bool(value)

@@ -46,6 +46,7 @@ STATE_TAGS = {
 }
 
 MANIFEST_NAME = ".azimut_convert_state.json"   # état de reprise, à côté des sorties
+MAX_MANIFEST_BYTES = 8 * 1024 * 1024           # un manifeste réel tient en quelques centaines de Ko
 MANIFEST_MTIME_TOLERANCE = 2.0
 # La géométrie et l'orientation du PNG préparé ne doivent pas écraser celles du fichier produit.
 METADATA_EXCLUDED = (
@@ -80,10 +81,18 @@ def manifest_key(dest: Path, base: Path | None) -> str:
 
 
 def load_manifest(base: Path) -> dict:
-    """Contenu du manifeste de reprise d'un dossier de sortie (vide si absent/illisible)."""
+    """Contenu du manifeste de reprise d'un dossier de sortie (vide si absent/illisible).
+
+    Le fichier vient du dossier de sortie, donc d'une entrée non fiable : taille bornée et
+    ``RecursionError`` traité comme une lecture impossible (même règle que les JSON Takeout).
+    """
+    path = Path(base) / MANIFEST_NAME
     try:
-        data = json.loads((Path(base) / MANIFEST_NAME).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        if path.stat().st_size > MAX_MANIFEST_BYTES:
+            _log.warning("Manifeste de reprise ignoré (trop volumineux) : %s", path)
+            return {}
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
         return {}
     return data if isinstance(data, dict) else {}
 
@@ -147,23 +156,42 @@ def find_incomplete_files(base: Path, cancel: Callable[[], bool] | None = None) 
     return sorted(found)
 
 
+def _manifest_entry_path(base: Path, key: str) -> Path | None:
+    """Chemin d'une entrée de manifeste, confiné au dossier de sortie, ou None.
+
+    Le manifeste est un fichier du dossier de sortie : un dossier reçu ou extrait peut en fournir
+    un. Une clé absolue (« /etc/… ») ou remontante (« ../… ») ferait proposer puis supprimer un
+    fichier hors de la sortie ; elle est donc ignorée, comme un lien qui en sort.
+    """
+    if not key or Path(key).is_absolute() or ".." in Path(key).parts:
+        return None
+    path = Path(base) / key
+    try:
+        if not path.resolve().is_relative_to(Path(base).resolve()):
+            return None
+    except (OSError, RuntimeError):
+        return None
+    return path
+
+
 def manifest_size_problems(base: Path, manifest: dict | None = None) -> list[DamagedFile]:
     """Sorties dont la taille ne correspond plus à celle qu'avait enregistrée le manifeste.
 
     Un fichier tronqué (arrêt brutal, disque plein, copie interrompue) garde son nom mais plus son contenu.
     Une sortie absente n'est pas signalée ici : le contrôle final de la conversion s'en charge déjà.
+    Seules les entrées réellement sous le dossier de sortie sont examinées.
     """
     data = load_manifest(base) if manifest is None else manifest
     problems: list[DamagedFile] = []
     for key, rec in data.items():
-        if not isinstance(rec, dict):
+        if not isinstance(key, str) or not isinstance(rec, dict):
             continue
         expected = rec.get("dest_size")
         if not isinstance(expected, int) or isinstance(expected, bool) or expected < 0:
             continue
-        path = Path(key)
-        if not path.is_absolute():
-            path = Path(base) / key
+        path = _manifest_entry_path(Path(base), key)
+        if path is None:
+            continue
         try:
             actual = path.stat().st_size
         except OSError:
@@ -386,25 +414,30 @@ HARDWARE_ENCODERS: dict[str, tuple[tuple[str, str], ...]] = {
 #: Encodeurs dont le pilote est réellement testé au démarrage (petit encodage à vide).
 HARDWARE_PROBE_ENCODERS = tuple(
     encoder for entries in HARDWARE_ENCODERS.values() for encoder, _ in entries
-    if encoder.endswith(("_nvenc", "_qsv"))
+    if encoder.endswith(("_nvenc", "_qsv", "_vaapi"))
 )
 
 
 def build_hardware_probe_command(ffmpeg: str | Path, encoder: str) -> list[str]:
-    """Commande qui encode réellement une image de 64×64 avec un encodeur matériel.
+    """Commande qui encode réellement une image de 256×256 avec un encodeur matériel.
 
     Aucun fichier n'est lu ni écrit (`lavfi` → `-f null -`) : seuls le pilote et le GPU sont sollicités.
     Un code retour 0 prouve que l'encodeur s'est ouvert, pas seulement que FFmpeg le liste. QSV reçoit
-    la même initialisation que `build_command` (`qsv=hw` + upload GPU), sinon le test ne représenterait
-    pas la conversion réelle.
+    la même initialisation que `build_command` (`qsv=hw` + upload GPU), et VA-API reçoit son périphérique
+    de rendu avec le même upload, sinon le test ne représenterait pas la conversion réelle.
     """
     setup: list[str] = []
     filters: list[str] = []
     if encoder.endswith("_qsv"):
         setup = ["-init_hw_device", "qsv=hw", "-filter_hw_device", "hw"]
         filters = ["-vf", "format=nv12,hwupload=extra_hw_frames=64"]
+    elif encoder.endswith("_vaapi"):
+        device = find_vaapi_device()
+        if device:
+            setup = ["-vaapi_device", device]
+        filters = ["-vf", "format=nv12,hwupload"]
     return [str(ffmpeg), "-hide_banner", "-loglevel", "error", "-nostdin", *setup,
-            "-f", "lavfi", "-i", "color=c=black:s=64x64:d=0.1:r=10", *filters,
+            "-f", "lavfi", "-i", "color=c=black:s=256x256:d=0.1:r=10", *filters,
             "-frames:v", "1", "-c:v", encoder, "-f", "null", "-"]
 
 
@@ -966,6 +999,15 @@ def parse_progress_line(line: str, duration: float | None) -> int | None:
 def grew(size_in: int, size_out: int) -> bool:
     """Vrai si le résultat est plus gros que la source (anti-grossissement)."""
     return size_in > 0 and size_out > size_in
+
+
+def guards_growth(profile: Profile) -> bool:
+    """Anti-grossissement actif, sauf pour un JPEG XL sans perte (distance 0).
+
+    Un JPEG XL à distance 0 garde l'image sans perte : son fichier peut être plus gros que la source,
+    comme pour PNG ou ProRes. Le garde ne doit pas annuler ce choix explicite.
+    """
+    return profile.guard_growth and not (family(profile) == "jxl" and profile.quality == 0)
 
 
 def classify_failure(stderr: str, ext: str) -> str:

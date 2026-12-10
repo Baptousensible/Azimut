@@ -335,8 +335,9 @@ Statut  : Non corrigé — déjà répertorié dans `COMPATIBILITE.md` (AZ-C04) 
   LOG-010 subsistent.
 - **dedup** : même taille/contenu différent, > 128 Kio avec différence non échantillonnée (empreinte complète),
   trois exemplaires, vides, liens, annulation immédiate, images uniformes : vérifiés par script ; aucun faux groupe
-  exact prouvé. Non couvert par les tests (lecture seule) : `MAX_BUCKET`, formats Pillow non lisibles, annulation
-  pendant les empreintes.
+  exact prouvé. Non couvert par les tests (lecture seule) : formats Pillow non lisibles, annulation pendant les
+  empreintes ; le regroupement de plus de 3 000 empreintes identiques est couvert depuis le suivi de performance
+  (`test_similarity_keeps_a_huge_identical_hash_bucket`).
 - **core/workers** : annulation avant/pendant, timeout, stall, stdout/stderr borné, ordre des résultats, garde
   mémoire : couverts par `tests/core/test_workers.py`. Lecture de code : `cancel()` ne tue que le processus direct
   (aucun sous-processus dans les usages ffmpeg/ExifTool) ; stdout conservé intégralement en mémoire.

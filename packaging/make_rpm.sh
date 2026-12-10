@@ -38,6 +38,12 @@ rm -rf "$TOPDIR"
 mkdir -p "$TOPDIR/BUILD" "$TOPDIR/BUILDROOT" "$TOPDIR/RPMS" "$TOPDIR/SOURCES" "$TOPDIR/SPECS" "$TOPDIR/SRPMS"
 write_icons "$TOPDIR"
 write_desktop "$TOPDIR/azimut.desktop"
+# Le cran scalable n'existe que si un logo vectoriel est fourni : %files ne doit
+# lister que des fichiers présents, sinon rpmbuild refuse le paquet.
+SCALABLE_FILE=""
+if [ -f "$TOPDIR/usr/share/icons/hicolor/scalable/apps/azimut.svg" ]; then
+  SCALABLE_FILE="/usr/share/icons/hicolor/scalable/apps/azimut.svg"
+fi
 
 cat > "$SPEC" <<EOF
 # Généré par packaging/make_rpm.sh — ne pas éditer à la main.
@@ -83,6 +89,7 @@ install -m 0644 "$ROOT/README.md" %{buildroot}/usr/share/doc/azimut/README.md
 /usr/bin/azimut
 /usr/share/applications/azimut.desktop
 /usr/share/icons/hicolor/*/apps/azimut.png
+$SCALABLE_FILE
 /usr/share/doc/azimut/THIRD_PARTY_NOTICES.md
 /usr/share/doc/azimut/README.md
 

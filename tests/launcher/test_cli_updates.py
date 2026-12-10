@@ -5,6 +5,7 @@ import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import hashlib
 from types import SimpleNamespace
 
 import pytest
@@ -88,6 +89,27 @@ def test_apply_update_refuses_a_corrupted_installer(tmp_path, monkeypatch, capsy
     assert cli.main(["--apply-update", str(installer), str(os.getpid()),
                      str(installer.stat().st_size), "0" * 64]) == 2
     assert "corrompu" in capsys.readouterr().err
+
+
+def test_apply_update_rechecks_the_installer_after_the_wait(tmp_path, monkeypatch, capsys):
+    """Un installeur remplacé pendant la fermeture d'Azimut n'est pas lancé (SEC-115)."""
+    cache = tmp_path / "cache updates"
+    installer = cache / "0.3.0" / "setup.exe"
+    installer.parent.mkdir(parents=True)
+    installer.write_bytes(b"bon installeur")
+    monkeypatch.setattr("azimut.core.paths.update_cache_dir", lambda: cache)
+    size = installer.stat().st_size
+    digest = hashlib.sha256(installer.read_bytes()).hexdigest()
+    launched: list[str] = []
+
+    def replace_during_wait(_pid):
+        installer.write_bytes(b"replace pendant la fermeture")
+
+    monkeypatch.setattr(cli, "_wait_for_process_exit", replace_during_wait)
+    monkeypatch.setattr(os, "startfile", lambda path: launched.append(path), raising=False)
+    assert cli.main(["--apply-update", str(installer), str(os.getpid()), str(size), digest]) == 2
+    assert launched == []
+    assert "modifié" in capsys.readouterr().err
 
 
 def test_check_updates_returns_one_on_error(monkeypatch, no_prefs, capsys):

@@ -3,6 +3,10 @@
 La barre d'actions des modules s'en sert pour garder ses libellés entiers dans une
 fenêtre étroite : au lieu de comprimer chaque bouton sous la largeur de son texte,
 elle répartit les boutons sur plusieurs lignes.
+
+Les éléments d'une même ligne partagent le même axe vertical : un contrôle plus
+haut (liste déroulante, champ) ne décale plus le texte des cases voisines, qui
+restaient alors quelques pixels plus bas que lui.
 """
 from __future__ import annotations
 
@@ -44,17 +48,17 @@ class FlowLayout(QLayout):
     def hasHeightForWidth(self) -> bool:  # noqa: N802 - API Qt
         return True
 
-    def heightForWidth(self, width: int) -> int:  # noqa: N802 - API Qt
+    def heightForWidth(self, width: int) -> int:
         return self._do_layout(QRect(0, 0, width, 0), test_only=True)
 
     def setGeometry(self, rect: QRect) -> None:  # noqa: N802 - API Qt
         super().setGeometry(rect)
         self._do_layout(rect, test_only=False)
 
-    def sizeHint(self) -> QSize:  # noqa: N802 - API Qt
+    def sizeHint(self) -> QSize:
         return self.minimumSize()
 
-    def minimumSize(self) -> QSize:  # noqa: N802 - API Qt
+    def minimumSize(self) -> QSize:
         size = QSize()
         for item in self._items:
             if not item.isEmpty():
@@ -66,20 +70,33 @@ class FlowLayout(QLayout):
     def _do_layout(self, rect: QRect, *, test_only: bool) -> int:
         margins = self.contentsMargins()
         area = rect.adjusted(margins.left(), margins.top(), -margins.right(), -margins.bottom())
-        x, y = area.x(), area.y()
-        line_height = 0
+
+        # 1. Répartir les éléments en lignes, sans encore les placer.
+        lines: list[list[tuple[QLayoutItem, QSize, int]]] = []
+        line: list[tuple[QLayoutItem, QSize, int]] = []
+        x = area.x()
         for item in self._items:
             if item.isEmpty():
                 continue
             hint = item.sizeHint()
-            next_x = x + hint.width() + self._h_spacing
-            if next_x - self._h_spacing > area.right() + 1 and line_height > 0:
+            if line and x + hint.width() > area.right() + 1:
+                lines.append(line)
+                line = []
                 x = area.x()
-                y += line_height + self._v_spacing
-                next_x = x + hint.width() + self._h_spacing
-                line_height = 0
-            if not test_only:
-                item.setGeometry(QRect(QPoint(x, y), hint))
-            x = next_x
-            line_height = max(line_height, hint.height())
-        return y + line_height - rect.y() + margins.bottom()
+            line.append((item, hint, x))
+            x += hint.width() + self._h_spacing
+        if line:
+            lines.append(line)
+
+        # 2. Centrer chaque élément sur la hauteur de sa ligne, puis le placer.
+        y = area.y()
+        for line in lines:
+            line_height = max(hint.height() for _item, hint, _x in line)
+            for item, hint, item_x in line:
+                if not test_only:
+                    top = y + (line_height - hint.height()) // 2
+                    item.setGeometry(QRect(QPoint(item_x, top), hint))
+            y += line_height + self._v_spacing
+        if not lines:
+            return 0
+        return y - self._v_spacing - rect.y() + margins.bottom()

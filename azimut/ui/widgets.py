@@ -58,6 +58,7 @@ from PySide6.QtGui import (
     QMouseEvent,
     QPainter,
     QPainterPath,
+    QPalette,
     QPen,
     QPixmap,
     QTextCharFormat,
@@ -81,6 +82,8 @@ from PySide6.QtWidgets import (
     QSizePolicy,
     QSlider,
     QStackedWidget,
+    QStyle,
+    QStyledItemDelegate,
     QTableView,
     QToolButton,
     QVBoxLayout,
@@ -97,6 +100,7 @@ from azimut.ui import icons
 from azimut.ui.file_dialog import choose_directory, choose_file, choose_files, choose_save_file
 from azimut.ui.glass import GlassFrame
 from azimut.ui.icon_motion import DemoLoop, HoverPixmap
+from azimut.ui.selection import attach_row_marker, paint_row_markers
 
 try:                                                  # PySide6-Addons : lecture vidéo intégrée
     from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer, QVideoSink
@@ -394,14 +398,18 @@ class Card(GlassFrame):
     Par défaut la carte reste une surface pleine, plus lisible pour les tableaux et les
     formulaires. ``glass=True`` la fait peindre comme une plaque de verre translucide
     (cartes d'outils de l'Atlas), avec repli opaque en réduction de transparence.
+    ``hover_glow`` ajoute le halo de survol des boutons de page ; il ne peint que sur
+    une carte en verre, puisque les autres cartes gardent leur surface opaque QSS.
     """
 
     body_layout: QVBoxLayout
 
     def __init__(self, title: str = "", parent: QWidget | None = None, *,
-                 interactive: bool = False, glass: bool = False) -> None:
+                 interactive: bool = False, glass: bool = False,
+                 hover_glow: bool = False) -> None:
         super().__init__(parent, radius=8, interactive=interactive,
-                         surface="glass_card" if glass else "glass_panel")
+                         surface="glass_card" if glass else "glass_panel",
+                         hover_glow=hover_glow)
         self.setObjectName("ContentCard")
         self.setProperty("interactive", bool(interactive))
         self.setProperty("glass", bool(glass))
@@ -2129,6 +2137,21 @@ class RowTableModel(QAbstractTableModel):
         return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
 
 
+class _ColoredRowDelegate(QStyledItemDelegate):
+    """Garde le fond et le texte sémantiques d'une ligne quand elle est sélectionnée."""
+
+    def paint(self, painter, option, index) -> None:  # noqa: N802 - API Qt
+        if option.state & QStyle.StateFlag.State_Selected:
+            background = index.data(Qt.ItemDataRole.BackgroundRole)
+            if isinstance(background, QBrush):
+                painter.fillRect(option.rect, background)
+            foreground = index.data(Qt.ItemDataRole.ForegroundRole)
+            if isinstance(foreground, QBrush):
+                option.palette.setBrush(QPalette.ColorRole.Text, foreground)
+                option.palette.setBrush(QPalette.ColorRole.HighlightedText, foreground)
+        super().paint(painter, option, index)
+
+
 class DataTable(QTableView):
     """Tableau triable, à sélection étendue ; tous les indices exposés sont ceux du modèle source."""
 
@@ -2147,6 +2170,8 @@ class DataTable(QTableView):
         self._proxy.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         self._proxy.setFilterKeyColumn(-1)             # toutes les colonnes
         self.setModel(self._proxy)
+        self.setItemDelegate(_ColoredRowDelegate(self))
+        attach_row_marker(self)
 
         self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -2211,6 +2236,10 @@ class DataTable(QTableView):
         self._sync_empty_state()
 
     # ── Mise en page ──────────────────────────────────────────────────────────
+    def paintEvent(self, event) -> None:  # noqa: N802
+        super().paintEvent(event)
+        paint_row_markers(self, event)
+
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
         if not hasattr(self, "_empty_label"):       # événement reçu pendant la construction

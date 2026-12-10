@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import csv
+import hashlib
+import hmac
 import io
 import json
 import os
@@ -12,8 +14,10 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from azimut.core.csvutil import csv_safe
 from azimut.core.fsutil import atomic_write_text, move_no_replace, unique_path
 from azimut.core.logs import get_logger
+from azimut.core.paths import user_data_dir
 from azimut.modules.dedup.engine import MAX_TOLERANCE, Hooks, full_digest
 from azimut.modules.dedup.model import (
     ACTION_DELETE,
@@ -32,6 +36,11 @@ MODE_DELETE = "delete"
 JOURNAL_NAME = "journal.csv"
 JOURNAL_META_NAME = "journal.meta.json"      # dossiers réellement analysés (confiance à la restauration)
 JOURNAL_COLUMNS = ("chemin_original", "chemin_quarantaine", "cote", "taille")
+MAX_JOURNAL_BYTES = 64 * 1024 * 1024        # un journal de quarantaine tient largement en dessous
+MAX_JOURNAL_ROWS = 200_000
+MAX_JOURNAL_META_BYTES = 64 * 1024            # journal.meta.json : quelques centaines d'octets
+JOURNAL_META_VERSION = 2                    # 2 = racines signées par une clé locale
+JOURNAL_KEY_NAME = "dedup_journal.key"      # clé HMAC, dans les données utilisateur uniquement
 REPORT_COLUMNS = ("groupe", "type", "cote", "chemin", "taille", "date", "dimensions", "empreinte", "action")
 MTIME_TOLERANCE = 2.0   # secondes
 
@@ -107,32 +116,123 @@ def _regular_stat(path: Path) -> os.stat_result | None:
     return st if stat.S_ISREG(st.st_mode) else None
 
 
+def _open_regular(path: Path, limit: int) -> int:
+    """Descripteur d'un fichier régulier, sans suivre de lien et sans bloquer sur un tube.
+
+    Le journal et ses métadonnées viennent d'un dossier reçu : un FIFO (taille 0 pour `stat`) ou un
+    lien vers `/dev/zero` ne doit ni figer le fil appelant ni faire lire un flux sans fin.
+    """
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise OSError(f"n'est pas un fichier régulier : {path}")
+        if st.st_size > limit:
+            raise OSError(f"trop volumineux : {path}")
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
+def _journal_key() -> bytes | None:
+    """Clé locale qui authentifie les racines d'un journal de quarantaine.
+
+    Le journal et ``journal.meta.json`` vivent dans le même dossier : un dossier reçu (archive,
+    clé USB, partage) peut fournir les deux. La clé, elle, reste dans les données utilisateur :
+    les racines annoncées ne sont crues que si la signature HMAC correspond. Un dossier déplacé
+    sur la même machine reste donc vérifiable ; un dossier venu d'ailleurs demande confirmation.
+    """
+    path = user_data_dir() / JOURNAL_KEY_NAME
+    try:
+        try:
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            _log.debug("Clé du journal déjà créée : %s", path)
+        else:
+            try:
+                os.write(fd, os.urandom(32))
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+        fd = _open_regular(path, 64)
+        try:
+            key = os.read(fd, 64)
+        finally:
+            os.close(fd)
+    except OSError as exc:
+        _log.debug("Clé du journal de quarantaine indisponible : %s", exc)
+        return None
+    return key[:32] if len(key) >= 32 else None
+
+
+def _meta_signature(key: bytes, roots: Iterable[str]) -> str:
+    """Signature stable des racines (même liste, même ordre, même encodage)."""
+    payload = json.dumps(sorted(roots), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return hmac.new(key, payload, hashlib.sha256).hexdigest()
+
+
 def _write_journal_meta(qdir: Path, items: Iterable[FileItem]) -> None:
     """Enregistre les dossiers analysés à côté du journal (base du confinement à la restauration)."""
-    roots = sorted({str(Path(it.root).resolve()) for it in items})
+    resolved: dict[str, str] = {}
+    for it in items:
+        root = str(it.root)
+        if root not in resolved:
+            resolved[root] = str(Path(it.root).resolve())   # une résolution par racine, pas par fichier
+    roots = sorted(set(resolved.values()))
+    meta: dict = {"version": JOURNAL_META_VERSION, "roots": roots}
+    key = _journal_key()
+    if key is not None:
+        meta["signature"] = _meta_signature(key, roots)
     try:
-        atomic_write_text(qdir / JOURNAL_META_NAME, json.dumps({"version": 1, "roots": roots}, indent=2))
+        atomic_write_text(qdir / JOURNAL_META_NAME, json.dumps(meta, indent=2))
     except OSError as exc:
         _log.debug("Métadonnées du journal non écrites : %s", exc)
 
 
 def _journal_roots(journal: Path) -> list[Path] | None:
-    """Racines analysées enregistrées avec ce journal ; None si le journal n'en porte pas (donc non fiable)."""
+    """Racines analysées authentiques, ou None si le journal n'est pas vérifiable.
+
+    Le fichier de métadonnées est une entrée non fiable au même titre que le journal : il n'est
+    accepté que si sa signature correspond à la clé locale. Un journal d'une autre machine, ou
+    fabriqué pour élargir les destinations, retourne None : l'appelant demande alors une
+    confirmation explicite (``allow_foreign``).
+    """
+    path = journal.parent / JOURNAL_META_NAME
     try:
-        data = json.loads((journal.parent / JOURNAL_META_NAME).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        fd = _open_regular(path, MAX_JOURNAL_META_BYTES)
+        try:
+            raw = os.read(fd, MAX_JOURNAL_META_BYTES + 1)
+        finally:
+            os.close(fd)
+        data = json.loads(raw.decode("utf-8"))
+    except (OSError, ValueError, RecursionError):
         return None
-    roots = data.get("roots") if isinstance(data, dict) else None
-    if not isinstance(roots, list):
+    if not isinstance(data, dict) or data.get("version") != JOURNAL_META_VERSION:
+        return None
+    roots = data.get("roots")
+    signature = data.get("signature")
+    if not isinstance(roots, list) or not isinstance(signature, str):
+        return None
+    values = [value for value in roots if isinstance(value, str) and value]
+    if len(values) != len(roots) or not values:
+        return None
+    key = _journal_key()
+    if key is None or not hmac.compare_digest(_meta_signature(key, values), signature):
         return None
     found: list[Path] = []
-    for value in roots:
-        if isinstance(value, str) and value:
-            try:
-                found.append(Path(value).resolve())
-            except OSError:
-                continue
+    for value in values:
+        try:
+            found.append(Path(value).resolve())
+        except OSError:
+            continue
     return found or None
+
+
+def journal_is_trusted(journal: Path) -> bool:
+    """Vrai si les métadonnées de ce journal sont authentiques sur cette machine."""
+    return _journal_roots(Path(journal)) is not None
 
 
 def _is_sensitive_target(path: Path) -> bool:
@@ -292,7 +392,11 @@ def apply_groups(groups: Iterable[Group], options: ApplyOptions, hooks: Hooks | 
         if options.quarantine_parent is None:
             raise ValueError("Dossier de quarantaine non défini.")
         qdir = unique_path(Path(options.quarantine_parent) / quarantine_dir_name())
-        qdir.mkdir(parents=True, exist_ok=False)
+        # Quarantaine privée : elle contient les fichiers personnels retirés du lot. Un mode
+        # 0755 laisserait un autre compte local les lire si le dossier parent est partagé.
+        qdir.mkdir(parents=True, exist_ok=False, mode=0o700)
+        if os.name == "posix":
+            os.chmod(qdir, 0o700)
         report.quarantine_dir = qdir
         report.journal = qdir / JOURNAL_NAME
         _write_journal_meta(qdir, [item for _group, item in todo])
@@ -308,10 +412,13 @@ def apply_groups(groups: Iterable[Group], options: ApplyOptions, hooks: Hooks | 
                 report.cancelled = True
                 hooks.log("WARN", "Application annulée : les fichiers restants n'ont pas été touchés.")
                 break
+            # L'autorisation « groupe sans exemplaire gardé » ne vaut que pour le groupe
+            # concerné : l'accorder à tout le lot laisserait supprimer la dernière copie
+            # d'un autre groupe dont le gardien a disparu depuis l'analyse.
             reason = check_item(group, item, options.tolerance,
                                 verify_content=options.mode == MODE_DELETE,
                                 cancel=hooks.cancel,
-                                allow_keeperless=options.allow_keeperless)
+                                allow_keeperless=options.allow_keeperless and not group.kept())
             if reason:
                 report.skipped.append(item)
                 hooks.log("WARN", f"Ignoré ({reason}) : {item.path}")
@@ -389,21 +496,30 @@ def undo_journal(journal: Path, hooks: Hooks | None = None, *, roots: Iterable[P
 
     Un journal peut venir d'une archive décompressée : il est traité comme une **entrée non fiable**. La source
     est confinée au dossier de quarantaine du journal ; la destination doit être sous l'une des racines
-    analysées, enregistrées à la création du journal (`journal.meta.json`). Un journal sans référence
-    (`allow_foreign=False`) est refusé : l'appelant peut demander une confirmation explicite puis passer
-    `allow_foreign=True`.
+    analysées, enregistrées et **signées** à la création du journal (`journal.meta.json`). Un journal dont les
+    métadonnées ne sont pas authentiques (`allow_foreign=False`) est refusé : l'appelant peut demander une
+    confirmation explicite puis passer `allow_foreign=True`.
     """
     hooks = hooks or Hooks()
     journal = Path(journal)
-    with open(journal, newline="", encoding="utf-8-sig") as fh:
+    try:
+        fd = _open_regular(journal, MAX_JOURNAL_BYTES)
+    except OSError as exc:
+        raise ValueError(f"Journal illisible : {exc}") from exc
+    with os.fdopen(fd, newline="", encoding="utf-8-sig") as fh:
         reader = csv.DictReader(fh)
         if not reader.fieldnames or not {"chemin_original", "chemin_quarantaine"} <= set(reader.fieldnames):
             raise ValueError("Journal invalide : colonnes attendues absentes.")
-        rows = list(reader)
+        rows: list[dict] = []
+        for row in reader:
+            rows.append(row)
+            if len(rows) > MAX_JOURNAL_ROWS:
+                raise ValueError("Journal trop long : restauration refusée.")
     report = UndoReport()
     total = len(rows)
     quarantine_root = journal.parent.resolve()
     allowed = [Path(r).resolve() for r in roots] if roots is not None else _journal_roots(journal)
+    touched: set[Path] = set()
     if allowed is None and not allow_foreign:
         hooks.log("ERR", "Journal sans liste de dossiers d'origine : restauration refusée par sécurité "
                           "(journal importé ou antérieur à cette version).")
@@ -447,26 +563,27 @@ def undo_journal(journal: Path, hooks: Hooks | None = None, *, roots: Iterable[P
                         raise FileExistsError(f"« {dest} » existe déjà.") from None
                     shutil.move(str(stored), str(dest))
                 report.restored += 1
+                touched.add(Path(stored).parent)
             except OSError as exc:
                 report.errors += 1
                 hooks.log("ERR", f"Échec de la restauration de {dest} : {exc}")
         hooks.progress(n, total, dest.name)
 
-    # Nettoie les sous-dossiers de quarantaine devenus vides (le journal reste).
-    for dirpath, _dirs, _files in os.walk(journal.parent, topdown=False):
-        if Path(dirpath) != journal.parent:
+    # Nettoie seulement les dossiers vidés par cette restauration (le journal reste). Balayer tout
+    # le dossier du journal supprimait aussi des dossiers vides sans rapport, quand le journal avait
+    # été copié dans un dossier existant.
+    for base in sorted(touched, key=lambda p: len(p.parts), reverse=True):
+        current = base
+        while current != journal.parent and current.is_relative_to(journal.parent):
             try:
-                os.rmdir(dirpath)
+                os.rmdir(current)
             except OSError as exc:
-                _log.debug("Sous-dossier de quarantaine non supprimé (%s) : %s", dirpath, exc)
+                _log.debug("Sous-dossier de quarantaine non supprimé (%s) : %s", current, exc)
+                break
+            current = current.parent
     hooks.log("OK" if not report.errors else "WARN",
               f"{report.restored} fichier(s) restauré(s), {report.skipped} ignoré(s), {report.errors} erreur(s).")
     return report
-
-
-def csv_safe(cell: str) -> str:
-    """Neutralise une cellule CSV qui serait interprétée comme une formule (CWE-1236)."""
-    return "'" + cell if cell.startswith(("=", "+", "-", "@", "\t", "\r")) else cell
 
 
 # ── Rapport CSV ───────────────────────────────────────────────────────

@@ -35,10 +35,11 @@ DEFAULTS: dict[str, Any] = {
     "updates.last_check": "",
     "updates.skipped_version": "",
     "updates.highest_seen": "",
-    "top_layout": "merged",
     # Papicons reste le thème d'icônes par défaut ; « animated » n'est appliqué que
     # lorsqu'il a été choisi explicitement dans les Préférences.
     "icon_theme": "papicons",
+    # Marquage de la ligne sélectionnée dans toute l'application (barre ou encadrement).
+    "selection_style": "bar",
     "language": AUTO,
     "binaries.ffmpeg": "",
     "binaries.ffprobe": "",

@@ -30,11 +30,9 @@ require_dist() {
 
 
 prepare_icons() {
-  # Régénère les icônes si le PNG de référence manque ou est plus récent.
-  local stamp=packaging/icons/hicolor/256x256/apps/azimut.png
-  if [ ! -f "$stamp" ] || [ packaging/azimut.png -nt "$stamp" ]; then
-    "$PYTHON" packaging/make_icons.py
-  fi
+  # Régénère toutes les variantes depuis le logo. Le script est idempotent (mêmes
+  # octets pour un même logo) : pas de règle de fraîcheur à dupliquer ici.
+  "$PYTHON" packaging/make_icons.py
 }
 
 

@@ -36,6 +36,31 @@ RECORD = {
 }
 
 
+def test_backup_copy_creates_the_original(tmp_path):
+    source = tmp_path / "photo.jpg"
+    source.write_bytes(b"\xff\xd8\xffpayload")
+    target = tmp_path / "photo.jpg_original"
+    eng.copy_backup_exclusive(source, target)
+    assert target.read_bytes() == source.read_bytes()
+
+
+def test_backup_copy_never_follows_a_planted_symlink(tmp_path):
+    """Une copie « _original » ne doit pas écrire à travers un lien planté (CWE-59)."""
+    source = tmp_path / "photo.jpg"
+    source.write_bytes(b"\xff\xd8\xffpayload")
+    victim = tmp_path / "victim.bin"
+    victim.write_bytes(b"do not touch")
+    original = tmp_path / "photo.jpg_original"
+    try:
+        original.symlink_to(victim)
+    except (OSError, NotImplementedError):
+        pytest.skip("liens symboliques indisponibles sur ce système")
+    with pytest.raises(FileExistsError):
+        eng.copy_backup_exclusive(source, original)
+    assert victim.read_bytes() == b"do not touch"
+    assert original.is_symlink()
+
+
 def test_parse_entries_groups_values_and_readonly():
     entries = {e.full_name: e for e in eng.parse_entries(RECORD)}
     assert "SourceFile" not in entries
@@ -306,6 +331,7 @@ def test_tags_window_navigation_layout_and_labels(qapp, monkeypatch):
         assert not w._clear_btn.isEnabled() and w._clear_btn.property("kind") == "ghost"
         assert not w._edit_btn.isEnabled() and not w._del_btn.isEnabled()
         assert not w._pend_remove.isEnabled() and not w._pend_clear.isEnabled()
+        assert dict(w._help_shortcuts()).get("F11") == "Plein écran"
 
         w._pending = [eng.TagChange("delete", "EXIF:Make")]
         w._refresh_pending()
@@ -405,6 +431,127 @@ def _tags_window_with_exiftool(monkeypatch):
                         lambda name, prefs=None: BinaryInfo(name, path, "system", "12.0"))
     monkeypatch.setattr(binaries, "require", lambda name, prefs=None: path)
     return TagsWindow(MODULE)
+
+
+def test_tags_fullscreen_folds_the_header_and_drop_zone(qapp, monkeypatch):
+    """Le bouton « Plein écran » replie la préparation ; Échap la rend."""
+    from PySide6.QtCore import Qt
+
+    w = _tags_window_with_exiftool(monkeypatch)
+    try:
+        assert not w.btn_focus.isEnabled()
+        w._set_focus_mode(True)
+        assert not w._focus_mode
+        w._on_files_read([eng.FileTags(Path("photo.jpg"))])
+        w.resize(1200, 800)
+        w.show()
+        qapp.processEvents()
+        assert w.btn_focus.isEnabled()
+
+        w.btn_focus.click()
+        qapp.processEvents()
+        QTest.qWait(30)
+        assert w._focus_mode and w.isFullScreen()
+        assert w.header.isHidden() and w._drop.isHidden()
+        assert w.btn_focus.text() == "Quitter le plein écran"
+
+        QTest.keyClick(w, Qt.Key.Key_Escape)
+        qapp.processEvents()
+        QTest.qWait(30)
+        assert not w._focus_mode and not w.isFullScreen()
+        assert not w.header.isHidden() and not w._drop.isHidden()
+        assert w.btn_focus.text() == "Plein écran"
+    finally:
+        w.close()
+
+
+def test_tags_f11_enters_and_the_button_leaves_fullscreen(qapp, monkeypatch):
+    from PySide6.QtCore import Qt
+
+    w = _tags_window_with_exiftool(monkeypatch)
+    try:
+        w._on_files_read([eng.FileTags(Path("photo.jpg"))])
+        w.resize(1200, 800)
+        w.show()
+        qapp.processEvents()
+        w._files_table.setFocus()
+        QTest.keyClick(w, Qt.Key.Key_F11)
+        qapp.processEvents()
+        QTest.qWait(30)
+        assert w._focus_mode and w.isFullScreen()
+
+        w.btn_focus.click()
+        qapp.processEvents()
+        QTest.qWait(30)
+        assert not w._focus_mode and not w.isFullScreen()
+        assert w.header.isVisible()
+    finally:
+        w.close()
+
+
+def test_tags_fullscreen_in_a_tab_keeps_the_host_window(qapp, monkeypatch):
+    """Dans Azimut, seule la place de l'onglet revient aux tableaux."""
+    from PySide6.QtWidgets import QMainWindow, QTabWidget
+
+    host = QMainWindow()
+    tabs = QTabWidget()
+    host.setCentralWidget(tabs)
+    w = _tags_window_with_exiftool(monkeypatch)
+    try:
+        w._on_files_read([eng.FileTags(Path("photo.jpg"))])
+        w.set_embedded(True)
+        tabs.addTab(w, "Tags")
+        host.resize(1200, 800)
+        host.show()
+        qapp.processEvents()
+        before = host.windowState()
+
+        w._set_focus_mode(True)
+        qapp.processEvents()
+        assert w._focus_mode and w.header.isHidden()
+        assert host.windowState() == before and not host.isFullScreen()
+
+        w._set_focus_mode(False)
+        assert w.header.isVisible() and not w._focus_mode
+    finally:
+        w.close()
+        host.close()
+
+
+def test_tags_leaving_fullscreen_with_the_window_manager_ends_the_mode(qapp, monkeypatch):
+    w = _tags_window_with_exiftool(monkeypatch)
+    try:
+        w._on_files_read([eng.FileTags(Path("photo.jpg"))])
+        w.showFullScreen()
+        qapp.processEvents()
+        assert w.isFullScreen()
+        w.btn_focus.click()                   # entrer depuis un plein écran déjà actif
+        qapp.processEvents()
+        QTest.qWait(30)
+        assert w._focus_mode and w.isFullScreen()
+
+        w.showNormal()                        # comme un raccourci du gestionnaire de fenêtres
+        qapp.processEvents()
+        QTest.qWait(30)
+        assert not w._focus_mode and not w.isFullScreen()
+        assert w.header.isVisible() and w.action_bar.isVisible()
+    finally:
+        w.close()
+
+
+def test_tags_clearing_the_list_leaves_fullscreen(qapp, monkeypatch):
+    w = _tags_window_with_exiftool(monkeypatch)
+    try:
+        w._on_files_read([eng.FileTags(Path("photo.jpg"))])
+        w.show()
+        qapp.processEvents()
+        w._set_focus_mode(True)
+        assert w._focus_mode
+        w._clear_files()
+        assert not w._focus_mode and not w.header.isHidden()
+        assert not w.btn_focus.isEnabled()
+    finally:
+        w.close()
 
 
 def test_tags_apply_reserves_time_for_the_progress_animation(qapp, monkeypatch):

@@ -38,7 +38,6 @@ from azimut import __version__
 from azimut.core import power
 from azimut.core.history import HistoryStore
 from azimut.core.logs import get_logger
-from azimut.core.prefs import Preferences
 from azimut.core.module_spec import ModuleSpec, load_window_class
 from azimut.core.screenfit import fit_to_screen
 from azimut.launcher.dashboard import Dashboard, safe_resolve
@@ -94,9 +93,9 @@ class ModuleCard(Card):
 
     def __init__(self, spec: ModuleSpec, parent: QWidget | None = None) -> None:
         # Six halos de verre qui suivent le curseur repeignaient trop de surfaces à la
-        # fois et faisaient apparaître des artefacts. La carte reste transparente, mais
-        # sans reflet de survol : seule son icône s'anime encore.
-        super().__init__("", parent, interactive=False, glass=True)
+        # fois et faisaient apparaître des artefacts. La carte reçoit donc le halo doux
+        # et fixe des boutons de page, en plus de son icône animée.
+        super().__init__("", parent, interactive=False, glass=True, hover_glow=True)
         self.spec = spec
         self._error = ""
         self.chips: dict[str, StatusChip] = {}
@@ -1304,8 +1303,6 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
     MAX_COLUMNS = 3                    # au-delà, les cartes ne tiennent plus leur contenu
     HEADER_WORDMARK = 80
     HEADER_COMPACT = 36
-    HEADER_INSET = 24
-    HEADER_COMPACT_SHRINK = 0.5       # largeur de la barre compacte : −1/2
     HEADER_VPAD = 21                  # marge verticale utile au repos (12 + 9 du layout)
     HEADER_VPAD_COMPACT = 13          # barre compacte : 36 + 2 × 13 = 62 px, soit −1/5
     HEADER_TITLE = 22
@@ -1329,11 +1326,6 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
     PAGE_ACTIVITY = 1
     PAGE_TIPS = 2
     PAGE_PREFERENCES = 3
-    TOP_LAYOUT_MERGED = "merged"        # sélecteur de pages dans l'en-tête (défaut)
-    TOP_LAYOUT_CLASSIC = "classic"      # sélecteur dans sa propre rangée
-    AUTO_FALLBACK_MIN_ZOOM = 1.2        # sous ce zoom, le repli automatique n'est pas nécessaire
-    AUTO_LAYOUT_GUTTER = 24             # marge avant de basculer vers l'ancien agencement
-    AUTO_LAYOUT_RESTORE_MARGIN = 24     # hystérésis pour revenir à l'en-tête regroupé
 
     def __init__(self, specs: list[ModuleSpec] | None = None, errors: dict[str, str] | None = None,
                  *, history_store: HistoryStore | None = None, parent: QWidget | None = None) -> None:
@@ -1375,13 +1367,6 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         self._logo_size = scaled(self.HEADER_WORDMARK)
         self.cards: dict[str, ModuleCard] = {}
         self.page_buttons: dict[int, QPushButton] = {}
-        self._top_layout = self._saved_top_layout()
-        self._layout_preference = self._top_layout
-        self._merged_layout_extra = 0
-        self._layout_update_in_progress = False
-        # Largeur demandée à l'ouverture : celle du constructeur, puis celle de tout
-        # redimensionnement explicite avant le premier affichage (voir `resize`).
-        self._initial_width_target: int | None = None
 
         self.setWindowTitle(self.tr("Azimut"))
         self.setWindowIcon(icons.app_icon())
@@ -1389,7 +1374,6 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         area = screen.availableGeometry() if screen is not None else None
         target = fit_to_screen(self.DEFAULT_WIDTH, self.DEFAULT_HEIGHT,
                                (area.width(), area.height()) if area is not None else None)
-        self._initial_width_target = target[0]          # `resize` la met à jour si besoin
         self.resize(*target)
 
         self.pages = SlidingPageStack()
@@ -1417,7 +1401,7 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         self.header_host.installEventFilter(self)
         root.addWidget(self.header_host)
         root.addSpacing(12)
-        root.addWidget(self._build_page_bar())
+        self._build_page_bar()
 
         self.warning_banner = IconLabel("", "alert-triangle", "warn_txt")
         self.warning_banner.setWordWrap(True)
@@ -1433,7 +1417,6 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         root.addWidget(self.pages, 1)
         self.setCentralWidget(central)
 
-        self._apply_top_layout()
         self._restyle()
         ThemeManager.instance().changed.connect(self._restyle)
         ThemeManager.instance().accessibility_changed.connect(self._on_accessibility_changed)
@@ -1443,10 +1426,6 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         self._build_menu()
         self._update_check_scheduled = False
         self._update_controller = UpdateController(self, busy_provider=lambda: bool(self._tab_busy))
-        self._remember_merged_layout_extra()
-        self._sync_top_layout_action()
-        self._update_layout_fallback()
-        ThemeManager.instance().zoomChanging.connect(self._on_zoom_changing)
 
     def event(self, event: QEvent) -> bool:  # noqa: N802 - API Qt
         """Le zoom suit l'écran : Qt prévient à l'affichage et à chaque changement d'écran."""
@@ -1500,6 +1479,9 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         self.tools_home.setFrameShape(QScrollArea.Shape.NoFrame)
         self.tools_home.setWidget(tools_content)
         self.tools_home.viewport().installEventFilter(self)
+        # Une carte peut glisser sous un curseur immobile : le halo doit suivre.
+        self.tools_home.verticalScrollBar().valueChanged.connect(self._resync_card_hover)
+        self.tools_home.horizontalScrollBar().valueChanged.connect(self._resync_card_hover)
         self._paint_tools_surface()
         QTimer.singleShot(0, self._fit_tools_cards)
 
@@ -1620,7 +1602,6 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         self._header_nav_layout = QHBoxLayout(self.header_nav_host)
         self._header_nav_layout.setContentsMargins(0, 0, 0, 0)
         self._header_nav_layout.setSpacing(0)
-        self.header_nav_host.hide()
 
         # Zone centrale laissée libre entre le nom et la navigation. Les notifications
         # y naissent en capsule compacte au lieu de flotter au-dessus de l'en-tête ;
@@ -1668,15 +1649,6 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         tools.triggered.connect(lambda: self.show_page(self.PAGE_TOOLS))
         activity = view_menu.addAction(self.tr("Journaux et historique"))
         activity.triggered.connect(lambda: self.show_page(self.PAGE_ACTIVITY))
-        view_menu.addSeparator()
-        top_layout = view_menu.addAction(self.tr("Navigation dans l'en-tête"))
-        top_layout.setCheckable(True)
-        top_layout.setChecked(self._top_layout == self.TOP_LAYOUT_MERGED)
-        top_layout.setToolTip(self.tr(
-            "Regroupe « Outils » et « Journaux et historique » dans la barre supérieure. "
-            "Décochez pour revenir à l'agencement précédent."))
-        top_layout.toggled.connect(self._on_top_layout_toggled)
-        self.top_layout_action = top_layout
         view_menu.addSeparator()
         tips = view_menu.addAction(self.tr("Conseils de démarrage…"))
         tips.triggered.connect(self._on_tips)
@@ -1772,12 +1744,6 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         if self.header_bar.contentsMargins().top() != pad:
             self.header_bar.setContentsMargins(16, pad, 16, pad)
         # Le nom reste « Azimut » : seule sa taille suit le compactage de l'en-tête.
-        # En agencement regroupé, la barre garde toute la largeur pour la navigation.
-        inset = (round(self._header_compact_inset() * self._header_progress)
-                 if self._top_layout == self.TOP_LAYOUT_CLASSIC else 0)
-        margins = self._header_host_layout.contentsMargins()
-        if margins.left() != inset or margins.right() != inset:
-            self._header_host_layout.setContentsMargins(inset, 0, inset, 0)
         size = round(scaled(self.HEADER_WORDMARK
                             + (self.HEADER_COMPACT - self.HEADER_WORDMARK) * self._header_progress))
         if size != self._logo_size:
@@ -1808,25 +1774,17 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         chrome = (bar_margins.left() + bar_margins.right()
                   + layout_margins.left() + layout_margins.right()
                   + layout.spacing() * 3 + scaled(4) + scaled(8))
-        switch = (self.page_switch.sizeHint().width()
-                  if self._top_layout == self.TOP_LAYOUT_MERGED else 0)
+        switch = self.page_switch.sizeHint().width()
         labels = max(self.title_label.sizeHint().width(),
                      self.subtitle_label.sizeHint().width(),
                      self.version_label.sizeHint().width())
         needed = self.logo_label.width() + labels + switch + chrome
         return self.header_bar.width() >= needed
-    def _header_compact_inset(self) -> int:
-        """Marge latérale compacte : réduit de moitié la largeur de la barre."""
-        base = scaled(self.HEADER_INSET)
-        width = max(0, self.header_host.width() - 2 * base)
-        return round(base + width * self.HEADER_COMPACT_SHRINK / 2.0)
-
     def _sync_header(self, animate: bool = True) -> None:
         """Compacte l'en-tête dès qu'un onglet de module est ouvert.
 
-        Le sélecteur de pages reste ancré dans sa barre : le seul mouvement est
-        celui de l'en-tête, ce qui évite le saut de mise en page du sélecteur
-        lorsqu'il changeait de parent à la fin du compactage.
+        Le sélecteur de pages reste dans l'en-tête : seul le bloc rétrécit, sans
+        changement de parent ni saut de mise en page.
         """
         animate = animate and not ThemeManager.instance().reduce_motion()
         compact = self.tools_page.count() > 1
@@ -1845,14 +1803,8 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         animation.setEndValue(target)
         animation.start()
 
-    def _build_page_bar(self) -> QWidget:
-        """Boutons de navigation entre les pages d'Azimut."""
-        self.page_bar_host = QWidget()
-        bar = QHBoxLayout(self.page_bar_host)
-        bar.setContentsMargins(0, 0, 0, 0)
-        bar.setSpacing(6)
-        self._page_bar_layout = bar
-        self._page_bar_layout.setContentsMargins(0, 0, 0, 0)
+    def _build_page_bar(self) -> None:
+        """Crée les boutons de navigation et les place dans l'en-tête."""
         self.page_group = QButtonGroup(self)
         self.page_group.setExclusive(True)
         self.page_switch = GlassSegmentedBar()
@@ -1884,10 +1836,8 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
             self.page_group.addButton(button, index)
             self.page_buttons[index] = button
             self.page_switch.add_button(button)
-        bar.addWidget(self.page_switch)
-        bar.addStretch(1)
+        self._header_nav_layout.addWidget(self.page_switch, 0, Qt.AlignmentFlag.AlignTop)
         self.show_page(self.PAGE_TOOLS)
-        return self.page_bar_host
 
     def show_page(self, index: int) -> None:
         """Affiche l'une des quatre pages d'Azimut."""
@@ -1898,147 +1848,6 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         if index == self.PAGE_PREFERENCES:
             self.preferences_page.refresh()
         self._refresh_page_buttons()
-
-    # ── agencement du haut ──────────────────────────────────────────────────
-    def _saved_top_layout(self) -> str:
-        """Agencement mémorisé ; « merged » par défaut, valeur inconnue ignorée."""
-        mode = Preferences.instance().get("top_layout", self.TOP_LAYOUT_MERGED)
-        return mode if mode in (self.TOP_LAYOUT_MERGED, self.TOP_LAYOUT_CLASSIC) else self.TOP_LAYOUT_MERGED
-
-    def _apply_top_layout(self) -> None:
-        """Place le sélecteur de pages dans l'en-tête ou dans sa propre rangée."""
-        merged = self._top_layout == self.TOP_LAYOUT_MERGED
-        if merged:
-            self._page_bar_layout.removeWidget(self.page_switch)
-            self._header_nav_layout.addWidget(self.page_switch, 0, Qt.AlignmentFlag.AlignTop)
-            # Relâcher les marges avant d'afficher : sinon la barre compacte, encore
-            # rétrécie, imposerait sa largeur minimale et la fenêtre s'agrandirait.
-            self._apply_header_progress(self._header_progress)
-            self.header_nav_host.show()
-            self.page_bar_host.hide()
-        else:
-            self._header_nav_layout.removeWidget(self.page_switch)
-            self.page_bar_host.show()
-            self._page_bar_layout.insertWidget(0, self.page_switch)
-            self.header_nav_host.hide()
-            self._apply_header_progress(self._header_progress)
-
-    def _remember_merged_layout_extra(self) -> None:
-        """Largeur fixe ajoutée par la navigation dans l'en-tête (hors sélecteur).
-
-        Cette valeur reste stable quand le zoom change : le sélecteur, lui, s'élargit
-        avec la police. On peut donc recalculer le seuil à chaque zoom sans remettre
-        temporairement la navigation dans l'en-tête.
-        """
-        if self._top_layout != self.TOP_LAYOUT_MERGED or not hasattr(self, "page_switch"):
-            return
-        switch = self.page_switch.sizeHint().width()
-        total = self.minimumSizeHint().width()
-        if switch > 0 and total > switch:
-            self._merged_layout_extra = total - switch
-
-    def _merged_layout_breakpoint(self) -> int:
-        """Largeur sous laquelle le sélecteur dans l'en-tête devient trop à l'étroit."""
-        return (self.page_switch.sizeHint().width() + max(0, self._merged_layout_extra)
-                + scaled(self.AUTO_LAYOUT_GUTTER))
-
-    def _sync_top_layout_action(self) -> None:
-        """Le menu reflète l'agencement effectif, y compris le repli automatique."""
-        action = getattr(self, "top_layout_action", None)
-        if action is None:
-            return
-        wanted = self._top_layout == self.TOP_LAYOUT_MERGED
-        if action.isChecked() != wanted:
-            action.blockSignals(True)
-            action.setChecked(wanted)
-            action.blockSignals(False)
-
-    def _show_layout(self, mode: str) -> None:
-        """Applique un agencement effectif sans toucher au choix enregistré."""
-        if mode == self._top_layout:
-            return
-        self._top_layout = mode
-        self._apply_top_layout()
-        self._sync_header(animate=False)
-        self._remember_merged_layout_extra()
-        self._sync_top_layout_action()
-
-    def _on_zoom_changing(self, zoom: float) -> None:
-        """Anticipe un zoom qui rendrait l'en-tête trop large pour la fenêtre.
-
-        La police et la feuille de style sont appliquées juste après ce signal. Si le
-        sélecteur de pages doit s'élargir, on repasse avant cela à l'ancien agencement :
-        la fenêtre étroite n'est ainsi pas agrandie de force pendant le changement.
-        """
-        if (not self.isVisible() or self._layout_preference != self.TOP_LAYOUT_MERGED
-                or zoom < self.AUTO_FALLBACK_MIN_ZOOM):
-            return
-        current = max(0.01, ThemeManager.instance().zoom())
-        switch = self.page_switch.sizeHint().width() * zoom / current
-        estimated = (round(switch) + max(0, self._merged_layout_extra)
-                     + scaled(self.AUTO_LAYOUT_GUTTER))
-        if self.width() < estimated:
-            self._show_layout(self.TOP_LAYOUT_CLASSIC)
-
-    def _update_layout_fallback(self, *, force: bool = False, width: int | None = None) -> None:
-        """Replie automatiquement la navigation quand l'en-tête manque de largeur.
-
-        Le repli est temporaire : il ne modifie pas la préférence « Navigation dans
-        l'en-tête ». Dès que la fenêtre retrouve assez de place, l'agencement regroupé
-        revient, avec une petite hystérésis pour éviter les allers-retours au seuil.
-        Une fenêtre cachée est ignorée : les anciennes fenêtres gardent leur géométrie
-        et ne recalculent pas leur agencement à chaque changement de thème.
-
-        `width` remplace la largeur courante : à l'ouverture, Qt a déjà pu élargir la
-        fenêtre jusqu'au minimum de l'en-tête regroupé, et seule la largeur demandée
-        dit si cet agencement tenait réellement.
-        """
-        if (not force and not self.isVisible()) or self._layout_update_in_progress \
-                or not hasattr(self, "page_switch"):
-            return
-        preference = self._layout_preference
-        if preference == self.TOP_LAYOUT_CLASSIC:
-            return
-        if self._top_layout == self.TOP_LAYOUT_MERGED:
-            self._remember_merged_layout_extra()
-        threshold = self._merged_layout_breakpoint()
-        zoom = ThemeManager.instance().zoom()
-        fallback_enabled = zoom >= self.AUTO_FALLBACK_MIN_ZOOM
-        available = self.width() if width is None else width
-        # À 100 %, le seuil du zoom ne s'applique pas : on ne se replie que si la place
-        # demandée est plus étroite que l'en-tête regroupé lui-même. Mieux vaut l'ancien
-        # agencement, qui tient dans 581 px, qu'une fenêtre élargie de force.
-        merged_minimum = (self.minimumSizeHint().width()
-                          if self._top_layout == self.TOP_LAYOUT_MERGED else 0)
-        self._layout_update_in_progress = True
-        try:
-            if self._top_layout == self.TOP_LAYOUT_MERGED:
-                if available < merged_minimum or (fallback_enabled and available < threshold):
-                    self._show_layout(self.TOP_LAYOUT_CLASSIC)
-            else:
-                restore = threshold + (scaled(self.AUTO_LAYOUT_RESTORE_MARGIN)
-                                       if fallback_enabled else 0)
-                if self.width() >= restore:
-                    self._show_layout(self.TOP_LAYOUT_MERGED)
-        finally:
-            self._layout_update_in_progress = False
-
-    def _set_top_layout(self, mode: str, *, persist: bool = True) -> None:
-        """Bascule entre l'agencement regroupé et l'ancien agencement (réversible)."""
-        mode = mode if mode in (self.TOP_LAYOUT_MERGED, self.TOP_LAYOUT_CLASSIC) else self.TOP_LAYOUT_MERGED
-        changed = mode != self._layout_preference
-        self._layout_preference = mode
-        self._top_layout = mode
-        self._apply_top_layout()
-        self._sync_header(animate=False)
-        self._remember_merged_layout_extra()
-        self._sync_top_layout_action()
-        if persist and changed:
-            Preferences.instance().set("top_layout", mode)
-        self._update_layout_fallback()
-
-    def _on_top_layout_toggled(self, checked: bool) -> None:
-        self._set_top_layout(self.TOP_LAYOUT_MERGED if checked else self.TOP_LAYOUT_CLASSIC)
 
     def _refresh_page_buttons(self) -> None:
         """Synchronise l'état visuel des boutons avec la page affichée."""
@@ -2145,7 +1954,6 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
             f"background: {token('warn_bg')}; color: {token('warn_txt')}; "
             "border-radius: 8px; padding: 8px 12px;")
         self._apply_header_progress(self._header_progress)   # le zoom change la place disponible
-        self._update_layout_fallback()
         QTimer.singleShot(0, self._fit_tools_cards)
 
     def _fit_tools_cards(self) -> None:
@@ -2227,6 +2035,20 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         # bloc s'affiche un instant décalé d'un pixel, et les mesures de géométrie varient
         # selon le moment où on les prend).
         page.layout().activate()
+        self._resync_card_hover()
+
+    def _resync_card_hover(self) -> None:
+        """Recale le halo des cartes après un défilement ou une remise en page.
+
+        Le curseur peut rester immobile pendant que la grille bouge : ni Enter ni Leave
+        n'est alors envoyé, et une carte qui n'est plus dessous garderait son halo.
+        """
+        cards = getattr(self, "cards", None)
+        if not cards:
+            return
+        under = QApplication.widgetAt(QCursor.pos())
+        for card in cards.values():
+            card.sync_hover(under)
 
     def _golden_grid(self, count: int, cap: int, space: int) -> tuple[int, int, int] | None:
         """Choisit (colonnes, largeur, hauteur) au nombre d'or pour `count` cartes.
@@ -2565,24 +2387,16 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         self._set_hovered_tab(bar.tabAt(local) if bar.rect().contains(local) else -1)
 
     def showEvent(self, event) -> None:  # noqa: N802 - API Qt
-        """Recale l'agencement dès l'affichage, avant que Qt n'applique sa largeur minimale."""
-        requested = self._initial_width_target        # largeur demandée, avant tout élargissement
+        """Démarre la garde de veille et la vérification différée des mises à jour."""
         super().showEvent(event)
         self._sync_sleep_guard()
         self._sleep_guard_timer.start()
-        self._update_layout_fallback(force=True, width=requested)
         if not self._update_check_scheduled:
             self._update_check_scheduled = True
             QTimer.singleShot(10_000, self._check_updates_quietly)
         # La police du thème et la hauteur du défilement se stabilisent juste après
         # l'affichage : une passe différée évite de figer une géométrie calculée trop tôt.
         QTimer.singleShot(120, self._fit_tools_cards)
-        if self._top_layout != self._layout_preference:
-            # Laisser passer une frame : Qt recalcule la largeur minimale de l'ancien
-            # agencement après le changement de parent du sélecteur.
-            QTimer.singleShot(30, self._restore_initial_width)
-        else:
-            self._initial_width_target = None
 
     def _sync_sleep_guard(self) -> None:
         """Suit l'état du garde-fou de veille et met le témoin flottant à jour."""
@@ -2602,41 +2416,6 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
     def sleep_guard_notification(self) -> SleepGuardNotification | None:
         """Témoin de veille courant, créé à la première activation du garde-fou."""
         return self._sleep_guard_notification
-
-    def _restore_initial_width(self) -> None:
-        """Après un repli au démarrage, rend à la fenêtre sa largeur d'ouverture.
-
-        Qt a pu l'élargir jusqu'à la largeur minimale de l'en-tête regroupé avant que
-        le repli ne soit appliqué. Une fois l'ancien agencement en place, la fenêtre
-        retrouve exactement la largeur demandée.
-        """
-        target = self._initial_width_target
-        self._initial_width_target = None
-        if target is None or self._top_layout == self._layout_preference:
-            return
-        if target < self.minimumWidth():
-            # À 125 % et 150 %, l'ancien agencement réclame parfois quelques pixels de
-            # plus que la fenêtre demandée : le repli existe pour ne pas l'élargir, donc
-            # il compresse son contenu au lieu d'imposer une largeur supérieure.
-            self.setMinimumWidth(target)
-        if self.width() != target:
-            self.resize(target, self.height())
-
-    def resize(self, *args) -> None:  # noqa: N802 - API Qt
-        """Retient la largeur demandée tant que la fenêtre n'est pas ouverte.
-
-        Pendant ``show()``, Qt élargit la fenêtre jusqu'à la largeur minimale de l'en-tête
-        regroupé avant même d'envoyer ``showEvent``. La largeur demandée par l'appelant
-        est donc mémorisée ici, pour que le repli automatique puisse ensuite la rendre.
-        """
-        super().resize(*args)
-        if self._initial_width_target is not None and not self.isVisible():
-            self._initial_width_target = self.width()
-
-    def resizeEvent(self, event) -> None:  # noqa: N802 - API Qt
-        """Le repli automatique suit chaque nouvelle largeur disponible."""
-        super().resizeEvent(event)
-        self._update_layout_fallback()
 
     def eventFilter(self, watched: object, event: QEvent) -> bool:  # noqa: N802
         """Suit le survol des onglets et recale la barre compacte au redimensionnement."""

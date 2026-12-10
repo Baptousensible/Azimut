@@ -87,6 +87,15 @@ def test_quarantine_moves_right_files_and_writes_journal_before_move(tmp_path, m
     assert report.freed == 0 and report.quarantined == 1300   # déplacé, pas libéré
 
 
+@pytest.mark.skipif(os.name == "nt", reason="modes POSIX")
+def test_quarantine_dir_is_private(tmp_path):
+    """La quarantaine contient des fichiers personnels : elle n'est ouverte qu'au propriétaire."""
+    _a, _b, groups = make_scene(tmp_path)
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    assert report.quarantine_dir is not None
+    assert (report.quarantine_dir.stat().st_mode & 0o777) == 0o700
+
+
 def test_undo_restores_and_never_overwrites(tmp_path):
     a, b, groups = make_scene(tmp_path)
     report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
@@ -328,6 +337,67 @@ def test_protected_and_keeperless_groups_require_explicit_permission(tmp_path):
     assert not any(i.path.exists() for g in groups for i in g.items)
 
 
+def test_keeperless_permission_does_not_cover_another_group(tmp_path):
+    """Autoriser un groupe vide ne lève pas la garde des autres groupes (DEDUP-006).
+
+    Le gardien d'un second groupe a disparu depuis l'analyse : sa dernière copie ne doit pas
+    être supprimée, même si l'utilisateur a accepté un autre groupe entièrement vide.
+    """
+    _a, _b, groups = make_scene(tmp_path)
+    for item in groups[0].items:
+        item.action = ACTION_DELETE
+    keeper = next(item for item in groups[1].items if item.action == ACTION_KEEP)
+    copy = next(item for item in groups[1].items if item.action == ACTION_DELETE)
+    keeper.path.unlink()
+    report = apply_groups(groups, ApplyOptions(MODE_DELETE, allow_keeperless=True))
+    assert copy.path.exists(), "la dernière copie d'un groupe sans gardien valide est conservée"
+    assert any(skipped is copy for skipped in report.skipped)
+
+
+def test_journal_meta_resolves_each_root_once(tmp_path, monkeypatch):
+    """Le journal résout chaque racine une fois, pas une fois par fichier."""
+    qdir = tmp_path / "quarantaine"
+    qdir.mkdir()
+    root = tmp_path / "photos"
+    root.mkdir()
+    items = [FileItem(root / f"photo_{index}.jpg", "A", root, 10, 0.0) for index in range(200)]
+    calls: list[Path] = []
+    original = Path.resolve
+
+    def counting(path: Path, *args, **kwargs):
+        calls.append(path)
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "resolve", counting)
+    actions._write_journal_meta(qdir, items)
+    assert sum(1 for path in calls if path == root) == 1
+
+
+def test_journal_metadata_is_signed_and_cannot_be_widened(tmp_path):
+    """Les racines d'un journal ne sont crues que si leur signature locale correspond."""
+    _a, _b, groups = make_scene(tmp_path)
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    journal = report.journal
+    assert journal is not None and actions.journal_is_trusted(journal)
+    meta_path = journal.parent / actions.JOURNAL_META_NAME
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    meta["roots"] = [str(tmp_path)]                    # élargit les destinations
+    meta_path.write_text(json.dumps(meta), encoding="utf-8")
+    assert not actions.journal_is_trusted(journal)
+
+
+def test_undo_refuses_unauthenticated_metadata_even_with_plausible_roots(tmp_path):
+    """Un journal fabriqué avec des racines plausibles reste refusé sans confirmation."""
+    qdir = tmp_path / "Quarantaine_20260101_000000"
+    payload = write(qdir / "B" / "payload.bin", b"payload")
+    target = tmp_path / "ailleurs" / "x.bin"
+    journal = _fake_journal(qdir, [[str(target), str(payload), "B", "7"]], [tmp_path])
+    undo = undo_journal(journal)
+    assert undo.restored == 0 and undo.skipped == 1 and not target.exists()
+    # La confirmation explicite reste la seule façon d'accepter un journal non vérifiable.
+    assert undo_journal(journal, allow_foreign=True).restored == 1
+
+
 def test_plan_includes_keeperless_but_excludes_protected(tmp_path):
     _, _, groups = make_scene(tmp_path, protect_a=True)
     plan = plan_deletions(groups)
@@ -389,6 +459,41 @@ def test_quarantine_requires_parent(tmp_path):
     _, _, groups = make_scene(tmp_path)
     with pytest.raises(ValueError):
         apply_groups(groups, ApplyOptions(MODE_QUARANTINE))
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="tube nommé POSIX")
+def test_journal_named_pipe_is_refused_without_freezing(tmp_path):
+    """Un journal ou ses métadonnées en tube nommé ne doit pas figer le fil appelant."""
+    fifo = tmp_path / "journal.csv"
+    os.mkfifo(fifo)
+    with pytest.raises(ValueError):
+        undo_journal(fifo)
+    os.mkfifo(tmp_path / "journal.meta.json")
+    assert not actions.journal_is_trusted(tmp_path / "journal.csv")
+
+
+def test_undo_leaves_unrelated_empty_folders_alone(tmp_path):
+    """La restauration ne supprime que les dossiers qu'elle a vidés, pas les autres."""
+    root = tmp_path / "photos"
+    root.mkdir()
+    qdir = tmp_path / "Quarantaine_20260101_000000"
+    qdir.mkdir()
+    unrelated = tmp_path / "vide_sans_rapport"
+    unrelated.mkdir()
+    stored = qdir / "photo.jpg"
+    stored.write_bytes(b"x")
+    journal = tmp_path / "journal.csv"
+    journal.write_text("chemin_original,chemin_quarantaine,taille\n"
+                       f"{root / 'photo.jpg'},{stored},1\n", encoding="utf-8")
+    key = actions._journal_key()
+    assert key is not None
+    meta = {"version": actions.JOURNAL_META_VERSION, "roots": [str(root)],
+            "signature": actions._meta_signature(key, [str(root)])}
+    (tmp_path / "journal.meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    report = undo_journal(journal)
+    assert report.restored == 1 and (root / "photo.jpg").exists()
+    assert unrelated.is_dir(), "un dossier vide sans rapport est conservé"
+    assert not qdir.exists()
 
 
 # ── Rapport ───────────────────────────────────────────────────────────

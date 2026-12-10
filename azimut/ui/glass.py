@@ -427,6 +427,7 @@ class _HoverAnimator(QObject):
     def __init__(self, widget: QWidget, duration: int = 220) -> None:
         super().__init__(widget)
         self.value = 0.0
+        self._target = 0.0
         self._widget = widget
         self._clock = QElapsedTimer()
         self._animation = QVariantAnimation(self)
@@ -442,23 +443,57 @@ class _HoverAnimator(QObject):
             self._widget.update()
 
     def to(self, target: float) -> None:
+        target = float(target)
+        # Un défilement recale le survol à chaque événement : ne pas relancer une
+        # animation déjà dirigée vers la même valeur.
+        if abs(self._target - target) < 0.001:
+            return
+        self._target = target
         if ThemeManager.instance().reduce_motion():
             self._animation.stop()
-            self.value = float(target)
+            self.value = target
             self._widget.update()
             return
         self._animation.stop()
         self._clock.invalidate()
         self._animation.setStartValue(self.value)
-        self._animation.setEndValue(float(target))
+        self._animation.setEndValue(target)
         self._animation.start()
 
     def reset(self) -> None:
         """Éteint le reflet sans animation (widget masqué ou page quittée)."""
         self._animation.stop()
         self._clock.invalidate()
+        self._target = 0.0
         self.value = 0.0
         self._widget.update()
+
+
+def _paint_hover_sheen(painter: QPainter, rect: QRectF, radius: float, progress: float,
+                       *, center: QPointF | None = None) -> None:
+    """Reflet de survol commun aux boutons de page et aux cartes d'outils.
+
+    Un halo doux et, sur fond sombre, un trait de lumière au bord supérieur. Le centre
+    suit le curseur pour un bouton ; une carte le laisse au milieu, sans suivi coûteux.
+    """
+    if progress <= 0.01:
+        return
+    dark = _theme() == "dark"
+    painter.save()
+    painter.setClipPath(rounded_path(rect, radius), Qt.ClipOperation.IntersectClip)
+    glow = QRadialGradient(center if center is not None else rect.center(),
+                           max(rect.width(), rect.height()) * 0.9)
+    tint = _hover_tint()
+    peak = int((22 if dark else 30) * progress)
+    glow.setColorAt(0.0, QColor(tint.red(), tint.green(), tint.blue(), peak))
+    glow.setColorAt(0.5, QColor(tint.red(), tint.green(), tint.blue(), max(1, peak // 3)))
+    glow.setColorAt(1.0, QColor(tint.red(), tint.green(), tint.blue(), 0))
+    painter.fillRect(rect, QBrush(glow))
+    if dark:
+        painter.setPen(QPen(QColor(255, 255, 255, int(34 * progress)), 1.0))
+        painter.drawLine(QPointF(rect.left() + radius, rect.top() + 0.7),
+                         QPointF(rect.right() - radius, rect.top() + 0.7))
+    painter.restore()
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -468,16 +503,21 @@ class GlassFrame(QFrame):
     """Cadre en verre : arrière-plan réfracté, voile teinté, liserés et relief.
 
     ``interactive`` ajoute le reflet qui suit le curseur (cartes cliquables, zones de
-    dépôt). Le cadre reste un QFrame : la feuille de style garde la main sur les
+    dépôt). ``hover_glow`` ajoute le halo fixe des boutons de page, pour les cartes
+    d'outils. Le cadre reste un QFrame : la feuille de style garde la main sur les
     bordures spécifiques (tirets d'une zone de dépôt, anneau de focus clavier).
     """
 
     def __init__(self, parent: QWidget | None = None, *, radius: float = 8,
-                 interactive: bool = False, surface: str = "glass_panel") -> None:
+                 interactive: bool = False, surface: str = "glass_panel",
+                 hover_glow: bool = False) -> None:
         super().__init__(parent)
         self._glass_radius = float(radius)
         self._glass_surface = surface
         self._glass_interactive = bool(interactive)
+        # Halo doux, fixe, réservé aux cartes : c'est le reflet des boutons de page,
+        # sans le suivi du curseur qui coûtait trop cher sur six cartes à la fois.
+        self._glass_hover_glow = bool(hover_glow) and not self._glass_interactive
         self._glass_pointer = QPointF()
         self._glass_pointer_set = False
         self._hover = _HoverAnimator(self)
@@ -498,13 +538,13 @@ class GlassFrame(QFrame):
     # ── Survol ──────────────────────────────────────────────────────────────
     def enterEvent(self, event) -> None:  # noqa: N802
         super().enterEvent(event)
-        if self._glass_interactive:
+        if self._glass_interactive or self._glass_hover_glow:
             self._hover_check.stop()
             self._hover.to(1.0)
 
     def leaveEvent(self, event) -> None:  # noqa: N802
         super().leaveEvent(event)
-        if not self._glass_interactive:
+        if not (self._glass_interactive or self._glass_hover_glow):
             return
         # Un Leave peut précéder l'ouverture d'une boîte modale ou le passage sur un
         # enfant : on diffère la décision pour ne pas laisser le reflet allumé.
@@ -512,12 +552,21 @@ class GlassFrame(QFrame):
         self._hover_check.start(0)
 
     def _schedule_hover_check(self) -> None:
-        if self._glass_interactive:
+        if self._glass_interactive or self._glass_hover_glow:
             self._hover_check.start(0)
 
     def _sync_hover(self) -> None:
         """Recale le reflet sur le curseur réel après un clic ou un changement de fenêtre."""
-        if not self._glass_interactive:
+        self.sync_hover()
+
+    def sync_hover(self, under: QWidget | None = None) -> None:
+        """Recale le reflet quand la grille défile ou se remet en page.
+
+        Ces mouvements peuvent placer une autre carte sous un curseur immobile, sans
+        Enter ni Leave. L'appelant peut fournir ``under`` (le widget sous le curseur),
+        pour ne sonder le curseur qu'une fois pour toutes les cartes.
+        """
+        if not (self._glass_interactive or self._glass_hover_glow):
             return
         if not self.isVisible():
             self._hover.reset()
@@ -526,7 +575,8 @@ class GlassFrame(QFrame):
         if QApplication.activeModalWidget() is not None:
             self._hover.to(0.0)
             return
-        under = QApplication.widgetAt(QCursor.pos())
+        if under is None:
+            under = QApplication.widgetAt(QCursor.pos())
         if under is not None and (under is self or self.isAncestorOf(under)):
             self._hover.to(1.0)
         else:
@@ -552,7 +602,7 @@ class GlassFrame(QFrame):
     def hideEvent(self, event) -> None:  # noqa: N802
         """Le changement d'onglet masque la page : couper le reflet au lieu de le laisser figé."""
         super().hideEvent(event)
-        if self._glass_interactive:
+        if self._glass_interactive or self._glass_hover_glow:
             self._hover_check.stop()
             self._pointer_timer.stop()
             self._hover.reset()
@@ -571,6 +621,12 @@ class GlassFrame(QFrame):
             rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
             path = rounded_path(rect, self._glass_radius)
             painter.fillPath(path, QColor(token("surface")))
+            if self._glass_hover_glow and self._hover.value > 0.0:
+                # Le verre est remplacé par une plaque opaque : garder un survol
+                # visible, sans le halo translucide.
+                veil = QColor(token("text"))
+                veil.setAlphaF(0.06 * self._hover.value)
+                painter.fillPath(path, veil)
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(QPen(QColor(token("border")), 1.0))
             painter.drawPath(path)
@@ -637,16 +693,24 @@ class GlassFrame(QFrame):
         shade.setColorAt(1.0, QColor(0, 0, 0, 28 if dark else 18))
         painter.fillPath(path, QBrush(shade))
 
-        # 5. Reflet spéculaire qui suit le curseur, plus discret qu'une surface vitrée.
+        # 5. Reflet de survol. Une surface interactive suit le curseur ; une carte
+        # d'outils reprend le voile et le halo des boutons de page, au centre.
         if self._hover.value > 0.0:
-            center = self._glass_pointer if self._glass_pointer_set else rect.center()
-            glow = QRadialGradient(center, max(rect.width(), rect.height()) * 0.95)
-            tint = _hover_tint()
-            peak = int((38 if dark else 40) * self._hover.value)
-            glow.setColorAt(0.0, QColor(tint.red(), tint.green(), tint.blue(), peak))
-            glow.setColorAt(0.45, QColor(tint.red(), tint.green(), tint.blue(), max(1, peak // 4)))
-            glow.setColorAt(1.0, QColor(tint.red(), tint.green(), tint.blue(), 0))
-            painter.fillPath(path, QBrush(glow))
+            if self._glass_interactive:
+                center = self._glass_pointer if self._glass_pointer_set else rect.center()
+                glow = QRadialGradient(center, max(rect.width(), rect.height()) * 0.95)
+                tint = _hover_tint()
+                peak = int((38 if dark else 40) * self._hover.value)
+                glow.setColorAt(0.0, QColor(tint.red(), tint.green(), tint.blue(), peak))
+                glow.setColorAt(0.45, QColor(tint.red(), tint.green(), tint.blue(), max(1, peak // 4)))
+                glow.setColorAt(1.0, QColor(tint.red(), tint.green(), tint.blue(), 0))
+                painter.fillPath(path, QBrush(glow))
+            else:
+                veil = QColor(style["page_hover"])
+                if veil.alpha() > 0:
+                    veil.setAlphaF(veil.alphaF() * self._hover.value)
+                    painter.fillPath(path, veil)
+                _paint_hover_sheen(painter, rect, radius, self._hover.value)
         painter.restore()
 
         # 6. Un liseré extérieur et un trait intérieur, tous deux neutres. Les cartes
@@ -819,21 +883,8 @@ class LiquidButton(QPushButton):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        path = rounded_path(rect, self._sheen_radius)
-        painter.setClipPath(path)
-        dark = _theme() == "dark"
-        center = self._pointer if self._pointer_set else rect.center()
-        glow = QRadialGradient(center, max(rect.width(), rect.height()) * 0.9)
-        tint = _hover_tint()
-        peak = int((22 if dark else 30) * self._hover.value)
-        glow.setColorAt(0.0, QColor(tint.red(), tint.green(), tint.blue(), peak))
-        glow.setColorAt(0.5, QColor(tint.red(), tint.green(), tint.blue(), max(1, peak // 3)))
-        glow.setColorAt(1.0, QColor(tint.red(), tint.green(), tint.blue(), 0))
-        painter.fillRect(rect, QBrush(glow))
-        if dark:                              # le trait de lumière n'a de sens que sur fond sombre
-            painter.setPen(QPen(QColor(255, 255, 255, int(34 * self._hover.value)), 1.0))
-            painter.drawLine(QPointF(rect.left() + self._sheen_radius, rect.top() + 0.7),
-                             QPointF(rect.right() - self._sheen_radius, rect.top() + 0.7))
+        center = self._pointer if self._pointer_set else None
+        _paint_hover_sheen(painter, rect, self._sheen_radius, self._hover.value, center=center)
         painter.end()
 
 

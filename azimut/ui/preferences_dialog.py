@@ -21,6 +21,7 @@ from azimut.core import binaries, i18n
 from azimut.core.binaries import BinaryInfo
 from azimut.core.logs import get_logger
 from azimut.core.prefs import Preferences
+from azimut.ui.appearance_preview import AppearancePreview
 from azimut.ui.controls import SegmentedControl, SwitchRow
 from azimut.ui.glass import GlassDialog
 from azimut.ui.theme import ZOOM_STEPS, ThemeManager, scaled
@@ -135,10 +136,27 @@ class PreferencesPage(QWidget):
             "survol (sans animation si « Réduire les animations » est actif)."))
         appearance.addWidget(QLabel(self.tr("Icônes")), 2, 0)
         appearance.addWidget(self.icon_combo, 2, 1)
+        self.selection_combo = SegmentedControl()
+        self.selection_combo.addItem(self.tr("Barre"), "bar")
+        self.selection_combo.addItem(self.tr("Encadré"), "outline")
+        self.selection_combo.setCurrentIndex(
+            max(0, self.selection_combo.findData(self._theme.selection_style())))
+        self.selection_combo.setToolTip(self.tr(
+            "Marque la ligne choisie dans les tableaux et les arbres : barre orange à gauche, "
+            "ou fin encadrement orange."))
+        appearance.addWidget(QLabel(self.tr("Sélection de ligne")), 3, 0)
+        appearance.addWidget(self.selection_combo, 3, 1)
         # La troisième colonne absorbe la largeur restante : les contrôles restent
         # collés à leur libellé au lieu de flotter au milieu de la carte.
         appearance.setColumnStretch(2, 1)
         card.body_layout.addLayout(appearance)
+        # L'aperçu reste dans la carte Apparence : il montre les choix avant
+        # « Enregistrer », sans les appliquer, et évite une carte séparée.
+        preview_label = QLabel(self.tr("Aperçu en direct"))
+        preview_label.setProperty("role", "muted")
+        card.body_layout.addWidget(preview_label)
+        self.appearance_preview = AppearancePreview()
+        card.body_layout.addWidget(self.appearance_preview)
         content_layout.addWidget(card)
 
         # Réglages d'accessibilité : ils pilotent le verre et les animations de toute l'app.
@@ -309,11 +327,18 @@ class PreferencesPage(QWidget):
         self._initial_theme = str(self.theme_combo.currentData())
         self._initial_zoom = float(self.zoom_combo.currentData())
         self._initial_icon_theme = str(self.icon_combo.currentData())
+        self._initial_selection_style = str(self.selection_combo.currentData())
         self._initial_paths = {name: field.path() for name, field in self.fields.items()}
         # Tout réglage modifié active « Enregistrer » ; revenir à l'état enregistré le désactive.
         self.theme_combo.currentIndexChanged.connect(lambda _index=0: self._update_save_button())
         self.zoom_combo.currentIndexChanged.connect(lambda _index=0: self._update_save_button())
         self.icon_combo.currentIndexChanged.connect(lambda _index=0: self._update_save_button())
+        self.selection_combo.currentIndexChanged.connect(lambda _index=0: self._update_save_button())
+        for combo in (self.theme_combo, self.zoom_combo, self.icon_combo, self.selection_combo):
+            combo.currentIndexChanged.connect(
+                lambda _index=0: self._refresh_appearance_preview())
+        self.high_contrast.toggled.connect(
+            lambda _checked=False: self._refresh_appearance_preview())
         for check in (self.reduce_motion, self.reduce_transparency, self.high_contrast,
                       self.notification_sound, self.updates_check):
             check.toggled.connect(lambda _checked=False: self._update_save_button())
@@ -322,6 +347,7 @@ class PreferencesPage(QWidget):
         self._saved_timer.timeout.connect(self.saved_note.hide)
 
         self._refresh_chips(None)
+        self._refresh_appearance_preview()
         self._update_save_button()
         if binaries.refresh_in_progress():          # sonde lancée au démarrage : suivre ses versions
             self._detect_timer.start()
@@ -372,6 +398,8 @@ class PreferencesPage(QWidget):
         if abs(float(self.zoom_combo.currentData()) - self._initial_zoom) > 1e-9:
             return True
         if str(self.icon_combo.currentData()) != self._initial_icon_theme:
+            return True
+        if str(self.selection_combo.currentData()) != self._initial_selection_style:
             return True
         if self._language_changed():
             return True
@@ -573,6 +601,8 @@ class PreferencesPage(QWidget):
             min(range(self.zoom_combo.count()),
                 key=lambda i: abs(float(self.zoom_combo.itemData(i)) - self._initial_zoom)))
         self.icon_combo.setCurrentIndex(max(0, self.icon_combo.findData(self._initial_icon_theme)))
+        self.selection_combo.setCurrentIndex(
+            max(0, self.selection_combo.findData(self._initial_selection_style)))
         language = self.language_combo.findData(self._initial_language)
         self.language_combo.setCurrentIndex(max(0, language))
         for check, name in ((self.reduce_motion, "reduce_motion"),
@@ -585,6 +615,7 @@ class PreferencesPage(QWidget):
             field.set_path(self._initial_paths.get(name, ""))
         self.saved_note.hide()
         self._saved_timer.stop()
+        self._refresh_appearance_preview()
         self._update_save_button()
 
     def refresh(self) -> None:
@@ -613,6 +644,8 @@ class PreferencesPage(QWidget):
             min(range(self.zoom_combo.count()),
                 key=lambda i: abs(float(self.zoom_combo.itemData(i)) - zoom)))
         self.icon_combo.setCurrentIndex(max(0, self.icon_combo.findData(self._theme.icon_theme())))
+        self.selection_combo.setCurrentIndex(
+            max(0, self.selection_combo.findData(self._theme.selection_style())))
         for check, current in ((self.reduce_motion, self._theme.reduce_motion),
                                (self.reduce_transparency, self._theme.reduce_transparency),
                                (self.high_contrast, self._theme.high_contrast)):
@@ -620,12 +653,25 @@ class PreferencesPage(QWidget):
         self.notification_sound.setChecked(bool(self._prefs.get("notification_sound", True)))
         self.updates_check.setChecked(bool(self._prefs.get("updates.check", True)))
         self._remember_current()
+        self._refresh_appearance_preview()
+
+    def _refresh_appearance_preview(self) -> None:
+        """Montre les choix d'apparence, sans toucher à l'application."""
+        if not hasattr(self, "appearance_preview"):
+            return
+        self.appearance_preview.set_state(
+            str(self.theme_combo.currentData()),
+            float(self.zoom_combo.currentData()),
+            str(self.icon_combo.currentData()),
+            str(self.selection_combo.currentData()),
+            self.high_contrast.isChecked())
 
     def _remember_current(self) -> None:
         """Fige les valeurs enregistrées : une annulation ultérieure revient à cet état."""
         self._initial_theme = str(self.theme_combo.currentData())
         self._initial_zoom = float(self.zoom_combo.currentData())
         self._initial_icon_theme = str(self.icon_combo.currentData())
+        self._initial_selection_style = str(self.selection_combo.currentData())
         self._initial_language = self._selected_language()
         for check, name in ((self.reduce_motion, "reduce_motion"),
                             (self.reduce_transparency, "reduce_transparency"),
@@ -666,6 +712,7 @@ class PreferencesPage(QWidget):
         self._theme.set_theme(str(self.theme_combo.currentData()))
         self._theme.set_zoom(float(self.zoom_combo.currentData()))
         self._theme.set_icon_theme(str(self.icon_combo.currentData()))
+        self._theme.set_selection_style(str(self.selection_combo.currentData()))
         # On ne fige que ce que l'utilisateur a réellement changé : laisser une option
         # intacte continue de suivre le réglage du système au prochain démarrage.
         for check, name in ((self.reduce_motion, "reduce_motion"),
@@ -713,7 +760,8 @@ class PreferencesDialog(GlassDialog):
         self.page.accepted.connect(self._on_page_accepted)
         self.page.cancelled.connect(self.reject)
         # Attributs historiques utilisés par les tests et les appelants existants.
-        for name in ("theme_combo", "zoom_combo", "icon_combo", "language_combo", "save_button",
+        for name in ("theme_combo", "zoom_combo", "icon_combo", "selection_combo",
+                     "appearance_preview", "language_combo", "save_button",
                      "fields", "chips", "detect_buttons", "reduce_motion",
                      "reduce_transparency", "high_contrast", "notification_sound",
                      "updates_check", "check_updates_button"):

@@ -91,12 +91,15 @@ def probe_hardware(worker: BaseWorker, ffmpeg: Path, encoders: Collection[str]) 
     """Encodeurs matériels listés par FFmpeg dont le pilote ou le GPU ne répond pas réellement.
 
     Un encodeur présent dans `ffmpeg -encoders` peut échouer au lancement (pilote absent, GPU occupé ou
-    trop ancien). On encode ici une unique image de 64×64 à vide : le code retour prouve que le pilote
+    trop ancien). On encode ici une unique image de 256×256 à vide : le code retour prouve que le pilote
     s'est ouvert. Les profils concernés sont ensuite marqués indisponibles avant le démarrage.
+    VA-API n'est testé que si un périphérique de rendu existe, comme pour la conversion réelle.
     """
     failed: set[str] = set()
     for encoder in engine.HARDWARE_PROBE_ENCODERS:
         if encoder not in encoders:
+            continue
+        if encoder.endswith("_vaapi") and engine.find_vaapi_device() is None:
             continue
         worker.check_cancelled()
         res = worker.run_process(engine.build_hardware_probe_command(ffmpeg, encoder),
@@ -324,6 +327,27 @@ class ConvertWorker(BaseWorker):
         job.state = state
         self.job_updated.emit(job.index, {"state": state, "progress": progress})
 
+    @staticmethod
+    def _output_path(job: Job) -> Path | None:
+        """Fichier de sortie existant : résultat, destination, ou copie de la source conservée."""
+        for path in (job.final, job.dest, job.copy_dest):
+            if path is not None and path.exists():
+                return path
+        return None
+
+    def _publish_output_size(self, job: Job) -> None:
+        """Taille finale de la sortie, après réinjection Takeout : colonne « Taille après »."""
+        path = self._output_path(job)
+        if path is None:
+            return
+        try:
+            size = path.stat().st_size
+        except OSError as exc:
+            _log.debug("Taille de sortie illisible (%s) : %s", path, exc)
+            return
+        if size > 0:
+            self.job_updated.emit(job.index, {"size_out": int(size)})
+
     def _missing_encoder_message(self, profile: Profile) -> str:
         """Message quand aucun encodeur ne peut être choisi (encodeur absent ou pilote muet)."""
         return (engine.missing_encoder_message(profile, self._encoders or (), self._hardware_failed)
@@ -479,6 +503,7 @@ class ConvertWorker(BaseWorker):
             self._set_state(job, job.state)
             if job.state == STATE_SKIPPED:
                 stats["skipped"] += 1
+                self._publish_output_size(job)
             elif job.state == STATE_JSON_OMITTED:
                 continue                                    # volontaire : compté à part, jamais vérifié dans la sortie
             elif job.state == STATE_UNSUPPORTED:
@@ -733,8 +758,11 @@ class ConvertWorker(BaseWorker):
             outcome = self._convert_image(job, sidecar)
         else:
             outcome = self._convert_stream(job, sidecar)
-        if outcome in ("ok", "kept", "copied") and job.final is not None and self._options.takeout and not is_other:
-            self._inject(job, sidecar)
+        if outcome in ("ok", "kept", "copied") and job.final is not None:
+            if self._options.takeout and not is_other:
+                self._inject(job, sidecar)
+            # Après la réinjection : ExifTool peut changer la taille du fichier final.
+            self._publish_output_size(job)
         return outcome
 
     @staticmethod
@@ -1116,7 +1144,7 @@ class ConvertWorker(BaseWorker):
             self.emit_log("ERR", f"{src.name} : fichier de sortie vide.")
             self._set_state(job, STATE_ERROR)
             return "error"
-        if profile.guard_growth and engine.grew(size_in, size_out):
+        if engine.guards_growth(profile) and engine.grew(size_in, size_out):
             self._discard(tmp)
             self._add_bytes(size_in, size_in)
             self.emit_log("WARN", f"{src.name} : le résultat ({format_size(size_out)}) est plus gros que la "

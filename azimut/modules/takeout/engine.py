@@ -185,22 +185,28 @@ class DirIndex:
         else:
             entries = names
         self._media_keys = {name_key(n) for n in (media_names or ())}
+        self._sidecars: dict[Path, Sidecar | None] = {}
         for n in entries:
             jn = _json_name(folder / n)
             if jn is None:
                 continue
             self.by_title.setdefault(name_key(jn.title), []).append(jn)
             self.by_stem.setdefault(name_key(Path(jn.title).stem), []).append(jn)
-        self.titles = sorted(self.by_title)
 
     def _pick(self, found: Sequence[_JsonName], dup: str) -> Path | None:
         paths = {jn.path for jn in found if jn.dup == dup}
         return paths.pop() if len(paths) == 1 else None
 
+    def sidecar(self, js: Path) -> Sidecar | None:
+        """Sidecar d'un JSON, lu une seule fois : le titre et l'analyse partagent la lecture."""
+        if js not in self._sidecars:
+            self._sidecars[js] = load_sidecar(js)
+        return self._sidecars[js]
+
     def _content_title(self, js: Path) -> str:
         """Titre écrit DANS le JSON (nom d'origine complet du média), lu une seule fois ; « » s'il manque."""
         if js not in self._content_titles:
-            sc = load_sidecar(js)
+            sc = self.sidecar(js)
             self._content_titles[js] = sc.title if sc is not None else ""
         return self._content_titles[js]
 
@@ -227,14 +233,19 @@ class DirIndex:
             hit = self._pick(self.by_title.get(name_key(title), ()), dup)
             if hit:
                 return hit
-        # titre tronqué par Google : le nom du JSON est un préfixe long du titre recherché
+        # Titre tronqué par Google : le nom du JSON est un préfixe long du titre recherché.
+        # On teste les préfixes du nom (au plus sa longueur) au lieu de parcourir tous les
+        # titres du dossier pour chaque média : le coût ne dépend plus du nombre de JSON.
         for title, dup in candidates(media.name):
             low = name_key(title)
-            for t in self.titles:
-                if len(t) >= _MIN_TRUNCATED_TITLE and low.startswith(t) and low != t:
-                    hit = self._pick(self.by_title[t], dup)
-                    if hit and not self._belongs_to_sibling(hit, media.name):
-                        return hit
+            if len(low) <= _MIN_TRUNCATED_TITLE:
+                continue
+            prefixes = sorted(low[:cut] for cut in range(_MIN_TRUNCATED_TITLE, len(low))
+                              if low[:cut] in self.by_title)
+            for t in prefixes:
+                hit = self._pick(self.by_title[t], dup)
+                if hit and not self._belongs_to_sibling(hit, media.name):
+                    return hit
         # fichier converti sans extension d'origine (« photo.avif », « clip.webm »)
         stem = media.stem
         for base, dup in _stem_variants(stem):
@@ -337,7 +348,7 @@ def analyze(folder: Path, *, recursive: bool = True, cancel: Callable[[], bool] 
                 item.message = "Aucun JSON compagnon trouvé."
             else:
                 used.add(js)
-                sc = load_sidecar(js)
+                sc = index.sidecar(js)
                 if sc is None:
                     item.message = f"JSON illisible : {js.name}"
                 elif sc.taken is None and not sc.has_gps:

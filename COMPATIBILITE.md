@@ -58,7 +58,7 @@ Machine d'audit : **Fedora Linux 44 (KDE Plasma Desktop)**, session **Wayland**,
 
 - `pytest -q` : **472 réussis, 1 échec, 1 ignoré** en 29 s (mesure d'origine, antérieure à l'audit de
   `docs/AUDIT/`). L'échec était `tests/ui/test_polish.py::test_preview_pdf_renders_page` (`QtPdf` absent de
-  `PySide6-Essentials`) : il est corrigé depuis (AZ-C06, § 7).
+  `PySide6-Essentials`) : il est corrigé depuis (AZ-C06, § 8).
 - Les deux plateformes Qt démarrent réellement : `wayland` **et** `xcb` (XWayland) chargent,
   avec un écran 1920 × 1080, `devicePixelRatio = 1.0`, DPI logique 96.
 - Le plugin Wayland est bien présent dans la roue PySide6
@@ -412,7 +412,108 @@ plafonne de la même façon.
 
 ---
 
-## 7. Défauts transverses, par priorité
+## 7. Polices et rendu du texte
+
+### Inventaire
+
+| Police | Rôle | Emplacement | Licence | État |
+|---|---|---|---|---|
+| Montserrat ExtraBold 9.000 | Lettrage « Azimut » de l'en-tête | `azimut/resources/fonts/Montserrat-ExtraBold.ttf` (445 Kio) | SIL OFL 1.1, `OFL.txt` voisin | TTF et licence **identiques à l'amont** |
+| Police d'interface du système | Tout le reste de l'interface | aucune : `QGuiApplication.font()` | celle du système | Taille en points, zoom par `ThemeManager` |
+| Police à chasse fixe du système | Journaux et diagnostics | aucune : `QFontDatabase.systemFont(FixedFont)` | celle du système | Police du système, jamais embarquée |
+| `system-ui` | Rapport HTML exporté par Scope | aucune | — | Résolue par le navigateur, hors Qt |
+
+La police de marque est enregistrée pour le processus seulement
+(`QFontDatabase.addApplicationFont`) : elle n'est pas installée, ne demande aucun droit
+administrateur et n'apparaît pas dans les autres applications. Le fichier est un TrueType
+statique (2 747 glyphes, 1 312 points de code, `fsType = 0` : incorporation permise, aucune
+restriction d'installation).
+
+Aucune autre famille **Qt** n'est fixée dans le code ; seul le rapport HTML exporté nomme
+`system-ui` (tableau ci-dessus). Une exception : `azimut/ui/motion.py` nomme « Segoe UI
+Variable Display / Segoe UI » pour un utilitaire de mesure (`text_width`, `draw_text`) sans
+appelant. Aucun texte de l'interface n'est dessiné avec cette liste ; si elle resservait, elle
+devrait prendre la police d'interface.
+
+Vérification du 8 décembre 2026 : le TTF et `OFL.txt` ont le même SHA-256 que les fichiers
+actuels du dépôt Montserrat (version 9.000 dans la table de noms) ; la police se charge et se
+dessine sur macOS 14.8.7 avec Qt 6.12.
+
+```
+TTF  d3ac6a843d3ba6d5cafd44cf39e437055c8aed7e261010f595f57d3c7b3e2c1b
+OFL  8b7141c03fa4f8d44e6345d5d4931709290f0f67875e452e95ac1fd3a027802e
+```
+
+### Couverture réelle
+
+Mesurée sur le fichier avec `QRawFont.glyphIndexesForString()` (index 0 = glyphe absent) :
+
+| Écriture | Couverture | Exemples |
+|---|---|---|
+| Latin de base, chiffres, ponctuation | Complète | `Azimut`, `AZIMUT 0123456789` |
+| Français | Complète | é è ê ë à â ç ù û ü î ï ô ö œ æ € ’ « » … |
+| Latin étendu (tr, pl, cs, ro, hu, vi) | Complète | ș ț ą ł ř ế ộ đ |
+| Cyrillique (ru, uk) | Complète | Азимут, І ї є ґ |
+| Grec | 8 points de code sur 144 : Δ, Λ, Χ, Ω, λ, μ, π, χ | pas de couverture grecque ; Α, ζ, ι manquent |
+| Arabe, hébreu, devanagari, CJK, emoji | Absente | aucun glyphe |
+
+La couverture limitée ne crée pas de « tofu » sur la marque, parce que **le lettrage reste
+`Azimut` en ASCII dans les 27 catalogues** (contexte `AtlasWindow` des fichiers `.ts`). Les
+entrées `Azimut` traduites (« السمت », « 方位角 », « Αζιμούθιο ») appartiennent au contexte
+`ModuleWindow` : c'est le libellé du menu, dessiné avec la police d'interface, où Qt applique
+son repli par glyphe. Aucune surface de marque n'emploie le grec, l'arabe, l'hébreu ou le CJK.
+
+### Compatibilité par système
+
+| Système | Moteur de rendu | Comportement | Statut |
+|---|---|---|---|
+| Windows 10 1809–22H2, 11 x64 et ARM64 émulé | DirectWrite | TrueType statique avec hints `ttfautohint` ; même dessin sans Montserrat installé ; `fsType = 0` accepté | Attendu (code + documentation Qt) |
+| macOS 14.4+ (Apple Silicon, Intel) | CoreText | Enregistrement privé sans droit ; hints ignorés ; net à 18–22 px | **Vérifié** (macOS 14.8.7) |
+| Linux x86_64, glibc ≥ 2.35 | FreeType | Hints utilisés ; l'enregistrement privé ne dépend pas de l'installation de Montserrat ; fontconfig sert à l'énumération et au repli ; Wayland et X11 identiques | Attendu ; chargement et glyphes vérifiés en CI |
+| Linux ARM64 | FreeType | Même fichier, aucune dépendance d'architecture | Attendu (aucun paquet ARM64, cf. § 6) |
+
+Les lignes Windows et Linux sont déduites du moteur de rendu ; `tests/ui/test_fonts.py` vérifie
+le chargement de la face et la présence des glyphes sur la matrice CI (Ubuntu 22.04, Windows,
+macOS 15) au prochain passage.
+
+Points de mise à l'échelle :
+
+- le titre est en pixels, multiplié par le zoom de l'application (`scaled()`) puis par l'écart
+  entre la taille de texte du système et le corps de référence (`system_text_scale()`) ; il suit
+  donc le zoom et les tailles système supérieures à 13 pt. En dessous, le facteur est plancher à
+  1 (`max(1.0, …)`) : le logotype n'est jamais rapetissé sous sa taille de dessin ;
+- le reste de l'interface est en points et suit `QGuiApplication.font()` : Segoe UI (Windows),
+  SF Pro (macOS), Cantarell / Noto Sans / DejaVu (Linux) ;
+- aucune police n'est installée ni mise en cache sur le système.
+
+### Limites
+
+1. **Une seule graisse.** Le fichier est ExtraBold (poids 800) : une demande de graisse plus
+   légère reçoit la même face, sans version allégée. Ajouter un fichier pour une autre graisse,
+   plutôt que de compter sur `setWeight()`.
+2. **Collision de nom.** Une autre version de Montserrat installée par l'utilisateur porte le
+   même nom de famille ; Qt peut résoudre vers elle. Non mesuré, sans effet sur le dessin aux
+   tailles utilisées, mais les métriques peuvent varier de quelques pixels.
+3. **Repli de l'interface.** Les textes arabes, hébreux, indiens et CJK dépendent des polices du
+   système. Une installation Linux minimale sans Noto affiche des carrés vides ; Azimut
+   n'embarque pas ces écritures, dont le logotype n'a pas besoin. L'annexe B le vérifie.
+4. **Poids.** 445 Kio pour un seul mot ; un sous-ensemble latin serait plus léger, mais créerait
+   un dérivé à documenter. Garder le fichier amont et sa licence est plus simple.
+5. **OFL.** La licence accompagne le fichier dans le wheel (`resources/fonts/*.txt`), dans le
+   paquet PyInstaller, donc dans l'AppImage, le `.deb`, le `.rpm` et le DMG. Le copyright ne
+   déclare pas de *Reserved Font Name* : aucune contrainte de renommage.
+6. **Fichier absent en développement.** `brand_family()` renvoie alors « Montserrat » et Qt
+   substitue une autre police sans erreur visible ; `tests/ui/test_fonts.py` échoue. Le
+   garde-fou couvre les paquets, pas un dossier de travail incomplet.
+
+`tests/ui/test_fonts.py` vérifie la face réellement rendue (`QRawFont`), la couverture du
+lettrage, des accents français et du cyrillique, et la présence d'`OFL.txt` dans chaque
+distribution. `packaging/azimut.spec` refuse désormais de construire un paquet sans la police
+ni sa licence.
+
+---
+
+## 8. Défauts transverses, par priorité
 
 | ID | Priorité | Défaut | Preuve | Correction |
 |---|---|---|---|---|
@@ -424,7 +525,7 @@ plafonne de la même façon.
 | AZ-C06 | ~~P1~~ | Aperçu PDF : QtPdf absent du paquet, rendu assuré par poppler/Ghostscript/ImageMagick | `azimut/ui/widgets.py` (`_render_pdf_external`) | Corrigé ; déclarer un moteur système dans les dépendances du paquet |
 | AZ-C07 | P1 | Chemins > 260 caractères sous Windows | `packaging/azimut.spec` (manifeste) | Vérifier `longPathAware`, documenter la stratégie, tester 300 caractères |
 | AZ-C08 | P2 | Icônes HiDPI calculées sur l'écran principal seulement | `azimut/ui/icons.py` (`_device_pixel_ratio`) | Facteur de l'écran du widget, ou maximum des écrans — **Corrigé : `_active_screen()`, écran de la fenêtre active, primaire en repli** |
-| AZ-C09 | P2 | Taille de police fixe 10 pt, ignore l'échelle système | `azimut/ui/theme.py:20,350` | Partir de `app.font().pointSizeF()` et appliquer le zoom |
+| AZ-C09 | P2 | Taille de police fixe 10 pt, ignore l'échelle système | `azimut/ui/theme.py:20,350` | Partir de `app.font().pointSizeF()` et appliquer le zoom — **Corrigé : `ThemeManager.apply()` mémorise `app.font()` et applique le zoom ; `tests/ui/test_theme.py` le vérifie** |
 | AZ-C10 | P2 | NFC/NFD non normalisé dans Takeout/Dedup | `azimut/modules/takeout/engine.py` (`DirIndex`) | Normaliser en NFC toutes les clés de noms — **Corrigé : `name_key()` (NFC + minuscules) dans `DirIndex`** |
 | AZ-C11 | P2 | Casse ignorée à tort sous macOS | `azimut/modules/convert/engine.py` (`path_key`) | `casefold()` sur `darwin` |
 | AZ-C12 | P2 | CLI muette dans le paquet Windows | `packaging/azimut.spec` (`console=False`) | Variante console ou documentation de `--selftest` |
@@ -434,6 +535,7 @@ plafonne de la même façon.
 | AZ-C16 | P3 | Menu contextuel positionné globalement | `azimut/ui/widgets.py:465` | Ancrer au widget parent |
 | AZ-C17 | P3 | Pas de Flatpak/Snap, pas de `.deb`/`.rpm` | packaging | Flatpak en priorité |
 | AZ-C18 | P3 | Menu macOS sans « Préférences… » / « À propos » | absence de `QMenuBar` | Ajouter un `QMenuBar` natif |
+| AZ-C19 | P3 | Police de marque : ni garde-fou de construction ni test des glyphes réels et de la licence | `packaging/azimut.spec`, `tests/ui/test_fonts.py` | Garde-fou (police + OFL) et vérification par `QRawFont` — **Corrigé** |
 
 ### Ce qui est déjà solide
 
@@ -446,6 +548,8 @@ plafonne de la même façon.
   protocoles FFmpeg (`-protocol_whitelist file` + préfixe `file:`).
 - Icônes SVG embarquées : aucun « tofu » si la police d'emoji manque, cas fréquent sous
   Fedora/KDE.
+- Police de marque embarquée : Montserrat ExtraBold 9.000 (OFL 1.1, fichier identique à
+  l'amont), enregistrée pour l'application seule.
 - Corbeille optionnelle (`send2trash`), avec repli explicite ; le mode est masqué si le module
   est absent.
 - Aucune icône de zone de notification, aucun raccourci global : les deux plus gros pièges
@@ -454,7 +558,7 @@ plafonne de la même façon.
 
 ---
 
-## 8. Angles morts de la CI
+## 9. Angles morts de la CI
 
 La CI actuelle teste **Ubuntu 22.04, Windows et macOS**, toujours avec
 `QT_QPA_PLATFORM=offscreen`. Elle ne teste donc jamais un vrai serveur d'affichage, ni un
@@ -479,15 +583,15 @@ macOS, ajouter la version exacte du système et le résultat d'un test de chemin
 
 ---
 
-## 9. Application mobile
+## 10. Application mobile
 
-### 9.1 Ce que Qt permet aujourd'hui
+### 10.1 Ce que Qt permet aujourd'hui
 
 - **Android** : PySide6 déploie depuis Qt 6.5 (`pyside6-android-deploy`).
 - **iOS** : support ajouté dans Qt 6.12 (octobre 2026), via `pyside6-ios-deploy` et un projet
   Xcode généré.
 
-### 9.2 Pourquoi Azimut n'est pas portable en l'état
+### 10.2 Pourquoi Azimut n'est pas portable en l'état
 
 | Obstacle | Android | iOS |
 |---|---|---|
@@ -501,7 +605,7 @@ Autrement dit : les trois quarts de la valeur d'Azimut reposent sur des binaires
 (FFmpeg, ExifTool, Perl) et sur des bibliothèques natives (libraw, libheif). Ce n'est pas un
 portage d'interface, c'est un changement de moteur.
 
-### 9.3 Options réalistes
+### 10.3 Options réalistes
 
 1. **Application compagne (recommandé pour commencer)** : une app mobile qui pilote Azimut sur
    l'ordinateur (file d'attente, progression, transfert) ou qui sert de simple visionneuse.
@@ -514,7 +618,7 @@ portage d'interface, c'est un changement de moteur.
 4. **PySide6 mobile tel quel** : à écarter pour iOS (pas de Pillow) et risqué sur Android
    (pas de roues Pillow/rawpy).
 
-### 9.4 Ce qu'il faut préserver dès maintenant
+### 10.4 Ce qu'il faut préserver dès maintenant
 
 Les moteurs sont déjà majoritairement sans Qt : `takeout`, `rename`, `dedup`, `scope`,
 `convert/engine`, `tags`. Deux exceptions à isoler :
@@ -532,7 +636,7 @@ ait un sens aujourd'hui.
 
 ---
 
-## 10. Plan d'action
+## 11. Plan d'action
 
 ### Avant la prochaine version (P0)
 
@@ -553,10 +657,9 @@ ait un sens aujourd'hui.
 ### Moyen terme (P2)
 
 9. Facteur HiDPI par écran.
-10. Police de base dérivée de la police système.
-11. Normalisation NFC et casse macOS dans Takeout/Dedup.
-12. CLI Windows et documentation OneDrive.
-13. Ajustement des largeurs minimales des dialogues.
+10. Normalisation NFC et casse macOS dans Takeout/Dedup.
+11. CLI Windows et documentation OneDrive.
+12. Ajustement des largeurs minimales des dialogues.
 
 ### Plus tard (P3)
 
@@ -618,3 +721,4 @@ PY
 | 12 | Fermeture pendant un traitement (confirmation) | ☐ | ☐ | ☐ |
 | 13 | Aucune écriture à côté de l'exécutable | ☐ | ☐ | ☐ |
 | 14 | `--selftest` vert sur le paquet installé | ☐ | ☐ | ☐ |
+| 15 | Logotype net et textes de l'interface dans la langue choisie (arabe, chinois, grec) sans carré vide | ☐ | ☐ | ☐ |

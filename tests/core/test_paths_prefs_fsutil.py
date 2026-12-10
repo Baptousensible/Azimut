@@ -17,13 +17,47 @@ import pytest
 
 from PySide6.QtCore import QLocale
 
-from azimut.core import i18n, paths
+from azimut.core import fsutil, i18n, paths
 from azimut.core.i18n import AUTO
-from azimut.core.fsutil import (atomic_write_text, format_duration, format_size, iter_files,
-                                safe_relative, unique_path)
+from azimut.core.fsutil import (atomic_write_text, format_duration, format_size, folder_lock,
+                                iter_files, safe_relative, unique_path)
 from azimut.core.logs import get_logger, setup_logging
 from azimut.core.module_spec import MODULE_IDS, ModuleSpec, load_window_class
 from azimut.core.prefs import Preferences
+
+
+# ── verrou de dossier ──────────────────────────────────────────────────
+def test_folder_lock_uses_a_private_cache_dir(monkeypatch, tmp_path):
+    """Le verrou vit dans le cache de l'utilisateur, pas dans le dossier temporaire partagé."""
+    cache = tmp_path / "cache"
+    monkeypatch.setattr(fsutil, "user_cache_dir", lambda: cache)
+    folder = tmp_path / "export"
+    folder.mkdir()
+    with folder_lock(folder):
+        locks = cache / "locks"
+        assert locks.is_dir()
+        assert list(locks.glob("*.lock"))
+        if os.name == "posix":
+            assert (locks.stat().st_mode & 0o777) == 0o700
+    if os.name == "posix":
+        assert all((p.stat().st_mode & 0o777) == 0o600 for p in locks.glob("*.lock"))
+
+
+@pytest.mark.skipif(os.name == "nt", reason="liens symboliques non privilégiés sous Windows")
+def test_folder_lock_does_not_follow_a_planted_symlink(monkeypatch, tmp_path):
+    """Un lien au nom du verrou ne doit jamais faire écrire dans un autre fichier (CWE-59)."""
+    cache = tmp_path / "cache"
+    monkeypatch.setattr(fsutil, "user_cache_dir", lambda: cache)
+    folder = tmp_path / "export"
+    folder.mkdir()
+    victim = tmp_path / "victim.bin"
+    victim.write_bytes(b"")
+    lock = fsutil._lock_path(folder)
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    lock.symlink_to(victim)
+    with folder_lock(folder):
+        pass
+    assert victim.read_bytes() == b""
 
 
 # ── paths ────────────────────────────────────────────────────────────────

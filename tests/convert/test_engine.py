@@ -6,6 +6,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -501,12 +502,15 @@ def test_av1_hardware_profiles_only_when_exposed():
     assert not profiles.get_profile("video_mp4_av1").only_if_encoder
 
 
-def test_hardware_probe_command_really_encodes_a_frame():
+def test_hardware_probe_command_really_encodes_a_frame(monkeypatch):
     cmd = engine.build_hardware_probe_command("ffmpeg", "h264_nvenc")
     assert cmd[0] == "ffmpeg" and "lavfi" in cmd and "h264_nvenc" in cmd
     assert cmd[-2:] == ["null", "-"] and "hwupload" not in cmd      # aucun fichier, aucune conversion GPU requise
     qsv = engine.build_hardware_probe_command("ffmpeg", "hevc_qsv")
     assert "qsv=hw" in qsv and "format=nv12,hwupload=extra_hw_frames=64" in qsv
+    monkeypatch.setattr(engine, "find_vaapi_device", lambda: "/dev/dri/renderD128")
+    vaapi = engine.build_hardware_probe_command("ffmpeg", "h264_vaapi")
+    assert "/dev/dri/renderD128" in vaapi and "format=nv12,hwupload" in vaapi
 
 
 def test_driver_failure_marks_profile_unavailable_before_start():
@@ -561,8 +565,17 @@ def test_duration_and_probe_command():
 def test_growth_guard():
     assert engine.grew(100, 101) and not engine.grew(100, 100) and not engine.grew(100, 40)
     assert not engine.grew(0, 10)
-    assert all(p.guard_growth for p in profiles.PROFILES if p.kind in ("image", "video"))
+    # Les formats sans perte et ProRes grossissent presque toujours : le garde les annulerait.
+    lossless = {"image_png", "image_tiff", "image_bmp", "image_qoi", "image_jp2", "video_mov_prores"}
+    assert all(p.guard_growth for p in profiles.PROFILES
+               if p.kind in ("image", "video") and p.id not in lossless)
+    assert not any(p.guard_growth for p in profiles.PROFILES if p.id in lossless)
     assert not any(p.guard_growth for p in profiles.PROFILES if p.kind == "audio")
+    # JPEG XL à distance 0 : sans perte, donc exempté même si le profil garde le garde par défaut.
+    jxl = profiles.get_profile("image_jxl")
+    assert engine.guards_growth(jxl)
+    assert not engine.guards_growth(replace(jxl, quality=0))
+    assert not engine.guards_growth(profiles.get_profile("image_png"))
 
 
 # ── Import léger ────────────────────────────────────────────────────────────

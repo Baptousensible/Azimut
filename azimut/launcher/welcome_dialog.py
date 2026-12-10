@@ -53,7 +53,7 @@ from azimut.core.module_spec import ModuleSpec
 from azimut.core.prefs import Preferences
 from azimut.launcher.registry import discover
 from azimut.ui import icons
-from azimut.ui.controls import SegmentedControl, SwitchRow
+from azimut.ui.controls import SegmentedControl, SelectionPreview, SwitchRow
 from azimut.ui.glass import GlassDialog
 from azimut.ui.icon_motion import DemoLoop
 from azimut.ui.preferences_dialog import pending_suffix
@@ -911,6 +911,18 @@ class WelcomeDialog(GlassDialog):
         self.theme_swatches = _ThemeSwatches()
         body.addSpacing(6)
         body.addWidget(self.theme_swatches)
+        body.addSpacing(8)
+        self.selection_label = QLabel("")
+        self.selection_label.setProperty("role", "muted")
+        body.addWidget(self.selection_label)
+        self.selection_control = SegmentedControl()
+        self.selection_control.addItem("", "bar")
+        self.selection_control.addItem("", "outline")
+        self.selection_control.setCurrentIndex(
+            max(0, self.selection_control.findData(self._theme.selection_style())),
+            animate=False)
+        self.selection_control.currentIndexChanged.connect(self._on_selection_style_changed)
+        body.addWidget(self.selection_control)
         body.addStretch(1)
         self.theme_card.setSizePolicy(QSizePolicy.Policy.Expanding,
                                       QSizePolicy.Policy.Preferred)
@@ -918,6 +930,10 @@ class WelcomeDialog(GlassDialog):
         self.theme_preview_card = Card(self.tr("Aperçu en direct"), glass=True)
         self.theme_preview = _ThemePreview()
         self.theme_preview_card.body_layout.addWidget(self.theme_preview)
+        self.selection_preview = SelectionPreview()
+        self.selection_preview.set_style(str(self.selection_control.currentData()))
+        self.theme_preview_card.body_layout.addSpacing(6)
+        self.theme_preview_card.body_layout.addWidget(self.selection_preview)
         self.theme_preview_card.body_layout.addStretch(1)
         self.theme_preview_card.setSizePolicy(QSizePolicy.Policy.Expanding,
                                               QSizePolicy.Policy.Preferred)
@@ -1170,6 +1186,12 @@ class WelcomeDialog(GlassDialog):
     def _on_theme_changed(self, _index: int = 0) -> None:
         self._theme.set_theme(str(self.theme_control.currentData()))
 
+    def _on_selection_style_changed(self, _index: int = 0) -> None:
+        """Le marquage de ligne s'applique à chaud, comme le thème."""
+        style = str(self.selection_control.currentData())
+        self._theme.set_selection_style(style)
+        self.selection_preview.set_style(style)
+
     def _on_icons_changed(self, _index: int = 0) -> None:
         self._theme.set_icon_theme(str(self.icons_control.currentData()))
         self._update_preview_hint()
@@ -1267,6 +1289,18 @@ class WelcomeDialog(GlassDialog):
         self.theme_control.setItemText(0, QCoreApplication.translate("PreferencesPage", "Système"))
         self.theme_control.setItemText(1, QCoreApplication.translate("PreferencesPage", "Sombre"))
         self.theme_control.setItemText(2, QCoreApplication.translate("PreferencesPage", "Clair"))
+        self.selection_label.setText(
+            QCoreApplication.translate("PreferencesPage", "Sélection de ligne"))
+        self.selection_control.setAccessibleName(self.selection_label.text())
+        self.selection_control.setItemText(
+            0, QCoreApplication.translate("PreferencesPage", "Barre"))
+        self.selection_control.setItemText(
+            1, QCoreApplication.translate("PreferencesPage", "Encadré"))
+        self.selection_control.setToolTip(QCoreApplication.translate(
+            "PreferencesPage",
+            "Marque la ligne choisie dans les tableaux et les arbres : barre orange à gauche, "
+            "ou fin encadrement orange."))
+        self.selection_preview.setAccessibleName(self.tr("Aperçu de la sélection de ligne"))
         self.theme_preview_card.title_label.setText(self.tr("Aperçu en direct"))
         self.theme_preview.setAccessibleName(self.theme_preview_card.title_label.text())
         self.theme_swatches.setAccessibleName(self.theme_preview_card.title_label.text())

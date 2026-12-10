@@ -64,12 +64,37 @@ if not ANIMATED_SVGS or not ANIMATED_LICENSE.is_file() or not THIRD_PARTY_NOTICE
     )
 print(f"[azimut.spec] {len(ANIMATED_SVGS)} icônes animées et leur licence MIT embarquées.")
 
+# La police de marque est une donnée d'exécution : aucun système ne fournit Montserrat, donc un
+# paquet sans ce fichier perd le lettrage de l'en-tête partout. La licence OFL 1.1 doit voyager
+# avec la police (obligation de la SIL OFL), et un pointeur Git LFS ferait échouer la taille.
+FONT_DIR = ROOT / "azimut" / "resources" / "fonts"
+BRAND_FONT = FONT_DIR / "Montserrat-ExtraBold.ttf"
+BRAND_FONT_LICENSE = FONT_DIR / "OFL.txt"
+FONT_MAGIC = (b"\x00\x01\x00\x00", b"OTTO", b"true", b"ttcf")
+_font_size = BRAND_FONT.stat().st_size if BRAND_FONT.is_file() else 0
+_font_head = b""
+if _font_size:
+    with BRAND_FONT.open("rb") as _font_file:
+        _font_head = _font_file.read(4)
+if _font_size < 10_000 or _font_head not in FONT_MAGIC or not BRAND_FONT_LICENSE.is_file():
+    raise SystemExit(
+        "[azimut.spec] ERREUR : police de marque ou licence OFL manquante. "
+        "Vérifiez azimut/resources/fonts/ avant de construire le paquet."
+    )
+print(f"[azimut.spec] Police de marque Montserrat et licence OFL embarquées "
+      f"({round(_font_size / 1024)} Kio).")
+
 
 def _icon() -> str | None:
+    """Icône multi-tailles de la plateforme ; échoue si elle manque (pas d'icône générique)."""
     name = {"win32": "azimut.ico", "darwin": "azimut.icns"}.get(sys.platform)
-    if name and (ROOT / "packaging" / name).is_file():
-        return str(ROOT / "packaging" / name)
-    return None
+    if name is None:
+        return None
+    path = ROOT / "packaging" / name
+    if not path.is_file():
+        raise SystemExit(f"[azimut.spec] ERREUR : packaging/{name} manquant. "
+                         "Lancez : python packaging/make_icons.py")
+    return str(path)
 
 
 def _bundled_binaries() -> list[tuple[str, str]]:
@@ -136,7 +161,8 @@ for _pkg in ("pillow_heif", "send2trash", "rawpy", "psutil"):
     EXTRA_BINARIES += _b
     HIDDEN_IMPORTS += _h
 
-# `resources` couvre Papicons et le dossier icons_animated vérifié plus haut (33 SVG + licence MIT).
+# `resources` couvre Papicons, icons_animated (33 SVG + licence MIT) et la police de marque
+# avec son OFL, tous vérifiés plus haut.
 DATAS = [
     (str(ROOT / "azimut" / "resources"), "azimut/resources"),
     # Visible à la racine de toutes les distributions PyInstaller (Windows, macOS, AppImage…).

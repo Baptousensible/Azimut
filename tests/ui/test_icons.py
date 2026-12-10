@@ -152,9 +152,19 @@ def test_app_icon_offers_the_standard_sizes_of_its_platform():
 
 
 def test_app_icon_sizes_follow_each_os():
-    assert icons._app_icon_sizes("win32") == (16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
+    assert icons._app_icon_sizes("win32") == (
+        16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256)
     assert icons._app_icon_sizes("darwin") == (16, 32, 64, 128, 256, 512)
-    assert icons._app_icon_sizes("linux") == (16, 22, 24, 32, 48, 64, 128, 256, 512)
+    assert icons._app_icon_sizes("linux") == (
+        16, 22, 24, 32, 36, 48, 64, 72, 96, 128, 192, 256, 512)
+
+
+def test_app_icon_sizes_come_from_the_shared_packaging_table():
+    """L'icône de fenêtre offre les mêmes crans que les fichiers .ico/.icns/hicolor."""
+    from azimut.core.icon_sizes import runtime_sizes
+
+    for platform in ("win32", "darwin", "linux"):
+        assert icons._app_icon_sizes(platform) == runtime_sizes(platform)
 
 
 def test_app_icon_keeps_the_macos_grid_margin():

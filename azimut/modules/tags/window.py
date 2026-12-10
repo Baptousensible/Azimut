@@ -5,6 +5,7 @@ from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QEvent, Qt, QTimer
+from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFormLayout, QFrame,
                                QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton,
                                QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QVBoxLayout,
@@ -84,7 +85,26 @@ class TagsWindow(ModuleWindow):
         self._pending: list[eng.TagChange] = []
         self._exiftool: Path | None = None
         self._lockables: list[QWidget] = []
+        # Mode « plein écran » : l'en-tête et la zone de dépôt se replient.
+        self._focus_mode = False
+        self._focus_switching = False
+        self._focus_prev_state = Qt.WindowState.WindowNoState
+        self._focus_prev_geometry = None
+        self._focus_prev_normal_geometry = None
+        self._focus_target: QWidget | None = None
+        self._focus_log_was_visible = False
         self._build_ui()
+        self._focus_shortcut = QShortcut(QKeySequence("F11"), self)
+        self._focus_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        self._focus_shortcut.activated.connect(self._toggle_focus_mode)
+        # Action de vue : la barre d'actions reste visible en plein écran et passe à
+        # la ligne quand la fenêtre est étroite, sans déborder du panneau.
+        self.btn_focus = self.add_action_button(
+            self.tr("Plein écran"), self._toggle_focus_mode, kind="secondary",
+            tooltip=self.tr("Afficher les fichiers et les métadonnées en plein écran, ou revenir "
+                            "à la fenêtre normale (F11)"))
+        self.btn_focus.setAccessibleName(self.tr("Plein écran"))
+        self.btn_focus.setEnabled(False)
         self.busyChanged.connect(self._on_busy_changed)
         self._refresh_files_actions()
         self._refresh_meta_actions()
@@ -235,7 +255,8 @@ class TagsWindow(ModuleWindow):
         options = Card(self.tr("Options"))
         self._align = CheckBox(self.tr("Aligner la date de modification du fichier"))
         self._align.setToolTip(self.tr("Après écriture de la date de prise de vue, la date de modification du fichier est alignée dessus."))
-        self._align.setChecked(False)
+        self._align.setChecked(bool(self.prefs.get("tags_align_mtime", True)))
+        self._align.toggled.connect(lambda value: self.prefs.set("tags_align_mtime", bool(value)))
         options.body_layout.addWidget(self._align)
         self._backup = CheckBox(self.tr("Conserver une copie de l'original"))
         self._backup.setToolTip(self.tr(
@@ -258,7 +279,7 @@ class TagsWindow(ModuleWindow):
         self.set_side_panel(scroll, self.tr("Aperçu et préréglages"))
 
         self._lockables = [self._drop, self._edit_btn, self._del_btn, self._pend_remove, self._pend_clear,
-                           self._clear_btn, self._backup, *self._preset_btns]
+                           self._clear_btn, self._align, self._backup, *self._preset_btns]
         self._arrange_split()
 
     def resizeEvent(self, event) -> None:  # noqa: N802 - API Qt
@@ -321,6 +342,132 @@ class TagsWindow(ModuleWindow):
         self._nav_bottom.setVisible(not wide)
         self._nav_top.invalidate()
         self._nav_bottom_layout.invalidate()
+
+    # ── Plein écran ─────────────────────────────────────────────────────────
+    def _toggle_focus_mode(self) -> None:
+        """Bascule entre la fenêtre complète et les tableaux en plein écran."""
+        self._set_focus_mode(not self._focus_mode)
+
+    def _set_focus_mode(self, enabled: bool, *, restore_window: bool = True) -> None:
+        """Donne tout l'écran aux fichiers et aux métadonnées.
+
+        L'en-tête du module, la barre d'outils, le menu et la zone de dépôt se
+        replient : le sélecteur, les deux tableaux, l'aperçu, les préréglages et
+        la barre d'actions restent disponibles. Dans Azimut, seule la place de
+        l'onglet revient au module ; la fenêtre hôte garde son état. F11 ou
+        « Quitter le plein écran » sortent du mode, et Échap aussi.
+        """
+        enabled = bool(enabled)
+        # Sans fichier, la zone de dépôt reste la seule chose utile à l'écran.
+        if enabled and not self._files:
+            return
+        if enabled == self._focus_mode:
+            self._sync_focus_controls()
+            return
+
+        self._focus_mode = enabled
+        self._focus_switching = True
+        try:
+            if enabled:
+                self._focus_target = self.window() if self._embedded else self
+                self._focus_log_was_visible = not self.log_dock.isHidden()
+                self.header.hide()
+                self.toolbar.hide()
+                self.menuBar().hide()
+                self._drop.hide()
+                if self._focus_log_was_visible:
+                    self.log_dock.hide()
+                self._apply_window_limits()
+                if not self._embedded:
+                    self._focus_prev_state = self.windowState()
+                    self._focus_prev_geometry = self.geometry()
+                    self._focus_prev_normal_geometry = self.normalGeometry()
+                    self.showFullScreen()
+                self._files_table.setFocus(Qt.FocusReason.OtherFocusReason)
+            else:
+                self.header.show()
+                self._drop.show()
+                if self._focus_log_was_visible:
+                    self.log_dock.show()
+                self._focus_log_was_visible = False
+                target = self._focus_target or self
+                self._focus_target = None
+                if restore_window and not self._embedded and target is self:
+                    previous = self._focus_prev_state
+                    if previous & Qt.WindowState.WindowFullScreen:
+                        self.showNormal()
+                        normal = self._focus_prev_normal_geometry
+                        if normal is not None and normal.isValid():
+                            self.setGeometry(normal)
+                    elif previous & Qt.WindowState.WindowMaximized:
+                        self.showMaximized()
+                    else:
+                        self.showNormal()
+                        if self._focus_prev_geometry is not None:
+                            self.setGeometry(self._focus_prev_geometry)
+                if not self._embedded:
+                    self.toolbar.show()
+                    self.menuBar().show()
+                self._apply_window_limits()
+            self._sync_focus_controls()
+        finally:
+            self._focus_switching = False
+        self._arrange_split()
+
+    def _sync_focus_controls(self) -> None:
+        """Le bouton nomme exactement ce que fera le prochain clic."""
+        self.btn_focus.setText(self.tr("Quitter le plein écran") if self._focus_mode
+                               else self.tr("Plein écran"))
+        self.btn_focus.setAccessibleName(self.btn_focus.text())
+
+    def _help_shortcuts(self) -> list[tuple[str, str]]:
+        """Ajoute F11 à l'aide commune de l'ossature."""
+        entries = super()._help_shortcuts()
+        entries.append((self._shortcut_text("F11"), self.tr("Plein écran")))
+        return entries
+
+    def _focus_minimum_size(self) -> tuple[int, int]:
+        """Minimum du plein écran : les deux tableaux et l'aperçu restent utiles."""
+        return scaled(760), scaled(420)
+
+    def _apply_window_limits(self) -> None:
+        """En plein écran, un minimum compact remplace celui du module."""
+        if getattr(self, "_focus_mode", False):
+            self.setMinimumSize(*self._focus_minimum_size())
+            return
+        super()._apply_window_limits()
+
+    def _check_focus_fullscreen(self) -> None:
+        """Replie le mode si le gestionnaire de fenêtres sort du plein écran."""
+        if not self._focus_mode or self._focus_switching:
+            return
+        target = self._focus_target
+        if (target is None or not target.isVisible() or target.isMinimized()
+                or target.isFullScreen()):
+            return
+        self._set_focus_mode(False, restore_window=False)
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802 - API Qt
+        """Échap quitte le plein écran."""
+        if event.key() == Qt.Key.Key_Escape and self._focus_mode:
+            self._set_focus_mode(False)
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+    def changeEvent(self, event) -> None:  # noqa: N802 - API Qt
+        """Une sortie de plein écran venue de l'extérieur replie le mode aussi."""
+        super().changeEvent(event)
+        if (event.type() == QEvent.Type.WindowStateChange and self._focus_mode
+                and not self._focus_switching and not self._embedded):
+            # L'état change avant la fin de showFullScreen : laisser la boucle se stabiliser.
+            QTimer.singleShot(0, self._check_focus_fullscreen)
+
+    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - API Qt
+        """Fermer l'onglet pendant le mode rend d'abord la fenêtre hôte à son état."""
+        if self._focus_mode:
+            self._set_focus_mode(False)
+        super().closeEvent(event)
 
     def _show_subtab(self, index: int) -> None:
         """Affiche une des deux pages et synchronise le sélecteur."""
@@ -490,6 +637,9 @@ class TagsWindow(ModuleWindow):
 
     def _refresh_files_actions(self) -> None:
         set_action_available(self._clear_btn, bool(self._files) and not self.is_busy())
+        self.btn_focus.setEnabled(bool(self._files))
+        if self._focus_mode and not self._files:
+            self._set_focus_mode(False)
         self._refresh_preset_actions()
         self._refresh_run_state()
 

@@ -10,17 +10,17 @@
 | Pillow | Lecture/écriture d'images | MIT-CMU (HPND) | |
 | cryptography | Vérification Ed25519 des mises à jour | Apache-2.0 ou BSD-3-Clause | embarqué par PyInstaller ; aucun service payant |
 | packaging | Comparaison des versions PEP 440 | Apache-2.0 ou BSD-2-Clause | |
-| pillow-heif (facultatif) | HEIC/HEIF | BSD-3-Clause | embarque libheif (LGPL v3) |
-| rawpy (facultatif) | RAW | MIT | embarque LibRaw (LGPL v2.1 ou CDDL v1.0) |
-| send2trash (facultatif) | Corbeille système | BSD-3-Clause | |
-| psutil (facultatif) | Garde-fou mémoire | BSD-3-Clause | |
+| pillow-heif | HEIC/HEIF | BSD-3-Clause | inclus par défaut ; embarque libheif (LGPL v3) |
+| rawpy | RAW | MIT | inclus par défaut ; embarque LibRaw (LGPL v2.1 ou CDDL v1.0) |
+| send2trash | Corbeille système | BSD-3-Clause | inclus par défaut |
+| psutil | Garde-fou mémoire | BSD-3-Clause | inclus par défaut |
 | PyInstaller (construction) | Paquets | GPL v2+ avec exception de distribution | L'exception autorise la redistribution du paquet sous une autre licence. |
 | FFmpeg (binaire embarqué) | Conversion audio/vidéo/image | **GPL** (variante GPL des builds BtbN ; builds macOS Martin Riedl à vérifier) | `BUILD.md` écrit « LGPL ou GPL » : le binaire réellement embarqué est en variante GPL. |
 | ExifTool | Métadonnées | Licence Perl (Artistic ou GPL) | |
 | Perl portable (relocatable-perl) | Exécute ExifTool sous Linux/macOS | Licence Perl (Artistic ou GPL) | |
 | Papicons | Icônes de l'interface (thème historique) | MIT (Association Papillon) | Voir `azimut/resources/icons/`. |
 | lucide-animated (pqoqubbw/icons) | Icônes de l'interface (thème « Lucide Animées ») | MIT | Voir `azimut/resources/icons_animated/`, notamment `LICENSE-lucide-animated.txt` livré avec l'application. |
-| Montserrat | Police du lettrage de l'en-tête | SIL Open Font License 1.1 | Police et licence dans `azimut/resources/fonts/`. |
+| Montserrat ExtraBold 9.000 | Police du lettrage de l'en-tête | SIL Open Font License 1.1 | Fichier non modifié de l'amont (TTF et `OFL.txt` identiques au dépôt Montserrat ; version 9.000 déclarée) ; les deux sont dans `azimut/resources/fonts/`. |
 
 Les sources et empreintes des binaires embarqués sont listées dans `BINARIES-SOURCES.txt`, généré par
 `packaging/fetch_binaries.py` à la construction du paquet.

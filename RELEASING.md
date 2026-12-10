@@ -209,7 +209,7 @@ dans la matrice de `build.yml`.
 |---|---|
 | Changer de version de FFmpeg (`master` = plus récent) | `python packaging/fetch_binaries.py --update-lock --ffmpeg-branch master`, relire le diff, committer le verrou |
 | Forcer une version d'ExifTool | `python packaging/fetch_binaries.py --update-lock --exiftool-version 13.59`, relire le diff, committer le verrou |
-| Votre vrai logo | committez `azimut/resources/azimut.png` (1024×1024, fond transparent) : `packaging/azimut.png`, l'`.ico` Windows (16 → 256 px), l'`.icns` macOS (16 → 1024 px, marge du gabarit Apple) et les PNG hicolor Linux (16 → 512 px) en sont déduits. Sans cela, une boussole de substitution est dessinée. |
+| Votre vrai logo | committez `azimut/resources/azimut.png` (1024×1024, fond transparent) : `packaging/azimut.png`, l'`.ico` Windows (15 crans cibles, 16 → 256 px), l'`.icns` macOS (10 emplacements : 16 et 32 px en ARGB, 128 → 1024 px et crans 2× en PNG, marge du gabarit Apple) et les 13 PNG hicolor Linux (16 → 512 px) en sont déduits. `build.py` les régénère à chaque build. Un `azimut/resources/azimut.svg` éventuel part en plus dans `hicolor/scalable`. Sans logo, une boussole de substitution est dessinée. |
 | Nom de l'éditeur dans l'installeur | `AppPublisher` dans `packaging/azimut.iss` |
 | Clé de signature des mises à jour | `python packaging/update_signing_key.py --check` ; clé publique dans `azimut/core/updates/keys.py`, clé privée dans `.secrets/`, secret d'environnement GitHub `release` : `AZIMUT_UPDATE_SIGNING_KEY` |
 | Vérifier un manifeste local | voir « Vérifier un manifeste local » ci-dessous |
@@ -272,13 +272,14 @@ dist/Azimut/Azimut --selftest rapport.json && python packaging/check_selftest.py
 
 ## Traductions des nouvelles chaînes
 
-Les catalogues `.ts`/`.qm` existants ne sont pas modifiés par ce chantier : les chaînes des
-surfaces de mise à jour (dialogue, carte « Préférences → Mises à jour » et entrée de menu
-« Vérifier les mises à jour… ») s'affichent pour l'instant en français source, y compris
-lorsque l'interface est dans une autre langue. Avant une release destinée à être traduite, lancez
-`python tools/update_translations.py`, complétez les nouvelles entrées des 27 catalogues,
-recompilez les `.qm` et vérifiez le résultat par `python tools/update_translations.py --check`.
-Les catalogues concurrents ne doivent pas être écrasés par un `lupdate` global.
+Les chaînes ajoutées depuis la dernière campagne de traduction — dont les surfaces de mise à
+jour (dialogue, carte « Préférences → Mises à jour » et entrée de menu « Vérifier les mises à
+jour… ») — sont présentes dans les catalogues mais pas encore traduites : elles s'affichent pour
+l'instant en français source, y compris lorsque l'interface est dans une autre langue. Avant une
+release destinée à être traduite, lancez `python tools/update_translations.py`, complétez les
+nouvelles entrées des 27 catalogues, recompilez les `.qm` et vérifiez le résultat par
+`python tools/update_translations.py --check`. Les catalogues concurrents ne doivent pas être
+écrasés par un `lupdate` global.
 
 ## Poids et limites connus
 

@@ -21,6 +21,7 @@ from azimut.core.updates import manifest as manifest_mod
 from azimut.core.updates.install import InstallKind, InstallTarget, detect_install_target
 from azimut.core.updates.manifest import (
     MAX_MANIFEST_BYTES,
+    ManifestError,
     SignatureError,
     UpdateError,
     build_asset_url,
@@ -171,6 +172,40 @@ def test_tampered_manifest_is_rejected(signing_key):
     raw, signature = _signed(key=signing_key)
     with pytest.raises(SignatureError):
         parse_manifest(raw.replace(b"0.3.0", b"0.3.1"), signature)
+
+
+def test_a_nested_signature_is_refused_cleanly():
+    # Le .sig n'est pas signé et vient du réseau : 4 Kio de « [ » ne doivent rien casser.
+    nested = b"[" * 2000 + b"]" * 2000
+    with pytest.raises(SignatureError):
+        parse_manifest(_manifest_bytes(), nested)
+
+
+def test_a_signature_parse_failure_is_reported_as_a_signature_error(monkeypatch):
+    # SEC-110 : toute défaillance de json.loads sur le .sig, dont RecursionError, reste contrôlée.
+    def recursive(*_args, **_kwargs):
+        raise RecursionError("imbrication profonde")
+
+    monkeypatch.setattr(manifest_mod.json, "loads", recursive)
+    with pytest.raises(SignatureError):
+        parse_manifest(_manifest_bytes(), b"{}")
+
+
+def test_a_manifest_parse_failure_is_reported_as_a_manifest_error(signing_key, monkeypatch):
+    # SEC-110 : la seconde analyse JSON du manifeste est couverte de la même façon.
+    raw, signature = _signed(key=signing_key)
+    real_loads = json.loads
+    calls = {"count": 0}
+
+    def guarded(data, *args, **kwargs):
+        calls["count"] += 1
+        if calls["count"] == 2:  # 1 = .sig, 2 = manifeste
+            raise RecursionError("imbrication profonde")
+        return real_loads(data, *args, **kwargs)
+
+    monkeypatch.setattr(manifest_mod.json, "loads", guarded)
+    with pytest.raises(ManifestError):
+        parse_manifest(raw, signature)
 
 
 def test_signature_from_unknown_key_is_rejected(signing_key):

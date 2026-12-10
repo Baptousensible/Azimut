@@ -5,6 +5,7 @@ import json
 import math
 import os
 import re
+import shutil
 import tempfile
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -260,6 +261,18 @@ def write_argfile(lines: Iterable[str]) -> Path:
             _log.debug("Fichier temporaire non supprimé (%s) : %s", name, exc)
         raise
     return Path(name)
+
+
+def copy_backup_exclusive(source: Path, target: Path) -> None:
+    """Copie ``source`` vers ``target`` créé en exclusivité, sans suivre un lien symbolique.
+
+    ExifTool écrit lui-même sa copie « nom.ext_original » ; pour un fichier mal étiqueté,
+    Azimut écrit la copie. Un lien planté à cet emplacement ne doit jamais faire écrire
+    ailleurs, dans un dossier de médias partagé (CWE-59).
+    """
+    with open(target, "xb") as dst, open(source, "rb") as src:
+        shutil.copyfileobj(src, dst)
+    shutil.copystat(source, target)
 
 
 def read_command(exiftool: str | Path, argfile: str | Path, *, numeric: bool = False) -> list[str]:

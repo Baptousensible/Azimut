@@ -18,7 +18,7 @@ from azimut.ui import app as app_module
 from azimut.ui import theme as theme_module
 from azimut.ui.theme import (
     MIN_POINT_SIZE, TOKEN_NAMES, ThemeManager, build_qss, calibrated_zoom, glass_style, palette,
-    point_size_floor, token,
+    point_size_floor, scaled, token,
 )
 
 
@@ -163,6 +163,203 @@ def test_icon_theme_is_persisted_reloaded_and_normalized(manager, prefs):
     manager.set_icon_theme("nope")
     assert manager.icon_theme() == "papicons"
     assert Preferences(prefs.path).get("icon_theme") == "papicons"
+
+
+def test_selection_style_is_persisted_reloaded_and_normalized(manager, prefs):
+    """Le marquage de ligne est enregistré, relu et retombe sur la barre."""
+    assert manager.selection_style() == "bar"
+    got: list[str] = []
+    manager.selection_style_changed.connect(got.append)
+    manager.set_selection_style("outline")
+    manager.set_selection_style("outline")                # sans effet : pas de second signal
+    assert got == ["outline"]
+    assert manager.selection_style() == "outline"
+    assert prefs.get("selection_style") == "outline"
+
+    reloaded = Preferences(prefs.path)
+    assert ThemeManager(reloaded).selection_style() == "outline"
+
+    manager.set_selection_style("nope")
+    assert manager.selection_style() == "bar"
+    assert Preferences(prefs.path).get("selection_style") == "bar"
+
+
+def test_legacy_dedup_selection_key_is_migrated(qt_app, prefs):
+    """La clé de travail de 0.2.3 est relue une fois, puis remplacée par « selection_style »."""
+    prefs.set("dedup_selection_style", "outline")
+    manager = ThemeManager(prefs)
+    assert manager.selection_style() == "outline"
+    manager.set_selection_style("bar")
+    assert prefs.get("selection_style") == "bar"
+
+
+def test_appearance_preview_scales_exactly_across_zoom_changes(manager):
+    """L'aperçu suit la taille choisie, même quand elle diffère fortement de l'appliquée."""
+    from azimut.ui.appearance_preview import AppearancePreview
+
+    manager.set_zoom(1.5)
+    preview = AppearancePreview()
+    try:
+        preview.set_state("dark", 0.8, "papicons", "bar")
+        assert preview.height() == 152
+        assert preview.sizeHint().width() == 336
+    finally:
+        preview.deleteLater()
+
+    manager.set_zoom(0.8)
+    preview = AppearancePreview()
+    try:
+        preview.set_state("dark", 1.5, "papicons", "bar")
+        assert preview.height() == 285
+        assert preview.sizeHint().width() == 630
+    finally:
+        preview.deleteLater()
+
+
+def test_selection_preview_resizes_with_the_text_size(manager):
+    """L'aperçu suit le zoom : sa hauteur fixe ne reste pas à la taille d'ouverture."""
+    from azimut.ui.controls import SelectionPreview
+
+    preview = SelectionPreview()
+    try:
+        assert preview.height() == scaled(88)
+        manager.set_zoom(1.5)
+        assert preview.height() == scaled(88) == 132
+        assert preview.minimumWidth() == scaled(180)
+        manager.set_zoom(1.0)
+        assert preview.height() == scaled(88) == 88
+    finally:
+        preview.deleteLater()
+
+
+def test_external_selection_change_is_followed(manager, prefs):
+    """La préférence écrite ailleurs met l'aperçu et les vues à jour sans redémarrage."""
+    got: list[str] = []
+    manager.selection_style_changed.connect(got.append)
+    prefs.set("selection_style", "outline")
+    assert manager.selection_style() == "outline"
+    assert got == ["outline"]
+
+
+def test_data_table_gets_the_global_selection_marker(manager, qt_app):
+    """Les tableaux suivent le marquage global, avec la barre ou le cadre orange."""
+    from azimut.ui.widgets import Column, DataTable
+
+    manager.apply(qt_app)
+    manager.set_selection_style("outline")
+    table = DataTable([Column("name", "Nom", width=200),
+                       Column("size", "Taille", width=120)])
+    table.data_model.set_rows([{"name": "a", "size": 1}, {"name": "b", "size": 2}])
+    table.resize(600, 240)
+    table.show()
+    try:
+        table.selectRow(0)
+        qt_app.processEvents()
+        image = table.viewport().grab().toImage()
+        rect = table.visualRect(table.model().index(0, 0))
+        accent = token("accent")
+        assert _same_pixel(image, rect.center().x(), rect.top(), accent)
+        assert _same_pixel(image, rect.center().x(), rect.bottom(), accent)
+        assert _same_pixel(image, image.width() - 1, rect.center().y(), accent)
+        assert not _same_pixel(image, 1, rect.center().y(), accent)
+
+        manager.set_selection_style("bar")
+        qt_app.processEvents()
+        image = table.viewport().grab().toImage()
+        assert _same_pixel(image, 1, rect.center().y(), accent)
+        assert not _same_pixel(image, rect.center().x(), rect.top(), accent)
+
+        table.clearSelection()
+        qt_app.processEvents()
+        image = table.viewport().grab().toImage()
+        assert not _same_pixel(image, 1, rect.center().y(), accent)
+    finally:
+        manager.set_selection_style("bar")
+        table.close()
+
+
+def test_selected_table_row_keeps_semantic_colors(manager, qt_app):
+    """Une ligne d'erreur sélectionnée garde son fond et son texte rouges."""
+    from azimut.ui.widgets import Column, DataTable
+
+    manager.apply(qt_app)
+    table = DataTable([Column("name", "Nom", width=420)])
+    table.data_model.set_rows([{"name": "Erreur", "_tag": "err", "_fg_name": "err_txt"},
+                               {"name": "Normale"}])
+    table.resize(520, 140)
+    table.show()
+    try:
+        table.selectRow(0)
+        qt_app.processEvents()
+        image = table.viewport().grab().toImage()
+        rect = table.visualRect(table.model().index(0, 0))
+        assert _same_pixel(image, 320, rect.center().y(), token("err_bg"))
+        wanted = QColor(token("err_txt"))
+        red = 0
+        for y in range(rect.top(), rect.bottom() + 1):
+            for x in range(rect.left(), rect.right() + 1):
+                pixel = image.pixelColor(x, y)
+                if (abs(pixel.red() - wanted.red()) <= 18
+                        and abs(pixel.green() - wanted.green()) <= 18
+                        and abs(pixel.blue() - wanted.blue()) <= 18):
+                    red += 1
+        assert red > 10
+
+        manager.set_theme("light")
+        manager.apply(qt_app)
+        qt_app.processEvents()
+        image = table.viewport().grab().toImage()
+        assert _same_pixel(image, 320, rect.center().y(), token("err_bg"))
+        wanted = QColor(token("err_txt"))
+        assert any(
+            abs(image.pixelColor(x, y).red() - wanted.red()) <= 18
+            and abs(image.pixelColor(x, y).green() - wanted.green()) <= 18
+            and abs(image.pixelColor(x, y).blue() - wanted.blue()) <= 18
+            for y in range(rect.top(), rect.bottom() + 1)
+            for x in range(rect.left(), rect.right() + 1))
+    finally:
+        table.close()
+
+
+def test_tree_current_row_marker_handles_the_branch_column(manager, qt_app):
+    """Un arbre indenté marque sa ligne courante même si x = 0 est la colonne des chevrons."""
+    from PySide6.QtGui import QStandardItem, QStandardItemModel
+    from PySide6.QtWidgets import QAbstractItemView, QTreeView
+
+    from azimut.ui.selection import attach_row_marker, paint_row_markers
+
+    class MarkedTree(QTreeView):
+        def paintEvent(self, event) -> None:  # noqa: N802 - API Qt
+            super().paintEvent(event)
+            paint_row_markers(self, event)
+
+    manager.apply(qt_app)
+    view = MarkedTree()
+    view.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+    view.setIndentation(scaled(18))
+    model = QStandardItemModel(view)
+    model.appendRow(QStandardItem("Mère"))
+    view.setModel(model)
+    attach_row_marker(view, use_current=True)
+    view.resize(420, 160)
+    view.show()
+    try:
+        view.setCurrentIndex(model.index(0, 0))
+        qt_app.processEvents()
+        image = view.viewport().grab().toImage()
+        rect = view.visualRect(model.index(0, 0))
+        assert _same_pixel(image, 1, rect.center().y(), token("accent"))
+    finally:
+        view.close()
+
+
+def _same_pixel(image, x: int, y: int, name: str, tolerance: int = 4) -> bool:
+    if not (0 <= x < image.width() and 0 <= y < image.height()):
+        return False
+    pixel, wanted = image.pixelColor(x, y), QColor(name)
+    return (abs(pixel.red() - wanted.red()) <= tolerance
+            and abs(pixel.green() - wanted.green()) <= tolerance
+            and abs(pixel.blue() - wanted.blue()) <= tolerance)
 
 
 def test_brand_logo_has_a_variant_per_theme(qapp):
@@ -320,6 +517,26 @@ def test_light_theme_separates_page_and_cards():
     assert veil.alpha() >= 220
 
 
+def test_dedup_tree_keeps_its_action_color_under_selection():
+    """Dedup marque la ligne choisie d'une barre orange, sans fond orange."""
+    for theme in ("light", "dark"):
+        qss = build_qss(theme)
+        assert "QTreeView#DedupTree { selection-background-color: transparent;" in qss
+        assert ("QTreeView#DedupTree::item:selected, QTreeView#DedupTree::item:hover "
+                "{ background: transparent; }") in qss
+
+
+def test_all_item_views_share_the_global_selection_marker():
+    """Tableaux, arbres et listes n'ont plus de fond orange : la marque est peinte par la vue."""
+    for theme in ("light", "dark"):
+        qss = build_qss(theme)
+        assert "selection-background-color: transparent; selection-color:" in qss
+        assert ("QTableView::item:selected, QTreeView::item:selected, QListView::item:selected "
+                "{ background-color: transparent; }") in qss
+        # Les listes déroulantes restent des contrôles à fond orange.
+        assert "QComboBox QAbstractItemView::item:selected { background-color:" in qss
+
+
 def test_scope_type_tree_keeps_its_row_color_on_hover():
     """Le survol générique des arbres ne doit pas repeindre une ligne d'erreur."""
     for theme in ("light", "dark"):
@@ -343,12 +560,46 @@ def test_defaults(manager):
     assert manager.appearance() == "system"
     assert manager.theme() == "dark"                  # offscreen : schéma inconnu, repli sombre
     assert manager.zoom() == 1.0
+    assert manager.selection_style() == "bar"
 
 
 def test_system_appearance_uses_the_detected_scheme(qt_app, prefs, monkeypatch):
     monkeypatch.setattr(system_accessibility, "color_scheme", lambda: "light")
     tm = ThemeManager(prefs)
     assert tm.appearance() == "system" and tm.theme() == "light"
+
+
+def test_appearance_preview_paints_the_pending_system_theme(qt_app, prefs, monkeypatch):
+    """L'aperçu lui-même peint le thème du bureau quand « Système » est choisi."""
+    from azimut.ui.appearance_preview import AppearancePreview
+    from azimut.ui.theme import palette
+
+    prefs.set("theme", "dark")
+    monkeypatch.setattr(system_accessibility, "color_scheme", lambda: "light")
+    monkeypatch.setattr(ThemeManager, "_instance", ThemeManager(prefs))
+    preview = AppearancePreview()
+    try:
+        preview.resize(420, 190)
+        preview.set_state("system", 1.0, "papicons", "bar")
+        preview.show()
+        qt_app.processEvents()
+        image = preview.grab().toImage()
+        assert _same_pixel(image, 4, 4, palette("light")["bg"])
+        assert not _same_pixel(image, 4, 4, palette("dark")["bg"])
+    finally:
+        preview.close()
+        preview.deleteLater()
+
+
+def test_resolved_theme_previews_system_without_applying(qt_app, prefs, monkeypatch):
+    """Un aperçu de « Système » suit le bureau, même si le thème appliqué est explicite."""
+    prefs.set("theme", "dark")
+    monkeypatch.setattr(system_accessibility, "color_scheme", lambda: "light")
+    tm = ThemeManager(prefs)
+    assert tm.appearance() == "dark" and tm.theme() == "dark"
+    assert tm.resolved_theme("system") == "light"
+    assert tm.resolved_theme("dark") == "dark"
+    assert tm.theme() == "dark"                    # la résolution n'applique rien
 
 
 def test_stored_theme_is_restored_at_launch(qt_app, prefs, monkeypatch):

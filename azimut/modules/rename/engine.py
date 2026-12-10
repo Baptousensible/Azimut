@@ -20,7 +20,8 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from azimut.core.fsutil import iter_files, move_no_replace
+from azimut.core.csvutil import csv_safe
+from azimut.core.fsutil import file_suffix, iter_files, move_no_replace
 from azimut.core.logs import get_logger
 
 _log = get_logger("rename.engine")
@@ -50,6 +51,9 @@ DATE_FORMATS: dict[str, tuple[str, str]] = {
     "day": ("AAAA-MM-JJ   (jour seul, 2008-06-15)", "%Y-%m-%d"),
 }
 DEFAULT_FORMAT = "full"
+DATE_FORMAT_CUSTOM = "custom"
+DEFAULT_DATE_PATTERN = "%d.%m.%Y"
+CUSTOM_PATTERN_LIMIT = 80                 # motif strftime personnalisé, en caractères
 
 STATUS_RENAME = "À renommer"
 STATUS_OK = "Déjà conforme"
@@ -61,12 +65,6 @@ TAG_BY_STATUS = {STATUS_RENAME: "ok", STATUS_OK: "info", STATUS_SKIPPED: "", STA
 
 TEMP_PREFIX = ".azimut_tmp_"
 _PARASITE_PREFIXES = ("._", TEMP_PREFIX)
-_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
-
-
-def csv_safe(cell: str) -> str:
-    """Neutralise une cellule CSV interprétable comme formule par Excel / LibreOffice (CWE-1236)."""
-    return "'" + cell if cell.startswith(_FORMULA_PREFIXES) else cell
 
 
 # ── Lecture des dates (ExifTool) ──────────────────────────────────────
@@ -128,6 +126,19 @@ _TOKENS = [
 _ILLEGAL = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
 
+def _already_conforming(old_name: str, base: str, ext: str) -> bool:
+    """Nom déjà au format produit : ``base + ext`` ou ``base_N.ext`` (N de 1 à 3 chiffres)."""
+    if not old_name.startswith(base):
+        return False
+    rest = old_name[len(base):]
+    if ext:
+        if not rest.endswith(ext):
+            return False
+        rest = rest[:-len(ext)]
+    return rest == "" or (rest.startswith("_") and rest[1:].isdecimal()
+                          and 1 <= len(rest) - 1 <= 3)
+
+
 def sanitize_prefix(text: str) -> str:
     """Rend un préfixe utilisable comme début de nom de fichier (tous systèmes)."""
     s = _ILLEGAL.sub("_", text or "")
@@ -167,7 +178,7 @@ def type_acronym(ext: str) -> str:
 
 def build_base(prefix: str, when: datetime, fmt: str, acronym: str = "") -> str:
     """[ACRONYME_][préfixe_]date"""
-    return "_".join(p for p in (acronym, prefix, when.strftime(fmt)) if p)
+    return "_".join(p for p in (acronym, prefix, format_date(when, fmt)) if p)
 
 
 # ── Lignes et calcul des nouveaux noms ────────────────────────────────
@@ -204,9 +215,38 @@ class Options:
     add_type: bool = True
     use_mtime: bool = False
     template: str = ""                       # modèle libre ; vide = comportement historique
+    date_pattern: str = ""                   # format personnalisé (strftime) quand fmt == "custom"
 
 
 _INVALID_FILENAME = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+
+
+def is_valid_date_pattern(pattern: str) -> bool:
+    """Vrai si le format personnalisé donne une date lisible avec strftime."""
+    pat = (pattern or "").strip()
+    if not pat or len(pat) > CUSTOM_PATTERN_LIMIT or not re.search(r"%[-_0^#]*[A-Za-z]", pat):
+        return False
+    try:
+        sample = datetime(2008, 6, 15, 14, 30, 0).strftime(pat)
+    except (ValueError, OSError):
+        return False
+    return bool(sample.strip())
+
+
+def resolve_date_format(fid: str, pattern: str = "") -> str:
+    """Motif strftime retenu : format personnalisé s'il est valide, sinon format par défaut."""
+    if fid == DATE_FORMAT_CUSTOM and is_valid_date_pattern(pattern):
+        return pattern.strip()
+    return DATE_FORMATS.get(fid, DATE_FORMATS[DEFAULT_FORMAT])[1]
+
+
+def format_date(when: datetime, fmt: str) -> str:
+    """Rend la date pour un nom de fichier, sans caractère interdit (ex. « / » devient « _ »)."""
+    try:
+        text = when.strftime(fmt)
+    except (ValueError, OSError):
+        text = when.strftime(DATE_FORMATS[DEFAULT_FORMAT][1])
+    return _INVALID_FILENAME.sub("_", text).strip(" .")
 
 
 def render_template(template: str, when: datetime, *, prefix: str = "", acronym: str = "",
@@ -216,12 +256,25 @@ def render_template(template: str, when: datetime, *, prefix: str = "", acronym:
     Les caractères interdits dans un nom de fichier sont remplacés par « _ » ; un modèle
     vide ou réduit à des séparateurs retombe sur le nom historique.
     """
-    text = (template.replace("{date}", when.strftime(fmt))
+    text = (template.replace("{date}", format_date(when, fmt))
                     .replace("{prefix}", prefix)
                     .replace("{type}", acronym)
                     .replace("{index}", f"{index:03d}"))
     text = _INVALID_FILENAME.sub("_", text).strip(" .")
     return text or build_base(prefix, when, fmt, acronym)
+
+
+def _effective_prefix(r: RenameRow, fmt: str, cache: dict[str, str]) -> str:
+    """Préfixe automatique, sans la date déjà rendue par le format courant (idempotence)."""
+    source = r.prefix
+    if source == r.auto_prefix and r.date and r.ext:
+        stem = r.old_name[:-len(r.ext)]
+        date_text = format_date(r.date, fmt)
+        if date_text and stem.lower().endswith(date_text.lower()):
+            source = extract_prefix(stem[:-len(date_text)])
+    if source not in cache:
+        cache[source] = sanitize_prefix(source)
+    return cache[source]
 
 
 def compute_names(rows: Sequence[RenameRow], entries: dict[str, set[str]], options: Options) -> None:
@@ -230,9 +283,11 @@ def compute_names(rows: Sequence[RenameRow], entries: dict[str, set[str]], optio
     Les collisions (même nom dans le même dossier) reçoivent un compteur _2, _3… ; un nom déjà pris par un
     fichier qui ne bouge pas n'est jamais écrasé. ``entries`` : noms (en minuscules) présents par dossier.
     """
-    fmt = DATE_FORMATS.get(options.fmt, DATE_FORMATS[DEFAULT_FORMAT])[1]
+    fmt = resolve_date_format(options.fmt, options.date_pattern)
     template = options.template.strip()
     by_folder: dict[str, list[RenameRow]] = defaultdict(list)
+    prefix_cache: dict[str, str] = {}
+    date_cache: dict[datetime, str] = {}
     for r in rows:
         r.new_name = r.old_name
         if r.date_meta:
@@ -242,8 +297,8 @@ def compute_names(rows: Sequence[RenameRow], entries: dict[str, set[str]], optio
         else:
             r.date, r.source, r.status = None, "", STATUS_NO_DATE
             continue
-        r.ext = Path(r.old_name).suffix
-        prefix = sanitize_prefix(r.prefix) if options.keep_prefix else ""
+        r.ext = file_suffix(r.old_name)
+        prefix = _effective_prefix(r, fmt, prefix_cache) if options.keep_prefix else ""
         acronym = type_acronym(r.ext) if options.add_type else ""
         if template:
             # Le numéro d'ordre n'est connu qu'après le tri du dossier : on planifie
@@ -252,32 +307,40 @@ def compute_names(rows: Sequence[RenameRow], entries: dict[str, set[str]], optio
                 r.status = STATUS_SKIPPED
             else:
                 r.status = STATUS_RENAME
-                by_folder[str(r.folder)].append(r)
+                by_folder[str(r.path.parent)].append(r)
             continue
-        r.base = build_base(prefix, r.date, fmt, acronym)
-        if re.fullmatch(re.escape(r.base) + r"(?:_\d{1,3})?" + re.escape(r.ext), r.old_name):
+        if r.date not in date_cache:
+            date_cache[r.date] = format_date(r.date, fmt)
+        r.base = "_".join(p for p in (acronym, prefix, date_cache[r.date]) if p)
+        if _already_conforming(r.old_name, r.base, r.ext):
             r.status = STATUS_OK                    # déjà conforme : nom identique, ou identique + compteur _N
         elif not r.checked:
             r.status = STATUS_SKIPPED
         else:
             r.status = STATUS_RENAME
-            by_folder[str(r.folder)].append(r)
+            by_folder[str(r.path.parent)].append(r)
 
     for folder, todo in by_folder.items():
         taken = set(entries.get(folder, ()))
         for r in todo:                              # ces fichiers vont libérer leur nom
             taken.discard(r.old_name.lower())
         ordered = sorted(todo, key=lambda x: (x.date or datetime.min, x.old_name.lower()))
+        next_suffix: dict[tuple[str, str], int] = {}
         for position, r in enumerate(ordered, 1):
             if template:
-                prefix = sanitize_prefix(r.prefix) if options.keep_prefix else ""
+                prefix = _effective_prefix(r, fmt, prefix_cache) if options.keep_prefix else ""
                 acronym = type_acronym(r.ext) if options.add_type else ""
                 r.base = render_template(template, r.date, prefix=prefix, acronym=acronym,
                                          index=position, fmt=fmt)
-            n, name = 1, r.base + r.ext
+            # Le prochain compteur libre est mémorisé par radical : sans lui, chaque
+            # ligne repartait de 1 et un lot au même horodatage devenait quadratique.
+            key = (r.base, r.ext)
+            n = next_suffix.get(key, 1)
+            name = r.base + r.ext if n == 1 else f"{r.base}_{n}{r.ext}"
             while name.lower() in taken:
                 n += 1
                 name = f"{r.base}_{n}{r.ext}"
+            next_suffix[key] = n + 1
             taken.add(name.lower())
             r.new_name = name
             if name == r.old_name:

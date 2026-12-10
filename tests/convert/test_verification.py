@@ -47,6 +47,30 @@ def test_manifest_size_problems_flags_truncated_outputs_only(tmp_path):
     assert engine.manifest_size_problems(base) == []
 
 
+def test_manifest_cannot_point_outside_the_output_folder(tmp_path):
+    """Une clé absolue ou « ../ » ne fait pas proposer un fichier hors de la sortie."""
+    base = tmp_path / "S_Converted"
+    base.mkdir()
+    inside = base / "photo.avif"
+    inside.write_bytes(b"abc")
+    outside = tmp_path / "secret.bin"
+    outside.write_bytes(b"x")
+    problems = engine.manifest_size_problems(base, {
+        "photo.avif": {"dest_size": 99},
+        str(outside): {"dest_size": 99},
+        "../secret.bin": {"dest_size": 99},
+    })
+    assert [p.path for p in problems] == [inside]
+
+
+def test_manifest_read_is_bounded_and_survives_deep_nesting(tmp_path):
+    path = tmp_path / engine.MANIFEST_NAME
+    path.write_text("[" * 60_000, encoding="utf-8")          # imbrication pathologique
+    assert engine.load_manifest(tmp_path) == {}
+    path.write_text("{" + "x" * engine.MAX_MANIFEST_BYTES, encoding="utf-8")
+    assert engine.load_manifest(tmp_path) == {}
+
+
 def test_verify_worker_reports_interrupted_temporary_and_counts_suspects(qapp, tmp_path):
     from azimut.modules.convert.workers import VerifyWorker
 

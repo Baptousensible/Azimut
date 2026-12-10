@@ -17,7 +17,7 @@ from azimut.modules.scope.treeview import ComparisonTree
 from azimut.modules.scope.workers import CompareWorker
 from azimut.ui import icons
 from azimut.ui.file_dialog import choose_directory, choose_files, choose_save_file
-from azimut.ui.controls import CheckBox, CopyFeedbackButton, SegmentedControl
+from azimut.ui.controls import OPTION_GAP, CheckBox, CopyFeedbackButton, SegmentedControl
 from azimut.ui.module_window import ModuleWindow
 from azimut.ui.theme import scaled
 from azimut.ui.widgets import Card, PathDropZone, SegmentLegend, plain_message
@@ -205,7 +205,7 @@ class ScopeWindow(ModuleWindow):
         self._wide_box.setSpacing(8)
         self._wide_bar = QHBoxLayout()
         self._wide_bar.setContentsMargins(0, 0, 0, 0)
-        self._wide_bar.setSpacing(scaled(8))
+        self._wide_bar.setSpacing(scaled(OPTION_GAP))
         self._wide_bar.addStretch(1)
         self._wide_box.addLayout(self._wide_bar)
         self._wide_box.addWidget(self._display_row)
@@ -217,7 +217,7 @@ class ScopeWindow(ModuleWindow):
         self._compact2_rows = [QHBoxLayout(), QHBoxLayout()]
         for row in self._compact2_rows:
             row.setContentsMargins(0, 0, 0, 0)
-            row.setSpacing(scaled(8))
+            row.setSpacing(scaled(OPTION_GAP))
             row.addStretch(1)
             compact2.addLayout(row)
         self._filters_compact2.hide()
@@ -229,7 +229,7 @@ class ScopeWindow(ModuleWindow):
         self._compact3_rows = [QHBoxLayout(), QHBoxLayout(), QHBoxLayout()]
         for row in self._compact3_rows:
             row.setContentsMargins(0, 0, 0, 0)
-            row.setSpacing(scaled(8))
+            row.setSpacing(scaled(OPTION_GAP))
             row.addStretch(1)
             compact3.addLayout(row)
         self._filters_compact3.hide()
@@ -239,7 +239,7 @@ class ScopeWindow(ModuleWindow):
         self._filters_single = QWidget()
         single = QHBoxLayout(self._filters_single)
         single.setContentsMargins(0, 0, 0, 0)
-        single.setSpacing(scaled(8))
+        single.setSpacing(scaled(OPTION_GAP))
         single.addStretch(1)
         self._single_row = single
         self._filters_single.hide()
@@ -576,10 +576,10 @@ class ScopeWindow(ModuleWindow):
         au-dessus, trois rangées avec titre en ligne, puis trois rangées avec titre
         au-dessus. Les largeurs incluent les marges de la carte.
         """
-        gap = scaled(8)
-        # Le titre reste collé à sa rangée : quelques pixels suffisent et la carte
-        # peut ainsi tenir à côté du résumé sur une fenêtre plus étroite.
-        title_gap = scaled(6)
+        gap = scaled(OPTION_GAP)
+        # Le titre prend la même place que deux réglages quand il rejoint leur rangée :
+        # l'écart mesuré doit être celui que la ligne appliquera réellement.
+        title_gap = gap
         visible_label = () if self.lbl_search.isHidden() else (self.lbl_search,)
         title = self._options_title
         title_w = title.sizeHint().width() if title is not None else 0
@@ -766,6 +766,9 @@ class ScopeWindow(ModuleWindow):
 
         self.type_button = QPushButton()
         self.type_button.setProperty("kind", "secondary")
+        # Le chevron vient de la feuille de style, une seule fois : le libellé n'en
+        # porte plus un second, et macOS n'ajoute pas son propre indicateur natif.
+        self.type_button.setProperty("hasMenu", True)
         self.type_button.setMenu(self.type_menu)
         self.type_button.setMinimumWidth(scaled(170))
         self.type_button.setAccessibleName(self.tr("Types de fichiers comparés"))
@@ -815,7 +818,7 @@ class ScopeWindow(ModuleWindow):
         """Le bouton annonce la sélection ; un point signale un choix non validé."""
         pending = self._selected_type_kinds() != self._applied_type_kinds
         prefix = "● " if pending else ""
-        self.type_button.setText(f"{prefix}{self._type_summary()}  ▾")
+        self.type_button.setText(f"{prefix}{self._type_summary()}")
         self.type_button.setToolTip(
             self.tr("Familles en attente : ouvrez le menu et cliquez sur « Valider » "
                     "pour les appliquer.") if pending else self._type_tooltip)

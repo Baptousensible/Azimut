@@ -1,7 +1,11 @@
 """Construit Azimut avec PyInstaller (multiplateforme) et affiche les tailles.
 
+Les binaires de la plateforme sont téléchargés automatiquement s'ils manquent, puis
+vérifiés avec le verrou. Le build échoue plutôt que de produire un paquet incomplet.
+
 Usage : python packaging/build.py
         AZIMUT_ONEFILE=1 python packaging/build.py   (fichier unique)
+        AZIMUT_SKIP_BINARIES=1 python packaging/build.py   (développement seulement)
 """
 from __future__ import annotations
 
@@ -21,9 +25,11 @@ _log = logging.getLogger("azimut.packaging.build")
 OUTPUT_NAME = "Azimut"
 WARN_LIMIT = 300 * 1024 * 1024  # 300 Mo
 REQUIRED_BINARIES = ("ffmpeg", "ffprobe", "exiftool")
+FETCH_BINARIES = Path("packaging") / "fetch_binaries.py"
 ANIMATED_SOURCE = ROOT / "azimut" / "resources" / "icons_animated"
 ANIMATED_LICENSE = "LICENSE-lucide-animated.txt"
 THIRD_PARTY_NOTICES = "THIRD_PARTY_NOTICES.md"
+
 
 
 def platform_tag() -> str:
@@ -67,21 +73,90 @@ def path_size(path: Path) -> int:
     return total
 
 
-def check_binaries(tag: str) -> bool:
-    """Avertit (sans bloquer) si des binaires à embarquer manquent."""
+def required_binary_paths(tag: str) -> list[tuple[str, Path, bool]]:
+    """Fichiers et dossiers exigés pour un paquet autonome, avec le libellé affiché."""
     folder = ROOT / "bin" / tag
-    suffix = ".exe" if tag.startswith("windows") else ""
-    missing = [n for n in REQUIRED_BINARIES if not (folder / f"{n}{suffix}").is_file()]
-    if tag.startswith("windows") and (folder / f"exiftool{suffix}").is_file() \
-            and not (folder / "exiftool_files").is_dir():
-        print("ATTENTION : bin/%s/exiftool_files/ est absent (requis par exiftool.exe)." % tag)
+    if tag.startswith("windows"):
+        return [
+            ("ffmpeg.exe", folder / "ffmpeg.exe", False),
+            ("ffprobe.exe", folder / "ffprobe.exe", False),
+            ("exiftool.exe", folder / "exiftool.exe", False),
+            ("exiftool_files/", folder / "exiftool_files", True),
+            ("BINARIES-SOURCES.txt", folder / "BINARIES-SOURCES.txt", False),
+        ]
+    return [
+        ("ffmpeg", folder / "ffmpeg", False),
+        ("ffprobe", folder / "ffprobe", False),
+        ("exiftool", folder / "exiftool", False),
+        ("exiftool-perl/exiftool", folder / "exiftool-perl" / "exiftool", False),
+        ("exiftool-perl/lib/", folder / "exiftool-perl" / "lib", True),
+        ("perl/bin/perl", folder / "perl" / "bin" / "perl", False),
+        ("BINARIES-SOURCES.txt", folder / "BINARIES-SOURCES.txt", False),
+    ]
+
+
+def check_binaries(tag: str, *, warn: bool = True) -> bool:
+    """Vérifie que tous les binaires et leurs fichiers voisins sont présents."""
+    missing = [name for name, path, is_dir in required_binary_paths(tag)
+               if not (path.is_dir() if is_dir else path.is_file())]
     if not missing:
         print(f"Binaires trouvés dans bin/{tag}/ : {', '.join(REQUIRED_BINARIES)}.")
         return True
-    print(f"ATTENTION : binaire(s) absent(s) de bin/{tag}/ : {', '.join(n + suffix for n in missing)}.")
-    print("  Le paquet sera construit sans eux : Azimut cherchera alors dans les préférences, puis le PATH.")
-    print("  Voir bin/README.md pour les déposer.")
+    if warn:
+        print(f"ATTENTION : élément(s) absent(s) de bin/{tag}/ : {', '.join(missing)}.")
+        print("  Le paquet ne serait pas clé en main : Azimut chercherait dans les préférences, puis le PATH.")
+        print("  Lancez « python packaging/fetch_binaries.py » ou consultez bin/README.md.")
     return False
+
+
+def ensure_binaries(tag: str) -> bool:
+    """Télécharge les binaires manquants ; échoue plutôt que de produire un paquet incomplet."""
+    if check_binaries(tag):
+        return True
+    if os.environ.get("AZIMUT_SKIP_BINARIES", "").strip() == "1" \
+            and os.environ.get("AZIMUT_REQUIRE_BINARIES", "").strip() != "1":
+        print("AZIMUT_SKIP_BINARIES=1 : build de développement sans FFmpeg / ExifTool embarqués.")
+        return True
+    print("Téléchargement automatique de FFmpeg, FFprobe et ExifTool (verrou de packaging/binaries.lock.json)…")
+    result = subprocess.run([sys.executable, str(FETCH_BINARIES)], cwd=ROOT, check=False)
+    if result.returncode != 0:
+        print("ERREUR : téléchargement des binaires impossible ; paquet clé en main refusé.")
+        print("  Vérifiez le réseau et packaging/binaries.lock.json, ou utilisez AZIMUT_SKIP_BINARIES=1 "
+              "pour un build de développement incomplet.")
+        return False
+    if not check_binaries(tag):
+        print("ERREUR : les binaires restent incomplets après le téléchargement.")
+        return False
+    return True
+
+
+def _load_make_icons():
+    """Charge make_icons.py voisin (packaging/ n'est pas un paquet Python)."""
+    path = Path(__file__).resolve().parent / "make_icons.py"
+    spec = importlib.util.spec_from_file_location("azimut_make_icons", path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+def ensure_icons() -> bool:
+    """Régénère les variantes d'icônes depuis le logo, puis vérifie le jeu complet.
+
+    La génération est idempotente : le même logo donne les mêmes octets. On ne se fie
+    donc pas aux dates de fichiers, qui ne survivent ni à une copie ni à une archive :
+    un logo remplacé est toujours repris, même si les anciens fichiers semblent récents.
+    """
+    module = _load_make_icons()
+    written = module.build_icons()
+    problems = module.verify_icons()
+    if problems:
+        print("ERREUR : icônes incomplètes :")
+        for problem in problems:
+            print(f"  - {problem}")
+        return False
+    print(f"Icônes : {len(written)} fichier(s) régénéré(s) (ico, icns, hicolor).")
+    return True
 
 
 def find_output(dist: Path) -> Path | None:
@@ -169,13 +244,13 @@ def main() -> int:
     tag = platform_tag()
     onefile = os.environ.get("AZIMUT_ONEFILE", "").strip() == "1"
     print(f"Plateforme : {tag} — mode {'fichier unique' if onefile else 'dossier'}")
-    found = check_binaries(tag)
-    if not found and os.environ.get("AZIMUT_REQUIRE_BINARIES", "").strip() == "1":
-        print("ERREUR : binaires manquants alors que AZIMUT_REQUIRE_BINARIES=1 (lancez python packaging/fetch_binaries.py).")
+    if not ensure_binaries(tag):
         return 1
 
     if importlib.util.find_spec("PyInstaller") is None:
         print("ERREUR : PyInstaller n'est pas installé (pip install pyinstaller).")
+        return 1
+    if not ensure_icons():
         return 1
 
     cmd = [sys.executable, "-m", "PyInstaller", SPEC.as_posix(), "--noconfirm", "--clean"]

@@ -147,6 +147,11 @@ class RenameWindow(ModuleWindow):
             self.cmb_format.addItem(pattern, fid)
             self.cmb_format.setItemData(index, full, Qt.ItemDataRole.ToolTipRole)
             self._date_examples[fid] = example
+        custom_index = self.cmb_format.count()
+        self.cmb_format.addItem(self.tr("Personnalisé (ex. 2008.06.15)"), eng.DATE_FORMAT_CUSTOM)
+        self.cmb_format.setItemData(custom_index,
+                                    self.tr("Format personnalisé : écrivez les jetons dans le champ ci-dessous."),
+                                    Qt.ItemDataRole.ToolTipRole)
         self.cmb_format.setCurrentIndex(max(0, self.cmb_format.findData(p.get("format", eng.DEFAULT_FORMAT))))
         # Les libellés de format sont longs : la liste ne doit pas élargir le panneau.
         fit_combo_to_panel(self.cmb_format)
@@ -157,9 +162,20 @@ class RenameWindow(ModuleWindow):
         self.date_example = QLabel()
         self.date_example.setProperty("role", "muted")
         self.date_example.setWordWrap(True)
-        card.body_layout.addWidget(self.date_example)
-        self._sync_format_tooltip()
         card.body_layout.addWidget(self.cmb_format)
+        self.custom_format_label = QLabel(self.tr("Format personnalisé (jetons : %Y, %m, %d, %H, %M, %S)"))
+        self.custom_format_label.setWordWrap(True)
+        self.edit_date_format = QLineEdit()
+        self.edit_date_format.setMaxLength(eng.CUSTOM_PATTERN_LIMIT)
+        self.edit_date_format.setPlaceholderText(self.tr("%d.%m.%Y"))
+        self.edit_date_format.setText(str(p.get("date_pattern", "") or eng.DEFAULT_DATE_PATTERN))
+        self.edit_date_format.setToolTip(self.tr(
+            "Jetons : %Y année, %m mois, %d jour, %H heure, %M minute, %S seconde. "
+            "Exemple : %d.%m.%Y. Les caractères interdits dans un nom de fichier deviennent « _ »."))
+        self.edit_date_format.textChanged.connect(self._on_date_pattern_changed)
+        for widget in (self.custom_format_label, self.edit_date_format, self.date_example):
+            card.body_layout.addWidget(widget)
+        self._sync_format_tooltip()
         card.body_layout.addWidget(QLabel(self.tr("Modèle personnalisé (facultatif)")))
         self.edit_template = QLineEdit()
         self.edit_template.setPlaceholderText(self.tr("{type}_{prefix}_{date}_{index}"))
@@ -220,8 +236,8 @@ class RenameWindow(ModuleWindow):
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidget(side)
         self.set_side_panel(scroll, self.tr("Réglages"))
-        self._lockables = [self.drop, self.cmb_format, self.edit_template, self.chk_prefix, self.chk_type,
-                           self.chk_mtime, self.chk_recursive, self.cmb_filter, self.edit_prefix,
+        self._lockables = [self.drop, self.cmb_format, self.edit_date_format, self.edit_template, self.chk_prefix,
+                           self.chk_type, self.chk_mtime, self.chk_recursive, self.cmb_filter, self.edit_prefix,
                            self.btn_set_prefix, self.btn_auto_prefix, self.btn_clear]
         self.busyChanged.connect(lambda _busy: self._refresh_check_buttons())
         self._refresh_check_buttons()
@@ -229,18 +245,40 @@ class RenameWindow(ModuleWindow):
     def _options(self) -> eng.Options:
         return eng.Options(fmt=str(self.cmb_format.currentData()), keep_prefix=self.chk_prefix.isChecked(),
                            add_type=self.chk_type.isChecked(), use_mtime=self.chk_mtime.isChecked(),
-                           template=self.edit_template.text().strip())
+                           template=self.edit_template.text().strip(),
+                           date_pattern=self.edit_date_format.text().strip())
 
     def _sync_format_tooltip(self, _index: int = 0) -> None:
         """Sépare le format de son exemple : la liste fermée reste lisible à 80 %."""
-        fid = self.cmb_format.currentData()
-        example = self._date_examples.get(fid, "")
+        fid = str(self.cmb_format.currentData())
+        custom = fid == eng.DATE_FORMAT_CUSTOM
+        self.custom_format_label.setVisible(custom)
+        self.edit_date_format.setVisible(custom)
+        if custom:
+            pattern = self.edit_date_format.text()
+            example = eng.format_date(datetime(2008, 6, 15, 14, 30, 0),
+                                      eng.resolve_date_format(fid, pattern))
+            if eng.is_valid_date_pattern(pattern):
+                self.date_example.setText(example)
+            else:
+                self.date_example.setText(self.tr("Non valide — repli sur le format complet : {example}")
+                                          .format(example=example))
+        else:
+            example = self._date_examples.get(fid, "")
+            self.date_example.setText(str(example))
         full = (self.cmb_format.itemData(self.cmb_format.currentIndex(), Qt.ItemDataRole.ToolTipRole)
                 or self.cmb_format.currentText())
         self.cmb_format.setToolTip(str(full))
         self.cmb_format.setAccessibleDescription(str(full))
-        self.date_example.setText(str(example))
-        self.date_example.setVisible(bool(example))
+        self.date_example.setVisible(bool(self.date_example.text()))
+
+    def _on_date_pattern_changed(self, text: str) -> None:
+        """Un format personnalisé se voit tout de suite, sans attendre « Renommer »."""
+        self.prefs.set("date_pattern", text)
+        self._sync_format_tooltip()
+        self._sync_template_example()
+        if self.cmb_format.currentData() == eng.DATE_FORMAT_CUSTOM:
+            self._recompute()
 
     def _on_template_changed(self, text: str) -> None:
         self.prefs.set("template", text)
@@ -254,7 +292,7 @@ class RenameWindow(ModuleWindow):
                 "Facultatif : {type}_{prefix}_{date}_{index} ; sans modèle, le format choisi s'applique."))
             return
         fid = str(self.cmb_format.currentData())
-        fmt = eng.DATE_FORMATS.get(fid, eng.DATE_FORMATS[eng.DEFAULT_FORMAT])[1]
+        fmt = eng.resolve_date_format(fid, self.edit_date_format.text())
         example = eng.render_template(template, datetime(2008, 6, 15, 14, 30, 0),
                                       prefix="Vacances", acronym="IMG", index=1, fmt=fmt)
         self.template_example.setText(self.tr("Exemple : {name}.jpg").format(name=example))

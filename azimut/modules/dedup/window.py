@@ -3,8 +3,11 @@ from __future__ import annotations
 
 import math
 import os
+import time
+from collections import deque
 from datetime import datetime
 from pathlib import Path
+from typing import Callable
 
 from PySide6.QtCore import (
     QCoreApplication,
@@ -12,6 +15,7 @@ from PySide6.QtCore import (
     QEvent,
     QModelIndex,
     QPointF,
+    QRect,
     QRectF,
     QSize,
     Qt,
@@ -22,6 +26,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import (
     QBrush,
+    QCloseEvent,
     QColor,
     QDesktopServices,
     QFont,
@@ -48,6 +53,9 @@ from PySide6.QtWidgets import (
     QSizePolicy,
     QSpinBox,
     QStackedWidget,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTreeView,
     QVBoxLayout,
     QWidget,
@@ -59,7 +67,6 @@ from azimut.core.fsutil import format_size
 from azimut.core.module_spec import ModuleSpec
 from azimut.core.prefs import Preferences
 from azimut.modules.dedup.actions import (
-    JOURNAL_META_NAME,
     MODE_DELETE,
     MODE_QUARANTINE,
     MODE_TRASH,
@@ -67,6 +74,7 @@ from azimut.modules.dedup.actions import (
     ApplyReport,
     default_quarantine_parent,
     export_report,
+    journal_is_trusted,
     plan_deletions,
     trash_available,
 )
@@ -92,17 +100,27 @@ from azimut.modules.dedup.model import (
 )
 from azimut.modules.dedup.workers import ApplyWorker, ScanWorker, UndoWorker
 from azimut.ui import icons
-from azimut.ui.controls import CheckBox, SegmentedControl, fit_combo_to_panel, set_action_available
+from azimut.ui.controls import (CHECK_TEXT_GAP, OPTION_GAP, CheckBox, SegmentedControl,
+                                 fit_combo_to_panel, set_action_available)
 from azimut.ui.file_dialog import choose_directory, choose_file, choose_save_file
 from azimut.ui.flow_layout import FlowLayout
 from azimut.ui.module_window import ModuleWindow
+from azimut.ui.selection import attach_row_marker, paint_row_markers
 from azimut.ui.theme import ThemeManager, scaled, token
-from azimut.ui.widgets import Card, MediaPreview, PathDropZone, PathField
+from azimut.ui.widgets import Card, MediaPreview, PathDropZone, PathField, plain_tooltip
 
 # Extensions qu'un double-clic peut ouvrir sans risque ; tout le reste est seulement montré dans son dossier.
 OPENABLE_EXTS = MEDIA_EXTS | {".pdf", ".txt"}
 
 ROLE = Qt.ItemDataRole.UserRole
+# Au-delà de ces seuils, les lignes de fichiers sont construites à l'ouverture du
+# groupe : 3 000 fichiers demandaient plusieurs secondes de gel de l'interface.
+EAGER_GROUP_LIMIT = 500
+EAGER_FILE_LIMIT = 1000
+EXPAND_SLICE_GROUPS = 64      # plafond de groupes par tranche
+ROW_SLICE_FILES = 32          # plafond de fichiers ajoutés par tranche
+EXPAND_SLICE_SECONDS = 0.03   # durée visée d'une tranche : l'interface reste réactive
+SEARCH_DEBOUNCE_MS = 150      # pause avant de filtrer une grande liste
 COLUMNS = (QCoreApplication.translate("DedupWindow", "Chemin"), QCoreApplication.translate("DedupWindow", "Côté"), QCoreApplication.translate("DedupWindow", "Taille"), QCoreApplication.translate("DedupWindow", "Date"), QCoreApplication.translate("DedupWindow", "Dimensions"), QCoreApplication.translate("DedupWindow", "Action"))
 COL_PATH, COL_SIDE, COL_SIZE, COL_DATE, COL_DIMENSIONS, COL_ACTION = range(len(COLUMNS))
 TOLERANCES = ((QCoreApplication.translate("DedupWindow", "Strict (1)"), 1), (QCoreApplication.translate("DedupWindow", "Équilibré (3)"), 3),
@@ -140,20 +158,85 @@ MODE_LABELS = {
 HINT_DOUBLE = ("A est la référence et reste protégé par défaut : seuls les fichiers de B "
                "sont proposés à la suppression. Cliquez sur le cadenas de A pour changer cela.")
 
+#: Raccourcis de la main gauche des corrections manuelles ; les flèches restent à la main
+#: droite pour naviguer. Ces lettres tombent sous les mêmes doigts en QWERTY, AZERTY et
+#: QWERTZ : elles ne changent pas de camp quand la disposition latine change.
+QUICK_KEYS: dict[str, str] = {
+    "keep": "G",        # Garder
+    "delete": "S",      # Supprimer
+    "delete_all": "T",  # Tout supprimer
+    "keep_only": "C",   # Garder uniquement celui-ci
+    "auto": "A",        # Proposition auto pour la sélection
+}
+#: Caractères que produisent ces mêmes touches sur les claviers non latins des langues
+#: d'Azimut : ЙЦУКЕН (ru, uk), grec, hébreu (israélien), arabe (101) et devanagari
+#: (InScript). Sans cette table, G cesserait de répondre dès que le clavier passe en
+#: cyrillique. Les caractères sont en échappement Unicode : « с » cyrillique et « c »
+#: latin sont identiques à l'œil.
+QUICK_KEY_FALLBACKS: dict[str, str] = {
+    "\u043f": "G", "\u044b": "S", "\u0456": "S",   # п (ru), ы (ru), і (uk)
+    "\u0435": "T", "\u0441": "C", "\u0444": "A",   # е, с, ф
+    "\u03b3": "G", "\u03c3": "S", "\u03c4": "T",   # γ, σ, τ
+    "\u03c8": "C", "\u03b1": "A",                  # ψ, α
+    "\u05e2": "G", "\u05d3": "S", "\u05d0": "T",   # ע, ד, א
+    "\u05d1": "C", "\u05e9": "A",                  # ב, ש
+    "\u0644": "G", "\u0633": "S", "\u0641": "T",   # ل, س, ف
+    "\u0624": "C", "\u0634": "A",                  # ؤ, ش
+    "\u0941": "G", "\u0947": "S", "\u0942": "T",   # ु, े, ू
+    "\u092e": "C", "\u094b": "A",                  # म, ो
+}
+
+
+class _ResultsDelegate(QStyledItemDelegate):
+    """Peint la ligne sans fond de sélection : le vert/rouge de l'action reste lisible.
+
+    Le style Qt repeint le fond et le texte d'une ligne sélectionnée ou survolée,
+    ce qui masquait justement la couleur verte ou rouge. On retire ces deux états
+    au moment de peindre la cellule ; la sélection réelle est conservée par le
+    modèle et signalée par la barre orange ou le fin encadrement de l'arbre
+    (Préférences → Apparence, « Sélection de ligne »). Les règles QSS
+    ``QTreeView#DedupTree`` font l'autre moitié du travail : elles suppriment le
+    fond natif des branches et du survol. Les deux vont ensemble.
+    """
+
+    def paint(self, painter, option, index) -> None:  # noqa: N802 - API Qt
+        quiet = QStyleOptionViewItem(option)
+        quiet.state &= ~(QStyle.StateFlag.State_Selected
+                         | QStyle.StateFlag.State_MouseOver)
+        super().paint(painter, quiet, index)
+
 
 class _ResultsTree(QTreeView):
-    """Arbre des groupes ; Espace et Suppr sont relayés par des signaux."""
+    """Arbre des groupes ; Espace, Suppr et les touches des corrections passent par des signaux."""
 
     toggleRequested = Signal()
     deleteRequested = Signal()
+    quickKeyRequested = Signal(str)
     PATH_COLUMN = 0
     PATH_DEFAULT_WIDTH = 700
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        # Les lettres n'agissent que sur une sélection réelle ; sinon elles restent
+        # disponibles pour la recherche par frappe de l'arbre.
+        self._quick_actions_enabled = False
         # Par défaut, Qt étire la dernière section (« Action », la plus étroite) quand la
         # fenêtre s'agrandit ; la zone Chemin, elle, restait figée à sa largeur initiale.
         self.header().setStretchLastSection(False)
+        self.setObjectName("DedupTree")
+        self.setItemDelegate(_ResultsDelegate(self))
+
+    def setModel(self, model) -> None:  # noqa: N802 - API Qt
+        super().setModel(model)
+        attach_row_marker(self)
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - API Qt
+        super().paintEvent(event)
+        paint_row_markers(self, event, fill_indent=True)
+
+    def set_quick_actions_enabled(self, enabled: bool) -> None:
+        """Réserve G/S/T/C/A aux corrections quand la sélection permet d'agir."""
+        self._quick_actions_enabled = bool(enabled)
 
     def fit_path_column(self) -> None:
         """Allonge Chemin sur la largeur restante, sans le réduire sous sa taille par défaut."""
@@ -171,6 +254,19 @@ class _ResultsTree(QTreeView):
         self.fit_path_column()
 
     def keyPressEvent(self, event) -> None:  # noqa: N802 - API Qt
+        # Les corrections restent au clavier tant que la liste a le focus : aucune
+        # fenêtre globale ne vient voler « A », « S » ou « T » aux listes déroulantes.
+        # Les caractères non latins remplacent la lettre : la touche physique qui porte
+        # « G » produit « п » en cyrillique, « γ » en grec, et le geste reste le même.
+        if self._quick_actions_enabled and event.modifiers() in (
+                Qt.KeyboardModifier.NoModifier, Qt.KeyboardModifier.ShiftModifier):
+            text = event.text().casefold()
+            quick = text.upper() if text.upper() in QUICK_KEYS.values() \
+                else QUICK_KEY_FALLBACKS.get(text)
+            if quick is not None:
+                self.quickKeyRequested.emit(quick)
+                event.accept()
+                return
         if event.key() == Qt.Key.Key_Space and not event.modifiers():
             self.toggleRequested.emit()
             event.accept()
@@ -451,9 +547,6 @@ class DedupWindow(ModuleWindow):
     def __init__(self, spec: ModuleSpec, parent: QWidget | None = None) -> None:
         super().__init__(spec, parent)
         self._groups: list[Group] = []
-        self._review_active = False
-        self._review_queue: list[Group] = []
-        self._review_pos = -1
         self._scan_order: dict[int, int] = {}
         self._sort_column: int | None = None
         self._sort_order = Qt.SortOrder.AscendingOrder
@@ -466,9 +559,23 @@ class DedupWindow(ModuleWindow):
         self._protect_a_touched = False
         self._quarantine_touched = False
         self._programmatic = False
+        self._quick_keys: dict[str, QPushButton] = {}
+        # Mode « plein écran » : l'en-tête, les dossiers et le sélecteur se replient.
+        self._focus_mode = False
+        self._focus_switching = False
+        self._focus_prev_state = Qt.WindowState.WindowNoState
+        self._focus_prev_geometry: QRect | None = None
+        self._focus_prev_normal_geometry: QRect | None = None
+        self._focus_target: QWidget | None = None
+        self._focus_log_was_visible = False
+        self._focus_prev_subtab = 0
+        self._focus_cancel_shortcut = QKeySequence()
         self.set_run_label(self.tr("Démarrer l'analyse"))
 
         self._build_ui()
+        self._focus_shortcut = QShortcut(QKeySequence("F11"), self)
+        self._focus_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        self._focus_shortcut.activated.connect(self._toggle_focus_mode)
         self._load_prefs()
         self._update_hint()
         self._update_stats()
@@ -499,7 +606,7 @@ class DedupWindow(ModuleWindow):
         layout.setSpacing(10)
 
         # Dossiers : A à gauche, B à droite, avec inversion au centre comme dans Scope.
-        folders = Card(self.tr("Dossiers"))
+        self._folders_card = folders = Card(self.tr("Dossiers"))
         self.field_a = PathDropZone(self.tr("Dossier A :"))
         self.field_b = PathDropZone(self.tr("Dossier B (facultatif) :"))
         self.chk_protect_a = _ProtectOrb(
@@ -542,7 +649,8 @@ class DedupWindow(ModuleWindow):
 
         # Deux pages au-dessus des options, avec le sélecteur à capsule des thèmes :
         # la configuration à gauche, les résultats (zone Chemin) à droite.
-        nav = QHBoxLayout()
+        self._nav_row = QWidget()
+        nav = QHBoxLayout(self._nav_row)
         nav.setContentsMargins(0, 0, 0, 0)
         nav.setSpacing(4)
         self._subtab_strip = SegmentedControl()
@@ -551,14 +659,14 @@ class DedupWindow(ModuleWindow):
         self._subtab_strip.currentIndexChanged.connect(self._show_subtab)
         nav.addWidget(self._subtab_strip)
         nav.addStretch(1)
-        layout.addLayout(nav)
+        layout.addWidget(self._nav_row)
 
         # Options : chaque famille de réglages est regroupée dans une zone visuelle.
         options = Card(self.tr("Options"))
 
         # Les rangées d'options passent à la ligne dans une fenêtre étroite :
         # aucune case ni valeur n'est coupée, la page défile verticalement.
-        scope_row = FlowLayout(h_spacing=10, v_spacing=6)
+        scope_row = FlowLayout(h_spacing=scaled(OPTION_GAP), v_spacing=scaled(6))
         self.chk_recursive = CheckBox(self.tr("Inclure les sous-dossiers"))
         self.chk_recursive.setChecked(True)
         self.chk_media = CheckBox(self.tr("Photos, vidéos et audios uniquement"))
@@ -576,7 +684,7 @@ class DedupWindow(ModuleWindow):
         scope_row.addWidget(self._inline_option(self.tr("Taille minimale :"), self.spin_min_size))
         options.body_layout.addWidget(self._option_group(self.tr("Portée de l'analyse"), scope_row))
 
-        detect_row = FlowLayout(h_spacing=10, v_spacing=6)
+        detect_row = FlowLayout(h_spacing=scaled(OPTION_GAP), v_spacing=scaled(6))
         self.chk_exact = CheckBox(self.tr("Doublons exacts"))
         self.chk_exact.setChecked(True)
         self.chk_exact.setToolTip(self.tr("Contenu identique, quel que soit le nom (empreinte BLAKE2b)."))
@@ -593,12 +701,12 @@ class DedupWindow(ModuleWindow):
         fit_combo_to_panel(self.cmb_tolerance)
         self.cmb_tolerance.setEnabled(False)
         self.chk_similar.toggled.connect(self.cmb_tolerance.setEnabled)
-        for w in (self.chk_exact, self.chk_similar):
-            detect_row.addWidget(w)
-        detect_row.addWidget(self._inline_option(self.tr("Tolérance :"), self.cmb_tolerance))
+        detect_row.addWidget(self.chk_exact)
+        detect_row.addWidget(self._linked_option(
+            self.chk_similar, self.tr("Tolérance :"), self.cmb_tolerance))
         detect_row.addWidget(self.chk_modified)
 
-        live_row = FlowLayout(h_spacing=10, v_spacing=6)
+        live_row = FlowLayout(h_spacing=scaled(OPTION_GAP), v_spacing=scaled(6))
         self.chk_live = CheckBox(self.tr("Live Photos"))
         self.chk_live.setToolTip(self.tr("Repère les paires IMG_1234.HEIC + IMG_1234.MOV (ou les noms convertis "
                                  "IMG_1234_heic.avif + IMG_1234_mov.webm). Elles sont seulement signalées, "
@@ -616,23 +724,23 @@ class DedupWindow(ModuleWindow):
         self.chk_live.toggled.connect(self.chk_live_drop.setEnabled)
         for check in (self.chk_exact, self.chk_similar, self.chk_live):
             check.toggled.connect(self._refresh_run_state)
-        live_row.addWidget(self.chk_live)
-        live_row.addWidget(self._inline_option(self.tr("Durée max :"), self.cmb_live_max))
+        live_row.addWidget(self._linked_option(
+            self.chk_live, self.tr("Durée max :"), self.cmb_live_max))
         # « Écarter la vidéo » reste sous Live Photos : collé à la durée, il sortait
         # de la carte à 150 % lorsque la barre de défilement réduisait la largeur utile.
-        live_drop_row = FlowLayout(h_spacing=10, v_spacing=6)
+        live_drop_row = FlowLayout(h_spacing=scaled(OPTION_GAP), v_spacing=scaled(6))
         live_drop_row.addWidget(self.chk_live_drop)
         options.body_layout.addWidget(
             self._option_group(self.tr("Détection"), detect_row, live_row, live_drop_row))
 
-        strategy_row = FlowLayout(h_spacing=10, v_spacing=6)
+        strategy_row = FlowLayout(h_spacing=scaled(OPTION_GAP), v_spacing=scaled(6))
         self.cmb_strategy = QComboBox()
         for strat in STRATEGY_LABELS:
             self.cmb_strategy.addItem(STRATEGY_TEXT.get(strat, STRATEGY_LABELS[strat]), strat.value)
         fit_combo_to_panel(self.cmb_strategy)
         strategy_row.addWidget(self._inline_option(self.tr("Proposition automatique :"), self.cmb_strategy))
 
-        mode_row = FlowLayout(h_spacing=10, v_spacing=6)
+        mode_row = FlowLayout(h_spacing=scaled(OPTION_GAP), v_spacing=scaled(6))
         self.cmb_mode = QComboBox()
         self.cmb_mode.addItem(MODE_LABELS[MODE_QUARANTINE], MODE_QUARANTINE)
         if trash_available():
@@ -683,8 +791,25 @@ class DedupWindow(ModuleWindow):
         self.edit_search.setPlaceholderText(self.tr("Rechercher un nom ou un dossier…"))
         self.edit_search.setClearButtonEnabled(True)
         self.edit_search.setToolTip(self.tr("Filtrer les groupes par nom de fichier ou par dossier (Ctrl+F)."))
-        self.edit_search.textChanged.connect(lambda _text: self._apply_filter())
+        self.edit_search.textChanged.connect(self._on_search_text_changed)
+        # Échap vide d'abord la recherche : le plein écran reste ouvert.
+        self._clear_search_shortcut = QShortcut(QKeySequence("Esc"), self.edit_search)
+        self._clear_search_shortcut.setContext(Qt.ShortcutContext.WidgetShortcut)
+        self._clear_search_shortcut.activated.connect(self.edit_search.clear)
         controls.addWidget(self.edit_search)
+        self._search_timer = QTimer(self)
+        self._search_timer.setSingleShot(True)
+        self._search_timer.setInterval(SEARCH_DEBOUNCE_MS)
+        self._search_timer.timeout.connect(self._apply_filter)
+        self._expand_timer = QTimer(self)
+        self._expand_timer.setSingleShot(True)
+        self._expand_timer.timeout.connect(self._expand_next_slice)
+        self._expand_cursor = 0
+        self._expand_total = 0
+        self._row_timer = QTimer(self)
+        self._row_timer.setSingleShot(True)
+        self._row_timer.timeout.connect(self._load_more_rows)
+        self._row_queue: deque[tuple[Group, QStandardItem, int]] = deque()
         find_shortcut = QShortcut(QKeySequence.StandardKey.Find, self)
         find_shortcut.activated.connect(self.edit_search.setFocus)
         # Deux actions explicites plutôt qu'un bouton à bascule : au-delà de 500 groupes
@@ -699,17 +824,14 @@ class DedupWindow(ModuleWindow):
         self.btn_collapse.setEnabled(False)
         self.btn_collapse.clicked.connect(self._collapse_all_groups)
         controls.addWidget(self.btn_collapse)
-        self.btn_review = QPushButton(self.tr("Revue guidée"))
-        self.btn_review.setProperty("kind", "secondary")
-        self.btn_review.setEnabled(False)
-        self.btn_review.setToolTip(self.tr(
-            "Parcourt les groupes affichés un par un, sans rien supprimer : marquez puis appliquez."))
-        self.btn_review.clicked.connect(self._review_next)
-        controls.addWidget(self.btn_review)
-        self.lbl_review = QLabel("")
-        self.lbl_review.setProperty("role", "muted")
-        self.lbl_review.hide()
-        controls.addWidget(self.lbl_review)
+        self.btn_focus = QPushButton(self.tr("Plein écran"))
+        self.btn_focus.setProperty("kind", "secondary")
+        self.btn_focus.setAccessibleName(self.tr("Plein écran"))
+        self.btn_focus.setToolTip(self.tr(
+            "Afficher les résultats en plein écran, ou revenir à la fenêtre normale (F11)"))
+        self.btn_focus.setEnabled(False)
+        self.btn_focus.clicked.connect(self._toggle_focus_mode)
+        controls.addWidget(self.btn_focus)
         bar.addLayout(controls)
         self.lbl_stats = QLabel()
         self.lbl_stats.setWordWrap(True)
@@ -741,8 +863,10 @@ class DedupWindow(ModuleWindow):
             self.tree.setColumnWidth(col, width)
         self.tree.selectionModel().selectionChanged.connect(lambda *_: self._on_selection_changed())
         self.tree.doubleClicked.connect(self._on_double_click)
+        self.tree.expanded.connect(self._on_group_expanded)
         self.tree.toggleRequested.connect(self._toggle_selection)
         self.tree.deleteRequested.connect(lambda: self._set_action(ACTION_DELETE))
+        self.tree.quickKeyRequested.connect(self._quick_key)
         self.tree.setMinimumHeight(scaled(240))
         results_page = QWidget()
         results_layout = QVBoxLayout(results_page)
@@ -774,6 +898,133 @@ class DedupWindow(ModuleWindow):
         self.subtabs.setCurrentIndex(index)
         self._subtab_strip.setCurrentIndex(index)
 
+    # ── Plein écran ─────────────────────────────────────────────────────────
+    def _toggle_focus_mode(self) -> None:
+        """Bascule entre la fenêtre complète et les résultats en plein écran."""
+        self._set_focus_mode(not self._focus_mode)
+
+    def _set_focus_mode(self, enabled: bool, *, restore_window: bool = True) -> None:
+        """Donne tout l'écran aux résultats, comme le mode plein écran de Scope.
+
+        L'en-tête, les dossiers et le sélecteur Options/Résultats se replient : il
+        reste les filtres, l'arbre, l'aperçu, les corrections et la barre d'actions.
+        Dans Azimut, seule la place de l'onglet est donnée aux résultats ; la fenêtre
+        hôte garde son état. F11 ou « Quitter le plein écran » sortent du mode.
+        """
+        enabled = bool(enabled)
+        # Sans résultat, il n'y a rien à agrandir : les dossiers restent la seule chose utile.
+        if enabled and not self._groups:
+            return
+        if enabled == self._focus_mode:
+            self._sync_focus_controls()
+            return
+
+        self._focus_mode = enabled
+        self._focus_switching = True
+        try:
+            if enabled:
+                self._focus_target = self.window() if self._embedded else self
+                self._focus_prev_subtab = self.subtabs.currentIndex()
+                self._focus_log_was_visible = not self.log_dock.isHidden()
+                self._show_subtab(1)
+                self.header.hide()
+                self.toolbar.hide()
+                self.menuBar().hide()
+                self._folders_card.hide()
+                self._nav_row.hide()
+                # Échap doit d'abord annuler un traitement, puis sortir du mode : le
+                # raccourci du bouton « Annuler » est donc pris par la fenêtre.
+                self._focus_cancel_shortcut = self.cancel_button.shortcut()
+                self.cancel_button.setShortcut(QKeySequence())
+                if self._focus_log_was_visible:
+                    self.log_dock.hide()
+                self._apply_window_limits()
+                if not self._embedded:
+                    self._focus_prev_state = self.windowState()
+                    self._focus_prev_geometry = self.geometry()
+                    self._focus_prev_normal_geometry = self.normalGeometry()
+                    self.showFullScreen()
+                self.tree.setFocus(Qt.FocusReason.OtherFocusReason)
+            else:
+                self.header.show()
+                self._folders_card.show()
+                self._nav_row.show()
+                if self._focus_log_was_visible:
+                    self.log_dock.show()
+                self._focus_log_was_visible = False
+                self.cancel_button.setShortcut(self._focus_cancel_shortcut)
+                target = self._focus_target or self
+                self._focus_target = None
+                if restore_window and not self._embedded and target is self:
+                    previous = self._focus_prev_state
+                    if previous & Qt.WindowState.WindowFullScreen:
+                        self.showNormal()
+                        normal = self._focus_prev_normal_geometry
+                        if normal is not None and normal.isValid():
+                            self.setGeometry(normal)
+                    elif previous & Qt.WindowState.WindowMaximized:
+                        self.showMaximized()
+                    else:
+                        self.showNormal()
+                        if self._focus_prev_geometry is not None:
+                            self.setGeometry(self._focus_prev_geometry)
+                if not self._embedded:
+                    self.toolbar.show()
+                    self.menuBar().show()
+                self._apply_window_limits()
+                if 0 <= self._focus_prev_subtab < self.subtabs.count():
+                    self._show_subtab(self._focus_prev_subtab)
+            self._sync_focus_controls()
+        finally:
+            self._focus_switching = False
+
+    def _sync_focus_controls(self) -> None:
+        """Le bouton nomme exactement ce que fera le prochain clic."""
+        self.btn_focus.setText(self.tr("Quitter le plein écran") if self._focus_mode
+                               else self.tr("Plein écran"))
+        self.btn_focus.setAccessibleName(self.btn_focus.text())
+
+    def _focus_minimum_size(self) -> tuple[int, int]:
+        """Minimum du plein écran : l'arbre, l'aperçu et les actions restent utiles."""
+        return scaled(640), scaled(420)
+
+    def _apply_window_limits(self) -> None:
+        """En plein écran, un minimum compact remplace celui du module."""
+        if getattr(self, "_focus_mode", False):
+            self.setMinimumSize(*self._focus_minimum_size())
+            return
+        super()._apply_window_limits()
+
+    def _check_focus_fullscreen(self) -> None:
+        """Replie le mode si le gestionnaire de fenêtres sort du plein écran."""
+        if not self._focus_mode or self._focus_switching:
+            return
+        target = self._focus_target
+        if (target is None or not target.isVisible() or target.isMinimized()
+                or target.isFullScreen()):
+            return
+        self._set_focus_mode(False, restore_window=False)
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802 - API Qt
+        """Échap quitte le plein écran, sauf dans le champ de recherche."""
+        if (event.key() == Qt.Key.Key_Escape and self._focus_mode
+                and not self.edit_search.hasFocus()):
+            if self.is_busy():
+                self.cancel_current()      # un traitement en cours s'arrête avant tout
+            else:
+                self._set_focus_mode(False)
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+    def changeEvent(self, event: QEvent) -> None:  # noqa: N802 - API Qt
+        """Une sortie de plein écran venue de l'extérieur replie le mode aussi."""
+        super().changeEvent(event)
+        if (event.type() == QEvent.Type.WindowStateChange and self._focus_mode
+                and not self._focus_switching and not self._embedded):
+            # L'état change avant la fin de showFullScreen : laisser la boucle se stabiliser.
+            QTimer.singleShot(0, self._check_focus_fullscreen)
+
     @staticmethod
     def _inline_option(label: str, widget: QWidget) -> QWidget:
         """Libellé et contrôle inséparables dans une rangée qui passe à la ligne.
@@ -785,6 +1036,23 @@ class DedupWindow(ModuleWindow):
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(6)
+        row.addWidget(QLabel(label))
+        row.addWidget(widget)
+        return box
+
+    @staticmethod
+    def _linked_option(check: QWidget, label: str, widget: QWidget) -> QWidget:
+        """Case et réglage qu'elle commande, inséparables dans une rangée qui passe à la ligne.
+
+        « Similaires » et sa tolérance, « Live Photos » et sa durée, restent ensemble :
+        sinon la liste descendait seule sous la ligne et l'on ne savait plus quelle case
+        la commandait.
+        """
+        box = QWidget()
+        row = QHBoxLayout(box)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(scaled(CHECK_TEXT_GAP))
+        row.addWidget(check)
         row.addWidget(QLabel(label))
         row.addWidget(widget)
         return box
@@ -853,19 +1121,15 @@ class DedupWindow(ModuleWindow):
         title.setStyleSheet("font-weight: 500;")
         col.addWidget(title)
         self._correction_buttons: list[QPushButton] = []
-        for text, callback, tip in (
-            (self.tr("Garder"), lambda: self._set_action(ACTION_KEEP), self.tr("Garder la sélection")),
-            (self.tr("Supprimer"), lambda: self._set_action(ACTION_DELETE), self.tr("Proposer la sélection à la suppression (Suppr)")),
-            (self.tr("Tout supprimer"), self._delete_all,
-             self.tr("Proposer tous les fichiers du groupe sélectionné à la suppression (les fichiers protégés sont conservés)")),
-            (self.tr("Garder uniquement celui-ci"), self._keep_only_selected, self.tr("Garder ce fichier, proposer les autres du groupe")),
-            (self.tr("Proposition auto pour la sélection"), self._auto_selection, self.tr("Appliquer la stratégie choisie à la sélection")),
-        ):
-            btn = QPushButton(text)
-            btn.setToolTip(tip)
-            btn.clicked.connect(callback)
+        for text, tip, quick, callback in self._corrections():
+            # Le raccourci est écrit dans le bouton et affiché par l'infobulle ; l'arbre
+            # l'intercepte pour ne pas voler la frappe des listes de la page Options.
+            btn = QPushButton(self._shortcut_label(text, quick))
+            btn.setToolTip(f"{tip} · {self._shortcut_text(quick)}")
+            btn.clicked.connect(lambda _checked=False, cb=callback: self._run_correction(cb))
             col.addWidget(btn)
             self._correction_buttons.append(btn)
+            self._quick_keys[quick] = btn
         hint = QLabel(self.tr("Espace : bascule Garder / Supprimer · Suppr : Supprimer · "
                               "Double-clic : lire (audio, vidéo) ou ouvrir le fichier"))
         hint.setWordWrap(True)
@@ -1027,6 +1291,58 @@ class DedupWindow(ModuleWindow):
     def _say(self, level: str, text: str) -> None:
         self.log_panel.append_log(level, text)
 
+    def _shortcut_label(self, text: str, sequence: str) -> str:
+        """Libellé du bouton suivi de son raccourci, comme « Garder · G »."""
+        return f"{text} · {self._shortcut_text(sequence)}"
+
+    def _corrections(self) -> list[tuple[str, str, str, Callable[[], None]]]:
+        """(libellé, infobulle, touche, action) des corrections, dans l'ordre des boutons.
+
+        Une seule table : les boutons et l'aide affichent les mêmes textes et les mêmes
+        touches, et le clic comme la touche passent par la même action. Les lettres sont
+        fixes, quelle que soit la langue de l'interface : c'est un geste de la main
+        gauche, pas une initiale.
+        """
+        return [
+            (self.tr("Garder"), self.tr("Garder la sélection"), QUICK_KEYS["keep"],
+             lambda: self._set_action(ACTION_KEEP)),
+            (self.tr("Supprimer"), self.tr("Proposer la sélection à la suppression (Suppr)"),
+             QUICK_KEYS["delete"], lambda: self._set_action(ACTION_DELETE)),
+            (self.tr("Tout supprimer"),
+             self.tr("Proposer tous les fichiers du groupe sélectionné à la suppression "
+                     "(les fichiers protégés sont conservés)"),
+             QUICK_KEYS["delete_all"], self._delete_all),
+            (self.tr("Garder uniquement celui-ci"),
+             self.tr("Garder ce fichier, proposer les autres du groupe"),
+             QUICK_KEYS["keep_only"], self._keep_only_selected),
+            (self.tr("Proposition auto pour la sélection"),
+             self.tr("Appliquer la stratégie choisie à la sélection"),
+             QUICK_KEYS["auto"], self._auto_selection),
+        ]
+
+    def _quick_key(self, sequence: str) -> None:
+        """Raccourci d'une correction : même chemin qu'un clic, donc mêmes garde-fous."""
+        button = self._quick_keys.get(sequence)
+        if button is not None and button.isEnabled():
+            button.click()
+
+    def _run_correction(self, action: Callable[[], None]) -> None:
+        """Exécute une correction, puis rend la liste au clavier, même après un refus.
+
+        Sans cela, un clic laissait le focus sur le bouton : la lettre écrite dessus ne
+        répondait plus et le bouton semblait cassé.
+        """
+        action()
+        if self.tree.isVisible():
+            self.tree.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    def _help_shortcuts(self) -> list[tuple[str, str]]:
+        """Raccourcis de l'ossature, puis ceux des corrections de la main gauche."""
+        entries = super()._help_shortcuts()
+        entries.extend((self._shortcut_text(quick), text)
+                       for text, _tip, quick, _callback in self._corrections())
+        return entries
+
     def _release_players(self) -> None:
         """Coupe le son et lâche les fichiers des deux aperçus (déplacements, suppressions, fermeture)."""
         for name in ("preview_a", "preview_b"):
@@ -1036,9 +1352,18 @@ class DedupWindow(ModuleWindow):
             if preview is not None and isValid(preview):
                 preview.release()
 
-    def closeEvent(self, event) -> None:  # noqa: N802 - API Qt
+    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - API Qt
+        self._expand_timer.stop()
+        self._search_timer.stop()
+        self._row_timer.stop()
+        self._row_queue.clear()
+        self._expand_cursor = self._expand_total = 0
         self._release_players()
         super().closeEvent(event)
+        # Un traitement qui ne s'arrête pas reporte la fermeture : la fenêtre reste
+        # visible et doit garder son plein écran. Sinon, la fenêtre se ferme.
+        if event.isAccepted() and self._focus_mode:
+            self._set_focus_mode(False, restore_window=False)
 
     # ── Analyse ───────────────────────────────────────────────────────
 
@@ -1212,7 +1537,68 @@ class DedupWindow(ModuleWindow):
             return item.pixels
         return 0 if item.action == ACTION_KEEP else 1
 
+    def _append_group_items(self, g: Group, head: QStandardItem) -> None:
+        """Construit les lignes des fichiers d'un groupe (à l'ouverture si l'arbre est grand)."""
+        brushes = (QBrush(QColor(token("ok_bg"))), QBrush(QColor(token("err_bg"))))
+        for it in g.items:
+            self._append_item_row(g, head, it, brushes)
+
+    def _append_item_row(self, g: Group, head: QStandardItem, it: FileItem,
+                         brushes: tuple[QBrush, QBrush]) -> None:
+        """Une ligne complète, couleur comprise : un groupe n'a pas besoin d'un second passage."""
+        side = it.side + (self.tr(" · protégé") if it.protected else "")
+        cells = [_cell(str(it.path)), _cell(side), _cell(format_size(it.size)),
+                 _cell(datetime.fromtimestamp(it.mtime).strftime("%Y-%m-%d %H:%M")),
+                 _cell(it.dimensions_text), _cell(ACTION_TEXT.get(it.action, it.action))]
+        brush = brushes[0] if it.action == ACTION_KEEP else brushes[1]
+        for cell in cells:
+            cell.setBackground(brush)
+        cells[0].setData(it, ROLE)
+        head.appendRow(cells)
+        self._item_rows[it] = cells
+        self._item_group[it] = g
+
+    def _on_group_expanded(self, index: QModelIndex) -> None:
+        """Charge les fichiers d'un groupe replié, une seule fois, à son ouverture."""
+        if index.column() != 0:
+            return
+        g = index.data(ROLE)
+        head = self._group_rows.get(g) if isinstance(g, Group) else None
+        if head is None or head.rowCount() != 1:
+            return
+        first = head.child(0, 0)
+        if first is None or first.data(ROLE) is not None:
+            return                                   # déjà chargé (un vrai fichier porte ROLE)
+        head.removeRow(0)
+        self._row_queue.append((g, head, 0))
+        self._load_more_rows()                      # première tranche tout de suite, le reste au timer
+
+    def _load_more_rows(self) -> None:
+        """Ajoute les fichiers par tranches : 3 000 lignes ne figent plus l'ouverture d'un groupe."""
+        start = time.monotonic()
+        brushes = (QBrush(QColor(token("ok_bg"))), QBrush(QColor(token("err_bg"))))
+        added = 0
+        while (self._row_queue and added < ROW_SLICE_FILES
+               and time.monotonic() - start < EXPAND_SLICE_SECONDS):
+            g, head, position = self._row_queue[0]
+            end = min(len(g.items), position + ROW_SLICE_FILES - added)
+            for it in g.items[position:end]:
+                self._append_item_row(g, head, it, brushes)
+            added += end - position
+            if end >= len(g.items):
+                self._row_queue.popleft()
+            else:
+                self._row_queue[0] = (g, head, end)
+            self.tree.viewport().update()
+        if self._row_queue:
+            self._row_timer.start(0)
+
     def _populate(self) -> None:
+        self._expand_timer.stop()
+        self._search_timer.stop()
+        self._row_timer.stop()
+        self._row_queue.clear()
+        self._expand_cursor = self._expand_total = 0
         self.tree.setUpdatesEnabled(False)
         self._tree_model.clear()
         self._tree_model.setHorizontalHeaderLabels(list(COLUMNS))
@@ -1220,29 +1606,27 @@ class DedupWindow(ModuleWindow):
         self._group_rows.clear()
         self._item_rows.clear()
         self._item_group.clear()
+        lazy = (len(self._groups) > EAGER_GROUP_LIMIT
+                or sum(len(g.items) for g in self._groups) > EAGER_FILE_LIMIT)
+        brushes = (QBrush(QColor(token("ok_bg"))), QBrush(QColor(token("err_bg"))))
         for g in self._groups:
             head = _cell()
             head.setData(g, ROLE)
-            self._tree_model.appendRow([head] + [_cell() for _ in range(len(COLUMNS) - 1)])
+            self._tree_model.appendRow([head])          # les autres colonnes d'un groupe restent vides
             self._group_rows[g] = head
-            for it in g.items:
-                cells = [_cell(str(it.path)), _cell(), _cell(format_size(it.size)),
-                         _cell(datetime.fromtimestamp(it.mtime).strftime("%Y-%m-%d %H:%M")),
-                         _cell(it.dimensions_text), _cell()]
-                cells[0].setData(it, ROLE)
-                head.appendRow(cells)
-                self._item_rows[it] = cells
-                self._item_group[it] = g
-            self._refresh_group(g)
-        if len(self._groups) <= 500:
+            if lazy:
+                head.appendRow([_cell()])               # chevron, contenu chargé à l'ouverture
+            else:
+                self._append_group_items(g, head)
+            self._refresh_group(g, update_view=False, brushes=brushes)
+        if not lazy:
             self.tree.expandAll()
         self.tree.setUpdatesEnabled(True)
+        self.tree.viewport().update()
         self._apply_filter()
         self._update_stats()
         self._on_selection_changed()
         self._update_action_states()
-        if hasattr(self, "btn_review"):
-            self._stop_review()                   # une nouvelle analyse ou un tri repart de zéro
 
     def _update_action_states(self, *_args: object) -> None:
         """N'allume que les actions qui ont réellement quelque chose à traiter."""
@@ -1252,20 +1636,39 @@ class DedupWindow(ModuleWindow):
         self.btn_undo.setEnabled(not busy)
         self.btn_expand.setEnabled(bool(self._groups))
         self.btn_collapse.setEnabled(bool(self._groups))
-        self.btn_review.setEnabled(not busy and bool(self._groups))
-        selected = bool(self._selected_objects())
-        for button in getattr(self, "_correction_buttons", []):
-            set_action_available(button, selected and not busy)
+        self.btn_focus.setEnabled(bool(self._groups))
+        if not self._groups and self._focus_mode:
+            self._set_focus_mode(False)
+        objects = self._selected_objects()
+        selected = bool(objects) and not busy
+        # Chaque correction s'allume exactement quand son action peut aboutir : un
+        # bouton fantôme évite un refus qui ne s'écrirait que dans le journal caché.
+        selected_files = [obj for obj in objects if isinstance(obj, FileItem)]
+        groups = self._by_group(self._selected_items())
+        can_delete_all = any(not item.protected for group in groups for item in group.items)
+        states = {
+            QUICK_KEYS["keep"]: selected,
+            QUICK_KEYS["delete"]: selected,
+            QUICK_KEYS["delete_all"]: selected and can_delete_all,
+            QUICK_KEYS["keep_only"]: selected and len(selected_files) == 1,
+            QUICK_KEYS["auto"]: selected,
+        }
+        for quick, button in getattr(self, "_quick_keys", {}).items():
+            set_action_available(button, states.get(quick, False))
+        # Sans sélection, la lettre redevient une lettre pour la recherche de l'arbre.
+        self.tree.set_quick_actions_enabled(selected)
 
-    def _refresh_group(self, g: Group) -> None:
+    def _refresh_group(self, g: Group, *, update_view: bool = True,
+                       brushes: tuple[QBrush, QBrush] | None = None) -> None:
         head = self._group_rows.get(g)
         if head is None:
             return
         kind = KIND_TEXT.get(g.kind, KIND_LABELS.get(g.kind, g.kind))
         head.setText(self.tr("Groupe {id} · {kind} · {count} fichiers · gain : {gain}").format(
             id=g.id, kind=kind, count=len(g.items), gain=format_size(g.reclaimable)))
-        ok_brush = QBrush(QColor(token("ok_bg")))
-        err_brush = QBrush(QColor(token("err_bg")))
+        if brushes is None:
+            brushes = (QBrush(QColor(token("ok_bg"))), QBrush(QColor(token("err_bg"))))
+        ok_brush, err_brush = brushes
         for it in g.items:
             cells = self._item_rows.get(it)
             if not cells:
@@ -1275,10 +1678,17 @@ class DedupWindow(ModuleWindow):
             brush = ok_brush if it.action == ACTION_KEEP else err_brush
             for cell in cells:
                 cell.setBackground(brush)
+        # La bande d'indentation est peinte par la vue, hors des cellules : elle doit
+        # suivre tout de suite un passage de Garder à Supprimer (sinon elle reste à
+        # l'ancienne couleur jusqu'au prochain défilement).
+        if update_view:
+            self.tree.viewport().update()
 
     def _refresh_colors(self, _name: str = "") -> None:
+        brushes = (QBrush(QColor(token("ok_bg"))), QBrush(QColor(token("err_bg"))))
         for g in self._groups:
-            self._refresh_group(g)
+            self._refresh_group(g, update_view=False, brushes=brushes)
+        self.tree.viewport().update()      # la barre de sélection suit le nouvel accent
 
     def _update_stats(self) -> None:
         files, count, gain = totals(self._groups)
@@ -1298,59 +1708,45 @@ class DedupWindow(ModuleWindow):
             text += self.tr(" · {visible} groupe(s) affiché(s)").format(visible=visible)
         self.lbl_stats.setText(text)
 
-    def _visible_groups(self) -> list[Group]:
-        """Groupes réellement affichés, dans l'ordre courant (filtre et recherche compris)."""
-        return [g for row, g in enumerate(self._groups)
-                if not self.tree.isRowHidden(row, QModelIndex())]
-
-    def _review_next(self) -> None:
-        """Revue guidée : sélectionne le groupe suivant et le déplie, sans supprimer."""
-        if not self._review_active:
-            self._review_queue = self._visible_groups()
-            if not self._review_queue:
-                return
-            self._review_active = True
-            self._review_pos = -1
-            self.btn_review.setText(self.tr("Groupe suivant"))
-            self.lbl_review.show()
-        self._review_pos += 1
-        if self._review_pos >= len(self._review_queue):
-            self._stop_review(terminated=True)
-            return
-        group = self._review_queue[self._review_pos]
-        row = self._groups.index(group)
-        index = self._tree_model.index(row, 0)
-        self.tree.expand(index)
-        self.tree.setCurrentIndex(index)
-        self.tree.scrollTo(index)
-        self.lbl_review.setText(self.tr("Revue {position}/{total} · groupe {id}").format(
-            position=self._review_pos + 1, total=len(self._review_queue), id=group.id))
-
-    def _stop_review(self, terminated: bool = False) -> None:
-        self._review_active = False
-        self._review_queue = []
-        self._review_pos = -1
-        self.btn_review.setText(self.tr("Revue guidée"))
-        if terminated:
-            self.lbl_review.setText(self.tr("Revue terminée."))
-        else:
-            self.lbl_review.hide()
-
     def _expand_all_groups(self) -> None:
-        """Déplie tous les groupes : la liste reste consultable quand l'arbre démarre replié."""
-        self.tree.setUpdatesEnabled(False)
-        try:
-            self.tree.expandAll()
-        finally:
-            self.tree.setUpdatesEnabled(True)
+        """Déplie tous les groupes par tranches : 1 500 groupes ne figent plus la fenêtre."""
+        self._expand_timer.stop()
+        self._expand_total = self._tree_model.rowCount()
+        self._expand_cursor = 0
+        self._expand_next_slice()
+
+    def _expand_next_slice(self) -> None:
+        """Une tranche courte, puis la suivante après le retour à la boucle Qt."""
+        start = time.monotonic()
+        processed = 0
+        while (self._expand_cursor < self._expand_total
+               and processed < EXPAND_SLICE_GROUPS
+               and time.monotonic() - start < EXPAND_SLICE_SECONDS):
+            row = self._expand_cursor
+            self._expand_cursor += 1
+            processed += 1
+            if not self.tree.isRowHidden(row, QModelIndex()):
+                self.tree.expand(self._tree_model.index(row, 0))
+        if self._expand_cursor < self._expand_total:
+            self._expand_timer.start(0)
 
     def _collapse_all_groups(self) -> None:
         """Replie tous les groupes pour retrouver une vue d'ensemble."""
+        self._expand_timer.stop()
+        self._expand_cursor = self._expand_total = 0
         self.tree.setUpdatesEnabled(False)
         try:
             self.tree.collapseAll()
         finally:
             self.tree.setUpdatesEnabled(True)
+
+    def _on_search_text_changed(self, _text: str) -> None:
+        """Sur une grande liste, filtre après une pause : chaque frappe ne parcourt plus tout."""
+        self._search_timer.stop()
+        if len(self._groups) <= EAGER_GROUP_LIMIT:
+            self._apply_filter()
+        else:
+            self._search_timer.start()
 
     def _apply_filter(self) -> None:
         mode = self.cmb_filter.currentIndex()
@@ -1447,7 +1843,8 @@ class DedupWindow(ModuleWindow):
             self.caption_a.setText("")
         # Le texte complet reste accessible lorsque la hauteur réservée le tronque.
         for caption in (self.caption_a, self.caption_b):
-            caption.setToolTip(caption.text())
+            text = caption.text()
+            caption.setToolTip(plain_tooltip(text) if text else "")
         # Une ligne qui vient d'être sélectionnée rend les corrections manuelles utilisables.
         # Sans cette remise à jour, les boutons restaient désactivés après un clic dans l'arbre
         # (seuls un scan ou une action précédente les réactivaient).
@@ -1665,8 +2062,9 @@ class DedupWindow(ModuleWindow):
             return
         journal = Path(path)
         allow_foreign = False
-        if not (journal.parent / JOURNAL_META_NAME).is_file():
-            # Journal importé ou antérieur : ses chemins de destination ne sont pas vérifiables.
+        if not journal_is_trusted(journal):
+            # Journal importé, venu d'une autre machine, ou métadonnées non authentiques :
+            # ses chemins de destination ne sont pas vérifiables.
             answer = QMessageBox.question(
                 self, self.tr("Journal non vérifiable"),
                 self.tr("Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).\n\n"

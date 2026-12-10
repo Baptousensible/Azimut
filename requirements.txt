@@ -2,16 +2,19 @@
 # PySide6 6.12.0 casse Python 3.11 : dès qu'un QLabel redéfinit changeEvent (changement de
 # police au zoom ou au thème), shiboken abît sur « none_dealloc: deallocating None ».
 # 6.11.3 est la dernière version saine sur 3.11 ; Python 3.12 garde la plus récente.
-PySide6-Essentials>=6.6,<6.13; python_version >= "3.12"
-PySide6-Essentials>=6.6,<6.12; python_version < "3.12"
-PySide6-Addons>=6.6,<6.13; python_version >= "3.12"   # QtMultimedia : lecture des vidéos dans l'aperçu de Tags
-PySide6-Addons>=6.6,<6.12; python_version < "3.12"
+# 6.12.1 corrige les avis Qt de novembre 2026 (dont le décodage WAV de QtMultimedia, utilisé ici).
+PySide6-Essentials>=6.12.1,<6.13; python_version >= "3.12"
+PySide6-Essentials>=6.11.3,<6.12; python_version < "3.12"
+PySide6-Addons>=6.12.1,<6.13; python_version >= "3.12"   # QtMultimedia : lecture des vidéos dans l'aperçu de Tags
+PySide6-Addons>=6.11.3,<6.12; python_version < "3.12"
 Pillow>=13.0.0        # écriture AVIF ; versions antérieures concernées par des avis de sécurité
-cryptography>=44      # vérification Ed25519 du manifeste de mise à jour (aucun service payant)
+# CVE-2026-69247 (oracle Bleichenbacher de PKCS#7) est corrigé en 50.0.0. Azimut n'utilise que
+# l'Ed25519, mais le plancher ne doit pas autoriser une version vulnérable.
+cryptography>=50      # vérification Ed25519 du manifeste de mise à jour (aucun service payant)
 packaging>=24         # comparaison de versions PEP 440, indépendante de la version courante
-# pillow-heif>=1.3.0  # optionnel : HEIC/HEIF
-# send2trash>=1.8     # optionnel : corbeille système
-
-# Facultatifs (Azimut Convert) : fonctionnalités supplémentaires si installés
-# rawpy          # lecture des RAW (NEF, CR2, DNG…)
-# psutil         # garde-fou mémoire plus précis
+# Fonctions complètes par défaut : HEIC/HEIF, corbeille système, RAW et garde-fou mémoire.
+# Le paquet les embarque déjà ; une installation depuis les sources doit faire de même.
+pillow-heif>=1.8      # HEIC / HEIF
+send2trash>=1.8       # corbeille système
+rawpy>=0.19           # lecture des RAW (NEF, CR2, DNG…)
+psutil>=5.9           # garde-fou mémoire plus précis

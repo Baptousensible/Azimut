@@ -90,6 +90,9 @@ COPY_PROFILE = Profile(
 
 # Un profil par codec : ses valeurs sont les réglages de départ, que l'utilisateur ajuste avec les curseurs
 # du panneau « Format et qualité » (voir ``advanced.apply_overrides``). Pas de préréglages nommés.
+# PNG, TIFF, BMP, QOI et JPEG 2000 sont sans perte, et ProRes sert au montage : sur une source déjà
+# compressée, leur sortie est presque toujours plus grosse. L'anti-grossissement ne s'applique donc
+# qu'aux formats avec perte, où un fichier plus gros signale un mauvais réglage.
 IMAGE_CODECS: tuple[Profile, ...] = (
     Profile("image_avif", "AVIF", "image", ".avif",
             QT_TRANSLATE_NOOP("Profiles", "AVIF (AV1) : très compact, excellente qualité visuelle ; encodage assez lent."),
@@ -105,22 +108,22 @@ IMAGE_CODECS: tuple[Profile, ...] = (
             IMAGE_EXTS, video_encoders=("mjpeg",), quality=3, guard_growth=True),
     Profile("image_png", "PNG", "image", ".png",
             QT_TRANSLATE_NOOP("Profiles", "PNG : sans perte, idéal pour les captures et les aplats ; le niveau règle la compression."),
-            IMAGE_EXTS, video_encoders=("png",), preset="6", guard_growth=True),
+            IMAGE_EXTS, video_encoders=("png",), preset="6"),
     Profile("image_jxl", "JPEG XL", "image", ".jxl",
             QT_TRANSLATE_NOOP("Profiles", "JPEG XL : très bonne qualité à taille réduite, sans perte possible (distance 0)."),
             IMAGE_EXTS, video_encoders=("libjxl",), quality=1, preset="7", guard_growth=True),
     Profile("image_jp2", "JPEG 2000", "image", ".jp2",
             QT_TRANSLATE_NOOP("Profiles", "JPEG 2000 : sans perte, apprécié en archivage et en imagerie professionnelle."),
-            IMAGE_EXTS, video_encoders=("libopenjpeg",), guard_growth=True),
+            IMAGE_EXTS, video_encoders=("libopenjpeg",)),
     Profile("image_tiff", "TIFF", "image", ".tiff",
             QT_TRANSLATE_NOOP("Profiles", "TIFF : sans perte, pour l'impression et l'archivage ; la compression se choisit."),
-            IMAGE_EXTS, video_encoders=("tiff",), preset="deflate", guard_growth=True),
+            IMAGE_EXTS, video_encoders=("tiff",), preset="deflate"),
     Profile("image_bmp", "BMP", "image", ".bmp",
             QT_TRANSLATE_NOOP("Profiles", "BMP : sans compression, universel sous Windows ; fichiers volumineux."),
-            IMAGE_EXTS, video_encoders=("bmp",), guard_growth=True),
+            IMAGE_EXTS, video_encoders=("bmp",)),
     Profile("image_qoi", "QOI", "image", ".qoi",
             QT_TRANSLATE_NOOP("Profiles", "QOI : sans perte, très rapide à lire et à écrire ; format récent, peu répandu."),
-            IMAGE_EXTS, video_encoders=("qoi",), guard_growth=True),
+            IMAGE_EXTS, video_encoders=("qoi",)),
 )
 
 VIDEO_CODECS: tuple[Profile, ...] = (
@@ -221,7 +224,7 @@ VIDEO_CODECS: tuple[Profile, ...] = (
             QT_TRANSLATE_NOOP("Profiles", "ProRes dans un MOV : montage vidéo, audio PCM 24 bits par défaut ; fichiers volumineux "
             "mais faciles à décoder."),
             VIDEO_EXTS, video_encoders=("prores_ks",), audio_encoders=("aac",), preset="hq",
-            audio_bitrate="160k", even_dims=True, extra_out=("-movflags", "+faststart"), guard_growth=True,
+            audio_bitrate="160k", even_dims=True, extra_out=("-movflags", "+faststart"),
             sub_codec="mov_text"),
 )
 

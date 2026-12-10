@@ -71,6 +71,8 @@ def test_dialog_defaults_follow_the_stored_preferences(qt_app, prefs, manager, s
     dlg = WelcomeDialog(prefs=prefs, specs=specs)
     assert dlg.language_combo.currentData() == i18n.AUTO
     assert dlg.theme_control.currentData() == "system"
+    assert dlg.selection_control.currentData() == "bar"
+    assert dlg.selection_preview.style() == "bar"
     assert dlg.icons_control.currentData() == "papicons"
     assert dlg.reduce_motion.isChecked() == manager.reduce_motion()
     assert dlg.start_button.text() == "Suivant"
@@ -90,6 +92,20 @@ def test_theme_choice_applies_immediately_and_is_saved(qt_app, prefs, manager, s
     dlg.theme_control.setCurrentIndex(dlg.theme_control.findData("system"))
     assert manager.appearance() == "system"
     assert prefs.get("theme") == "system"
+
+
+def test_selection_choice_applies_immediately_and_updates_the_preview(
+        qt_app, prefs, manager, specs):
+    """Le marquage de ligne se choisit comme le thème, avec un aperçu vivant."""
+    dlg = WelcomeDialog(prefs=prefs, specs=specs)
+    dlg.selection_control.setCurrentIndex(dlg.selection_control.findData("outline"))
+    assert manager.selection_style() == "outline"
+    assert prefs.get("selection_style") == "outline"
+    assert dlg.selection_preview.style() == "outline"
+
+    dlg.selection_control.setCurrentIndex(dlg.selection_control.findData("bar"))
+    assert manager.selection_style() == "bar"
+    assert dlg.selection_preview.style() == "bar"
 
 
 def test_icon_choice_and_motion_apply_immediately(qt_app, prefs, manager, specs):
