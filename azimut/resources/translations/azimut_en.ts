@@ -4336,7 +4336,7 @@ A negative number indicates items missing from the child.</translation>
     <message>
         <location filename="../../modules/scope/window.py" line="1164"/>
         <source>Aucun résultat</source>
-        <translation>No result</translation>
+        <translation>No results</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="1217"/>

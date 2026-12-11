@@ -1,7 +1,7 @@
 # Traductions en attente
 
-27 langues, 4498 entrées à traduire ou à valider. L'anglais
-est complet ; les autres langues affichent l'anglais pour les entrées en attente.
+26 langues à traduire, 4498 entrées.
+L'anglais est complet ; les autres langues affichent l'anglais pour les entrées en attente.
 Chaque catalogue contient les mêmes entrées, marquées `unfinished` : celles qui
 portent une proposition l'affichent déjà.
 

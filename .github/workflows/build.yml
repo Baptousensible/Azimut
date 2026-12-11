@@ -135,7 +135,7 @@ jobs:
           fi
 
       # Contrôle de couverture des traductions, réservé aux tags : la branche main peut
-      # avancer entre deux campagnes et une release doit, elle, être complète.
+      # avancer entre deux campagnes et une release doit, elle, avoir l'anglais complet.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803   # v6.1.0
         if: startsWith(github.ref, 'refs/tags/v')
         with:
@@ -489,7 +489,8 @@ jobs:
 
           L'anglais est complet. Les nouvelles chaînes restent à traduire dans les autres
           langues : elles s'affichent en anglais en attendant (liste dans
-          `docs/traductions/`).
+          `docs/traductions/`). Le contrôle de release vérifie que chaque chaîne du code est
+          présente et que l'anglais est complet.
 
           ## Migration depuis les versions antérieures à 0.2.2
 

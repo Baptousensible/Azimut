@@ -275,11 +275,16 @@ def lists() -> int:
                              f" `{_list_cell(where)}` | {_list_cell(source)} | {shown} |")
             lines.append("")
         (DOCS / f"{code}.md").write_text("\n".join(lines), encoding="utf-8")
+    pending_languages = sum(1 for catalog in catalogs if _unfinished_messages(catalog))
+    english = next((catalog for catalog in catalogs if catalog.name == "azimut_en.ts"), None)
+    english_done = english is not None and not _unfinished_messages(english)
     index = [
         "# Traductions en attente",
         "",
-        f"{len(catalogs)} langues, {total_entries} entrées à traduire ou à valider. L'anglais",
-        "est complet ; les autres langues affichent l'anglais pour les entrées en attente.",
+        f"{pending_languages} langues à traduire, {total_entries} entrées.",
+        ("L'anglais est complet ; les autres langues affichent l'anglais pour les entrées "
+         "en attente." if english_done else
+         "L'anglais n'est pas complet : les entrées sans traduction s'affichent en français."),
         "Chaque catalogue contient les mêmes entrées, marquées `unfinished` : celles qui",
         "portent une proposition l'affichent déjà.",
         "",
