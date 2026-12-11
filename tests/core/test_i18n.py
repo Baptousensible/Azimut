@@ -19,15 +19,20 @@ CATALOG_CODES = tuple(entry.code for entry in i18n.LANGUAGES if entry.code != i1
 
 
 def _atlas_entries(path: Path) -> dict[tuple[str, str], str]:
-    """Traductions d'un catalogue, indexées par (contexte, source)."""
+    """Traductions d'un catalogue, indexées par (contexte, source).
+
+    Les entrées « vanished » (texte retiré du code) et « unfinished » (en attente de
+    traduction, absentes du ``.qm``) sont ignorées.
+    """
     entries: dict[tuple[str, str], str] = {}
     for context in ET.parse(path).getroot().findall("context"):
         for message in context.findall("message"):
             translation = message.find("translation")
-            if translation is not None and translation.get("type") == "vanished":
-                continue                                   # texte absent du code : ignoré
-            entries[(context.findtext("name") or "", message.findtext("source") or "")] = \
-                (message.findtext("translation") or "").strip()
+            if translation is not None and translation.get("type") in {"vanished", "unfinished"}:
+                continue
+            text = (message.findtext("translation") or "").strip()
+            if text:
+                entries[(context.findtext("name") or "", message.findtext("source") or "")] = text
     return entries
 
 
@@ -204,32 +209,25 @@ def test_missing_reports_a_string_absent_from_a_catalog(tmp_path):
     assert gaps == {"azimut_test.ts": {("Demo", "Absente")}}
 
 
-def test_english_catalog_translates_every_message():
-    """L'anglais est le repli de toutes les langues : la moindre entrée vide laisserait fuir le français."""
-    root = ET.parse(i18n.catalog_path("en").with_suffix(".ts")).getroot()
-    missing = []
-    for context in root.findall("context"):
-        for message in context.findall("message"):
-            translation = message.find("translation")
-            if translation is None or translation.get("type") == "unfinished" \
-                    or not (translation.text or "").strip():
-                missing.append(f"{context.findtext('name')} · {message.findtext('source')}")
-    assert not missing, "Chaînes sans traduction anglaise :\n" + "\n".join(missing[:20])
+def test_unfinished_reports_entries_without_translation(tmp_path):
+    """Le contrôle strict signale une entrée sans traduction ; la release seule l'exige.
 
-
-def test_every_catalog_is_fully_translated():
-    """Une langue livrée doit être traduite à 100 % : la moindre entrée vide laisserait fuir le français."""
-    missing = []
-    for path in sorted(i18n.translations_dir().glob("azimut_*.ts")):
-        root = ET.parse(path).getroot()
-        for context in root.findall("context"):
-            for message in context.findall("message"):
-                translation = message.find("translation")
-                if translation is None or translation.get("type") == "unfinished" \
-                        or not (translation.text or "").strip():
-                    missing.append(f"{path.name} · {context.findtext('name')} · "
-                                   f"{message.findtext('source')}")
-    assert not missing, "Entrées non traduites :\n" + "\n".join(missing[:20])
+    Les catalogues peuvent contenir des entrées « unfinished » en attente de traduction :
+    le tag de release lance ``--missing --strict`` pour refuser un paquet incomplet.
+    """
+    from tools.update_translations import _unfinished_messages
+    catalog = tmp_path / "azimut_test.ts"
+    catalog.write_text(
+        '<?xml version="1.0" encoding="utf-8"?>'
+        '<!DOCTYPE TS><TS version="2.1" language="en_US">'
+        '<context><name>Demo</name>'
+        '<message><source>Traduite</source><translation>Traduite</translation></message>'
+        '<message><source>En attente</source>'
+        '<translation type="unfinished"></translation></message>'
+        '<message><source>Obsolète</source>'
+        '<translation type="vanished">Old</translation></message>'
+        '</context></TS>', encoding="utf-8")
+    assert _unfinished_messages(catalog) == [("Demo", "En attente")]
 
 
 # ── Sens de lecture ──────────────────────────────────────────────────────

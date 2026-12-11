@@ -116,8 +116,9 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
    Le tag `v*` est protégé : seul un administrateur du dépôt peut le créer, le déplacer ou
    le supprimer. Un collaborateur avec un rôle inférieur doit passer par un administrateur.
 
-   Le build du tag vérifie aussi qu'aucune chaîne du code ne manque aux catalogues
-   (`python tools/update_translations.py --missing`) : sinon la CI s'arrête avant les paquets.
+   Le build du tag vérifie aussi que chaque chaîne du code est présente et traduite dans les
+   catalogues (`python tools/update_translations.py --missing --strict`) : sinon la CI
+   s'arrête avant les paquets.
 
    **Ne publiez pas la release depuis l'interface GitHub** (*Releases* → *Draft a new release*
    → *Publish*) : le workflow la trouverait déjà publiée, refuserait d'y toucher et la release
@@ -282,20 +283,18 @@ dist/Azimut/Azimut --selftest rapport.json && python packaging/check_selftest.py
 
 ## Traductions des nouvelles chaînes
 
-Les chaînes ajoutées depuis la dernière campagne de traduction — dont les surfaces de mise à
-jour (dialogue, carte « Préférences → Mises à jour » et entrée de menu « Vérifier les mises à
-jour… ») — ne sont pas encore dans les catalogues : elles s'affichent pour l'instant en français
-source, y compris lorsque l'interface est dans une autre langue. Avant une
-release destinée à être traduite, lancez `python tools/update_translations.py`, complétez les
-nouvelles entrées des 27 catalogues, recompilez les `.qm` et vérifiez le résultat par
-`python tools/update_translations.py --check`. Les catalogues concurrents ne doivent pas être
-écrasés par un `lupdate` global.
+Les 173 chaînes ajoutées depuis la dernière campagne sont maintenant dans les 27 catalogues,
+marquées `unfinished` : elles s'affichent en français source jusqu'à leur traduction.
+La liste par langue est dans `docs/traductions/` (un fichier par langue). Traduisez dans
+Qt Linguist ou directement dans le `.ts`, puis recompilez avec
+`python tools/update_translations.py --release`. Les catalogues concurrents ne doivent pas
+être écrasés par un `lupdate` global.
 
-Un tag `v*` lance `python tools/update_translations.py --missing` avant les paquets : si une
-chaîne du code manque à un catalogue, la CI s'arrête. La branche `main`, elle, peut avancer
-entre deux campagnes de traduction ; seule une release est bloquée. Le build des paquets
-recompile aussi les `.qm` depuis les `.ts` du commit (`--release`) : un `.qm` oublié ne peut
-pas partir dans un paquet.
+Un tag `v*` lance `python tools/update_translations.py --missing --strict` avant les paquets :
+une chaîne absente ou une entrée encore `unfinished` bloque la release. La branche `main`,
+elle, peut avancer entre deux campagnes de traduction ; seule une release exige les 100 %.
+Le build des paquets recompile aussi les `.qm` depuis les `.ts` du commit (`--release`) : un
+`.qm` oublié ne peut pas partir dans un paquet.
 
 ## Poids et limites connus
 

@@ -111,8 +111,9 @@ jobs:
     # vérification du job de release. Sur un push de branche, cette étape ne fait rien.
     # Limite : un tag qui modifie ce fichier peut retirer ce contrôle. La barrière réelle reste la
     # protection des tags v* (création réservée) et l'approbation de l'environnement « release ».
-    # Sur un tag, ce job vérifie aussi qu'aucune chaîne du code ne manque aux catalogues :
-    # une release ne doit pas afficher du français dans les autres langues.
+    # Sur un tag, ce job vérifie aussi que chaque chaîne du code est présente **et
+    # traduite** dans les catalogues : une release ne doit pas afficher du français dans
+    # les autres langues.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-22.04
     timeout-minutes: 15
@@ -149,9 +150,9 @@ jobs:
         run: |
           python -m pip install -U pip
           pip install -r requirements.txt
-      - name: Aucune chaîne du code absente des catalogues
+      - name: Toutes les chaînes du code traduites dans les catalogues
         if: startsWith(github.ref, 'refs/tags/v')
-        run: python tools/update_translations.py --missing
+        run: python tools/update_translations.py --missing --strict
 
   # --------------------------------------------------------------------------------------------
   package:

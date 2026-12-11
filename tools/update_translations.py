@@ -6,6 +6,7 @@ Usage :
     python tools/update_translations.py --check    # vérifie que les .ts sont à jour, sans les modifier
     python tools/update_translations.py --stats    # avancement des traductions, langue par langue
     python tools/update_translations.py --missing  # échoue si une chaîne du code manque aux catalogues
+    python tools/update_translations.py --missing --strict  # exige aussi une traduction
 
 Les chaînes source sont en français ; ``pyside6-lupdate`` extrait les appels ``tr()``,
 ``QCoreApplication.translate()`` et les marqueurs ``QT_TRANSLATE_NOOP()``. Après l'ajout de
@@ -133,11 +134,28 @@ def _missing_in_catalogs(fresh: set[tuple[str, str]],
     return {catalog.name: fresh - _active_messages(catalog) for catalog in catalogs}
 
 
-def missing() -> int:
+def _unfinished_messages(catalog: Path) -> list[tuple[str, str]]:
+    """Messages actifs sans traduction : absents, vides ou marqués « unfinished »."""
+    pending: list[tuple[str, str]] = []
+    for context in ET.parse(catalog).getroot().findall("context"):
+        name = context.findtext("name") or ""
+        for message in context.findall("message"):
+            translation = message.find("translation")
+            if translation is not None and translation.get("type") == "vanished":
+                continue
+            if translation is None or translation.get("type") == "unfinished" \
+                    or not (translation.text or "").strip():
+                pending.append((name, message.findtext("source") or ""))
+    return pending
+
+
+def missing(strict: bool = False) -> int:
     """Échoue si une chaîne du code manque d'un catalogue (0 = tout est présent).
 
     Sert de garde avant une release : une chaîne absente des catalogues s'affiche en
     français dans toutes les langues, ce qui ne doit pas partir dans un paquet.
+    Avec ``strict``, une entrée encore marquée « unfinished » bloque aussi : la release
+    ne doit contenir aucune traduction manquante.
     """
     catalogs = _catalogs()
     with tempfile.TemporaryDirectory(prefix="azimut-i18n-") as tmp:
@@ -147,21 +165,34 @@ def missing() -> int:
         fresh = _active_messages(fresh_path)
     gaps = _missing_in_catalogs(fresh, catalogs)
     absent = set().union(*gaps.values())
-    if not absent:
-        verb = "catalogue contient" if len(catalogs) == 1 else "catalogues contiennent"
-        print(f"{len(catalogs)} {verb} les {len(fresh)} chaînes du code.")
-        return 0
-    print(f"{len(absent)} chaîne(s) du code absente(s) des catalogues :")
-    for context, source in sorted(absent)[:20]:
-        print(f"  [{context}] {source}")
-    if len(absent) > 20:
-        print(f"  … et {len(absent) - 20} autres")
-    for name, gap in sorted(gaps.items()):
-        if gap:
-            print(f"  {name} : {len(gap)} absente(s)")
-    print("Lancez « python tools/update_translations.py », traduisez les nouvelles entrées, "
-          "puis recompilez : une release ne doit pas afficher du français dans une autre langue.")
-    return 1
+    if absent:
+        print(f"{len(absent)} chaîne(s) du code absente(s) des catalogues :")
+        for context, source in sorted(absent)[:20]:
+            print(f"  [{context}] {source}")
+        if len(absent) > 20:
+            print(f"  … et {len(absent) - 20} autres")
+        for name, gap in sorted(gaps.items()):
+            if gap:
+                print(f"  {name} : {len(gap)} absente(s)")
+        print("Lancez « python tools/update_translations.py », traduisez les nouvelles entrées, "
+              "puis recompilez : une release ne doit pas afficher du français dans une autre langue.")
+        return 1
+    verb = "catalogue contient" if len(catalogs) == 1 else "catalogues contiennent"
+    print(f"{len(catalogs)} {verb} les {len(fresh)} chaînes du code.")
+    if strict:
+        pending = {catalog.name: _unfinished_messages(catalog) for catalog in catalogs}
+        total = sum(len(items) for items in pending.values())
+        if total:
+            print(f"{total} traduction(s) encore absente(s) :")
+            for name, items in sorted(pending.items()):
+                if items:
+                    print(f"  {name} : {len(items)}")
+            first = next(items[0] for items in pending.values() if items)
+            print(f"  exemple : [{first[0]}] {first[1]}")
+            print("Complétez les entrées « unfinished » des catalogues avant de taguer.")
+            return 1
+        print("Toutes les chaînes présentes sont traduites.")
+    return 0
 
 
 def check() -> int:
@@ -194,9 +225,13 @@ def main() -> int:
                         help="afficher l'avancement des traductions")
     parser.add_argument("--missing", action="store_true",
                         help="échouer si une chaîne du code manque à un catalogue")
+    parser.add_argument("--strict", action="store_true",
+                        help="avec --missing : exiger aussi une traduction pour chaque chaîne")
     args = parser.parse_args()
+    if args.strict and not args.missing:
+        parser.error("--strict s'utilise avec --missing")
     if args.missing:
-        return missing()
+        return missing(strict=args.strict)
     if args.stats:
         stats()
     if args.check:
