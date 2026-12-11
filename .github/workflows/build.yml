@@ -268,6 +268,7 @@ jobs:
           bash packaging/make_tarball.sh
 
       - name: Test des paquets Linux (.deb, .rpm, archive portable)
+        id: linux_tests
         if: runner.os == 'Linux'
         run: |
           set -euo pipefail
@@ -305,6 +306,7 @@ jobs:
           Get-ChildItem release | Format-Table Name, Length
 
       - name: Test de l'installeur (installation silencieuse puis auto-test)
+        id: windows_tests
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -326,6 +328,7 @@ jobs:
         run: bash packaging/make_dmg.sh
 
       - name: Contrôle du paquet (DMG)
+        id: dmg_test
         if: runner.os == 'macOS'
         run: python packaging/check_selftest.py selftest-dmg.json
 
@@ -338,6 +341,11 @@ jobs:
           subject-path: "release/*"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        # Une panne du service d'attestation (erreur 500 du journal de transparence)
+        # ne doit pas jeter un paquet déjà construit et testé. Le job reste en échec,
+        # mais le livrable est conservé si le test final de sa plateforme a réussi ;
+        # SHA256SUMS et le manifeste signé restent la référence d'intégrité.
+        if: ${{ !cancelled() && (steps.linux_tests.outcome == 'success' || steps.windows_tests.outcome == 'success' || steps.dmg_test.outcome == 'success') }}
         with:
           name: Azimut-${{ matrix.tag }}
           path: release/*
@@ -506,10 +514,14 @@ jobs:
           certificats du système et corrige le problème.
 
           Vérification : `SHA256SUMS.txt` (intégrité) et l'attestation de provenance :
-
           ```bash
+          shasum -a 256 -c SHA256SUMS.txt      # macOS
+          sha256sum -c SHA256SUMS.txt          # Linux
           gh attestation verify Azimut-* --repo @REPO@
           ```
+
+          L'attestation SLSA peut manquer pour le DMG macOS Intel si le service GitHub
+          échoue ; `SHA256SUMS.txt` et la signature du manifeste restent la référence.
           EOF
           # Le heredoc est quoté (aucune commande exécutée) : on remplace le marqueur
           # par le dépôt réel pour que la commande publiée soit utilisable telle quelle.

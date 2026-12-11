@@ -156,12 +156,15 @@ vérifié (signature Ed25519 et SHA-256) et ouvre l'installeur ou le dossier apr
 | Version | Vérificateur intégré | Passage à la version suivante |
 |---|---|---|
 | ≤ 0.2.1 | non | réinstallation manuelle unique |
-| 0.2.2 – 0.3.0 sur macOS | oui, mais sans certificats HTTPS | mise à jour manuelle une fois vers 0.3.1 |
-| ≥ 0.3.1 | oui | notification, téléchargement vérifié, installation après confirmation |
+| 0.2.2 – 0.3.0 sur macOS | oui, mais sans certificats HTTPS | mise à jour manuelle une fois vers 0.3.2 |
+| ≥ 0.3.2 | oui | notification, téléchargement vérifié, installation après confirmation |
+
+> La **0.3.1** n'a jamais été publiée : son attestation SLSA Intel a échoué deux fois ; la **0.3.2**
+> la remplace.
 
 > **macOS : 0.2.2 et 0.3.0 affichent « Le serveur de mises à jour est injoignable ».**
 > Le paquet ne trouve pas le magasin de certificats du système ; le réseau et le serveur
-> fonctionnent. Installez **une fois** le DMG de la **0.3.1** depuis la page *Releases* :
+> fonctionnent. Installez **une fois** le DMG de la **0.3.2** depuis la page *Releases* :
 > elle charge automatiquement `/etc/ssl/cert.pem`. Pour débloquer une 0.2.2 ou une 0.3.0
 > sans réinstallation, lancez-la depuis le Terminal avec
 > `SSL_CERT_FILE=/etc/ssl/cert.pem /Applications/Azimut.app/Contents/MacOS/Azimut`.
@@ -217,9 +220,12 @@ le brouillon existant est supprimé et recréé proprement. Une release **déjà
 jamais modifiée par ce workflow : pour corriger une release publique, incrémentez la version
 (le manifeste et les assets publiés ne doivent pas être remplacés sous les clients).
 
-La version Intel de macOS est marquée « optionnelle » : si elle échoue, la release part quand même sans elle
-(Apple a abandonné Intel et GitHub retirera ses runners Intel en 2027). Pour la supprimer, effacez sa ligne
-dans la matrice de `build.yml`.
+La version Intel de macOS est marquée « optionnelle » : si sa construction ou son test échoue, la release
+peut partir sans elle (Apple a abandonné Intel et GitHub retirera ses runners Intel en 2027) ; vérifiez la
+liste des artefacts avant d'approuver. En revanche, une **panne de l'attestation SLSA** ne supprime plus le
+DMG : l'upload est conservé dès que le test du paquet a réussi, et le DMG Intel est alors publié sans
+attestation. `SHA256SUMS.txt` et la signature du manifeste restent la référence d'intégrité. Pour supprimer
+Intel, effacez sa ligne dans la matrice de `build.yml`.
 
 ## Réglages
 
