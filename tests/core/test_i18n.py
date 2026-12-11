@@ -21,14 +21,15 @@ CATALOG_CODES = tuple(entry.code for entry in i18n.LANGUAGES if entry.code != i1
 def _atlas_entries(path: Path) -> dict[tuple[str, str], str]:
     """Traductions d'un catalogue, indexées par (contexte, source).
 
-    Les entrées « vanished » (texte retiré du code) et « unfinished » (en attente de
-    traduction, absentes du ``.qm``) sont ignorées.
+    Les entrées « vanished » (texte retiré du code) et les entrées sans texte sont
+    ignorées. Une entrée « unfinished » qui porte une proposition est incluse : lrelease
+    la compile et l'application l'affiche déjà.
     """
     entries: dict[tuple[str, str], str] = {}
     for context in ET.parse(path).getroot().findall("context"):
         for message in context.findall("message"):
             translation = message.find("translation")
-            if translation is not None and translation.get("type") in {"vanished", "unfinished"}:
+            if translation is not None and translation.get("type") == "vanished":
                 continue
             text = (message.findtext("translation") or "").strip()
             if text:
@@ -227,7 +228,13 @@ def test_unfinished_reports_entries_without_translation(tmp_path):
         '<message><source>Obsolète</source>'
         '<translation type="vanished">Old</translation></message>'
         '</context></TS>', encoding="utf-8")
-    assert _unfinished_messages(catalog) == [("Demo", "En attente")]
+    assert _unfinished_messages(catalog) == [("Demo", "En attente", "", "")]
+
+
+def test_list_cell_keeps_line_breaks_visible():
+    """La liste par langue montre les retours à la ligne et échappe les barres du tableau."""
+    from tools.update_translations import _list_cell
+    assert _list_cell("a\nb|c") == "a\\nb\\|c"
 
 
 # ── Sens de lecture ──────────────────────────────────────────────────────

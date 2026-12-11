@@ -1,11 +1,11 @@
 # Traductions en attente
 
-27 langues, 4671 traductions à écrire. Chaque catalogue
-contient les mêmes entrées, marquées `unfinished` : elles s'affichent en français
-tant qu'elles ne sont pas traduites.
+27 langues, 4671 entrées à traduire ou à valider. Chaque
+catalogue contient les mêmes entrées, marquées `unfinished` : celles qui portent une
+proposition l'affichent déjà, les autres s'affichent en français.
 
 Un tag de release lance `python tools/update_translations.py --missing --strict` :
-tant qu'une entrée reste sans traduction, la CI refuse de construire les paquets.
+tant qu'une entrée reste non traduite ou non validée, la CI refuse les paquets.
 
 | Langue | Code | Entrées | Liste |
 |---|---|---|---|
@@ -37,7 +37,5 @@ tant qu'une entrée reste sans traduction, la CI refuse de construire les paquet
 | 简体中文 | `zh-Hans` | 173 | [zh-Hans.md](zh-Hans.md) |
 | 繁體中文 | `zh-Hant` | 173 | [zh-Hant.md](zh-Hant.md) |
 
-Pour vérifier localement : `python tools/update_translations.py --stats` (avancement)
-et `python tools/update_translations.py --missing --strict` (code retour 1 s'il
-reste une traduction). Après traduction, recompilez avec
-`python tools/update_translations.py --release`.
+Régénérez ces listes avec `python tools/update_translations.py --lists` après une
+mise à jour des catalogues.

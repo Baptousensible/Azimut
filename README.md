@@ -26,7 +26,7 @@ des binaires.
 | **Rename** (`rename`) | Inscrit la date de prise de vue (lue dans les métadonnées) dans le nom des photos, vidéos et fichiers audio, avec confirmation détaillée et annulation. |
 | **Tags** (`tags`) | Lecture, modification et suppression des métadonnées (EXIF, IPTC, XMP) via ExifTool. Un mode « Plein écran » (F11) replie l'en-tête, la barre d'outils et la zone de dépôt pour donner la place aux tableaux, à l'aperçu et aux préréglages ; F11, Échap ou le bouton en sortent. |
 
-L'interface est livrée en 27 langues (catalogues Qt, français = langue source ; voir `tools/update_translations.py`). Les chaînes ajoutées depuis la dernière campagne de traduction — dont les surfaces de mise à jour (dialogue, carte « Préférences → Mises à jour » et entrée de menu « Vérifier les mises à jour… ») — sont maintenant dans les catalogues, marquées « à traduire » : elles s'affichent en français source, y compris lorsque l'interface est dans une autre langue, jusqu'à la prochaine campagne de traduction. La liste par langue est dans `docs/traductions/`.
+L'interface est livrée en 27 langues (catalogues Qt, français = langue source ; voir `tools/update_translations.py`). Les chaînes ajoutées depuis la dernière campagne de traduction — dont les surfaces de mise à jour (dialogue, carte « Préférences → Mises à jour » et entrée de menu « Vérifier les mises à jour… ») — sont maintenant dans les catalogues, marquées « à traduire » : celles qui avaient déjà une traduction ailleurs reçoivent une proposition, les autres s'affichent en français source jusqu'à leur traduction. La liste par langue est dans `docs/traductions/`.
 
 Chaque module fonctionne seul (`python -m azimut.modules.<id>`) ou depuis Azimut.
 

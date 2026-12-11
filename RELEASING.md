@@ -284,11 +284,12 @@ dist/Azimut/Azimut --selftest rapport.json && python packaging/check_selftest.py
 ## Traductions des nouvelles chaînes
 
 Les 173 chaînes ajoutées depuis la dernière campagne sont maintenant dans les 27 catalogues,
-marquées `unfinished` : elles s'affichent en français source jusqu'à leur traduction.
-La liste par langue est dans `docs/traductions/` (un fichier par langue). Traduisez dans
-Qt Linguist ou directement dans le `.ts`, puis recompilez avec
-`python tools/update_translations.py --release`. Les catalogues concurrents ne doivent pas
-être écrasés par un `lupdate` global.
+marquées `unfinished` : celles qui avaient déjà une traduction ailleurs portent une
+proposition, les autres s'affichent en français source jusqu'à leur traduction. La liste par
+langue est dans `docs/traductions/` (régénérée par
+`python tools/update_translations.py --lists`). Traduisez dans Qt Linguist ou directement
+dans le `.ts`, puis recompilez avec `python tools/update_translations.py --release`. Les
+catalogues concurrents ne doivent pas être écrasés par un `lupdate` global.
 
 Un tag `v*` lance `python tools/update_translations.py --missing --strict` avant les paquets :
 une chaîne absente ou une entrée encore `unfinished` bloque la release. La branche `main`,

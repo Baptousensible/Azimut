@@ -6,7 +6,8 @@ Usage :
     python tools/update_translations.py --check    # vérifie que les .ts sont à jour, sans les modifier
     python tools/update_translations.py --stats    # avancement des traductions, langue par langue
     python tools/update_translations.py --missing  # échoue si une chaîne du code manque aux catalogues
-    python tools/update_translations.py --missing --strict  # exige aussi une traduction
+    python tools/update_translations.py --missing --strict  # exige aussi une traduction validée
+    python tools/update_translations.py --lists    # régénère docs/traductions/ (une liste par langue)
 
 Les chaînes source sont en français ; ``pyside6-lupdate`` extrait les appels ``tr()``,
 ``QCoreApplication.translate()`` et les marqueurs ``QT_TRANSLATE_NOOP()``. Après l'ajout de
@@ -14,6 +15,8 @@ texte, relancer ce script puis traduire les nouvelles entrées soit dans Qt Ling
 main dans le ``.ts``. Qt retombe sur l'anglais (``azimut_en.qm``) quand une langue n'a pas la
 chaîne ; une chaîne absente de *tous* les catalogues s'affiche en français. ``--missing`` bloque
 un tag de release dans ce cas, pour qu'aucun paquet ne parte avec du texte français.
+``--strict`` exige en plus que chaque entrée soit traduite et validée : une proposition
+reprise d'une autre occurrence reste marquée « unfinished » jusqu'à validation.
 """
 from __future__ import annotations
 
@@ -27,6 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TRANSLATIONS = ROOT / "azimut" / "resources" / "translations"
+DOCS = ROOT / "docs" / "traductions"
 # Tout le paquet est scanné : plus aucune fenêtre, aucun noyau ni utilitaire n'échappe à
 # l'extraction quand une chaîne visible y est ajoutée.
 SOURCES = ("azimut/**/*.py",)
@@ -81,22 +85,12 @@ def release() -> None:
 
 
 def _counts(catalog: Path) -> tuple[int, int]:
-    """(chaînes actives, chaînes sans traduction) d'un catalogue.
+    """(chaînes actives, chaînes sans traduction validée) d'un catalogue.
 
     Les entrées « vanished » (texte disparu du code) ne sont pas comptées : elles ne partent
     pas dans le ``.qm`` et gonfleraient artificiellement la couverture.
     """
-    root = ET.parse(catalog).getroot()
-    total = unfinished = 0
-    for message in root.iter("message"):
-        translation = message.find("translation")
-        if translation is not None and translation.get("type") == "vanished":
-            continue
-        total += 1
-        if translation is None or translation.get("type") == "unfinished" \
-                or not (translation.text or "").strip():
-            unfinished += 1
-    return total, unfinished
+    return len(_active_messages(catalog)), len(_unfinished_messages(catalog))
 
 
 def stats() -> int:
@@ -134,18 +128,31 @@ def _missing_in_catalogs(fresh: set[tuple[str, str]],
     return {catalog.name: fresh - _active_messages(catalog) for catalog in catalogs}
 
 
-def _unfinished_messages(catalog: Path) -> list[tuple[str, str]]:
-    """Messages actifs sans traduction : absents, vides ou marqués « unfinished »."""
-    pending: list[tuple[str, str]] = []
+def _unfinished_messages(catalog: Path) -> list[tuple[str, str, str, str]]:
+    """Entrées actives sans traduction validée : (contexte, source, texte, emplacement).
+
+    Une entrée « unfinished » peut déjà porter une proposition (reprise d'une autre
+    occurrence par lupdate) : elle est rendue dans ``texte``, mais reste à valider.
+    """
+    pending: list[tuple[str, str, str, str]] = []
     for context in ET.parse(catalog).getroot().findall("context"):
         name = context.findtext("name") or ""
         for message in context.findall("message"):
             translation = message.find("translation")
             if translation is not None and translation.get("type") == "vanished":
                 continue
-            if translation is None or translation.get("type") == "unfinished" \
-                    or not (translation.text or "").strip():
-                pending.append((name, message.findtext("source") or ""))
+            text = (translation.text or "").strip() if translation is not None else ""
+            if translation is None or translation.get("type") == "unfinished" or not text:
+                location = message.find("location")
+                where = ""
+                if location is not None:
+                    raw = location.get("filename") or ""
+                    try:
+                        relative = (catalog.parent / raw).resolve().relative_to(ROOT).as_posix()
+                    except (OSError, ValueError):
+                        relative = raw
+                    where = f"{relative}:{location.get('line')}"
+                pending.append((name, message.findtext("source") or "", text, where))
     return pending
 
 
@@ -183,15 +190,89 @@ def missing(strict: bool = False) -> int:
         pending = {catalog.name: _unfinished_messages(catalog) for catalog in catalogs}
         total = sum(len(items) for items in pending.values())
         if total:
-            print(f"{total} traduction(s) encore absente(s) :")
+            empty = sum(1 for items in pending.values() for item in items if not item[2])
+            print(f"{empty} traduction(s) manquante(s) et {total - empty} proposition(s) "
+                  "à valider :")
             for name, items in sorted(pending.items()):
                 if items:
-                    print(f"  {name} : {len(items)}")
-            first = next(items[0] for items in pending.values() if items)
-            print(f"  exemple : [{first[0]}] {first[1]}")
-            print("Complétez les entrées « unfinished » des catalogues avant de taguer.")
+                    gaps = sum(1 for item in items if not item[2])
+                    print(f"  {name} : {gaps} manquante(s), {len(items) - gaps} à valider")
+            example = next((item for item in pending.values() for item in items if not item[2]),
+                           None)
+            if example is not None:
+                print(f"  exemple : [{example[0]}] {example[1]}")
+            print("Traduisez ou validez les entrées « unfinished » des catalogues avant de "
+                  "taguer.")
             return 1
-        print("Toutes les chaînes présentes sont traduites.")
+        print("Toutes les chaînes présentes sont traduites et validées.")
+    return 0
+
+
+def _list_cell(text: str) -> str:
+    """Cellule Markdown : barre verticale échappée, sauts de ligne visibles en ``\\n``."""
+    return text.replace("\\", "\\\\").replace("|", "\\|").replace("\n", "\\n")
+
+
+def lists() -> int:
+    """Régénère ``docs/traductions/`` : une liste des entrées à traduire par langue."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    try:
+        from azimut.core.i18n import LANGUAGES
+        names = {entry.code: (entry.native_name, entry.english_name) for entry in LANGUAGES}
+    except ImportError:  # PySide6 absent : les codes suffisent pour les listes
+        names = {}
+    catalogs = _catalogs()
+    DOCS.mkdir(parents=True, exist_ok=True)
+    total_entries = 0
+    index_rows: list[str] = []
+    for catalog in catalogs:
+        code = catalog.stem.removeprefix("azimut_").replace("_", "-")
+        native, english = names.get(code, (code, code))
+        label = f"{native} ({code})" if native == english else f"{native} ({code}, {english})"
+        entries = _unfinished_messages(catalog)
+        total_entries += len(entries)
+        index_rows.append(f"| {native} | `{code}` | {len(entries)} | [{code}.md]({code}.md) |")
+        lines = [
+            f"# Traductions à faire — {label}",
+            "",
+            f"{len(entries)} entrées du catalogue `{catalog.relative_to(ROOT)}` attendent une",
+            "traduction. Ouvrez ce fichier `.ts` dans Qt Linguist : les entrées y sont déjà,",
+            "marquées `unfinished`. Cette liste est un aide-mémoire (contexte, emplacement,",
+            "texte).",
+            "",
+            "Les retours à la ligne sont écrits `\\n`. Une traduction en italique est une",
+            "proposition reprise d'une autre occurrence : à valider ou à remplacer.",
+            "",
+            "| # | Contexte | Emplacement | Texte français | Traduction |",
+            "|---|---|---|---|---|",
+        ]
+        for number, (context, source, proposal, where) in enumerate(entries, start=1):
+            shown = f"*{_list_cell(proposal)}*" if proposal else ""
+            lines.append(f"| {number} | {_list_cell(context)} |"
+                         f" `{_list_cell(where)}` | {_list_cell(source)} | {shown} |")
+        lines.append("")
+        (DOCS / f"{code}.md").write_text("\n".join(lines), encoding="utf-8")
+    index = [
+        "# Traductions en attente",
+        "",
+        f"{len(catalogs)} langues, {total_entries} entrées à traduire ou à valider. Chaque",
+        "catalogue contient les mêmes entrées, marquées `unfinished` : celles qui portent une",
+        "proposition l'affichent déjà, les autres s'affichent en français.",
+        "",
+        "Un tag de release lance `python tools/update_translations.py --missing --strict` :",
+        "tant qu'une entrée reste non traduite ou non validée, la CI refuse les paquets.",
+        "",
+        "| Langue | Code | Entrées | Liste |",
+        "|---|---|---|---|",
+        *index_rows,
+        "",
+        "Régénérez ces listes avec `python tools/update_translations.py --lists` après une",
+        "mise à jour des catalogues.",
+        "",
+    ]
+    (DOCS / "README.md").write_text("\n".join(index), encoding="utf-8")
+    print(f"{len(catalogs)} listes, {total_entries} entrées : {DOCS.relative_to(ROOT)}")
     return 0
 
 
@@ -226,10 +307,14 @@ def main() -> int:
     parser.add_argument("--missing", action="store_true",
                         help="échouer si une chaîne du code manque à un catalogue")
     parser.add_argument("--strict", action="store_true",
-                        help="avec --missing : exiger aussi une traduction pour chaque chaîne")
+                        help="avec --missing : exiger une traduction validée pour chaque chaîne")
+    parser.add_argument("--lists", action="store_true",
+                        help="régénérer docs/traductions/ (liste par langue)")
     args = parser.parse_args()
     if args.strict and not args.missing:
         parser.error("--strict s'utilise avec --missing")
+    if args.lists:
+        return lists()
     if args.missing:
         return missing(strict=args.strict)
     if args.stats:
