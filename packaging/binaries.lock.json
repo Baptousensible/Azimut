@@ -1,19 +1,19 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-10",
-  "generator": "python packaging/fetch_binaries.py --update-lock --platform linux-x64 --platform windows-x64 --exiftool-version 13.64",
-  "exiftool_version": "13.64",
+  "generated_at": "2026-12-11",
+  "generator": "python packaging/fetch_binaries.py --update-lock",
+  "exiftool_version": "13.68",
   "ffmpeg_branch": "n9.1",
   "artifacts": [
     {
       "platform": "linux-x64",
       "asset": "exiftool",
       "component": "exiftool",
-      "version": "13.64",
-      "url": "https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
-      "filename": "13.64.tar.gz",
-      "sha256": "6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "size": 8705027,
+      "version": "13.68",
+      "url": "https://github.com/exiftool/exiftool/archive/refs/tags/13.68.tar.gz",
+      "filename": "13.68.tar.gz",
+      "sha256": "d258d058c14feaefbffcc6a1776c45cadd1d29ee3fa6ff5533f558ca8c8a9523",
+      "size": 8781402,
       "magic": "gz"
     },
     {
@@ -25,8 +25,8 @@
       "url_immutable": false,
       "note": "Aucun chemin versionné connu ; l'empreinte seule garantit l'identité.",
       "filename": "ffmpeg-n9.1-latest-linux64-gpl-9.1.tar.xz",
-      "sha256": "d345efdb5c7fa2750dc5ca01aacc4a2672b16fca8deea52e61851c6940c66d85",
-      "size": 64573984,
+      "sha256": "1f5db9b55955cab7659996a1b84a93b99e2e6900233fac66cfb048c9a4cb1f4a",
+      "size": 64549392,
       "magic": "xz"
     },
     {
@@ -46,11 +46,11 @@
       "platform": "macos-arm64",
       "asset": "exiftool",
       "component": "exiftool",
-      "version": "13.64",
-      "url": "https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
-      "filename": "13.64.tar.gz",
-      "sha256": "6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "size": 8705027,
+      "version": "13.68",
+      "url": "https://github.com/exiftool/exiftool/archive/refs/tags/13.68.tar.gz",
+      "filename": "13.68.tar.gz",
+      "sha256": "d258d058c14feaefbffcc6a1776c45cadd1d29ee3fa6ff5533f558ca8c8a9523",
+      "size": 8781402,
       "magic": "gz"
     },
     {
@@ -96,11 +96,11 @@
       "platform": "macos-x64",
       "asset": "exiftool",
       "component": "exiftool",
-      "version": "13.64",
-      "url": "https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
-      "filename": "13.64.tar.gz",
-      "sha256": "6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "size": 8705027,
+      "version": "13.68",
+      "url": "https://github.com/exiftool/exiftool/archive/refs/tags/13.68.tar.gz",
+      "filename": "13.68.tar.gz",
+      "sha256": "d258d058c14feaefbffcc6a1776c45cadd1d29ee3fa6ff5533f558ca8c8a9523",
+      "size": 8781402,
       "magic": "gz"
     },
     {
@@ -146,11 +146,11 @@
       "platform": "windows-x64",
       "asset": "exiftool",
       "component": "exiftool",
-      "version": "13.64",
-      "url": "https://sourceforge.net/projects/exiftool/files/exiftool-13.64_64.zip/download",
-      "filename": "exiftool-13.64_64.zip",
-      "sha256": "72c29c44d1e860eebcaefa71692d979af9858fe9a6d7d791a5e7f1dac77804af",
-      "size": 11217963,
+      "version": "13.68",
+      "url": "https://sourceforge.net/projects/exiftool/files/exiftool-13.68_64.zip/download",
+      "filename": "exiftool-13.68_64.zip",
+      "sha256": "5a8826d52ecbf52147ad97326b00b35e00168b83fa068931f11be3984295b7bf",
+      "size": 11282226,
       "magic": "zip"
     },
     {
@@ -162,8 +162,8 @@
       "url_immutable": false,
       "note": "Aucun chemin versionné connu ; l'empreinte seule garantit l'identité.",
       "filename": "ffmpeg-n9.1-latest-win64-gpl-9.1.zip",
-      "sha256": "1e595b943f95a3e459b3584de64804fd07e02e61ec8075dc2e6a8ad4b36087da",
-      "size": 204982971,
+      "sha256": "5533924cb753e4d19b0a50d87adee690766718308434965a06df743459367cc3",
+      "size": 204983157,
       "magic": "zip"
     }
   ]
