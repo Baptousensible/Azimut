@@ -293,7 +293,9 @@ nouvelles entrées des 27 catalogues, recompilez les `.qm` et vérifiez le résu
 
 Un tag `v*` lance `python tools/update_translations.py --missing` avant les paquets : si une
 chaîne du code manque à un catalogue, la CI s'arrête. La branche `main`, elle, peut avancer
-entre deux campagnes de traduction ; seule une release est bloquée.
+entre deux campagnes de traduction ; seule une release est bloquée. Le build des paquets
+recompile aussi les `.qm` depuis les `.ts` du commit (`--release`) : un `.qm` oublié ne peut
+pas partir dans un paquet.
 
 ## Poids et limites connus
 

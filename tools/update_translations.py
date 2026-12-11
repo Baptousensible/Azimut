@@ -10,8 +10,9 @@ Usage :
 Les chaînes source sont en français ; ``pyside6-lupdate`` extrait les appels ``tr()``,
 ``QCoreApplication.translate()`` et les marqueurs ``QT_TRANSLATE_NOOP()``. Après l'ajout de
 texte, relancer ce script puis traduire les nouvelles entrées soit dans Qt Linguist, soit à la
-main dans le ``.ts``. Les langues incomplètes restent lisibles : Qt retombe sur l'anglais
-(``azimut_en.qm``), lui-même complet, donc aucune chaîne française ne fuit.
+main dans le ``.ts``. Qt retombe sur l'anglais (``azimut_en.qm``) quand une langue n'a pas la
+chaîne ; une chaîne absente de *tous* les catalogues s'affiche en français. ``--missing`` bloque
+un tag de release dans ce cas, pour qu'aucun paquet ne parte avec du texte français.
 """
 from __future__ import annotations
 
@@ -147,7 +148,8 @@ def missing() -> int:
     gaps = _missing_in_catalogs(fresh, catalogs)
     absent = set().union(*gaps.values())
     if not absent:
-        print(f"{len(catalogs)} catalogues contiennent les {len(fresh)} chaînes du code.")
+        verb = "catalogue contient" if len(catalogs) == 1 else "catalogues contiennent"
+        print(f"{len(catalogs)} {verb} les {len(fresh)} chaînes du code.")
         return 0
     print(f"{len(absent)} chaîne(s) du code absente(s) des catalogues :")
     for context, source in sorted(absent)[:20]:

@@ -225,6 +225,11 @@ jobs:
       - name: Icônes
         run: python packaging/make_icons.py
 
+      # Les .qm du paquet viennent des .ts du commit : un .qm oublié laisserait le
+      # français pour les nouvelles chaînes même si le contrôle de couverture passe.
+      - name: Compiler les catalogues de traduction
+        run: python tools/update_translations.py --release
+
       - name: Construire (PyInstaller)
         run: python packaging/build.py
 
