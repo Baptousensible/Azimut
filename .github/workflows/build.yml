@@ -498,6 +498,13 @@ jobs:
           installez une fois la 0.2.2 manuellement par-dessus l'ancienne version. À partir de la
           0.2.2, les versions suivantes sont signalées et téléchargées automatiquement.
 
+          ## macOS : versions 0.2.2 et 0.3.0
+
+          Ces deux versions ne trouvent pas les certificats HTTPS dans le paquet officiel : la
+          vérification affiche « Le serveur de mises à jour est injoignable » même avec Internet.
+          Installez **une fois** le DMG de cette version manuellement ; elle charge le magasin de
+          certificats du système et corrige le problème.
+
           Vérification : `SHA256SUMS.txt` (intégrité) et l'attestation de provenance :
 
           ```bash

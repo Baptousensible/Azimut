@@ -14,6 +14,7 @@ from pathlib import Path
 
 from packaging.version import Version
 
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from azimut.core.prefs import Preferences
@@ -192,6 +193,87 @@ def test_appimage_download_is_made_executable(tmp_path, tmp_prefs):
         assert appimage.stat().st_mode & stat.S_IXUSR
     finally:
         dialog.deleteLater()
+
+
+def test_check_failure_box_offers_retry_and_the_release_page(qapp):
+    import azimut.ui.updates_ui as updates_ui
+
+    box, retry, page = updates_ui._check_failure_box(None, "détail du problème")
+    try:
+        assert box.standardButton(retry) == QMessageBox.StandardButton.Retry
+        assert page.text() == updates_ui.QCoreApplication.translate(
+            "UpdateDialog", "Ouvrir la page de téléchargement")
+        assert "détail du problème" in box.text()
+    finally:
+        box.deleteLater()
+
+
+def test_real_failure_box_returns_the_clicked_retry_button(qapp):
+    import azimut.ui.updates_ui as updates_ui
+
+    box, retry, _page = updates_ui._check_failure_box(None, "détail du problème")
+    try:
+        QTimer.singleShot(0, retry.click)
+        box.exec()
+        assert box.clickedButton() is retry
+    finally:
+        box.deleteLater()
+
+
+def test_failed_check_can_open_the_release_page(qapp, tmp_path, tmp_prefs, monkeypatch):
+    import azimut.ui.updates_ui as updates_ui
+    from azimut.core.updates.manifest import RELEASES_URL
+
+    opened: list[str] = []
+    retry, page = object(), object()
+
+    class FakeBox:
+        def exec(self) -> int:
+            return 0
+
+        def clickedButton(self) -> object:
+            return page
+
+        def deleteLater(self) -> None:
+            pass
+
+    monkeypatch.setattr(updates_ui, "_check_failure_box",
+                        lambda *_args: (FakeBox(), retry, page))
+    monkeypatch.setattr(updates_ui.QDesktopServices, "openUrl",
+                        lambda url: opened.append(url.toString()))
+    controller = UpdateController(None, service=_service(tmp_prefs, tmp_path))
+    try:
+        controller._on_failed("injoignable", True)
+        assert opened == [RELEASES_URL]
+    finally:
+        controller.deleteLater()
+
+
+def test_failed_check_can_retry(qapp, tmp_path, tmp_prefs, monkeypatch):
+    import azimut.ui.updates_ui as updates_ui
+
+    calls: list[bool] = []
+    retry, page = object(), object()
+
+    class FakeBox:
+        def exec(self) -> int:
+            return 0
+
+        def clickedButton(self) -> object:
+            return retry
+
+        def deleteLater(self) -> None:
+            pass
+
+    monkeypatch.setattr(updates_ui, "_check_failure_box",
+                        lambda *_args: (FakeBox(), retry, page))
+    controller = UpdateController(None, service=_service(tmp_prefs, tmp_path))
+    monkeypatch.setattr(controller, "check", lambda manual=False: calls.append(manual))
+    try:
+        controller._on_failed("injoignable", True)
+        assert calls == [True]
+    finally:
+        controller.deleteLater()
 
 
 def test_automatic_check_can_be_disabled_by_environment(tmp_path, tmp_prefs):

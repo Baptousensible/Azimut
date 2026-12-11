@@ -31,6 +31,7 @@ from azimut.core.logs import get_logger
 from azimut.core.prefs import Preferences
 from azimut.core.updates.install import mark_downloaded
 from azimut.core.updates import (
+    RELEASES_URL,
     CancelledError,
     CheckResult,
     InstallKind,
@@ -59,6 +60,30 @@ def _install_label(kind: InstallKind) -> str:
     if kind is InstallKind.DMG:
         return QCoreApplication.translate("UpdateDialog", "Ouvrir le DMG")
     return QCoreApplication.translate("UpdateDialog", "Ouvrir le dossier")
+
+
+def _check_failure_box(parent: QWidget | None, detail: str) -> tuple[QMessageBox, QPushButton, QPushButton]:
+    """Boîte d'échec avec deux issues utiles : réessayer ou passer par la page Releases.
+
+    Le bouton « Réessayer » est un bouton standard : Qt le traduit déjà. La page de
+    téléchargement reste accessible même quand le contrôleur réseau de l'application
+    ne peut pas joindre GitHub, par exemple derrière un proxy ou un antivirus.
+    """
+    box = QMessageBox(parent)
+    box.setIcon(QMessageBox.Icon.Warning)
+    box.setWindowTitle(QCoreApplication.translate("UpdateController", "Mises à jour"))
+    box.setTextFormat(Qt.TextFormat.PlainText)
+    box.setText(QCoreApplication.translate(
+        "UpdateController", "Impossible de vérifier les mises à jour.\n{message}"
+    ).format(message=detail))
+    retry = box.addButton(QMessageBox.StandardButton.Retry)
+    # La même phrase sert déjà dans UpdateDialog : réutiliser son contexte évite un
+    # doublon dans les 27 catalogues, sans changer le texte affiché.
+    page = box.addButton(
+        QCoreApplication.translate("UpdateDialog", "Ouvrir la page de téléchargement"),
+        QMessageBox.ButtonRole.ActionRole)
+    box.addButton(QMessageBox.StandardButton.Close)
+    return box, retry, page
 
 
 def _busy_provider_for(owner: object) -> Callable[[], bool] | None:
@@ -669,9 +694,14 @@ class UpdateController(QObject):
             log.warning("Vérification de mise à jour impossible : %s", message or "erreur inconnue")
             return
         detail = message or self.tr("Erreur inconnue.")
-        QMessageBox.warning(self._parent, self.tr("Mises à jour"),
-                            self.tr("Impossible de vérifier les mises à jour.\n{message}")
-                            .format(message=detail))
+        box, retry, page = _check_failure_box(self._parent, detail)
+        box.exec()
+        clicked = box.clickedButton()
+        box.deleteLater()
+        if clicked is page:
+            QDesktopServices.openUrl(QUrl(RELEASES_URL))
+        elif clicked is retry:
+            self.check(manual=True)
 
     def _on_manual(self, manifest: object, manual: bool) -> None:
         self._finish()

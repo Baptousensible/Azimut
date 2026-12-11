@@ -7,10 +7,13 @@ le fichier final qu'après vérification de la taille et du SHA-256.
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import os
 import re
 import shutil
+import socket
+import ssl
 import sys
 import threading
 import time
@@ -26,6 +29,7 @@ from urllib.parse import urlparse
 from packaging.version import InvalidVersion, Version
 
 from azimut import __version__
+from azimut.core.logs import get_logger
 from azimut.core.paths import update_cache_dir
 from azimut.core.updates.install import InstallTarget, detect_install_target
 from azimut.core.updates.manifest import (
@@ -44,6 +48,15 @@ from azimut.core.updates.manifest import (
 LATEST_MANIFEST_URL = "https://github.com/Baptousensible/Azimut/releases/latest/download/update.json"
 CHECK_INTERVAL = timedelta(hours=24)
 USER_AGENT = f"Azimut/{__version__} (+https://github.com/Baptousensible/Azimut)"
+log = get_logger(__name__)
+# Binaires figés : l'OpenSSL embarqué ne trouve pas toujours le magasin de certificats
+# de la machine. Le paquet macOS 0.2.2 n'en trouvait aucun et toute vérification HTTPS
+# échouait. On recharge donc le bundle du système quand le contexte par défaut est vide.
+_CA_FALLBACKS = (
+    Path("/etc/ssl/cert.pem"),                   # macOS
+    Path("/etc/ssl/certs/ca-certificates.crt"),  # Debian, Ubuntu, Arch
+    Path("/etc/pki/tls/certs/ca-bundle.crt"),    # Fedora, RHEL
+)
 _ALLOWED_HOSTS = frozenset({
     "github.com",
     "release-assets.githubusercontent.com",
@@ -126,6 +139,60 @@ class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
             raise urllib.error.HTTPError(
                 newurl, code, "Redirection de mise à jour refusée", headers, fp)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _has_ca(context: ssl.SSLContext) -> bool:
+    """Vrai si le contexte contient au moins une autorité de certification."""
+    try:
+        return int(context.cert_store_stats().get("x509_ca", 0)) > 0
+    except (AttributeError, TypeError, ValueError):
+        return False
+
+
+@functools.lru_cache(maxsize=1)
+def _ssl_context() -> ssl.SSLContext:
+    """Contexte HTTPS avec un magasin de CA utilisable dans un binaire figé.
+
+    ``create_default_context()`` ne charge aucune autorité quand l'OpenSSL embarqué a été
+    compilé avec un chemin absent de la machine. C'est le cas du paquet macOS officiel :
+    sans ce repli, la vérification des mises à jour échoue alors que le réseau fonctionne.
+    """
+    context = ssl.create_default_context()
+    if _has_ca(context):
+        return context
+    for candidate in _CA_FALLBACKS:
+        try:
+            if not candidate.is_file():
+                continue
+            context.load_verify_locations(cafile=str(candidate))
+        except (OSError, ssl.SSLError):
+            continue
+        if _has_ca(context):
+            log.info("Mise à jour : certificats HTTPS chargés depuis %s", candidate)
+            break
+    else:
+        log.warning("Mise à jour : aucun magasin de certificats HTTPS trouvé")
+    return context
+
+
+def _network_error_text(exc: BaseException) -> str:
+    """Message qui nomme la cause réelle d'un échec réseau, sans secret."""
+    reason = getattr(exc, "reason", exc)
+    if isinstance(reason, ssl.SSLCertVerificationError):
+        return ("Le certificat HTTPS du serveur n'a pas pu être vérifié. "
+                "Vérifiez la date de l'ordinateur, puis réessayez.")
+    if isinstance(reason, ssl.SSLError):
+        return "La connexion sécurisée avec le serveur de mises à jour a échoué."
+    if isinstance(reason, socket.gaierror):
+        return "Le nom du serveur de mises à jour n'a pas pu être trouvé (DNS)."
+    if isinstance(reason, (TimeoutError, socket.timeout)):
+        return "Le serveur de mises à jour ne répond pas (délai dépassé)."
+    if isinstance(reason, ConnectionRefusedError):
+        return "La connexion au serveur de mises à jour a été refusée."
+    detail = getattr(reason, "strerror", None)
+    if isinstance(detail, str) and detail:
+        return f"Le serveur de mises à jour est injoignable ({detail})."
+    return "Le serveur de mises à jour est injoignable."
 
 
 def _parse_utc(text: object) -> datetime | None:
@@ -240,9 +307,27 @@ class UpdateService:
         except UpdateError:
             raise
         except urllib.error.HTTPError as exc:
+            log.warning("Mise à jour : %s a répondu HTTP %s", url, exc.code)
+            if exc.code in (301, 302, 303, 307, 308):
+                raise NetworkError("La redirection de mise à jour a été refusée.") from exc
+            if exc.code == 403:
+                raise NetworkError("GitHub a refusé la requête de mise à jour (HTTP 403).") from exc
+            if exc.code == 404:
+                raise NetworkError(
+                    "Le serveur de mises à jour ne trouve pas le fichier demandé (HTTP 404).") from exc
+            if exc.code == 429:
+                raise NetworkError(
+                    "Trop de demandes au serveur de mises à jour (HTTP 429). "
+                    "Réessayez plus tard.") from exc
+            if 500 <= exc.code < 600:
+                raise NetworkError(
+                    f"Le serveur de mises à jour a renvoyé une erreur (HTTP {exc.code}).") from exc
             raise NetworkError(f"Réponse HTTP {exc.code}.") from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            raise NetworkError("Le serveur de mises à jour est injoignable.") from exc
+            reason = getattr(exc, "reason", exc)
+            log.warning("Mise à jour : %s injoignable (%s: %s)", url,
+                        type(reason).__name__, reason)
+            raise NetworkError(_network_error_text(exc)) from exc
         if not isinstance(data, bytes):
             raise NetworkError("Réponse de mise à jour illisible.")
         if len(data) > limit:
@@ -256,7 +341,8 @@ class UpdateService:
             response = self._opener(url, headers, timeout)
         else:
             opener = urllib.request.build_opener(
-                _SafeRedirectHandler(self._allow_loopback))
+                _SafeRedirectHandler(self._allow_loopback),
+                urllib.request.HTTPSHandler(context=_ssl_context()))
             request = urllib.request.Request(url, headers=dict(headers), method="GET")
             response = opener.open(request, timeout=timeout)
         final = str(response.geturl())

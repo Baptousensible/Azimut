@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from .install import InstallKind, InstallTarget, detect_install_target, mark_downloaded
 from .manifest import (
+    RELEASES_URL,
     Asset,
     Manifest,
     ManifestError,
@@ -44,6 +45,7 @@ __all__ = [
     "ManifestError",
     "ManualUpdateRequired",
     "NetworkError",
+    "RELEASES_URL",
     "SignatureError",
     "UpdateError",
     "UpdateService",

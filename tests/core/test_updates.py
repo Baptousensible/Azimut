@@ -5,6 +5,8 @@ import base64
 import hashlib
 import json
 import os
+import socket
+import ssl
 import sys
 import threading
 import urllib.error
@@ -18,6 +20,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from azimut.core.updates import install as install_mod
 from azimut.core.updates import manifest as manifest_mod
+from azimut.core.updates import service as service_mod
 from azimut.core.updates.install import InstallKind, InstallTarget, detect_install_target
 from azimut.core.updates.manifest import (
     MAX_MANIFEST_BYTES,
@@ -35,6 +38,7 @@ from azimut.core.updates.service import (
     ManualUpdateRequired,
     NetworkError,
     UpdateService,
+    _network_error_text,
     is_allowed_url,
 )
 
@@ -270,6 +274,59 @@ def test_asset_url_is_rebuilt_and_cannot_be_arbitrary():
 ])
 def test_url_policy(url, allowed):
     assert is_allowed_url(url) is allowed
+
+
+def test_network_error_text_names_the_real_cause():
+    dns = urllib.error.URLError(socket.gaierror(-2, "Name or service not known"))
+    assert "DNS" in _network_error_text(dns)
+    certificate = urllib.error.URLError(
+        ssl.SSLCertVerificationError(1, "certificate verify failed"))
+    assert "certificat" in _network_error_text(certificate)
+    assert "délai" in _network_error_text(urllib.error.URLError(TimeoutError()))
+    refused = urllib.error.URLError(ConnectionRefusedError(61, "Connection refused"))
+    assert "refusée" in _network_error_text(refused)
+
+
+def test_ssl_context_loads_a_system_bundle_when_the_default_store_is_empty(monkeypatch,
+                                                                          tmp_path):
+    class FakeContext:
+        def __init__(self) -> None:
+            self.loaded: Path | None = None
+
+        def cert_store_stats(self) -> dict[str, int]:
+            return {"x509_ca": 1 if self.loaded is not None else 0}
+
+        def load_verify_locations(self, cafile: str) -> None:
+            self.loaded = Path(cafile)
+
+    fake = FakeContext()
+    bundle = tmp_path / "cert.pem"
+    bundle.write_text("bundle", encoding="utf-8")
+    monkeypatch.setattr(service_mod.ssl, "create_default_context", lambda: fake)
+    monkeypatch.setattr(service_mod, "_CA_FALLBACKS", (bundle,))
+    service_mod._ssl_context.cache_clear()
+    try:
+        assert service_mod._ssl_context() is fake
+        assert fake.loaded == bundle
+    finally:
+        service_mod._ssl_context.cache_clear()
+
+
+def test_ssl_context_keeps_the_default_store_when_it_has_authorities(monkeypatch):
+    class FakeContext:
+        def cert_store_stats(self) -> dict[str, int]:
+            return {"x509_ca": 2}
+
+        def load_verify_locations(self, cafile: str) -> None:
+            raise AssertionError("aucun repli attendu")
+
+    fake = FakeContext()
+    monkeypatch.setattr(service_mod.ssl, "create_default_context", lambda: fake)
+    service_mod._ssl_context.cache_clear()
+    try:
+        assert service_mod._ssl_context() is fake
+    finally:
+        service_mod._ssl_context.cache_clear()
 
 
 def test_loopback_is_allowed_only_when_explicitly_enabled():
