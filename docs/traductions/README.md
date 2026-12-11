@@ -1,11 +1,13 @@
 # Traductions en attente
 
-27 langues, 4671 entrées à traduire ou à valider. Chaque
-catalogue contient les mêmes entrées, marquées `unfinished` : celles qui portent une
-proposition l'affichent déjà, les autres s'affichent en français.
+27 langues, 4498 entrées à traduire ou à valider. L'anglais
+est complet ; les autres langues affichent l'anglais pour les entrées en attente.
+Chaque catalogue contient les mêmes entrées, marquées `unfinished` : celles qui
+portent une proposition l'affichent déjà.
 
-Un tag de release lance `python tools/update_translations.py --missing --strict` :
-tant qu'une entrée reste non traduite ou non validée, la CI refuse les paquets.
+Un tag de release lance `python tools/update_translations.py --missing --fallback` :
+tant que l'anglais (repli) n'est pas complet, la CI refuse les paquets. Les autres
+langues peuvent rester partielles : elles affichent l'anglais pour ces entrées.
 
 | Langue | Code | Entrées | Liste |
 |---|---|---|---|
@@ -14,7 +16,7 @@ tant qu'une entrée reste non traduite ou non validée, la CI refuse les paquets
 | Dansk | `da` | 173 | [da.md](da.md) |
 | Deutsch | `de` | 173 | [de.md](de.md) |
 | Ελληνικά | `el` | 173 | [el.md](el.md) |
-| English | `en` | 173 | [en.md](en.md) |
+| English | `en` | 0 | [en.md](en.md) |
 | Español | `es` | 173 | [es.md](es.md) |
 | Suomi | `fi` | 173 | [fi.md](fi.md) |
 | עברית | `he` | 173 | [he.md](he.md) |

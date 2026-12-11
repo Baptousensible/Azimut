@@ -19,7 +19,7 @@
     <message>
         <location filename="../../ui/appearance_preview.py" line="41"/>
         <source>Aperçu en direct des réglages d&apos;apparence</source>
-        <translation type="unfinished"></translation>
+        <translation>Live preview of appearance settings</translation>
     </message>
 </context>
 <context>
@@ -182,7 +182,7 @@
     <message>
         <location filename="../../launcher/atlas_window.py" line="1675"/>
         <source>Vérifier les mises à jour…</source>
-        <translation type="unfinished"></translation>
+        <translation>Check for updates…</translation>
     </message>
     <message>
         <location filename="../../launcher/atlas_window.py" line="1678"/>
@@ -600,22 +600,22 @@
     <message>
         <location filename="../../modules/convert/window.py" line="64"/>
         <source>gris</source>
-        <translation type="unfinished"></translation>
+        <translation>gray</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="65"/>
         <source>bleu</source>
-        <translation type="unfinished"></translation>
+        <translation>blue</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="66"/>
         <source>violet</source>
-        <translation type="unfinished"></translation>
+        <translation>purple</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="67"/>
         <source>orange</source>
-        <translation type="unfinished"></translation>
+        <translation>orange</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="82"/>
@@ -730,7 +730,7 @@
         <location filename="../../modules/convert/window.py" line="584"/>
         <location filename="../../modules/convert/window.py" line="621"/>
         <source>Plein écran</source>
-        <translation type="unfinished">Full screen</translation>
+        <translation>Full screen</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="272"/>
@@ -743,12 +743,12 @@
         <location filename="../../modules/convert/window.py" line="1448"/>
         <location filename="../../modules/convert/window.py" line="1464"/>
         <source>Pause</source>
-        <translation type="unfinished"></translation>
+        <translation>Pause</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="291"/>
         <source>Suspendre le lancement des prochains fichiers</source>
-        <translation type="unfinished"></translation>
+        <translation>Pause before the next files start</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="309"/>
@@ -787,22 +787,25 @@
 {lines}
 
 Chaque segment est proportionnel au nombre de fichiers à traiter.</source>
-        <translation type="unfinished"></translation>
+        <translation>Color legend:
+{lines}
+
+Each segment is proportional to the number of files to process.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="1449"/>
         <source>Reprise de la conversion.</source>
-        <translation type="unfinished"></translation>
+        <translation>Resuming conversion.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="1452"/>
         <source>Reprendre</source>
-        <translation type="unfinished"></translation>
+        <translation>Resume</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="1454"/>
         <source>Pause demandée : les fichiers en cours se terminent, puis le lot attend.</source>
-        <translation type="unfinished"></translation>
+        <translation>Pause requested: running files finish, then the batch waits.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="300"/>
@@ -855,27 +858,27 @@ Chaque segment est proportionnel au nombre de fichiers à traiter.</source>
     <message>
         <location filename="../../modules/convert/window.py" line="47"/>
         <source>Taille avant</source>
-        <translation type="unfinished"></translation>
+        <translation>Size before</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="48"/>
         <source>Taille après</source>
-        <translation type="unfinished"></translation>
+        <translation>Size after</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="330"/>
         <source>Désentrelacer les vidéos entrelacées (VRO, DVD, DV)</source>
-        <translation type="unfinished"></translation>
+        <translation>Deinterlace interlaced videos (VRO, DVD, DV)</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="332"/>
         <source>Un camescope ou un DVD enregistre deux demi-images par image. AV1, VP9 et le WebM ne savent pas transporter l&apos;entrelacement : sans désentrelacement, les mouvements rapides montrent des hachures horizontales. Azimut reconstruit une image par demi-image (bwdif) et double le rythme (25 → 50 images/s) pour garder un mouvement fluide ; les vidéos progressives ne sont pas modifiées. Décochez pour conserver l&apos;entrelacement d&apos;origine.</source>
-        <translation type="unfinished"></translation>
+        <translation>A camcorder or a DVD records two half-frames per frame. AV1, VP9 and WebM cannot carry interlacing: without deinterlacing, fast motion shows horizontal combing. Azimut rebuilds one frame per half-frame (bwdif) and doubles the rate (25 → 50 frames/s) to keep motion smooth; progressive videos are left unchanged. Clear this box to keep the original interlacing.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="583"/>
         <source>Quitter le plein écran</source>
-        <translation type="unfinished">Exit full screen</translation>
+        <translation>Exit full screen</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="826"/>
@@ -993,7 +996,7 @@ Click to choose a folder; right-click to return to the default folder.</translat
     <message>
         <location filename="../../modules/convert/window.py" line="1187"/>
         <source>Codec indisponible</source>
-        <translation type="unfinished"></translation>
+        <translation>Codec unavailable</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="1188"/>
@@ -1002,17 +1005,21 @@ Click to choose a folder; right-click to return to the default folder.</translat
 {details}
 
 Choisissez un autre codec, ou vérifiez FFmpeg dans les Préférences.</source>
-        <translation type="unfinished"></translation>
+        <translation>Cannot start: the selected codec cannot work here.
+
+{details}
+
+Choose another codec, or check FFmpeg in Preferences.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="1206"/>
         <source>{base} : {needed} requis, {free} libres</source>
-        <translation type="unfinished"></translation>
+        <translation>{base}: {needed} required, {free} free</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="1210"/>
         <source>Espace disque faible</source>
-        <translation type="unfinished"></translation>
+        <translation>Low disk space</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="1211"/>
@@ -1021,7 +1028,11 @@ Choisissez un autre codec, ou vérifiez FFmpeg dans les Préférences.</source>
 {details}
 
 La conversion peut échouer ou laisser des fichiers incomplets. Continuer ?</source>
-        <translation type="unfinished"></translation>
+        <translation>The output folder may not have enough free space:
+
+{details}
+
+The conversion may fail or leave incomplete files. Continue?</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="1233"/>
@@ -1210,12 +1221,12 @@ Delete them? They will be recreated on the next conversion; no other file is tou
     <message>
         <location filename="../../core/crash.py" line="27"/>
         <source>Erreur inattendue</source>
-        <translation type="unfinished"></translation>
+        <translation>Unexpected error</translation>
     </message>
     <message>
         <location filename="../../core/crash.py" line="28"/>
         <source>Azimut a rencontré une erreur inattendue. Le détail a été écrit dans le journal ; vous pouvez l&apos;envoyer avec « Exporter un diagnostic ».</source>
-        <translation type="unfinished"></translation>
+        <translation>Azimut hit an unexpected error. Details were written to the log; you can send it with “Export a diagnostic”.</translation>
     </message>
 </context>
 <context>
@@ -1271,7 +1282,7 @@ Delete them? They will be recreated on the next conversion; no other file is tou
     <message>
         <location filename="../../modules/dedup/engine.py" line="212"/>
         <source>{count} ignoré(s) (taille)</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} skipped (size)</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/engine.py" line="215"/>
@@ -1600,17 +1611,17 @@ Click to open or close the padlock.</translation>
     <message>
         <location filename="../../modules/dedup/window.py" line="680"/>
         <source> Ko</source>
-        <translation type="unfinished"></translation>
+        <translation> KB</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="683"/>
         <source>Ignorer les fichiers plus petits que cette taille ; 0 analyse tout.</source>
-        <translation type="unfinished"></translation>
+        <translation>Skip files smaller than this size; 0 scans everything.</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="684"/>
         <source>Taille minimale :</source>
-        <translation type="unfinished"></translation>
+        <translation>Minimum size:</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="685"/>
@@ -1710,39 +1721,39 @@ Click to open or close the padlock.</translation>
     <message>
         <location filename="../../modules/dedup/window.py" line="791"/>
         <source>Rechercher un nom ou un dossier…</source>
-        <translation type="unfinished"></translation>
+        <translation>Search a name or folder…</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="793"/>
         <source>Filtrer les groupes par nom de fichier ou par dossier (Ctrl+F).</source>
-        <translation type="unfinished"></translation>
+        <translation>Filter groups by file name or folder (Ctrl+F).</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="817"/>
         <source>Tout déplier</source>
-        <translation type="unfinished">Expand all</translation>
+        <translation>Expand all</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="822"/>
         <source>Tout replier</source>
-        <translation type="unfinished">Collapse all</translation>
+        <translation>Collapse all</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="827"/>
         <location filename="../../modules/dedup/window.py" line="829"/>
         <location filename="../../modules/dedup/window.py" line="984"/>
         <source>Plein écran</source>
-        <translation type="unfinished">Full screen</translation>
+        <translation>Full screen</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="831"/>
         <source>Afficher les résultats en plein écran, ou revenir à la fenêtre normale (F11)</source>
-        <translation type="unfinished"></translation>
+        <translation>Show results in full screen, or return to the normal window (F11)</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="983"/>
         <source>Quitter le plein écran</source>
-        <translation type="unfinished">Exit full screen</translation>
+        <translation>Exit full screen</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="1120"/>
@@ -1823,12 +1834,12 @@ Click to open or close the padlock.</translation>
     <message>
         <location filename="../../modules/dedup/window.py" line="1703"/>
         <source> · {count} fichier(s) ignoré(s) (taille)</source>
-        <translation type="unfinished"></translation>
+        <translation> · {count} file(s) skipped (size)</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="1708"/>
         <source> · {visible} groupe(s) affiché(s)</source>
-        <translation type="unfinished"></translation>
+        <translation> · {visible} group(s) shown</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="1831"/>
@@ -2146,12 +2157,12 @@ Restore?</translation>
     <message>
         <location filename="../../launcher/dashboard.py" line="183"/>
         <source>Exporter un diagnostic…</source>
-        <translation type="unfinished"></translation>
+        <translation>Export a diagnostic…</translation>
     </message>
     <message>
         <location filename="../../launcher/dashboard.py" line="185"/>
         <source>Archive ZIP avec versions, binaires, journaux et préférences expurgées des chemins personnels.</source>
-        <translation type="unfinished"></translation>
+        <translation>ZIP archive with versions, binaries, logs and preferences with personal paths removed.</translation>
     </message>
     <message>
         <location filename="../../launcher/dashboard.py" line="205"/>
@@ -2171,22 +2182,22 @@ Restore?</translation>
     <message>
         <location filename="../../launcher/dashboard.py" line="215"/>
         <source>Exporter un diagnostic</source>
-        <translation type="unfinished"></translation>
+        <translation>Export a diagnostic</translation>
     </message>
     <message>
         <location filename="../../launcher/dashboard.py" line="216"/>
         <source>Archive ZIP (*.zip)</source>
-        <translation type="unfinished"></translation>
+        <translation>ZIP archive (*.zip)</translation>
     </message>
     <message>
         <location filename="../../launcher/dashboard.py" line="222"/>
         <source>Erreur</source>
-        <translation type="unfinished">Error</translation>
+        <translation>Error</translation>
     </message>
     <message>
         <location filename="../../launcher/dashboard.py" line="224"/>
         <source>Diagnostic exporté : {name}</source>
-        <translation type="unfinished"></translation>
+        <translation>Diagnostic exported: {name}</translation>
     </message>
 </context>
 <context>
@@ -2332,7 +2343,7 @@ Restore?</translation>
     <message>
         <location filename="../../ui/module_window.py" line="367"/>
         <source>Vérifier les mises à jour…</source>
-        <translation type="unfinished"></translation>
+        <translation>Check for updates…</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="370"/>
@@ -2756,25 +2767,25 @@ Install it or set its path in Preferences.</translation>
         <location filename="../../launcher/welcome_dialog.py" line="1293"/>
         <location filename="../../ui/preferences_dialog.py" line="147"/>
         <source>Sélection de ligne</source>
-        <translation type="unfinished"></translation>
+        <translation>Row selection</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1296"/>
         <location filename="../../ui/preferences_dialog.py" line="140"/>
         <source>Barre</source>
-        <translation type="unfinished"></translation>
+        <translation>Bar</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1298"/>
         <location filename="../../ui/preferences_dialog.py" line="141"/>
         <source>Encadré</source>
-        <translation type="unfinished"></translation>
+        <translation>Outline</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1299"/>
         <location filename="../../ui/preferences_dialog.py" line="145"/>
         <source>Marque la ligne choisie dans les tableaux et les arbres : barre orange à gauche, ou fin encadrement orange.</source>
-        <translation type="unfinished"></translation>
+        <translation>Marks the selected row in tables and trees: orange bar on the left, or a thin orange outline.</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="899"/>
@@ -2932,52 +2943,52 @@ Install it or set its path in Preferences.</translation>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="155"/>
         <source>Aperçu en direct</source>
-        <translation type="unfinished">Live preview</translation>
+        <translation>Live preview</translation>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="192"/>
         <source>Notifications</source>
-        <translation type="unfinished"></translation>
+        <translation>Notifications</translation>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="193"/>
         <source>Son des notifications</source>
-        <translation type="unfinished"></translation>
+        <translation>Notification sound</translation>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="195"/>
         <source>Joue un son court lorsqu&apos;un traitement se termine.</source>
-        <translation type="unfinished"></translation>
+        <translation>Plays a short sound when a job finishes.</translation>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="202"/>
         <source>Mises à jour</source>
-        <translation type="unfinished"></translation>
+        <translation>Updates</translation>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="203"/>
         <source>Rechercher les mises à jour au démarrage</source>
-        <translation type="unfinished"></translation>
+        <translation>Check for updates at startup</translation>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="206"/>
         <source>Azimut vérifie au plus une fois par jour, sans envoyer de données personnelles.</source>
-        <translation type="unfinished"></translation>
+        <translation>Azimut checks at most once a day, without sending personal data.</translation>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="211"/>
         <source>La vérification contacte GitHub et ne télécharge rien sans votre accord. Aucune donnée d&apos;utilisation n&apos;est envoyée.</source>
-        <translation type="unfinished"></translation>
+        <translation>The check contacts GitHub and downloads nothing without your consent. No usage data is sent.</translation>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="216"/>
         <source>Vérifier maintenant</source>
-        <translation type="unfinished"></translation>
+        <translation>Check now</translation>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="425"/>
         <source>Enregistre les préférences et redémarre Azimut pour les appliquer.</source>
-        <translation type="unfinished"></translation>
+        <translation>Saves the preferences and restarts Azimut to apply them.</translation>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="464"/>
@@ -3433,42 +3444,42 @@ Install it or set its path in Preferences.</translation>
     <message>
         <location filename="../../modules/rename/window.py" line="151"/>
         <source>Personnalisé (ex. 2008.06.15)</source>
-        <translation type="unfinished"></translation>
+        <translation>Custom (e.g. 2008.06.15)</translation>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="153"/>
         <source>Format personnalisé : écrivez les jetons dans le champ ci-dessous.</source>
-        <translation type="unfinished"></translation>
+        <translation>Custom format: write the tokens in the field below.</translation>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="166"/>
         <source>Format personnalisé (jetons : %Y, %m, %d, %H, %M, %S)</source>
-        <translation type="unfinished"></translation>
+        <translation>Custom format (tokens: %Y, %m, %d, %H, %M, %S)</translation>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="170"/>
         <source>%d.%m.%Y</source>
-        <translation type="unfinished"></translation>
+        <translation>%d.%m.%Y</translation>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="173"/>
         <source>Jetons : %Y année, %m mois, %d jour, %H heure, %M minute, %S seconde. Exemple : %d.%m.%Y. Les caractères interdits dans un nom de fichier deviennent « _ ».</source>
-        <translation type="unfinished"></translation>
+        <translation>Tokens: %Y year, %m month, %d day, %H hour, %M minute, %S second. Example: %d.%m.%Y. Characters not allowed in a file name become “_”.</translation>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="179"/>
         <source>Modèle personnalisé (facultatif)</source>
-        <translation type="unfinished"></translation>
+        <translation>Custom template (optional)</translation>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="181"/>
         <source>{type}_{prefix}_{date}_{index}</source>
-        <translation type="unfinished"></translation>
+        <translation>{type}_{prefix}_{date}_{index}</translation>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="183"/>
         <source>Remplace le format de date. Jetons : {date}, {prefix}, {type}, {index}. L&apos;index est numéroté par dossier, dans l&apos;ordre des dates.</source>
-        <translation type="unfinished"></translation>
+        <translation>Replaces the date format. Tokens: {date}, {prefix}, {type}, {index}. The index is numbered per folder, in date order.</translation>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="194"/>
@@ -3528,17 +3539,17 @@ Install it or set its path in Preferences.</translation>
     <message>
         <location filename="../../modules/rename/window.py" line="264"/>
         <source>Non valide — repli sur le format complet : {example}</source>
-        <translation type="unfinished"></translation>
+        <translation>Invalid — falling back to the full format: {example}</translation>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="292"/>
         <source>Facultatif : {type}_{prefix}_{date}_{index} ; sans modèle, le format choisi s&apos;applique.</source>
-        <translation type="unfinished"></translation>
+        <translation>Optional: {type}_{prefix}_{date}_{index}; without a template, the selected format applies.</translation>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="298"/>
         <source>Exemple : {name}.jpg</source>
-        <translation type="unfinished"></translation>
+        <translation>Example: {name}.jpg</translation>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="327"/>
@@ -3782,12 +3793,12 @@ Folder missing</translation>
     <message>
         <location filename="../../modules/scope/treeview.py" line="111"/>
         <source>Aucun écart d&apos;effectif, de type ou de contenu détecté.</source>
-        <translation type="unfinished"></translation>
+        <translation>No difference in count, type or content detected.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="112"/>
         <source>Les effectifs, la répartition par type ou le contenu diffèrent.</source>
-        <translation type="unfinished"></translation>
+        <translation>Counts, type distribution or content differ.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="175"/>
@@ -3831,7 +3842,7 @@ CHILD: {b}
         <location filename="../../modules/scope/treeview.py" line="1188"/>
         <location filename="../../modules/scope/treeview.py" line="1189"/>
         <source>Dossier absent</source>
-        <translation type="unfinished"></translation>
+        <translation>Folder missing</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="713"/>
@@ -3839,55 +3850,58 @@ CHILD: {b}
         <location filename="../../modules/scope/treeview.py" line="731"/>
         <location filename="../../modules/scope/treeview.py" line="733"/>
         <source>Absent</source>
-        <translation type="unfinished"></translation>
+        <translation>Missing</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="715"/>
         <source>MÈRE : {name}
 FILLE : {name2}</source>
-        <translation type="unfinished"></translation>
+        <translation>PARENT: {name}
+CHILD: {name2}</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="718"/>
         <location filename="../../modules/scope/treeview.py" line="1228"/>
         <source>Contenu non vérifié (fichier illisible).</source>
-        <translation type="unfinished"></translation>
+        <translation>Content not verified (unreadable file).</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="725"/>
         <location filename="../../modules/scope/treeview.py" line="1236"/>
         <source>Empreinte perceptuelle identique (média réencodé).</source>
-        <translation type="unfinished"></translation>
+        <translation>Identical perceptual hash (re-encoded media).</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="728"/>
         <location filename="../../modules/scope/treeview.py" line="1239"/>
         <source>Contenu différent.</source>
-        <translation type="unfinished"></translation>
+        <translation>Content differs.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="730"/>
         <location filename="../../modules/scope/treeview.py" line="732"/>
         <location filename="../../modules/scope/treeview.py" line="1241"/>
         <source>Présent</source>
-        <translation type="unfinished"></translation>
+        <translation>Present</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="734"/>
         <source>MÈRE : {state}
 FILLE : {state2}</source>
-        <translation type="unfinished"></translation>
+        <translation>PARENT: {state}
+CHILD: {state2}</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="1190"/>
         <source>MÈRE : {details}
 FILLE : {details2}</source>
-        <translation type="unfinished"></translation>
+        <translation>PARENT: {details}
+CHILD: {details2}</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="1248"/>
         <source>Absent de ce côté</source>
-        <translation type="unfinished"></translation>
+        <translation>Missing on this side</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="1943"/>
@@ -3908,7 +3922,7 @@ FILLE : {details2}</source>
         <location filename="../../modules/scope/treeview.py" line="1987"/>
         <location filename="../../modules/scope/treeview.py" line="2446"/>
         <source>Fichiers dont le contenu manque, diffère ou n&apos;a pas pu être vérifié. Les fichiers identiques renommés ne sont pas comptés.</source>
-        <translation type="unfinished"></translation>
+        <translation>Files whose content is missing, differs or could not be verified. Identical renamed files are not counted.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="1994"/>
@@ -3943,81 +3957,81 @@ FILLE : {details2}</source>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2344"/>
         <source>dossier</source>
-        <translation type="unfinished">folder</translation>
+        <translation>folder</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2345"/>
         <source>dossiers</source>
-        <translation type="unfinished">folders</translation>
+        <translation>folders</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2362"/>
         <location filename="../../modules/scope/treeview.py" line="2420"/>
         <location filename="../../modules/scope/treeview.py" line="2455"/>
         <source>fichier non vérifié</source>
-        <translation type="unfinished"></translation>
+        <translation>file not verified</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2364"/>
         <location filename="../../modules/scope/treeview.py" line="2421"/>
         <location filename="../../modules/scope/treeview.py" line="2456"/>
         <source>fichiers non vérifiés</source>
-        <translation type="unfinished"></translation>
+        <translation>files not verified</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2365"/>
         <location filename="../../modules/scope/treeview.py" line="2371"/>
         <source>Écart : {count} {noun}</source>
-        <translation type="unfinished"></translation>
+        <translation>Difference: {count} {noun}</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2368"/>
         <location filename="../../modules/scope/treeview.py" line="2424"/>
         <source>fichier différent</source>
-        <translation type="unfinished"></translation>
+        <translation>different file</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2370"/>
         <location filename="../../modules/scope/treeview.py" line="2425"/>
         <source>fichiers différents</source>
-        <translation type="unfinished"></translation>
+        <translation>different files</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2375"/>
         <location filename="../../modules/scope/treeview.py" line="2387"/>
         <source>non vérifié</source>
-        <translation type="unfinished"></translation>
+        <translation>not verified</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2376"/>
         <location filename="../../modules/scope/treeview.py" line="2388"/>
         <source>non vérifiés</source>
-        <translation type="unfinished"></translation>
+        <translation>not verified</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2382"/>
         <source>Écart : {folders} {dossiers} · {files} {fichiers}</source>
-        <translation type="unfinished">Gap: {folders} {dossiers} · {files} {fichiers}</translation>
+        <translation>Difference: {folders} {dossiers} · {files} {fichiers}</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2403"/>
         <source>contenu identique</source>
-        <translation type="unfinished"></translation>
+        <translation>identical content</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2404"/>
         <source>contenus identiques</source>
-        <translation type="unfinished"></translation>
+        <translation>identical contents</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2406"/>
         <source>effectif identique</source>
-        <translation type="unfinished"></translation>
+        <translation>same count</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2407"/>
         <source>effectifs identiques</source>
-        <translation type="unfinished"></translation>
+        <translation>same counts</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2409"/>
@@ -4052,12 +4066,12 @@ FILLE : {details2}</source>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2433"/>
         <source>Dossiers présents des deux côtés avec les mêmes effectifs par type.</source>
-        <translation type="unfinished"></translation>
+        <translation>Folders present on both sides with the same counts per type.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2441"/>
         <source>Dossiers présents des deux côtés, mais avec une répartition par type différente.</source>
-        <translation type="unfinished"></translation>
+        <translation>Folders present on both sides, but with a different type distribution.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2472"/>
@@ -4100,18 +4114,18 @@ FILLE : {details2}</source>
         <location filename="../../modules/scope/treeview.py" line="1952"/>
         <source>Écart global calculé comme fille − mère.
 Un nombre négatif signale des éléments manquants dans la fille.</source>
-        <translation type="unfinished">Overall gap computed as child − parent.
+        <translation>Overall difference computed as child − parent.
 A negative number indicates items missing from the child.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="1984"/>
         <source>Dossiers présents des deux côtés, sans écart détecté.</source>
-        <translation type="unfinished"></translation>
+        <translation>Folders present on both sides, with no difference detected.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="1985"/>
         <source>Dossiers présents des deux côtés, mais différents.</source>
-        <translation type="unfinished"></translation>
+        <translation>Folders present on both sides, but different.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2353"/>
@@ -4174,17 +4188,17 @@ A negative number indicates items missing from the child.</translation>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2476"/>
         <source>Aucun dossier ni fichier ne correspond à « {query} ». </source>
-        <translation type="unfinished"></translation>
+        <translation>No folder or file matches “{query}”. </translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2479"/>
         <source>Aucun résultat</source>
-        <translation type="unfinished">No result</translation>
+        <translation>No results</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2480"/>
         <source>Effacez la recherche (Échap) ou essayez un autre terme.</source>
-        <translation type="unfinished"></translation>
+        <translation>Clear the search (Escape) or try another term.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="2488"/>
@@ -4252,7 +4266,7 @@ A negative number indicates items missing from the child.</translation>
     <message>
         <location filename="../../modules/scope/window.py" line="146"/>
         <source>Filtres et affichage</source>
-        <translation type="unfinished"></translation>
+        <translation>Filters and display</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="150"/>
@@ -4337,34 +4351,36 @@ A negative number indicates items missing from the child.</translation>
     <message>
         <location filename="../../modules/scope/window.py" line="1126"/>
         <source>Rechercher un dossier ou un fichier…</source>
-        <translation type="unfinished"></translation>
+        <translation>Search a folder or file…</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="1127"/>
         <source>Rechercher un dossier ou un fichier</source>
-        <translation type="unfinished"></translation>
+        <translation>Search a folder or file</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="1129"/>
         <source>Ne garde que les dossiers et fichiers concernés et ouvre le chemin jusqu&apos;aux résultats, sans tenir compte des accents ni de la casse.
 La recherche porte sur toute la comparaison, même avec « Seulement les différences ».
 Ctrl+F pour y accéder, Échap pour effacer.</source>
-        <translation type="unfinished"></translation>
+        <translation>Keeps only the folders and files involved and opens the path to the results, ignoring accents and case.
+The search covers the whole comparison, even with “Only differences”.
+Ctrl+F to focus it, Escape to clear it.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="1166"/>
         <source>Aucun dossier ni fichier ne correspond à la recherche.</source>
-        <translation type="unfinished"></translation>
+        <translation>No folder or file matches the search.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="1214"/>
         <source>CSV (*.csv)</source>
-        <translation type="unfinished">CSV (*.csv)</translation>
+        <translation>CSV (*.csv)</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="1215"/>
         <source>HTML (*.html)</source>
-        <translation type="unfinished"></translation>
+        <translation>HTML (*.html)</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="1228"/>
@@ -4382,32 +4398,32 @@ Ctrl+F pour y accéder, Échap pour effacer.</source>
         <location filename="../../modules/scope/window.py" line="176"/>
         <location filename="../../modules/scope/window.py" line="1134"/>
         <source>Dossiers dont le nom ou un fichier correspond à la recherche, même hors du filtre « Seulement les différences ».</source>
-        <translation type="unfinished"></translation>
+        <translation>Folders whose name or a file matches the search, even outside the “Only differences” filter.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="186"/>
         <source>Disposition</source>
-        <translation type="unfinished"></translation>
+        <translation>Layout</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="190"/>
         <source>Mélangée</source>
-        <translation type="unfinished"></translation>
+        <translation>Mixed</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="191"/>
         <source>Parallèle</source>
-        <translation type="unfinished"></translation>
+        <translation>Side by side</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="192"/>
         <source>Disposition de la comparaison</source>
-        <translation type="unfinished"></translation>
+        <translation>Comparison layout</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="193"/>
         <source>Parallèle : mère à gauche, fille à droite. Mélangée : une seule série de dossiers.</source>
-        <translation type="unfinished"></translation>
+        <translation>Side by side: parent on the left, child on the right. Mixed: a single list of folders.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="270"/>
@@ -4422,28 +4438,29 @@ Ctrl+F pour y accéder, Échap pour effacer.</source>
     <message>
         <location filename="../../modules/scope/window.py" line="756"/>
         <source>Valider</source>
-        <translation type="unfinished"></translation>
+        <translation>Apply</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="758"/>
         <source>Valider les types de fichiers</source>
-        <translation type="unfinished"></translation>
+        <translation>Apply file types</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="760"/>
         <source>Applique les familles cochées et relance la comparaison si elle est déjà affichée.</source>
-        <translation type="unfinished"></translation>
+        <translation>Applies the checked families and reruns the comparison if it is already shown.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="775"/>
         <source>Choisit les familles de fichiers comptées dans chaque dossier.
 Toutes les cases sont cochées par défaut ; les fichiers cachés et système sont toujours ignorés. Les changements s&apos;appliquent avec « Valider ».</source>
-        <translation type="unfinished"></translation>
+        <translation>Chooses the file families counted in each folder.
+All boxes are checked by default; hidden and system files are always ignored. Changes apply with “Apply”.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="823"/>
         <source>Familles en attente : ouvrez le menu et cliquez sur « Valider » pour les appliquer.</source>
-        <translation type="unfinished"></translation>
+        <translation>Pending families: open the menu and click “Apply” to apply them.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="1007"/>
@@ -4496,7 +4513,7 @@ Counts cover both folders. Videos are not checked; images are already counted in
     <message>
         <location filename="../../ui/controls.py" line="135"/>
         <source>Aperçu de la ligne sélectionnée</source>
-        <translation type="unfinished"></translation>
+        <translation>Preview of the selected row</translation>
     </message>
 </context>
 <context>
@@ -4504,12 +4521,12 @@ Counts cover both folders. Videos are not checked; images are already counted in
     <message>
         <location filename="../../ui/notification.py" line="912"/>
         <source>Veille automatique suspendue</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatic sleep paused</translation>
     </message>
     <message>
         <location filename="../../ui/notification.py" line="913"/>
         <source>Les traitements en cours empêchent la mise en veille.</source>
-        <translation type="unfinished"></translation>
+        <translation>Running jobs prevent sleep.</translation>
     </message>
 </context>
 <context>
@@ -4535,12 +4552,12 @@ Counts cover both folders. Videos are not checked; images are already counted in
         <location filename="../../modules/tags/window.py" line="420"/>
         <location filename="../../modules/tags/window.py" line="426"/>
         <source>Plein écran</source>
-        <translation type="unfinished">Full screen</translation>
+        <translation>Full screen</translation>
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="104"/>
         <source>Afficher les fichiers et les métadonnées en plein écran, ou revenir à la fenêtre normale (F11)</source>
-        <translation type="unfinished"></translation>
+        <translation>Show files and metadata in full screen, or return to the normal window (F11)</translation>
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="113"/>
@@ -4721,12 +4738,12 @@ Counts cover both folders. Videos are not checked; images are already counted in
     <message>
         <location filename="../../modules/tags/window.py" line="261"/>
         <source>Conserver une copie de l&apos;original</source>
-        <translation type="unfinished"></translation>
+        <translation>Keep a copy of the original</translation>
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="263"/>
         <source>ExifTool laisse une copie « fichier.ext_original » à côté de chaque fichier modifié. Elle double temporairement l&apos;espace occupé et n&apos;est pas supprimée automatiquement.</source>
-        <translation type="unfinished"></translation>
+        <translation>ExifTool leaves a “file.ext_original” copy next to each modified file. It temporarily doubles the space used and is not deleted automatically.</translation>
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="279"/>
@@ -4736,7 +4753,7 @@ Counts cover both folders. Videos are not checked; images are already counted in
     <message>
         <location filename="../../modules/tags/window.py" line="419"/>
         <source>Quitter le plein écran</source>
-        <translation type="unfinished">Exit full screen</translation>
+        <translation>Exit full screen</translation>
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="506"/>
@@ -5274,7 +5291,7 @@ Add this pending change?</translation>
     <message>
         <location filename="../../launcher/tips_dialog.py" line="151"/>
         <source>Comparez les effectifs des dossiers. « Vérifier le contenu » compare les octets et peut reconnaître les images réencodées ; les vidéos se comparent à la main.</source>
-        <translation type="unfinished"></translation>
+        <translation>Compare folder counts. “Check content” compares bytes and can recognize re-encoded images; videos are compared by hand.</translation>
     </message>
     <message>
         <location filename="../../launcher/tips_dialog.py" line="154"/>
@@ -5284,7 +5301,7 @@ Add this pending change?</translation>
     <message>
         <location filename="../../launcher/tips_dialog.py" line="203"/>
         <source>Après une copie, comparez le contenu. Pour une conversion d&apos;image, activez « Vérifier le contenu » : le dHash reconnaît le JPEG et son AVIF ou WebP. Pour les vidéos, comparez la structure et les effectifs. Gardez le rapport jusqu&apos;à validation.</source>
-        <translation type="unfinished"></translation>
+        <translation>After a copy, compare the content. For an image conversion, turn on “Check content”: dHash recognizes the JPEG and its AVIF or WebP. For videos, compare the structure and counts. Keep the report until you validate.</translation>
     </message>
     <message>
         <location filename="../../launcher/tips_dialog.py" line="155"/>
@@ -5380,23 +5397,24 @@ Add this pending change?</translation>
         <location filename="../../ui/updates_ui.py" line="638"/>
         <location filename="../../ui/updates_ui.py" line="672"/>
         <source>Mises à jour</source>
-        <translation type="unfinished"></translation>
+        <translation>Updates</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="639"/>
         <source>Azimut est à jour.</source>
-        <translation type="unfinished"></translation>
+        <translation>Azimut is up to date.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="671"/>
         <source>Erreur inconnue.</source>
-        <translation type="unfinished"></translation>
+        <translation>Unknown error.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="673"/>
         <source>Impossible de vérifier les mises à jour.
 {message}</source>
-        <translation type="unfinished"></translation>
+        <translation>Cannot check for updates.
+{message}</translation>
     </message>
 </context>
 <context>
@@ -5404,17 +5422,17 @@ Add this pending change?</translation>
     <message>
         <location filename="../../ui/updates_ui.py" line="58"/>
         <source>Ouvrir l&apos;installeur</source>
-        <translation type="unfinished"></translation>
+        <translation>Open the installer</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="60"/>
         <source>Ouvrir le DMG</source>
-        <translation type="unfinished"></translation>
+        <translation>Open the DMG</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="61"/>
         <source>Ouvrir le dossier</source>
-        <translation type="unfinished"></translation>
+        <translation>Open the folder</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="141"/>
@@ -5429,153 +5447,153 @@ Add this pending change?</translation>
         <location filename="../../ui/updates_ui.py" line="507"/>
         <location filename="../../ui/updates_ui.py" line="511"/>
         <source>Mise à jour d&apos;Azimut</source>
-        <translation type="unfinished"></translation>
+        <translation>Azimut update</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="148"/>
         <source>La version {version} est disponible.</source>
-        <translation type="unfinished"></translation>
+        <translation>Version {version} is available.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="154"/>
         <source>Version installée : {version}</source>
-        <translation type="unfinished"></translation>
+        <translation>Installed version: {version}</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="165"/>
         <source>Cette version doit être installée manuellement.</source>
-        <translation type="unfinished"></translation>
+        <translation>This version must be installed manually.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="170"/>
         <source>Aucun paquet n&apos;est proposé pour cette installation. Ouvrez la page de téléchargement.</source>
-        <translation type="unfinished"></translation>
+        <translation>No package is offered for this installation. Open the download page.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="174"/>
         <source>Voir les nouveautés</source>
-        <translation type="unfinished"></translation>
+        <translation>See what&apos;s new</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="187"/>
         <source>Progression du téléchargement</source>
-        <translation type="unfinished"></translation>
+        <translation>Download progress</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="204"/>
         <source>Ignorer cette version</source>
-        <translation type="unfinished"></translation>
+        <translation>Skip this version</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="207"/>
         <source>Plus tard</source>
-        <translation type="unfinished"></translation>
+        <translation>Later</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="210"/>
         <source>Télécharger la mise à jour</source>
-        <translation type="unfinished"></translation>
+        <translation>Download the update</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="213"/>
         <source>Annuler</source>
-        <translation type="unfinished">Cancel</translation>
+        <translation>Cancel</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="220"/>
         <source>Fermer</source>
-        <translation type="unfinished">Close</translation>
+        <translation>Close</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="241"/>
         <source>Ouvrir la page de téléchargement</source>
-        <translation type="unfinished"></translation>
+        <translation>Open the download page</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="264"/>
         <source>{size} · publiée le {date}</source>
-        <translation type="unfinished"></translation>
+        <translation>{size} · released on {date}</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="268"/>
         <source>Publiée le {date}</source>
-        <translation type="unfinished"></translation>
+        <translation>Released on {date}</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="284"/>
         <source>Terminez le traitement en cours avant d&apos;installer la mise à jour.</source>
-        <translation type="unfinished"></translation>
+        <translation>Finish the running job before installing the update.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="302"/>
         <source>Téléchargement en cours…</source>
-        <translation type="unfinished"></translation>
+        <translation>Downloading…</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="350"/>
         <source>Téléchargement terminé et vérifié.</source>
-        <translation type="unfinished"></translation>
+        <translation>Download complete and verified.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="367"/>
         <source>Erreur inconnue.</source>
-        <translation type="unfinished"></translation>
+        <translation>Unknown error.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="368"/>
         <source>Téléchargement impossible : {message}</source>
-        <translation type="unfinished"></translation>
+        <translation>Download failed: {message}</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="378"/>
         <source>Téléchargement annulé ; il reprendra à cet endroit.</source>
-        <translation type="unfinished"></translation>
+        <translation>Download cancelled; it will resume at this point.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="394"/>
         <source>Le dossier de téléchargement n&apos;a pas pu être ouvert.</source>
-        <translation type="unfinished"></translation>
+        <translation>The download folder could not be opened.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="403"/>
         <location filename="../../ui/updates_ui.py" line="458"/>
         <source>Un traitement est en cours. Terminez-le avant d&apos;installer la mise à jour.</source>
-        <translation type="unfinished"></translation>
+        <translation>A job is running. Finish it before installing the update.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="413"/>
         <source>Vérification du fichier…</source>
-        <translation type="unfinished"></translation>
+        <translation>Verifying the file…</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="442"/>
         <source>Le fichier téléchargé est incomplet ou a changé. Téléchargez à nouveau la mise à jour.</source>
-        <translation type="unfinished"></translation>
+        <translation>The downloaded file is incomplete or changed. Download the update again.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="470"/>
         <source>L&apos;installeur va s&apos;ouvrir et fermer Azimut. Continuer ?</source>
-        <translation type="unfinished"></translation>
+        <translation>The installer will open and close Azimut. Continue?</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="491"/>
         <source>L&apos;installeur n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
-        <translation type="unfinished"></translation>
+        <translation>The installer could not be opened. Open the folder and run it manually.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="500"/>
         <source>Le DMG n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
-        <translation type="unfinished"></translation>
+        <translation>The DMG could not be opened. Open the folder and run it manually.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="508"/>
         <source>Fermez Azimut avant de remplacer l&apos;ancienne version.</source>
-        <translation type="unfinished"></translation>
+        <translation>Close Azimut before replacing the old version.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="512"/>
         <source>Le paquet a été téléchargé. Installez-le avec le centre de logiciels de votre système.</source>
-        <translation type="unfinished"></translation>
+        <translation>The package was downloaded. Install it with your system&apos;s software center.</translation>
     </message>
 </context>
 <context>
@@ -5736,13 +5754,13 @@ Add this pending change?</translation>
         <location filename="../../launcher/welcome_dialog.py" line="895"/>
         <location filename="../../launcher/welcome_dialog.py" line="1269"/>
         <source>Apparence</source>
-        <translation type="unfinished">Appearance</translation>
+        <translation>Appearance</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="946"/>
         <location filename="../../launcher/welcome_dialog.py" line="1270"/>
         <source>Icônes</source>
-        <translation type="unfinished">Icons</translation>
+        <translation>Icons</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1248"/>
@@ -5752,7 +5770,7 @@ Add this pending change?</translation>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1303"/>
         <source>Aperçu de la sélection de ligne</source>
-        <translation type="unfinished"></translation>
+        <translation>Preview of the row selection</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1362"/>

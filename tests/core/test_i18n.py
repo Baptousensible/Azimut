@@ -231,6 +231,14 @@ def test_unfinished_reports_entries_without_translation(tmp_path):
     assert _unfinished_messages(catalog) == [("Demo", "En attente", "", "")]
 
 
+def test_english_fallback_catalog_is_complete():
+    """L'anglais sert de repli : une entrée vide ferait réapparaître le français."""
+    from tools.update_translations import _unfinished_messages
+    pending = _unfinished_messages(i18n.catalog_path("en").with_suffix(".ts"))
+    assert not pending, "Entrées anglaises sans traduction :\n" + "\n".join(
+        f"{context} · {source}" for context, source, _text, _where in pending[:20])
+
+
 def test_list_cell_keeps_line_breaks_visible():
     """La liste par langue montre les retours à la ligne et échappe les barres du tableau."""
     from tools.update_translations import _list_cell

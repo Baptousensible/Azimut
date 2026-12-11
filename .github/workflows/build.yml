@@ -111,9 +111,10 @@ jobs:
     # vérification du job de release. Sur un push de branche, cette étape ne fait rien.
     # Limite : un tag qui modifie ce fichier peut retirer ce contrôle. La barrière réelle reste la
     # protection des tags v* (création réservée) et l'approbation de l'environnement « release ».
-    # Sur un tag, ce job vérifie aussi que chaque chaîne du code est présente **et
-    # traduite** dans les catalogues : une release ne doit pas afficher du français dans
-    # les autres langues.
+    # Sur un tag, ce job vérifie aussi que chaque chaîne du code est présente dans les
+    # catalogues et que l'anglais (repli de toutes les langues) est complet : une release
+    # ne doit pas afficher du français dans les autres langues. Les autres langues peuvent
+    # rester partielles, elles affichent alors l'anglais.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-22.04
     timeout-minutes: 15
@@ -150,9 +151,9 @@ jobs:
         run: |
           python -m pip install -U pip
           pip install -r requirements.txt
-      - name: Toutes les chaînes du code traduites dans les catalogues
+      - name: Chaînes présentes et repli anglais complet
         if: startsWith(github.ref, 'refs/tags/v')
-        run: python tools/update_translations.py --missing --strict
+        run: python tools/update_translations.py --missing --fallback
 
   # --------------------------------------------------------------------------------------------
   package:
@@ -483,6 +484,12 @@ jobs:
           Windows (SmartScreen) et macOS (Gatekeeper) demandent une confirmation.
           Linux : `sudo apt install ./Azimut-*.deb` (Debian/Ubuntu/Mint), `sudo dnf install ./Azimut-*.rpm`
           (Fedora/RHEL 10+/openSUSE), ou l'archive/AppImage (`chmod +x` puis double-clic).
+
+          ## Traductions
+
+          L'anglais est complet. Les nouvelles chaînes restent à traduire dans les autres
+          langues : elles s'affichent en anglais en attendant (liste dans
+          `docs/traductions/`).
 
           ## Migration depuis les versions antérieures à 0.2.2
 

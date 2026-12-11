@@ -116,9 +116,9 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
    Le tag `v*` est protégé : seul un administrateur du dépôt peut le créer, le déplacer ou
    le supprimer. Un collaborateur avec un rôle inférieur doit passer par un administrateur.
 
-   Le build du tag vérifie aussi que chaque chaîne du code est présente et traduite dans les
-   catalogues (`python tools/update_translations.py --missing --strict`) : sinon la CI
-   s'arrête avant les paquets.
+   Le build du tag vérifie aussi que chaque chaîne du code est présente et que l'anglais
+   (repli) est complet (`python tools/update_translations.py --missing --fallback`) : sinon
+   la CI s'arrête avant les paquets.
 
    **Ne publiez pas la release depuis l'interface GitHub** (*Releases* → *Draft a new release*
    → *Publish*) : le workflow la trouverait déjà publiée, refuserait d'y toucher et la release
@@ -283,17 +283,18 @@ dist/Azimut/Azimut --selftest rapport.json && python packaging/check_selftest.py
 
 ## Traductions des nouvelles chaînes
 
-Les 173 chaînes ajoutées depuis la dernière campagne sont maintenant dans les 27 catalogues,
-marquées `unfinished` : celles qui avaient déjà une traduction ailleurs portent une
-proposition, les autres s'affichent en français source jusqu'à leur traduction. La liste par
+Les 173 chaînes ajoutées depuis la dernière campagne sont maintenant dans les 27 catalogues.
+L'anglais est complet : c'est le repli de toutes les langues. Dans les autres langues, les
+entrées restent `unfinished` et s'affichent en anglais jusqu'à leur traduction ; la liste par
 langue est dans `docs/traductions/` (régénérée par
 `python tools/update_translations.py --lists`). Traduisez dans Qt Linguist ou directement
 dans le `.ts`, puis recompilez avec `python tools/update_translations.py --release`. Les
 catalogues concurrents ne doivent pas être écrasés par un `lupdate` global.
 
-Un tag `v*` lance `python tools/update_translations.py --missing --strict` avant les paquets :
-une chaîne absente ou une entrée encore `unfinished` bloque la release. La branche `main`,
-elle, peut avancer entre deux campagnes de traduction ; seule une release exige les 100 %.
+Un tag `v*` lance `python tools/update_translations.py --missing --fallback` avant les
+paquets : une chaîne absente ou une entrée anglaise sans traduction bloque la release.
+Les autres langues peuvent rester partielles (elles affichent l'anglais) ;
+`--missing --strict` exige les 100 % partout et sert quand toutes les langues sont prêtes.
 Le build des paquets recompile aussi les `.qm` depuis les `.ts` du commit (`--release`) : un
 `.qm` oublié ne peut pas partir dans un paquet.
 
