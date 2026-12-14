@@ -12,7 +12,8 @@ from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QObject, Signal
 
-from azimut.core.fsutil import atomic_write_text, format_duration, format_size, iter_files, publish_no_replace
+from azimut.core.fsutil import (atomic_write_text, format_duration, format_size, iter_files,
+                                publish_no_replace, publish_replacing)
 from azimut.core.logs import get_logger
 from azimut.core.workers import BaseWorker, CancelledError
 from azimut.modules.convert import advanced, engine, imaging, probe as probing
@@ -52,6 +53,7 @@ class ConvertOptions:
     takeout: bool = False              # réinjecter date et GPS depuis les JSON Google Takeout trouvés
     skip_takeout_json: bool = False    # ne pas recopier dans la sortie les JSON Takeout dont les données sont réinjectées
     deinterlace: bool = True           # désentrelacer les vidéos entrelacées (VRO de camescope, DVD, DV)
+    strip_metadata: bool = False       # retirer date, GPS et appareil des fichiers produits
     tz: str = tk.TZ_UTC           # fuseau des dates EXIF des images écrites
     low_priority: bool = True          # ffmpeg en priorité basse
     memory_guard: bool = True          # attendre si la mémoire est saturée avant le fichier suivant
@@ -287,6 +289,7 @@ class ConvertWorker(BaseWorker):
         self._no_json = 0
         self._metadata_copied = 0
         self._metadata_skipped = 0
+        self._ignored_audio_tracks = 0
         self._takeout_unwritable = 0
         self.ok_count = 0
         self.error_count = 0
@@ -318,7 +321,9 @@ class ConvertWorker(BaseWorker):
                 count = parallel_by_kind.get(p.kind, 1)
                 if count > 1:
                     p = replace(p, threads=advanced.auto_threads(count))
-                elif p.kind == "video":
+                elif p.kind == "video" and advanced.family(p) == "av1":
+                    # AV1 logiciel : la RAM croît avec les threads, on garde une borne. Les autres
+                    # encodeurs laissent FFmpeg choisir, plus rapide sur une vidéo seule.
                     p = replace(p, threads=advanced.default_video_threads())
             out[k] = p
         return out
@@ -491,7 +496,8 @@ class ConvertWorker(BaseWorker):
         jobs = engine.plan_jobs(self._items, self._profiles, self._out_dir, self._encoders,
                                 name_ext=self._options.name_ext, manifests=manifests,
                                 hardware_failed=self._hardware_failed,
-                                deinterlace=self._deinterlace)
+                                deinterlace=self._deinterlace,
+                                strip_metadata=self._options.strip_metadata)
         todo: list[Job] = []
         warned: set[str] = set()
         stats = {"skipped": 0, "unsupported": 0, "kept": 0, "copied": 0}
@@ -587,6 +593,8 @@ class ConvertWorker(BaseWorker):
                     else:
                         # Le pool ne publie pas son propre compteur : la barre reste celle du lot entier.
                         self.map_parallel(process, step_jobs, workers=workers, report_progress=False)
+                    # Après chaque famille : un plantage ne perd pas l'état des sorties déjà produites.
+                    self._save_manifests(jobs, manifests)
         finally:
             self._write_problems(jobs)
             self._save_manifests(jobs, manifests)
@@ -611,6 +619,9 @@ class ConvertWorker(BaseWorker):
         if self._metadata_skipped:
             self.summary += self.tr(" ; métadonnées non recopiées : {count}").format(
                 count=self._metadata_skipped)
+        if self._ignored_audio_tracks:
+            self.summary += self.tr(" ; pistes audio ignorées : {count}").format(
+                count=self._ignored_audio_tracks)
         if self._takeout_unwritable:
             self.summary += self.tr(" ; champs Takeout non inscriptibles : {count}").format(
                 count=self._takeout_unwritable)
@@ -718,7 +729,8 @@ class ConvertWorker(BaseWorker):
                 except OSError:
                     continue
                 key = engine.manifest_key(job.final, base)
-                rec = {"profile": engine.fingerprint_for(job, self._deinterlace),
+                rec = {"profile": engine.fingerprint_for(job, self._deinterlace,
+                                                         self._options.strip_metadata),
                        "source": str(job.item.path),
                        "source_size": job.item.size, "source_mtime": job.item.mtime, "dest_size": size}
                 if updated.get(key) != rec:
@@ -759,7 +771,7 @@ class ConvertWorker(BaseWorker):
         else:
             outcome = self._convert_stream(job, sidecar)
         if outcome in ("ok", "kept", "copied") and job.final is not None:
-            if self._options.takeout and not is_other:
+            if self._options.takeout and not is_other and not self._options.strip_metadata:
                 self._inject(job, sidecar)
             # Après la réinjection : ExifTool peut changer la taille du fichier final.
             self._publish_output_size(job)
@@ -772,13 +784,27 @@ class ConvertWorker(BaseWorker):
         except OSError:
             return False                                    # illisible : laisser FFmpeg donner le vrai diagnostic
 
+    def _copy_file(self, src: Path, dst: Path) -> None:
+        """Copie par blocs : « Annuler » répond même pendant un fichier de plusieurs Go."""
+        with open(src, "rb") as fin, open(dst, "wb") as fout:
+            while True:
+                self.check_cancelled()
+                chunk = fin.read(1024 * 1024)
+                if not chunk:
+                    break
+                fout.write(chunk)
+        shutil.copystat(src, dst)
+
     def _copy(self, job: Job, target: Path, why: str) -> str:
         """Copie la source telle quelle (déjà au bon format, multi-images…)."""
         src = job.item.path
         part = engine.part_path(target)
         try:
-            shutil.copy2(src, part)
-            final = publish_no_replace(part, target)        # jamais d'écrasement (AZ-010)
+            self._copy_file(src, part)
+            final = self._publish(job, part, target)        # jamais d'écrasement, sauf notre propre sortie
+        except CancelledError:
+            self._discard(part)
+            raise
         except OSError as exc:
             self._discard(part)
             self.emit_log("ERR", f"{src.name} : copie impossible ({exc}).")
@@ -858,7 +884,8 @@ class ConvertWorker(BaseWorker):
                 self.check_cancelled()
                 try:
                     cmd = engine.build_command(replace(profile, preset=preset), inp, out_arg, ffmpeg=self._ffmpeg,
-                                               encoders=self._encoders, lp_ok=self._lp_ok)
+                                               encoders=self._encoders, lp_ok=self._lp_ok,
+                                               strip_metadata=self._options.strip_metadata)
                 except engine.EncoderMissingError:
                     self.emit_log("ERR", self._missing_encoder_message(profile))
                     self._set_state(job, STATE_NO_ENCODER)
@@ -885,10 +912,10 @@ class ConvertWorker(BaseWorker):
                     self._set_state(job, STATE_ERROR)
                     return "error"
                 if res.returncode == 0 and not res.timed_out:
-                    outcome = self._finish(job, tmp, t0)
-                    if outcome == "ok" and prepared is not None and job.final is not None:
-                        self._copy_metadata(src, job.final)
-                    return outcome
+                    # Avant la publication : la taille contrôlée et comptée inclut les métadonnées.
+                    if not self._options.strip_metadata and (prepared is not None or engine.carries_exif(tmp)):
+                        self._copy_metadata(src, tmp, job.dest.name if job.dest else None)
+                    return self._finish(job, tmp, t0)
                 self._discard(tmp)
                 if not any(k in res.stderr.lower() for k in RESOLUTION_ERRORS):
                     break
@@ -931,10 +958,9 @@ class ConvertWorker(BaseWorker):
                 self.emit_log("ERR", f"{src.name} : écriture HEIC impossible ({exc}).")
                 self._set_state(job, STATE_ERROR)
                 return "error"
-            outcome = self._finish(job, tmp, t0)
-            if outcome == "ok" and job.final is not None:
-                self._copy_metadata(src, job.final)
-            return outcome
+            if not self._options.strip_metadata:
+                self._copy_metadata(src, tmp, job.dest.name if job.dest else None)
+            return self._finish(job, tmp, t0)
         finally:
             if prepared is not None:
                 self._discard(prepared)
@@ -954,7 +980,7 @@ class ConvertWorker(BaseWorker):
             raise RuntimeError(f"{src.name} : dossier de sortie non défini.")
         tmp = engine.part_path(dest)
         is_video = profile.kind == "video"
-        info = self._media_probe(src) if is_video else None
+        info = self._media_probe(src)
         if info is not None:
             small = engine.av1_small_media_encoder(profile, self._encoders, info.width, info.height)
             if small:
@@ -973,6 +999,13 @@ class ConvertWorker(BaseWorker):
                 hdr_filter = probing.hdr_to_sdr_filter(info.hdr_trc, self._available_filters())
             if info.unusable_audio:
                 self.emit_log("WARN", f"{src.name} : {info.unusable_audio} piste(s) audio non décodable(s) ignorée(s).")
+            if (not is_video and len(info.audio) > 1
+                    and profile.out_ext.lower() not in engine.MULTI_AUDIO_EXTS):
+                extra = len(info.audio) - 1
+                with self._lock:
+                    self._ignored_audio_tracks += extra
+                self.emit_log("WARN", f"{src.name} : {extra} piste(s) audio ignorée(s) ; "
+                                      "un profil audio ne garde que la première.")
             if info.interlaced and self._deinterlace:
                 self.emit_log("INFO", f"{src.name} : vidéo entrelacée ({info.field_order}) ; une image par "
                                       "demi-image (50/60 i/s) pour supprimer les hachures en mouvement.")
@@ -1009,7 +1042,8 @@ class ConvertWorker(BaseWorker):
                                                probe=info, attempt=attempt, hdr_filter=hdr_filter,
                                                creation_time=creation, lp_ok=self._lp_ok,
                                                first_audio_only=first_audio_only, plain_audio=plain_audio,
-                                               deinterlace=self._deinterlace)
+                                               deinterlace=self._deinterlace,
+                                               strip_metadata=self._options.strip_metadata)
                 except engine.EncoderMissingError:
                     self.emit_log("ERR", self._missing_encoder_message(profile))
                     self._set_state(job, STATE_NO_ENCODER)
@@ -1134,6 +1168,18 @@ class ConvertWorker(BaseWorker):
                                       "Préférences.")
         return "error"
 
+    def _publish(self, job: Job, part: Path, dest: Path) -> Path:
+        """Publie un temporaire : remplace notre propre sortie, sinon ne l'écrase jamais.
+
+        Le remplacement n'est permis que si la destination est encore exactement celle que le
+        manifeste a décrite (même taille). Une copie obsolète peut ainsi être remplacée au lieu
+        de produire un doublon « __1 » quand on revient aux réglages par défaut.
+        """
+        same = job.dest is not None and engine.path_key(dest) == engine.path_key(job.dest)
+        if same and job.replace_existing:
+            return publish_replacing(part, dest, job.replace_size)
+        return publish_no_replace(part, dest)
+
     def _finish(self, job: Job, tmp: Path, t0: float, attempt: int | None = None) -> str:
         src, dest, profile = job.item.path, job.dest, job.profile
         if dest is None:
@@ -1155,17 +1201,14 @@ class ConvertWorker(BaseWorker):
             self.emit_log("ERR", f"{src.name} : fichier temporaire suspect (lien symbolique), abandon.")
             self._set_state(job, STATE_ERROR)
             return "error"
-        if job.replace_existing and job.replace_size is not None and dest.exists() and not dest.is_symlink():
-            try:
-                if dest.stat().st_size == job.replace_size:
-                    os.replace(tmp, dest)                       # sortie que nous avions écrite : remplacement atomique
-                    final = dest
-                else:
-                    final = publish_no_replace(tmp, dest)       # modifiée entre-temps : jamais écrasée
-            except OSError:
-                final = publish_no_replace(tmp, dest)
-        else:
-            final = publish_no_replace(tmp, dest)                # jamais d'écrasement, même en cas de course
+        if profile.kind == "image":
+            problem = imaging.verify_image(tmp)
+            if problem is not None:
+                self._discard(tmp)
+                self.emit_log("ERR", f"{src.name} : image produite illisible ({problem}).")
+                self._set_state(job, STATE_ERROR)
+                return "error"
+        final = self._publish(job, tmp, dest)                    # jamais d'écrasement, sauf notre sortie
         job.final = final
         self._add_bytes(size_in, size_out)
         self._set_state(job, STATE_DONE, 100)
@@ -1185,8 +1228,11 @@ class ConvertWorker(BaseWorker):
         target = Path(target)
         part = engine.part_path(target)
         try:
-            shutil.copy2(src, part)
-            target = publish_no_replace(part, target)
+            self._copy_file(src, part)
+            target = self._publish(job, part, target)
+        except CancelledError:
+            self._discard(part)
+            raise
         except OSError as exc:
             self._discard(part)
             self.emit_log("ERR", f"{src.name} : copie de la source impossible ({exc}).")
@@ -1217,21 +1263,25 @@ class ConvertWorker(BaseWorker):
             self._problem("SANS_DATE", item)
         return sc
 
-    def _copy_metadata(self, source: Path, target: Path) -> None:
-        """Recopie les métadonnées de la source sur une sortie développée par Pillow."""
+    def _copy_metadata(self, source: Path, target: Path, label: str | None = None) -> None:
+        """Recopie les métadonnées de la source sur une image produite (Pillow ou FFmpeg).
+
+        `label` nomme la sortie dans les messages : la cible est souvent le fichier temporaire.
+        """
+        name = label or target.name
         if self._exiftool is None:
             self._metadata_skipped += 1
             if not self._warned_exiftool:
                 self._warned_exiftool = True
-                self.emit_log("WARN", "ExifTool introuvable : les métadonnées des images développées par Pillow "
-                                      "(HEIC, RAW, TIFF, orientation) ne peuvent pas être recopiées.")
+                self.emit_log("WARN", "ExifTool introuvable : les métadonnées des images (date, appareil, GPS) "
+                                      "ne peuvent pas être recopiées.")
             return
         source, target = Path(source).absolute(), Path(target).absolute()
         try:
             argfile = tags.write_argfile(engine.metadata_copy_args(source, target))
         except (OSError, ValueError) as exc:
             self._metadata_skipped += 1
-            self.emit_log("WARN", f"{target.name} : copie des métadonnées impossible ({exc}).")
+            self.emit_log("WARN", f"{name} : copie des métadonnées impossible ({exc}).")
             return
         try:
             res = self.run_process(tags.write_command(self._exiftool, argfile), timeout=120.0)
@@ -1242,7 +1292,7 @@ class ConvertWorker(BaseWorker):
             self._metadata_copied += 1
         else:
             self._metadata_skipped += 1
-            self.emit_log("WARN", f"{target.name} : métadonnées d'origine non recopiées ({msg}).")
+            self.emit_log("WARN", f"{name} : métadonnées d'origine non recopiées ({msg}).")
 
     def _inject(self, job: Job, sidecar: tk.Sidecar | None) -> None:
         """Écrit date et GPS dans le fichier produit (ExifTool), puis aligne sa date de modification."""

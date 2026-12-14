@@ -10,7 +10,7 @@ import os
 from dataclasses import dataclass, replace
 from typing import Any, Collection, Mapping
 
-from azimut.modules.convert.profiles import LEGACY_PROFILES, Profile
+from azimut.modules.convert.profiles import LEGACY_PROFILES, Profile, get_profile
 
 H264_PRESETS: tuple[str, ...] = ("ultrafast", "superfast", "veryfast", "faster", "fast",
                                  "medium", "slow", "slower", "veryslow")
@@ -29,7 +29,7 @@ FLAC_LEVELS: tuple[str, ...] = tuple(str(n) for n in range(0, 13))        # -com
 CRF_RANGE = {"av1": (0, 63), "h264": (0, 51), "h265": (0, 51), "vp9": (0, 63)}
 # quality : plus la valeur est haute, meilleure est la qualité, sauf mjpeg / jxl / mpeg4 / mpeg2 (inversés)
 QUALITY_RANGE = {"mjpeg": (2, 31), "webp": (0, 100), "jxl": (0, 15), "mpeg4": (1, 31), "mpeg2": (1, 31),
-                 "theora": (0, 10), "heic": (0, 100)}
+                 "theora": (0, 10), "heic": (0, 100), "videotoolbox": (0, 100)}
 REVERSED_QUALITY = frozenset({"mjpeg", "jxl", "mpeg4", "mpeg2"})
 REVERSED_PRESETS = frozenset({"av1", "vp9"})               # 0 = lent : le curseur va de droite à gauche
 BITRATE_RANGE = {"mp3": (32, 320), "aac": (32, 320), "opus": (16, 512), "vorbis": (32, 512),
@@ -51,6 +51,7 @@ _FAMILIES: tuple[tuple[tuple[str, ...], str], ...] = (
     (("libsvtav1", "libaom-av1", "av1_nvenc", "av1_qsv", "av1_vaapi"), "av1"),
     (("libx264", "h264_nvenc", "h264_qsv", "h264_vaapi"), "h264"),
     (("libx265", "hevc_nvenc", "hevc_qsv", "hevc_vaapi"), "h265"),
+    (("h264_videotoolbox", "hevc_videotoolbox"), "videotoolbox"),
     (("libvpx-vp9",), "vp9"),
     (("mpeg4",), "mpeg4"),
     (("mpeg2video",), "mpeg2"),
@@ -70,7 +71,7 @@ _FAMILIES: tuple[tuple[tuple[str, ...], str], ...] = (
 def hardware_kind(profile: Profile) -> str:
     """Backend matériel du profil : nvenc | qsv | vaapi | '' (logiciel ou audio)."""
     for encoder in profile.video_encoders:
-        for suffix in ("nvenc", "qsv", "vaapi"):
+        for suffix in ("nvenc", "qsv", "vaapi", "videotoolbox"):
             if encoder.endswith("_" + suffix):
                 return suffix
     return ""
@@ -85,6 +86,26 @@ def family(profile: Profile) -> str:
         if any(e in enc for e in names):
             return fam
     return ""
+
+
+# Champs qui changent réellement le fichier produit. Le libellé, la description et les extensions
+# d'entrée n'en font pas partie : `compose_video` renomme le profil sans changer la sortie.
+_OUTPUT_FIELDS = ("crf", "preset", "quality", "audio_bitrate", "video_encoders", "audio_encoders",
+                  "out_ext", "sub_codec", "hdr_mode", "even_dims", "extra_out", "audio_filter")
+
+
+def settings_are_default(profile: Profile) -> bool:
+    """Vrai si tous les réglages de sortie sont ceux du profil d'origine.
+
+    Sert à ne pas copier un fichier « déjà final » quand l'utilisateur a changé un réglage :
+    un AVIF réglé sur CRF 20 doit être ré-encodé, pas recopié. Seuls les champs qui changent le
+    fichier comptent (CRF, preset, qualité, débit, encodeurs, HDR…), pas le libellé ni les threads.
+    """
+    try:
+        base = get_profile(profile.id)
+    except KeyError:
+        return True
+    return all(getattr(profile, name) == getattr(base, name) for name in _OUTPUT_FIELDS)
 
 
 def audio_family(profile: Profile) -> str:

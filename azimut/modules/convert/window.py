@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 from datetime import datetime
 from pathlib import Path
 
@@ -67,7 +68,8 @@ STEP_LEGEND = {
     "video": ("seg_video", QCoreApplication.translate("ConvertWindow", "orange")),
 }
 LARGE_MB_DEFAULT = 50
-HARDWARE_NAMES = {"nvenc": "NVIDIA NVENC", "qsv": "Intel Quick Sync", "vaapi": "VA-API"}
+HARDWARE_NAMES = {"nvenc": "NVIDIA NVENC", "qsv": "Intel Quick Sync", "vaapi": "VA-API",
+                  "videotoolbox": "Apple VideoToolbox"}
 LARGE_MB_PRESETS = (10, 25, 50, 100, 250, 500, 1024, 5120)
 
 
@@ -326,6 +328,10 @@ class ConvertWindow(ModuleWindow):
             tooltip=self.tr("Après un arrêt forcé ou un plantage : cherche les fichiers incomplets ou corrompus "
                             "du dossier de sortie et propose de les supprimer pour les reconvertir."))
         self.action_layout.insertWidget(1, self.btn_verify)
+        self.btn_preview = self._make_button(
+            self.tr("Aperçu…"), self._on_preview, "secondary",
+            tooltip=self.tr("Voir les sorties prévues, la taille des sources et l'espace libre, sans rien écrire."))
+        self.action_layout.insertWidget(2, self.btn_preview)
         ThemeManager.instance().changed.connect(self._refresh_out_button)
         self.chk_deinterlace = SwitchRow(self.tr("Désentrelacer les vidéos entrelacées (VRO, DVD, DV)"))
         self.chk_deinterlace.setToolTip(self.tr(
@@ -341,6 +347,12 @@ class ConvertWindow(ModuleWindow):
                                     "sa position sont écrites dans le fichier converti (ExifTool)."))
         self.chk_takeout.setChecked(bool(self.prefs.get("takeout", True)))
         self.chk_takeout.toggled.connect(lambda v: self.prefs.set("takeout", bool(v)))
+        self.chk_strip_metadata = SwitchRow(self.tr("Retirer les métadonnées (date, GPS, appareil)"))
+        self.chk_strip_metadata.setToolTip(self.tr(
+            "Les fichiers produits ne gardent ni date de prise de vue, ni position GPS, ni modèle d'appareil. "
+            "Utile avant de partager des photos. Une sortie déjà convertie est refaite pour les retirer."))
+        self.chk_strip_metadata.setChecked(bool(self.prefs.get("strip_metadata", False)))
+        self.chk_strip_metadata.toggled.connect(lambda v: self.prefs.set("strip_metadata", bool(v)))
         card_o.body_layout.addWidget(self.chk_recursive)
         card_o.body_layout.addWidget(self.chk_deinterlace)
         self.chk_copy_others = SwitchRow(self.tr("Copier aussi les autres fichiers (PDF, documents…)"))
@@ -358,6 +370,7 @@ class ConvertWindow(ModuleWindow):
         self.chk_takeout.toggled.connect(self._sync_skip_json_enabled)
         self.chk_copy_others.toggled.connect(self._sync_skip_json_enabled)
         card_o.body_layout.addWidget(self.chk_takeout)
+        card_o.body_layout.addWidget(self.chk_strip_metadata)
         card_o.body_layout.addWidget(self.chk_copy_others)
         card_o.body_layout.addWidget(self.chk_skip_json)
         sl.addWidget(card_o)
@@ -371,9 +384,10 @@ class ConvertWindow(ModuleWindow):
         self.set_side_panel(scroll, self.tr("Réglages"))
         self._build_settings_rail()
         self._lockables: list[QWidget] = [self.codec_tree, self.chk_recursive, self.btn_out, self.btn_verify,
+                                          self.btn_preview,
                                           self.cmb_filter, self.btn_large, self.btn_remove, self.btn_clear,
                                           self.chk_name_ext, self.chk_deinterlace, self.chk_takeout,
-                                          self.chk_copy_others, self.chk_skip_json]
+                                          self.chk_strip_metadata, self.chk_copy_others, self.chk_skip_json]
         self._sync_skip_json_enabled()
         self._update_large_filter()
         self._annotate_profiles()
@@ -1157,8 +1171,50 @@ class ConvertWindow(ModuleWindow):
         return ConvertOptions(name_ext=self.chk_name_ext.isChecked(), takeout=self.chk_takeout.isChecked(),
                               skip_takeout_json=self.chk_skip_json.isChecked() and self.chk_skip_json.isEnabled(),
                               deinterlace=self.chk_deinterlace.isChecked(),
+                              strip_metadata=self.chk_strip_metadata.isChecked(),
                               low_priority=tree.chk_low_priority.isChecked(),
                               memory_guard=tree.chk_memory.isChecked())
+
+    def _on_preview(self) -> None:
+        """Aperçu sans écriture : sorties prévues, taille des sources, espace libre."""
+        if not self._items:
+            self.log_panel.append_log("WARN", "La file est vide : ajoutez des fichiers ou des dossiers.")
+            return
+        profiles = self._profiles()
+        txt = self._out_dir.strip()
+        out_dir = Path(os.path.abspath(os.path.expanduser(txt))) if txt else None
+        multi = len({str(i.root) for i in self._items if i.root is not None}) > 1
+        bases = {engine._output_base(i, out_dir, multi) for i in self._items}
+        bases.discard(None)
+        manifests = {base: engine.load_manifest(base) for base in bases}
+        jobs = engine.plan_jobs(self._items, profiles, out_dir, self._encoders,
+                                check_disk=True, name_ext=self.chk_name_ext.isChecked(),
+                                manifests=manifests, hardware_failed=self._hardware_failed,
+                                deinterlace=self.chk_deinterlace.isChecked(),
+                                strip_metadata=self.chk_strip_metadata.isChecked())
+        todo = [j for j in jobs if j.state == STATE_PENDING and j.dest is not None]
+        total = sum(j.item.size for j in todo)
+        lines = [self.tr("{count} fichier(s) à convertir, {size} de sources.").format(
+            count=len(todo), size=format_size(total))]
+        ignored = len(jobs) - len(todo)
+        if ignored:
+            lines.append(self.tr("{count} fichier(s) ignoré(s) : déjà convertis, sans encodeur ou non "
+                                 "pris en charge.").format(count=ignored))
+        if out_dir is not None:
+            probe = out_dir
+            while not probe.exists() and probe.parent != probe:
+                probe = probe.parent
+            try:
+                lines.append(self.tr("Espace libre : {size}.").format(
+                    size=format_size(shutil.disk_usage(probe).free)))
+            except OSError:
+                lines.append(self.tr("Espace libre : inconnu."))
+        lines.append("")
+        for job in todo[:40]:
+            lines.append(f"{job.item.path.name} → {job.dest.name}")
+        if len(todo) > 40:
+            lines.append(self.tr("… et {count} autre(s).").format(count=len(todo) - 40))
+        QMessageBox.information(self, self.tr("Aperçu"), "\n".join(lines))
 
     def on_run(self) -> None:
         if self.is_busy():
@@ -1200,6 +1256,11 @@ class ConvertWindow(ModuleWindow):
         if out_dir is not None and out_dir.exists() and not out_dir.is_dir():
             self.log_panel.append_log("ERR", f"Le dossier de sortie est un fichier : {out_dir}")
             return
+        inside = engine.output_inside_source(out_dir, self._items)
+        if inside is not None:
+            self.log_panel.append_log(
+                "WARN", f"Le dossier de sortie est dans le dossier source ({inside}) : les fichiers "
+                        "produits seront ajoutés à la file lors d'un prochain scan.")
         shortfalls = engine.disk_shortfalls(self._items, out_dir)
         if shortfalls:
             details = "\n".join(

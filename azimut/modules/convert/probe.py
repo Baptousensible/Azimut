@@ -44,6 +44,7 @@ class MediaProbe:
     video_streams: int = 0
     width: int = 0                                      # première piste vidéo (0 si inconnu)
     height: int = 0
+    fps: float = 0.0                                    # images par seconde de la première piste vidéo
     field_order: str = ""                               # « tt », « bb », « progressive », « unknown »…
 
     @property
@@ -63,7 +64,7 @@ class MediaProbe:
 def build_media_probe_command(ffprobe: str | Path, source: str | Path) -> list[str]:
     return [str(ffprobe), *SAFE_INPUT_FLAGS, "-v", "error", "-show_entries",
             "stream=index,codec_type,codec_name,codec_tag_string,channels,color_transfer,width,height,"
-            "field_order:format=duration",
+            "avg_frame_rate,r_frame_rate,field_order:format=duration",
             "-of", "json", input_spec(source)]
 
 
@@ -98,6 +99,12 @@ def parse_media_probe(text: str) -> MediaProbe | None:
                     probe.height = int(s.get("height") or 0)
                 except (TypeError, ValueError):
                     probe.width = probe.height = 0
+                rate = str(s.get("avg_frame_rate") or s.get("r_frame_rate") or "")
+                try:
+                    num, _, den = rate.partition("/")
+                    probe.fps = float(num) / float(den or 1) if float(den or 1) else 0.0
+                except (TypeError, ValueError):
+                    probe.fps = 0.0
                 probe.field_order = str(s.get("field_order") or "").lower()
         elif kind == "audio":
             probe.audio_total += 1
@@ -121,11 +128,15 @@ def hdr_to_sdr_filter(trc: str | None, filters: Collection[str] | None) -> str:
 
 
 def parse_filters(text: str) -> frozenset[str]:
-    """Noms de filtres d'après `ffmpeg -filters` (lignes « TSC name  V->V  description »)."""
+    """Noms de filtres d'après `ffmpeg -filters` (lignes « TSC name  V->V  description »).
+
+    FFmpeg 7 et 8 écrivent des drapeaux sur deux caractères («  TS bwdif ») au lieu de trois :
+    accepter les deux largeurs, sinon la liste sort vide et le tone-mapping perd zscale/tonemap.
+    """
     names: set[str] = set()
     for line in (text or "").splitlines():
         parts = line.split()
-        if len(parts) >= 3 and len(parts[0]) == 3 and "->" in parts[2]:
+        if len(parts) >= 3 and len(parts[0]) in (2, 3) and "->" in parts[2]:
             names.add(parts[1])
     return frozenset(names)
 

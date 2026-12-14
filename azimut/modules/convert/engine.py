@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import uuid
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -15,7 +16,7 @@ from azimut.core.ffmpeg_args import SAFE_INPUT_FLAGS, drop_neutral_input, neutra
 from azimut.core.fsutil import atomic_write_text, iter_files, safe_relative
 from azimut.core.logs import get_logger
 from azimut.modules.convert import imaging
-from azimut.modules.convert.advanced import family, hardware_kind
+from azimut.modules.convert.advanced import family, hardware_kind, settings_are_default
 from azimut.modules.convert.probe import (
     MediaProbe, build_media_probe_command as probe_cmd, input_flags, input_spec,
 )
@@ -54,6 +55,12 @@ METADATA_EXCLUDED = (
     "ThumbnailImage", "PreviewImage", "ExifThumbnail",
     "FileName", "Directory", "FileSize", "FileType", "MIMEType",
 )
+# Sous-titres texte que Matroska sait contenir tels quels : mov_text doit être converti (CVT-02).
+MATROSKA_TEXT_SUBS = frozenset({"subrip", "ass", "ssa", "webvtt"})
+# Conteneurs audio qui acceptent plusieurs pistes : on les mappe toutes au lieu de perdre les suivantes.
+MULTI_AUDIO_EXTS = frozenset({".mka", ".m4a", ".mp4"})
+# Sorties d'image qui peuvent porter l'EXIF ; le PNG le garde déjà via FFmpeg, inutile d'y repasser.
+EXIF_OUTPUT_EXTS = frozenset({".jpg", ".jpeg", ".avif", ".webp", ".jxl", ".jp2", ".tif", ".tiff"})
 
 
 def profile_fingerprint(profile: Profile, *, deinterlace: bool = False) -> str:
@@ -202,12 +209,18 @@ def manifest_size_problems(base: Path, manifest: dict | None = None) -> list[Dam
 
 
 def metadata_copy_args(source: Path, target: Path) -> list[str]:
-    """Arguments ExifTool pour recopier les métadonnées de la source vers une sortie Pillow.
+    """Arguments ExifTool pour recopier les métadonnées de la source vers une sortie image.
 
-    L'orientation et les dimensions sont exclues : elles ont déjà été appliquées aux pixels par Pillow.
+    L'orientation et les dimensions sont exclues : les pixels ont déjà été mis dans le bon sens
+    (Pillow) et FFmpeg a écrit la taille réelle du fichier produit.
     """
     return ["-overwrite_original", "-m", "-TagsFromFile", str(source), "-all:all",
             *[f"--{tag}" for tag in METADATA_EXCLUDED], str(target)]
+
+
+def carries_exif(path: Path) -> bool:
+    """Vrai si cette sortie d'image peut recevoir l'EXIF de la source (FFmpeg ne le fait pas toujours)."""
+    return Path(path).suffix.lower() in EXIF_OUTPUT_EXTS
 
 EVEN_VF = "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p"
 
@@ -258,8 +271,15 @@ def classify(path: Path | str) -> str | None:
 
 
 def path_key(path: Path | str) -> str:
-    """Clé de déduplication d'un chemin."""
-    return os.path.normcase(os.path.abspath(str(path)))
+    """Clé de déduplication d'un chemin.
+
+    Sous macOS, le système de fichiers par défaut (APFS) ignore la casse : « Photo.JPG » et
+    « photo.jpg » sont le même fichier. On replie donc la casse, comme le fait déjà ``normcase``
+    sous Windows. Sur un volume APFS sensible à la casse, deux fichiers distincts seraient alors
+    confondus : c'est le compromis retenu, celui du cas courant.
+    """
+    key = os.path.normcase(os.path.abspath(str(path)))
+    return key.casefold() if sys.platform == "darwin" else key
 
 
 @dataclass(frozen=True)
@@ -408,13 +428,14 @@ HARDWARE_ENCODERS: dict[str, tuple[tuple[str, str], ...]] = {
     "nvenc": (("h264_nvenc", "H.264"), ("hevc_nvenc", "H.265"), ("av1_nvenc", "AV1")),
     "qsv": (("h264_qsv", "H.264"), ("hevc_qsv", "H.265"), ("av1_qsv", "AV1")),
     "vaapi": (("h264_vaapi", "H.264"), ("hevc_vaapi", "H.265"), ("av1_vaapi", "AV1")),
+    "videotoolbox": (("h264_videotoolbox", "H.264"), ("hevc_videotoolbox", "H.265")),
 }
 
 
 #: Encodeurs dont le pilote est réellement testé au démarrage (petit encodage à vide).
 HARDWARE_PROBE_ENCODERS = tuple(
     encoder for entries in HARDWARE_ENCODERS.values() for encoder, _ in entries
-    if encoder.endswith(("_nvenc", "_qsv", "_vaapi"))
+    if encoder.endswith(("_nvenc", "_qsv", "_vaapi", "_videotoolbox"))
 )
 
 
@@ -436,9 +457,14 @@ def build_hardware_probe_command(ffmpeg: str | Path, encoder: str) -> list[str]:
         if device:
             setup = ["-vaapi_device", device]
         filters = ["-vf", "format=nv12,hwupload"]
+    # VideoToolbox n'accepte pas -q:v : il lui faut un débit, même pour ce test à vide. Son encodeur
+    # matériel refuse les petites images (moins de 512 px sur ce Mac) : le test utilise donc 512×512.
+    vt = encoder.endswith("_videotoolbox")
+    quality = ["-b:v", "1M"] if vt else []
+    size = "512x512" if vt else "256x256"
     return [str(ffmpeg), "-hide_banner", "-loglevel", "error", "-nostdin", *setup,
-            "-f", "lavfi", "-i", "color=c=black:s=256x256:d=0.1:r=10", *filters,
-            "-frames:v", "1", "-c:v", encoder, "-f", "null", "-"]
+            "-f", "lavfi", "-i", f"color=c=black:s={size}:d=0.1:r=10", *filters,
+            "-frames:v", "1", *quality, "-c:v", encoder, "-f", "null", "-"]
 
 
 def hardware_backends(encoders: Collection[str] | None) -> list[tuple[str, list[str]]]:
@@ -523,7 +549,7 @@ class Job:
     replace_size: int | None = None # taille attendue de cette sortie avant remplacement
 
 
-def fingerprint_for(job: Job, deinterlace: bool = True) -> str:
+def fingerprint_for(job: Job, deinterlace: bool = True, strip_metadata: bool = False) -> str:
     """Empreinte de la sortie de ce travail : le désentrelacement ne compte que là où il change les pixels.
 
     Une vidéo convertie avant ce correctif garde ses hachures : son empreinte doit donc changer pour
@@ -531,20 +557,29 @@ def fingerprint_for(job: Job, deinterlace: bool = True) -> str:
     par nature (VRO, VOB, MPEG-2, DV…) : refaire tout un fonds de vidéos progressives déjà converties
     coûterait des heures sans rien corriger. Un fichier d'un conteneur moderne réellement entrelacé garde
     son empreinte d'origine ; il reste convertible en le sortant dans un autre dossier.
+
+    `strip_metadata` entre aussi dans l'empreinte : cocher l'option doit refaire une sortie déjà produite
+    avec ses métadonnées, sinon le fichier resterait « Déjà converti » avec son GPS.
     """
     salt = (deinterlace and job.profile.kind == "video"
             and job.item.path.suffix.lower() in INTERLACED_PRONE_EXTS)
-    return profile_fingerprint(job.profile, deinterlace=salt)
+    fp = profile_fingerprint(job.profile, deinterlace=salt)
+    return f"{fp}-nomap" if strip_metadata else fp
 
 
-def is_passthrough(item: SourceItem, profile: Profile) -> bool:
+def is_passthrough(item: SourceItem, profile: Profile, *, strip_metadata: bool = False) -> bool:
     """Un AVIF vers un profil AVIF (ou un WebM vers un profil WebM AV1) est copié, pas ré-encodé.
 
     Pour la vidéo, la copie n'est proposée qu'avec l'audio Opus : c'est le codec audio habituel des WebM AV1
-    et le seul que ce raccourci peut garantir sans analyser la source.
+    et le seul que ce raccourci peut garantir sans analyser la source. `strip_metadata` interdit la copie :
+    elle garderait justement les métadonnées que l'utilisateur veut retirer.
     """
     if item.kind == OTHER_KIND:
         return True                                         # ni image, ni vidéo, ni audio : copie pure
+    if strip_metadata:
+        return False
+    if not settings_are_default(profile):
+        return False                                        # un réglage a changé : le fichier doit être refait
     if profile.id == "image_heic" and item.path.suffix.lower() in imaging.HEIF_EXTS:
         return True                                         # HEIC/HEIF déjà au format demandé
     if not (profile.kind in ("image", "video") and family(profile) == "av1"
@@ -578,9 +613,10 @@ def part_path(dest: Path) -> Path:
 
 
 def initial_state(item: SourceItem, profile: Profile, encoders: Collection[str] | None,
-                  hardware_failed: Collection[str] | None = None) -> str:
+                  hardware_failed: Collection[str] | None = None, *,
+                  strip_metadata: bool = False) -> str:
     """État prévisible sans toucher au disque."""
-    if is_passthrough(item, profile):
+    if is_passthrough(item, profile, strip_metadata=strip_metadata):
         return STATE_PENDING                              # copie pure : aucun encodeur nécessaire
     if item.path.suffix.lower() in RAW_EXTS and not imaging.raw_available():
         return STATE_UNSUPPORTED
@@ -598,6 +634,24 @@ def _output_base(item: SourceItem, out_dir: Path | None, multi_roots: bool) -> P
 
 
 DISK_MARGIN = 64 * 1024 * 1024          # marge de sécurité avant un lot de conversions
+
+
+def output_inside_source(out_dir: Path | None, items: list[SourceItem]) -> Path | None:
+    """Dossier source qui contient ``out_dir``, ou None.
+
+    Écrire les sorties dans un dossier déjà scanné fait grossir la file au prochain passage et peut
+    produire des conversions en chaîne. L'interface demande confirmation quand ce cas se présente.
+    """
+    if out_dir is None:
+        return None
+    out_key = path_key(out_dir)
+    for item in items:
+        if item.root is None:
+            continue
+        root_key = path_key(item.root).rstrip(os.sep)
+        if out_key == root_key or out_key.startswith(root_key + os.sep):
+            return item.root
+    return None
 
 
 def disk_shortfalls(items: list[SourceItem], out_dir: Path | None) -> list[tuple[Path, int, int]]:
@@ -638,7 +692,7 @@ def _claim(dest: Path, taken: set[str]) -> Path:
 
 
 def _already_done(job: Job, base: Path | None = None, manifest: dict | None = None, *,
-                  deinterlace: bool = True) -> tuple[bool, bool]:
+                  deinterlace: bool = True, strip_metadata: bool = False) -> tuple[bool, bool]:
     """(déjà fait, remplacer la sortie existante).
 
     Sans manifeste (sortie créée avant cette version, ou par un autre outil), le comportement historique
@@ -658,7 +712,8 @@ def _already_done(job: Job, base: Path | None = None, manifest: dict | None = No
                                <= MANIFEST_MTIME_TOLERANCE)
             except (TypeError, ValueError):
                 same_source = False
-            if rec.get("profile") == fingerprint_for(job, deinterlace) and same_source and same_dest:
+            if (rec.get("profile") == fingerprint_for(job, deinterlace, strip_metadata)
+                    and same_source and same_dest):
                 return True, False
             if same_dest:
                 job.replace_size = size
@@ -689,7 +744,7 @@ def plan_jobs(items: list[SourceItem], profiles: dict[str, Profile], out_dir: Pa
               encoders: Collection[str] | None = None, *, check_disk: bool = True,
               name_ext: bool = False, manifests: dict[Path, dict] | None = None,
               hardware_failed: Collection[str] | None = None,
-              deinterlace: bool = True) -> list[Job]:
+              deinterlace: bool = True, strip_metadata: bool = False) -> list[Job]:
     """Une liste de Job alignée sur `items` : chemins de sortie, collisions, états initiaux.
 
     Les collisions de noms dans un lot sont résolues de façon déterministe (ordre alphabétique des sources),
@@ -700,7 +755,8 @@ def plan_jobs(items: list[SourceItem], profiles: dict[str, Profile], out_dir: Pa
     jobs: list[Job] = [Job(n, it, profiles.get(it.kind, COPY_PROFILE)) for n, it in enumerate(items)]
     for n in sorted(range(len(items)), key=lambda k: str(items[k].path).lower()):
         job = jobs[n]
-        state = initial_state(job.item, job.profile, encoders, hardware_failed)
+        state = initial_state(job.item, job.profile, encoders, hardware_failed,
+                              strip_metadata=strip_metadata)
         if state != STATE_PENDING:
             job.state = state
             if state == STATE_NO_ENCODER:
@@ -711,14 +767,15 @@ def plan_jobs(items: list[SourceItem], profiles: dict[str, Profile], out_dir: Pa
         base = _output_base(job.item, out_dir, multi)
         if base is None:
             continue
-        job.passthrough = is_passthrough(job.item, job.profile)
+        job.passthrough = is_passthrough(job.item, job.profile, strip_metadata=strip_metadata)
         dest = _claim(base / output_name(job.item, job.profile, name_ext=name_ext, passthrough=job.passthrough),
                       taken)
         job.dest = dest
         job.copy_dest = dest.with_name(job.item.path.name)
         if check_disk:
             manifest = (manifests or {}).get(base)
-            done, replace = _already_done(job, base, manifest, deinterlace=deinterlace)
+            done, replace = _already_done(job, base, manifest, deinterlace=deinterlace,
+                                          strip_metadata=strip_metadata)
             if done:
                 job.state = STATE_SKIPPED
             elif replace:
@@ -757,9 +814,30 @@ def _hardware_filter(profile: Profile, chain: str) -> str:
     return chain
 
 
-def _video_quality_args(profile: Profile, venc: str, *, still: bool, lp_ok: bool = True) -> list[str]:
+VT_BPP_BASE = 0.02                 # bits par pixel et par image à qualité 0
+VT_BPP_PER_QUALITY = 0.0012        # ajout par point de qualité (qualité 65 → 0,098)
+VT_MIN_BITRATE = 1_000_000         # plancher : 1 Mbit/s
+
+
+def videotoolbox_bitrate(quality: int | None, width: int, height: int, fps: float) -> int:
+    """Débit cible VideoToolbox : la qualité 0–100 devient des bits par pixel et par image."""
+    q = 65 if quality is None else max(0, min(100, quality))
+    bpp = VT_BPP_BASE + VT_BPP_PER_QUALITY * q
+    return max(VT_MIN_BITRATE, int(width * height * fps * bpp))
+
+
+def _video_quality_args(profile: Profile, venc: str, *, still: bool, lp_ok: bool = True,
+                        probe: MediaProbe | None = None) -> list[str]:
     n = profile.threads if profile.threads > 0 else 0
     threads = ["-threads", str(n)] if n else []
+    if venc.endswith("_videotoolbox"):
+        # VideoToolbox n'a pas de CRF : la qualité 0–100 devient un débit cible (bits par pixel).
+        width = probe.width if probe and probe.width else 1920
+        height = probe.height if probe and probe.height else 1080
+        fps = probe.fps if probe and probe.fps else 30.0
+        # -allow_sw : les petites vidéos (moins de 512 px) ne sont pas acceptées par l'encodeur matériel.
+        return ["-b:v", str(videotoolbox_bitrate(profile.quality, width, height, fps)),
+                "-allow_sw", "1"]
     if venc.endswith("_nvenc"):
         args = ["-rc", "vbr", "-cq", str(profile.crf), "-b:v", "0"]
         return args + (["-preset", profile.preset] if profile.preset else [])
@@ -913,6 +991,7 @@ def _probed_video_filter_args(profile: Profile, probe: MediaProbe, hdr_filter: s
 
 
 def build_command(profile: Profile, source: Path, output: Path | str, *, ffmpeg: str | Path = "ffmpeg",
+                  strip_metadata: bool = False,
                   encoders: Collection[str] | None = None, probe: MediaProbe | None = None,
                   attempt: int = 0, hdr_filter: str | None = None, creation_time: str | None = None,
                   lp_ok: bool = True, first_audio_only: bool = False, plain_audio: bool = False,
@@ -939,25 +1018,41 @@ def build_command(profile: Profile, source: Path, output: Path | str, *, ffmpeg:
         cmd += ["-map", "0:V:0", "-map", "0:a?"]
         chain = deinterlace_prefix(None, deinterlace) + (EVEN_VF if profile.even_dims else "format=yuv420p")
         cmd += ["-vf", _hardware_filter(profile, chain), "-c:v", venc,
-                *_video_quality_args(profile, venc, still=False, lp_ok=lp_ok)]
+                *_video_quality_args(profile, venc, still=False, lp_ok=lp_ok, probe=probe)]
         cmd += [*_audio_args(profile, aenc, plain=plain_audio), "-sn", "-dn"]
     elif profile.kind == "video":
         audio = probe.audio[:1] if first_audio_only else probe.audio
         cmd += ["-map", "0:V:0"]
         cmd += [*_probed_video_filter_args(profile, probe, hdr_filter, deinterlace=deinterlace), "-c:v", venc,
-                *_video_quality_args(profile, venc, still=False, lp_ok=lp_ok)]
+                *_video_quality_args(profile, venc, still=False, lp_ok=lp_ok, probe=probe)]
         cmd += _probed_audio_args(profile, aenc, audio, plain=plain_audio)
         if probe.subs and profile.sub_codec:
             for s in probe.subs:
                 cmd += ["-map", f"0:{s['index']}"]
-            cmd += ["-c:s", profile.sub_codec]
+            if profile.sub_codec == "copy" and profile.out_ext.lower() == ".mkv":
+                # Matroska n'accueille pas mov_text : le convertir, sinon tout le fichier échoue (CVT-02).
+                for n, s in enumerate(probe.subs):
+                    codec = str(s.get("codec_name") or "")
+                    cmd += [f"-c:s:{n}", "copy" if codec in MATROSKA_TEXT_SUBS else "srt"]
+            else:
+                cmd += ["-c:s", profile.sub_codec]
         else:
             cmd += ["-sn"]
         cmd += ["-dn"]
     else:
-        cmd += ["-vn", "-sn", "-dn", "-map", "0:a:0", *_audio_args(profile, aenc, plain=plain_audio)]
-    cmd += ["-map_metadata", "0"]
-    if creation_time:
+        # Mapper les index réellement décodables (probe.audio), pas `0:a` : une piste annoncée mais
+        # indécodable ferait échouer tout le fichier, alors que le journal dit qu'elle est ignorée.
+        if probe is not None and probe.audio:
+            tracks = probe.audio if profile.out_ext.lower() in MULTI_AUDIO_EXTS else probe.audio[:1]
+            maps = [f"0:{s['index']}" for s in tracks]
+        else:
+            maps = ["0:a" if profile.out_ext.lower() in MULTI_AUDIO_EXTS else "0:a:0"]
+        cmd += ["-vn", "-sn", "-dn"]
+        for m in maps:
+            cmd += ["-map", m]
+        cmd += _audio_args(profile, aenc, plain=plain_audio)
+    cmd += ["-map_metadata", "-1" if strip_metadata else "0"]
+    if creation_time and not strip_metadata:
         cmd += ["-metadata", f"creation_time={creation_time}"]
     cmd += [*profile.extra_out, "-progress", "pipe:1", "-nostats", str(output)]
     return cmd

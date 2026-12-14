@@ -19,7 +19,8 @@ from azimut.modules.convert import advanced, engine, imaging, probe, profiles
 from azimut.modules.convert.engine import SourceItem
 
 ALL_ENC = frozenset({"libsvtav1", "libaom-av1", "libx264", "mjpeg", "libwebp",
-                     "libmp3lame", "aac", "libopus", "libvorbis", "flac"})
+                     "libmp3lame", "aac", "libopus", "libvorbis", "flac",
+                     "h264_videotoolbox", "hevc_videotoolbox"})
 
 
 def val(cmd, flag):
@@ -111,6 +112,23 @@ def test_hlg_detected_and_filters():
     assert probe.hdr_to_sdr_filter("smpte2084", frozenset()).startswith("colorspace=")
 
 
+def test_parse_filters_accepts_two_letter_flags():
+    """FFmpeg 7/8 écrit «  TS bwdif » : deux caractères de drapeaux, pas trois."""
+    text = "  T.. = Timeline support\n  TS. bwdif            V->V       Deinterlace\n   T. colorspace       V->V       Convert\n"
+    names = probe.parse_filters(text)
+    assert {"bwdif", "colorspace"} <= names
+    assert "TS." not in names and "T.." not in names
+
+
+def test_real_ffmpeg_filter_list_is_parsed():
+    """Garde-fou : la vraie sortie de `ffmpeg -filters` doit donner une liste non vide."""
+    if not shutil.which("ffmpeg"):
+        pytest.skip("ffmpeg requis")
+    out = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], check=False,
+                         capture_output=True, text=True).stdout
+    assert len(probe.parse_filters(out)) > 50
+
+
 def test_input_flags_strategies_and_avchd():
     assert probe.input_flags(0, "a.mp4") == ["-protocol_whitelist", "file"]   # liste blanche toujours là
     assert "+genpts+igndts" in probe.input_flags(1, "a.mp4")
@@ -163,6 +181,17 @@ def test_text_subtitles_kept_per_container_bitmap_dropped():
     assert val(webm, "-c:s") == "webvtt" and "0:4" in webm and "0:5" not in webm and "-sn" not in webm
     assert val(mp4, "-c:s") == "mov_text"
     assert "-sn" in build("video_webm_av1", probe.parse_media_probe(ffprobe_json()))
+
+
+def test_mkv_transcodes_mov_text_subtitles():
+    """Matroska refuse mov_text : le convertir en SRT, garder les autres en copie."""
+    info = probe.parse_media_probe(ffprobe_json(streams=[
+        {"index": 0, "codec_type": "video", "codec_name": "h264"},
+        {"index": 4, "codec_type": "subtitle", "codec_name": "mov_text"},
+        {"index": 5, "codec_type": "subtitle", "codec_name": "subrip"}]))
+    mkv = build("video_mkv_h264", info)
+    assert val(mkv, "-c:s:0") == "srt" and val(mkv, "-c:s:1") == "copy"
+    assert val(build("video_mp4_h264", info), "-c:s") == "mov_text"
 
 
 def test_hdr_tonemap_and_native():
@@ -316,6 +345,32 @@ def test_multiframe_gif_detected(tmp_path):
     assert imaging.is_multiframe(gif) and not imaging.is_multiframe(single)
 
 
+def test_multiframe_apng_and_animated_webp_detected(tmp_path):
+    from PIL import Image
+    frames = [Image.new("RGB", (8, 8), c) for c in ((255, 0, 0), (0, 0, 255))]
+    still = tmp_path / "still.png"
+    frames[0].save(still, format="PNG")
+    apng = tmp_path / "anim.png"
+    frames[0].save(apng, save_all=True, append_images=frames[1:], format="PNG")
+    webp = tmp_path / "anim.webp"
+    try:
+        frames[0].save(webp, save_all=True, append_images=frames[1:], format="WEBP")
+    except OSError as exc:                                  # Pillow sans WebP
+        pytest.skip(f"Pillow ne sait pas écrire le WebP : {exc}")
+    assert imaging.is_multiframe(apng) and imaging.is_multiframe(webp)
+    assert not imaging.is_multiframe(still)
+
+
+def test_verify_image_rejects_truncated_file(tmp_path):
+    from PIL import Image
+    good = tmp_path / "a.png"
+    Image.new("RGB", (8, 8)).save(good)
+    assert imaging.verify_image(good) is None
+    bad = tmp_path / "b.png"
+    bad.write_bytes(good.read_bytes()[:20])
+    assert imaging.verify_image(bad) is not None
+
+
 def test_heic_through_pillow_heif(tmp_path):
     pytest.importorskip("pillow_heif")
     from PIL import Image
@@ -461,6 +516,161 @@ def test_e2e_orientation_gif_and_passthrough(tmp_path, qapp):
     assert (out / "anim.gif").read_bytes() == (src / "anim.gif").read_bytes()      # GIF animé copié tel quel
     assert (out / "done.avif").read_bytes() == (src / "done.avif").read_bytes()    # AVIF déjà au bon format
     assert not list(out.glob("*problemes.txt"))
+
+
+@needs_ffmpeg
+@needs_avif
+def test_e2e_jpeg_metadata_survives_avif(tmp_path, qapp):
+    """FFmpeg ne recopie pas l'EXIF dans AVIF : ExifTool doit le faire (CVT-01)."""
+    exiftool = shutil.which("exiftool")
+    if not exiftool:
+        pytest.skip("ExifTool requis")
+    from PIL import Image
+    src = tmp_path / "in"
+    src.mkdir()
+    photo = src / "geo.jpg"
+    Image.new("RGB", (64, 48), (120, 80, 40)).save(photo, quality=90)
+    subprocess.run([exiftool, "-overwrite_original", "-Model=Pixel Test",
+                    "-DateTimeOriginal=2024:05:06 07:08:09", "-GPSLatitude=48.8566",
+                    "-GPSLongitude=2.3522", "-GPSLatitudeRef=N", "-GPSLongitudeRef=E", str(photo)],
+                   check=True, capture_output=True)
+    out, worker = convert(tmp_path, [], ["image_avif"], qapp, name_ext=True, memory_guard=False)
+    dest = out / "geo_jpg.avif"
+    assert dest.exists(), worker.summary
+    res = subprocess.run([exiftool, "-n", "-s", "-s", "-s", "-GPSLatitude", "-GPSLongitude",
+                          "-DateTimeOriginal", "-Model", str(dest)], capture_output=True, text=True)
+    assert "48.8566" in res.stdout and "2024:05:06" in res.stdout and "Pixel Test" in res.stdout, res.stdout
+
+
+@needs_ffmpeg
+def test_e2e_jpeg_metadata_survives_tiff(tmp_path, qapp):
+    """Le TIFF est une sortie d'archive : l'EXIF doit y être recopié lui aussi (CVT-01)."""
+    exiftool = shutil.which("exiftool")
+    if not exiftool:
+        pytest.skip("ExifTool requis")
+    from PIL import Image
+    src = tmp_path / "in"
+    src.mkdir()
+    photo = src / "geo.jpg"
+    Image.new("RGB", (64, 48), (120, 80, 40)).save(photo, quality=90)
+    subprocess.run([exiftool, "-overwrite_original", "-Model=Pixel Test",
+                    "-DateTimeOriginal=2024:05:06 07:08:09", "-GPSLatitude=48.8566",
+                    "-GPSLongitude=2.3522", "-GPSLatitudeRef=N", "-GPSLongitudeRef=E", str(photo)],
+                   check=True, capture_output=True)
+    out, worker = convert(tmp_path, [], ["image_tiff"], qapp, name_ext=True, memory_guard=False)
+    dest = out / "geo_jpg.tiff"
+    assert dest.exists(), worker.summary
+    res = subprocess.run([exiftool, "-n", "-s", "-s", "-s", "-GPSLatitude", "-GPSLongitude",
+                          "-DateTimeOriginal", "-Model", str(dest)], capture_output=True, text=True)
+    assert "48.8566" in res.stdout and "2024:05:06" in res.stdout and "Pixel Test" in res.stdout, res.stdout
+
+
+@needs_ffmpeg
+def test_e2e_mov_text_subtitles_become_mkv_srt(tmp_path, qapp):
+    """Un MP4 à sous-titres mov_text doit sortir en MKV, pas échouer (CVT-02)."""
+    src = tmp_path / "in"
+    src.mkdir()
+    srt = src / "s.srt"
+    srt.write_text("1\n00:00:00,000 --> 00:00:00,500\nBonjour\n", encoding="utf-8")
+    ff("-f", "lavfi", "-i", "testsrc=size=160x96:rate=10:duration=1", "-f", "lavfi",
+       "-i", "sine=frequency=440:duration=1", "-i", str(srt), "-map", "0:v", "-map", "1:a",
+       "-map", "2:s", "-c:v", "libx264", "-crf", "0", "-c:a", "aac", "-c:s", "mov_text",
+       str(src / "clip.mp4"))
+    srt.unlink()
+    out, worker = convert(tmp_path, [], ["video_mkv_h264"], qapp, memory_guard=False)
+    dest = out / "clip.mkv"
+    assert dest.exists(), worker.summary
+    subs = [s for s in stream_info(dest) if s["codec_type"] == "subtitle"]
+    assert subs and subs[0]["codec_name"] == "subrip"
+
+
+@needs_ffmpeg
+def test_e2e_audio_keeps_first_track_and_reports_the_rest(tmp_path, qapp):
+    """Deux pistes audio : la seconde est perdue, mais le résumé doit le dire (CVT-16)."""
+    src = tmp_path / "in"
+    src.mkdir()
+    ff("-f", "lavfi", "-i", "sine=frequency=440:duration=1", "-f", "lavfi",
+       "-i", "sine=frequency=880:duration=1", "-map", "0:a", "-map", "1:a", "-c:a", "aac",
+       str(src / "two.mka"))
+    out, worker = convert(tmp_path, [], ["audio_mp3"], qapp, memory_guard=False)
+    assert (out / "two.mp3").exists(), worker.summary
+    assert "pistes audio ignorées : 1" in worker.summary
+
+
+@needs_ffmpeg
+@needs_avif
+def test_e2e_metadata_strip_removes_gps(tmp_path, qapp):
+    exiftool = shutil.which("exiftool")
+    if not exiftool:
+        pytest.skip("ExifTool requis")
+    from PIL import Image
+    src = tmp_path / "in"
+    src.mkdir()
+    photo = src / "geo.jpg"
+    Image.new("RGB", (64, 48), (120, 80, 40)).save(photo, quality=90)
+    subprocess.run([exiftool, "-overwrite_original", "-GPSLatitude=48.8566", "-GPSLatitudeRef=N",
+                    "-GPSLongitude=2.3522", "-GPSLongitudeRef=E", str(photo)], check=True, capture_output=True)
+    out, worker = convert(tmp_path, [], ["image_avif"], qapp, name_ext=True, memory_guard=False,
+                          strip_metadata=True)
+    dest = out / "geo_jpg.avif"
+    assert dest.exists(), worker.summary
+    res = subprocess.run([exiftool, "-n", "-s", "-s", "-s", "-GPSLatitude", "-GPSLongitude", str(dest)],
+                         capture_output=True, text=True)
+    assert "48.8566" not in res.stdout and "2.3522" not in res.stdout, res.stdout
+
+
+@needs_ffmpeg
+@needs_avif
+def test_e2e_strip_metadata_reconverts_existing_output(tmp_path, qapp):
+    """Cocher « Retirer les métadonnées » doit refaire une sortie déjà convertie."""
+    exiftool = shutil.which("exiftool")
+    if not exiftool:
+        pytest.skip("ExifTool requis")
+    from PIL import Image
+    src = tmp_path / "in"
+    src.mkdir()
+    photo = src / "geo.jpg"
+    Image.new("RGB", (64, 48), (120, 80, 40)).save(photo, quality=90)
+    subprocess.run([exiftool, "-overwrite_original", "-GPSLatitude=48.8566", "-GPSLatitudeRef=N",
+                    "-GPSLongitude=2.3522", "-GPSLongitudeRef=E", str(photo)], check=True, capture_output=True)
+    out, first = convert(tmp_path, [], ["image_avif"], qapp, name_ext=True, memory_guard=False)
+    dest = out / "geo_jpg.avif"
+    assert dest.exists(), first.summary
+    out2, second = convert(tmp_path, [], ["image_avif"], qapp, name_ext=True, memory_guard=False,
+                           strip_metadata=True)
+    assert out2 == out and dest.exists(), second.summary
+    assert "1 converti(s)" in second.summary, second.summary
+    res = subprocess.run([exiftool, "-n", "-s", "-s", "-s", "-GPSLatitude", "-GPSLongitude", str(dest)],
+                         capture_output=True, text=True)
+    assert "48.8566" not in res.stdout and "2.3522" not in res.stdout, res.stdout
+
+
+@needs_ffmpeg
+def test_e2e_audio_multi_track_m4a(tmp_path, qapp):
+    src = tmp_path / "in"
+    src.mkdir()
+    ff("-f", "lavfi", "-i", "sine=frequency=440:duration=1", "-f", "lavfi",
+       "-i", "sine=frequency=880:duration=1", "-map", "0:a", "-map", "1:a", "-c:a", "aac",
+       str(src / "two.mka"))
+    out, worker = convert(tmp_path, [], ["audio_aac"], qapp, memory_guard=False)
+    dest = out / "two.m4a"
+    assert dest.exists(), worker.summary
+    assert len([s for s in stream_info(dest) if s["codec_type"] == "audio"]) == 2
+    assert "pistes audio ignorées" not in worker.summary
+
+
+@needs_ffmpeg
+def test_e2e_videotoolbox(tmp_path, qapp):
+    if "h264_videotoolbox" not in ffmpeg_encoders():
+        pytest.skip("h264_videotoolbox absent")
+    src = tmp_path / "in"
+    src.mkdir()
+    ff("-f", "lavfi", "-i", "testsrc=size=640x480:rate=10:duration=1", "-c:v", "libx264", "-crf", "0",
+       str(src / "clip.mkv"))
+    out, worker = convert(tmp_path, [], ["video_mp4_h264_videotoolbox"], qapp, memory_guard=False)
+    dest = out / "clip.mp4"
+    assert dest.exists(), worker.summary
+    assert stream_info(dest)[0]["codec_name"] == "h264"
 
 
 @needs_ffmpeg

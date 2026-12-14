@@ -14,6 +14,7 @@ import pytest
 from azimut.core.fsutil import unique_path
 from azimut.modules.convert import advanced, engine, profiles
 from azimut.modules.convert.engine import SourceItem
+from azimut.modules.convert.probe import MediaProbe
 from azimut.modules.convert.workers import conversion_notification
 
 ALL_ENC = frozenset({"libsvtav1", "libaom-av1", "libx264", "libx265", "libvpx-vp9", "mpeg4",
@@ -21,7 +22,8 @@ ALL_ENC = frozenset({"libsvtav1", "libaom-av1", "libx264", "libx265", "libvpx-vp
                      "libopenjpeg", "tiff", "bmp", "qoi", "h264_nvenc", "hevc_nvenc", "h264_qsv",
                      "hevc_qsv", "h264_vaapi", "hevc_vaapi", "av1_nvenc", "av1_qsv", "av1_vaapi",
                      "libmp3lame", "aac", "libopus", "flac",
-                     "libvorbis", "alac", "pcm_s16le", "pcm_s16be", "pcm_s24le", "ac3", "mp2"})
+                     "libvorbis", "alac", "pcm_s16le", "pcm_s16be", "pcm_s24le", "ac3", "mp2",
+                     "h264_videotoolbox", "hevc_videotoolbox"})
 
 ENCODERS_TEXT = """Encoders:
  V..... = Video
@@ -261,6 +263,19 @@ def test_video_audio_codec_composition():
     assert value(cmd, "-b:a") == "192k"
 
 
+def test_passthrough_respects_changed_quality():
+    """Un AVIF réglé sur un autre CRF doit être ré-encodé, pas recopié (CVT-06)."""
+    avif = profiles.get_profile("image_avif")
+    changed = replace(avif, crf=20)
+    item = SourceItem(Path("/x/a.avif"), None, "image", 10)
+    assert engine.plan_jobs([item], {"image": avif}, Path("/o"), ALL_ENC, check_disk=False)[0].passthrough
+    assert not engine.plan_jobs([item], {"image": changed}, Path("/o"), ALL_ENC, check_disk=False)[0].passthrough
+    # L'état initial suit la même règle : sans encodeur, le fichier est annoncé « Encodeur manquant ».
+    assert engine.initial_state(item, changed, frozenset()) == engine.STATE_NO_ENCODER
+    # Les threads ne changent pas le fichier : ils ne doivent pas forcer un ré-encodage.
+    assert advanced.settings_are_default(replace(avif, threads=2))
+
+
 def test_video_passthrough_only_with_opus_audio():
     by_kind = {k: profiles.default_profile(k) for k in profiles.KINDS}
     it = SourceItem(Path("/src/y.webm"), Path("/src"), "video", 10)
@@ -301,6 +316,118 @@ def test_every_profile_has_a_build():
             continue
         cmd = engine.build_command(p, Path("a.src"), engine.part_path(Path("o") / ("a" + p.out_ext)), encoders=ALL_ENC)
         assert cmd[-1].endswith(p.out_ext) and "-map_metadata" in cmd
+
+
+def test_videotoolbox_uses_bitrate_from_probe():
+    from azimut.modules.convert.probe import MediaProbe
+    p = profiles.get_profile("video_mp4_h264_videotoolbox")
+    info = MediaProbe(width=1920, height=1080, fps=30.0)
+    cmd = engine.build_command(p, Path("/in/a.mp4"), Path("/out/a.mp4"), encoders=ALL_ENC, probe=info)
+    assert value(cmd, "-c:v") == "h264_videotoolbox"
+    assert int(value(cmd, "-b:v")) > 1_000_000
+    assert "-crf" not in cmd and "-q:v" not in cmd
+    assert advanced.family(p) == "videotoolbox" and advanced.quality_range(p) == (0, 100)
+
+
+def test_composed_video_keeps_passthrough_when_audio_is_default():
+    """`compose_video` change le libellé : cela ne doit pas forcer un ré-encodage."""
+    video = profiles.get_profile("video_webm_av1")
+    composed = profiles.compose_video(video, profiles.get_profile("audio_opus"))
+    assert composed.label != video.label
+    assert advanced.settings_are_default(composed)
+    item = SourceItem(Path("/x/a.webm"), None, "video", 10)
+    assert engine.is_passthrough(item, composed)
+    other = profiles.compose_video(video, profiles.get_profile("audio_vorbis"))
+    assert not advanced.settings_are_default(other)
+
+
+def test_videotoolbox_bitrate_scales_with_resolution():
+    assert engine.videotoolbox_bitrate(65, 640, 480, 30) == engine.VT_MIN_BITRATE
+    hd = engine.videotoolbox_bitrate(65, 1920, 1080, 30)
+    uhd = engine.videotoolbox_bitrate(65, 3840, 2160, 30)
+    assert 5_000_000 < hd < 7_000_000 and uhd > 20_000_000
+
+
+def test_strip_metadata_removes_maps_and_creation_time():
+    cmd = engine.build_command(profiles.get_profile("video_mp4_h264"), Path("/in/a.mp4"),
+                               Path("/out/a.mp4"), encoders=ALL_ENC, strip_metadata=True,
+                               creation_time="2020-09-13T12:26:40Z")
+    assert value(cmd, "-map_metadata") == "-1" and "-metadata" not in cmd
+
+
+def test_audio_maps_all_tracks_only_in_multi_track_containers():
+    m4a = engine.build_command(profiles.get_profile("audio_aac"), Path("/in/a.mka"),
+                               Path("/out/a.m4a"), encoders=ALL_ENC)
+    mp3 = engine.build_command(profiles.get_profile("audio_mp3"), Path("/in/a.mka"),
+                               Path("/out/a.mp3"), encoders=ALL_ENC)
+    assert value(m4a, "-map") == "0:a" and value(mp3, "-map") == "0:a:0"
+
+
+def test_audio_maps_only_decodable_track_indices():
+    probe = MediaProbe(duration=1.0, audio_total=3, audio=[
+        {"index": 1, "codec_name": "aac", "channels": 2},
+        {"index": 4, "codec_name": "aac", "channels": 2}])
+    m4a = engine.build_command(profiles.get_profile("audio_aac"), Path("/in/a.mka"),
+                               Path("/out/a.m4a"), encoders=ALL_ENC, probe=probe)
+    maps = [m4a[i + 1] for i, a in enumerate(m4a) if a == "-map"]
+    assert maps == ["0:1", "0:4"]
+    mp3 = engine.build_command(profiles.get_profile("audio_mp3"), Path("/in/a.mka"),
+                               Path("/out/a.mp3"), encoders=ALL_ENC, probe=probe)
+    assert value(mp3, "-map") == "0:1"
+
+
+def test_strip_metadata_invalidates_the_manifest(tmp_path):
+    src = tmp_path / "a.jpg"
+    src.write_bytes(b"source")
+    out = tmp_path / "out"
+    out.mkdir()
+    dest = out / "a.avif"
+    dest.write_bytes(b"done")
+    item = SourceItem(src, tmp_path, "image", src.stat().st_size)
+    profile = profiles.get_profile("image_avif")
+    job = engine.Job(0, item, profile)
+    job.dest = dest
+    rec = {"profile": engine.fingerprint_for(job), "source": str(src),
+           "source_size": item.size, "source_mtime": item.mtime, "dest_size": dest.stat().st_size}
+    manifest = {engine.manifest_key(dest, out): rec}
+    profiles_by_kind = {"image": profile}
+    kept = engine.plan_jobs([item], profiles_by_kind, out, check_disk=True, manifests={out: manifest})
+    assert kept[0].state == engine.STATE_SKIPPED
+    assert engine.fingerprint_for(job) != engine.fingerprint_for(job, strip_metadata=True)
+    redone = engine.plan_jobs([item], profiles_by_kind, out, check_disk=True,
+                              manifests={out: manifest}, strip_metadata=True)
+    assert redone[0].state == engine.STATE_PENDING and redone[0].replace_existing
+
+
+def test_path_key_folds_case_on_case_insensitive_systems():
+    same = engine.path_key(Path("/x/Photo.JPG")) == engine.path_key(Path("/x/photo.jpg"))
+    assert same == (sys.platform in ("darwin", "win32"))
+
+
+def test_output_inside_source_detects_nested_output():
+    item = SourceItem(Path("/src/Album/a.jpg"), Path("/src/Album"), "image", 1)
+    assert engine.output_inside_source(Path("/src/Album/out"), [item]) == Path("/src/Album")
+    assert engine.output_inside_source(Path("/src/Other"), [item]) is None
+
+
+def test_publish_replacing_only_replaces_expected_size(tmp_path):
+    from azimut.core.fsutil import publish_replacing
+    part, dest = tmp_path / "part", tmp_path / "dest"
+    part.write_bytes(b"new")
+    dest.write_bytes(b"old")
+    assert publish_replacing(part, dest, 3) == dest and dest.read_bytes() == b"new"
+    part2 = tmp_path / "part2"
+    part2.write_bytes(b"new2")
+    out = publish_replacing(part2, dest, 999)
+    assert out.name == "dest__1" and dest.read_bytes() == b"new"
+
+
+def test_h264_video_lets_ffmpeg_choose_threads():
+    from azimut.modules.convert.workers import ConvertWorker
+    profs = {k: profiles.default_profile(k) for k in profiles.KINDS}
+    profs["video"] = profiles.get_profile("video_mp4_h264")
+    w = ConvertWorker([], profs, None, Path("ffmpeg"), Path("ffprobe"), ALL_ENC)
+    assert w._profiles["video"].threads == 0
 
 
 def test_metadata_copy_args_excludes_geometry_and_orientation():

@@ -151,6 +151,21 @@ VIDEO_CODECS: tuple[Profile, ...] = (
             VIDEO_EXTS, video_encoders=("libx265",), audio_encoders=("aac",), crf=26, preset="medium",
             audio_bitrate="160k", even_dims=True,
             extra_out=("-movflags", "+faststart", "-tag:v", "hvc1"), guard_growth=True, sub_codec="mov_text"),
+    Profile("video_mp4_h264_videotoolbox", "H.264 Apple (VideoToolbox)", "video", ".mp4",
+            QT_TRANSLATE_NOOP("Profiles", "H.264 accéléré par Apple VideoToolbox (Mac). La qualité se règle de 0 à 100 ; "
+            "elle devient un débit adapté à la taille de la vidéo. Si le matériel refuse la vidéo, "
+            "l'encodage bascule en logiciel."),
+            VIDEO_EXTS, video_encoders=("h264_videotoolbox",), audio_encoders=("aac",), quality=65,
+            audio_bitrate="160k", even_dims=True, extra_out=("-movflags", "+faststart"), guard_growth=True,
+            sub_codec="mov_text", only_if_encoder=True),
+    Profile("video_mp4_h265_videotoolbox", "H.265 Apple (VideoToolbox)", "video", ".mp4",
+            QT_TRANSLATE_NOOP("Profiles", "H.265 accéléré par Apple VideoToolbox (Mac). La qualité se règle de 0 à 100 ; "
+            "elle devient un débit adapté à la taille de la vidéo. Si le matériel refuse la vidéo, "
+            "l'encodage bascule en logiciel."),
+            VIDEO_EXTS, video_encoders=("hevc_videotoolbox",), audio_encoders=("aac",), quality=65,
+            audio_bitrate="160k", even_dims=True,
+            extra_out=("-movflags", "+faststart", "-tag:v", "hvc1"), guard_growth=True,
+            sub_codec="mov_text", only_if_encoder=True),
     Profile("video_mp4_h264_nvenc", "H.264 NVIDIA (NVENC)", "video", ".mp4",
             QT_TRANSLATE_NOOP("Profiles", "H.264 accéléré par NVIDIA NVENC. Nécessite un GPU et le pilote NVIDIA compatibles."),
             VIDEO_EXTS, video_encoders=("h264_nvenc",), audio_encoders=("aac",), crf=23, preset="p4",

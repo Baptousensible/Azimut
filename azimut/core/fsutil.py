@@ -134,6 +134,23 @@ def publish_no_replace(part: Path, target: Path, attempts: int = 100) -> Path:
     raise OSError(f"Impossible de publier « {target} » sans écrasement.")
 
 
+def publish_replacing(part: Path, target: Path, replace_size: int | None = None) -> Path:
+    """Publie ``part`` sous ``target`` : remplace notre sortie si sa taille est encore ``replace_size``.
+
+    Le remplacement n'est permis que si la destination est un fichier ordinaire de la taille attendue
+    (celle que le manifeste a écrite). Sinon, publication sans écrasement.
+    """
+    part, target = Path(part), Path(target)
+    if replace_size is not None and target.exists() and not target.is_symlink():
+        try:
+            if target.stat().st_size == replace_size:
+                os.replace(part, target)
+                return target
+        except OSError as exc:
+            _log.debug("Remplacement de %s impossible (%s) : publication sans écrasement.", target, exc)
+    return publish_no_replace(part, target)
+
+
 def move_no_replace(src: Path, dst: Path) -> None:
     """Déplace ``src`` vers ``dst`` en refusant d'écraser (``FileExistsError``).
 

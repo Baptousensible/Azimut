@@ -1,8 +1,9 @@
 """Préparation des images d'Azimut Convert (Pillow, pillow-heif et rawpy facultatifs).
 
 ffmpeg ne décode ni les RAW, ni toujours le HEIC, et n'applique pas l'orientation EXIF : ces images sont
-d'abord développées par Pillow dans un PNG temporaire, que ffmpeg encode ensuite. Les GIF animés et TIFF
-multi-pages ne sont jamais convertis (une seule image serait conservée) : ils sont copiés tels quels.
+d'abord développées par Pillow dans un PNG temporaire, que ffmpeg encode ensuite. Les images à plusieurs
+images (GIF, APNG, WebP animé, TIFF multi-pages, AVIF animé) ne sont jamais converties (une seule image
+serait conservée) : elles sont copiées telles quelles.
 """
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ from pathlib import Path
 from azimut.modules.convert.profiles import RAW_EXTS
 
 HEIF_EXTS = frozenset({".heic", ".heif"})
-MULTIFRAME_EXTS = frozenset({".gif", ".tif", ".tiff"})
+MULTIFRAME_EXTS = frozenset({".gif", ".tif", ".tiff", ".png", ".webp", ".avif"})
 ORIENTATION_TAG = 0x0112
 # Borne explicite du nombre de pixels décodés (anti « decompression bomb ») : une image piégée ne doit pas
 # épuiser la mémoire du processus principal (AZ-004).
@@ -63,7 +64,7 @@ def optional_support() -> dict[str, bool]:
 
 
 def is_multiframe(path: Path) -> bool:
-    """GIF animé ou TIFF multi-pages."""
+    """Image à plusieurs images (GIF, APNG, WebP animé, TIFF multi-pages, AVIF animé)."""
     if path.suffix.lower() not in MULTIFRAME_EXTS or not pillow_available():
         return False
     try:
@@ -72,6 +73,30 @@ def is_multiframe(path: Path) -> bool:
             return int(getattr(im, "n_frames", 1) or 1) > 1
     except Exception:  # noqa: BLE001 - fichier illisible : ffmpeg tranchera
         return False
+
+
+VERIFY_EXTS = frozenset({".jpg", ".jpeg", ".png", ".webp", ".avif", ".heic", ".heif", ".tif", ".tiff"})
+
+
+def verify_image(path: Path) -> str | None:
+    """Contrôle rapide d'une image produite : None si lisible, sinon le motif du rejet.
+
+    `verify()` lit la structure sans décoder tous les pixels. Un format que ce Pillow ne sait pas
+    ouvrir (JXL, JP2, QOI…) n'est pas contrôlé : on ne bloque jamais un fichier valide faute de plugin.
+    """
+    if path.suffix.lower() not in VERIFY_EXTS or not pillow_available():
+        return None
+    try:
+        from PIL import Image
+        if path.suffix.lower() not in Image.registered_extensions():
+            return None
+        with Image.open(path) as im:
+            im.verify()
+    except NotImplementedError:
+        return None
+    except Exception as exc:  # noqa: BLE001 - fichier corrompu ou tronqué
+        return str(exc)
+    return None
 
 
 def needs_pillow(path: Path) -> bool:
