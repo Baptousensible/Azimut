@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-11",
+  "generated_at": "2026-12-14",
   "generator": "python packaging/fetch_binaries.py --update-lock",
   "exiftool_version": "13.68",
   "ffmpeg_branch": "n9.1",
@@ -25,8 +25,8 @@
       "url_immutable": false,
       "note": "Aucun chemin versionné connu ; l'empreinte seule garantit l'identité.",
       "filename": "ffmpeg-n9.1-latest-linux64-gpl-9.1.tar.xz",
-      "sha256": "1f5db9b55955cab7659996a1b84a93b99e2e6900233fac66cfb048c9a4cb1f4a",
-      "size": 64549392,
+      "sha256": "ca6f9cd1c5e1be3dd9ca00e53dc9094e24124b1dfa4333911008f637542b3cf1",
+      "size": 64563764,
       "magic": "xz"
     },
     {
@@ -38,8 +38,8 @@
       "url_immutable": false,
       "note": "Aucun chemin versionné connu ; l'empreinte seule garantit l'identité.",
       "filename": "perl-linux-amd64.tar.xz",
-      "sha256": "a9040a81c2c9b2f5e03f39d444ecc6b86e9682f291d54b164b3ef093531f802c",
-      "size": 15133892,
+      "sha256": "4fb2f29fd2ac9b507b554007857d17bbe0a03fe2039a69e5bd39749c1d2f68f4",
+      "size": 16107324,
       "magic": "xz"
     },
     {
@@ -88,8 +88,8 @@
       "url_immutable": false,
       "note": "Aucun chemin versionné connu ; l'empreinte seule garantit l'identité.",
       "filename": "perl-darwin-arm64.tar.xz",
-      "sha256": "e591b45741d33cb5213c7fae4250325162185fde0b173aa0a470273a78e1c164",
-      "size": 11190380,
+      "sha256": "23b564d7eab91f2c7d1db3113cd18e38adece363ef27b426c7685c9bb4dce991",
+      "size": 11186476,
       "magic": "xz"
     },
     {
@@ -138,8 +138,8 @@
       "url_immutable": false,
       "note": "Aucun chemin versionné connu ; l'empreinte seule garantit l'identité.",
       "filename": "perl-darwin-amd64.tar.xz",
-      "sha256": "9ada756aab55b09990c2854422bfc856d5c324a4ea3401e59c90cd0c00e17596",
-      "size": 11288764,
+      "sha256": "b41bf95b7bfa36e48995ae1968bad7002d13f7c088f2a76a83ea5d549f619bdc",
+      "size": 11289420,
       "magic": "xz"
     },
     {
@@ -162,8 +162,8 @@
       "url_immutable": false,
       "note": "Aucun chemin versionné connu ; l'empreinte seule garantit l'identité.",
       "filename": "ffmpeg-n9.1-latest-win64-gpl-9.1.zip",
-      "sha256": "5533924cb753e4d19b0a50d87adee690766718308434965a06df743459367cc3",
-      "size": 204983157,
+      "sha256": "77dea60b59e4326d4323f262c72396c76b17babf8d82a22ef32c919ed4c3de5d",
+      "size": 204983154,
       "magic": "zip"
     }
   ]
