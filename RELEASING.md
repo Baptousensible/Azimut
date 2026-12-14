@@ -163,10 +163,12 @@ vérifié (signature Ed25519 et SHA-256) et ouvre l'installeur ou le dossier apr
 > l'archive FFmpeg « latest » a changé avant la publication ; la **0.3.3** les remplace.
 
 > **macOS : 0.2.2 et 0.3.0 affichent « Le serveur de mises à jour est injoignable ».**
-> Le paquet ne trouve pas le magasin de certificats du système ; le réseau et le serveur
-> fonctionnent. Installez **une fois** le DMG de la **0.3.3** depuis la page *Releases* :
-> elle charge automatiquement `/etc/ssl/cert.pem`. Pour débloquer une 0.2.2 ou une 0.3.0
-> sans réinstallation, lancez-la depuis le Terminal avec
+> Le paquet ne trouve aucun certificat : l'OpenSSL embarqué a été compilé avec un chemin qui
+> n'existe pas sur macOS, donc `create_default_context()` ne charge aucune autorité. Le réseau
+> et le serveur fonctionnent. Depuis la **0.3.3**, `_ssl_context()` charge `/etc/ssl/cert.pem`
+> quand le magasin par défaut est vide. Installez **une fois** le DMG de la **0.3.3** depuis
+> la page *Releases* : elle charge automatiquement `/etc/ssl/cert.pem`. Pour débloquer une
+> 0.2.2 ou une 0.3.0 sans réinstallation, lancez-la depuis le Terminal avec
 > `SSL_CERT_FILE=/etc/ssl/cert.pem /Applications/Azimut.app/Contents/MacOS/Azimut`.
 
 ## Ce que voit l'utilisateur à la première ouverture

@@ -50,6 +50,15 @@ vérifié (taille et SHA-256) avant d'être proposé. « Plus tard » ferme la b
 version » évite qu'elle soit reproposée automatiquement (le bouton « Vérifier maintenant » la
 montre toujours). Un téléchargement interrompu reprend à l'endroit atteint.
 
+### macOS : versions 0.2.2 et 0.3.0
+
+Ces deux versions ne trouvent pas les certificats HTTPS dans le paquet officiel. La
+vérification affiche « Le serveur de mises à jour est injoignable » même quand Internet
+fonctionne. Installez **une fois** le DMG de la 0.3.3 ou d'une version ultérieure depuis la
+page *Releases* : elle charge automatiquement `/etc/ssl/cert.pem`, puis les mises à jour
+suivantes fonctionnent normalement. Pour débloquer une 0.2.2 ou une 0.3.0 sans réinstallation,
+lancez-la depuis le Terminal avec `SSL_CERT_FILE=/etc/ssl/cert.pem` en préfixe.
+
 L'installation reste toujours sous votre contrôle :
 
 - **Windows** : l'installeur Inno s'ouvre après confirmation, puis Azimut se ferme pour le

@@ -94,6 +94,11 @@ Une version ignorée ne réapparaît pas automatiquement ; « Vérifier maintena
 nouveau. Les releases Windows Store (MSIX) ne sont pas couvertes par ce notifieur : le Store
 les met à jour lui-même.
 
+> **macOS 0.2.2 et 0.3.0** : ces paquets ne trouvent pas les certificats HTTPS et affichent
+> « Le serveur de mises à jour est injoignable » même avec Internet. Installez **une fois** le
+> DMG de la 0.3.3 (ou d'une version ultérieure) depuis les *Releases* ; les mises à jour
+> suivantes fonctionnent normalement.
+
 Vérification en ligne de commande, utile pour un serveur ou un script :
 
 ```bash
