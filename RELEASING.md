@@ -298,7 +298,7 @@ dist/Azimut/Azimut --selftest rapport.json && python packaging/check_selftest.py
 
 ## Traductions des nouvelles chaînes
 
-Les 173 chaînes ajoutées depuis la dernière campagne sont maintenant dans les 27 catalogues.
+Les 186 chaînes ajoutées depuis la dernière campagne sont maintenant dans les 27 catalogues.
 L'anglais est complet : c'est le repli de toutes les langues. Dans les autres langues, les
 entrées restent `unfinished` et s'affichent en anglais jusqu'à leur traduction ; la liste par
 langue est dans `docs/traductions/` (régénérée par

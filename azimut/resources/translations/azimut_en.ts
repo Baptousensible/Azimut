@@ -520,27 +520,27 @@
 <context>
     <name>ConvertNotification</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="64"/>
+        <location filename="../../modules/convert/workers.py" line="66"/>
         <source>{count} fichier(s) traité(s)</source>
         <translation>{count} file(s) processed</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="65"/>
+        <location filename="../../modules/convert/workers.py" line="67"/>
         <source>{count} erreur(s)</source>
         <translation>{count} error(s)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="69"/>
+        <location filename="../../modules/convert/workers.py" line="71"/>
         <source>{count} ignoré(s)</source>
         <translation>{count} skipped</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="72"/>
+        <location filename="../../modules/convert/workers.py" line="74"/>
         <source>{count} sortie(s) manquante(s)</source>
         <translation>{count} missing output(s)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="75"/>
+        <location filename="../../modules/convert/workers.py" line="77"/>
         <source>gain {size}</source>
         <translation>gain {size}</translation>
     </message>
@@ -548,241 +548,291 @@
 <context>
     <name>ConvertWindow</name>
     <message>
-        <location filename="../../modules/convert/window.py" line="44"/>
+        <location filename="../../modules/convert/window.py" line="45"/>
         <source>Fichier</source>
         <translation>File</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="45"/>
+        <location filename="../../modules/convert/window.py" line="46"/>
         <source>Type</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="49"/>
+        <location filename="../../modules/convert/window.py" line="50"/>
         <source>Format et qualité</source>
         <translation>Format and quality</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="50"/>
+        <location filename="../../modules/convert/window.py" line="51"/>
         <source>État</source>
         <translation>Status</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="51"/>
+        <location filename="../../modules/convert/window.py" line="52"/>
         <source>Progression</source>
         <translation>Progress</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="55"/>
+        <location filename="../../modules/convert/window.py" line="56"/>
         <source>Tous</source>
         <translation>All</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="56"/>
+        <location filename="../../modules/convert/window.py" line="57"/>
         <source>Images</source>
         <translation>Images</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="57"/>
+        <location filename="../../modules/convert/window.py" line="58"/>
         <source>Vidéos</source>
         <translation>Videos</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="58"/>
+        <location filename="../../modules/convert/window.py" line="59"/>
         <source>Audios</source>
         <translation>Audios</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="59"/>
+        <location filename="../../modules/convert/window.py" line="60"/>
         <source>Fichiers volumineux</source>
         <translation>Large files</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="64"/>
+        <location filename="../../modules/convert/window.py" line="65"/>
         <source>gris</source>
         <translation>gray</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="65"/>
+        <location filename="../../modules/convert/window.py" line="66"/>
         <source>bleu</source>
         <translation>blue</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="66"/>
+        <location filename="../../modules/convert/window.py" line="67"/>
         <source>violet</source>
         <translation>purple</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="67"/>
+        <location filename="../../modules/convert/window.py" line="68"/>
         <source>orange</source>
         <translation>orange</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="82"/>
+        <location filename="../../modules/convert/window.py" line="84"/>
         <source>Image</source>
         <translation>Image</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="83"/>
+        <location filename="../../modules/convert/window.py" line="85"/>
         <source>Vidéo</source>
         <translation>Video</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="84"/>
+        <location filename="../../modules/convert/window.py" line="86"/>
         <source>Audio</source>
         <translation>Audio</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="85"/>
+        <location filename="../../modules/convert/window.py" line="87"/>
         <source>Autre</source>
         <translation>Other</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="88"/>
+        <location filename="../../modules/convert/window.py" line="90"/>
         <source>En attente</source>
         <translation>Pending</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="89"/>
+        <location filename="../../modules/convert/window.py" line="91"/>
         <source>En cours</source>
         <translation>Running</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="90"/>
+        <location filename="../../modules/convert/window.py" line="92"/>
         <source>Terminé</source>
         <translation>Done</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="91"/>
+        <location filename="../../modules/convert/window.py" line="93"/>
         <source>Déjà converti</source>
         <translation>Already converted</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="92"/>
+        <location filename="../../modules/convert/window.py" line="94"/>
         <source>Encodeur manquant</source>
         <translation>Missing encoder</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="93"/>
+        <location filename="../../modules/convert/window.py" line="95"/>
         <source>Non pris en charge</source>
         <translation>Unsupported</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="94"/>
+        <location filename="../../modules/convert/window.py" line="96"/>
         <source>Erreur</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="95"/>
+        <location filename="../../modules/convert/window.py" line="97"/>
         <source>Annulé</source>
         <translation>Canceled</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="96"/>
+        <location filename="../../modules/convert/window.py" line="98"/>
         <source>Source conservée</source>
         <translation>Source kept</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="97"/>
+        <location filename="../../modules/convert/window.py" line="99"/>
         <source>Copié</source>
         <translation>Copied</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="199"/>
+        <location filename="../../modules/convert/window.py" line="201"/>
         <source>Démarrer la conversion</source>
         <translation>Start conversion</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="219"/>
+        <location filename="../../modules/convert/window.py" line="221"/>
         <source>Glissez ici des fichiers ou des dossiers à convertir
 (ou cliquez pour parcourir)</source>
         <translation>Drop files or folders to convert here
 (or click to browse)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="226"/>
+        <location filename="../../modules/convert/window.py" line="228"/>
         <source>Afficher :</source>
         <translation>Show:</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="242"/>
+        <location filename="../../modules/convert/window.py" line="244"/>
         <source>Taille minimale des fichiers affichés</source>
         <translation>Minimum size of displayed files</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="251"/>
+        <location filename="../../modules/convert/window.py" line="253"/>
         <source>Taille personnalisée…</source>
         <translation>Custom size…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="256"/>
+        <location filename="../../modules/convert/window.py" line="258"/>
         <source>Retirer la sélection</source>
         <translation>Remove selection</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="257"/>
+        <location filename="../../modules/convert/window.py" line="259"/>
         <source>Vider la liste</source>
         <translation>Clear list</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="263"/>
         <location filename="../../modules/convert/window.py" line="265"/>
-        <location filename="../../modules/convert/window.py" line="584"/>
-        <location filename="../../modules/convert/window.py" line="621"/>
+        <location filename="../../modules/convert/window.py" line="267"/>
+        <location filename="../../modules/convert/window.py" line="598"/>
+        <location filename="../../modules/convert/window.py" line="635"/>
         <source>Plein écran</source>
         <translation>Full screen</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="272"/>
+        <location filename="../../modules/convert/window.py" line="274"/>
         <source>La file est vide : déposez des fichiers ou un dossier ci-dessus.</source>
         <translation>The queue is empty: drop files or a folder above.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="290"/>
-        <location filename="../../modules/convert/window.py" line="1240"/>
-        <location filename="../../modules/convert/window.py" line="1448"/>
-        <location filename="../../modules/convert/window.py" line="1464"/>
+        <location filename="../../modules/convert/window.py" line="292"/>
+        <location filename="../../modules/convert/window.py" line="1301"/>
+        <location filename="../../modules/convert/window.py" line="1509"/>
+        <location filename="../../modules/convert/window.py" line="1525"/>
         <source>Pause</source>
         <translation>Pause</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="291"/>
+        <location filename="../../modules/convert/window.py" line="293"/>
         <source>Suspendre le lancement des prochains fichiers</source>
         <translation>Pause before the next files start</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="309"/>
+        <location filename="../../modules/convert/window.py" line="311"/>
         <source>Sortie</source>
         <translation>Output</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="310"/>
+        <location filename="../../modules/convert/window.py" line="312"/>
         <source>Sous-dossiers</source>
         <translation>Subfolders</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="314"/>
-        <location filename="../../modules/convert/window.py" line="1116"/>
+        <location filename="../../modules/convert/window.py" line="316"/>
+        <location filename="../../modules/convert/window.py" line="1130"/>
         <source>Sortie…</source>
         <translation>Output…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="318"/>
+        <location filename="../../modules/convert/window.py" line="320"/>
         <source>Dossier de sortie</source>
         <translation>Output folder</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="325"/>
+        <location filename="../../modules/convert/window.py" line="327"/>
         <source>Vérifier la sortie…</source>
         <translation>Checking the output…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="326"/>
+        <location filename="../../modules/convert/window.py" line="328"/>
         <source>Après un arrêt forcé ou un plantage : cherche les fichiers incomplets ou corrompus du dossier de sortie et propose de les supprimer pour les reconvertir.</source>
         <translation>After a forced stop or a crash: looks for incomplete or corrupted files in the output folder and offers to delete them so they can be converted again.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1304"/>
+        <location filename="../../modules/convert/window.py" line="332"/>
+        <source>Aperçu…</source>
+        <translation>Preview…</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="333"/>
+        <source>Voir les sorties prévues, la taille des sources et l&apos;espace libre, sans rien écrire.</source>
+        <translation>Show the planned outputs, source sizes and free space, without writing anything.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="350"/>
+        <source>Retirer les métadonnées (date, GPS, appareil)</source>
+        <translation>Remove metadata (date, GPS, camera)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="352"/>
+        <source>Les fichiers produits ne gardent ni date de prise de vue, ni position GPS, ni modèle d&apos;appareil. Utile avant de partager des photos. Une sortie déjà convertie est refaite pour les retirer.</source>
+        <translation>Output files keep no capture date, no GPS position and no camera model. Useful before sharing photos. An already converted output is redone to remove them.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1197"/>
+        <source>{count} fichier(s) à convertir, {size} de sources.</source>
+        <translation>{count} file(s) to convert, {size} of sources.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1201"/>
+        <source>{count} fichier(s) ignoré(s) : déjà convertis, sans encodeur ou non pris en charge.</source>
+        <translation>{count} file(s) skipped: already converted, no encoder or unsupported.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1208"/>
+        <source>Espace libre : {size}.</source>
+        <translation>Free space: {size}.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1211"/>
+        <source>Espace libre : inconnu.</source>
+        <translation>Free space: unknown.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1216"/>
+        <source>… et {count} autre(s).</source>
+        <translation>… and {count} more.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1217"/>
+        <source>Aperçu</source>
+        <translation>Preview</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1365"/>
         <source>Légende des couleurs :
 {lines}
 
@@ -793,165 +843,165 @@ Chaque segment est proportionnel au nombre de fichiers à traiter.</source>
 Each segment is proportional to the number of files to process.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1449"/>
+        <location filename="../../modules/convert/window.py" line="1510"/>
         <source>Reprise de la conversion.</source>
         <translation>Resuming conversion.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1452"/>
+        <location filename="../../modules/convert/window.py" line="1513"/>
         <source>Reprendre</source>
         <translation>Resume</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1454"/>
+        <location filename="../../modules/convert/window.py" line="1515"/>
         <source>Pause demandée : les fichiers en cours se terminent, puis le lot attend.</source>
         <translation>Pause requested: running files finish, then the batch waits.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="300"/>
+        <location filename="../../modules/convert/window.py" line="302"/>
         <source>Garder l&apos;extension d&apos;origine dans le nom</source>
         <translation>Keep the original extension in the name</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="301"/>
+        <location filename="../../modules/convert/window.py" line="303"/>
         <source>« photo_jpg.avif » au lieu de « photo.avif » : évite les collisions photo.jpg / photo.png et permet de retrouver le JSON Takeout.</source>
         <translation>“photo_jpg.avif” instead of “photo.avif”: avoids photo.jpg / photo.png collisions and makes the Takeout JSON easier to match.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="339"/>
+        <location filename="../../modules/convert/window.py" line="345"/>
         <source>Réinjecter date et GPS des JSON Google Takeout</source>
         <translation>Re-inject date and GPS from Google Takeout JSON</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="340"/>
+        <location filename="../../modules/convert/window.py" line="346"/>
         <source>Si un JSON compagnon est trouvé à côté du fichier, sa date de prise de vue et sa position sont écrites dans le fichier converti (ExifTool).</source>
         <translation>If a companion JSON is found next to the file, its capture date and location are written into the converted file (ExifTool).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="346"/>
+        <location filename="../../modules/convert/window.py" line="358"/>
         <source>Copier aussi les autres fichiers (PDF, documents…)</source>
         <translation>Also copy other files (PDF, documents…)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="347"/>
+        <location filename="../../modules/convert/window.py" line="359"/>
         <source>Les fichiers qui ne sont ni des images, ni des audios, ni des vidéos sont copiés tels quels dans le dossier de sortie, à la même place que dans la source. Sans cette case, ils sont ignorés.</source>
         <translation>Files that are neither images, audio nor videos are copied as-is into the output folder, at the same place as in the source. Without this box, they are ignored.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="352"/>
+        <location filename="../../modules/convert/window.py" line="364"/>
         <source>Ne pas recopier les JSON Takeout déjà réinjectés</source>
         <translation>Do not copy back Takeout JSON files already re-injected</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="353"/>
+        <location filename="../../modules/convert/window.py" line="365"/>
         <source>Les JSON dont la date et la position sont écrites dans le fichier converti ne sont pas copiés dans le dossier de sortie. Rien n&apos;est supprimé : les JSON restent dans le dossier source. Les autres JSON sont copiés.</source>
         <translation>JSON files whose date and location are written into the converted file are not copied to the output folder. Nothing is deleted: the JSON files stay in the source folder. Other JSON files are copied.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="120"/>
-        <location filename="../../modules/convert/window.py" line="371"/>
-        <location filename="../../modules/convert/window.py" line="431"/>
-        <location filename="../../modules/convert/window.py" line="432"/>
+        <location filename="../../modules/convert/window.py" line="122"/>
+        <location filename="../../modules/convert/window.py" line="384"/>
+        <location filename="../../modules/convert/window.py" line="445"/>
+        <location filename="../../modules/convert/window.py" line="446"/>
         <source>Réglages</source>
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="47"/>
+        <location filename="../../modules/convert/window.py" line="48"/>
         <source>Taille avant</source>
         <translation>Size before</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="48"/>
+        <location filename="../../modules/convert/window.py" line="49"/>
         <source>Taille après</source>
         <translation>Size after</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="330"/>
+        <location filename="../../modules/convert/window.py" line="336"/>
         <source>Désentrelacer les vidéos entrelacées (VRO, DVD, DV)</source>
         <translation>Deinterlace interlaced videos (VRO, DVD, DV)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="332"/>
+        <location filename="../../modules/convert/window.py" line="338"/>
         <source>Un camescope ou un DVD enregistre deux demi-images par image. AV1, VP9 et le WebM ne savent pas transporter l&apos;entrelacement : sans désentrelacement, les mouvements rapides montrent des hachures horizontales. Azimut reconstruit une image par demi-image (bwdif) et double le rythme (25 → 50 images/s) pour garder un mouvement fluide ; les vidéos progressives ne sont pas modifiées. Décochez pour conserver l&apos;entrelacement d&apos;origine.</source>
         <translation>A camcorder or a DVD records two half-frames per frame. AV1, VP9 and WebM cannot carry interlacing: without deinterlacing, fast motion shows horizontal combing. Azimut rebuilds one frame per half-frame (bwdif) and doubles the rate (25 → 50 frames/s) to keep motion smooth; progressive videos are left unchanged. Clear this box to keep the original interlacing.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="583"/>
+        <location filename="../../modules/convert/window.py" line="597"/>
         <source>Quitter le plein écran</source>
         <translation>Exit full screen</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="826"/>
+        <location filename="../../modules/convert/window.py" line="840"/>
         <source>FFmpeg introuvable : matériel GPU indéterminable.</source>
         <translation>FFmpeg not found: GPU hardware cannot be determined.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="839"/>
+        <location filename="../../modules/convert/window.py" line="853"/>
         <source>Matériel : détection en cours…</source>
         <translation>Hardware: detecting…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="840"/>
+        <location filename="../../modules/convert/window.py" line="854"/>
         <source>Matériel : indéterminé (FFmpeg n&apos;a pas listé ses encodeurs).</source>
         <translation>Hardware: unknown (FFmpeg did not list its encoders).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="850"/>
+        <location filename="../../modules/convert/window.py" line="864"/>
         <source>GPU : {backends} · pilote ou GPU ne répond pas : {failed}</source>
         <translation>GPU: {backends} · driver or GPU not responding: {failed}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="852"/>
+        <location filename="../../modules/convert/window.py" line="866"/>
         <source>GPU détecté mais le pilote ou le GPU ne répond pas : {failed} ; les profils marqués GPU resteront indisponibles.</source>
         <translation>GPU detected but the driver or GPU is not responding: {failed}; profiles marked GPU will remain unavailable.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="855"/>
+        <location filename="../../modules/convert/window.py" line="869"/>
         <source>Aucune accélération GPU détectée : les profils marqués GPU resteront indisponibles, la conversion se fait par le processeur.</source>
         <translation>No GPU acceleration detected: profiles marked GPU will remain unavailable; conversion runs on the processor.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="857"/>
+        <location filename="../../modules/convert/window.py" line="871"/>
         <source>GPU : {backends}</source>
         <translation>GPU: {backends}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="959"/>
+        <location filename="../../modules/convert/window.py" line="973"/>
         <source>≥ {size}</source>
         <translation>≥ {size}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="961"/>
+        <location filename="../../modules/convert/window.py" line="975"/>
         <source>Afficher les fichiers d&apos;au moins {size}. Cliquez pour choisir un autre seuil.</source>
         <translation>Show files of at least {size}. Click to choose another threshold.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="974"/>
+        <location filename="../../modules/convert/window.py" line="988"/>
         <source>Taille minimale</source>
         <translation>Minimum size</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="974"/>
+        <location filename="../../modules/convert/window.py" line="988"/>
         <source>Afficher les fichiers d&apos;au moins (en Mo) :</source>
         <translation>Show files of at least (in MB):</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1089"/>
+        <location filename="../../modules/convert/window.py" line="1103"/>
         <source>Choisir le dossier de sortie</source>
         <translation>Choose the output folder</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1100"/>
+        <location filename="../../modules/convert/window.py" line="1114"/>
         <source>Laisser vide : « &lt;source&gt;_Converted » à côté de chaque dossier ajouté. Obligatoire pour les fichiers ajoutés isolément.</source>
         <translation>Leave empty: “&lt;source&gt;_Converted” next to each added folder. Required for files added individually.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1102"/>
+        <location filename="../../modules/convert/window.py" line="1116"/>
         <source>dossier par défaut</source>
         <translation>default folder</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1103"/>
+        <location filename="../../modules/convert/window.py" line="1117"/>
         <source>{hint}
 
 Dossier de sortie : {path}
@@ -964,42 +1014,42 @@ Output folder: {path}
 Click to choose a folder; right-click to return to the default folder.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1107"/>
+        <location filename="../../modules/convert/window.py" line="1121"/>
         <source>Dossier de sortie : {path}</source>
         <translation>Output folder: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1114"/>
+        <location filename="../../modules/convert/window.py" line="1128"/>
         <source>Sortie : {folder}</source>
         <translation>Output: {folder}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1127"/>
+        <location filename="../../modules/convert/window.py" line="1141"/>
         <source>Choisir un dossier…</source>
         <translation>Choose a folder…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1129"/>
+        <location filename="../../modules/convert/window.py" line="1143"/>
         <source>Utiliser le dossier par défaut</source>
         <translation>Use the default folder</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1139"/>
+        <location filename="../../modules/convert/window.py" line="1153"/>
         <source>Importer des fichiers</source>
         <translation>Import files</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1148"/>
+        <location filename="../../modules/convert/window.py" line="1162"/>
         <source>Importer un dossier</source>
         <translation>Import a folder</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1187"/>
+        <location filename="../../modules/convert/window.py" line="1243"/>
         <source>Codec indisponible</source>
         <translation>Codec unavailable</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1188"/>
+        <location filename="../../modules/convert/window.py" line="1244"/>
         <source>Impossible de démarrer : le codec choisi ne peut pas fonctionner ici.
 
 {details}
@@ -1012,17 +1062,17 @@ Choisissez un autre codec, ou vérifiez FFmpeg dans les Préférences.</source>
 Choose another codec, or check FFmpeg in Preferences.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1206"/>
+        <location filename="../../modules/convert/window.py" line="1267"/>
         <source>{base} : {needed} requis, {free} libres</source>
         <translation>{base}: {needed} required, {free} free</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1210"/>
+        <location filename="../../modules/convert/window.py" line="1271"/>
         <source>Espace disque faible</source>
         <translation>Low disk space</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1211"/>
+        <location filename="../../modules/convert/window.py" line="1272"/>
         <source>L&apos;espace libre du dossier de sortie semble insuffisant :
 
 {details}
@@ -1035,32 +1085,32 @@ La conversion peut échouer ou laisser des fichiers incomplets. Continuer ?</sou
 The conversion may fail or leave incomplete files. Continue?</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1233"/>
+        <location filename="../../modules/convert/window.py" line="1294"/>
         <source>Préparation de la conversion…</source>
         <translation>Preparing the conversion…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1358"/>
+        <location filename="../../modules/convert/window.py" line="1419"/>
         <source>Dossier de sortie à vérifier</source>
         <translation>Output folder to check</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1366"/>
+        <location filename="../../modules/convert/window.py" line="1427"/>
         <source>Vérification de la sortie : {paths}</source>
         <translation>Checking the output: {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1384"/>
+        <location filename="../../modules/convert/window.py" line="1445"/>
         <source>Vérification : {count} fichier(s) contrôlé(s), aucun fichier incomplet ou illisible.</source>
         <translation>Check: {count} file(s) checked, no incomplete or unreadable file.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1387"/>
+        <location filename="../../modules/convert/window.py" line="1448"/>
         <source>Vérifier la sortie</source>
         <translation>Check the output</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1388"/>
+        <location filename="../../modules/convert/window.py" line="1449"/>
         <source>Aucun fichier incomplet ou corrompu n&apos;a été trouvé.
 
 {count} fichier(s) contrôlé(s) dans :
@@ -1071,37 +1121,37 @@ The conversion may fail or leave incomplete files. Continue?</translation>
 {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1393"/>
+        <location filename="../../modules/convert/window.py" line="1454"/>
         <source>Vérification : {bad} fichier(s) suspect(s) sur {count} contrôlé(s) ; ne supprimez pas vos originaux.</source>
         <translation>Check: {bad} suspicious file(s) out of {count} checked; do not delete your originals.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1395"/>
+        <location filename="../../modules/convert/window.py" line="1456"/>
         <source>conversion interrompue (fichier temporaire)</source>
         <translation>interrupted conversion (temporary file)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1396"/>
+        <location filename="../../modules/convert/window.py" line="1457"/>
         <source>taille inattendue : fichier tronqué ?</source>
         <translation>unexpected size: truncated file?</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1397"/>
+        <location filename="../../modules/convert/window.py" line="1458"/>
         <source>illisible pour FFprobe</source>
         <translation>unreadable by FFprobe</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1402"/>
+        <location filename="../../modules/convert/window.py" line="1463"/>
         <source>… et {count} autre(s) fichier(s) suspect(s).</source>
         <translation>… and {count} other suspicious file(s).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1405"/>
+        <location filename="../../modules/convert/window.py" line="1466"/>
         <source>Fichiers à vérifier</source>
         <translation>Files to check</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1406"/>
+        <location filename="../../modules/convert/window.py" line="1467"/>
         <source>{bad} fichier(s) de la sortie peuvent être incomplets ou corrompus.
 
 Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fichier n&apos;est touché et les originaux ne sont jamais concernés.</source>
@@ -1110,12 +1160,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 Delete them? They will be recreated on the next conversion; no other file is touched and the originals are never affected.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1428"/>
+        <location filename="../../modules/convert/window.py" line="1489"/>
         <source>{path} : suppression impossible ({error}).</source>
         <translation>{path}: cannot delete ({error}).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1431"/>
+        <location filename="../../modules/convert/window.py" line="1492"/>
         <source>{count} fichier(s) supprimé(s) ; relancez la conversion pour les recréer.</source>
         <translation>{count} file(s) deleted; run the conversion again to recreate them.</translation>
     </message>
@@ -1123,87 +1173,92 @@ Delete them? They will be recreated on the next conversion; no other file is tou
 <context>
     <name>ConvertWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="409"/>
+        <location filename="../../modules/convert/workers.py" line="414"/>
         <source>Copies</source>
         <translation>Copies</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="409"/>
+        <location filename="../../modules/convert/workers.py" line="414"/>
         <source>Images</source>
         <translation>Images</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="410"/>
+        <location filename="../../modules/convert/workers.py" line="415"/>
         <source>Audios</source>
         <translation>Audios</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="410"/>
+        <location filename="../../modules/convert/workers.py" line="415"/>
         <source>Vidéos</source>
         <translation>Videos</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="461"/>
+        <location filename="../../modules/convert/workers.py" line="466"/>
         <source>Étape {number}/{steps} · {label}</source>
         <translation>Step {number}/{steps} · {label}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="466"/>
+        <location filename="../../modules/convert/workers.py" line="471"/>
         <source>reste ~{time}</source>
         <translation>~{time} left</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="562"/>
+        <location filename="../../modules/convert/workers.py" line="568"/>
         <source>Parallélisme : copies {copy} · images {image} · audios {audio} · vidéos {video} fichier(s) à la fois.</source>
         <translation>Parallelism: copies {copy} · images {image} · audio {audio} · videos {video} file(s) at a time.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="565"/>
+        <location filename="../../modules/convert/workers.py" line="571"/>
         <source>vidéo</source>
         <translation>video</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="565"/>
+        <location filename="../../modules/convert/workers.py" line="571"/>
         <source>image</source>
         <translation>image</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="570"/>
+        <location filename="../../modules/convert/workers.py" line="576"/>
         <source>Parallélisme {kind} : {count} × {threads} threads pour {cpus} cœur(s) ; réduisez le nombre de fichiers simultanés ou le réglage Threads pour éviter la surcharge.</source>
         <translation>{kind} parallelism: {count} × {threads} threads for {cpus} core(s); reduce the number of simultaneous files or the Threads setting to avoid overload.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="581"/>
+        <location filename="../../modules/convert/workers.py" line="587"/>
         <source>Étape {number}/{steps} : {label} ({count} fichier(s), {parallel} en parallèle).</source>
         <translation>Step {number}/{steps}: {label} ({count} file(s), {parallel} in parallel).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="598"/>
+        <location filename="../../modules/convert/workers.py" line="606"/>
         <source>{ok} converti(s), {copied} copié(s), {kept} source(s) conservée(s), {skipped} déjà converti(s), {unsupported} non pris en charge, {errors} erreur(s) ; gain : {gain}</source>
         <translation>{ok} converted, {copied} copied, {kept} source(s) kept, {skipped} already converted, {unsupported} unsupported, {errors} error(s); gain: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="604"/>
+        <location filename="../../modules/convert/workers.py" line="612"/>
         <source> ; métadonnées Takeout : {ok}, sans JSON : {missing}</source>
         <translation> ; Takeout metadata: {ok}, without JSON: {missing}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="607"/>
+        <location filename="../../modules/convert/workers.py" line="615"/>
         <source> ; JSON Takeout non recopiés : {count}</source>
         <translation> ; Takeout JSON not copied: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="609"/>
+        <location filename="../../modules/convert/workers.py" line="617"/>
         <source> ; métadonnées d&apos;origine recopiées : {count}</source>
         <translation> ; original metadata copied: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="612"/>
+        <location filename="../../modules/convert/workers.py" line="620"/>
         <source> ; métadonnées non recopiées : {count}</source>
         <translation> ; metadata not copied: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="615"/>
+        <location filename="../../modules/convert/workers.py" line="623"/>
+        <source> ; pistes audio ignorées : {count}</source>
+        <translation> ; audio tracks skipped: {count}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/workers.py" line="626"/>
         <source> ; champs Takeout non inscriptibles : {count}</source>
         <translation> ; Takeout fields not writable: {count}</translation>
     </message>
@@ -2299,7 +2354,7 @@ Restore?</translation>
         <translation>Preferences…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="46"/>
+        <location filename="../../modules/convert/window.py" line="47"/>
         <location filename="../../ui/module_window.py" line="73"/>
         <source>Date</source>
         <translation>Date</translation>
@@ -3128,126 +3183,136 @@ Install it or set its path in Preferences.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/profiles.py" line="155"/>
+        <source>H.264 accéléré par Apple VideoToolbox (Mac). La qualité se règle de 0 à 100 ; elle devient un débit adapté à la taille de la vidéo. Si le matériel refuse la vidéo, l&apos;encodage bascule en logiciel.</source>
+        <translation>H.264 accelerated by Apple VideoToolbox (Mac). Quality is set from 0 to 100; it becomes a bitrate suited to the video size. If the hardware rejects the video, encoding falls back to software.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/profiles.py" line="162"/>
+        <source>H.265 accéléré par Apple VideoToolbox (Mac). La qualité se règle de 0 à 100 ; elle devient un débit adapté à la taille de la vidéo. Si le matériel refuse la vidéo, l&apos;encodage bascule en logiciel.</source>
+        <translation>H.265 accelerated by Apple VideoToolbox (Mac). Quality is set from 0 to 100; it becomes a bitrate suited to the video size. If the hardware rejects the video, encoding falls back to software.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/profiles.py" line="170"/>
         <source>H.264 accéléré par NVIDIA NVENC. Nécessite un GPU et le pilote NVIDIA compatibles.</source>
         <translation>H.264 accelerated by NVIDIA NVENC. Requires a compatible GPU and NVIDIA driver.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="160"/>
+        <location filename="../../modules/convert/profiles.py" line="175"/>
         <source>H.265 accéléré par NVIDIA NVENC. Nécessite un GPU et le pilote NVIDIA compatibles.</source>
         <translation>H.265 accelerated by NVIDIA NVENC. Requires a compatible GPU and NVIDIA driver.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="165"/>
+        <location filename="../../modules/convert/profiles.py" line="180"/>
         <source>AV1 accéléré par NVIDIA NVENC (RTX 40 et plus). Proposé seulement si FFmpeg expose av1_nvenc ; nécessite un GPU et le pilote NVIDIA compatibles.</source>
         <translation>AV1 accelerated by NVIDIA NVENC (RTX 40 and later). Offered only if FFmpeg exposes av1_nvenc; requires a compatible NVIDIA GPU and driver.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="172"/>
+        <location filename="../../modules/convert/profiles.py" line="187"/>
         <source>H.264 accéléré par Intel Quick Sync Video. Nécessite un processeur et un pilote compatibles.</source>
         <translation>H.264 accelerated by Intel Quick Sync Video. Requires a compatible processor and driver.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="177"/>
+        <location filename="../../modules/convert/profiles.py" line="192"/>
         <source>H.265 accéléré par Intel Quick Sync Video. Nécessite un processeur et un pilote compatibles.</source>
         <translation>H.265 accelerated by Intel Quick Sync Video. Requires a compatible processor and driver.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="182"/>
+        <location filename="../../modules/convert/profiles.py" line="197"/>
         <source>AV1 accéléré par Intel Quick Sync Video (GPU Intel Arc et suivants). Proposé seulement si FFmpeg expose av1_qsv ; nécessite un pilote compatible.</source>
         <translation>AV1 accelerated by Intel Quick Sync Video (Intel Arc GPUs and later). Offered only if FFmpeg exposes av1_qsv; requires a compatible driver.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="189"/>
+        <location filename="../../modules/convert/profiles.py" line="204"/>
         <source>H.264 accéléré par VA-API (Linux). Nécessite un périphérique /dev/dri/renderD* compatible.</source>
         <translation>H.264 accelerated by VA-API (Linux). Requires a compatible /dev/dri/renderD* device.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="194"/>
+        <location filename="../../modules/convert/profiles.py" line="209"/>
         <source>H.265 accéléré par VA-API (Linux). Nécessite un périphérique /dev/dri/renderD* compatible.</source>
         <translation>H.265 accelerated by VA-API (Linux). Requires a compatible /dev/dri/renderD* device.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="199"/>
+        <location filename="../../modules/convert/profiles.py" line="214"/>
         <source>AV1 accéléré par VA-API (Linux, Mesa récent). Proposé seulement si FFmpeg expose av1_vaapi ; nécessite un périphérique /dev/dri/renderD* qui sait encoder l&apos;AV1.</source>
         <translation>AV1 accelerated by VA-API (Linux, recent Mesa). Offered only if FFmpeg exposes av1_vaapi; requires a /dev/dri/renderD* device that can encode AV1.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="206"/>
+        <location filename="../../modules/convert/profiles.py" line="221"/>
         <source>Vidéo VP9 dans un WebM : bon compromis, bien pris en charge par les navigateurs.</source>
         <translation>VP9 video in a WebM: good trade-off, well supported by browsers.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="211"/>
+        <location filename="../../modules/convert/profiles.py" line="226"/>
         <source>Vidéo MPEG-4 partie 2 dans un MP4 : ancien format, très compatible avec les lecteurs logiciels.</source>
         <translation>MPEG-4 Part 2 video in an MP4: old format, very compatible with software players.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="216"/>
+        <location filename="../../modules/convert/profiles.py" line="231"/>
         <source>Vidéo MPEG-2 et audio MP2 : pour la télévision, les DVD et les appareils anciens.</source>
         <translation>MPEG-2 video and MP2 audio: for television, DVDs and older devices.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="220"/>
+        <location filename="../../modules/convert/profiles.py" line="235"/>
         <source>Vidéo Theora et audio Vorbis dans un OGV : libre, lisible par les lecteurs Ogg.</source>
         <translation>Theora video and Vorbis audio in an OGV: free, readable by Ogg players.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="224"/>
+        <location filename="../../modules/convert/profiles.py" line="239"/>
         <source>ProRes dans un MOV : montage vidéo, audio PCM 24 bits par défaut ; fichiers volumineux mais faciles à décoder.</source>
         <translation>ProRes in a MOV: video editing, 24-bit PCM audio by default; large but easy-to-decode files.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="233"/>
+        <location filename="../../modules/convert/profiles.py" line="248"/>
         <source>MP3 : compatible avec tous les lecteurs.</source>
         <translation>MP3: compatible with every player.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="236"/>
+        <location filename="../../modules/convert/profiles.py" line="251"/>
         <source>AAC dans un conteneur M4A.</source>
         <translation>AAC in an M4A container.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="239"/>
+        <location filename="../../modules/convert/profiles.py" line="254"/>
         <source>Opus : excellent rapport qualité / taille.</source>
         <translation>Opus: excellent quality/size ratio.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="243"/>
+        <location filename="../../modules/convert/profiles.py" line="258"/>
         <source>FLAC : compression sans perte (le curseur ne change que la taille et la vitesse).</source>
         <translation>FLAC: lossless compression (the slider only changes size and speed).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="246"/>
+        <location filename="../../modules/convert/profiles.py" line="261"/>
         <source>Vorbis dans un OGG : libre, bon rapport qualité / taille.</source>
         <translation>Vorbis in an OGG: free, good quality/size ratio.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="249"/>
+        <location filename="../../modules/convert/profiles.py" line="264"/>
         <source>ALAC : compression sans perte Apple, dans un conteneur M4A.</source>
         <translation>ALAC: Apple lossless compression, in an M4A container.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="252"/>
+        <location filename="../../modules/convert/profiles.py" line="267"/>
         <source>WAV : audio non compressé, fichier volumineux.</source>
         <translation>WAV: uncompressed audio, large file.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="255"/>
+        <location filename="../../modules/convert/profiles.py" line="270"/>
         <source>AC-3 : utilisé par les DVD et la télévision.</source>
         <translation>AC-3: used by DVDs and television.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="258"/>
+        <location filename="../../modules/convert/profiles.py" line="273"/>
         <source>MP2 : audio des flux MPEG-2 (télévision, DVD).</source>
         <translation>MP2: audio for MPEG-2 streams (television, DVD).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="261"/>
+        <location filename="../../modules/convert/profiles.py" line="276"/>
         <source>AIFF : PCM 16 bits non compressé, pour le montage et l&apos;archivage sur macOS.</source>
         <translation>AIFF: uncompressed 16-bit PCM, for editing and archiving on macOS.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="264"/>
+        <location filename="../../modules/convert/profiles.py" line="279"/>
         <source>WAV : PCM 24 bits non compressé, pour le montage et l&apos;archivage audio.</source>
         <translation>WAV: uncompressed 24-bit PCM, for audio editing and archiving.</translation>
     </message>
@@ -3648,7 +3713,7 @@ Status: {status}</translation>
 <context>
     <name>ScanWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="155"/>
+        <location filename="../../modules/convert/workers.py" line="157"/>
         <source>Analyse des fichiers…</source>
         <translation>Analysing files…</translation>
     </message>
@@ -5394,23 +5459,23 @@ Add this pending change?</translation>
 <context>
     <name>UpdateController</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="638"/>
-        <location filename="../../ui/updates_ui.py" line="672"/>
+        <location filename="../../ui/updates_ui.py" line="74"/>
+        <location filename="../../ui/updates_ui.py" line="663"/>
         <source>Mises à jour</source>
         <translation>Updates</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="639"/>
+        <location filename="../../ui/updates_ui.py" line="664"/>
         <source>Azimut est à jour.</source>
         <translation>Azimut is up to date.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="671"/>
+        <location filename="../../ui/updates_ui.py" line="696"/>
         <source>Erreur inconnue.</source>
         <translation>Unknown error.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="673"/>
+        <location filename="../../ui/updates_ui.py" line="76"/>
         <source>Impossible de vérifier les mises à jour.
 {message}</source>
         <translation>Cannot check for updates.
@@ -5420,178 +5485,179 @@ Add this pending change?</translation>
 <context>
     <name>UpdateDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="58"/>
+        <location filename="../../ui/updates_ui.py" line="59"/>
         <source>Ouvrir l&apos;installeur</source>
         <translation>Open the installer</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="60"/>
+        <location filename="../../ui/updates_ui.py" line="61"/>
         <source>Ouvrir le DMG</source>
         <translation>Open the DMG</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="61"/>
+        <location filename="../../ui/updates_ui.py" line="62"/>
         <source>Ouvrir le dossier</source>
         <translation>Open the folder</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="141"/>
-        <location filename="../../ui/updates_ui.py" line="150"/>
-        <location filename="../../ui/updates_ui.py" line="393"/>
-        <location filename="../../ui/updates_ui.py" line="402"/>
-        <location filename="../../ui/updates_ui.py" line="441"/>
-        <location filename="../../ui/updates_ui.py" line="457"/>
-        <location filename="../../ui/updates_ui.py" line="469"/>
-        <location filename="../../ui/updates_ui.py" line="490"/>
-        <location filename="../../ui/updates_ui.py" line="499"/>
-        <location filename="../../ui/updates_ui.py" line="507"/>
-        <location filename="../../ui/updates_ui.py" line="511"/>
+        <location filename="../../ui/updates_ui.py" line="166"/>
+        <location filename="../../ui/updates_ui.py" line="175"/>
+        <location filename="../../ui/updates_ui.py" line="418"/>
+        <location filename="../../ui/updates_ui.py" line="427"/>
+        <location filename="../../ui/updates_ui.py" line="466"/>
+        <location filename="../../ui/updates_ui.py" line="482"/>
+        <location filename="../../ui/updates_ui.py" line="494"/>
+        <location filename="../../ui/updates_ui.py" line="515"/>
+        <location filename="../../ui/updates_ui.py" line="524"/>
+        <location filename="../../ui/updates_ui.py" line="532"/>
+        <location filename="../../ui/updates_ui.py" line="536"/>
         <source>Mise à jour d&apos;Azimut</source>
         <translation>Azimut update</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="148"/>
+        <location filename="../../ui/updates_ui.py" line="173"/>
         <source>La version {version} est disponible.</source>
         <translation>Version {version} is available.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="154"/>
+        <location filename="../../ui/updates_ui.py" line="179"/>
         <source>Version installée : {version}</source>
         <translation>Installed version: {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="165"/>
+        <location filename="../../ui/updates_ui.py" line="190"/>
         <source>Cette version doit être installée manuellement.</source>
         <translation>This version must be installed manually.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="170"/>
+        <location filename="../../ui/updates_ui.py" line="195"/>
         <source>Aucun paquet n&apos;est proposé pour cette installation. Ouvrez la page de téléchargement.</source>
         <translation>No package is offered for this installation. Open the download page.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="174"/>
+        <location filename="../../ui/updates_ui.py" line="199"/>
         <source>Voir les nouveautés</source>
         <translation>See what&apos;s new</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="187"/>
+        <location filename="../../ui/updates_ui.py" line="212"/>
         <source>Progression du téléchargement</source>
         <translation>Download progress</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="204"/>
+        <location filename="../../ui/updates_ui.py" line="229"/>
         <source>Ignorer cette version</source>
         <translation>Skip this version</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="207"/>
+        <location filename="../../ui/updates_ui.py" line="232"/>
         <source>Plus tard</source>
         <translation>Later</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="210"/>
+        <location filename="../../ui/updates_ui.py" line="235"/>
         <source>Télécharger la mise à jour</source>
         <translation>Download the update</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="213"/>
+        <location filename="../../ui/updates_ui.py" line="238"/>
         <source>Annuler</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="220"/>
+        <location filename="../../ui/updates_ui.py" line="245"/>
         <source>Fermer</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="241"/>
+        <location filename="../../ui/updates_ui.py" line="83"/>
+        <location filename="../../ui/updates_ui.py" line="266"/>
         <source>Ouvrir la page de téléchargement</source>
         <translation>Open the download page</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="264"/>
+        <location filename="../../ui/updates_ui.py" line="289"/>
         <source>{size} · publiée le {date}</source>
         <translation>{size} · released on {date}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="268"/>
+        <location filename="../../ui/updates_ui.py" line="293"/>
         <source>Publiée le {date}</source>
         <translation>Released on {date}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="284"/>
+        <location filename="../../ui/updates_ui.py" line="309"/>
         <source>Terminez le traitement en cours avant d&apos;installer la mise à jour.</source>
         <translation>Finish the running job before installing the update.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="302"/>
+        <location filename="../../ui/updates_ui.py" line="327"/>
         <source>Téléchargement en cours…</source>
         <translation>Downloading…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="350"/>
+        <location filename="../../ui/updates_ui.py" line="375"/>
         <source>Téléchargement terminé et vérifié.</source>
         <translation>Download complete and verified.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="367"/>
+        <location filename="../../ui/updates_ui.py" line="392"/>
         <source>Erreur inconnue.</source>
         <translation>Unknown error.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="368"/>
+        <location filename="../../ui/updates_ui.py" line="393"/>
         <source>Téléchargement impossible : {message}</source>
         <translation>Download failed: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="378"/>
+        <location filename="../../ui/updates_ui.py" line="403"/>
         <source>Téléchargement annulé ; il reprendra à cet endroit.</source>
         <translation>Download cancelled; it will resume at this point.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="394"/>
+        <location filename="../../ui/updates_ui.py" line="419"/>
         <source>Le dossier de téléchargement n&apos;a pas pu être ouvert.</source>
         <translation>The download folder could not be opened.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="403"/>
-        <location filename="../../ui/updates_ui.py" line="458"/>
+        <location filename="../../ui/updates_ui.py" line="428"/>
+        <location filename="../../ui/updates_ui.py" line="483"/>
         <source>Un traitement est en cours. Terminez-le avant d&apos;installer la mise à jour.</source>
         <translation>A job is running. Finish it before installing the update.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="413"/>
+        <location filename="../../ui/updates_ui.py" line="438"/>
         <source>Vérification du fichier…</source>
         <translation>Verifying the file…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="442"/>
+        <location filename="../../ui/updates_ui.py" line="467"/>
         <source>Le fichier téléchargé est incomplet ou a changé. Téléchargez à nouveau la mise à jour.</source>
         <translation>The downloaded file is incomplete or changed. Download the update again.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="470"/>
+        <location filename="../../ui/updates_ui.py" line="495"/>
         <source>L&apos;installeur va s&apos;ouvrir et fermer Azimut. Continuer ?</source>
         <translation>The installer will open and close Azimut. Continue?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="491"/>
+        <location filename="../../ui/updates_ui.py" line="516"/>
         <source>L&apos;installeur n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>The installer could not be opened. Open the folder and run it manually.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="500"/>
+        <location filename="../../ui/updates_ui.py" line="525"/>
         <source>Le DMG n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>The DMG could not be opened. Open the folder and run it manually.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="508"/>
+        <location filename="../../ui/updates_ui.py" line="533"/>
         <source>Fermez Azimut avant de remplacer l&apos;ancienne version.</source>
         <translation>Close Azimut before replacing the old version.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="512"/>
+        <location filename="../../ui/updates_ui.py" line="537"/>
         <source>Le paquet a été téléchargé. Installez-le avec le centre de logiciels de votre système.</source>
         <translation>The package was downloaded. Install it with your system&apos;s software center.</translation>
     </message>
@@ -5599,27 +5665,27 @@ Add this pending change?</translation>
 <context>
     <name>VerifyWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="202"/>
+        <location filename="../../modules/convert/workers.py" line="204"/>
         <source>Dossier de sortie introuvable : {path}</source>
         <translation>Output folder not found: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="205"/>
+        <location filename="../../modules/convert/workers.py" line="207"/>
         <source>Aucun dossier de sortie à vérifier.</source>
         <translation>No output folder to check.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="208"/>
+        <location filename="../../modules/convert/workers.py" line="210"/>
         <source>Recherche des conversions interrompues…</source>
         <translation>Searching for interrupted conversions…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="220"/>
+        <location filename="../../modules/convert/workers.py" line="222"/>
         <source>FFprobe introuvable : le contenu des vidéos et des audios n&apos;est pas contrôlé.</source>
         <translation>FFprobe not found: the content of videos and audio files is not checked.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="243"/>
+        <location filename="../../modules/convert/workers.py" line="245"/>
         <source>{checked} fichier(s) contrôlé(s), {bad} suspect(s).</source>
         <translation>{checked} file(s) checked, {bad} suspicious.</translation>
     </message>
