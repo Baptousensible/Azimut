@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-14",
+  "generated_at": "2026-12-15",
   "generator": "python packaging/fetch_binaries.py --update-lock",
   "exiftool_version": "13.68",
   "ffmpeg_branch": "n9.1",
@@ -25,8 +25,8 @@
       "url_immutable": false,
       "note": "Aucun chemin versionné connu ; l'empreinte seule garantit l'identité.",
       "filename": "ffmpeg-n9.1-latest-linux64-gpl-9.1.tar.xz",
-      "sha256": "ca6f9cd1c5e1be3dd9ca00e53dc9094e24124b1dfa4333911008f637542b3cf1",
-      "size": 64563764,
+      "sha256": "8e96d075bff0e1c76d911b5b1b1adce719818215cc06eb49452c7f9ee0df3938",
+      "size": 64591572,
       "magic": "xz"
     },
     {
@@ -162,8 +162,8 @@
       "url_immutable": false,
       "note": "Aucun chemin versionné connu ; l'empreinte seule garantit l'identité.",
       "filename": "ffmpeg-n9.1-latest-win64-gpl-9.1.zip",
-      "sha256": "77dea60b59e4326d4323f262c72396c76b17babf8d82a22ef32c919ed4c3de5d",
-      "size": 204983154,
+      "sha256": "9a4fa4b4eb9bda0f757e25b61e30adcd39575fdf95f92bd4c64c4e0c8c9dd88d",
+      "size": 204453908,
       "magic": "zip"
     }
   ]
