@@ -1,16 +1,21 @@
 """Worker d'Azimut Scope : parcours des deux dossiers (lecture seule)."""
 from __future__ import annotations
 
+import os
 from collections.abc import Iterable
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal
 
+from azimut.core import native
 from azimut.core.workers import BaseWorker
 from azimut.modules.scope import engine as eng
 
 # Quelques lectures simultanées suffisent : le disque reste le facteur limitant.
 HASH_WORKERS = 4
+# Lots du hachage natif : bornés pour publier la progression et s'arrêter vite à l'annulation.
+BATCH_FILES = 64
+BATCH_BYTES = 16 * 1024 * 1024
 
 
 class CompareWorker(BaseWorker):
@@ -89,9 +94,13 @@ class CompareWorker(BaseWorker):
         # La fonction renvoie le total des unités de travail annoncées, pour que
         # les segments et l'échelle de la barre ne puissent pas diverger.
         progress_total = self._announce_steps(len(tasks), image_capacity)
-        results = self.map_parallel(self._hash_task, tasks, workers=HASH_WORKERS,
-                                    label=self.tr("Empreintes"),
-                                    progress_total=progress_total)
+        results = None
+        if native.load() is not None:
+            results = self._fingerprint_native(tasks, progress_total)
+        if results is None:
+            results = self.map_parallel(self._hash_task, tasks, workers=HASH_WORKERS,
+                                        label=self.tr("Empreintes"),
+                                        progress_total=progress_total)
         for (structure, folder, kind, name), digest in zip(tasks, results, strict=False):
             if digest:
                 eng.record_digest(structure, folder, kind, name, digest)
@@ -106,6 +115,99 @@ class CompareWorker(BaseWorker):
         self.emit_progress(len(tasks), progress_total, self.tr("Empreintes"), force=True)
         self._fingerprint_visuals(a, b, progress_base=len(tasks))
         self.check_cancelled()
+
+    @staticmethod
+    def _task_path(task: tuple[eng.Structure, str, str, str]) -> Path:
+        structure, folder, _kind, name = task
+        return eng.file_path(structure, folder, name)
+
+    @staticmethod
+    def _safe_size(path: Path) -> int:
+        try:
+            return max(0, int(os.lstat(path).st_size))
+        except (OSError, ValueError):
+            return 0
+
+    def _fingerprint_native(self, tasks: list[tuple[eng.Structure, str, str, str]],
+                            progress_total: int) -> list[str] | None:
+        """Hache les fichiers par lots Rust ; None si un chemin impose le repli Python."""
+        default_digest = getattr(eng, "_DEFAULT_FULL_DIGEST", eng.full_digest)
+        if eng.full_digest is not default_digest:
+            return None                     # wrapper remplacé (test, personnalisation) : repli Python
+        for task in tasks:
+            try:
+                raw_path = os.fspath(self._task_path(task))
+                raw_path.encode("utf-8")
+                if "\x00" in raw_path:
+                    return None
+            except (TypeError, UnicodeEncodeError):
+                return None                 # nom non UTF-8 : tout le lot passe par le repli Python
+        self.check_cancelled()
+        results = [""] * len(tasks)
+        done = 0
+        index = 0
+        label = self.tr("Empreintes")
+        self.emit_progress(0, progress_total, label)
+        while index < len(tasks):
+            self.check_cancelled()
+            task = tasks[index]
+            path = self._task_path(task)
+            size = self._safe_size(path)
+            if size > BATCH_BYTES:
+                # Gros fichier : le wrapper historique lit par blocs et s'arrête dès l'annulation.
+                results[index] = self._hash_task(task)
+                index += 1
+                done += 1
+                self.emit_progress(done, progress_total, label)
+                self.check_cancelled()
+                continue
+            batch_indices: list[int] = []
+            batch_paths: list[Path] = []
+            batch_bytes = 0
+            while index < len(tasks) and len(batch_indices) < BATCH_FILES:
+                current_path = self._task_path(tasks[index])
+                current_size = self._safe_size(current_path)
+                if current_size > BATCH_BYTES:
+                    break
+                if batch_indices and batch_bytes + current_size > BATCH_BYTES:
+                    break
+                batch_indices.append(index)
+                batch_paths.append(current_path)
+                batch_bytes += current_size
+                index += 1
+            try:
+                outcomes = native.digest_batch(
+                    batch_paths, "full", workers=min(HASH_WORKERS, len(batch_indices)),
+                    max_full_bytes=BATCH_BYTES)
+            except Exception:               # noqa: BLE001 - l'extension ne doit jamais bloquer l'audit
+                outcomes = None
+            if outcomes is None:
+                for task_index in batch_indices:
+                    results[task_index] = self._hash_task(tasks[task_index])
+                    done += 1
+                    self.emit_progress(done, progress_total, label)
+            else:
+                for offset, task_index in enumerate(batch_indices):
+                    digest, _full, error = outcomes[offset]
+                    current_path = batch_paths[offset]
+                    if isinstance(error, native.BatchRetry):
+                        # Fichier agrandi entre l'inventaire et le lot : lecture par blocs,
+                        # annulable, comme les gros fichiers.
+                        results[task_index] = self._hash_task(tasks[task_index])
+                        continue
+                    if error is None and digest is None:
+                        error = OSError(f"lecture incomplète : {current_path}")
+                    if error is not None:
+                        self.emit_log("WARN", self.tr(
+                            "Fichier illisible, contenu non vérifié : {path} ({error})"
+                        ).format(path=current_path, error=error))
+                        results[task_index] = ""
+                    else:
+                        results[task_index] = digest
+                done += len(batch_indices)
+                self.emit_progress(done, progress_total, label)
+            self.check_cancelled()
+        return results
 
     def _announce_steps(self, hashed: int, images: int) -> int:
         """Annonce les phases et renvoie leur total en unités de travail.

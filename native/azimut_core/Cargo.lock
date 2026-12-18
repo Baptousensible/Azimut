@@ -13,6 +13,7 @@ name = "azimut-core"
 version = "0.1.0"
 dependencies = [
  "blake2b_simd",
+ "libc",
  "pyo3",
  "pyo3-build-config",
 ]

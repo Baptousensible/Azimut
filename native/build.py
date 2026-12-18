@@ -80,6 +80,8 @@ def main() -> int:
     smoke = (
         "import hashlib, io\n"
         "from azimut import _native\n"
+        "from azimut.core import native as registry\n"
+        "assert registry.load() is not None, 'fonctions requises manquantes'\n"
         "data = b'azimut'\n"
         "digest, full = _native.quick_digest(io.BytesIO(data), len(data), 128, 64)\n"
         "assert full and digest == hashlib.blake2b(data, digest_size=32).hexdigest()\n"

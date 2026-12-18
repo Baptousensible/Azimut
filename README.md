@@ -50,8 +50,9 @@ pip install -r requirements-dev.txt  # outils de test (pytest)
 (corbeille système pour Dedup) et `psutil` (garde-fou mémoire de Convert) : l'installation depuis
 les sources a les mêmes fonctions que le paquet.
 
-L'accélérateur Rust optionnel `azimut._native` (hachage BLAKE2b et regroupement des images
-similaires de Dedup/Scope) s'active avec `python native/build.py` (Rust stable requis) ; sans lui,
+L'accélérateur Rust optionnel `azimut._native` (hachage BLAKE2b par lots et regroupement ou
+appariement des images similaires de Dedup/Scope) s'active avec `python native/build.py` (Rust
+stable requis) ; sans lui,
 Azimut utilise automatiquement son repli Python. Les paquets officiels l'incluent (voir
 [BUILD.md](BUILD.md)).
 

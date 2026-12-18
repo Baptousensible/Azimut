@@ -5,7 +5,8 @@ Usage : python tools/bench_native.py [--size-mb 256] [--hashes 10000] [--toleran
 
 Mesure :
   - BLAKE2b-256 d'un fichier temporaire (hachage par blocs de 1 Mio) ;
-  - regroupement de dHash 64 bits (composantes proches + grappes en étoile).
+  - regroupement de dHash 64 bits (composantes proches + grappes en étoile) ;
+  - appariement visuel global de 400 × 400 images proches (Scope).
 Rien n'est écrit hors du dossier temporaire système, et le fichier de mesure est supprimé.
 """
 from __future__ import annotations
@@ -25,6 +26,7 @@ if str(ROOT) not in sys.path:
 
 from azimut.core import native  # noqa: E402 - ROOT doit être dans sys.path
 from azimut.modules.dedup import engine as dedup_engine  # noqa: E402
+from azimut.modules.scope import engine as scope_engine  # noqa: E402
 
 
 def bench_hash(size_mb: int) -> None:
@@ -91,6 +93,26 @@ def bench_similar(count: int, tolerance: int) -> None:
           f"gain ×{python_seconds / rust_seconds:.1f} ({len(result[0])} grappes)")
 
 
+def bench_visual_pairs(count: int = 400) -> None:
+    names_a = [f"img_{index:04d}.jpg" for index in range(count)]
+    names_b = [f"img_{index:04d}.jpg" for index in range(count)]
+    base = 0x123456789ABCDEF0
+    sigs_a = {name: scope_engine.ImageSignature(base ^ (index % 4), 1000 + index % 3, 700 + index % 2)
+              for index, name in enumerate(names_a)}
+    sigs_b = {name: scope_engine.ImageSignature(base ^ (index % 4), 1000 + index % 3, 700 + index % 2)
+              for index, name in enumerate(names_b)}
+    started = time.perf_counter()
+    reference = scope_engine._visual_pairs_python(sigs_a, sigs_b)
+    python_seconds = time.perf_counter() - started
+    started = time.perf_counter()
+    result = scope_engine._visual_pairs(sigs_a, sigs_b)
+    rust_seconds = time.perf_counter() - started
+    assert result == reference, "appariement visuel Rust différent du repli Python"
+    print(f"Appariement visuel, {count} × {count} images proches — "
+          f"Python : {python_seconds * 1000:.1f} ms · Rust : {rust_seconds * 1000:.1f} ms · "
+          f"gain ×{python_seconds / max(rust_seconds, 1e-9):.1f} ({len(result)} couples)")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--size-mb", type=int, default=256, help="taille du fichier de hachage (Mio)")
@@ -105,6 +127,7 @@ def main() -> int:
         return 1
     bench_hash(args.size_mb)
     bench_similar(args.hashes, args.tolerance)
+    bench_visual_pairs()
     return 0
 
 

@@ -1,6 +1,7 @@
 """Moteur d'Azimut Dedup : inventaire, empreintes, dHash, regroupement (logique pure, sans Qt)."""
 from __future__ import annotations
 
+import errno
 import hashlib
 import os
 import stat
@@ -290,13 +291,35 @@ def build_inventory(options: ScanOptions, hooks: Hooks, stats: ScanStats) -> lis
 
 # ── 2. Doublons exacts ────────────────────────────────────────────────
 
+def _open_regular(path: Path):
+    """Ouvre un fichier régulier sans suivre de lien symbolique ni bloquer sur un tube."""
+    if os.path.islink(path):
+        raise OSError(f"lien symbolique refusé : {path}")
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    flags = (os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
+             | getattr(os, "O_BINARY", 0) | nofollow)
+    try:
+        fd = os.open(path, flags)
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:                # lien apparu entre le contrôle et l'ouverture
+            raise OSError(f"lien symbolique refusé : {path}") from exc
+        raise
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"n'est pas un fichier régulier : {path}")
+    except BaseException:
+        os.close(fd)
+        raise
+    return os.fdopen(fd, "rb")
+
+
 def quick_digest(path: Path, size: int) -> tuple[str, bool]:
     """Empreinte rapide. (hex, True) si elle couvre tout le fichier (≤ 128 Ko), sinon (hex, False).
 
     L'extension Rust calcule la même empreinte (BLAKE2b-256 ou condensat tronqué à 16 octets) ;
     sans elle, le repli Python ci-dessous s'applique.
     """
-    with open(path, "rb") as f:
+    with _open_regular(path) as f:
         accelerator = native.load()
         if accelerator is not None:
             digest, full = accelerator.quick_digest(f, size, QUICK_LIMIT, SAMPLE)
@@ -315,7 +338,7 @@ def quick_digest(path: Path, size: int) -> tuple[str, bool]:
 
 def full_digest(path: Path, cancel: Callable[[], bool] = _never) -> str | None:
     """Empreinte complète (BLAKE2b 32 octets, blocs de 1 Mio) ; None si annulé en cours de lecture."""
-    with open(path, "rb") as f:
+    with _open_regular(path) as f:
         accelerator = native.load()
         if accelerator is not None:
             return accelerator.blake2b_file(f, cancel)
@@ -328,6 +351,146 @@ def full_digest(path: Path, cancel: Callable[[], bool] = _never) -> str | None:
                 break
             h.update(block)
         return h.hexdigest()
+
+
+_DEFAULT_QUICK_DIGEST = quick_digest        # un wrapper remplacé (test, personnalisation) impose le repli
+_DEFAULT_FULL_DIGEST = full_digest
+DIGEST_BATCH_FILES = 64                     # fichiers par lot natif
+DIGEST_BATCH_BYTES = 16 * 1024 * 1024       # volume par lot natif (et seuil des gros fichiers)
+
+
+def _batch_workers(items: list[FileItem], label: str, hooks: Hooks) -> int:
+    """Threads du lot natif, dans le même esprit que le pool Python de la phase."""
+    if hooks.workers:
+        return max(1, int(hooks.workers))
+    try:
+        chooser = globals().get("phase_worker_count")
+        if chooser is not None:
+            count = chooser(items, label)
+        else:
+            chooser = globals().get("worker_count")
+            count = chooser(items) if chooser is not None else 1
+    except Exception:                     # noqa: BLE001 - un compteur en échec ne bloque jamais
+        count = 1
+    return max(1, min(int(count or 1), len(items)))
+
+
+def _python_digest_outcome(item: FileItem, mode: str, hooks: Hooks
+                           ) -> tuple[str | None, bool, OSError | None]:
+    """Hache un fichier par le wrapper historique (gros fichiers annulables, repli)."""
+    try:
+        if mode == "full":
+            digest = full_digest(item.path, hooks.cancel)
+            if digest is None:
+                return None, False, OSError(f"lecture incomplète : {item.path}")
+            return digest, True, None
+        digest, full = quick_digest(item.path, item.size)
+        return digest, full, None
+    except OSError as exc:
+        return None, False, exc
+
+
+def _log_unreadable(hooks: Hooks, item: FileItem, error: OSError | None) -> None:
+    detail = str(error) if error is not None else "lecture incomplète"
+    hooks.log("WARN", f"Fichier illisible, ignoré : {item.path} ({detail})")
+
+
+def _native_digest_batch(jobs: list[tuple[FileItem, str]], hooks: Hooks, label: str
+                         ) -> list[tuple[str | None, bool, OSError | None]] | None:
+    """Hache des emplois (fichier, « quick » ou « full ») par lots Rust.
+
+    Retourne None si l'extension manque ou si un chemin n'est pas encodable en UTF-8 :
+    tout le lot repasse alors par le pmap Python d'origine. Les gros fichiers sont
+    isolés dans le wrapper historique pour que l'annulation réponde pendant la lecture.
+    """
+    if native.load() is None:
+        return None
+    if (quick_digest is not _DEFAULT_QUICK_DIGEST
+            or full_digest is not _DEFAULT_FULL_DIGEST):
+        return None
+    if not jobs:
+        return []
+    for item, _mode in jobs:
+        try:
+            raw_path = os.fspath(item.path)
+            raw_path.encode("utf-8")
+            if "\x00" in raw_path:
+                return None
+        except (TypeError, UnicodeEncodeError):
+            return None
+    outcomes: list[tuple[str | None, bool, OSError | None]] = [(None, False, None)] * len(jobs)
+    by_mode: dict[str, list[int]] = {}
+    for index, (_item, mode) in enumerate(jobs):
+        by_mode.setdefault(mode, []).append(index)
+    done = 0
+    total = len(jobs)
+    for mode, indices in by_mode.items():
+        if mode not in ("quick", "full"):
+            return None
+        batch_indices: list[int] = []
+        batch_bytes = 0
+
+        def flush(batch: list[int], mode: str = mode) -> None:
+            nonlocal done
+            if not batch:
+                return
+            hooks.check()
+            batch_items = [jobs[i][0] for i in batch]
+            paths = [item.path for item in batch_items]
+            try:
+                if mode == "quick":
+                    sizes = [max(0, int(item.size)) for item in batch_items]
+                    raw = native.digest_batch(
+                        paths, "quick", sizes, limit=QUICK_LIMIT, sample=SAMPLE,
+                        workers=_batch_workers(batch_items, label, hooks))
+                else:
+                    raw = native.digest_batch(
+                        paths, "full", workers=_batch_workers(batch_items, label, hooks),
+                        max_full_bytes=DIGEST_BATCH_BYTES)
+            except Exception:             # noqa: BLE001 - repli fichier par fichier si l'extension échoue
+                raw = None
+            if raw is None:
+                raw = [_python_digest_outcome(item, mode, hooks) for item in batch_items]
+            else:
+                # Fichier agrandi après l'inventaire : l'extension a refusé de le lire dans le
+                # lot ; le wrapper historique le lit par blocs et répond à l'annulation.
+                raw = [
+                    _python_digest_outcome(batch_items[pos], mode, hooks)
+                    if isinstance(outcome[2], native.BatchRetry) else outcome
+                    for pos, outcome in enumerate(raw)
+                ]
+            hooks.check()
+            for job_index, outcome in zip(batch, raw, strict=True):
+                outcomes[job_index] = outcome
+            done += len(batch)
+            hooks.progress(done, total, label)
+
+        for index in indices:
+            item = jobs[index][0]
+            try:
+                size = max(0, int(item.size))
+            except (TypeError, ValueError):
+                size = 0
+            if size > DIGEST_BATCH_BYTES:
+                if batch_indices:
+                    flush(batch_indices)
+                    batch_indices = []
+                    batch_bytes = 0
+                hooks.check()
+                outcomes[index] = _python_digest_outcome(item, mode, hooks)
+                hooks.check()
+                done += 1
+                hooks.progress(done, total, label)
+                continue
+            if batch_indices and (len(batch_indices) >= DIGEST_BATCH_FILES
+                                  or batch_bytes + size > DIGEST_BATCH_BYTES):
+                flush(batch_indices)
+                batch_indices = []
+                batch_bytes = 0
+            batch_indices.append(index)
+            batch_bytes += size
+        flush(batch_indices)
+    return outcomes
 
 
 def _guarded(hooks: Hooks, fn: Callable[[FileItem], Any]) -> Callable[[FileItem], Any]:
@@ -351,16 +514,27 @@ def find_exact_groups(items: list[FileItem], hooks: Hooks, stats: ScanStats) -> 
         return []
 
     hooks.status("Empreintes rapides…")
-    quick = hooks.pmap(_guarded(hooks, lambda it: quick_digest(it.path, it.size)),
-                       candidates, PHASE_QUICK)
-    hooks.check()
     quick_groups: dict[tuple[int, str], list[FileItem]] = {}
-    for it, res in zip(candidates, quick, strict=False):
-        if res is None:
-            stats.unreadable += 1
-            continue
-        it.digest = res[0]
-        quick_groups.setdefault((it.size, res[0]), []).append(it)
+    outcomes = _native_digest_batch([(it, "quick") for it in candidates], hooks, PHASE_QUICK)
+    if outcomes is None:
+        quick = hooks.pmap(_guarded(hooks, lambda it: quick_digest(it.path, it.size)),
+                           candidates, PHASE_QUICK)
+        hooks.check()
+        for it, res in zip(candidates, quick, strict=False):
+            if res is None:
+                stats.unreadable += 1
+                continue
+            it.digest = res[0]
+            quick_groups.setdefault((it.size, res[0]), []).append(it)
+    else:
+        hooks.check()
+        for it, (digest, _full, error) in zip(candidates, outcomes, strict=True):
+            if error is not None or digest is None:
+                _log_unreadable(hooks, it, error)
+                stats.unreadable += 1
+                continue
+            it.digest = digest
+            quick_groups.setdefault((it.size, digest), []).append(it)
 
     exact: list[list[FileItem]] = []
     need_full: list[FileItem] = []
@@ -374,16 +548,27 @@ def find_exact_groups(items: list[FileItem], hooks: Hooks, stats: ScanStats) -> 
 
     if need_full:
         hooks.status("Empreintes complètes…")
-        full = hooks.pmap(_guarded(hooks, lambda it: full_digest(it.path, hooks.cancel)),
-                          need_full, PHASE_FULL)
-        hooks.check()
         full_groups: dict[tuple[int, str], list[FileItem]] = {}
-        for it, digest in zip(need_full, full, strict=False):
-            if digest is None:
-                stats.unreadable += 1
-                continue
-            it.digest = digest
-            full_groups.setdefault((it.size, digest), []).append(it)
+        outcomes = _native_digest_batch([(it, "full") for it in need_full], hooks, PHASE_FULL)
+        if outcomes is None:
+            full = hooks.pmap(_guarded(hooks, lambda it: full_digest(it.path, hooks.cancel)),
+                              need_full, PHASE_FULL)
+            hooks.check()
+            for it, digest in zip(need_full, full, strict=False):
+                if digest is None:
+                    stats.unreadable += 1
+                    continue
+                it.digest = digest
+                full_groups.setdefault((it.size, digest), []).append(it)
+        else:
+            hooks.check()
+            for it, (digest, _full, error) in zip(need_full, outcomes, strict=True):
+                if error is not None or digest is None:
+                    _log_unreadable(hooks, it, error)
+                    stats.unreadable += 1
+                    continue
+                it.digest = digest
+                full_groups.setdefault((it.size, digest), []).append(it)
         exact.extend(m for m in full_groups.values() if len(m) > 1)
     return exact
 
