@@ -50,7 +50,8 @@ vérifié (taille et SHA-256) avant d'être proposé. « Plus tard » ferme la b
 version » évite qu'elle soit reproposée automatiquement (le bouton « Vérifier maintenant » la
 montre toujours). Un téléchargement interrompu reprend à l'endroit atteint ; si le fichier
 partiel est corrompu, il est effacé et retéléchargé depuis le début. Le bouton « Annuler »
-reste disponible pendant tout le téléchargement.
+reste disponible pendant tout le téléchargement ; un maintien d'une seconde évite de
+l'interrompre par erreur.
 
 ### macOS : versions 0.2.2 et 0.3.0
 

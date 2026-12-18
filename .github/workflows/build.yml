@@ -560,6 +560,12 @@ jobs:
         run: |
           set -euo pipefail
           cat > notes.md <<'EOF'
+          ## Nouveautés de la 0.4.1
+
+          Les boutons « Annuler » demandent désormais un maintien d'une seconde, comme
+          « Effacer l'historique », pour éviter d'interrompre un traitement par erreur.
+          Le bouton « Annuler » des Préférences reste immédiat.
+
           ## Téléchargements
 
           | Système | Fichier |
