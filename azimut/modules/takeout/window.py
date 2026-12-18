@@ -16,7 +16,8 @@ from azimut.core.storage import get_storage
 from azimut.modules.tags import engine as tags
 from azimut.modules.takeout import MODULE, engine as eng
 from azimut.modules.takeout.workers import AnalyzeWorker, ApplyWorker, TakeoutUndoWorker
-from azimut.ui.controls import CheckBox, NoWheelComboBox, fit_combo_to_panel, set_action_available
+from azimut.ui.controls import (CheckBox, HoldConfirmButton, NoWheelComboBox, fit_combo_to_panel,
+                                 set_action_available)
 from azimut.ui.file_dialog import choose_directory, choose_files, media_filter
 from azimut.ui.flow_layout import FlowLayout
 from azimut.ui.module_window import ModuleWindow
@@ -63,7 +64,8 @@ class TakeoutWindow(ModuleWindow):
         self._build_ui()
         self._undo_btn = self.add_action_button(
             self.tr("Annuler la dernière application"), self._undo_last, kind="secondary",
-            tooltip=self.tr("Rétablit les valeurs d'avant la dernière application de Takeout"))
+            tooltip=self.tr("Rétablit les valeurs d'avant la dernière application de Takeout"),
+            button_class=HoldConfirmButton)
         self.show_binary_status(("exiftool",))
         self._ensure_exiftool(quiet=False)
         self._refresh_undo_button()

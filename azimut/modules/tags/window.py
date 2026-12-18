@@ -114,7 +114,8 @@ class TagsWindow(ModuleWindow):
         self._refresh_pending_actions()
         self._undo_btn = self.add_action_button(
             self.tr("Annuler la dernière application"), self._undo_last, kind="secondary",
-            tooltip=self.tr("Rétablit les valeurs d'avant la dernière application"))
+            tooltip=self.tr("Rétablit les valeurs d'avant la dernière application"),
+            button_class=HoldConfirmButton)
         self._init_binary()
         self._refresh_undo_button()
 

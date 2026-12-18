@@ -331,6 +331,8 @@ def test_tags_window_navigation_layout_and_labels(qapp, monkeypatch):
         assert not w._clear_btn.isEnabled() and w._clear_btn.property("kind") == "ghost"
         assert isinstance(w._del_btn, HoldConfirmButton)
         assert "Maintenez" in w._del_btn.toolTip()
+        assert isinstance(w._undo_btn, HoldConfirmButton)
+        assert "Maintenez" in w._undo_btn.toolTip()
         assert not w._edit_btn.isEnabled() and not w._del_btn.isEnabled()
         assert not w._pend_remove.isEnabled() and not w._pend_clear.isEnabled()
         assert dict(w._help_shortcuts()).get("F11") == "Plein écran"

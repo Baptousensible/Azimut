@@ -1242,8 +1242,11 @@ def test_dedup_caption_height_adapts_to_long_text(qapp, tmp_path):
 
 
 def test_action_bar_stays_visible_below_the_scrolling_content(qapp, tmp_path):
+    from azimut.ui.controls import HoldConfirmButton
     win = _window(qapp, [_group(1, tmp_path)])
     try:
+        assert isinstance(win.btn_undo, HoldConfirmButton)
+        assert "Maintenez" in win.btn_undo.toolTip()
         assert not win.central_scroll.isAncestorOf(win.action_bar)
         win.resize(1250, 800)
         win.show()

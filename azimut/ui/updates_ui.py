@@ -48,6 +48,7 @@ from azimut.core.updates import (
     UpdateService,
     verify_file,
 )
+from azimut.ui.controls import HoldConfirmButton
 from azimut.ui.glass import GlassDialog
 from azimut.ui.widgets import DialogHeader
 
@@ -512,7 +513,7 @@ class UpdateDialog(GlassDialog):
         self.download_button = QPushButton(self.tr("Télécharger la mise à jour"))
         self.download_button.setProperty("kind", "primary")
         self.download_button.clicked.connect(self._start_download)
-        self.cancel_button = QPushButton(self.tr("Annuler"))
+        self.cancel_button = HoldConfirmButton(self.tr("Annuler"))
         self.cancel_button.setProperty("kind", "secondary")
         self.cancel_button.clicked.connect(self._cancel_download)
         self.install_button = QPushButton(_install_label(

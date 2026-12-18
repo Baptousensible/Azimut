@@ -29,6 +29,7 @@ from azimut.core.storage import LocalJsonStorage
 from azimut.core import workers as workers_mod
 from azimut.core.workers import BaseWorker
 from azimut.ui import module_window as mw
+from azimut.ui.controls import HoldConfirmButton
 from azimut.ui.flow_layout import FlowLayout
 from azimut.ui.module_window import ModuleWindow
 from azimut.ui.preferences_dialog import PreferencesDialog, PreferencesPage, describe_binary
@@ -940,6 +941,49 @@ def test_cancel_current(make_window, qt_app, env):
     assert win.progress_bar.isHidden()
     assert "annulé" in win.log_panel.toPlainText().lower()
     assert [e.action for e in env.store.recent(module="fake")] == ["Analyse"]
+
+
+def test_cancel_button_requires_a_full_hold(make_window, qt_app):
+    win = make_window()
+    win.show()
+    qt_app.processEvents()
+    w = BlockingWorker()
+    win.run_worker(w)
+    try:
+        assert w.started.wait(5)
+        assert isinstance(win.cancel_button, HoldConfirmButton)
+        tip = win.cancel_button.toolTip()
+        assert "Annuler le traitement en cours" in tip and "Maintenez" in tip
+        assert win.cancel_button.accessibleDescription() == tip
+        win.cancel_button._hold_ms = 120
+        centre = win.cancel_button.rect().center()
+
+        QTest.mouseClick(win.cancel_button, Qt.MouseButton.LeftButton, pos=centre)
+        QTest.qWait(50)
+        qt_app.processEvents()
+        assert w.isRunning() and not w.is_cancelled()
+
+        QTest.mousePress(win.cancel_button, Qt.MouseButton.LeftButton, pos=centre)
+        QTest.qWait(260)
+        QTest.mouseRelease(win.cancel_button, Qt.MouseButton.LeftButton, pos=centre)
+        assert wait_until(qt_app, lambda: not win.is_busy())
+        assert w.is_cancelled()
+        assert not win.cancel_button.isEnabled()
+    finally:
+        if w.isRunning():
+            w.release.set()
+            w.wait(3000)
+
+
+def test_preferences_cancel_button_remains_immediate(env):
+    dlg = PreferencesDialog()
+    try:
+        cancels = [button for button in dlg.findChildren(QPushButton)
+                   if button.text() == "Annuler"]
+        assert len(cancels) == 1
+        assert not isinstance(cancels[0], HoldConfirmButton)
+    finally:
+        dlg.close()
 
 
 def test_worker_failure(make_window, qt_app, env):

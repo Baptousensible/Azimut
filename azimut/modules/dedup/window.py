@@ -98,8 +98,9 @@ from azimut.modules.dedup.model import (
 )
 from azimut.modules.dedup.workers import ApplyWorker, ScanWorker, UndoWorker
 from azimut.ui import icons
-from azimut.ui.controls import (CHECK_TEXT_GAP, OPTION_GAP, CheckBox, NoWheelComboBox, NoWheelSpinBox,
-                                 SearchField, SegmentedControl, fit_combo_to_panel, set_action_available)
+from azimut.ui.controls import (CHECK_TEXT_GAP, OPTION_GAP, CheckBox, HoldConfirmButton, NoWheelComboBox,
+                                 NoWheelSpinBox, SearchField, SegmentedControl, fit_combo_to_panel,
+                                 set_action_available)
 from azimut.ui.file_dialog import choose_directory, choose_file, choose_save_file
 from azimut.ui.flow_layout import FlowLayout
 from azimut.ui.module_window import ModuleWindow
@@ -647,7 +648,8 @@ class DedupWindow(ModuleWindow):
             tooltip=self.tr("Retire les fichiers marqués « Supprimer » selon le mode choisi"))
         self.btn_undo = self.add_action_button(
             self.tr("Annuler une application…"), self._on_undo, kind="secondary",
-            tooltip=self.tr("Remet en place les fichiers d'une quarantaine à partir de son journal.csv"))
+            tooltip=self.tr("Remet en place les fichiers d'une quarantaine à partir de son journal.csv"),
+            button_class=HoldConfirmButton)
         self.btn_export = self.add_action_button(
             self.tr("Exporter le rapport…"), self._on_export, kind="secondary",
             tooltip=self.tr("Enregistre le rapport complet des groupes en CSV"))

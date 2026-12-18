@@ -421,6 +421,7 @@ def test_undo_guards_refuse_symlink_read_only_and_small_disk(tmp_path, monkeypat
 # ── Fenêtre ──────────────────────────────────────────────────────────────────
 def test_window_shows_relative_paths_detail_tooltips_and_filters(tmp_path, qapp):
     from azimut.modules.takeout.window import TakeoutWindow
+    from azimut.ui.controls import HoldConfirmButton
     sub = tmp_path / "Album"
     sub.mkdir()
     (sub / "ok.jpg").write_bytes(b"x")
@@ -430,6 +431,8 @@ def test_window_shows_relative_paths_detail_tooltips_and_filters(tmp_path, qapp)
     (sub / "alone.jpg").write_bytes(b"x")
     w = TakeoutWindow()
     try:
+        assert isinstance(w._undo_btn, HoldConfirmButton)
+        assert "Maintenez" in w._undo_btn.toolTip()
         w._roots = [tmp_path]
         w._items = eng.analyze(tmp_path).items
         w._render()

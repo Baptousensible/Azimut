@@ -27,6 +27,7 @@ from azimut.core.updates import (
     UpdateError,
     UpdateService,
 )
+from azimut.ui.controls import HoldConfirmButton
 from azimut.ui.preferences_dialog import PreferencesPage
 from azimut.ui.updates_ui import (
     UpdateController,
@@ -79,8 +80,36 @@ def test_dialog_shows_version_size_and_download_action(tmp_path, tmp_prefs):
         assert dialog.download_button.isHidden() is False
         assert dialog.install_button.isHidden() is True
         assert dialog.cancel_button.isHidden() is True
+        assert isinstance(dialog.cancel_button, HoldConfirmButton)
+        assert "Maintenez" in dialog.cancel_button.toolTip()
     finally:
         dialog.deleteLater()
+
+
+def test_cancel_button_requires_a_full_hold_to_cancel_download(qapp, tmp_path, tmp_prefs):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), _result(tmp_path))
+    try:
+        dialog.show()
+        dialog.cancel_button.show()
+        dialog.cancel_button._hold_ms = 120
+        qapp.processEvents()
+        centre = dialog.cancel_button.rect().center()
+
+        QTest.mouseClick(dialog.cancel_button, Qt.MouseButton.LeftButton, pos=centre)
+        QTest.qWait(50)
+        qapp.processEvents()
+        assert dialog.cancel_button.isEnabled()
+
+        QTest.mousePress(dialog.cancel_button, Qt.MouseButton.LeftButton, pos=centre)
+        QTest.qWait(260)
+        QTest.mouseRelease(dialog.cancel_button, Qt.MouseButton.LeftButton, pos=centre)
+        qapp.processEvents()
+        assert not dialog.cancel_button.isEnabled()
+    finally:
+        dialog.close()
 
 
 def test_dialog_without_a_package_offers_the_release_page(tmp_path, tmp_prefs):

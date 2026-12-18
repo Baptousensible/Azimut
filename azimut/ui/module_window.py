@@ -41,6 +41,7 @@ from azimut.core.screenfit import fit_to_screen
 from azimut.core.workers import BaseWorker
 from azimut.ui import icons
 from azimut.ui.about import about_html
+from azimut.ui.controls import HoldConfirmButton
 from azimut.ui.flow_layout import FlowLayout
 from azimut.ui.glass import AuroraWindowMixin, GlassDialog, GlassFrame, LiquidButton
 from azimut.ui.notification import notify_window
@@ -296,6 +297,11 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
             shown = seq.toString(QKeySequence.SequenceFormat.NativeText)
             tip = f"{tooltip} ({shown})" if tooltip else f"({shown})"
         if tip:
+            if isinstance(btn, HoldConfirmButton):
+                hint = btn.accessibleDescription()
+                if hint and hint not in tip:
+                    tip = f"{tip}\n{hint}"
+                btn.setAccessibleDescription(tip)
             btn.setToolTip(tip)
         btn.clicked.connect(lambda _checked=False: callback())
         return btn
@@ -330,9 +336,12 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
 
         self.run_button = self._make_button(self.tr("Démarrer"), lambda: self.on_run(), "primary",
                                             "Ctrl+Return", self.tr("Démarrer le traitement"))
-        # « Annuler » n'est pas destructeur : le rouge reste réservé aux actions irréversibles.
+        # « Annuler » n'est pas destructeur : le rouge reste réservé aux actions
+        # irréversibles, mais un maintien du bouton évite d'interrompre un traitement
+        # par erreur. Échap et le menu « Traitement > Annuler » restent immédiats.
         self.cancel_button = self._make_button(self.tr("Annuler"), self.cancel_current, "secondary", "Esc",
-                                               self.tr("Annuler le traitement en cours"))
+                                               self.tr("Annuler le traitement en cours"),
+                                               button_class=HoldConfirmButton)
         self.action_layout.addWidget(self.run_button)
         self.action_layout.addWidget(self.cancel_button)
         QShortcut(QKeySequence("Ctrl+Enter"), self, activated=lambda: self.run_button.click())

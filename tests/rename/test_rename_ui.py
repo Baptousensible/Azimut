@@ -31,11 +31,32 @@ def _populate(w: RenameWindow, tmp_path: Path, names: list[str]) -> list[eng.Ren
 
 
 def test_render_preserves_selection_preview_and_scroll(tmp_path, qapp, monkeypatch):
+    from azimut.modules.rename import window as rename_window
+    from azimut.ui.controls import HoldConfirmButton
+    monkeypatch.setattr(rename_window, "plain_message", lambda *_args, **_kwargs: None)
     w = RenameWindow(MODULE)
     try:
+        assert isinstance(w._undo_btn, HoldConfirmButton)
+        assert "Maintenez" in w._undo_btn.toolTip()
+        hits: list[bool] = []
+        w._undo_btn.setEnabled(True)
+        w._undo_btn.clicked.connect(lambda _checked=False: hits.append(True))
+        w._undo_btn._hold_ms = 120
         w.resize(300, 700)                                   # fenêtre étroite : le tableau défile aussi horizontalement
         w.show()
         qapp.processEvents()
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+        centre = w._undo_btn.rect().center()
+        QTest.mouseClick(w._undo_btn, Qt.MouseButton.LeftButton, pos=centre)
+        QTest.qWait(40)
+        qapp.processEvents()
+        assert hits == []
+        QTest.mousePress(w._undo_btn, Qt.MouseButton.LeftButton, pos=centre)
+        QTest.qWait(260)
+        QTest.mouseRelease(w._undo_btn, Qt.MouseButton.LeftButton, pos=centre)
+        qapp.processEvents()
+        assert hits == [True]
         rows = _populate(w, tmp_path, [f"photo_{i:03d}.jpg" for i in range(60)])
         w.cmb_filter.setCurrentIndex(1)                      # « Tout »
         qapp.processEvents()

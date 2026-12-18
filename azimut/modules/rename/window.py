@@ -24,7 +24,8 @@ from azimut.core.screenfit import fit_to_screen
 from azimut.core.storage import get_storage
 from azimut.modules.rename import MODULE, engine as eng
 from azimut.modules.rename.workers import ApplyWorker, ScanResult, ScanWorker, UndoWorker
-from azimut.ui.controls import CheckBox, NoWheelComboBox, fit_combo_to_panel, set_action_available
+from azimut.ui.controls import (CheckBox, HoldConfirmButton, NoWheelComboBox, fit_combo_to_panel,
+                                 set_action_available)
 from azimut.ui.file_dialog import choose_directory, choose_files, choose_save_file, media_filter
 from azimut.ui.flow_layout import FlowLayout
 from azimut.ui.module_window import ModuleWindow
@@ -119,7 +120,8 @@ class RenameWindow(ModuleWindow):
         self._build_ui()
         self._undo_btn = self.add_action_button(
             self.tr("Annuler le dernier renommage"), self._undo_last, kind="secondary",
-            tooltip=self.tr("Rend leur ancien nom aux fichiers du dernier renommage"))
+            tooltip=self.tr("Rend leur ancien nom aux fichiers du dernier renommage"),
+            button_class=HoldConfirmButton)
         self.add_action_button(self.tr("Exporter le plan (CSV)…"), self._export_plan, kind="secondary")
         self.show_binary_status(("exiftool", "ffmpeg"))
         self._ensure_exiftool(quiet=False)
