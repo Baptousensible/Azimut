@@ -491,7 +491,7 @@ def test_window_confirmation_warns_about_raw_without_backup(tmp_path, qapp, monk
     w = TakeoutWindow()
     seen: list[str] = []
     try:
-        w._exiftool = Path(shutil.which("exiftool") or "/usr/bin/exiftool")
+        monkeypatch.setattr(win.binaries, "require", lambda _name: Path("exiftool"))
         w._roots = [tmp_path]
         w._items = eng.analyze(tmp_path).items
         w._render()
