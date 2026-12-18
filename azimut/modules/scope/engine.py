@@ -18,6 +18,7 @@ les effectifs, sans rien modifier.
 """
 from __future__ import annotations
 
+import errno
 import hashlib
 import os
 import platform
@@ -30,6 +31,7 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from azimut.core import native
 from azimut.core.csvutil import csv_safe
 from azimut.core.fsutil import file_suffix
 from azimut.core.imagehash import dhash_file
@@ -323,15 +325,36 @@ def full_digest(path: Path | str, cancel: Callable[[], bool] | None = None) -> s
     d'être ouvert : ``open()`` sur un tube nommé bloque tant qu'aucun écrivain n'écrit, ce qui
     figerait l'audit sans annulation possible.
     """
-    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
+    try:
+        initial = os.lstat(path)
+    except OSError:
+        initial = None                   # laisse l'ouverture produire l'erreur système exacte
+    if initial is not None:
+        if stat.S_ISLNK(initial.st_mode):
+            raise OSError(f"lien symbolique refusé : {path}")
+        if not stat.S_ISREG(initial.st_mode):
+            raise OSError(f"n'est pas un fichier régulier : {path}")
+    elif os.path.islink(path):
+        raise OSError(f"lien symbolique refusé : {path}")
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
+                     | getattr(os, "O_BINARY", 0) | nofollow)
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:                # lien apparu entre le contrôle et l'ouverture
+            raise OSError(f"lien symbolique refusé : {path}") from exc
+        raise
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             raise OSError(f"n'est pas un fichier régulier : {path}")
     except BaseException:
         os.close(fd)
         raise
-    h = hashlib.blake2b(digest_size=32)
     with os.fdopen(fd, "rb") as f:
+        accelerator = native.load()
+        if accelerator is not None:
+            return accelerator.blake2b_file(f, cancel)
+        h = hashlib.blake2b(digest_size=32)
         while True:
             if cancel is not None and cancel():
                 return None
@@ -340,6 +363,9 @@ def full_digest(path: Path | str, cancel: Callable[[], bool] | None = None) -> s
                 break
             h.update(block)
     return h.hexdigest()
+
+
+_DEFAULT_FULL_DIGEST = full_digest         # un wrapper remplacé impose le repli fichier par fichier
 
 
 def file_path(structure: Structure, folder: str, name: str) -> Path:
@@ -581,6 +607,61 @@ def _maximum_visual_pairs(adj: dict[str, list[str]]) -> dict[str, str]:
             return pair_a
 
 
+def _visual_pairs_python(sigs_a: dict[str, ImageSignature],
+                         sigs_b: dict[str, ImageSignature]) -> dict[str, str]:
+    """Repli Python de l'appariement visuel : mêmes candidats, tri et affectation globale."""
+    by_byte: dict[tuple[int, int], list[str]] = {}
+    for name, sig in sigs_b.items():
+        for chunk in range(8):
+            by_byte.setdefault((chunk, (sig.dhash >> (8 * chunk)) & 0xFF), []).append(name)
+    adjacency: dict[str, list[str]] = {}
+    for name_a, sig_a in sigs_a.items():
+        candidates: set[str] = set()
+        for chunk in range(8):
+            candidates.update(by_byte.get((chunk, (sig_a.dhash >> (8 * chunk)) & 0xFF), ()))
+        edges = [
+            ((sig_a.dhash ^ sigs_b[name_b].dhash).bit_count(),
+             abs(sig_a.aspect - sigs_b[name_b].aspect), _natural_key(name_b), name_b)
+            for name_b in candidates if visual_similar(sig_a, sigs_b[name_b])
+        ]
+        if edges:
+            edges.sort()
+            adjacency[name_a] = [edge[-1] for edge in edges]
+    return _maximum_visual_pairs(adjacency)
+
+
+def _visual_pairs(sigs_a: dict[str, ImageSignature],
+                  sigs_b: dict[str, ImageSignature]) -> dict[str, str]:
+    """Appariement visuel global : extension Rust si disponible, sinon repli Python."""
+    accelerator = native.load()
+    if accelerator is None:
+        return _visual_pairs_python(sigs_a, sigs_b)
+    names_a = list(sigs_a)
+    names_b = list(sigs_b)
+    values_a = [sigs_a[name] for name in names_a]
+    values_b = [sigs_b[name] for name in names_b]
+    # Signature inhabituelle (dimension négative ou hors 64 bits) : le repli Python garde
+    # exactement la sémantique d'origine au lieu de convertir des entiers non représentables.
+    limit = (1 << 64) - 1
+    if any(not isinstance(sig.width, int) or not isinstance(sig.height, int)
+           or not isinstance(sig.dhash, int)
+           or not 0 <= sig.width <= limit or not 0 <= sig.height <= limit
+           or not 0 <= sig.dhash <= limit for sig in (*values_a, *values_b)):
+        return _visual_pairs_python(sigs_a, sigs_b)
+    order_a = sorted(range(len(names_a)), key=lambda idx: _natural_key(names_a[idx]))
+    order_b = sorted(range(len(names_b)), key=lambda idx: (_natural_key(names_b[idx]), names_b[idx]))
+    try:
+        pairs = accelerator.pair_visual_images(
+            [sig.dhash for sig in values_a], [sig.width for sig in values_a],
+            [sig.height for sig in values_a],
+            [sig.dhash for sig in values_b], [sig.width for sig in values_b],
+            [sig.height for sig in values_b], order_a, order_b,
+            VISUAL_HASH_TOLERANCE, VISUAL_ASPECT_TOLERANCE)
+    except (TypeError, OverflowError):
+        return _visual_pairs_python(sigs_a, sigs_b)
+    return {names_a[idx_a]: names_b[idx_b] for idx_a, idx_b in pairs}
+
+
 def _pair_visual_images(cmp: Comparison, folder: str, kind: str, names_a: list[str], names_b: list[str],
                         used_a: set[str], used_b: set[str], rows: list[FileRow]) -> None:
     """Apparie les images réencodées dont les octets diffèrent mais le dHash est proche.
@@ -601,24 +682,7 @@ def _pair_visual_images(cmp: Comparison, folder: str, kind: str, names_a: list[s
     sigs_b = {name: sig for name, sig in sigs_b.items() if sig is not None}
     if not sigs_a or not sigs_b:
         return
-    by_byte: dict[tuple[int, int], list[str]] = {}
-    for name, sig in sigs_b.items():
-        for chunk in range(8):
-            by_byte.setdefault((chunk, (sig.dhash >> (8 * chunk)) & 0xFF), []).append(name)
-    adjacency: dict[str, list[str]] = {}
-    for name_a, sig_a in sigs_a.items():
-        candidates: set[str] = set()
-        for chunk in range(8):
-            candidates.update(by_byte.get((chunk, (sig_a.dhash >> (8 * chunk)) & 0xFF), ()))
-        edges = [
-            ((sig_a.dhash ^ sigs_b[name_b].dhash).bit_count(),
-             abs(sig_a.aspect - sigs_b[name_b].aspect), _natural_key(name_b), name_b)
-            for name_b in candidates if visual_similar(sig_a, sigs_b[name_b])
-        ]
-        if edges:
-            edges.sort()
-            adjacency[name_a] = [edge[-1] for edge in edges]
-    matching = _maximum_visual_pairs(adjacency)
+    matching = _visual_pairs(sigs_a, sigs_b)
     for name_a, name_b in sorted(matching.items(), key=lambda pair: _natural_key(pair[0])):
         display = name_a if name_a == name_b else f"{name_a} → {name_b}"
         rows.append(FileRow(folder, kind, display, True, True, name_a, name_b,

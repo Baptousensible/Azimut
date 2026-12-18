@@ -60,3 +60,60 @@ def test_skip_binaries_builds_with_a_warning(monkeypatch):
     monkeypatch.setenv("AZIMUT_SKIP_BINARIES", "1")
     monkeypatch.delenv("AZIMUT_REQUIRE_BINARIES", raising=False)
     assert module.ensure_binaries("linux-x64")
+
+
+def test_native_extension_check_detects_source_and_packaged_file(tmp_path, monkeypatch):
+    module = _load()
+    package = tmp_path / "azimut"
+    package.mkdir()
+    source = package / "_native.abi3.so"
+    source.write_bytes(b"x")
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    monkeypatch.setattr(module, "REQUIRE_NATIVE", True)
+    assert module.native_extension_source() == source
+
+    output = tmp_path / "dist" / "Azimut"
+    (output / "_internal" / "azimut").mkdir(parents=True)
+    assert not module.check_packaged_native(output)
+    (output / "_native.abi3.so").write_bytes(b"x")       # mauvais emplacement : refusé
+    assert not module.check_packaged_native(output)
+    (output / "_native.abi3.so").unlink()
+    (output / "_internal" / "azimut" / "_native.abi3.so").write_bytes(b"x")
+    assert module.check_packaged_native(output)
+    (output / "_internal" / "azimut" / "_native.abi3.so").unlink()
+    assert not module.check_packaged_native(output)
+
+
+def test_native_required_without_source_fails(tmp_path, monkeypatch):
+    module = _load()
+    (tmp_path / "azimut").mkdir()
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    monkeypatch.setattr(module, "REQUIRE_NATIVE", False)
+    assert module.native_extension_source() is None
+    assert module.check_packaged_native(tmp_path / "dist")
+    monkeypatch.setattr(module, "REQUIRE_NATIVE", True)
+    assert not module.check_packaged_native(tmp_path / "dist")
+
+
+def test_ensure_native_skip_and_require(tmp_path, monkeypatch):
+    module = _load()
+    calls: list[object] = []
+
+    def fake_run(command, **_kwargs):
+        calls.append(command)
+        return type("Result", (), {"returncode": 0})()
+
+    script = tmp_path / "build.py"
+    script.write_text("print('build')\n", encoding="utf-8")
+    monkeypatch.setattr(module, "NATIVE_BUILD", script)
+    monkeypatch.setattr(module.subprocess, "run", fake_run)
+    monkeypatch.setenv("AZIMUT_SKIP_NATIVE", "1")
+    monkeypatch.setattr(module, "REQUIRE_NATIVE", False)
+    assert module.ensure_native() and not calls
+    monkeypatch.setattr(module, "REQUIRE_NATIVE", True)
+    assert module.ensure_native() and calls
+    monkeypatch.setattr(module.subprocess, "run",
+                        lambda *_a, **_k: type("Result", (), {"returncode": 1})())
+    assert not module.ensure_native()
+    monkeypatch.setattr(module, "REQUIRE_NATIVE", False)
+    assert module.ensure_native()

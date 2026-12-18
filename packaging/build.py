@@ -29,6 +29,9 @@ FETCH_BINARIES = Path("packaging") / "fetch_binaries.py"
 ANIMATED_SOURCE = ROOT / "azimut" / "resources" / "icons_animated"
 ANIMATED_LICENSE = "LICENSE-lucide-animated.txt"
 THIRD_PARTY_NOTICES = "THIRD_PARTY_NOTICES.md"
+NATIVE_BUILD = ROOT / "native" / "build.py"
+NATIVE_PATTERNS = ("_native*.so", "_native*.pyd")
+REQUIRE_NATIVE = os.environ.get("AZIMUT_REQUIRE_NATIVE", "").strip() == "1"
 
 
 
@@ -228,6 +231,58 @@ def check_packaged_assets(output: Path) -> bool:
     return True
 
 
+def native_extension_source() -> Path | None:
+    """Extension Rust compilée présente dans azimut/ (``_native.abi3.so`` ou ``_native.pyd``)."""
+    for pattern in NATIVE_PATTERNS:
+        found = sorted((ROOT / "azimut").glob(pattern))
+        if found:
+            return found[0]
+    return None
+
+
+def ensure_native() -> bool:
+    """Construit l'extension Rust avant PyInstaller ; échoue si elle est exigée et manque."""
+    skip = os.environ.get("AZIMUT_SKIP_NATIVE", "").strip() == "1"
+    if skip and not REQUIRE_NATIVE:
+        print("AZIMUT_SKIP_NATIVE=1 : build sans accélérateur Rust (repli Python).")
+        return True
+    if not NATIVE_BUILD.is_file():
+        if REQUIRE_NATIVE:
+            print("ERREUR : native/build.py absent alors que AZIMUT_REQUIRE_NATIVE=1.")
+            return False
+        print("Accélérateur Rust : native/build.py absent, ignoré.")
+        return True
+    result = subprocess.run([sys.executable, str(NATIVE_BUILD)], cwd=ROOT, check=False)
+    if result.returncode != 0:
+        if REQUIRE_NATIVE:
+            print("ERREUR : construction de l'extension Rust impossible ; paquet refusé.")
+            return False
+        print("ATTENTION : extension Rust non construite ; le paquet utilisera le repli Python.")
+        return True
+    return True
+
+
+def check_packaged_native(output: Path) -> bool:
+    """Vérifie que l'extension compilée est dans le produit ; en fichier unique, non inspecté."""
+    source = native_extension_source()
+    if source is None:
+        if REQUIRE_NATIVE:
+            print("ERREUR : extension Rust absente de azimut/ alors que AZIMUT_REQUIRE_NATIVE=1.")
+            return False
+        print("Accélérateur Rust : absent (repli Python dans le paquet).")
+        return True
+    if output.is_file():
+        print(f"Accélérateur Rust : {source.name} compilé ; contenu en fichier unique non inspecté ici.")
+        return True
+    found = [path for path in output.rglob(source.name)
+             if path.is_file() and path.parent.name == "azimut"]
+    if not found:
+        print(f"ERREUR : {source.name} est compilé mais absent du produit {output.name}.")
+        return False
+    print(f"Accélérateur Rust : {found[0].relative_to(output).as_posix()} dans le produit.")
+    return True
+
+
 def embedded_binaries_size(output: Path, tag: str) -> tuple[int, str]:
     """Taille des binaires embarqués : dans le paquet si possible, sinon dans bin/<tag>/."""
     if output.is_dir():
@@ -252,6 +307,8 @@ def main() -> int:
         return 1
     if not ensure_icons():
         return 1
+    if not ensure_native():
+        return 1
 
     cmd = [sys.executable, "-m", "PyInstaller", SPEC.as_posix(), "--noconfirm", "--clean"]
     print("Commande :", " ".join(cmd))
@@ -265,6 +322,8 @@ def main() -> int:
         print("ERREUR : aucun produit trouvé dans dist/.")
         return 1
     if not publish_notice(output) or not check_packaged_assets(output):
+        return 1
+    if not check_packaged_native(output):
         return 1
     total = path_size(output)
     bins, where = embedded_binaries_size(output, tag)

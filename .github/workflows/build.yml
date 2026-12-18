@@ -68,6 +68,19 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ${{ env.LINUX_QT_LIBS }}
       - run: python -m pip install -U pip
       - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Accélérateur Rust (extension optionnelle)
+        shell: bash
+        run: |
+          python native/build.py
+          python -c "from azimut.core import native; assert native.load() is not None, 'extension Rust non chargée'"
+      - name: Repli Python sans l'extension Rust
+        if: ${{ matrix.os == 'ubuntu-22.04' && matrix.python == '3.12' }}
+        shell: bash
+        env:
+          AZIMUT_SANS_NATIVE: "1"
+        run: |
+          python -c "from azimut.core import native; assert native.load() is None, 'repli Python attendu'"
+          pytest -q tests/core/test_native.py tests/dedup/test_engine.py tests/scope/test_scope.py
       - run: pytest -q
 
   # --------------------------------------------------------------------------------------------
@@ -85,7 +98,7 @@ jobs:
       - run: python -m pip install -U pip
       - run: pip install -r requirements-dev.txt
       - name: Vérifier le lint (aucun écart toléré)
-        run: python -m ruff check main.py azimut tests tools packaging
+        run: python -m ruff check main.py azimut tests tools packaging native
 
   # --------------------------------------------------------------------------------------------
   audit:
@@ -178,6 +191,7 @@ jobs:
       attestations: write
     env:
       AZIMUT_REQUIRE_BINARIES: "1"      # jamais de paquet sans FFmpeg / ExifTool embarqués
+      AZIMUT_REQUIRE_NATIVE: "1"        # jamais de paquet sans l'accélérateur Rust (repli Python si absent)
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803   # v6.1.0
         with:
@@ -231,6 +245,12 @@ jobs:
       # français pour les nouvelles chaînes même si le contrôle de couverture passe.
       - name: Compiler les catalogues de traduction
         run: python tools/update_translations.py --release
+
+      - name: Accélérateur Rust (inclus dans le paquet)
+        shell: bash
+        run: |
+          python native/build.py
+          python -c "from azimut.core import native; assert native.load() is not None, 'extension Rust non chargée'"
 
       - name: Construire (PyInstaller)
         run: python packaging/build.py

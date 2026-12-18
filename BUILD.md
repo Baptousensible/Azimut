@@ -44,6 +44,56 @@ préférences, et n'est pas « clé en main ».
 Équivalent direct : `python -m PyInstaller packaging/azimut.spec --noconfirm --clean`
 (mais il faut avoir lancé `python packaging/fetch_binaries.py` avant).
 
+## Accélérateur Rust (inclus dans les paquets officiels)
+
+Azimut embarque une extension Rust optionnelle, `azimut._native` (PyO3, ABI stable Python 3.11+),
+qui accélère les traitements lourds de Dedup et Scope :
+
+- empreintes BLAKE2b des fichiers (audit du contenu Scope, empreintes Dedup) : hachage SIMD, GIL
+  libéré pendant le calcul ;
+- hachage par lots multi-thread des phases Dedup et Scope (ouverture sans suivre un lien
+  symbolique et sans bloquer sur un tube nommé), avec gros fichiers isolés et annulables ;
+- empreinte rapide Dedup (échantillons début, milieu, fin) ;
+- regroupement des images similaires par dHash 64 bits (composantes proches, puis grappes en étoile) ;
+- appariement visuel global de Scope (mêmes candidats, tri et affectation que le repli Python).
+
+Le résultat est identique au repli Python, qui reste utilisé automatiquement si l'extension est
+absente, ne se charge pas ou si `AZIMUT_SANS_NATIVE=1`. Les paquets officiels l'incluent :
+`packaging/build.py` la compile avant PyInstaller (`AZIMUT_REQUIRE_NATIVE=1` fait échouer le build
+si elle manque), `packaging/azimut.spec` l'ajoute au paquet et `packaging/check_selftest.py` refuse
+un paquet où `azimut._native` manque. `--selftest` la signale dans le rapport (clé `native`).
+
+Prérequis pour compiler l'extension : Rust stable (`cargo`, par exemple via rustup). PyO3 en ABI
+stable n'a pas besoin des en-têtes Python ni de compilation croisée : la même commande est prévue
+pour Linux, macOS et Windows. Elle est vérifiée par la CI (`build` et `tests-branches`, cargo
+préinstallé), y compris sous Windows et macOS.
+
+```bash
+python native/build.py                            # → azimut/_native.abi3.so (Linux/macOS) ou _native.pyd (Windows)
+AZIMUT_SKIP_NATIVE=1 python packaging/build.py    # build de développement sans Rust (repli Python)
+AZIMUT_REQUIRE_NATIVE=1 python packaging/build.py # build officiel : échoue si l'extension manque
+```
+
+Le dossier cible de Cargo est `build/rust/` (ignoré par Git) et les versions des crates sont
+figées dans `native/azimut_core/Cargo.lock` (`cargo build --locked`). `tools/bench_native.py`
+compare l'extension au repli Python. Mesures relevées le 18 décembre 2026 sur Linux x86_64
+(AMD Ryzen 5 5500U, Python 3.15) ; elles varient selon la machine :
+
+| Tâche | Repli Python | Extension Rust | Gain |
+|---|---|---|---|
+| BLAKE2b-256 d'un fichier de 256 Mio (blocs de 1 Mio) | 0,43 s (620 Mo/s) | 0,23 s (1 150 Mo/s) | ×1,9 |
+| Regroupement de 10 000 dHash (tolérance 3) | 60 ms | 5,4 ms | ×11 |
+| Appariement visuel de 400 × 400 images proches (Scope) | 470 ms | 9,9 ms | ×47 |
+
+Sur un audit Scope de 480 Mio en 4 threads (120 fichiers de 4 Mio, comme `CompareWorker`), le
+hachage passe de 0,40 s avec le repli Python à 0,22 s avec l'extension (×1,8), empreintes
+identiques. Un scan Dedup de 100 JPEG réels reste limité par le décodage Pillow (≈0,26 s dans les
+deux modes, mêmes 50 groupes).
+
+Sous Windows et macOS, la compilation et l'inclusion dans les paquets sont prises en charge par la
+CI (job `test` et job `package`). En mode fichier unique, `packaging/build.py` n'inspecte pas
+l'archive mais l'auto-test du binaire vérifie que `azimut._native` se charge bien.
+
 ## Paquets Linux (.deb, .rpm, archive portable)
 
 Une fois `dist/Azimut/` construit (mode dossier) :

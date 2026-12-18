@@ -152,6 +152,16 @@ HIDDEN_IMPORTS += [
     "cryptography.hazmat.primitives.serialization",
     "packaging.version",
 ]
+# Accélérateur Rust compilé par native/build.py (azimut/_native.abi3.so ou _native.pyd) :
+# sans hiddenimport, PyInstaller ne voit pas ce module d'extension.
+_NATIVE_FILES = [path for pattern in ("_native*.so", "_native*.pyd")
+                 for path in sorted((ROOT / "azimut").glob(pattern))]
+if _NATIVE_FILES:
+    HIDDEN_IMPORTS += ["azimut._native"]
+    print(f"[azimut.spec] accélérateur Rust embarqué : {_NATIVE_FILES[0].name}")
+else:
+    print("[azimut.spec] accélérateur Rust absent : repli Python "
+          "(python native/build.py pour le compiler).")
 
 EXTRA_DATAS: list = []
 EXTRA_BINARIES: list = []
