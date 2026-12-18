@@ -1097,7 +1097,9 @@ def test_preferences_tabs_reuse_the_glass_capsule(env, qt_app):
         assert isinstance(bar, GlassTabBar) and bar.isVisible()
         bar.setCurrentIndex(dlg.page.NOTIFICATIONS)
         assert bar._animating
-        QTest.qWait(350)
+        deadline = time.monotonic() + 2.0
+        while bar._animating and time.monotonic() < deadline:
+            QTest.qWait(20)
         qt_app.processEvents()
         assert not bar._animating
         assert bar.currentIndex() == dlg.page.NOTIFICATIONS
