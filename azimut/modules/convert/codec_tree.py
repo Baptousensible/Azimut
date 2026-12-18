@@ -23,21 +23,19 @@ from typing import Any, Callable, Collection, Mapping, Sequence
 from PySide6.QtCore import QCoreApplication, QEvent, Qt, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
-    QComboBox, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QSlider, QVBoxLayout, QWidget,
+    QComboBox, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget,
 )
 
 from azimut.modules.convert import advanced
-from azimut.ui.controls import SwitchRow, attach_value_bubble, fit_combo_to_panel
+from azimut.ui.controls import MirroredSlider, NoWheelComboBox, SwitchRow, attach_value_bubble, fit_combo_to_panel
 from azimut.ui.theme import scaled
 from azimut.modules.convert.profiles import (
     AUDIO_CODECS, PROFILES, Profile, audio_codecs_for, get_profile, profiles_for,
 )
 
-KIND_TITLES = {"image": "Images", "video": "Vidéos", "audio": "Audio"}
 DEFAULT_MISSING_REASON = "encodeur manquant"
 GPU_TAG = "GPU"                                  # repère des profils accélérés par la carte graphique
 
-_TIP_RIGHT = "Vers la droite : meilleure qualité, fichier plus gros."
 _INDENT = 10                                     # un cran de la hiérarchie section → codec → réglage
 
 
@@ -58,7 +56,7 @@ class SliderRow(QWidget):
         # Largeurs mises à l'échelle du zoom : à 150 %, « Vidéo » ne tenait plus dans
         # 74 px figés et se faisait rogner de 2 px.
         self.label.setMinimumWidth(scaled(74))
-        self.slider = QSlider(Qt.Orientation.Horizontal)
+        self.slider = MirroredSlider(Qt.Orientation.Horizontal)
         self.slider.setPageStep(1)
         self.slider.setMinimumWidth(scaled(80))
         self.slider.setMinimumHeight(scaled(18))
@@ -135,7 +133,7 @@ class _HdrRow(QWidget):
         lay.setSpacing(8)
         self.label = QLabel(self.tr("HDR"))
         self.label.setMinimumWidth(scaled(74))
-        self.combo = QComboBox()
+        self.combo = NoWheelComboBox()
         fit_combo_to_panel(self.combo)
         self.combo.addItem(self.tr("Tone-mapping vers SDR"), "T")
         self.combo.addItem(self.tr("HDR natif (AV1 10 bits)"), "H")
@@ -194,7 +192,7 @@ class CodecPanel(QWidget):
         super().__init__(parent)
         self.setObjectName("CodecPanel")
         self._combos: dict[str, QComboBox] = {}
-        self._audio_combo = QComboBox()
+        self._audio_combo = NoWheelComboBox()
         self._rows: dict[str, dict[str, SliderRow]] = {}
         self._video_audio_rows: dict[str, dict[str, SliderRow]] = {}
         self._containers: dict[str, QWidget] = {}
@@ -244,16 +242,16 @@ class CodecPanel(QWidget):
         lay.setSpacing(6)
 
         # ── Images ──
-        lay.addWidget(self._section_label(KIND_TITLES["image"]))
-        combo = self._combos["image"] = QComboBox()
+        lay.addWidget(self._section_label(self.tr("Images")))
+        combo = self._combos["image"] = NoWheelComboBox()
         combo.currentIndexChanged.connect(lambda _i: self._on_kind_combo("image"))
-        lay.addWidget(self._combo_row("Codec", combo))
+        lay.addWidget(self._combo_row(self.tr("Codec"), combo))
         self._fill_combo(combo, profiles_for("image"))
         for profile in profiles_for("image"):
             self._add_codec(lay, profile, self._containers)
 
         # ── Vidéos : deux listes (image et audio) ──
-        lay.addWidget(self._section_label(KIND_TITLES["video"]))
+        lay.addWidget(self._section_label(self.tr("Vidéos")))
         # Matériel détecté : on sait tout de suite si NVENC / QSV / VA-API est utilisable, et pour quels codecs.
         self.hardware_label = QLabel()
         self.hardware_label.setProperty("role", "muted")
@@ -267,12 +265,12 @@ class CodecPanel(QWidget):
         self.quality_hint.setWordWrap(True)
         self.quality_hint.hide()
         lay.addWidget(self.quality_hint)
-        vcombo = self._combos["video"] = QComboBox()
+        vcombo = self._combos["video"] = NoWheelComboBox()
         vcombo.currentIndexChanged.connect(lambda _i: self._on_kind_combo("video"))
-        lay.addWidget(self._combo_row("Vidéo", vcombo))
+        lay.addWidget(self._combo_row(self.tr("Vidéo"), vcombo))
         self._fill_combo(vcombo, self._visible_video_profiles())
         self._audio_combo.currentIndexChanged.connect(lambda _i: self._on_audio_combo())
-        lay.addWidget(self._combo_row("Audio", self._audio_combo))
+        lay.addWidget(self._combo_row(self.tr("Audio"), self._audio_combo))
         self._fill_audio_combo(get_profile(str(vcombo.currentData())), None)
         self.hdr = _HdrRow()
         self._hdr_wanted = "T"                     # choix de l'utilisateur, même quand « HDR natif » est grisé
@@ -285,10 +283,10 @@ class CodecPanel(QWidget):
             self._add_codec(lay, profile, self._video_audio_containers, video_audio=True)
 
         # ── Audio ──
-        lay.addWidget(self._section_label(KIND_TITLES["audio"]))
-        acombo = self._combos["audio"] = QComboBox()
+        lay.addWidget(self._section_label(self.tr("Audio")))
+        acombo = self._combos["audio"] = NoWheelComboBox()
         acombo.currentIndexChanged.connect(lambda _i: self._on_kind_combo("audio"))
-        lay.addWidget(self._combo_row("Codec", acombo))
+        lay.addWidget(self._combo_row(self.tr("Codec"), acombo))
         self._fill_combo(acombo, profiles_for("audio"))
         for profile in profiles_for("audio"):
             self._add_codec(lay, profile, self._containers)
@@ -324,75 +322,91 @@ class CodecPanel(QWidget):
             self._rows[profile.id] = rows
             self._reset_buttons[profile.id] = reset
 
+    def _preset_label(self, profile: Profile) -> str:
+        word = advanced.preset_word(profile)
+        if word == "niveau":
+            return self.tr("Niveau")
+        if word == "effort":
+            return self.tr("Effort")
+        if word == "compression":
+            return self.tr("Compression")
+        if word == "profil":
+            return self.tr("Profil")
+        return self.tr("Preset")
+
+    def _quality_label(self, profile: Profile) -> str:
+        return self.tr("Distance") if advanced.quality_word(profile) == "distance" else self.tr("Qualité")
+
     def _make_rows(self, profile: Profile, *, video_audio: bool = False) -> dict[str, SliderRow]:
         """Curseurs applicables à ce codec (plages et valeurs exactes posées par ``configure``)."""
         rows: dict[str, SliderRow] = {}
         pid = profile.id
         if advanced.crf_range(profile):
-            rows["crf"] = SliderRow("CRF", "Qualité de compression. Vers la droite : meilleure qualité et "
-                                    "fichier plus gros ; le nombre CRF diminue.")
+            rows["crf"] = SliderRow("CRF", self.tr(
+                "Qualité de compression. Vers la droite : meilleure qualité et fichier plus gros ; "
+                "le nombre CRF diminue."))
         if advanced.preset_choices(profile):
-            rows["preset"] = SliderRow(advanced.preset_word(profile).capitalize(),
-                                       self._preset_tip(profile))
+            rows["preset"] = SliderRow(self._preset_label(profile), self._preset_tip(profile))
         if advanced.quality_range(profile):
-            rows["quality"] = SliderRow(advanced.quality_word(profile).capitalize(),
-                                        self._quality_tip(profile))
+            rows["quality"] = SliderRow(self._quality_label(profile), self._quality_tip(profile))
         if profile.kind != "video" and advanced.bitrate_range(profile):
-            rows["bitrate"] = SliderRow("Débit", "Débit de l'audio en kbit/s. " + _TIP_RIGHT)
+            rows["bitrate"] = SliderRow(self.tr("Débit"), self.tr(
+                "Débit de l'audio en kbit/s. Vers la droite : meilleure qualité, fichier plus gros."))
         edited_key = advanced.video_audio_key(pid) if video_audio else pid
         for name, row in rows.items():
             row.valueChanged.connect(lambda value, key=edited_key, k=name: self._on_row_value(key, k, value))
         return rows
 
-    @staticmethod
-    def _preset_tip(profile: Profile) -> str:
+    def _preset_tip(self, profile: Profile) -> str:
         fam = advanced.family(profile)
         if profile.kind == "audio":
-            return ("Niveau de compression FLAC. Sans perte : la qualité ne change pas. Vers la droite : "
-                    "fichier plus petit, encodage plus lent.")
+            return self.tr("Niveau de compression FLAC. Sans perte : la qualité ne change pas. Vers la droite : "
+                           "fichier plus petit, encodage plus lent.")
         if fam == "png":
-            return ("Niveau de compression PNG (0–9). Vers la droite : fichier plus petit, écriture plus lente.")
+            return self.tr("Niveau de compression PNG (0–9). Vers la droite : fichier plus petit, "
+                           "écriture plus lente.")
         if fam == "jxl":
-            return ("Effort JPEG XL (1–9). Vers la droite : encodage plus lent, fichier plus petit.")
+            return self.tr("Effort JPEG XL (1–9). Vers la droite : encodage plus lent, fichier plus petit.")
         if fam == "tiff":
-            return ("Compression TIFF : PackBits (rapide), LZW (équilibré), Deflate (fichier plus petit).")
+            return self.tr("Compression TIFF : PackBits (rapide), LZW (équilibré), Deflate (fichier plus petit).")
         if fam == "prores":
-            return ("Profil ProRes : proxy (léger) … 4444 (qualité maximale).")
+            return self.tr("Profil ProRes : proxy (léger) … 4444 (qualité maximale).")
         hw = advanced.hardware_kind(profile)
         if hw == "nvenc":
-            return ("Preset NVENC : p1 (plus rapide) … p7 (plus lent et plus efficace).")
+            return self.tr("Preset NVENC : p1 (plus rapide) … p7 (plus lent et plus efficace).")
         if hw == "qsv":
-            return ("Preset Quick Sync : veryfast (rapide) … veryslow (plus lent et plus efficace).")
+            return self.tr("Preset Quick Sync : veryfast (rapide) … veryslow (plus lent et plus efficace).")
         if fam == "vp9":
-            return ("Vitesse d'encodage VP9 (cpu-used). Vers la droite : plus lent, compression plus efficace.")
-        return ("Vitesse d'encodage. Vers la droite : plus lent, mais compression plus efficace "
-                "(fichier plus petit à qualité égale).")
+            return self.tr("Vitesse d'encodage VP9 (cpu-used). Vers la droite : plus lent, compression plus efficace.")
+        return self.tr("Vitesse d'encodage. Vers la droite : plus lent, mais compression plus efficace "
+                       "(fichier plus petit à qualité égale).")
 
-    @staticmethod
-    def _quality_tip(profile: Profile) -> str:
+    def _quality_tip(self, profile: Profile) -> str:
         fam = advanced.family(profile)
         if fam == "jxl":
-            return ("Distance JPEG XL : 0 = sans perte ; plus la valeur est basse, meilleure est la qualité.")
+            return self.tr("Distance JPEG XL : 0 = sans perte ; plus la valeur est basse, meilleure est la qualité.")
         if fam == "mjpeg":
-            return "Qualité JPEG (-q:v) : l'échelle est inversée pour que la droite donne la meilleure qualité."
+            return self.tr("Qualité JPEG (-q:v) : l'échelle est inversée pour que la droite donne la meilleure "
+                           "qualité.")
         if fam in ("mpeg4", "mpeg2"):
-            return ("Qualité MPEG (-q:v) : l'échelle est inversée pour que la droite donne la meilleure qualité "
-                    "et le fichier le plus gros.")
+            return self.tr("Qualité MPEG (-q:v) : l'échelle est inversée pour que la droite donne la meilleure "
+                           "qualité et le fichier le plus gros.")
         if fam == "theora":
-            return "Qualité Theora (-q:v, 0–10). " + _TIP_RIGHT
+            return self.tr("Qualité Theora (-q:v, 0–10). Vers la droite : meilleure qualité, fichier plus gros.")
         if fam == "webp":
-            return "Qualité WebP, de 0 à 100. " + _TIP_RIGHT
+            return self.tr("Qualité WebP, de 0 à 100. Vers la droite : meilleure qualité, fichier plus gros.")
         if fam == "heic":
-            return "Qualité HEIC, de 0 à 100. " + _TIP_RIGHT
-        return "Qualité de l'encodeur. " + _TIP_RIGHT
+            return self.tr("Qualité HEIC, de 0 à 100. Vers la droite : meilleure qualité, fichier plus gros.")
+        return self.tr("Qualité de l'encodeur. Vers la droite : meilleure qualité, fichier plus gros.")
 
     def _build_performance(self, lay: QVBoxLayout) -> None:
-        lay.addWidget(self._section_label("Performances"))
-        self.slider_threads = SliderRow("Threads", "Threads par encodage (images et vidéos). « Auto » : bornés pour "
-                                        "limiter la mémoire (vidéo). En parallélisme automatique, cette valeur "
-                                        "sert aussi à calculer combien de fichiers peuvent avancer ensemble.")
+        lay.addWidget(self._section_label(self.tr("Performances")))
+        self.slider_threads = SliderRow(self.tr("Threads"), self.tr(
+            "Threads par encodage (images et vidéos). « Auto » : bornés pour limiter la mémoire (vidéo). "
+            "En parallélisme automatique, cette valeur sert aussi à calculer combien de fichiers peuvent "
+            "avancer ensemble."))
         self.slider_threads.set_choices(range(0, advanced.MAX_THREADS + 1), 0,
-                                        lambda v: "Auto" if int(v) == 0 else str(v))
+                                        lambda v: self.tr("Auto") if int(v) == 0 else str(v))
         self.chk_parallel_auto = SwitchRow(self.tr("Parallélisme automatique (recommandé)"))
         self.chk_parallel_auto.setToolTip(self.tr(
             "Répartit les fichiers selon les cœurs disponibles et le réglage Threads : les copies et les "
@@ -400,15 +414,18 @@ class CodecPanel(QWidget):
             "GPU (NVENC, QSV, VA-API), une seule avec un encodeur processeur, qui utilise déjà tous les "
             "cœurs et beaucoup de mémoire. Décochez pour régler chaque famille à la main."))
         self.parallel_rows: dict[str, SliderRow] = {
-            "image": SliderRow("Images", self.tr("Fichiers image convertis en même temps. Chaque encodage "
-                                                 "utilise le nombre de threads choisi ci-dessus.")),
-            "audio": SliderRow("Audios", self.tr("Fichiers audio convertis en même temps : les encodeurs audio "
-                                                 "sont presque mono-thread, un peu de parallélisme aide.")),
-            "video": SliderRow("Vidéos", self.tr("Vidéos encodées en même temps. Au-delà de 1, chaque encodeur "
-                                                 "doit partager les threads et la mémoire : à réserver aux "
-                                                 "machines puissantes.")),
-            "copy": SliderRow("Copies", self.tr("Fichiers copiés en même temps (déjà au bon format, documents, "
-                                                "JSON…). Cette étape est limitée par le disque, pas par le processeur.")),
+            "image": SliderRow(self.tr("Images"), self.tr(
+                "Fichiers image convertis en même temps. Chaque encodage utilise le nombre de threads choisi "
+                "ci-dessus.")),
+            "audio": SliderRow(self.tr("Audios"), self.tr(
+                "Fichiers audio convertis en même temps : les encodeurs audio sont presque mono-thread, "
+                "un peu de parallélisme aide.")),
+            "video": SliderRow(self.tr("Vidéos"), self.tr(
+                "Vidéos encodées en même temps. Au-delà de 1, chaque encodeur doit partager les threads et "
+                "la mémoire : à réserver aux machines puissantes.")),
+            "copy": SliderRow(self.tr("Copies"), self.tr(
+                "Fichiers copiés en même temps (déjà au bon format, documents, JSON…). Cette étape est "
+                "limitée par le disque, pas par le processeur.")),
         }
         self._manual_parallel: dict[str, int] = {kind: 1 for kind in advanced.PARALLEL_KINDS}
         self.chk_low_priority = SwitchRow(self.tr("Priorité basse (garde l'ordinateur réactif)"))
@@ -512,12 +529,23 @@ class CodecPanel(QWidget):
         """Rappel CPU/GPU affiché seulement quand une accélération matérielle est disponible."""
         self.quality_hint.setVisible(visible)
 
+    def _reason_text(self, reason: str) -> str:
+        """Traduit les raisons connues renvoyées par le moteur, sans toucher aux autres."""
+        texts = {
+            "pillow-heif manquant": self.tr("pillow-heif manquant"),
+            "périphérique VA-API absent": self.tr("périphérique VA-API absent"),
+            "pilote ou GPU ne répond pas": self.tr("pilote ou GPU ne répond pas"),
+            "encodeur manquant": self.tr("encodeur manquant"),
+        }
+        return texts.get(reason, reason)
+
     def _label(self, pid: str) -> str:
-        label = self._labels.get(pid, pid)
+        raw = self._labels.get(pid, pid)
+        label = " + ".join(QCoreApplication.translate("Profiles", part) for part in raw.split(" + "))
         if advanced.hardware_kind(get_profile(pid)):
             label = f"{label} · {GPU_TAG}"
         reason = self._unavailable.get(pid)
-        return label if reason is None else f"{label} — {reason}"
+        return label if reason is None else f"{label} — {self._reason_text(reason)}"
 
     def _description(self, profile: Profile) -> str:
         """Description du codec, traduite à l'affichage (le profil reste une donnée pure)."""
@@ -772,12 +800,12 @@ class CodecPanel(QWidget):
         self.qualityEdited.emit(key)
 
     def set_codec_available(self, profile_id: str, available: bool,
-                            reason: str = DEFAULT_MISSING_REASON) -> None:
+                            reason: str | None = None) -> None:
         """Signale dans les listes un codec impossible ici (il reste sélectionnable)."""
         if available:
             self._unavailable.pop(profile_id, None)
         else:
-            self._unavailable[profile_id] = reason
+            self._unavailable[profile_id] = reason or DEFAULT_MISSING_REASON
         for combo in (*self._combos.values(), self._audio_combo):
             index = combo.findData(profile_id)
             if index >= 0:

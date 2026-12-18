@@ -771,6 +771,42 @@ def test_data_table_columns_and_rows_follow_zoom(manager):
         table.close()
 
 
+def test_data_table_min_width_keeps_columns_readable_and_scrolls(manager):
+    """Une colonne `min_width` garde sa largeur lisible ; trop étroit, le tableau défile."""
+    cols = [Column("a", "A", width=100, min_width=150),
+            Column("b", "B", width=100, min_width=150),
+            Column("c", "C", width=100, min_width=150)]
+    table = DataTable(cols)
+    table.show()
+    try:
+        table.resize(520, 200)
+        QTest.qWait(10)
+        assert not table.horizontalScrollBar().isVisible()
+        assert all(table.columnWidth(i) >= scaled(150) for i in range(3))
+        table.resize(380, 200)
+        QTest.qWait(10)
+        assert table.horizontalScrollBar().isVisible()
+        assert all(table.columnWidth(i) >= scaled(150) for i in range(3))
+    finally:
+        table.close()
+
+
+def test_data_table_header_floor_does_not_double_scale_at_zoom(manager):
+    """À 150 %, la largeur minimale d'un en-tête suit le zoom une seule fois."""
+    table = DataTable([Column("d", "Date de prise de vue", width=150)])
+    table.resize(170, 100)
+    table.show()
+    try:
+        manager.set_zoom(1.5)
+        QTest.qWait(20)
+        # Un double facteur créerait une largeur minimale supérieure à la vue (et
+        # une barre horizontale) alors que le texte de l'en-tête tient dans 170 px.
+        assert not table.horizontalScrollBar().isVisible()
+        assert table.columnWidth(0) <= table.viewport().width()
+    finally:
+        table.close()
+
+
 def test_data_table_recolors_on_theme_change(manager):
     table = DataTable(COLS)
     table.data_model.set_rows([{"name": "a", "size": 1, "_tag": "ok"}])

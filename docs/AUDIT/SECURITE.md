@@ -4,7 +4,7 @@
 **Périmètre :** arborescence complète — `azimut/`, `packaging/`, `.github/workflows/`, `tests/`, `docs/AUDIT/`
 **Version auditée :** arborescence de travail, sans dépôt Git (pas d'empreinte de commit disponible)
 **Résultat :** 15 constats corrigés (dont 1 élevé, 5 moyens ; 2 non exécutés ici : CI et Windows),
-2 constats documentés, 11 risques résiduels
+2 partiellement corrigés, 11 risques résiduels (R-04, R-07 et R-11 traités depuis l'audit initial)
 
 > **Méthode de revue.** Revue complète par l'agent principal, puis deux relectures en lecture seule
 > (surfaces UI/launcher, puis chaîne de release et cohérence du rapport). Trois passes d'audit
@@ -56,8 +56,8 @@ constat, correctif, puis test de régression. Pas de fuzzing ni d'instrumentatio
 | SEC-113 | Restauration qui supprime des dossiers vides sans rapport | Faible | Corrigé |
 | SEC-114 | Attestation de provenance produite dans le job de release, pas dans les jobs de build | Moyenne | Corrigé (non exécuté) |
 | SEC-115 | Fenêtre entre la vérification et le lancement de l'installeur de mise à jour | Faible | Corrigé (non exécuté) |
-| SEC-116 | Aucune révocation de clé, ordre de rotation piégeux | Information | Documenté (R-07) |
-| SEC-117 | Rejeu d'une ancienne release signée sur un profil neuf | Faible | Documenté (R-11) |
+| SEC-116 | Aucune révocation de clé, ordre de rotation piégeux | Information | Partiellement corrigé (R-07, 16/12/2026) |
+| SEC-117 | Rejeu d'une ancienne release signée sur un profil neuf | Faible | Partiellement corrigé (R-11, 16/12/2026) |
 
 Gravités : **Élevée** = perte de données ou contournement d'un contrôle explicite avec conséquences
 réelles ; **Moyenne** = action possible hors du périmètre prévu, avec une interaction utilisateur ;
@@ -321,10 +321,44 @@ Chemin Windows uniquement, non exécuté ici.
 **Test.** `tests/launcher/test_cli_updates.py::test_apply_update_rechecks_the_installer_after_the_wait`
 (le fichier est remplacé pendant l'attente simulée : rien n'est lancé, code 2).
 
-### SEC-116 et SEC-117 — documentés
+### SEC-116 et SEC-117 — traités le 16/12/2026
 
-Pas de révocation de clé et ordre de rotation piégeux (R-07) ; rejeu d'une release signée plus ancienne
-sur un profil neuf (R-11). Ces deux points demandent une décision de conception, pas un correctif local.
+**SEC-116 (R-07) — partiellement corrigé.** La rotation de clé est outillée : `verify_signature()`
+accepte jusqu'à quatre signatures ; `sign_update_manifest.py` garde les champs historiques
+`key_id`/`signature` à la racine (lus par les clients ≤ 0.3.3) et ajoute les autres clés dans
+`signatures` ; le workflow signe avec l'ancienne puis la nouvelle clé via
+`AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY`. La procédure en trois étapes (publier la clé publique, signer
+avec les deux clés, retirer l'ancien secret puis l'ancienne clé de `keys.py`) est documentée dans
+`keys.py` et `RELEASING.md`. Limite : il n'existe pas de liste de révocation signée ; retirer une clé
+de `keys.py` ne la révoque que pour les nouvelles versions. Les clients déjà installés qui ne
+connaissent pas encore la nouvelle clé restent dépendants de l'ancienne jusqu'à leur mise à jour.
+**Tests :** `tests/core/test_updates.py::test_dual_signature_keeps_legacy_fields_readable_by_old_clients`,
+`tests/packaging/test_update_manifest.py::test_sign_manifest_many_keeps_the_legacy_fields_for_old_clients`.
+
+**SEC-117 (R-11) — partiellement corrigé.** Le workflow passe `--min-client` depuis la variable de
+dépôt `AZIMUT_MIN_CLIENT`. Cette variable est vide par défaut : `ManualUpdateRequired` ne s'active
+que lorsqu'elle est définie. `make_update_manifest.py` refuse une valeur supérieure à la version
+publiée et `UpdateService.check()` lève `ManualUpdateRequired` pour un client trop ancien. Le
+mécanisme `updates.highest_seen`, antérieur à ce correctif, mémorise la version la plus haute lors
+des contrôles effectués. `published_at` est désormais obligatoire dans le manifeste et comparé à
+`updates.highest_published_at` : toute release dont la date est antérieure à une date déjà vue est
+ignorée, même si sa version est supérieure. La version et la date sont enregistrées dès le premier
+contrôle valide, y compris quand la version est ignorée ou déjà installée. Un manifeste sans
+`published_at` (ou avec une date invalide) est refusé ; une date enregistrée corrompue bloque le
+contrôle et est réparée, et une date future de plus de 24 h est ignorée sans être mémorisée.
+Limite restante : sur un profil vierge, le tout premier manifeste signé reçu fixe la référence
+(confiance au premier contact) ; un rejeu lors de ce tout premier contrôle n'est pas détectable
+localement. `AZIMUT_MIN_CLIENT` ne le détecte pas non plus, car un ancien manifeste rejoué porte
+son propre `min_client` (souvent absent). Une source de fraîcheur externe ou un `min_client`
+obligatoire dans tous les manifestes serait nécessaire.
+**Tests :** `tests/packaging/test_update_manifest.py::test_min_client_cannot_exceed_the_release_version`,
+`tests/packaging/test_update_manifest.py::test_build_manifest_requires_and_normalizes_the_publication_date`,
+`tests/core/test_updates.py::test_a_too_old_client_is_asked_to_update_manually`,
+`tests/core/test_updates.py::test_a_version_older_than_the_high_water_mark_is_not_replayed`,
+`tests/core/test_updates.py::test_first_legitimate_check_pins_published_at_then_rejects_older_replay`,
+`tests/core/test_updates.py::test_first_contact_accepts_the_first_signed_manifest_without_local_reference`,
+`tests/core/test_updates.py::test_an_older_published_at_is_ignored_even_with_a_higher_version`,
+`tests/core/test_updates.py::test_manifest_requires_a_valid_publication_date`.
 
 ---
 
@@ -380,11 +414,11 @@ ferment ce cas.
 | R-04 | `AZIMUT_RELEASE_GATE` est une simple variable : elle ne prouve pas une approbation. La barrière réelle est la règle de reviewers de l'environnement GitHub, non auditable depuis le code. De même, un tag `v*` peut modifier le workflow qu'il exécute : le contrôle d'ascendance ne protège que le workflow du dépôt. | **Fait (11/12/2026)** : la protection des tags `v*` est active (ruleset « Tags de version (v*) », création, déplacement et suppression réservés à l'administration du dépôt) et la règle de reviewers est en place sur l'environnement `release` ; les deux sont documentées dans RELEASING.md. |
 | R-05 | Scope lit un fichier atteint par un lien symbolique placé dans un dossier analysé (lecture seule, empreinte). | Refuser les liens symboliques à l'analyse de contenu. |
 | R-06 | Le verrou de dossier reste optionnel : un traitement sans verrou peut entrer en concurrence avec un autre. | Verrouiller par défaut dans tous les modules. |
-| R-07 | Aucune révocation de clé : une clé compromise reste valide jusqu'à une rotation publiée. L'ordre de rotation est piégeux : signer avec la nouvelle clé avant qu'une version contenant sa clé publique soit installée fait refuser les mises à jour par les anciens clients. | Livrer d'abord la clé publique (version intermédiaire), attendre l'adoption, puis signer avec la nouvelle clé ; documenter la révocation et la version minimale acceptée. |
+| R-07 | Aucune révocation de clé : une clé compromise reste valide jusqu'à une rotation publiée. L'ordre de rotation est piégeux : signer avec la nouvelle clé avant qu'une version contenant sa clé publique soit installée fait refuser les mises à jour par les anciens clients. | **Partiellement fait (16/12/2026)** : rotation en deux temps outillée (détail en SEC-116) ; révocation par retrait de la clé de `keys.py`, effective seulement pour les nouvelles versions. |
 | R-08 | FFmpeg peut suivre des références locales d'une playlist fabriquée (`concat`, HLS) : `-protocol_whitelist file` autorise le protocole `file`, donc un média peut intégrer un autre fichier local au résultat. Aucun envoi réseau, aucun canal d'exfiltration automatique. | Rejeter les formats détectés `concat`/`hls` avant conversion, ou tester ce cas et le documenter. |
 | R-09 | Les fichiers de préférences et d'historique sont des JSON modifiables par l'utilisateur. | Hors périmètre : un attaquant avec les droits du compte peut aussi modifier le code. |
 | R-10 | Un journal de quarantaine antérieur à la version 2 (sans signature) demande une confirmation, mais rien ne distingue visuellement un journal forgé d'un journal ancien. La signature couvre la liste des racines, pas les lignes du journal : un `journal.meta.json` authentique copié depuis une autre quarantaine de la même machine confine un journal forgé à ces racines. | Migration assistée : signer les journaux existants au premier lancement. Étudier une signature du contenu du journal, pas seulement des racines. |
-| R-11 | Rejeu : sur un profil neuf, la préférence `updates.highest_seen` n'existe pas et `published_at` n'est pas comparé. Une compromission du canal GitHub (sans la clé) peut rejouer une ancienne release signée, plus récente que la version installée. `--min-client` n'est jamais passé par le workflow : `ManualUpdateRequired` est inopérant en production. | Inscrire une version minimale prise en charge à la construction et la passer à `--min-client` ; enregistrer la version la plus haute vue dès le premier contrôle. |
+| R-11 | Rejeu : sur un profil neuf, la préférence `updates.highest_seen` n'existe pas et `published_at` n'est pas comparé. Une compromission du canal GitHub (sans la clé) peut rejouer une ancienne release signée, plus récente que la version installée. `--min-client` n'est jamais passé par le workflow : `ManualUpdateRequired` est inopérant en production. | **Partiellement fait (16/12/2026)** : `--min-client` câblé via `AZIMUT_MIN_CLIENT` (variable vide par défaut) et `published_at` obligatoire comparé à `updates.highest_published_at` ; une date antérieure est ignorée, et version/date sont enregistrées dès le premier contrôle valide, même si la version est ignorée ou déjà installée (détail en SEC-117). Limite : le tout premier manifeste signé d'un profil vierge n'a pas de référence locale (confiance au premier contact), et `AZIMUT_MIN_CLIENT` ne couvre pas un ancien manifeste rejoué qui porte son propre `min_client`. |
 
 ---
 

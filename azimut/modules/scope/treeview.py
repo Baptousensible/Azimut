@@ -32,7 +32,9 @@ from typing import Iterator
 from PySide6.QtCore import (
     QAbstractItemModel,
     QCoreApplication,
+    QEvent,
     QModelIndex,
+    QPoint,
     QRect,
     QRectF,
     QSize,
@@ -63,8 +65,9 @@ from PySide6.QtWidgets import (
 
 from azimut.modules.scope import engine as eng
 from azimut.ui import icons
+from azimut.ui.fonts import ui_font
 from azimut.ui.selection import attach_row_marker, paint_row_markers
-from azimut.ui.theme import ThemeManager, scaled, token
+from azimut.ui.theme import ThemeManager, connect_theme, scaled, token
 from azimut.ui.widgets import OPENABLE_EXTS, StatusChip, plain_tooltip
 
 
@@ -112,12 +115,15 @@ _STATE_HINT = {
     eng.STATE_DIFF: QT_TRANSLATE_NOOP("ScopeTree", "Les effectifs, la répartition par type ou le contenu diffèrent."),
     eng.STATE_ONLY_A: QT_TRANSLATE_NOOP("ScopeTree", "Ce dossier existe dans la mère, mais pas dans la fille."),
     eng.STATE_ONLY_B: QT_TRANSLATE_NOOP("ScopeTree", "Ce dossier existe dans la fille, mais pas dans la mère."),
+    eng.STATE_INACCESSIBLE: QT_TRANSLATE_NOOP(
+        "ScopeTree", "Ce dossier existe mais n'a pas pu être lu : son contenu n'est pas vérifié."),
 }
 _STATE_TEXT = {
     eng.STATE_EQUAL: QT_TRANSLATE_NOOP("ScopeTree", "Identique"),
     eng.STATE_DIFF: QT_TRANSLATE_NOOP("ScopeTree", "Différent"),
     eng.STATE_ONLY_A: QT_TRANSLATE_NOOP("ScopeTree", "Absent de la fille"),
     eng.STATE_ONLY_B: QT_TRANSLATE_NOOP("ScopeTree", "Absent de la mère"),
+    eng.STATE_INACCESSIBLE: QT_TRANSLATE_NOOP("ScopeTree", "Inaccessible"),
 }
 # Les libellés existent déjà dans ScopeWindow : les réutiliser garde les catalogues à jour.
 _KIND_META = {
@@ -167,18 +173,35 @@ def _files(n: int) -> str:
     return _plural(n, QCoreApplication.translate("ScopeTree", "fichier"), QCoreApplication.translate("ScopeTree", "fichiers"))
 
 
+def _side_detail(structure: eng.Structure, folder: str, count: int | None) -> str:
+    """Chemin réel et effectif, ou raison de l'absence ou de l'inaccessibilité."""
+    path = str(eng.folder_path(structure, folder))
+    if count is not None:
+        return f"{path}\n{_files(count)}"
+    error = (structure.inaccessible or {}).get(folder)
+    if error:
+        return QCoreApplication.translate("ScopeTree", "{path}\nDossier inaccessible ({error})").format(
+            path=path, error=error)
+    return QCoreApplication.translate("ScopeTree", "{path}\nDossier absent").format(path=path)
+
+
+def _kind_side_detail(structure: eng.Structure, folder: str, present: bool, count: int) -> str:
+    """Effectif d'une famille, ou raison de l'absence / de l'inaccessibilité du dossier."""
+    if present:
+        return _files(count)
+    error = (structure.inaccessible or {}).get(folder)
+    if error:
+        return QCoreApplication.translate("ScopeTree", "Dossier inaccessible")
+    return QCoreApplication.translate("ScopeTree", "Dossier absent")
+
+
 def _side_tooltip(cmp: eng.Comparison, node: "_Node", side: str) -> str:
     """Infobulle d'un côté du face-à-face : chemin et effectif, ou absence."""
-    root = cmp.a.root if side == "a" else cmp.b.root
-    path = str(root) if node.folder == "." else str(root / node.folder)
+    structure = cmp.a if side == "a" else cmp.b
     count = node.row.count_a if side == "a" else node.row.count_b
     label = QCoreApplication.translate("ScopeTree", "MÈRE : {details}") if side == "a" \
         else QCoreApplication.translate("ScopeTree", "FILLE : {details}")
-    if count is None:
-        detail = QCoreApplication.translate("ScopeTree", "{path}\nDossier absent").format(path=path)
-    else:
-        detail = f"{path}\n{_files(count)}"
-    return label.format(details=detail)
+    return label.format(details=_side_detail(structure, node.folder, count))
 
 
 def _delta(value: int) -> str:
@@ -220,13 +243,13 @@ def _difference_paths(cmp: eng.Comparison) -> tuple[set[str], set[tuple[str, str
     categories: set[tuple[str, str]] = set()
 
     def add_path(folder: str) -> None:
-        node = folder
-        while True:
+        node: str | None = folder
+        while node is not None and node != "." and node not in folders:
             folders.add(node)
-            if node == ".":
-                return
-            parent = Path(node).parent.as_posix()
+            parent = cmp.folder_parent(node)
             node = parent if parent not in ("", ".") else "."
+        if node == ".":
+            folders.add(".")
 
     for row in cmp.rows:
         if eng.row_has_differences(cmp, row):
@@ -252,12 +275,20 @@ def _nav_file_key(folder: str, kind: str, name: str) -> str:
     return f"file\x1f{folder}\x1f{kind}\x1f{name}"
 
 
-def _folder_ancestors(folder: str) -> list[str]:
+def _folder_ancestors(folder: str, cmp: eng.Comparison | None = None) -> list[str]:
     """Chemins du plus haut au dossier demandé, pour déplier tout son chemin."""
     chain = [folder]
     while chain[-1] != ".":
-        parent = Path(chain[-1]).parent.as_posix()
-        chain.append(parent if parent not in ("", ".") else ".")
+        if cmp is not None:
+            parent = cmp.folder_parent(chain[-1])
+        elif chain[-1] == ".":
+            parent = None
+        else:
+            raw = Path(chain[-1]).parent.as_posix()
+            parent = raw if raw not in ("", ".") else "."
+        if parent is None or parent == chain[-1]:
+            break
+        chain.append(parent)
     return list(reversed(chain))
 
 
@@ -327,11 +358,13 @@ def _build_nodes(cmp: eng.Comparison, only_differences: bool) -> list[_Node]:
 
 
 def _sort_children(nodes: list[_Node]) -> None:
-    for node in nodes:
+    stack = list(nodes)
+    while stack:
+        node = stack.pop()
         node.children.sort(key=lambda child: _sort_key(child.name))
         for position, child in enumerate(node.children):
             child.position = position
-        _sort_children(node.children)
+        stack.extend(node.children)
 
 
 def _file_matches(name: str, needle: str) -> bool:
@@ -394,37 +427,71 @@ def _node_matches(cmp: eng.Comparison, node: _Node, needle: str) -> bool:
 
 def _filter_nodes(nodes: list[_Node], needle: str,
                   cmp: eng.Comparison) -> tuple[list[_Node], int]:
-    """Garde les seuls dossiers concernés, leurs descendants concernés et leurs ancêtres.
+    """Copie les seuls dossiers concernés, leurs descendants concernés et leurs ancêtres.
 
-    Le sous-arbre d'un dossier trouvé n'est plus conservé en bloc : un dossier n'y reste
-    que s'il répond lui aussi à la recherche. Les ancêtres gardent le chemin visible ; le
-    nombre renvoyé ne compte que les dossiers concernés eux-mêmes.
+    L'arbre d'origine n'est jamais modifié : il reste en cache pour la recherche
+    suivante (effacer la recherche n'a donc pas à le reconstruire). Le sous-arbre d'un
+    dossier trouvé n'est plus conservé en bloc : un dossier n'y reste que s'il répond
+    lui aussi à la recherche. Les ancêtres gardent le chemin visible ; le nombre
+    renvoyé ne compte que les dossiers concernés eux-mêmes. Parcours itératif : une
+    arborescence très profonde ne dépasse pas la limite de récursion de Python.
     """
-    kept: list[_Node] = []
     matches = 0
-    for node in nodes:
+    keep: dict[int, bool] = {}
+    kept_children: dict[int, list[_Node]] = {}
+    stack: list[tuple[_Node, bool]] = [(node, False) for node in reversed(nodes)]
+    while stack:
+        node, processed = stack.pop()
+        if not processed:
+            stack.append((node, True))
+            for child in reversed(node.children):
+                stack.append((child, False))
+            continue
         own_match = _node_matches(cmp, node, needle)
         if own_match:
             matches += 1
-        children, child_matches = _filter_nodes(node.children, needle, cmp)
-        matches += child_matches
+        children = [child for child in node.children if keep.get(id(child), False)]
         if own_match or children:
-            node.children = children
-            kept.append(node)                        # résultat ou ancêtre d'un résultat
-    return kept, matches
+            keep[id(node)] = True
+            kept_children[id(node)] = children
+        else:
+            keep[id(node)] = False
+    roots: list[_Node] = []
+    stack_copy: list[tuple[_Node, _Node | None]] = [
+        (node, None) for node in reversed([node for node in nodes if keep.get(id(node), False)])]
+    while stack_copy:
+        old, parent_new = stack_copy.pop()
+        new = _Node(old.folder, old.name, old.row, old.depth)
+        new.parent = parent_new
+        if parent_new is not None:
+            new.position = len(parent_new.children)
+            parent_new.children.append(new)
+        else:
+            new.position = len(roots)
+            roots.append(new)
+        for child in reversed(kept_children.get(id(old), ())):
+            stack_copy.append((child, new))
+    return roots, matches
 
 
 def _renumber(nodes: list[_Node]) -> None:
     """Réattribue les positions après un filtrage : le modèle s'appuie sur elles."""
     for position, node in enumerate(nodes):
         node.position = position
-        _renumber(node.children)
+    stack = list(nodes)
+    while stack:
+        node = stack.pop()
+        for position, child in enumerate(node.children):
+            child.position = position
+        stack.extend(node.children)
 
 
 def _walk(nodes: list[_Node]) -> Iterator[_Node]:
-    for node in nodes:
+    stack = list(reversed(nodes))
+    while stack:
+        node = stack.pop()
         yield node
-        yield from _walk(node.children)
+        stack.extend(reversed(node.children))
 
 
 class _CompareModel(QAbstractItemModel):
@@ -526,7 +593,8 @@ class _CompareModel(QAbstractItemModel):
 
         if role == Qt.ItemDataRole.ForegroundRole:
             if col == COL_NAME:
-                return QColor(token("err_txt" if state in (eng.STATE_ONLY_A, eng.STATE_ONLY_B) else "text"))
+                return QColor(token("err_txt" if state in (
+                    eng.STATE_ONLY_A, eng.STATE_ONLY_B, eng.STATE_INACCESSIBLE) else "text"))
             if col == COL_STATE:
                 return None                                  # peint par la pastille
             if col in (COL_A, COL_B):
@@ -544,7 +612,7 @@ class _CompareModel(QAbstractItemModel):
 
         if role == Qt.ItemDataRole.FontRole:
             if (col == COL_NAME and node.folder == ".") or (col == COL_DELTA and row.delta != 0):
-                font = QFont()
+                font = ui_font()
                 font.setBold(True)
                 return font
             return None
@@ -568,32 +636,28 @@ class _CompareModel(QAbstractItemModel):
         if self._cmp is None:
             return ""
         row = node.row
-        if node.folder == ".":
-            path_a = str(self._cmp.a.root)
-            path_b = str(self._cmp.b.root)
-        else:
-            path_a = str(self._cmp.a.root / node.folder)
-            path_b = str(self._cmp.b.root / node.folder)
-        side_a = (f"{path_a}\n{_files(row.count_a)}" if row.count_a is not None
-                  else QCoreApplication.translate("ScopeTree", "{path}\nDossier absent").format(path=path_a))
-        side_b = (f"{path_b}\n{_files(row.count_b)}" if row.count_b is not None
-                  else QCoreApplication.translate("ScopeTree", "{path}\nDossier absent").format(path=path_b))
+        side_a = _side_detail(self._cmp.a, node.folder, row.count_a)
+        side_b = _side_detail(self._cmp.b, node.folder, row.count_b)
         if column == COL_A:
-            return QCoreApplication.translate("ScopeTree", "MÈRE : {details}").format(details=side_a)
+            return plain_tooltip(
+                QCoreApplication.translate("ScopeTree", "MÈRE : {details}").format(details=side_a))
         if column == COL_B:
-            return QCoreApplication.translate("ScopeTree", "FILLE : {details}").format(details=side_b)
+            return plain_tooltip(
+                QCoreApplication.translate("ScopeTree", "FILLE : {details}").format(details=side_b))
         state_name = eng.row_state(self._cmp, row)
         state = QCoreApplication.translate("ScopeTree", _STATE_TEXT.get(state_name, state_name))
         if column == COL_DELTA:
-            return QCoreApplication.translate("ScopeTree", "Écart (fille − mère) : {delta} fichier(s)\n{state}").format(
-                delta=f"{row.delta:+d}", state=state)
+            return plain_tooltip(
+                QCoreApplication.translate("ScopeTree", "Écart (fille − mère) : {delta} fichier(s)\n{state}").format(
+                    delta=f"{row.delta:+d}", state=state))
         hint = QCoreApplication.translate("ScopeTree", _STATE_HINT.get(state_name, ""))
         if (self._cmp.compare_content and self._cmp.has_videos
                 and state_name in (eng.STATE_EQUAL, eng.STATE_DIFF)):
             hint += " " + QCoreApplication.translate(
                 "ScopeTree", "Les vidéos ne sont pas comparées.")
-        return (QCoreApplication.translate("ScopeTree", "MÈRE : {a}\n\nFILLE : {b}\n\n{state} — {hint}")
-                .format(a=side_a, b=side_b, state=state, hint=hint))
+        return plain_tooltip(
+            QCoreApplication.translate("ScopeTree", "MÈRE : {a}\n\nFILLE : {b}\n\n{state} — {hint}")
+            .format(a=side_a, b=side_b, state=state, hint=hint))
 
 
 class _KindModel(QStandardItemModel):
@@ -632,36 +696,36 @@ class _KindModel(QStandardItemModel):
         key = _nav_folder_key(node.folder)
         item.setData(key, NAV_KEY_ROLE)
         self._nav_items[key] = item
-        item.setToolTip(self._folder_tooltip(node))
+        item.setToolTip(plain_tooltip(self._folder_tooltip(node)))
         return item
 
     def _folder_tooltip(self, node: _Node) -> str:
-        if node.folder == ".":
-            path_a, path_b = str(self._cmp.a.root), str(self._cmp.b.root)
-        else:
-            path_a = str(self._cmp.a.root / node.folder)
-            path_b = str(self._cmp.b.root / node.folder)
-        side_a = (f"{path_a}\n{_files(node.row.count_a)}" if node.row.count_a is not None
-                  else QCoreApplication.translate("ScopeTree", "{path}\nDossier absent").format(path=path_a))
-        side_b = (f"{path_b}\n{_files(node.row.count_b)}" if node.row.count_b is not None
-                  else QCoreApplication.translate("ScopeTree", "{path}\nDossier absent").format(path=path_b))
+        side_a = _side_detail(self._cmp.a, node.folder, node.row.count_a)
+        side_b = _side_detail(self._cmp.b, node.folder, node.row.count_b)
         return QCoreApplication.translate("ScopeTree", "MÈRE : {details}").format(details=side_a) + "\n\n" + \
             QCoreApplication.translate("ScopeTree", "FILLE : {details}").format(details=side_b)
 
     def _fill_folder(self, parent: QStandardItem, node: _Node, only_differences: bool) -> None:
         # Les fichiers passent avant les sous-dossiers : c'est le niveau que
         # l'utilisateur doit traiter en priorité dans une comparaison.
-        for kind_row in _visible_kind_rows(self._cmp, node.folder, only_differences,
-                                           self._needle,
-                                           self._folder_rows.get(node.folder)):
-            item = self._kind_item(kind_row, only_differences)
-            parent.appendRow(item)
-            self._category_items[(kind_row.folder, kind_row.kind)] = item
-        for child in node.children:
-            item = self._folder_item(child)
-            parent.appendRow(item)
-            self._folder_items[child.folder] = item
-            self._fill_folder(item, child, only_differences)
+        # Parcours itératif : une arborescence très profonde ne dépasse pas la
+        # limite de récursion de Python.
+        stack: list[tuple[QStandardItem, _Node, bool]] = [(parent, node, False)]
+        while stack:
+            container, current, create = stack.pop()
+            if create:
+                item = self._folder_item(current)
+                container.appendRow(item)
+                self._folder_items[current.folder] = item
+                container = item
+            for kind_row in _visible_kind_rows(self._cmp, current.folder, only_differences,
+                                               self._needle,
+                                               self._folder_rows.get(current.folder)):
+                kind_item = self._kind_item(kind_row, only_differences)
+                container.appendRow(kind_item)
+                self._category_items[(kind_row.folder, kind_row.kind)] = kind_item
+            for child in reversed(current.children):
+                stack.append((container, child, True))
 
     def _kind_item(self, row: eng.KindRow, only_differences: bool) -> QStandardItem:
         item = QStandardItem(_kind_label(row.kind))
@@ -677,10 +741,11 @@ class _KindModel(QStandardItemModel):
         key = _nav_kind_key(row.folder, row.kind)
         item.setData(key, NAV_KEY_ROLE)
         self._nav_items[key] = item
-        left = _files(row.count_a) if row.present_a else QCoreApplication.translate("ScopeTree", "Dossier absent")
-        right = _files(row.count_b) if row.present_b else QCoreApplication.translate("ScopeTree", "Dossier absent")
-        item.setToolTip(QCoreApplication.translate("ScopeTree", "MÈRE : {details}").format(details=left) + "\n" +
-                        QCoreApplication.translate("ScopeTree", "FILLE : {details}").format(details=right))
+        left = _kind_side_detail(self._cmp.a, row.folder, row.present_a, row.count_a)
+        right = _kind_side_detail(self._cmp.b, row.folder, row.present_b, row.count_b)
+        item.setToolTip(plain_tooltip(
+            QCoreApplication.translate("ScopeTree", "MÈRE : {details}").format(details=left) + "\n" +
+            QCoreApplication.translate("ScopeTree", "FILLE : {details}").format(details=right)))
         # Les noms sont chargés à l'ouverture de la famille : un grand dossier
         # n'impose pas de construire des milliers de lignes tant qu'il est replié.
         has_files = bool(self._cmp.a.file_names.get(row.folder, {}).get(row.kind)
@@ -738,7 +803,7 @@ class _KindModel(QStandardItemModel):
                     "ScopeTree", "Contenu vidéo non vérifié : comparez les fichiers à la main.")
         tip += "\n" + QCoreApplication.translate(
             "ScopeTree", "Double-cliquez pour ouvrir le fichier ; un type non lançable affiche son dossier.")
-        item.setToolTip(tip)
+        item.setToolTip(plain_tooltip(tip))
         return item
 
     def _file_path(self, row: eng.FileRow) -> Path | None:
@@ -785,9 +850,26 @@ class _KindModel(QStandardItemModel):
         return self._cmp
 
     def row_count(self) -> int:
-        def count(item: QStandardItem) -> int:
-            return 1 + sum(count(item.child(row)) for row in range(item.rowCount()))
-        return sum(count(self.item(row)) for row in range(self.rowCount()))
+        total = 0
+        stack = [self.item(row) for row in range(self.rowCount())]
+        while stack:
+            item = stack.pop()
+            if item is None:
+                continue
+            total += 1
+            for row in range(item.rowCount()):
+                child = item.child(row)
+                if child is not None:
+                    stack.append(child)
+        return total
+
+
+def _delegate_rtl(delegate: QStyledItemDelegate, option: QStyleOptionViewItem) -> bool:
+    """Sens de lecture de la vue qui porte le délégué (un délégué n'est pas un widget)."""
+    for widget in (delegate.parent(), getattr(option, "widget", None)):
+        if widget is not None and hasattr(widget, "layoutDirection"):
+            return widget.layoutDirection() == Qt.LayoutDirection.RightToLeft
+    return getattr(option, "direction", Qt.LayoutDirection.LeftToRight) == Qt.LayoutDirection.RightToLeft
 
 
 class _KindDelegate(QStyledItemDelegate):
@@ -814,7 +896,11 @@ class _KindDelegate(QStyledItemDelegate):
         else:
             color = QColor(token("err_txt"))        # famille ou fichier vérifié : rouge
 
-        rect = option.rect.adjusted(scaled(4), 0, -scaled(8), 0)
+        rtl = _delegate_rtl(self, option)
+        if rtl:
+            rect = QRectF(option.rect).adjusted(scaled(8), 0, -scaled(4), 0)
+        else:
+            rect = QRectF(option.rect).adjusted(scaled(4), 0, -scaled(8), 0)
         icon_size = scaled(18) if folder else scaled(16)
         icon_token = (("warn_txt" if flagged else "accent") if folder
                       else ("err_txt" if flagged else "muted"))
@@ -834,23 +920,36 @@ class _KindDelegate(QStyledItemDelegate):
             counts_text = (f"{_num(count_a) if count_a is not None else '—'} / "
                            f"{_num(count_b) if count_b is not None else '—'}")
             counts_width = max(scaled(64), metrics.horizontalAdvance("888 / 888") + scaled(8))
-        text_left = rect.left() + icon_size + scaled(7)
-        text_width = max(1, rect.right() - counts_width - scaled(8) - text_left)
+        if rtl:
+            text_left = rect.left() + counts_width + scaled(8)
+            text_width = max(1.0, rect.right() - icon_size - scaled(7) - text_left)
+            icon_x = rect.right() - icon_size
+            counts_x = rect.left()
+            label_align = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignAbsolute
+            counts_align = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignAbsolute
+        else:
+            text_left = rect.left() + icon_size + scaled(7)
+            text_width = max(1.0, rect.right() - counts_width - scaled(8) - text_left)
+            icon_x = rect.left()
+            counts_x = rect.right() - counts_width
+            label_align = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignAbsolute
+            counts_align = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignAbsolute
 
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)
         if not pixmap.isNull():
-            painter.drawPixmap(rect.left(), rect.center().y() - icon_size // 2, pixmap)
+            painter.drawPixmap(int(round(icon_x)),
+                               int(round(rect.center().y() - icon_size / 2)), pixmap)
         painter.setFont(font)
         painter.setPen(color)
         text = metrics.elidedText(str(index.data(DisplayRole) or ""),
-                                  Qt.TextElideMode.ElideMiddle, text_width)
+                                  Qt.TextElideMode.ElideMiddle, int(text_width))
         painter.drawText(QRectF(text_left, rect.top(), text_width, rect.height()),
-                         int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), text)
+                         int(label_align), text)
         counts_color = color if flagged else QColor(token("muted"))
         painter.setPen(counts_color)
-        painter.drawText(QRectF(rect.right() - counts_width, rect.top(), counts_width, rect.height()),
-                         int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter), counts_text)
+        painter.drawText(QRectF(counts_x, rect.top(), counts_width, rect.height()),
+                         int(counts_align), counts_text)
         painter.restore()
 
     def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex) -> QSize:  # noqa: N802
@@ -903,7 +1002,7 @@ class _KindTreeView(_ActivatableTreeView):
         self.setItemDelegate(_KindDelegate(self))
         self._hover = ""
         self.expanded.connect(self._load_files)
-        ThemeManager.instance().changed.connect(self._on_theme_changed)
+        connect_theme(self, self._on_theme_changed)
 
     def folder_index(self, folder: str) -> QModelIndex:
         model = self.model()
@@ -981,7 +1080,7 @@ class _KindTreeView(_ActivatableTreeView):
         model = self.model()
         if not isinstance(model, _KindModel):
             return
-        for name in _folder_ancestors(folder):
+        for name in _folder_ancestors(folder, model.comparison()):
             index = model.folder_index(name)
             if index.isValid():
                 self.expand(index)
@@ -1056,9 +1155,69 @@ class _KindTreeView(_ActivatableTreeView):
         if flagged:
             color = token("warn_txt" if is_folder else "err_txt")
             rail = max(4, scaled(4)) if not is_folder else max(3, scaled(3))
-            painter.fillRect(QRect(option.rect.left(), option.rect.top(), rail,
+            rail_x = (option.rect.right() - rail + 1
+                      if self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+                      else option.rect.left())
+            painter.fillRect(QRect(rail_x, option.rect.top(), rail,
                                    option.rect.height()), QColor(color))
         super().drawRow(painter, option, index)
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - API Qt
+        super().paintEvent(event)
+        self._paint_branch_chevrons(event)
+
+    def _paint_branch_chevrons(self, event) -> None:
+        """Peint les chevrons de divulgation dans le sens de lecture.
+
+        La feuille de style ne sait pas retourner l'image d'une branche repliée : en
+        RTL, le chevron fermé doit pointer vers la gauche. On masque donc l'image QSS
+        et on la dessine ici, centrée dans la gouttière d'indentation.
+        """
+        model = self.model()
+        if model is None:
+            return
+        width = self.viewport().width()
+        if width <= 0:
+            return
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        probe_x = width // 2
+        area = event.rect()
+        index = self.indexAt(QPoint(probe_x, max(0, area.top())))
+        if not index.isValid():
+            index = self.indexAt(QPoint(probe_x, 0))
+        if not index.isValid():
+            index = QModelIndex()
+        indent = max(1, self.indentation())
+        chevron_size = max(8, scaled(12))
+        expanded_pixmap = icons.pixmap("chevron-down", chevron_size, token("muted"))
+        closed_pixmap = icons.pixmap("chevron-left" if rtl else "chevron-right",
+                                     chevron_size, token("muted"))
+        painter = QPainter(self.viewport())
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+        try:
+            while index.isValid():
+                rect = self.visualRect(index)
+                if rect.top() > area.bottom():
+                    break
+                if (rect.top() <= area.bottom() and rect.bottom() >= area.top()
+                        and not index.data(PLACEHOLDER_ROLE)
+                        and model.rowCount(index) > 0):
+                    pixmap = expanded_pixmap if self.isExpanded(index) else closed_pixmap
+                    if not pixmap.isNull():
+                        dpr = pixmap.devicePixelRatio() or 1.0
+                        icon_width = pixmap.width() / dpr
+                        icon_height = pixmap.height() / dpr
+                        if rtl:
+                            center_x = rect.right() + 1 + indent / 2.0
+                        else:
+                            center_x = rect.left() - indent / 2.0
+                        top_y = rect.y() + (rect.height() - icon_height) / 2.0
+                        painter.drawPixmap(
+                            QRectF(center_x - icon_width / 2.0, top_y, icon_width, icon_height),
+                            pixmap, QRectF(pixmap.rect()))
+                index = self.indexBelow(index)
+        finally:
+            painter.end()
 
     def mousePressEvent(self, event) -> None:  # noqa: N802
         index = self.indexAt(event.position().toPoint())
@@ -1121,23 +1280,33 @@ class _SideModel(QStandardItemModel):
         return f"file\x1f{folder}\x1f{kind}\x1f{name}"
 
     def _append(self, parent: QStandardItem, node: _Node) -> None:
-        item = self._folder_item(node)
-        parent.appendRow(item)
-        self._folder_items[node.folder] = item
-        self._items[node.folder] = item
-        # Même ordre que l'explorateur : familles et fichiers avant les sous-dossiers.
-        for kind_row in _visible_kind_rows(self._cmp, node.folder, self._only_differences,
-                                           self._needle, node.row):
-            category = self._category_item(kind_row)
-            item.appendRow(category)
-            key = self._category_key(node.folder, kind_row.kind)
-            self._items[key] = category
-            self._category_items[key] = category
-        for child in node.children:
-            self._append(item, child)
+        # Parcours itératif : une arborescence très profonde ne dépasse pas la
+        # limite de récursion de Python.
+        stack: list[tuple[QStandardItem, _Node, bool]] = [(parent, node, True)]
+        while stack:
+            container, current, create = stack.pop()
+            if create:
+                item = self._folder_item(current)
+                container.appendRow(item)
+                self._folder_items[current.folder] = item
+                self._items[current.folder] = item
+                container = item
+            # Même ordre que l'explorateur : familles et fichiers avant les sous-dossiers.
+            for kind_row in _visible_kind_rows(self._cmp, current.folder, self._only_differences,
+                                               self._needle, current.row):
+                category = self._category_item(kind_row)
+                container.appendRow(category)
+                key = self._category_key(current.folder, kind_row.kind)
+                self._items[key] = category
+                self._category_items[key] = category
+            for child in reversed(current.children):
+                stack.append((container, child, True))
 
     def _folder_item(self, node: _Node) -> QStandardItem:
-        present = (node.row.count_a if self._side == "a" else node.row.count_b) is not None
+        structure = self._cmp.a if self._side == "a" else self._cmp.b
+        count = node.row.count_a if self._side == "a" else node.row.count_b
+        inaccessible = node.folder in (structure.inaccessible or {})
+        present = count is not None or inaccessible
         if not present:
             label = "—"
         elif node.folder == ".":
@@ -1157,11 +1326,10 @@ class _SideModel(QStandardItemModel):
         key = _nav_folder_key(node.folder)
         item.setData(key, NAV_KEY_ROLE)
         self._nav_items[key] = item
-        count = node.row.count_a if self._side == "a" else node.row.count_b
         item.setData(count, COUNT_ROLE)
-        item.setToolTip(_side_tooltip(self._cmp, node, self._side))
+        item.setToolTip(plain_tooltip(_side_tooltip(self._cmp, node, self._side)))
         if node.folder == ".":
-            font = QFont()
+            font = ui_font()
             font.setBold(True)
             item.setFont(font)
         return item
@@ -1185,10 +1353,11 @@ class _SideModel(QStandardItemModel):
         key = _nav_kind_key(row.folder, row.kind)
         item.setData(key, NAV_KEY_ROLE)
         self._nav_items[key] = item
-        details_a = _files(row.count_a) if row.present_a else QCoreApplication.translate("ScopeTree", "Dossier absent")
-        details_b = _files(row.count_b) if row.present_b else QCoreApplication.translate("ScopeTree", "Dossier absent")
-        item.setToolTip(QCoreApplication.translate("ScopeTree", "MÈRE : {details}\nFILLE : {details2}")
-                        .format(details=details_a, details2=details_b))
+        details_a = _kind_side_detail(self._cmp.a, row.folder, row.present_a, row.count_a)
+        details_b = _kind_side_detail(self._cmp.b, row.folder, row.present_b, row.count_b)
+        item.setToolTip(plain_tooltip(
+            QCoreApplication.translate("ScopeTree", "MÈRE : {details}\nFILLE : {details2}")
+            .format(details=details_a, details2=details_b)))
         # Les noms sont construits au premier dépliage de la famille (voir load_files).
         has_files = bool(self._cmp.a.file_names.get(row.folder, {}).get(row.kind)
                          or self._cmp.b.file_names.get(row.folder, {}).get(row.kind))
@@ -1246,7 +1415,7 @@ class _SideModel(QStandardItemModel):
                 "ScopeTree", "Double-cliquez pour ouvrir le fichier ; un type non lançable affiche son dossier.")
         else:
             tip = QCoreApplication.translate("ScopeTree", "Absent de ce côté")
-        item.setToolTip(tip)
+        item.setToolTip(plain_tooltip(tip))
         return item
 
     def load_files(self, index: QModelIndex) -> None:
@@ -1298,7 +1467,7 @@ class _SideModel(QStandardItemModel):
         if (orientation == Qt.Orientation.Horizontal and section == 0
                 and role == Qt.ItemDataRole.ToolTipRole):
             root = self._cmp.a.root if self._side == "a" else self._cmp.b.root
-            return str(root)
+            return plain_tooltip(str(root))
         return super().headerData(section, orientation, role)
 
 
@@ -1341,11 +1510,18 @@ class _SideDelegate(QStyledItemDelegate):
         indicator_gap = scaled(5)
         icon_size = scaled(16)
         icon_gap = scaled(6)
-        rect = option.rect.adjusted(scaled(6), 0, -scaled(8), 0)
-        text_left = rect.left() + indicator_slot + indicator_gap
-        text_width = max(1, rect.right() - counts_width - scaled(8) - text_left)
+        rtl = _delegate_rtl(self, option)
+        if rtl:
+            rect = QRectF(option.rect).adjusted(scaled(8), 0, -scaled(6), 0)
+            text_left = rect.left() + counts_width + scaled(8)
+            text_right = rect.right() - indicator_slot - indicator_gap
+        else:
+            rect = QRectF(option.rect).adjusted(scaled(6), 0, -scaled(8), 0)
+            text_left = rect.left() + indicator_slot + indicator_gap
+            text_right = rect.right() - counts_width - scaled(8)
+        text_width = max(1.0, text_right - text_left)
         shown = metrics.elidedText(str(index.data(DisplayRole) or "—"),
-                                   Qt.TextElideMode.ElideMiddle, text_width)
+                                   Qt.TextElideMode.ElideMiddle, int(text_width))
 
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)
@@ -1356,36 +1532,54 @@ class _SideDelegate(QStyledItemDelegate):
             else token("accent" if is_folder else "muted"))
         pixmap = icons.pixmap(icon_name, icon_size, icon_color)
         if not pixmap.isNull():
-            painter.drawPixmap(int(text_left), int(rect.center().y() - icon_size / 2),
+            if rtl:
+                icon_x = text_right - icon_size
+                text_right -= icon_size + icon_gap
+            else:
+                icon_x = text_left
+                text_left += icon_size + icon_gap
+            painter.drawPixmap(int(round(icon_x)), int(round(rect.center().y() - icon_size / 2)),
                                pixmap)
-            text_left += icon_size + icon_gap
-            text_width = max(1, rect.right() - counts_width - scaled(8) - text_left)
+            text_width = max(1.0, text_right - text_left)
             shown = metrics.elidedText(str(index.data(DisplayRole) or "—"),
-                                       Qt.TextElideMode.ElideMiddle, text_width)
+                                       Qt.TextElideMode.ElideMiddle, int(text_width))
         painter.setFont(font)
         painter.setPen(color)
+        label_align = (Qt.AlignmentFlag.AlignRight if rtl else Qt.AlignmentFlag.AlignLeft)
         painter.drawText(QRectF(text_left, rect.top(), text_width, rect.height()),
-                         int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), shown)
+                         int(label_align | Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignAbsolute),
+                         shown)
         counts_color = color if flagged else QColor(token("muted"))
         if not present:
             counts_color = color
         painter.setPen(counts_color)
-        painter.drawText(QRectF(rect.right() - counts_width, rect.top(), counts_width, rect.height()),
-                         int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter), counts_text)
+        if rtl:
+            counts_rect = QRectF(rect.left(), rect.top(), counts_width, rect.height())
+            counts_align = Qt.AlignmentFlag.AlignLeft
+        else:
+            counts_rect = QRectF(rect.right() - counts_width, rect.top(), counts_width, rect.height())
+            counts_align = Qt.AlignmentFlag.AlignRight
+        painter.drawText(counts_rect,
+                         int(counts_align | Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignAbsolute),
+                         counts_text)
         if has_children:
             expanded = bool(view is not None and view.isExpanded(index))
             if not present:
                 icon_color = QColor(token("muted"))
             else:
                 icon_color = QColor(token("accent") if expanded else "text")
-            pixmap = icons.pixmap("chevron-down" if expanded else "chevron-right",
-                                  scaled(16), icon_color)
+            chevron_name = "chevron-down" if expanded else ("chevron-left" if rtl else "chevron-right")
+            pixmap = icons.pixmap(chevron_name, scaled(16), icon_color)
             if not pixmap.isNull():
                 painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
                 dpr = pixmap.devicePixelRatio() or 1.0
                 icon_width, icon_height = pixmap.width() / dpr, pixmap.height() / dpr
-                icon_rect = QRectF(rect.left() + (indicator_slot - icon_width) / 2.0,
-                                   rect.center().y() - icon_height / 2.0,
+                if rtl:
+                    chevron_x = (rect.right() + 1 - indicator_slot
+                                 + (indicator_slot - icon_width) / 2.0)
+                else:
+                    chevron_x = rect.left() + (indicator_slot - icon_width) / 2.0
+                icon_rect = QRectF(chevron_x, rect.center().y() - icon_height / 2.0,
                                    icon_width, icon_height)
                 painter.drawPixmap(icon_rect, pixmap, QRectF(pixmap.rect()))
         painter.restore()
@@ -1420,7 +1614,7 @@ class _SideTreeView(_ActivatableTreeView):
         header.setHighlightSections(False)
         header.setStretchLastSection(True)
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        ThemeManager.instance().changed.connect(self._on_theme_changed)
+        connect_theme(self, self._on_theme_changed)
 
     def folder_index(self, folder: str) -> QModelIndex:
         model = self.model()
@@ -1466,7 +1660,11 @@ class _SideTreeView(_ActivatableTreeView):
         painter.fillRect(option.rect, base)
         if flagged:
             color = token("warn_txt" if is_folder else "err_txt")
-            painter.fillRect(QRect(option.rect.left(), option.rect.top(), max(3, scaled(3)),
+            rail = max(3, scaled(3))
+            rail_x = (option.rect.right() - rail + 1
+                      if self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+                      else option.rect.left())
+            painter.fillRect(QRect(rail_x, option.rect.top(), rail,
                                    option.rect.height()), QColor(color))
         super().drawRow(painter, option, index)
 
@@ -1476,8 +1674,13 @@ class _SideTreeView(_ActivatableTreeView):
             self.setCurrentIndex(index)
             # Le chevron est peint par le délégué : un clic dans sa gouttière
             # déplie/replie la ligne, comme une flèche de divulgation native.
+            rect = self.visualRect(index)
+            if self.layoutDirection() == Qt.LayoutDirection.RightToLeft:
+                on_chevron = event.position().x() >= rect.right() - scaled(27)
+            else:
+                on_chevron = event.position().x() <= rect.left() + scaled(27)
             if (self.model() is not None and self.model().rowCount(index) > 0
-                    and event.position().x() <= self.visualRect(index).left() + scaled(27)):
+                    and on_chevron):
                 self.setFocus(Qt.FocusReason.MouseFocusReason)
                 self.setExpanded(index, not self.isExpanded(index))
                 event.accept()
@@ -1725,7 +1928,7 @@ class _FaceToFaceView(QWidget):
             for view in (self.left_view, self.right_view):
                 model = view.model()
                 if isinstance(model, _SideModel):
-                    for name in _folder_ancestors(folder):
+                    for name in _folder_ancestors(folder, model.comparison()):
                         index = model.folder_index(name)
                         if index.isValid():
                             view.setExpanded(index, True)
@@ -1766,16 +1969,14 @@ class _FaceToFaceView(QWidget):
         if model is None:
             return 0
         count = 0
-
-        def walk(parent: QModelIndex) -> None:
-            nonlocal count
+        stack = [QModelIndex()]
+        while stack:
+            parent = stack.pop()
             for row in range(model.rowCount(parent)):
                 index = model.index(row, 0, parent)
                 count += 1
                 if self.left_view.isExpanded(index):
-                    walk(index)
-
-        walk(QModelIndex())
+                    stack.append(index)
         return count
 
     def apply_columns(self) -> None:
@@ -1844,7 +2045,23 @@ class _SourcePanel(QWidget):
         texts.addLayout(heading)
         texts.addWidget(self.totals)
         lay.addLayout(texts, 1)
+        self._sync_direction()
         self.refresh_theme()
+
+    def _sync_direction(self) -> None:
+        align = (Qt.AlignmentFlag.AlignRight
+                 if self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+                 else Qt.AlignmentFlag.AlignLeft)
+        # AlignAbsolute fige le côté physique : sinon Qt retourne l'alignement
+        # d'un texte arabe/hébreu et le label repart du côté opposé.
+        flags = align | Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignAbsolute
+        self.name.setAlignment(flags)
+        self.totals.setAlignment(flags)
+
+    def changeEvent(self, event) -> None:  # noqa: N802 - API Qt
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.LayoutDirectionChange:
+            self._sync_direction()
 
     def refresh_theme(self, _theme: str = "") -> None:
         size = scaled(24)
@@ -1861,6 +2078,11 @@ class _SourcePanel(QWidget):
         self.name.set_full_text(structure.root.name or str(structure.root))
         self.name.setToolTip(plain_tooltip(str(structure.root)))
         totals = f"{_folders(structure.folders)} · {_files(structure.files)}"
+        if structure.inaccessible:
+            count = len(structure.inaccessible)
+            noun = QCoreApplication.translate(
+                "ScopeTree", "dossier inaccessible" if count == 1 else "dossiers inaccessibles")
+            totals += f" · {count} {noun}"
         self.totals.setText(totals)
         self.totals.setToolTip(totals)
 
@@ -1874,6 +2096,7 @@ class _EmptyState(QFrame):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(20, 18, 20, 18)
         lay.setSpacing(8)
+        self._lay = lay
         self.icon = QLabel()
         self.icon.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         lay.addWidget(self.icon, 0, Qt.AlignmentFlag.AlignLeft)
@@ -1890,7 +2113,23 @@ class _EmptyState(QFrame):
         lay.addWidget(self.title, 0, Qt.AlignmentFlag.AlignLeft)
         lay.addWidget(self.detail, 0, Qt.AlignmentFlag.AlignLeft)
         lay.addStretch(1)
+        self._sync_direction()
         self.refresh_theme()
+
+    def _sync_direction(self) -> None:
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        side = Qt.AlignmentFlag.AlignRight if rtl else Qt.AlignmentFlag.AlignLeft
+        align = side | Qt.AlignmentFlag.AlignAbsolute
+        self.icon.setAlignment(align | Qt.AlignmentFlag.AlignVCenter)
+        self.title.setAlignment(align | Qt.AlignmentFlag.AlignVCenter)
+        self.detail.setAlignment(align | Qt.AlignmentFlag.AlignVCenter)
+        for widget in (self.icon, self.title, self.detail):
+            self._lay.setAlignment(widget, align)
+
+    def changeEvent(self, event) -> None:  # noqa: N802 - API Qt
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.LayoutDirectionChange:
+            self._sync_direction()
 
     def refresh_theme(self, _theme: str = "") -> None:
         self.icon.setPixmap(icons.pixmap("search", scaled(28), "muted"))
@@ -1927,6 +2166,17 @@ class ComparisonTree(QWidget):
         self._kind_categories_before_search: set[tuple[str, str]] = set()
         self._face_categories_before_search: set[str] = set()
         self._nav_targets_cache: list[_NavTarget] | None = None
+        # Nœuds de la comparaison, mis en cache par variante (tous / différences
+        # seules) : une recherche ne les reconstruit pas et ne les modifie pas.
+        self._nodes_cache: dict[bool, list[_Node]] = {}
+        self._nodes_cmp: eng.Comparison | None = None
+        self._roots: list[_Node] = []
+        # La vue masquée n'est construite qu'au moment où elle devient active.
+        self._face_built = False
+        self._pending_kind: dict | None = None
+        self._pending_face: dict | None = None
+        self._pre_search_kind: tuple[set[str], set[tuple[str, str]]] | None = None
+        self._pre_search_face: tuple[set[str], set[str]] | None = None
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -2030,7 +2280,7 @@ class ComparisonTree(QWidget):
             shortcut.activated.connect(slot)
             self._shortcuts.append(shortcut)
 
-        ThemeManager.instance().changed.connect(self._on_theme_changed)
+        connect_theme(self, self._on_theme_changed)
         self._refresh_icons()
         self._set_empty_message()
         self.sources.setVisible(False)
@@ -2076,10 +2326,21 @@ class ComparisonTree(QWidget):
         return button
 
     def _refresh_icons(self) -> None:
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        swap = {"arrow-left": "arrow-right", "arrow-right": "arrow-left"}
         for button in (self.btn_previous, self.btn_next):
             name = str(button.property("iconName") or "")
+            if rtl:
+                name = swap.get(name, name)
             button.setIcon(icons.icon(name, "text", scaled(16)))
-        self._arrow.setPixmap(icons.pixmap("arrow-right", scaled(18), "muted"))
+        self._arrow.setPixmap(icons.pixmap("arrow-left" if rtl else "arrow-right", scaled(18), "muted"))
+
+    def changeEvent(self, event) -> None:  # noqa: N802 - API Qt
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.LayoutDirectionChange:
+            self._refresh_icons()
+            for view in (self.kind_view, self.view.left_view, self.view.right_view):
+                view.viewport().update()
 
     def set_tree_mode(self, mode: str) -> None:
         """Choisit la disposition interne de l'arbre : « kinds » ou « folders »."""
@@ -2087,15 +2348,32 @@ class ComparisonTree(QWidget):
             return
         self._tree_mode = mode
         self.setFocusProxy(self.kind_view if mode == "kinds" else self.view.left_view)
-        if self._search_folded:
-            # L'autre vue n'a pas été dépliée pendant la recherche : la préparer
-            # seulement maintenant, quand elle devient réellement visible.
-            (self.kind_view if mode == "kinds" else self.view).expand_search()
-        if self._cmp is not None and self._model is not None and self._model.nodes():
-            self.stack.setCurrentWidget(self.kind_view if mode == "kinds" else self.view)
+        if self._cmp is not None and self._model is not None:
+            if mode == "kinds":
+                if self._pending_kind is not None or self._kind_model is None:
+                    meta = self._pending_kind or self._default_meta()
+                    self._build_kind_view()
+                    self._apply_kind_expansion(meta)
+                elif self._search_folded:
+                    self.kind_view.expand_search()
+            else:
+                if self._pending_face is not None or not self._face_built:
+                    meta = self._pending_face or self._default_meta()
+                    self._build_face_view()
+                    self._apply_face_expansion(meta)
+                elif self._search_folded:
+                    self.view.expand_search()
+            if self._model.nodes():
+                self.stack.setCurrentWidget(self.kind_view if mode == "kinds" else self.view)
         self._update_stats()
         if mode == "kinds":
             self.kind_view.viewport().update()
+
+    @staticmethod
+    def _default_meta() -> dict:
+        return {"expanded": set(), "categories": set(), "had_model": False,
+                "default_expand": False, "restore_exact": False}
+
 
     def _toggle_tree_mode(self) -> None:
         """Compatibilité interne : bascule la disposition de l'arbre."""
@@ -2140,21 +2418,115 @@ class ComparisonTree(QWidget):
         self.daughter.set_structure(cmp.b if cmp is not None else None)
         self._rebuild(expanded, current, had_model, default_expand=new_comparison)
 
+    def _base_nodes(self, only_differences: bool) -> list[_Node]:
+        """Arbre de nœuds de la comparaison, construit une seule fois par variante."""
+        if self._cmp is None:
+            return []
+        if self._nodes_cmp is not self._cmp:
+            self._nodes_cache = {}
+            self._nodes_cmp = self._cmp
+        cached = self._nodes_cache.get(only_differences)
+        if cached is None:
+            cached = _build_nodes(self._cmp, only_differences)
+            self._nodes_cache[only_differences] = cached
+        return cached
+
+    def _build_kind_view(self) -> None:
+        """Construit (ou reconstruit) le modèle de l'explorateur par type."""
+        if self._cmp is None:
+            return
+        old = self._kind_model
+        model = _KindModel(self._cmp, self._roots, self._only_differences, self,
+                           needle=self._search_folded)
+        self._kind_model = model
+        self.kind_view.setModel(model)
+        # Un modèle neuf laisse Qt sélectionner la première ligne : l'explorateur doit
+        # s'ouvrir neutre, sans faire passer la racine pour une différence.
+        self.kind_view.setCurrentIndex(QModelIndex())
+        self._pending_kind = None
+        if old is not None and old is not model:
+            old.deleteLater()
+
+    def _build_face_view(self) -> None:
+        """Construit (ou reconstruit) les deux modèles du face-à-face."""
+        if self._cmp is None:
+            return
+        self.view.set_comparison(self._cmp, self._roots, self._only_differences,
+                                 needle=self._search_folded)
+        self._face_built = True
+        self._pending_face = None
+
+    def _apply_kind_expansion(self, meta: dict) -> None:
+        """Applique à l'explorateur l'état de dépliage prévu par la reconstruction."""
+        if not self._roots:
+            return
+        if self._search_folded:
+            if self._tree_mode == "kinds":
+                self.kind_view.expand_search()
+            return
+        if meta.get("restore_exact"):
+            self.kind_view.restore_expanded(meta["expanded"])
+            self.kind_view.restore_expanded_categories(meta["categories"])
+            return
+        # Une nouvelle comparaison ouvre d'emblée le chemin de ses écarts, puis
+        # laisse les dossiers et familles identiques repliés. Sans écart, seuls les
+        # dossiers s'ouvrent : les noms des familles se chargent au dépliage, même
+        # avec l'audit du contenu, pour qu'un grand dossier reste réactif.
+        opened = meta.get("default_expand") and self.kind_view.expand_differences()
+        if not opened:
+            if self._only_differences or not meta.get("had_model"):
+                self.kind_view.expand_folders_only()
+            else:
+                self.kind_view.restore_expanded(meta["expanded"])
+                self.kind_view.restore_expanded_categories(meta["categories"])
+
+    def _apply_face_expansion(self, meta: dict) -> None:
+        """Applique au face-à-face l'état de dépliage prévu par la reconstruction."""
+        if not self._roots:
+            return
+        if self._search_folded:
+            if self._tree_mode == "folders":
+                self.view.expand_search()
+            return
+        if meta.get("restore_exact"):
+            self.view.restore_expanded(meta["expanded"])
+            self.view.restore_expanded_categories(meta["categories"])
+            return
+        opened = meta.get("default_expand") and self.view.expand_differences()
+        if not opened:
+            if self._only_differences or not meta.get("had_model") or not meta["expanded"]:
+                self.view.expand_folders_only()
+            else:
+                self.view.restore_expanded(meta["expanded"])
+                self.view.restore_expanded_categories(meta["categories"])
+
     def _rebuild(self, expanded: set[str] | None = None, current: str = "",
                  had_model: bool = False, restore_exact: bool = False,
                  default_expand: bool = False) -> None:
-        """Reconstruit les deux arbres depuis la comparaison et la recherche courante."""
+        """Reconstruit la vue active ; l'autre vue n'est construite qu'à son affichage."""
         self._nav_targets_cache = None
         kind_expanded = self.kind_view.expanded_folders()
         kind_categories = self.kind_view.expanded_categories()
         kind_had_model = self._kind_model is not None
         face_expanded = self.view.expanded_folders()
         face_categories = self.view.expanded_categories()
+        face_had_model = self._face_built
+        # Les anciens modèles sont parents de ce widget : setModel() ne les détruit pas.
+        # Sans cette libération, chaque recherche ou bascule laisse un modèle complet en mémoire.
+        old_kind, old_model = self._kind_model, self._model
         if self._cmp is None:
             self._model = _CompareModel([], None, self)
             self._kind_model = None
             self.view.set_comparison(None, [])
             self.kind_view.setModel(None)
+            self._face_built = False
+            self._roots = []
+            self._pending_kind = self._pending_face = None
+            self._pre_search_kind = self._pre_search_face = None
+            if old_kind is not None:
+                old_kind.deleteLater()
+            if old_model is not None:
+                old_model.deleteLater()
             self._search_matches, self._search_no_match = 0, False
             self._set_empty_message()
             self.stack.setCurrentWidget(self.empty)
@@ -2164,24 +2536,58 @@ class ComparisonTree(QWidget):
         # La recherche couvre toute la comparaison : sinon un fichier pourtant présent
         # dans un dossier identique serait annoncé introuvable quand « Seulement les
         # différences » est coché.
-        all_roots = _build_nodes(self._cmp,
-                                 self._only_differences and not self._search_folded)
+        all_roots = self._base_nodes(self._only_differences and not self._search_folded)
         if self._search_folded:
             roots, matches = _filter_nodes(all_roots, self._search_folded, self._cmp)
-            _renumber(roots)
         else:
             roots, matches = all_roots, 0
+        self._roots = roots
         self._search_matches = matches
         self._search_no_match = bool(self._search_folded and all_roots and not roots)
         self._model = _CompareModel(roots, self._cmp, self)
-        self.view.set_comparison(self._cmp, roots, self._only_differences,
-                                 needle=self._search_folded)
-        self._kind_model = _KindModel(self._cmp, roots, self._only_differences, self,
-                                      needle=self._search_folded)
-        self.kind_view.setModel(self._kind_model)
-        # Un modèle neuf laisse Qt sélectionner la première ligne : l'explorateur doit
-        # s'ouvrir neutre, sans faire passer la racine pour une différence.
-        self.kind_view.setCurrentIndex(QModelIndex())
+        if old_model is not None and old_model is not self._model:
+            old_model.deleteLater()
+
+        active = self._tree_mode
+        if self._search_folded:
+            # Pendant une recherche, la vue masquée retrouve l'état d'avant la
+            # recherche ; quand elle deviendra visible, elle s'ouvrira elle-même sur
+            # les résultats. Une seule vue est reconstruite maintenant.
+            pre_k = self._pre_search_kind or (kind_expanded, kind_categories)
+            pre_f = self._pre_search_face or (face_expanded, face_categories)
+            kind_meta = {"expanded": pre_k[0], "categories": pre_k[1],
+                         "had_model": kind_had_model, "default_expand": False,
+                         "restore_exact": False}
+            face_meta = {"expanded": pre_f[0], "categories": pre_f[1],
+                         "had_model": face_had_model, "default_expand": False,
+                         "restore_exact": False}
+        elif restore_exact and expanded is not None:
+            # Retour à l'état d'avant la recherche : chaque vue retrouve son propre
+            # dépliage et ses familles ouvertes (pas ceux de la vue active).
+            pre_k = self._pre_search_kind or (expanded, self._kind_categories_before_search)
+            pre_f = self._pre_search_face or (
+                expanded if active == "folders" else face_expanded,
+                self._face_categories_before_search)
+            kind_meta = {"expanded": pre_k[0], "categories": pre_k[1], "had_model": True,
+                         "default_expand": False, "restore_exact": True}
+            face_meta = {"expanded": pre_f[0], "categories": pre_f[1], "had_model": True,
+                         "default_expand": False, "restore_exact": True}
+        else:
+            kind_meta = {"expanded": kind_expanded, "categories": kind_categories,
+                         "had_model": kind_had_model, "default_expand": default_expand,
+                         "restore_exact": False}
+            face_meta = {"expanded": face_expanded, "categories": face_categories,
+                         "had_model": face_had_model, "default_expand": default_expand,
+                         "restore_exact": False}
+
+        if active == "kinds":
+            self._build_kind_view()
+            self._apply_kind_expansion(kind_meta)
+            self._pending_face = face_meta
+        else:
+            self._build_face_view()
+            self._apply_face_expansion(face_meta)
+            self._pending_kind = kind_meta
         self._update_stats()
 
         if not roots:
@@ -2192,51 +2598,9 @@ class ComparisonTree(QWidget):
             self.stack.setCurrentWidget(self.empty)
             return
 
-        self.stack.setCurrentWidget(self.kind_view if self._tree_mode == "kinds" else self.view)
-        if self._search_folded:
-            # La recherche ouvre elle-même le chemin de chaque résultat. Une seule vue
-            # est préparée : l'autre ne charge ses fichiers qu'en devenant visible.
-            if self._tree_mode == "kinds":
-                self.kind_view.expand_search()
-        elif restore_exact and expanded is not None:
-            # Retour à l'état d'avant la recherche : les dossiers qu'elle avait masqués
-            # retrouvent leur dépliage, et les familles leur ouverture.
-            self.kind_view.restore_expanded(expanded)
-            self.kind_view.restore_expanded_categories(self._kind_categories_before_search)
-        else:
-            # Une nouvelle comparaison ouvre d'emblée le chemin de ses écarts, puis
-            # laisse les dossiers et familles identiques repliés. Sans écart, on
-            # retrouve le comportement habituel (audit : tout ouvert ; sinon dossiers
-            # seuls), ou l'état que l'utilisateur avait laissé.
-            opened = default_expand and self.kind_view.expand_differences()
-            if not opened:
-                if self._only_differences or not kind_had_model:
-                    if self._cmp.compare_content:
-                        self.kind_view.expandAll()
-                    else:
-                        self.kind_view.expand_folders_only()
-                else:
-                    self.kind_view.restore_expanded(kind_expanded)
-                    self.kind_view.restore_expanded_categories(kind_categories)
-        if self._search_folded:
-            if self._tree_mode == "folders":
-                self.view.expand_search()
-        elif restore_exact and expanded is not None:
-            self.view.restore_expanded(expanded if self._tree_mode == "folders" else face_expanded)
-            self.view.restore_expanded_categories(self._face_categories_before_search)
-        else:
-            opened = default_expand and self.view.expand_differences()
-            if not opened:
-                if self._only_differences or not had_model or not face_expanded:
-                    if self._cmp.compare_content:
-                        self.view.expand_all()
-                    else:
-                        self.view.expand_folders_only()
-                else:
-                    self.view.restore_expanded(face_expanded)
-                    self.view.restore_expanded_categories(face_categories)
+        self.stack.setCurrentWidget(self.kind_view if active == "kinds" else self.view)
         if current:
-            if self._tree_mode == "kinds":
+            if active == "kinds":
                 index = self.kind_view.folder_index(current)
                 if index.isValid():
                     self.kind_view.setCurrentIndex(index)
@@ -2256,6 +2620,10 @@ class ComparisonTree(QWidget):
             self._current_before_search = self._current_folder()
             self._kind_categories_before_search = self.kind_view.expanded_categories()
             self._face_categories_before_search = self.view.expanded_categories()
+            self._pre_search_kind = (self.kind_view.expanded_folders(),
+                                     self._kind_categories_before_search)
+            self._pre_search_face = (self.view.expanded_folders(),
+                                     self._face_categories_before_search)
         self._search_text, self._search_folded = raw, folded
         if self._cmp is None:
             return
@@ -2263,6 +2631,7 @@ class ComparisonTree(QWidget):
             expanded, current = self._expanded_before_search, self._current_before_search
             self._expanded_before_search, self._current_before_search = None, ""
             self._rebuild(expanded, current, had_model=True, restore_exact=True)
+            self._pre_search_kind = self._pre_search_face = None
         else:
             # Garder la sélection courante si elle survit au filtre : F7 repart de là
             # au lieu de revenir au début de l'arbre à chaque frappe.
@@ -2300,16 +2669,23 @@ class ComparisonTree(QWidget):
         if self._cmp is not None:
             for row in self._cmp.rows:
                 state = eng.row_state(self._cmp, row)
+                if state == eng.STATE_INACCESSIBLE:
+                    state = eng.STATE_DIFF             # un dossier illisible compte comme différent
                 result[state] = result.get(state, 0) + 1
         return result
 
     def expand_all(self) -> None:
-        self.kind_view.expandAll()
-        self.view.expand_all()
+        """Déplie la vue active seulement : la vue cachée reste légère."""
+        if self._tree_mode == "kinds":
+            self.kind_view.expandAll()
+        else:
+            self.view.expand_all()
 
     def collapse_all(self) -> None:
-        self.kind_view.collapseAll()
-        self.view.collapse_all()
+        if self._tree_mode == "kinds":
+            self.kind_view.collapseAll()
+        else:
+            self.view.collapse_all()
 
     def select_next_difference(self) -> None:
         self._select_difference(forward=True)
@@ -2340,7 +2716,8 @@ class ComparisonTree(QWidget):
             return
         cmp = self._cmp
         has_missing = any(r.state in (eng.STATE_ONLY_A, eng.STATE_ONLY_B) for r in cmp.rows)
-        level = "ok" if cmp.identical else ("err" if has_missing else "warn")
+        inaccessible = len(cmp.inaccessible_folders)
+        level = "ok" if cmp.identical else ("err" if has_missing or inaccessible else "warn")
         dossiers = QCoreApplication.translate("ScopeTree", "dossier") if abs(cmp.folder_delta) == 1 \
             else QCoreApplication.translate("ScopeTree", "dossiers")
         fichiers = QCoreApplication.translate("ScopeTree", "fichier") if abs(cmp.file_delta) == 1 \
@@ -2356,6 +2733,16 @@ class ComparisonTree(QWidget):
                     else QCoreApplication.translate("ScopeTree", "Écart : 0 — contenus identiques"))
             else:
                 text = QCoreApplication.translate("ScopeTree", "Écart : 0 — mêmes effectifs")
+        elif inaccessible:
+            noun = (QCoreApplication.translate("ScopeTree", "dossier inaccessible")
+                    if inaccessible == 1 else
+                    QCoreApplication.translate("ScopeTree", "dossiers inaccessibles"))
+            text = QCoreApplication.translate("ScopeTree", "Écart : {count} {noun}").format(
+                count=inaccessible, noun=noun)
+            if unverified:
+                text += " · " + _plural(
+                    unverified, QCoreApplication.translate("ScopeTree", "non vérifié"),
+                    QCoreApplication.translate("ScopeTree", "non vérifiés"))
         elif cmp.folder_delta == 0 and cmp.file_delta == 0:
             if cmp.compare_content:
                 if file_diffs and unverified == file_diffs:

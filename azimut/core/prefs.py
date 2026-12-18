@@ -17,13 +17,19 @@ _log = get_logger("prefs")
 
 ZOOM_MIN, ZOOM_MAX = 0.8, 1.6
 _APPEARANCES = ("system", "dark", "light")
+# Kits de couleurs : « azimut » est la palette d'origine ; les autres déclinent la même
+# architecture en clair et en sombre. Toute valeur inconnue retombe sur lui.
+KITS: tuple[str, ...] = ("azimut", "dune", "boreale", "graphite")
 _BOOL_KEYS = ("reduce_motion", "reduce_transparency", "high_contrast", "notification_sound",
               "welcome_seen", "updates.check")
 _STR_KEYS = ("binaries.ffmpeg", "binaries.ffprobe", "binaries.exiftool", "last_dir",
-             "updates.last_check", "updates.skipped_version", "updates.highest_seen")
+             "updates.last_check", "updates.skipped_version", "updates.highest_seen",
+             "updates.highest_published_at")
 DEFAULTS: dict[str, Any] = {
     # Apparence retenue d'un lancement à l'autre ; « system » suit le réglage du bureau.
     "theme": "system",
+    # Kit de couleurs, indépendant du mode clair/sombre ; « azimut » est l'original.
+    "kit": "azimut",
     "zoom": 1.0,
     "reduce_motion": False,
     "reduce_transparency": False,
@@ -35,6 +41,7 @@ DEFAULTS: dict[str, Any] = {
     "updates.last_check": "",
     "updates.skipped_version": "",
     "updates.highest_seen": "",
+    "updates.highest_published_at": "",
     # Papicons reste le thème d'icônes par défaut ; « animated » n'est appliqué que
     # lorsqu'il a été choisi explicitement dans les Préférences.
     "icon_theme": "papicons",
@@ -48,6 +55,12 @@ DEFAULTS: dict[str, Any] = {
 }
 
 
+def normalize_kit(value: Any) -> str:
+    """Kit de couleurs valide ; toute valeur absente ou inconnue revient à « azimut »."""
+    name = str(value or "").strip().lower()
+    return name if name in KITS else "azimut"
+
+
 def _normalize(key: str, value: Any) -> Any:
     """Valide les clés standard à la lecture ; les autres clés sont renvoyées telles quelles."""
     if key in _BOOL_KEYS:
@@ -57,6 +70,8 @@ def _normalize(key: str, value: Any) -> Any:
     if key == "theme":
         name = str(value or "system").strip().lower()
         return name if name in _APPEARANCES else DEFAULTS["theme"]
+    if key == "kit":
+        return normalize_kit(value)
     if key == "zoom":
         try:
             z = float(value)
@@ -118,16 +133,23 @@ class Preferences(QObject):
 
     def set(self, key: str, value: Any) -> None:
         """Enregistre (écriture atomique) puis émet ``changed``."""
+        self.update({key: value})
+
+    def update(self, values: dict[str, Any]) -> None:
+        """Enregistre plusieurs clés en une seule écriture atomique, puis émet ``changed`` pour chacune."""
+        if not values:
+            return
         with self._lock:
-            snapshot = {**self._data, key: value}
+            snapshot = {**self._data, **values}
             text = json.dumps(snapshot, indent=2, ensure_ascii=False, sort_keys=True)   # TypeError avant toute mutation
-            self._data[key] = value
+            self._data.update(values)
             try:
                 atomic_write_text(self._path, text)
             except OSError as e:
                 _log.warning("Préférences non enregistrées (%s) : %s", self._path, e)
-            stored = _normalize(key, value)
-        self.changed.emit(key, stored)
+            stored = [(key, _normalize(key, value)) for key, value in values.items()]
+        for key, value in stored:
+            self.changed.emit(key, value)
 
     def module(self, module_id: str) -> "ModulePrefs":
         return ModulePrefs(self, module_id)
@@ -148,3 +170,7 @@ class ModulePrefs:
 
     def set(self, key: str, value: Any) -> None:
         self._prefs.set(self._key(key), value)
+
+    def update(self, values: dict[str, Any]) -> None:
+        """Enregistre plusieurs clés du module en une seule écriture."""
+        self._prefs.update({self._key(key): value for key, value in values.items()})

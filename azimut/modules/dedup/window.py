@@ -1,11 +1,11 @@
 """Fenêtre d'Azimut Dedup : dossiers A/B, options, arbre de groupes, comparaison, application."""
 from __future__ import annotations
 
+import csv
 import math
 import os
 import time
 from collections import deque
-from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
@@ -41,17 +41,14 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractItemView,
-    QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
     QLayout,
-    QLineEdit,
     QMessageBox,
     QPushButton,
     QScrollArea,
     QSizePolicy,
-    QSpinBox,
     QStackedWidget,
     QStyle,
     QStyledItemDelegate,
@@ -74,6 +71,7 @@ from azimut.modules.dedup.actions import (
     ApplyReport,
     default_quarantine_parent,
     export_report,
+    format_timestamp,
     journal_is_trusted,
     plan_deletions,
     trash_available,
@@ -100,13 +98,13 @@ from azimut.modules.dedup.model import (
 )
 from azimut.modules.dedup.workers import ApplyWorker, ScanWorker, UndoWorker
 from azimut.ui import icons
-from azimut.ui.controls import (CHECK_TEXT_GAP, OPTION_GAP, CheckBox, SegmentedControl,
-                                 fit_combo_to_panel, set_action_available)
+from azimut.ui.controls import (CHECK_TEXT_GAP, OPTION_GAP, CheckBox, NoWheelComboBox, NoWheelSpinBox,
+                                 SearchField, SegmentedControl, fit_combo_to_panel, set_action_available)
 from azimut.ui.file_dialog import choose_directory, choose_file, choose_save_file
 from azimut.ui.flow_layout import FlowLayout
 from azimut.ui.module_window import ModuleWindow
 from azimut.ui.selection import attach_row_marker, paint_row_markers
-from azimut.ui.theme import ThemeManager, scaled, token
+from azimut.ui.theme import ThemeManager, accent_ink, connect_theme, scaled, token
 from azimut.ui.widgets import Card, MediaPreview, PathDropZone, PathField, plain_tooltip
 
 # Extensions qu'un double-clic peut ouvrir sans risque ; tout le reste est seulement montré dans son dossier.
@@ -153,10 +151,12 @@ LIVE_DURATIONS = ((QCoreApplication.translate("DedupWindow", "3 s (strict)"), 3.
 MODE_LABELS = {
     MODE_QUARANTINE: QCoreApplication.translate("DedupWindow", "Quarantaine (réversible, par défaut)"),
     MODE_TRASH: QCoreApplication.translate("DedupWindow", "Corbeille système"),
-    MODE_DELETE: "Suppression définitive",
+    MODE_DELETE: QCoreApplication.translate("DedupWindow", "Suppression définitive"),
 }
-HINT_DOUBLE = ("A est la référence et reste protégé par défaut : seuls les fichiers de B "
-               "sont proposés à la suppression. Cliquez sur le cadenas de A pour changer cela.")
+HINT_DOUBLE = QCoreApplication.translate(
+    "DedupWindow",
+    "A est la référence et reste protégé par défaut : seuls les fichiers de B "
+    "sont proposés à la suppression. Cliquez sur le cadenas de A pour changer cela.")
 
 #: Raccourcis de la main gauche des corrections manuelles ; les flèches restent à la main
 #: droite pour naviguer. Ces lettres tombent sous les mêmes doigts en QWERTY, AZERTY et
@@ -213,7 +213,9 @@ class _ResultsTree(QTreeView):
     deleteRequested = Signal()
     quickKeyRequested = Signal(str)
     PATH_COLUMN = 0
-    PATH_DEFAULT_WIDTH = 700
+    COLUMN_WIDTHS = (275, 95, 75, 145, 95, 85)
+    PATH_DEFAULT_WIDTH = COLUMN_WIDTHS[0]
+    MIN_HEIGHT = 180
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -238,6 +240,18 @@ class _ResultsTree(QTreeView):
         """Réserve G/S/T/C/A aux corrections quand la sélection permet d'agir."""
         self._quick_actions_enabled = bool(enabled)
 
+    def apply_default_widths(self) -> None:
+        """Réapplique les largeurs et la hauteur minimale (construit, peuplé ou zoomé)."""
+        widths = [scaled(width) for width in self.COLUMN_WIDTHS]
+        date_sample = "2026-12-16 23:59"
+        widths[COL_DATE] = max(
+            widths[COL_DATE],
+            self.fontMetrics().horizontalAdvance(date_sample) + scaled(16))
+        for col, width in enumerate(widths):
+            self.setColumnWidth(col, width)
+        self.setMinimumHeight(scaled(self.MIN_HEIGHT))
+        self.fit_path_column()
+
     def fit_path_column(self) -> None:
         """Allonge Chemin sur la largeur restante, sans le réduire sous sa taille par défaut."""
         model = self.model()
@@ -247,11 +261,18 @@ class _ResultsTree(QTreeView):
                      for col in range(self.PATH_COLUMN + 1, model.columnCount()))
         self.setColumnWidth(
             self.PATH_COLUMN,
-            max(self.PATH_DEFAULT_WIDTH, self.viewport().width() - others))
+            max(scaled(self.PATH_DEFAULT_WIDTH), self.viewport().width() - others))
 
     def resizeEvent(self, event) -> None:  # noqa: N802 - API Qt
         super().resizeEvent(event)
         self.fit_path_column()
+
+    def viewportEvent(self, event: QEvent) -> bool:  # noqa: N802 - API Qt
+        """Recale Chemin quand une barre verticale apparaît ou disparaît."""
+        handled = super().viewportEvent(event)
+        if event.type() == QEvent.Type.Resize:
+            self.fit_path_column()
+        return handled
 
     def keyPressEvent(self, event) -> None:  # noqa: N802 - API Qt
         # Les corrections restent au clavier tant que la liste a le focus : aucune
@@ -285,7 +306,24 @@ def _cell(text: str = "") -> QStandardItem:
 
 
 def _same_dir(a: Path, b: Path) -> bool:
-    return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
+    try:
+        return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
+    except (OSError, ValueError):
+        return False
+
+
+def _is_dir(path_text: str) -> bool:
+    try:
+        return Path(path_text).is_dir()
+    except (OSError, ValueError):
+        return False
+
+
+def _is_inside(child: Path, parent: Path) -> bool:
+    try:
+        return child.resolve().is_relative_to(parent.resolve())
+    except (OSError, RuntimeError, ValueError):
+        return False
 
 
 def _blend(a: QColor, b: QColor, amount: float) -> QColor:
@@ -328,8 +366,8 @@ class _ProtectOrb(QAbstractButton):
         self._check_anim.setDuration(260)
         self._check_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._check_anim.valueChanged.connect(self._set_check)
-        ThemeManager.instance().changed.connect(self._on_theme)
-        ThemeManager.instance().accessibility_changed.connect(self.update)
+        connect_theme(self, self._on_theme)
+        connect_theme(self, self.update, "accessibility_changed")
 
     # ── Animations ──────────────────────────────────────────────────────────
     def _on_theme(self, _name: str = "") -> None:
@@ -425,7 +463,7 @@ class _ProtectOrb(QAbstractButton):
         painter.setBrush(fill)
         painter.drawEllipse(center, radius, radius)
 
-        ink = _blend(QColor(token("muted")), QColor("#ffffff"), check)
+        ink = _blend(QColor(token("muted")), QColor(accent_ink()), check)
         if hover > 0.01 and check < 0.5:
             ink = _blend(ink, QColor(token("text")), hover)
         self._paint_padlock(painter, QPointF(center.x(), center.y() - scaled(4)), ink, fill, check)
@@ -537,6 +575,28 @@ class _ProtectBulge(QWidget):
             self._orb.move(max(0, self.width() - self._orb.width()), orb_y)
 
 
+COMPACT_PAGE_HINT = 260
+
+
+def _compact_height_hint(hint: QSize) -> QSize:
+    """Hauteur souhaitée plafonnée : la zone interne gère le défilement ou l'expansion."""
+    return QSize(hint.width(), min(hint.height(), scaled(COMPACT_PAGE_HINT)))
+
+
+class _CompactOptionsScroll(QScrollArea):
+    """Page Options défilante, dont la hauteur souhaitée ne pousse pas la fenêtre à défiler."""
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - API Qt
+        return _compact_height_hint(super().sizeHint())
+
+
+class _CompactResultsPage(QWidget):
+    """Page Résultats compacte : l'arbre prend toute la hauteur disponible dans la fenêtre."""
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - API Qt
+        return _compact_height_hint(super().sizeHint())
+
+
 class DedupWindow(ModuleWindow):
     """Fenêtre du module Dedup."""
 
@@ -551,6 +611,7 @@ class DedupWindow(ModuleWindow):
         self._sort_column: int | None = None
         self._sort_order = Qt.SortOrder.AscendingOrder
         self._result: ScanResult | None = None
+        self._scan_signature: tuple | None = None
         self._group_rows: dict[Group, QStandardItem] = {}
         self._item_rows: dict[FileItem, list[QStandardItem]] = {}
         self._item_group: dict[FileItem, Group] = {}
@@ -570,6 +631,7 @@ class DedupWindow(ModuleWindow):
         self._focus_log_was_visible = False
         self._focus_prev_subtab = 0
         self._focus_cancel_shortcut = QKeySequence()
+        self._layout_zoom = ThemeManager.instance().zoom()
         self.set_run_label(self.tr("Démarrer l'analyse"))
 
         self._build_ui()
@@ -594,7 +656,7 @@ class DedupWindow(ModuleWindow):
         self._refresh_run_state()
         self.show_binary_status(("ffmpeg", "ffprobe"))
         # Méthode liée : la connexion tombe avec la fenêtre, sans garder un lambda en vie.
-        ThemeManager.instance().changed.connect(self._refresh_colors)
+        connect_theme(self, self._refresh_colors)
         self.resize(1250, 800)
 
     # ── Construction de l'interface ───────────────────────────────────
@@ -643,8 +705,8 @@ class DedupWindow(ModuleWindow):
         self.field_a.pathChanged.connect(self._on_a_changed)
         self.field_b.pathChanged.connect(self._on_b_changed)
         self.chk_protect_a.clicked.connect(self._on_protect_a_clicked)
-        self.chk_protect_a.toggled.connect(lambda _c: self._update_hint())
-        self.chk_protect_b.toggled.connect(lambda _c: self._update_hint())
+        self.chk_protect_a.toggled.connect(self._on_protection_toggled)
+        self.chk_protect_b.toggled.connect(self._on_protection_toggled)
         layout.addWidget(folders)
 
         # Deux pages au-dessus des options, avec le sélecteur à capsule des thèmes :
@@ -674,13 +736,15 @@ class DedupWindow(ModuleWindow):
         self.chk_hidden.setChecked(True)
         for w in (self.chk_recursive, self.chk_media, self.chk_hidden):
             scope_row.addWidget(w)
-        self.spin_min_size = QSpinBox()
+            w.toggled.connect(self._on_scan_options_changed)
+        self.spin_min_size = NoWheelSpinBox()
         self.spin_min_size.setRange(0, 10_000_000)
         self.spin_min_size.setSingleStep(100)
         self.spin_min_size.setSuffix(self.tr(" Ko"))
         self.spin_min_size.setSpecialValueText(self.tr("Tous"))
         self.spin_min_size.setToolTip(self.tr(
             "Ignorer les fichiers plus petits que cette taille ; 0 analyse tout."))
+        self.spin_min_size.valueChanged.connect(self._on_scan_options_changed)
         scope_row.addWidget(self._inline_option(self.tr("Taille minimale :"), self.spin_min_size))
         options.body_layout.addWidget(self._option_group(self.tr("Portée de l'analyse"), scope_row))
 
@@ -694,13 +758,14 @@ class DedupWindow(ModuleWindow):
                                              "Jamais proposés à la suppression."))
         self.chk_similar = CheckBox(self.tr("Similaires"))
         self.chk_similar.setToolTip(self.tr("Détecter les images visuellement proches (dHash) ; la tolérance règle l'écart accepté."))
-        self.cmb_tolerance = QComboBox()
+        self.cmb_tolerance = NoWheelComboBox()
         for label, value in TOLERANCES:
             self.cmb_tolerance.addItem(label, value)
         self.cmb_tolerance.setCurrentIndex(1)
         fit_combo_to_panel(self.cmb_tolerance)
         self.cmb_tolerance.setEnabled(False)
         self.chk_similar.toggled.connect(self.cmb_tolerance.setEnabled)
+        self.cmb_tolerance.currentIndexChanged.connect(self._on_scan_options_changed)
         detect_row.addWidget(self.chk_exact)
         detect_row.addWidget(self._linked_option(
             self.chk_similar, self.tr("Tolérance :"), self.cmb_tolerance))
@@ -711,7 +776,7 @@ class DedupWindow(ModuleWindow):
         self.chk_live.setToolTip(self.tr("Repère les paires IMG_1234.HEIC + IMG_1234.MOV (ou les noms convertis "
                                  "IMG_1234_heic.avif + IMG_1234_mov.webm). Elles sont seulement signalées, "
                                  "sauf si vous demandez d'écarter la vidéo."))
-        self.cmb_live_max = QComboBox()
+        self.cmb_live_max = NoWheelComboBox()
         for label, value in LIVE_DURATIONS:
             self.cmb_live_max.addItem(label, value)
         self.cmb_live_max.setCurrentIndex(1)
@@ -722,8 +787,10 @@ class DedupWindow(ModuleWindow):
         self.chk_live_drop.setToolTip(self.tr("Proposer la vidéo à la suppression ; la photo est conservée."))
         self.chk_live.toggled.connect(self.cmb_live_max.setEnabled)
         self.chk_live.toggled.connect(self.chk_live_drop.setEnabled)
-        for check in (self.chk_exact, self.chk_similar, self.chk_live):
-            check.toggled.connect(self._refresh_run_state)
+        self.cmb_live_max.currentIndexChanged.connect(self._on_scan_options_changed)
+        self.chk_live_drop.toggled.connect(self._on_scan_options_changed)
+        for check in (self.chk_exact, self.chk_similar, self.chk_live, self.chk_modified):
+            check.toggled.connect(self._on_scan_options_changed)
         live_row.addWidget(self._linked_option(
             self.chk_live, self.tr("Durée max :"), self.cmb_live_max))
         # « Écarter la vidéo » reste sous Live Photos : collé à la durée, il sortait
@@ -734,14 +801,14 @@ class DedupWindow(ModuleWindow):
             self._option_group(self.tr("Détection"), detect_row, live_row, live_drop_row))
 
         strategy_row = FlowLayout(h_spacing=scaled(OPTION_GAP), v_spacing=scaled(6))
-        self.cmb_strategy = QComboBox()
+        self.cmb_strategy = NoWheelComboBox()
         for strat in STRATEGY_LABELS:
             self.cmb_strategy.addItem(STRATEGY_TEXT.get(strat, STRATEGY_LABELS[strat]), strat.value)
         fit_combo_to_panel(self.cmb_strategy)
         strategy_row.addWidget(self._inline_option(self.tr("Proposition automatique :"), self.cmb_strategy))
 
         mode_row = FlowLayout(h_spacing=scaled(OPTION_GAP), v_spacing=scaled(6))
-        self.cmb_mode = QComboBox()
+        self.cmb_mode = NoWheelComboBox()
         self.cmb_mode.addItem(MODE_LABELS[MODE_QUARANTINE], MODE_QUARANTINE)
         if trash_available():
             self.cmb_mode.addItem(MODE_LABELS[MODE_TRASH], MODE_TRASH)
@@ -765,7 +832,7 @@ class DedupWindow(ModuleWindow):
         options_layout.setSpacing(0)
         options_layout.addWidget(options)
         options_layout.addStretch(1)
-        options_scroll = QScrollArea()
+        options_scroll = _CompactOptionsScroll()
         options_scroll.setWidgetResizable(True)
         options_scroll.setFrameShape(QFrame.Shape.NoFrame)
         options_scroll.setWidget(options_page)
@@ -783,11 +850,11 @@ class DedupWindow(ModuleWindow):
         bar.setSpacing(6)
         controls = FlowLayout(h_spacing=8, v_spacing=6)
         controls.addWidget(QLabel(self.tr("Afficher :")))
-        self.cmb_filter = QComboBox()
+        self.cmb_filter = NoWheelComboBox()
         self.cmb_filter.addItems(FILTERS)
         self.cmb_filter.currentIndexChanged.connect(lambda _i: self._apply_filter())
         controls.addWidget(self.cmb_filter)
-        self.edit_search = QLineEdit()
+        self.edit_search = SearchField(expanded_width=280)
         self.edit_search.setPlaceholderText(self.tr("Rechercher un nom ou un dossier…"))
         self.edit_search.setClearButtonEnabled(True)
         self.edit_search.setToolTip(self.tr("Filtrer les groupes par nom de fichier ou par dossier (Ctrl+F)."))
@@ -795,7 +862,7 @@ class DedupWindow(ModuleWindow):
         # Échap vide d'abord la recherche : le plein écran reste ouvert.
         self._clear_search_shortcut = QShortcut(QKeySequence("Esc"), self.edit_search)
         self._clear_search_shortcut.setContext(Qt.ShortcutContext.WidgetShortcut)
-        self._clear_search_shortcut.activated.connect(self.edit_search.clear)
+        self._clear_search_shortcut.activated.connect(self.edit_search.escape)
         controls.addWidget(self.edit_search)
         self._search_timer = QTimer(self)
         self._search_timer.setSingleShot(True)
@@ -859,16 +926,14 @@ class DedupWindow(ModuleWindow):
         header.setSectionsClickable(True)
         header.setSortIndicatorShown(False)
         header.sectionClicked.connect(self._on_header_clicked)
-        for col, width in enumerate((self.tree.PATH_DEFAULT_WIDTH, 70, 90, 130, 110, 90)):
-            self.tree.setColumnWidth(col, width)
+        self.tree.apply_default_widths()
         self.tree.selectionModel().selectionChanged.connect(lambda *_: self._on_selection_changed())
         self.tree.doubleClicked.connect(self._on_double_click)
         self.tree.expanded.connect(self._on_group_expanded)
         self.tree.toggleRequested.connect(self._toggle_selection)
         self.tree.deleteRequested.connect(lambda: self._set_action(ACTION_DELETE))
         self.tree.quickKeyRequested.connect(self._quick_key)
-        self.tree.setMinimumHeight(scaled(240))
-        results_page = QWidget()
+        results_page = _CompactResultsPage()
         results_layout = QVBoxLayout(results_page)
         results_layout.setContentsMargins(0, 0, 0, 0)
         results_layout.setSpacing(10)
@@ -876,15 +941,14 @@ class DedupWindow(ModuleWindow):
         results_layout.addWidget(self.tree, 1)
         results_page.setAutoFillBackground(False)
         self.subtabs.addWidget(results_page)
-        # La barre d'actions reste hors des onglets : Démarrer, Annuler, Appliquer et
-        # Exporter sont accessibles depuis les deux pages, comme dans Tags.
+        # La barre d'actions reste hors des onglets et hors de la zone défilante :
+        # Démarrer, Annuler, Appliquer et Exporter restent visibles depuis les deux pages,
+        # même quand le contenu doit défiler dans une fenêtre basse.
         layout.addWidget(self.subtabs, 1)
-        layout.addWidget(self.action_bar)
 
-        # La page Options est la seule à défiler ; les onglets et la barre d'actions
-        # restent fixes quand la fenêtre est basse.
         root.setAutoFillBackground(False)
         self.set_content(root)
+        self._outer_layout.addWidget(self.action_bar)
         self._show_subtab(0)
 
         self._build_side_panel()
@@ -1024,6 +1088,12 @@ class DedupWindow(ModuleWindow):
                 and not self._focus_switching and not self._embedded):
             # L'état change avant la fin de showFullScreen : laisser la boucle se stabiliser.
             QTimer.singleShot(0, self._check_focus_fullscreen)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - API Qt
+        super().resizeEvent(event)
+        if hasattr(self, "caption_a"):
+            # La largeur réelle des légendes n'est connue qu'après la pose du layout.
+            QTimer.singleShot(0, self._fit_captions)
 
     @staticmethod
     def _inline_option(label: str, widget: QWidget) -> QWidget:
@@ -1233,12 +1303,38 @@ class DedupWindow(ModuleWindow):
         self.btn_swap.setEnabled(bool(self.field_a.path().strip() and self.field_b.path().strip())
                                  and not self.is_busy())
 
+    def _options_signature(self) -> tuple:
+        """Signature des options qui déterminent le contenu d'une analyse."""
+        similar = self.chk_similar.isChecked()
+        live = self.chk_live.isChecked()
+        return (
+            self.field_a.path().strip(), self.field_b.path().strip(),
+            self.chk_protect_a.isChecked(), self.chk_protect_b.isChecked(),
+            self.chk_recursive.isChecked(), self.chk_media.isChecked(), self.chk_hidden.isChecked(),
+            self.spin_min_size.value(),
+            self.chk_exact.isChecked(), similar, self.cmb_tolerance.currentData() if similar else None,
+            self.chk_modified.isChecked(), live, self.cmb_live_max.currentData() if live else None,
+            self.chk_live_drop.isChecked() if live else None,
+        )
+
+    def _on_scan_options_changed(self, *_args: object) -> None:
+        self._refresh_run_state()
+        if hasattr(self, "lbl_stats"):
+            self._update_stats()
+
+    def _on_protection_toggled(self, *_args: object) -> None:
+        self._update_hint()
+        if hasattr(self, "lbl_stats"):
+            self._update_stats()
+
     def _refresh_run_state(self, *_args: object) -> None:
         """« Démarrer l'analyse » exige un dossier A valide et au moins une détection."""
         a = self.field_a.path().strip()
         b = self.field_b.path().strip()
-        detection = self.chk_exact.isChecked() or self.chk_similar.isChecked() or self.chk_live.isChecked()
-        valid = bool(a) and Path(a).is_dir() and (not b or Path(b).is_dir())
+        detection = (self.chk_exact.isChecked() or self.chk_similar.isChecked()
+                     or self.chk_live.isChecked()
+                     or (self.chk_modified.isChecked() and bool(b)))
+        valid = bool(a) and _is_dir(a) and (not b or _is_dir(b))
         self.set_run_enabled(valid and detection)
 
     def _on_a_changed(self, path: str) -> None:
@@ -1248,11 +1344,15 @@ class DedupWindow(ModuleWindow):
             self._programmatic = False
         self._update_swap_enabled()
         self._refresh_run_state()
+        if hasattr(self, "lbl_stats"):
+            self._update_stats()
 
     def _on_b_changed(self, _path: str) -> None:
         self._update_protection()
         self._update_swap_enabled()
         self._refresh_run_state()
+        if hasattr(self, "lbl_stats"):
+            self._update_stats()
 
     def _on_quarantine_changed(self, _path: str) -> None:
         if not self._programmatic:
@@ -1284,9 +1384,10 @@ class DedupWindow(ModuleWindow):
 
     def _lockable(self) -> list[QWidget]:
         return [self.field_a, self.field_b, self.btn_swap, self.chk_protect_a, self.chk_protect_b,
-                self.chk_recursive, self.chk_media, self.chk_hidden, self.chk_similar, self.cmb_tolerance,
-                self.cmb_strategy, self.chk_exact, self.chk_live, self.cmb_live_max, self.chk_live_drop,
-                self.chk_modified, self.cmb_mode, self.chk_empty_dirs, self.field_quarantine]
+                self.chk_recursive, self.chk_media, self.chk_hidden, self.spin_min_size,
+                self.chk_similar, self.cmb_tolerance, self.cmb_strategy, self.chk_exact, self.chk_live,
+                self.cmb_live_max, self.chk_live_drop, self.chk_modified, self.cmb_mode,
+                self.chk_empty_dirs, self.field_quarantine]
 
     def _say(self, level: str, text: str) -> None:
         self.log_panel.append_log(level, text)
@@ -1370,29 +1471,34 @@ class DedupWindow(ModuleWindow):
     def _collect_options(self) -> ScanOptions | None:
         a_txt, b_txt = self.field_a.path().strip(), self.field_b.path().strip()
         if not a_txt:
-            self._say("ERR", "Choisissez le dossier A.")
+            self._say("ERR", self.tr("Choisissez le dossier A."))
             return None
         folder_a = Path(a_txt)
-        if not folder_a.is_dir():
-            self._say("ERR", f"Dossier A introuvable : {folder_a}")
+        if not _is_dir(a_txt):
+            self._say("ERR", self.tr("Dossier A introuvable : {path}").format(path=folder_a))
             return None
         folder_b: Path | None = None
         if b_txt:
             folder_b = Path(b_txt)
-            if not folder_b.is_dir():
-                self._say("ERR", f"Dossier B introuvable : {folder_b}")
+            if not _is_dir(b_txt):
+                self._say("ERR", self.tr("Dossier B introuvable : {path}").format(path=folder_b))
                 return None
             if _same_dir(folder_a, folder_b):
-                self._say("WARN", "A et B sont le même dossier : recherche dans A seulement.")
+                self._say("WARN", self.tr("A et B sont le même dossier : recherche dans A seulement."))
                 folder_b = None
         protect_a = self.chk_protect_a.isChecked()
         protect_b = self.chk_protect_b.isChecked() and folder_b is not None
         if protect_a and folder_b is None:
-            self._say("WARN", "A est protégé et B est vide : aucun fichier ne sera proposé à la suppression.")
+            self._say("WARN", self.tr("A est protégé et B est vide : aucun fichier ne sera proposé à la suppression."))
         elif protect_a and protect_b:
-            self._say("WARN", "A et B sont protégés : aucun fichier ne sera proposé à la suppression.")
-        if not (self.chk_exact.isChecked() or self.chk_similar.isChecked() or self.chk_live.isChecked()):
-            self._say("ERR", "Cochez au moins une détection : doublons exacts, images similaires ou Live Photos.")
+            self._say("WARN", self.tr("A et B sont protégés : aucun fichier ne sera proposé à la suppression."))
+        detection = (self.chk_exact.isChecked() or self.chk_similar.isChecked()
+                     or self.chk_live.isChecked()
+                     or (self.chk_modified.isChecked() and folder_b is not None))
+        if not detection:
+            self._say("ERR", self.tr(
+                "Cochez au moins une détection : doublons exacts, images similaires, Live Photos ou "
+                "fichiers modifiés (avec un dossier B)."))
             return None
         ffprobe = None
         if self.chk_live.isChecked():
@@ -1421,15 +1527,16 @@ class DedupWindow(ModuleWindow):
             return
         self._save_prefs()
         self._release_players()
-        self._say("INFO", "Analyse en cours…")
+        self._say("INFO", self.tr("Analyse en cours…"))
         worker = ScanWorker(options, self)
         self._dd_worker = worker
         progresses = [self.field_a.import_progress]
         if self.field_b.path().strip():
             progresses.append(self.field_b.import_progress)
         self.run_worker(worker, on_completed=self._on_scan_done,
-                        on_failed=lambda msg: self._say("ERR", f"Échec de l'analyse : {msg}"),
-                        on_cancelled=lambda: self._say("WARN", "Analyse annulée."),
+                        on_failed=lambda msg: self._say(
+                            "ERR", self.tr("Échec de l'analyse : {message}").format(message=msg)),
+                        on_cancelled=lambda: self._say("WARN", self.tr("Analyse annulée.")),
                         lock_widgets=self._lockable(), import_progress=progresses,
                         # La barre du bas et celle des zones d'import lisent les mêmes
                         # valeurs, sans plafond à 90 %, et restent visibles au moins
@@ -1444,12 +1551,13 @@ class DedupWindow(ModuleWindow):
         if not isinstance(result, ScanResult):
             return
         self._result = result
+        self._scan_signature = self._options_signature()
         self._groups = result.groups
         self._scan_order = {id(g): number for number, g in enumerate(self._groups)}
         self._apply_sort()
         self._populate()
         if not self._groups:
-            self._say("OK", "Aucun doublon trouvé.")
+            self._say("OK", self.tr("Aucun doublon trouvé."))
 
     # ── Arbre des résultats ───────────────────────────────────────────
 
@@ -1548,12 +1656,13 @@ class DedupWindow(ModuleWindow):
         """Une ligne complète, couleur comprise : un groupe n'a pas besoin d'un second passage."""
         side = it.side + (self.tr(" · protégé") if it.protected else "")
         cells = [_cell(str(it.path)), _cell(side), _cell(format_size(it.size)),
-                 _cell(datetime.fromtimestamp(it.mtime).strftime("%Y-%m-%d %H:%M")),
+                 _cell(format_timestamp(it.mtime, "%Y-%m-%d %H:%M")),
                  _cell(it.dimensions_text), _cell(ACTION_TEXT.get(it.action, it.action))]
         brush = brushes[0] if it.action == ACTION_KEEP else brushes[1]
         for cell in cells:
             cell.setBackground(brush)
         cells[0].setData(it, ROLE)
+        cells[0].setToolTip(str(it.path))
         head.appendRow(cells)
         self._item_rows[it] = cells
         self._item_group[it] = g
@@ -1602,6 +1711,7 @@ class DedupWindow(ModuleWindow):
         self.tree.setUpdatesEnabled(False)
         self._tree_model.clear()
         self._tree_model.setHorizontalHeaderLabels(list(COLUMNS))
+        self.tree.apply_default_widths()
         self._sync_sort_indicator()
         self._group_rows.clear()
         self._item_rows.clear()
@@ -1613,6 +1723,7 @@ class DedupWindow(ModuleWindow):
             head = _cell()
             head.setData(g, ROLE)
             self._tree_model.appendRow([head])          # les autres colonnes d'un groupe restent vides
+            self.tree.setFirstColumnSpanned(self._tree_model.rowCount() - 1, QModelIndex(), True)
             self._group_rows[g] = head
             if lazy:
                 head.appendRow([_cell()])               # chevron, contenu chargé à l'ouverture
@@ -1631,6 +1742,8 @@ class DedupWindow(ModuleWindow):
     def _update_action_states(self, *_args: object) -> None:
         """N'allume que les actions qui ont réellement quelque chose à traiter."""
         busy = self.is_busy()
+        if hasattr(self, "btn_swap"):
+            self._update_swap_enabled()
         self.btn_apply.setEnabled(not busy and bool(plan_deletions(self._groups)))
         self.btn_export.setEnabled(not busy and bool(self._groups))
         self.btn_undo.setEnabled(not busy)
@@ -1685,6 +1798,10 @@ class DedupWindow(ModuleWindow):
             self.tree.viewport().update()
 
     def _refresh_colors(self, _name: str = "") -> None:
+        zoom = ThemeManager.instance().zoom()
+        if zoom != self._layout_zoom:
+            self._layout_zoom = zoom
+            self.tree.apply_default_widths()
         brushes = (QBrush(QColor(token("ok_bg"))), QBrush(QColor(token("err_bg"))))
         for g in self._groups:
             self._refresh_group(g, update_view=False, brushes=brushes)
@@ -1702,6 +1819,8 @@ class DedupWindow(ModuleWindow):
         if self._result.stats.small_skipped:
             text += self.tr(" · {count} fichier(s) ignoré(s) (taille)").format(
                 count=self._result.stats.small_skipped)
+        if self._scan_signature is not None and self._options_signature() != self._scan_signature:
+            text += self.tr(" · résultats obsolètes : relancez l'analyse")
         visible = sum(1 for row in range(len(self._groups))
                       if not self.tree.isRowHidden(row, QModelIndex()))
         if visible != len(self._groups):
@@ -1789,18 +1908,23 @@ class DedupWindow(ModuleWindow):
 
     def _describe(self, it: FileItem) -> str:
         g = self._item_group.get(it)
-        lines = [it.name, str(it.path), f"Côté {it.side}" + (" (protégé)" if it.protected else ""),
-                 f"Taille : {format_size(it.size)}",
-                 f"Modifié : {datetime.fromtimestamp(it.mtime).strftime('%Y-%m-%d %H:%M:%S')}"]
+        side = self.tr("Côté {side}").format(side=it.side)
+        if it.protected:
+            side += self.tr(" (protégé)")
+        lines = [it.name, str(it.path), side,
+                 self.tr("Taille : {size}").format(size=format_size(it.size)),
+                 self.tr("Modifié : {date}").format(date=format_timestamp(it.mtime))]
         if it.dimensions_text:
-            lines.append(f"Dimensions : {it.dimensions_text}")
+            lines.append(self.tr("Dimensions : {dimensions}").format(dimensions=it.dimensions_text))
         if it.duration is not None:
-            lines.append(f"Durée : {it.duration:.1f} s")
+            lines.append(self.tr("Durée : {seconds} s").format(seconds=f"{it.duration:.1f}"))
         if it.digest:
-            lines.append(f"Empreinte : {it.digest[:16]}…")
-        lines.append(f"Action : {it.action}")
+            lines.append(self.tr("Empreinte : {digest}…").format(digest=it.digest[:16]))
+        lines.append(self.tr("Action : {action}").format(
+            action=ACTION_TEXT.get(it.action, it.action)))
         if g is not None:
-            lines.append(f"Groupe {g.id} ({KIND_LABELS.get(g.kind, g.kind)})")
+            lines.append(self.tr("Groupe {id} ({kind})").format(
+                id=g.id, kind=KIND_TEXT.get(g.kind, KIND_LABELS.get(g.kind, g.kind))))
         return "\n".join(lines)
 
     def _on_selection_changed(self) -> None:
@@ -1815,13 +1939,13 @@ class DedupWindow(ModuleWindow):
         if not two_files:
             self.preview_b.release()                      # l'aperçu caché ne doit ni jouer ni garder le fichier ouvert
         if len(files) == 1 and not groups:
-            self.preview_a.show_file(files[0].path)
+            self._show_preview(self.preview_a, files[0].path)
             self.open_a.set_path(files[0].path)
             self.caption_a.setText(self._describe(files[0]))
         elif two_files:
             self.box_b.setVisible(True)
-            self.preview_a.show_file(files[0].path)
-            self.preview_b.show_file(files[1].path)
+            self._show_preview(self.preview_a, files[0].path)
+            self._show_preview(self.preview_b, files[1].path)
             self.open_a.set_path(files[0].path)
             self.open_b.set_path(files[1].path)
             self.caption_a.setText(self._describe(files[0]))
@@ -1841,7 +1965,9 @@ class DedupWindow(ModuleWindow):
         else:
             self.preview_a.clear()
             self.caption_a.setText("")
-        # Le texte complet reste accessible lorsque la hauteur réservée le tronque.
+        # La légende s'adapte à la longueur du chemin et à la taille de police :
+        # une hauteur fixe rognait les dernières lignes à 125 % ou 150 %.
+        self._fit_captions()
         for caption in (self.caption_a, self.caption_b):
             text = caption.text()
             caption.setToolTip(plain_tooltip(text) if text else "")
@@ -1850,6 +1976,39 @@ class DedupWindow(ModuleWindow):
         # (seuls un scan ou une action précédente les réactivaient).
         if hasattr(self, "btn_apply"):
             self._update_action_states()
+
+    @staticmethod
+    def _show_preview(preview: MediaPreview, path: Path) -> None:
+        """Ne relance pas le chargement de l'aperçu quand c'est déjà le fichier affiché."""
+        if preview.current_path() == path:
+            return
+        preview.show_file(path)
+
+    def _caption_height(self, caption: QLabel, width: int) -> int:
+        """Hauteur nécessaire pour afficher toute la légende à cette largeur."""
+        base = scaled(self.CAPTION_HEIGHT)
+        text = caption.text()
+        if not text:
+            return base
+        metrics = caption.fontMetrics()
+        margins = caption.contentsMargins()
+        available = max(1, width - margins.left() - margins.right())
+        flags = int(Qt.TextFlag.TextWordWrap | Qt.TextFlag.TextWrapAnywhere)
+        rect = metrics.boundingRect(QRect(0, 0, available, 100000), flags, text)
+        needed = rect.height() + margins.top() + margins.bottom() + scaled(4)
+        return max(base, needed)
+
+    def _fit_captions(self) -> None:
+        """Ajuste la hauteur des deux légendes, sans jamais couper le texte."""
+        for caption in (getattr(self, "caption_a", None), getattr(self, "caption_b", None)):
+            if caption is None:
+                continue
+            width = caption.width()
+            if width < 20:
+                width = scaled(180)                 # avant le premier affichage
+            height = self._caption_height(caption, width)
+            if caption.height() != height:
+                caption.setFixedHeight(height)
 
     def _on_double_click(self, index: QModelIndex) -> None:
         obj = index.siblingAtColumn(0).data(ROLE)
@@ -1863,7 +2022,7 @@ class DedupWindow(ModuleWindow):
             # système l'exécuterait. On montre alors seulement le dossier qui le contient (AZ-006).
             target = obj.path if obj.path.suffix.lower() in OPENABLE_EXTS and obj.path.is_file() else obj.path.parent
             if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(target))):
-                self._say("WARN", f"Impossible d'ouvrir : {target}")
+                self._say("WARN", self.tr("Impossible d'ouvrir : {path}").format(path=target))
         elif isinstance(obj, Group):
             self.tree.setExpanded(index.siblingAtColumn(0), not self.tree.isExpanded(index.siblingAtColumn(0)))
 
@@ -1902,11 +2061,13 @@ class DedupWindow(ModuleWindow):
             return
         groups = list(self._by_group(self._selected_items()))
         if not groups:
-            self._say("WARN", "Sélectionnez un groupe (ou un fichier de ce groupe) pour tout y supprimer.")
+            self._say("WARN", self.tr(
+                "Sélectionnez un groupe (ou un fichier de ce groupe) pour tout y supprimer."))
             return
         targets = [it for g in groups for it in g.items if not it.protected]
         if not targets:
-            self._say("WARN", "Aucun fichier à supprimer : les fichiers de ce groupe sont protégés.")
+            self._say("WARN", self.tr(
+                "Aucun fichier à supprimer : les fichiers de ce groupe sont protégés."))
             return
         changed: list[Group] = []
         for g in groups:
@@ -1939,7 +2100,8 @@ class DedupWindow(ModuleWindow):
             return
         items = [o for o in self._selected_objects() if isinstance(o, FileItem)]
         if len(items) != 1:
-            self._say("WARN", "Sélectionnez un seul fichier pour « Garder uniquement celui-ci ».")
+            self._say("WARN", self.tr(
+                "Sélectionnez un seul fichier pour « Garder uniquement celui-ci »."))
             return
         g = self._item_group[items[0]]
         ok, message = keep_only(g, items[0])
@@ -1966,7 +2128,26 @@ class DedupWindow(ModuleWindow):
         box.setText(text)
         box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
         box.setDefaultButton(QMessageBox.StandardButton.No)
-        return box.exec() == QMessageBox.StandardButton.Yes
+        accepted = box.exec() == QMessageBox.StandardButton.Yes
+        box.deleteLater()
+        return accepted
+
+    def _quarantine_preflight(self, parent: Path) -> str | None:
+        """Raison de refuser le dossier de quarantaine avant de lancer l'application."""
+        try:
+            candidate = Path(os.path.abspath(str(parent)))
+        except (OSError, ValueError) as exc:
+            return self.tr("Dossier de quarantaine invalide : {path} ({error})").format(
+                path=parent, error=exc)
+        probe = candidate
+        while not os.path.lexists(probe) and probe != probe.parent:
+            probe = probe.parent
+        if not probe.is_dir():
+            return self.tr("Le dossier de quarantaine n'est pas un dossier : {path}").format(path=probe)
+        if not os.access(probe, os.W_OK | os.X_OK):
+            return self.tr("Le dossier de quarantaine n'est pas accessible en écriture : {path}").format(
+                path=probe)
+        return None
 
     def _on_apply(self) -> None:
         """Bouton « Appliquer les modifications »."""
@@ -1974,7 +2155,7 @@ class DedupWindow(ModuleWindow):
             return
         plan = plan_deletions(self._groups)
         if not plan:
-            self._say("INFO", "Aucun fichier proposé à la suppression.")
+            self._say("INFO", self.tr("Aucun fichier proposé à la suppression."))
             return
         count, size = len(plan), sum(it.size for _, it in plan)
         # Un groupe dont tous les fichiers sont proposés ne doit pas passer inaperçu.
@@ -1985,6 +2166,12 @@ class DedupWindow(ModuleWindow):
                 "Aucun fichier ne sera conservé dans {groups} groupe(s) ({files} fichier(s)).\n"
                 "Tous les fichiers de ces groupes seront supprimés.\n\n").format(
                     groups=len(keeperless), files=sum(len(g.to_delete()) for g in keeperless))
+        stale = (self._scan_signature is not None
+                 and self._options_signature() != self._scan_signature)
+        if stale:
+            warning += self.tr(
+                "Les options ou dossiers ont changé depuis l'analyse : relancez l'analyse pour des "
+                "résultats à jour.\n\n")
         mode = self.cmb_mode.currentData()
         quarantine_parent: Path | None = None
         if mode == MODE_QUARANTINE:
@@ -1992,24 +2179,43 @@ class DedupWindow(ModuleWindow):
             if not text and self._result is not None and self._result.options is not None:
                 text = str(default_quarantine_parent(self._result.options.folder_a))
             if not text:
-                self._say("ERR", "Choisissez le dossier de quarantaine.")
+                self._say("ERR", self.tr("Choisissez le dossier de quarantaine."))
                 return
             quarantine_parent = Path(text)
-            question = (f"{count} fichier(s) ({format_size(size)}) vont être déplacés dans un dossier "
-                        f"« Quarantaine_… » créé dans :\n{quarantine_parent}\n\n"
-                        "L'opération est réversible grâce au journal.csv.")
+            problem = self._quarantine_preflight(quarantine_parent)
+            if problem is not None:
+                self._say("ERR", problem)
+                return
+            question = self.tr(
+                "{count} fichier(s) ({size}) vont être déplacés dans un dossier « Quarantaine_… » "
+                "créé dans :\n{folder}\n\nL'opération est réversible grâce au journal.csv.").format(
+                    count=count, size=format_size(size), folder=quarantine_parent)
+            if self._result is not None and self._result.options is not None:
+                root_paths = [Path(self._result.options.folder_a)]
+                if self._result.options.folder_b is not None:
+                    root_paths.append(Path(self._result.options.folder_b))
+                for root in root_paths:
+                    if _is_inside(quarantine_parent, root):
+                        question += self.tr(
+                            "\n\nAttention : la quarantaine sera créée à l'intérieur du dossier analysé "
+                            "« {path} ».").format(path=root)
+                        break
         elif mode == MODE_TRASH:
-            question = f"{count} fichier(s) ({format_size(size)}) vont être envoyés à la corbeille du système."
+            question = self.tr(
+                "{count} fichier(s) ({size}) vont être envoyés à la corbeille du système.").format(
+                    count=count, size=format_size(size))
         else:
-            question = (f"{count} fichier(s) ({format_size(size)}) vont être supprimés DÉFINITIVEMENT.\n"
-                        "Cette opération est irréversible.")
+            question = self.tr(
+                "{count} fichier(s) ({size}) vont être supprimés DÉFINITIVEMENT.\n"
+                "Cette opération est irréversible.").format(count=count, size=format_size(size))
         title = self.tr("Aucun fichier conservé") if keeperless else self.tr("Appliquer les modifications")
-        if not self._ask(title, warning + question + "\n\nContinuer ?",
-                         danger=mode == MODE_DELETE or bool(keeperless)):
+        if not self._ask(title, warning + question + "\n\n" + self.tr("Continuer ?"),
+                         danger=mode == MODE_DELETE or bool(keeperless) or stale):
             return
         if mode == MODE_DELETE and not self._ask(
-                "Dernière confirmation",
-                f"Supprimer définitivement {count} fichier(s) sans passer par la corbeille ?", danger=True):
+                self.tr("Dernière confirmation"),
+                self.tr("Supprimer définitivement {count} fichier(s) sans passer par la corbeille ?").format(
+                    count=count), danger=True):
             return
         self._save_prefs()
         options = ApplyOptions(mode=mode, quarantine_parent=quarantine_parent,
@@ -2020,7 +2226,8 @@ class DedupWindow(ModuleWindow):
         worker = ApplyWorker(self._groups, options, self)
         self._dd_worker = worker
         self.run_worker(worker, on_completed=lambda r: self._after_apply(r if isinstance(r, ApplyReport) else None),
-                        on_failed=lambda msg: self._say("ERR", f"Échec de l'application : {msg}"),
+                        on_failed=lambda msg: self._say(
+                            "ERR", self.tr("Échec de l'application : {message}").format(message=msg)),
                         on_cancelled=lambda: self._after_apply(worker.report),
                         lock_widgets=self._lockable(), history_action="Application")
 
@@ -2035,18 +2242,28 @@ class DedupWindow(ModuleWindow):
             self._populate()
         if report.journal is not None:
             self._last_journal = report.journal
-            self._say("OK", f"Journal de quarantaine : {report.journal}")
+            self._say("OK", self.tr("Journal de quarantaine : {path}").format(path=report.journal))
         if report.removed_dirs:
-            self._say("INFO", f"{report.removed_dirs} dossier(s) vidé(s) supprimé(s).")
+            self._say("INFO", self.tr("{count} dossier(s) vidé(s) supprimé(s).").format(
+                count=report.removed_dirs))
+        if report.skipped or report.errors:
+            self._say("WARN", self.tr(
+                "{skipped} fichier(s) ignoré(s) par sécurité, {errors} erreur(s) : consultez le journal.")
+                .format(skipped=len(report.skipped), errors=report.errors))
         if report.mode == MODE_DELETE:
-            self._say("INFO", f"Libéré : {format_size(report.freed)}. Relancez une analyse pour actualiser "
-                              "les résultats.")
+            self._say("INFO", self.tr(
+                "Libéré : {size}. Relancez une analyse pour actualiser les résultats.").format(
+                    size=format_size(report.freed)))
         elif report.mode == MODE_TRASH:
-            self._say("INFO", f"Envoyé à la corbeille : {format_size(report.quarantined)} (pas encore libéré). "
-                              "Relancez une analyse pour actualiser les résultats.")
+            self._say("INFO", self.tr(
+                "Envoyé à la corbeille : {size} (pas encore libéré). "
+                "Relancez une analyse pour actualiser les résultats.").format(
+                    size=format_size(report.quarantined)))
         else:
-            self._say("INFO", f"Déplacé en quarantaine : {format_size(report.quarantined)} (pas encore libéré). "
-                              "Relancez une analyse pour actualiser les résultats.")
+            self._say("INFO", self.tr(
+                "Déplacé en quarantaine : {size} (pas encore libéré). "
+                "Relancez une analyse pour actualiser les résultats.").format(
+                    size=format_size(report.quarantined)))
 
     # ── Annulation d'une application ──────────────────────────────────
 
@@ -2064,25 +2281,26 @@ class DedupWindow(ModuleWindow):
         allow_foreign = False
         if not journal_is_trusted(journal):
             # Journal importé, venu d'une autre machine, ou métadonnées non authentiques :
-            # ses chemins de destination ne sont pas vérifiables.
-            answer = QMessageBox.question(
-                self, self.tr("Journal non vérifiable"),
-                self.tr("Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).\n\n"
-                        "La restauration déplacera des fichiers vers les emplacements qu'il indique. "
-                        "Ne continuez que si vous faites entièrement confiance à ce journal.\n\nRestaurer ?"),
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No)
-            if answer != QMessageBox.StandardButton.Yes:
-                self._say("WARN", "Restauration annulée : journal non vérifiable.")
+            # ses chemins de destination ne sont pas vérifiables. Texte brut : le journal
+            # peut contenir des noms de fichiers hostiles.
+            if not self._ask(
+                    self.tr("Journal non vérifiable"),
+                    self.tr("Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).\n\n"
+                            "La restauration déplacera des fichiers vers les emplacements qu'il indique. "
+                            "Ne continuez que si vous faites entièrement confiance à ce journal.\n\nRestaurer ?"),
+                    danger=True):
+                self._say("WARN", self.tr("Restauration annulée : journal non vérifiable."))
                 return
             allow_foreign = True
         self._release_players()
         worker = UndoWorker(journal, self, allow_foreign=allow_foreign)
         self._dd_worker = worker
         self.run_worker(worker, on_completed=lambda _r: self._say(
-                            "INFO", "Restauration terminée. Relancez une analyse pour actualiser les résultats."),
-                        on_failed=lambda msg: self._say("ERR", f"Échec de la restauration : {msg}"),
-                        on_cancelled=lambda: self._say("WARN", "Restauration interrompue."),
+                            "INFO", self.tr(
+                                "Restauration terminée. Relancez une analyse pour actualiser les résultats.")),
+                        on_failed=lambda msg: self._say(
+                            "ERR", self.tr("Échec de la restauration : {message}").format(message=msg)),
+                        on_cancelled=lambda: self._say("WARN", self.tr("Restauration interrompue.")),
                         lock_widgets=self._lockable(), history_action="Annulation")
 
     # ── Export ────────────────────────────────────────────────────────
@@ -2092,7 +2310,7 @@ class DedupWindow(ModuleWindow):
         if self.is_busy():
             return
         if not self._groups:
-            self._say("INFO", "Aucun résultat à exporter : lancez d'abord une analyse.")
+            self._say("INFO", self.tr("Aucun résultat à exporter : lancez d'abord une analyse."))
             return
         start = str(Path(str(Preferences.instance().get("last_dir", "") or "")) / "rapport_doublons.csv")
         path = choose_save_file(self, self.tr("Exporter le rapport"), start,
@@ -2101,7 +2319,8 @@ class DedupWindow(ModuleWindow):
             return
         try:
             rows = export_report(self._groups, Path(path))
-        except OSError as exc:
-            self._say("ERR", f"Export impossible : {exc}")
+        except (OSError, ValueError, UnicodeError, csv.Error) as exc:
+            self._say("ERR", self.tr("Export impossible : {error}").format(error=exc))
             return
-        self._say("OK", f"Rapport exporté ({rows} ligne(s)) : {path}")
+        self._say("OK", self.tr("Rapport exporté ({rows} ligne(s)) : {path}").format(
+            rows=rows, path=path))

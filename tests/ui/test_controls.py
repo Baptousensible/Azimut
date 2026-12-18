@@ -5,13 +5,20 @@ import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QColor, QFont
+from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, Qt
+from PySide6.QtGui import QColor, QFocusEvent, QFont, QKeyEvent, QWheelEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QSlider, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QSlider, QVBoxLayout, QWidget
 
 from azimut.ui.controls import (
+    CheckBox,
     CopyFeedbackButton,
+    HoldConfirmButton,
+    MirroredSlider,
+    NoWheelComboBox,
+    NoWheelSlider,
+    NoWheelSpinBox,
+    SearchField,
     SegmentedControl,
     Switch,
     SwitchRow,
@@ -19,6 +26,7 @@ from azimut.ui.controls import (
     attach_value_bubble,
 )
 from azimut.ui.theme import ThemeManager, token
+from azimut.ui.widgets import SeekSlider
 
 
 def test_switch_toggles_and_keeps_the_liquid_face(qapp) -> None:
@@ -75,6 +83,109 @@ def test_switch_row_aligned_right_keeps_its_label_on_one_line(qapp) -> None:
     assert row.label.width() >= needed
     assert row.switch.x() > row.width() // 2
     host.close()
+
+
+def test_checkbox_click_area_matches_the_painted_box_in_rtl(qapp) -> None:
+    """En RTL, la case peinte à gauche reste la zone cliquable ; le vide à droite n'agit pas."""
+    box = CheckBox("Option")
+    box.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    box.resize(300, 30)
+    box.show()
+    qapp.processEvents()
+    assert box.hitButton(QPoint(4, 15))
+    assert not box.hitButton(QPoint(290, 15))
+    QTest.mouseClick(box, Qt.MouseButton.LeftButton, pos=QPoint(5, 15))
+    assert box.isChecked()
+    QTest.mouseClick(box, Qt.MouseButton.LeftButton, pos=QPoint(290, 15))
+    assert box.isChecked()
+    box.close()
+
+
+def test_switch_mirrors_its_knob_in_rtl(qapp) -> None:
+    """Le bouton glissé part de droite et coulisse vers la gauche en lecture RTL."""
+    switch = Switch()
+    switch.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    switch.show()
+    qapp.processEvents()
+    assert switch._position(0.0) > switch.width() / 2
+    assert switch._position(1.0) < switch.width() / 2
+    QTest.mouseClick(switch, Qt.MouseButton.LeftButton,
+                     pos=QPoint(switch.width() // 2, switch.height() // 2))
+    assert switch.isChecked()
+    switch.close()
+
+
+def test_rtl_live_switch_updates_checkbox_hit_and_seek_slider(qapp) -> None:
+    """Basculer RTL ↔ LTR à chaud recalcule la zone cliquable et le sens du curseur."""
+    box = CheckBox("Option")
+    box.resize(300, 30)
+    box.show()
+    slider = SeekSlider(Qt.Orientation.Horizontal)
+    slider.setRange(0, 1000)
+    slider.resize(200, 24)
+    slider.show()
+    qapp.processEvents()
+    for direction in (Qt.LayoutDirection.RightToLeft, Qt.LayoutDirection.LeftToRight):
+        box.setLayoutDirection(direction)
+        slider.setLayoutDirection(direction)
+        qapp.processEvents()
+        assert box.hitButton(QPoint(4, 15))
+        assert not box.hitButton(QPoint(290, 15))
+        slider.setValue(0)
+        QTest.mouseClick(slider, Qt.MouseButton.LeftButton, pos=QPoint(10, 12))
+        if direction == Qt.LayoutDirection.RightToLeft:
+            assert 900 < slider.value() <= 1000
+        else:
+            assert 0 <= slider.value() < 100
+    box.close()
+    slider.close()
+
+
+def test_seek_slider_rtl_fill_property_follows_layout_direction(qapp) -> None:
+    """Le remplissage horizontal bascule de piste à chaud avec le sens de lecture."""
+    slider = SeekSlider(Qt.Orientation.Horizontal)
+    slider.resize(200, 24)
+    slider.show()
+    slider.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+    qapp.processEvents()
+    assert slider.property("rtlFill") is False
+    slider.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    qapp.processEvents()
+    assert slider.property("rtlFill") is True
+    slider.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+    qapp.processEvents()
+    assert slider.property("rtlFill") is False
+    slider.close()
+
+
+def test_icon_label_and_chip_mirror_their_icon_and_text_in_rtl(qapp) -> None:
+    """L'icône passe à droite du libellé et le texte s'aligne avec elle en RTL."""
+    from azimut.ui.widgets import IconLabel, StatusChip
+
+    label = IconLabel("ffmpeg", "check", "text")
+    chip = StatusChip("✔ ffmpeg", "ok")
+    for widget in (label, chip):
+        widget.resize(180, 30)
+        widget.show()
+
+        def ink_center(widget=widget) -> float:
+            image = widget.grab().toImage()
+            bg = image.pixelColor(2, 2)
+            xs = [x for x in range(image.width()) for y in range(image.height())
+                  if (lambda c: abs(c.red() - bg.red()) + abs(c.green() - bg.green())
+                      + abs(c.blue() - bg.blue()) > 90)(image.pixelColor(x, y))]
+            assert xs
+            return sum(xs) / len(xs)
+
+        widget.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+        qapp.processEvents()
+        assert ink_center() < widget.width() / 2
+        widget.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        qapp.processEvents()
+        assert ink_center() > widget.width() / 2
+        flags = widget.alignment()
+        assert flags & Qt.AlignmentFlag.AlignRight and flags & Qt.AlignmentFlag.AlignAbsolute
+        widget.close()
 
 
 def test_switch_dark_track_has_a_visible_gradient(qapp) -> None:
@@ -326,3 +437,392 @@ def test_copy_button_confirms_then_restores(qapp) -> None:
     assert button.text() == "Copié"
     QTest.qWait(CopyFeedbackButton.HOLD_MS)
     assert button.text() == "Copier"
+
+
+def test_hold_confirm_button_requires_a_full_hold(qapp) -> None:
+    button = HoldConfirmButton("Effacer", hold_ms=120)
+    hits: list[bool] = []
+    button.clicked.connect(lambda _checked=False: hits.append(True))
+    button.show()
+    qapp.processEvents()
+    assert button.toolTip() == "Maintenez le bouton appuyé pour confirmer."
+    assert button.accessibleDescription() == button.toolTip()
+    centre = button.rect().center()
+
+    QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=centre)
+    QTest.qWait(45)
+    qapp.processEvents()
+    assert not hits and 0.0 < button._hold_progress < 1.0
+    assert not button.grab().isNull()
+    QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=centre)
+    QTest.qWait(140)
+    assert not hits
+    assert button._hold_progress == 0.0
+
+    QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=centre)
+    QTest.qWait(160)
+    assert hits == [True]
+    assert button._hold_progress == 1.0
+    QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=centre)
+    QTest.qWait(60)
+    assert hits == [True]
+    assert button._hold_progress == 0.0
+    button.close()
+
+
+def test_hold_confirm_button_keyboard_and_programmatic_click(qapp) -> None:
+    button = HoldConfirmButton("Effacer", hold_ms=100)
+    hits: list[bool] = []
+    button.clicked.connect(lambda _checked=False: hits.append(True))
+    button.show()
+    button.setFocus()
+    qapp.processEvents()
+
+    QTest.keyPress(button, Qt.Key.Key_Space)
+    QTest.qWait(40)
+    QTest.keyRelease(button, Qt.Key.Key_Space)
+    QTest.qWait(120)
+    assert hits == []
+
+    QTest.keyPress(button, Qt.Key.Key_Return)
+    QTest.qWait(140)
+    QTest.keyRelease(button, Qt.Key.Key_Return)
+    assert hits == [True]
+
+    button.click()
+    assert hits == [True, True]
+    button.close()
+
+
+def test_hold_confirm_button_ignores_disabled_and_cancels_on_disable(qapp) -> None:
+    button = HoldConfirmButton("Effacer", hold_ms=80)
+    hits: list[bool] = []
+    button.clicked.connect(lambda _checked=False: hits.append(True))
+    button.show()
+    qapp.processEvents()
+
+    button.setEnabled(False)
+    QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=button.rect().center())
+    QTest.qWait(120)
+    QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=button.rect().center())
+    assert hits == []
+
+    button.setEnabled(True)
+    QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=button.rect().center())
+    QTest.qWait(30)
+    button.setEnabled(False)
+    qapp.processEvents()
+    assert button._hold_progress == 0.0
+    QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=button.rect().center())
+    QTest.qWait(100)
+    assert hits == []
+    button.close()
+
+
+def test_hold_confirm_button_fills_from_the_reading_side(qapp) -> None:
+    for direction, left_lighter in ((Qt.LayoutDirection.LeftToRight, True),
+                                    (Qt.LayoutDirection.RightToLeft, False)):
+        button = HoldConfirmButton("Effacer", hold_ms=100)
+        button.setProperty("kind", "danger")
+        button.setStyleSheet("QPushButton { background-color: #202020; color: #ffffff;"
+                             " border: none; border-radius: 6px; }")
+        button.setLayoutDirection(direction)
+        button.resize(240, 36)
+        button.show()
+        qapp.processEvents()
+        button._hold_progress = 0.5
+        image = button.grab().toImage()
+        left = image.pixelColor(8, 6).lightness()
+        right = image.pixelColor(button.width() - 8, 6).lightness()
+        assert left - right > 5 if left_lighter else right - left > 5, (direction, left, right)
+        button.close()
+
+
+def test_hold_confirm_button_reduced_motion_uses_steps(qapp) -> None:
+    manager = ThemeManager.instance()
+    previous = manager.reduce_motion()
+    manager.set_reduce_motion(True)
+    button = HoldConfirmButton("Effacer", hold_ms=200)
+    hits: list[bool] = []
+    button.clicked.connect(lambda _checked=False: hits.append(True))
+    try:
+        button.show()
+        qapp.processEvents()
+        QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=button.rect().center())
+        assert button._hold_timer.interval() == 50
+        for _ in range(20):
+            if button._hold_progress > 0.0:
+                break
+            QTest.qWait(10)
+        assert 0.0 < button._hold_progress < 1.0
+        QTest.qWait(220)
+        assert hits == [True]
+        QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=button.rect().center())
+    finally:
+        button.close()
+        manager.set_reduce_motion(previous)
+
+
+def test_hold_confirm_button_cancels_on_leave_focus_out_and_auto_repeat(qapp) -> None:
+    button = HoldConfirmButton("Effacer", hold_ms=100)
+    hits: list[bool] = []
+    button.clicked.connect(lambda _checked=False: hits.append(True))
+    button.show()
+    button.setFocus()
+    qapp.processEvents()
+    centre = button.rect().center()
+
+    QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=centre)
+    QTest.qWait(30)
+    QCoreApplication.sendEvent(button, QEvent(QEvent.Type.Leave))
+    assert button._hold_progress == 0.0
+    QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=centre)
+
+    repeat = QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Space, Qt.KeyboardModifier.NoModifier, " ", True)
+    QCoreApplication.sendEvent(button, repeat)
+    QTest.qWait(140)
+    assert hits == []
+
+    QTest.keyPress(button, Qt.Key.Key_Space)
+    QTest.qWait(30)
+    QCoreApplication.sendEvent(button, QFocusEvent(QEvent.Type.FocusOut))
+    assert button._hold_progress == 0.0
+    QTest.keyRelease(button, Qt.Key.Key_Space)
+    QTest.qWait(120)
+    assert hits == []
+    button.close()
+
+
+def test_search_field_expands_on_click_and_collapses_when_empty(qapp) -> None:
+    from azimut.ui.theme import ThemeManager
+
+    manager = ThemeManager.instance()
+    previous = manager.reduce_motion()
+    try:
+        manager.set_reduce_motion(False)
+        host = QWidget()
+        layout = QHBoxLayout(host)
+        field = SearchField(expanded_width=220)
+        field.setPlaceholderText("Rechercher un dossier…")
+        other = QSlider(Qt.Orientation.Horizontal)
+        layout.addWidget(field)
+        layout.addWidget(other)
+        host.resize(560, 60)
+        host.show()
+        qapp.processEvents()
+        other.setFocus()
+        field.collapse(animate=False)
+        qapp.processEvents()
+        collapsed = field.width()
+        assert not field.is_expanded()
+        assert collapsed == field.collapsed_width() < field.expanded_width()
+        assert field.placeholderText() == "Rechercher un dossier…"
+        assert field.accessibleName() == "Rechercher un dossier"
+        assert field.isReadOnly()
+        assert field.focusPolicy() & Qt.FocusPolicy.TabFocus
+
+        QTest.mouseClick(field, Qt.MouseButton.LeftButton, pos=field.rect().center())
+        qapp.processEvents()
+        assert field.is_expanded() and field.hasFocus() and not field.isReadOnly()
+        QTest.qWait(SearchField.EXPAND_MS + 60)
+        qapp.processEvents()
+        assert field.width() == field.expanded_width()
+
+        QTest.keyClicks(field, "voyage")
+        assert field.text() == "voyage"
+        other.setFocus()
+        qapp.processEvents()
+        QTest.qWait(SearchField.EXPAND_MS + 60)
+        assert field.is_expanded() and field.width() == field.expanded_width()
+
+        field.setFocus()
+        qapp.processEvents()
+        QTest.keyClick(field, Qt.Key.Key_Escape)
+        qapp.processEvents()
+        QTest.qWait(SearchField.EXPAND_MS + 60)
+        assert field.text() == "" and not field.is_expanded()
+        assert field.width() == collapsed and field.hasFocus()
+
+        QTest.keyClick(field, Qt.Key.Key_Space)
+        qapp.processEvents()
+        QTest.qWait(SearchField.EXPAND_MS + 60)
+        assert field.is_expanded() and field.width() == field.expanded_width()
+
+        # Un clic sur le fond, sans changement de focus, replie aussi le champ vide.
+        QTest.mouseClick(host, Qt.MouseButton.LeftButton, pos=QPoint(2, 2))
+        qapp.processEvents()
+        QTest.qWait(SearchField.EXPAND_MS + 60)
+        assert not field.is_expanded() and field.width() == collapsed
+
+        field.setFocus()
+        qapp.processEvents()
+        QTest.qWait(SearchField.EXPAND_MS + 60)
+        assert field.is_expanded()
+        other.setFocus()
+        qapp.processEvents()
+        QTest.qWait(SearchField.EXPAND_MS + 60)
+        assert not field.is_expanded() and field.width() == collapsed
+        host.close()
+    finally:
+        manager.set_reduce_motion(previous)
+
+
+def test_search_field_opens_and_closes_instantly_with_reduced_motion(qapp) -> None:
+    from azimut.ui.theme import ThemeManager
+
+    manager = ThemeManager.instance()
+    previous = manager.reduce_motion()
+    try:
+        manager.set_reduce_motion(True)
+        host = QWidget()
+        layout = QHBoxLayout(host)
+        field = SearchField(expanded_width=200)
+        other = QSlider(Qt.Orientation.Horizontal)
+        layout.addWidget(field)
+        layout.addWidget(other)
+        host.resize(560, 60)
+        host.show()
+        qapp.processEvents()
+        other.setFocus()
+        field.collapse(animate=False)
+        qapp.processEvents()
+
+        field.setText("photo")
+        qapp.processEvents()
+        assert field.is_expanded() and field.width() == field.expanded_width()
+        field.clear()
+        qapp.processEvents()
+        assert not field.is_expanded() and field.width() == field.collapsed_width()
+
+        QTest.mouseClick(field, Qt.MouseButton.LeftButton, pos=field.rect().center())
+        qapp.processEvents()
+        assert field.is_expanded() and field.width() == field.expanded_width()
+        assert field.hasFocus() and not field.isReadOnly()
+        QTest.keyClick(field, Qt.Key.Key_Escape)
+        qapp.processEvents()
+        assert not field.is_expanded() and field.width() == field.collapsed_width()
+        host.close()
+    finally:
+        manager.set_reduce_motion(previous)
+
+
+def _wheel_event(angle_y: int = 0, pixel_y: int = 0) -> QWheelEvent:
+    return QWheelEvent(QPointF(10, 10), QPointF(10, 10), QPoint(0, pixel_y), QPoint(0, angle_y),
+                       Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
+                       Qt.ScrollPhase.NoScrollPhase, False)
+
+
+def test_segmented_control_steps_with_wheel_and_accumulates_trackpad(qapp) -> None:
+    control = SegmentedControl()
+    for text in ("Système", "Sombre", "Clair"):
+        control.addItem(text)
+    seen: list[int] = []
+    control.currentIndexChanged.connect(seen.append)
+    control.show()
+    qapp.processEvents()
+
+    down = _wheel_event(angle_y=-120)
+    QApplication.sendEvent(control, down)
+    assert control.currentIndex() == 1 and seen == [1] and down.isAccepted()
+
+    down = _wheel_event(angle_y=-120)
+    QApplication.sendEvent(control, down)
+    assert control.currentIndex() == 2 and seen == [1, 2]
+
+    # Dernier choix : le contrôle ne déborde pas et la page peut défiler, même avec
+    # un petit geste de trackpad qui n'atteint pas le seuil.
+    for _ in range(2):
+        edge = _wheel_event(angle_y=-15)
+        QApplication.sendEvent(control, edge)
+        assert control.currentIndex() == 2 and not edge.isAccepted()
+    edge = _wheel_event(angle_y=-120)
+    QApplication.sendEvent(control, edge)
+    assert control.currentIndex() == 2 and not edge.isAccepted()
+
+    up = _wheel_event(angle_y=120)
+    QApplication.sendEvent(control, up)
+    assert control.currentIndex() == 1 and seen == [1, 2, 1]
+
+    # Trackpad : un petit geste est cumulé avant de changer de choix.
+    control.setCurrentIndex(0)
+    seen.clear()
+    at_start = _wheel_event(angle_y=15)
+    QApplication.sendEvent(control, at_start)
+    assert control.currentIndex() == 0 and not at_start.isAccepted()
+    partial = _wheel_event(pixel_y=-12)
+    QApplication.sendEvent(control, partial)
+    assert control.currentIndex() == 0 and partial.isAccepted()
+    QApplication.sendEvent(control, _wheel_event(pixel_y=-12))
+    assert control.currentIndex() == 1 and seen == [1]
+
+    # Désactivé ou avec un seul choix, le contrôle laisse défiler la page.
+    control.setEnabled(False)
+    blocked = _wheel_event(angle_y=-120)
+    QApplication.sendEvent(control, blocked)
+    assert control.currentIndex() == 1
+    control.setEnabled(True)
+    single = SegmentedControl()
+    single.addItem("Unique")
+    single.show()
+    qapp.processEvents()
+    alone = _wheel_event(angle_y=-120)
+    QApplication.sendEvent(single, alone)
+    assert single.currentIndex() == 0 and not alone.isAccepted()
+    single.close()
+    control.close()
+
+
+def test_no_wheel_controls_ignore_wheel_events(qapp) -> None:
+    host = QWidget()
+    layout = QVBoxLayout(host)
+    combo = NoWheelComboBox()
+    combo.addItems(["A", "B", "C"])
+    combo.setCurrentIndex(1)
+    spin = NoWheelSpinBox()
+    spin.setRange(0, 10)
+    spin.setValue(5)
+    slider = NoWheelSlider(Qt.Orientation.Horizontal)
+    slider.setRange(0, 10)
+    slider.setValue(5)
+    mirrored = MirroredSlider(Qt.Orientation.Horizontal)
+    mirrored.setRange(0, 10)
+    mirrored.setValue(5)
+    widgets = (combo, spin, slider, mirrored)
+    for widget in widgets:
+        layout.addWidget(widget)
+    host.show()
+    qapp.processEvents()
+
+    for delta in (120, -120):
+        for widget in widgets:
+            event = _wheel_event(angle_y=delta)
+            QApplication.sendEvent(widget, event)
+            assert not event.isAccepted()
+    assert combo.currentIndex() == 1
+    assert spin.value() == 5
+    assert slider.value() == 5
+    assert mirrored.value() == 5
+    host.close()
+
+
+def test_search_field_extends_towards_the_left_in_rtl(qapp) -> None:
+    host = QWidget()
+    host.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    layout = QHBoxLayout(host)
+    field = SearchField(expanded_width=220)
+    layout.addWidget(field)
+    layout.addStretch(1)
+    host.resize(520, 60)
+    host.show()
+    qapp.processEvents()
+    field.clearFocus()
+    field.collapse(animate=False)
+    qapp.processEvents()
+    right = field.geometry().right()
+    x_before = field.x()
+    field.expand(focus=False, animate=False)
+    qapp.processEvents()
+    assert field.is_expanded() and field.width() == field.expanded_width()
+    assert field.geometry().right() == right
+    assert field.x() < x_before
+    host.close()

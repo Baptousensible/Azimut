@@ -6,10 +6,11 @@ from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
-from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
+from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel,
                                QMenu, QMessageBox, QPushButton, QScrollArea, QSizePolicy,
                                QVBoxLayout, QWidget, QWidgetAction)
 
+from azimut.core.fsutil import atomic_write_text
 from azimut.core.logs import get_logger
 from azimut.core.module_spec import ModuleSpec
 from azimut.modules.scope import MODULE, engine as eng
@@ -17,25 +18,24 @@ from azimut.modules.scope.treeview import ComparisonTree
 from azimut.modules.scope.workers import CompareWorker
 from azimut.ui import icons
 from azimut.ui.file_dialog import choose_directory, choose_files, choose_save_file
-from azimut.ui.controls import OPTION_GAP, CheckBox, CopyFeedbackButton, SegmentedControl
+from azimut.ui.controls import (OPTION_GAP, CheckBox, CopyFeedbackButton, SearchField,
+                                SegmentedControl)
 from azimut.ui.module_window import ModuleWindow
 from azimut.ui.theme import scaled
 from azimut.ui.widgets import Card, PathDropZone, SegmentLegend, plain_message
 
 _log = get_logger("scope.window")
 
-_CTX = "ScopeWindow"
-
 DISPLAY_PARALLEL = "parallel"
 DISPLAY_MIXED = "mixed"
 _MAX_WIDGET_WIDTH = 16777215                 # QWIDGETSIZE_MAX, absent de PySide6.QtWidgets
 
 TYPE_CHOICES: tuple[tuple[str, str], ...] = (
-    (eng.FILE_KIND_IMAGES, QCoreApplication.translate(_CTX, "Images")),
-    (eng.FILE_KIND_VIDEOS, QCoreApplication.translate(_CTX, "Vidéos")),
-    (eng.FILE_KIND_AUDIO, QCoreApplication.translate(_CTX, "Audio")),
-    (eng.FILE_KIND_DOCUMENTS, QCoreApplication.translate(_CTX, "Documents et code")),
-    (eng.FILE_KIND_OTHER, QCoreApplication.translate(_CTX, "Autres fichiers")),
+    (eng.FILE_KIND_IMAGES, QCoreApplication.translate("ScopeWindow", "Images")),
+    (eng.FILE_KIND_VIDEOS, QCoreApplication.translate("ScopeWindow", "Vidéos")),
+    (eng.FILE_KIND_AUDIO, QCoreApplication.translate("ScopeWindow", "Audio")),
+    (eng.FILE_KIND_DOCUMENTS, QCoreApplication.translate("ScopeWindow", "Documents et code")),
+    (eng.FILE_KIND_OTHER, QCoreApplication.translate("ScopeWindow", "Autres fichiers")),
 )
 TYPE_LABELS = dict(TYPE_CHOICES)
 
@@ -163,11 +163,8 @@ class ScopeWindow(ModuleWindow):
             "Un renommage ne change pas le contenu."))
         self.chk_content.toggled.connect(self._on_content_toggled)
         self._build_type_menu()
-        self.search = QLineEdit()
+        self.search = SearchField(expanded_width=300, available_width=self._search_room)
         self.search.setClearButtonEnabled(True)
-        self.search.setMinimumWidth(scaled(200))
-        self.search.setMaximumWidth(320)
-        self.search.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.search.setEnabled(False)
         self.lbl_search = QLabel()
         self.lbl_search.setProperty("role", "muted")
@@ -486,6 +483,7 @@ class ScopeWindow(ModuleWindow):
             widget.hide()
         self._filter_mode = mode
         self._filter_title_inline = inline_title
+        self.search.refresh_width()
 
     def _install_focus_top(self) -> None:
         """Installe la grille du plein écran : actions et filtres à gauche, résumé à droite."""
@@ -567,6 +565,29 @@ class ScopeWindow(ModuleWindow):
         self._options_card.setMaximumWidth(_MAX_WIDGET_WIDTH)
         self._options_card.show()
 
+    def _search_room(self) -> int | None:
+        """Largeur que la rangée active peut encore donner à la recherche dépliée."""
+        rows = (self._wide_bar, self._compact2_rows[1], self._compact3_rows[1], self._single_row)
+        row = next((candidate for candidate in rows if candidate.indexOf(self.search) >= 0), None)
+        if row is None:
+            return None
+        parent = self.search.parentWidget()
+        if parent is None or parent.width() <= 0:
+            return None
+        layout = parent.layout()
+        margins = layout.contentsMargins() if layout is not None else None
+        inner = parent.width() - ((margins.left() + margins.right()) if margins is not None else 0)
+        used = 0
+        others = 0
+        for index in range(row.count()):
+            item = row.itemAt(index)
+            widget = item.widget() if item is not None else None
+            if widget is None or widget is self.search or widget.isHidden():
+                continue
+            used += max(widget.sizeHint().width(), widget.minimumWidth())
+            others += 1
+        return max(0, inner - used - row.spacing() * (others + 1))
+
     def _filter_layout_options(self) -> list[tuple[str, bool, int]]:
         """Rangements des filtres, du plus bas au plus haut, avec leur largeur requise.
 
@@ -584,8 +605,13 @@ class ScopeWindow(ModuleWindow):
         title = self._options_title
         title_w = title.sizeHint().width() if title is not None else 0
 
+        def span(widget: QWidget) -> int:
+            if isinstance(widget, SearchField):
+                return widget.expanded_width()
+            return max(widget.sizeHint().width(), widget.minimumWidth())
+
         def row(*widgets: QWidget) -> int:
-            return (sum(max(widget.sizeHint().width(), widget.minimumWidth()) for widget in widgets)
+            return (sum(span(widget) for widget in widgets)
                     + gap * max(0, len(widgets) - 1))
 
         margins = self._options_card.layout().contentsMargins()
@@ -926,6 +952,7 @@ class ScopeWindow(ModuleWindow):
         self._reset_progress_legend()
         self.run_worker(worker,
                         on_completed=self._on_done,
+                        on_cancelled=self._on_cancelled,
                         lock_widgets=self._lockables,
                         on_failed=self._on_failed,
                         import_progress=[self.field_a.import_progress, self.field_b.import_progress],
@@ -1007,11 +1034,26 @@ class ScopeWindow(ModuleWindow):
         self.log_panel.append_log("WARN", self.tr("Impossible d'ouvrir : {path}").format(path=target))
 
     def _on_failed(self, message: str) -> None:
-        self._preserve_search_once = False
+        self._discard_results()
         self.log_panel.append_log("ERR", f"Échec de l'analyse : {message}")
-        has_report = self._cmp is not None
-        self.copy_button.setEnabled(has_report)
-        self.export_button.setEnabled(has_report)
+
+    def _on_cancelled(self) -> None:
+        self._discard_results()
+
+    def _discard_results(self) -> None:
+        """Efface l'ancienne comparaison : elle ne correspond plus aux dossiers affichés."""
+        self._preserve_search_once = False
+        if self.search.text():
+            self.search.blockSignals(True)
+            self.search.clear()
+            self.search.blockSignals(False)
+        self.tree.set_search("")
+        self._cmp = None
+        self.tree.set_comparison(None, False)
+        self.search.setEnabled(False)
+        self.lbl_search.hide()
+        self.copy_button.setEnabled(False)
+        self.export_button.setEnabled(False)
 
     def _on_done(self, result: object) -> None:
         if isinstance(result, eng.Comparison):
@@ -1150,6 +1192,7 @@ class ScopeWindow(ModuleWindow):
         query = self.search.text().strip()
         if not query or self._cmp is None:
             self.lbl_search.hide()
+            self.search.refresh_width()
             return
         count = self.tree.search_result_count()
         no_match = self.tree.search_no_match()
@@ -1171,6 +1214,7 @@ class ScopeWindow(ModuleWindow):
             self.lbl_search.hide()
             if self._focus_mode:
                 self._update_focus_options_width()
+        self.search.refresh_width()
 
     def _focus_search(self) -> None:
         """Ctrl+F : sélectionne le champ de recherche, quel que soit l'affichage actif."""
@@ -1223,8 +1267,8 @@ class ScopeWindow(ModuleWindow):
         elif suffix in (".html", ".htm"):
             text = eng.report_html(self._cmp, self.chk_diff.isChecked())
         try:
-            Path(path).write_text(text, encoding="utf-8")
-        except OSError as exc:
+            atomic_write_text(Path(path), text, encoding="utf-8")
+        except (OSError, UnicodeError) as exc:
             plain_message(self, QMessageBox.Icon.Critical, self.tr("Erreur"), str(exc))
             return
         self.log_panel.append_log("OK", f"Rapport exporté : {path}")

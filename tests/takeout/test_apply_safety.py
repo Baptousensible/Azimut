@@ -212,7 +212,7 @@ def test_failed_undo_snapshot_stops_before_more_writes(tmp_path, qapp, monkeypat
 
     out, logs = run_worker(tk.ApplyWorker(Path("exiftool"), items, eng.Options(), roots=[tmp_path]))
 
-    assert len(writes) == tk.UNDO_CHECKPOINT_FILES
-    assert len(out["result"]["states"]) == tk.UNDO_CHECKPOINT_FILES
+    assert writes == []
+    assert out["result"]["states"] == {}
     assert out["result"]["key"] is None                            # aucune annulation utilisable
     assert any(level == "ERR" for level, _text in logs)

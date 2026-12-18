@@ -20,7 +20,9 @@ def test_sanitize_redacts_paths():
 def test_build_diagnostic_contains_logs_and_versions(tmp_path, monkeypatch):
     logs = tmp_path / "logs"
     logs.mkdir()
-    (logs / "azimut.log").write_text("ligne de journal\n", encoding="utf-8")
+    (logs / "azimut.log").write_text(
+        "ligne de journal /home/alice/Photos/secret.jpg\nC:\\Users\\alice\\secret.jpg\n",
+        encoding="utf-8")
     prefs = tmp_path / "preferences.json"
     prefs.write_text(json.dumps({"last_dir": "/home/alice/Photos", "theme": "clair"}), encoding="utf-8")
     monkeypatch.setattr(diagnostics.binaries, "resolve", lambda _name: None)
@@ -29,4 +31,40 @@ def test_build_diagnostic_contains_logs_and_versions(tmp_path, monkeypatch):
         names = set(archive.namelist())
         assert {"systeme.txt", "binaires.txt", "preferences.json", "journaux/azimut.log"} <= names
         assert "/home/alice" not in archive.read("preferences.json").decode()
+        log_text = archive.read("journaux/azimut.log").decode()
+        assert "/home/alice" not in log_text
+        assert "C:\\Users\\alice" not in log_text
+        assert "ligne de journal" in log_text
         assert "Azimut" in archive.read("systeme.txt").decode()
+
+
+def test_redact_log_keeps_urls_and_hides_paths_with_spaces():
+    text = ("ligne /home/alice/My Photos/secret file.jpg\n"
+            "C:\\Users\\alice\\My Photos\\secret.jpg\n"
+            "~/Documents/secret.txt\n"
+            "voir https://example.com/docs/page et http://localhost:8080/a?x=1\n"
+            "un / seul slash et/ou fin")
+    clean = diagnostics.redact_log(text)
+    assert "/home/alice" not in clean
+    assert "C:\\Users\\alice" not in clean
+    assert "My Photos" not in clean
+    assert "secret" not in clean
+    assert "https://example.com/docs/page" in clean
+    assert "http://localhost:8080/a?x=1" in clean
+    assert "un / seul slash et/ou fin" in clean
+    assert clean.count("<chemin>") == 3
+
+
+def test_binaries_report_redacts_paths(tmp_path, monkeypatch):
+    info = diagnostics.binaries.BinaryInfo(
+        "ffmpeg", tmp_path / "My Photos" / "ffmpeg", "custom", "7.1")
+    monkeypatch.setattr(diagnostics.binaries, "resolve",
+                        lambda name: info if name == "ffmpeg" else None)
+    logs = tmp_path / "logs"
+    logs.mkdir()
+    destination = diagnostics.build_diagnostic(
+        tmp_path / "diag.zip", logs_dir=logs, prefs_path=tmp_path / "absent.json")
+    with zipfile.ZipFile(destination) as archive:
+        binaries_text = archive.read("binaires.txt").decode()
+    assert str(tmp_path) not in binaries_text
+    assert "<chemin>" in binaries_text

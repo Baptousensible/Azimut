@@ -1,16 +1,24 @@
 """Worker d'Azimut Scope : parcours des deux dossiers (lecture seule)."""
 from __future__ import annotations
 
+import os
 from collections.abc import Iterable
 from pathlib import Path
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, QT_TRANSLATE_NOOP, Signal
 
+from azimut.core import native
 from azimut.core.workers import BaseWorker
 from azimut.modules.scope import engine as eng
 
 # Quelques lectures simultanées suffisent : le disque reste le facteur limitant.
 HASH_WORKERS = 4
+# Le décodage d'images consomme beaucoup plus de mémoire que la lecture par blocs :
+# deux images à la fois suffisent, avec l'attente mémoire de BaseWorker.
+VISUAL_WORKERS = 2
+# Lots du hachage natif : bornés pour publier la progression et s'arrêter vite à l'annulation.
+BATCH_FILES = 64
+BATCH_BYTES = 16 * 1024 * 1024
 
 
 class CompareWorker(BaseWorker):
@@ -49,23 +57,26 @@ class CompareWorker(BaseWorker):
         cmp = eng.compare(a, b, compare_content=self._compare_content)
         diffs = len(cmp.differences())
         self.ok_count, self.error_count = len(cmp.rows) - diffs, diffs
-        audit = ""
+        audit_spec: dict = {"context": "CompareWorker", "parts": []}
         if self._compare_content:
             content = eng.content_summary(cmp)
-            audit = (self.tr(" · contenu non vérifié pour {count}").format(
-                count=eng.fr_count(content.unverified_files, "fichier", "fichiers"))
-                if content.unverified_files else
-                (self.tr(" · contenu vérifié (hors vidéos)") if cmp.has_videos
-                 else self.tr(" · contenu vérifié")))
-        self.summary = self.tr(
-            "mère {a_files} / {a_folders} · fille {b_files} / {b_folders} · {diffs}{audit}"
-        ).format(
-            a_files=eng.fr_count(a.files, "fichier", "fichiers"),
-            a_folders=eng.fr_count(a.folders, "dossier", "dossiers"),
-            b_files=eng.fr_count(b.files, "fichier", "fichiers"),
-            b_folders=eng.fr_count(b.folders, "dossier", "dossiers"),
-            diffs=eng.fr_count(diffs, "dossier différent", "dossiers différents"),
-            audit=audit)
+            if content.unverified_files:
+                audit_spec = {"context": "CompareWorker", "parts": [[
+                    QT_TRANSLATE_NOOP("CompareWorker", " · contenu non vérifié pour {count} fichier(s)"),
+                    {"count": content.unverified_files}]]}
+            elif cmp.has_videos:
+                audit_spec = {"context": "CompareWorker", "parts": [[
+                    QT_TRANSLATE_NOOP("CompareWorker", " · contenu vérifié (hors vidéos)"), {}]]}
+            else:
+                audit_spec = {"context": "CompareWorker", "parts": [[
+                    QT_TRANSLATE_NOOP("CompareWorker", " · contenu vérifié"), {}]]}
+        self.set_summary(
+            QT_TRANSLATE_NOOP(
+                "CompareWorker",
+                "mère {a_files} fichier(s) / {a_folders} dossier(s) · fille {b_files} fichier(s) / "
+                "{b_folders} dossier(s) · {diffs} dossier(s) différent(s){audit}"),
+            a_files=a.files, a_folders=a.folders, b_files=b.files, b_folders=b.folders,
+            diffs=diffs, audit=audit_spec)
         self.emit_log("OK" if cmp.identical else "WARN", self.summary)
         return cmp
 
@@ -89,9 +100,13 @@ class CompareWorker(BaseWorker):
         # La fonction renvoie le total des unités de travail annoncées, pour que
         # les segments et l'échelle de la barre ne puissent pas diverger.
         progress_total = self._announce_steps(len(tasks), image_capacity)
-        results = self.map_parallel(self._hash_task, tasks, workers=HASH_WORKERS,
-                                    label=self.tr("Empreintes"),
-                                    progress_total=progress_total)
+        results = None
+        if native.load() is not None:
+            results = self._fingerprint_native(tasks, progress_total)
+        if results is None:
+            results = self.map_parallel(self._hash_task, tasks, workers=HASH_WORKERS,
+                                        label=self.tr("Empreintes"),
+                                        progress_total=progress_total)
         for (structure, folder, kind, name), digest in zip(tasks, results, strict=False):
             if digest:
                 eng.record_digest(structure, folder, kind, name, digest)
@@ -106,6 +121,99 @@ class CompareWorker(BaseWorker):
         self.emit_progress(len(tasks), progress_total, self.tr("Empreintes"), force=True)
         self._fingerprint_visuals(a, b, progress_base=len(tasks))
         self.check_cancelled()
+
+    @staticmethod
+    def _task_path(task: tuple[eng.Structure, str, str, str]) -> Path:
+        structure, folder, _kind, name = task
+        return eng.file_path(structure, folder, name)
+
+    @staticmethod
+    def _safe_size(path: Path) -> int:
+        try:
+            return max(0, int(os.lstat(path).st_size))
+        except (OSError, ValueError):
+            return 0
+
+    def _fingerprint_native(self, tasks: list[tuple[eng.Structure, str, str, str]],
+                            progress_total: int) -> list[str] | None:
+        """Hache les fichiers par lots Rust ; None si un chemin impose le repli Python."""
+        default_digest = getattr(eng, "_DEFAULT_FULL_DIGEST", eng.full_digest)
+        if eng.full_digest is not default_digest:
+            return None                     # wrapper remplacé (test, personnalisation) : repli Python
+        for task in tasks:
+            try:
+                raw_path = os.fspath(self._task_path(task))
+                raw_path.encode("utf-8")
+                if "\x00" in raw_path:
+                    return None
+            except (TypeError, UnicodeEncodeError):
+                return None                 # nom non UTF-8 : tout le lot passe par le repli Python
+        self.check_cancelled()
+        results = [""] * len(tasks)
+        done = 0
+        index = 0
+        label = self.tr("Empreintes")
+        self.emit_progress(0, progress_total, label)
+        while index < len(tasks):
+            self.check_cancelled()
+            task = tasks[index]
+            path = self._task_path(task)
+            size = self._safe_size(path)
+            if size > BATCH_BYTES:
+                # Gros fichier : le wrapper historique lit par blocs et s'arrête dès l'annulation.
+                results[index] = self._hash_task(task)
+                index += 1
+                done += 1
+                self.emit_progress(done, progress_total, label)
+                self.check_cancelled()
+                continue
+            batch_indices: list[int] = []
+            batch_paths: list[Path] = []
+            batch_bytes = 0
+            while index < len(tasks) and len(batch_indices) < BATCH_FILES:
+                current_path = self._task_path(tasks[index])
+                current_size = self._safe_size(current_path)
+                if current_size > BATCH_BYTES:
+                    break
+                if batch_indices and batch_bytes + current_size > BATCH_BYTES:
+                    break
+                batch_indices.append(index)
+                batch_paths.append(current_path)
+                batch_bytes += current_size
+                index += 1
+            try:
+                outcomes = native.digest_batch(
+                    batch_paths, "full", workers=min(HASH_WORKERS, len(batch_indices)),
+                    max_full_bytes=BATCH_BYTES)
+            except Exception:               # noqa: BLE001 - l'extension ne doit jamais bloquer l'audit
+                outcomes = None
+            if outcomes is None:
+                for task_index in batch_indices:
+                    results[task_index] = self._hash_task(tasks[task_index])
+                    done += 1
+                    self.emit_progress(done, progress_total, label)
+            else:
+                for offset, task_index in enumerate(batch_indices):
+                    digest, _full, error = outcomes[offset]
+                    current_path = batch_paths[offset]
+                    if isinstance(error, native.BatchRetry):
+                        # Fichier agrandi entre l'inventaire et le lot : lecture par blocs,
+                        # annulable, comme les gros fichiers.
+                        results[task_index] = self._hash_task(tasks[task_index])
+                        continue
+                    if error is None and digest is None:
+                        error = OSError(f"lecture incomplète : {current_path}")
+                    if error is not None:
+                        self.emit_log("WARN", self.tr(
+                            "Fichier illisible, contenu non vérifié : {path} ({error})"
+                        ).format(path=current_path, error=error))
+                        results[task_index] = ""
+                    else:
+                        results[task_index] = digest
+                done += len(batch_indices)
+                self.emit_progress(done, progress_total, label)
+            self.check_cancelled()
+        return results
 
     def _announce_steps(self, hashed: int, images: int) -> int:
         """Annonce les phases et renvoie leur total en unités de travail.
@@ -130,23 +238,34 @@ class CompareWorker(BaseWorker):
         ont changé. La progression reprend après les empreintes exactes, sur une
         échelle recalculée à partir des seules images réellement à analyser.
         """
-        candidates: list[tuple[eng.Structure, str, str, str]] = []
-        digest_sets: dict[tuple[int, str, str], set[str]] = {}
-        for structure, other in ((a, b), (b, a)):
+        # Un fichier n'a besoin d'une empreinte visuelle que s'il peut rester sans
+        # équivalent exact après l'appariement par contenu : côté où le nombre de
+        # copies d'une même empreinte dépasse celui de l'autre côté. Un doublon
+        # resté en surnombre est donc analysé même si une copie exacte existe en
+        # face ; sinon un réencodage en face ne pourrait jamais lui être apparié.
+        counts: list[dict[tuple[str, str, str], int]] = [{}, {}]
+        for index, structure in enumerate((a, b)):
+            bucket = counts[index]
             for folder, kind, name in eng.iter_files(structure):
                 if kind != eng.FILE_KIND_IMAGES:
                     continue
                 digest = (structure.digests or {}).get(folder, {}).get(kind, {}).get(name)
                 if not digest or digest.startswith("\x00"):
                     continue
-                key = (id(other), folder, kind)
-                other_digests = digest_sets.get(key)
-                if other_digests is None:
-                    other_digests = set((other.digests or {}).get(folder, {}).get(kind, {}).values())
-                    digest_sets[key] = other_digests
-                if digest in other_digests:
+                key = (folder, kind, digest)
+                bucket[key] = bucket.get(key, 0) + 1
+        candidates: list[tuple[eng.Structure, str, str, str]] = []
+        for index, structure in enumerate((a, b)):
+            mine, theirs = counts[index], counts[1 - index]
+            for folder, kind, name in eng.iter_files(structure):
+                if kind != eng.FILE_KIND_IMAGES:
                     continue
-                candidates.append((structure, folder, kind, name))
+                digest = (structure.digests or {}).get(folder, {}).get(kind, {}).get(name)
+                if not digest or digest.startswith("\x00"):
+                    continue
+                key = (folder, kind, digest)
+                if mine.get(key, 0) > theirs.get(key, 0):
+                    candidates.append((structure, folder, kind, name))
         visual_total = self._announce_steps(progress_base, len(candidates))
         if not candidates:
             # Aucune image à décoder : la barre rejoint tout de suite la fin de
@@ -163,7 +282,7 @@ class CompareWorker(BaseWorker):
         self.emit_progress(progress_base, visual_total,
                            self.tr("Analyse visuelle"), force=True)
         self.emit_status(self.tr("Analyse visuelle des images…"))
-        results = self.map_parallel(self._visual_task, candidates, workers=HASH_WORKERS,
+        results = self.map_parallel(self._visual_task, candidates, workers=VISUAL_WORKERS,
                                     label=self.tr("Analyse visuelle"),
                                     progress_base=progress_base, progress_total=visual_total)
         image_count = 0
@@ -199,6 +318,7 @@ class CompareWorker(BaseWorker):
 
     def _visual_task(self, task: tuple[eng.Structure, str, str, str]) -> object | None:
         structure, folder, _kind, name = task
+        self.wait_for_memory()                     # annulable ; protège contre une grosse image
         try:
             return eng.image_signature(eng.file_path(structure, folder, name))
         except OSError:

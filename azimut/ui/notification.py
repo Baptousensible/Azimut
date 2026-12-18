@@ -56,12 +56,19 @@ from azimut.ui.motion import (
     spring,
 )
 from azimut.ui.sound import play_notification_sound
-from azimut.ui.theme import ThemeManager, token
+from azimut.ui.theme import ThemeManager, accent_ink, connect_theme, token
 
 
 INLINE_MIN_WIDTH = 120.0
 INLINE_MIN_HEIGHT = 26.0
 TOAST_MIN_WIDTH = 240.0
+
+
+def _ink(alpha: int = 255) -> QColor:
+    """Couleur de l'encre sur accent (blanche pour Azimut, calculée pour les kits)."""
+    color = QColor(accent_ink())
+    color.setAlpha(alpha)
+    return color
 
 
 class LiquidNotification(QWidget):
@@ -117,8 +124,8 @@ class LiquidNotification(QWidget):
         if parent is not None:
             parent.installEventFilter(self)
             self.setGeometry(parent.rect())
-        ThemeManager.instance().changed.connect(self.update)
-        ThemeManager.instance().accessibility_changed.connect(self.update)
+        connect_theme(self, self.update)
+        connect_theme(self, self.update, "accessibility_changed")
 
     # ── API ──────────────────────────────────────────────────────────────────
     def show_notification(self, title: str, message: str = "", *, kind: str = "success") -> None:
@@ -388,7 +395,7 @@ class LiquidNotification(QWidget):
             painter.fillRect(rect, sweep)
         painter.restore()
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.setPen(QPen(QColor(255, 255, 255, 95), 1.0))
+        painter.setPen(QPen(_ink(95), 1.0))
         painter.drawPath(pill)
 
         minimum = 110.0 * z if self._inline else 190.0 * z
@@ -410,10 +417,10 @@ class LiquidNotification(QWidget):
 
         painter.save()
         painter.setOpacity(alpha)
-        painter.setPen(QPen(QColor(255, 255, 255, 75), 1.0))
-        painter.setBrush(QColor(255, 255, 255, 34))
+        painter.setPen(QPen(_ink(75), 1.0))
+        painter.setBrush(_ink(34))
         painter.drawEllipse(icon_center, icon_radius, icon_radius)
-        pixmap = icons.pixmap(icon_name, max(12, round(18.0 * z)), "#ffffff")
+        pixmap = icons.pixmap(icon_name, max(12, round(18.0 * z)), accent_ink())
         if not pixmap.isNull():
             side = 18.0 * z
             target = QRectF(icon_center.x() - side / 2.0, icon_center.y() - side / 2.0,
@@ -433,10 +440,10 @@ class LiquidNotification(QWidget):
         message = QFontMetrics(message_font).elidedText(self._message, Qt.TextElideMode.ElideRight,
                                                         available)
         painter.setFont(title_font)
-        painter.setPen(QColor(255, 255, 255, 255))
+        painter.setPen(_ink(255))
         painter.drawText(QPointF(text_left, center_y - 2.0 * z), title)
         painter.setFont(message_font)
-        painter.setPen(QColor(255, 255, 255, 218))
+        painter.setPen(_ink(218))
         painter.drawText(QPointF(text_left, center_y + 15.0 * z), message)
         painter.restore()
 
@@ -452,10 +459,10 @@ class LiquidNotification(QWidget):
 
         painter.save()
         painter.setOpacity(alpha)
-        painter.setPen(QPen(QColor(255, 255, 255, 70), 1.0))
-        painter.setBrush(QColor(255, 255, 255, 32))
+        painter.setPen(QPen(_ink(70), 1.0))
+        painter.setBrush(_ink(32))
         painter.drawEllipse(icon_center, icon_radius, icon_radius)
-        pixmap = icons.pixmap(icon_name, max(10, round(13.0 * z)), "#ffffff")
+        pixmap = icons.pixmap(icon_name, max(10, round(13.0 * z)), accent_ink())
         if not pixmap.isNull():
             side = 13.0 * z
             target = QRectF(icon_center.x() - side / 2.0, icon_center.y() - side / 2.0,
@@ -477,7 +484,7 @@ class LiquidNotification(QWidget):
                 text = joined
         baseline = center_y + (metrics.ascent() - metrics.descent()) / 2.0
         painter.setFont(title_font)
-        painter.setPen(QColor(255, 255, 255, 255))
+        painter.setPen(_ink(255))
         painter.drawText(QPointF(text_left, baseline), text)
         painter.restore()
 
@@ -572,8 +579,8 @@ class PersistentNotification(QWidget):
         self._raise_timer = QTimer(self)
         self._raise_timer.setSingleShot(True)
         self._raise_timer.timeout.connect(self._raise_on_top)
-        ThemeManager.instance().changed.connect(self._restyle)
-        ThemeManager.instance().accessibility_changed.connect(self._restyle)
+        connect_theme(self, self._restyle)
+        connect_theme(self, self._restyle, "accessibility_changed")
         self._restyle()
 
     # ── API ──────────────────────────────────────────────────────────────────
@@ -674,33 +681,37 @@ class PersistentNotification(QWidget):
         z = ThemeManager.instance().zoom()
         self._pad = max(10, round(self.PAD * z))
 
+        ink = accent_ink()
+        ink_color = QColor(ink)
+        rgb = f"{ink_color.red()}, {ink_color.green()}, {ink_color.blue()}"
         icon_side = max(20, round(28 * z))
         self._icon.setFixedSize(icon_side, icon_side)
         self._icon.setStyleSheet(
-            f"background-color: rgba(255, 255, 255, 38); border-radius: {icon_side // 2}px;")
-        self._icon.setPixmap(icons.pixmap("info", max(12, round(15 * z)), "#ffffff"))
+            f"background-color: rgba({rgb}, 38); border-radius: {icon_side // 2}px;")
+        self._icon.setPixmap(icons.pixmap("info", max(12, round(15 * z)), ink))
 
         title_font = QFont(self.font())
         title_font.setPixelSize(max(11, round(14.0 * z)))
         title_font.setWeight(QFont.Weight.DemiBold)
         self._title_label.setFont(title_font)
-        self._title_label.setStyleSheet("color: #ffffff; background: transparent;")
+        self._title_label.setStyleSheet(f"color: {ink}; background: transparent;")
 
         body_font = QFont(self.font())
         body_font.setPixelSize(max(10, round(12.5 * z)))
         self._body_label.setFont(body_font)
-        self._body_label.setStyleSheet("color: rgba(255, 255, 255, 235); background: transparent;")
+        self._body_label.setStyleSheet(
+            f"color: rgba({rgb}, 235); background: transparent;")
 
         close_side = max(20, round(26 * z))
         icon_size = max(9, round(12 * z))
         self.close_button.setFixedSize(close_side, close_side)
-        self.close_button.setIcon(icons.icon("cross", "#ffffff", icon_size))
+        self.close_button.setIcon(icons.icon("cross", ink, icon_size))
         self.close_button.setIconSize(QSize(icon_size, icon_size))
         self.close_button.setStyleSheet(
-            "QToolButton#NotificationClose { background-color: rgba(255, 255, 255, 34);"
-            " border: 1px solid rgba(255, 255, 255, 90);"
+            f"QToolButton#NotificationClose {{ background-color: rgba({rgb}, 34);"
+            f" border: 1px solid rgba({rgb}, 90);"
             f" border-radius: {close_side // 2}px; }}"
-            "QToolButton#NotificationClose:hover { background-color: rgba(255, 255, 255, 72); }")
+            f"QToolButton#NotificationClose:hover {{ background-color: rgba({rgb}, 72); }}")
 
         layout = self._content.layout()
         if layout is not None:
@@ -862,7 +873,7 @@ class PersistentNotification(QWidget):
         painter.fillRect(rect, shine)
         painter.restore()
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.setPen(QPen(QColor(255, 255, 255, 95), 1.0))
+        painter.setPen(QPen(_ink(95), 1.0))
         painter.drawPath(pill)
         painter.end()
 
@@ -933,8 +944,8 @@ class SleepGuardNotification(QWidget):
         self._exit_animation.finished.connect(self._finish_exit)
 
         parent.installEventFilter(self)
-        ThemeManager.instance().changed.connect(self._restyle)
-        ThemeManager.instance().accessibility_changed.connect(self._restyle)
+        connect_theme(self, self._restyle)
+        connect_theme(self, self._restyle, "accessibility_changed")
         self._restyle()
         self.hide()
 
@@ -1299,7 +1310,7 @@ class SleepGuardNotification(QWidget):
             painter.fillRect(rect, sweep)
         painter.restore()
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.setPen(QPen(QColor(255, 255, 255, 95), 1.0))
+        painter.setPen(QPen(_ink(95), 1.0))
         painter.drawPath(pill)
 
         painter.save()
@@ -1313,7 +1324,7 @@ class SleepGuardNotification(QWidget):
             # Le croissant est posé à même la capsule : aucun halo ni fond arrondi
             # ne doit apparaître derrière lui, même une fois la capsule ouverte.
             moon_side = 13.0 * z + 2.5 * z * (1.0 - progress)
-            pixmap = icons.pixmap("moon", max(10, round(moon_side)), "#ffffff")
+            pixmap = icons.pixmap("moon", max(10, round(moon_side)), accent_ink())
             if not pixmap.isNull():
                 target = QRectF(icon_center.x() - moon_side / 2.0,
                                 icon_center.y() - moon_side / 2.0, moon_side, moon_side)
@@ -1339,12 +1350,12 @@ class SleepGuardNotification(QWidget):
                 painter.setClipPath(pill)
                 painter.setOpacity(painter.opacity() * progress)
                 painter.setFont(title_font)
-                painter.setPen(QColor(255, 255, 255, 255))
+                painter.setPen(_ink(255))
                 painter.drawText(QPointF(text_left, baseline), text)
                 painter.restore()
             elif self._active:
                 painter.setPen(Qt.PenStyle.NoPen)
-                painter.setBrush(QColor(255, 255, 255, 235))
+                painter.setBrush(_ink(235))
                 dot = max(2.0, 2.4 * z)
                 painter.drawEllipse(QPointF(rect.right() - 9.0 * z, rect.top() + 9.0 * z),
                                     dot, dot)
@@ -1356,7 +1367,7 @@ class SleepGuardNotification(QWidget):
         # Même règle que dans la capsule compacte : pas de disque de fond derrière
         # le croissant, seulement le dégradé de la pastille.
         moon_side = 15.0 * z + 4.0 * z * progress
-        pixmap = icons.pixmap("moon", max(10, round(moon_side)), "#ffffff")
+        pixmap = icons.pixmap("moon", max(10, round(moon_side)), accent_ink())
         if not pixmap.isNull():
             target = QRectF(icon_center.x() - moon_side / 2.0,
                             icon_center.y() - moon_side / 2.0, moon_side, moon_side)
@@ -1379,16 +1390,16 @@ class SleepGuardNotification(QWidget):
             painter.setClipPath(pill)
             painter.setOpacity(painter.opacity() * progress)
             painter.setFont(title_font)
-            painter.setPen(QColor(255, 255, 255, 255))
+            painter.setPen(_ink(255))
             painter.drawText(QPointF(text_left, rect.center().y() - 3.0 * z), title)
             painter.setFont(message_font)
-            painter.setPen(QColor(255, 255, 255, 218))
+            painter.setPen(_ink(218))
             painter.drawText(QPointF(text_left, rect.center().y() + 15.0 * z), message)
             painter.restore()
         elif self._active:
             # Petit témoin lumineux : la pastille reste repérable même sans texte.
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor(255, 255, 255, 235))
+            painter.setBrush(_ink(235))
             dot = max(2.0, 2.4 * z)
             painter.drawEllipse(QPointF(rect.right() - 9.0 * z, rect.top() + 9.0 * z),
                                 dot, dot)

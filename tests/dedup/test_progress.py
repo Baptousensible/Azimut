@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from azimut.modules.dedup.engine import (
+    PHASE_DIGESTS,
     PHASE_DIMENSIONS,
     PHASE_DURATIONS,
     PHASE_FULL,
@@ -14,7 +15,7 @@ from azimut.modules.dedup.engine import (
 )
 from azimut.modules.dedup.workers import ScanWorker, phase_progress
 
-PHASES = (PHASE_QUICK, PHASE_FULL, PHASE_VISUAL, PHASE_DURATIONS, PHASE_DIMENSIONS)
+PHASES = (PHASE_DURATIONS, PHASE_QUICK, PHASE_FULL, PHASE_VISUAL, PHASE_DIGESTS, PHASE_DIMENSIONS)
 
 
 def test_phases_follow_each_other_without_restarting_at_zero():

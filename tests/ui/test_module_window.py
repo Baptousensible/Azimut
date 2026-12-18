@@ -12,8 +12,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QMimeData, QUrl
-from PySide6.QtGui import QAction, QCloseEvent, QColor, QKeySequence, QPainter
+from PySide6.QtCore import QMimeData, QPoint, QPointF, QUrl, Qt
+from PySide6.QtGui import QAction, QCloseEvent, QColor, QKeySequence, QPainter, QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication, QLabel, QMainWindow, QPushButton, QScrollArea, QVBoxLayout, QWidget,
@@ -179,6 +179,18 @@ def test_tool_header_icon_stays_static(make_window):
     """L'icône de l'outil, dans son onglet ouvert, ne s'anime pas au survol."""
     win = make_window()
     assert not hasattr(win, "_header_icon_hover")
+
+
+def test_basic_focus_shortcut_is_disabled_when_the_module_is_embedded(make_window):
+    """Dans Atlas, F11 doit rester le plein écran de la fenêtre principale."""
+    win = make_window()
+    win._install_basic_focus_shortcut()
+    shortcut = win._basic_focus_shortcut
+    assert shortcut.isEnabled()
+    win.set_embedded(True)
+    assert not shortcut.isEnabled()
+    win.set_embedded(False)
+    assert shortcut.isEnabled()
 
 
 def test_standard_toolbar_buttons_and_shortcuts(make_window):
@@ -487,6 +499,30 @@ def test_flow_layout_wraps_long_buttons(qt_app):
     qt_app.processEvents()
     assert all(button.width() >= button.sizeHint().width() for button in buttons)
     assert len({button.y() for button in buttons}) > 1
+
+
+def test_flow_layout_flows_from_right_to_left_in_rtl(qt_app):
+    """En RTL, la première action part de droite et les lignes suivantes aussi."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QPushButton
+
+    host = QWidget()
+    host.setFixedSize(200, 120)
+    host.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    flow = FlowLayout(h_spacing=8, v_spacing=6)
+    host.setLayout(flow)
+    buttons = [QPushButton(f"Bouton {i}") for i in range(3)]
+    for button in buttons:
+        button.setFixedSize(80, 30)
+        flow.addWidget(button)
+    host.show()
+    qt_app.processEvents()
+    # Deux boutons sur la première ligne, de droite à gauche, puis retour au bord droit.
+    assert buttons[0].x() > buttons[1].x()
+    assert buttons[0].y() == buttons[1].y()
+    assert buttons[0].geometry().right() == host.width() - 1
+    assert buttons[2].y() > buttons[0].y()
+    assert buttons[2].geometry().right() == host.width() - 1
 
 
 def test_flow_layout_centres_a_short_widget_in_its_line(qt_app):
@@ -931,13 +967,15 @@ def test_failing_callback_does_not_break_window(make_window, qt_app):
     assert wait_until(qt_app, lambda: not win.is_busy())
 
 
-def test_close_cancels_running_worker(make_window):
+def test_close_cancels_running_worker(make_window, qt_app):
+    """La fermeture ne bloque pas le fil graphique : elle annule puis attend la fin réelle."""
     win = make_window()
     w = BlockingWorker()
     win.run_worker(w)
     assert w.started.wait(5)
-    win.close()
-    assert w.is_cancelled() and not w.isRunning()
+    assert not win.close()
+    assert win._close_pending and w.is_cancelled()
+    assert wait_until(qt_app, lambda: not w.isRunning() and not win._close_pending)
 
 
 class CloseCountingWindow(ProbeWindow):
@@ -950,10 +988,9 @@ class CloseCountingWindow(ProbeWindow):
         super().closeEvent(event)
 
 
-def test_close_is_deferred_until_the_worker_really_stops(make_window, qt_app, monkeypatch):
+def test_close_is_deferred_until_the_worker_really_stops(make_window, qt_app):
     """Un worker qui ignore l'annulation ne doit pas être détruit avec la fenêtre : la fermeture est
     refusée puis reportée à sa fin réelle (CORE-5)."""
-    monkeypatch.setattr(mw, "_CLOSE_WAIT_MS", 200, raising=False)
     win = make_window(CloseCountingWindow)
     w = StubbornWorker()
     win.run_worker(w)
@@ -982,6 +1019,167 @@ def test_preferences_dialog_initial_state(env):
     assert set(dlg.fields) == {"ffmpeg", "ffprobe", "exiftool"}
     assert dlg.chips["ffmpeg"].text() == "embarqué · 7.1"
     assert dlg.chips["exiftool"].text() == "introuvable"
+
+
+def test_preferences_combos_ignore_wheel_events(env, qt_app):
+    dlg = PreferencesDialog()
+    try:
+        for combo in (dlg.zoom_combo, dlg.language_combo):
+            before = combo.currentIndex()
+            event = QWheelEvent(QPointF(10, 10), QPointF(10, 10), QPoint(0, 0), QPoint(0, 120),
+                                Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
+                                Qt.ScrollPhase.NoScrollPhase, False)
+            QApplication.sendEvent(combo, event)
+            assert combo.currentIndex() == before
+            assert not event.isAccepted()
+    finally:
+        dlg.deleteLater()
+
+
+def test_preferences_sections_use_glass_tabs(env, qt_app):
+    from azimut.ui.glass import GlassTabBar
+
+    page = PreferencesPage()
+    try:
+        assert isinstance(page.tab_switch, GlassTabBar)
+        assert page.tab_switch.objectName() == "PreferencesTabs"
+        assert page.tab_switch.accessibleName() == "Sections des préférences"
+        labels = [page.tab_switch.tabText(i) for i in range(page.tab_switch.count())]
+        assert labels == ["Apparence", "Accessibilité", "Notifications", "Mises à jour",
+                          "Langue", "Outils externes"]
+        assert page.content_stack.count() == len(labels)
+        assert page.tab_switch.currentIndex() == page.APPEARANCE == 0
+        assert page.content_stack.currentIndex() == 0
+        assert len(page.findChildren(Card)) == len(labels)
+        sections = ((page.APPEARANCE, "Apparence"),
+                    (page.ACCESSIBILITY, "Accessibilité"),
+                    (page.NOTIFICATIONS, "Notifications"),
+                    (page.UPDATES, "Mises à jour"),
+                    (page.LANGUAGE, "Langue"),
+                    (page.TOOLS, "Outils externes"))
+        for index, expected in sections:
+            page.tab_switch.setCurrentIndex(index)
+            assert page.content_stack.currentIndex() == index
+            assert page.content_stack.accessibleName() == expected
+            card = page.content_stack.currentWidget().findChild(Card)
+            assert card is not None and card.title_label.text() == expected
+    finally:
+        page.deleteLater()
+
+
+def test_preferences_section_change_returns_to_the_top(env, qt_app):
+    page = PreferencesPage()
+    try:
+        page.resize(760, 420)
+        page.show()
+        qt_app.processEvents()
+        bar = page.scroll.verticalScrollBar()
+        assert bar.maximum() > 0
+        bar.setValue(bar.maximum())
+        page.tab_switch.setCurrentIndex(page.ACCESSIBILITY)
+        qt_app.processEvents()
+        assert page.content_stack.currentIndex() == page.ACCESSIBILITY
+        assert bar.value() == 0
+    finally:
+        page.close()
+        page.deleteLater()
+
+
+def test_preferences_tabs_reuse_the_glass_capsule(env, qt_app):
+    from azimut.ui.glass import GlassTabBar
+
+    dlg = PreferencesDialog()
+    try:
+        dlg.resize(900, 700)
+        dlg.show()
+        qt_app.processEvents()
+        bar = dlg.page.tab_switch
+        assert isinstance(bar, GlassTabBar) and bar.isVisible()
+        bar.setCurrentIndex(dlg.page.NOTIFICATIONS)
+        assert bar._animating
+        QTest.qWait(350)
+        qt_app.processEvents()
+        assert not bar._animating
+        assert bar.currentIndex() == dlg.page.NOTIFICATIONS
+    finally:
+        dlg.close()
+
+
+def test_preferences_tabs_compact_when_narrow(env, qt_app):
+    font, sheet, pal = qt_app.font(), qt_app.styleSheet(), qt_app.palette()
+    page = None
+    try:
+        env.theme.apply(qt_app)
+        page = PreferencesPage()
+        page.resize(520, 700)
+        page.show()
+        qt_app.processEvents()
+        bar = page.tab_switch
+        assert bar.property("compact") is True
+        width = sum(bar.tabSizeHint(i).width() for i in range(bar.count()))
+        assert width <= bar.width()
+        assert bar.tabRect(bar.count() - 1).right() < bar.width()
+    finally:
+        if page is not None:
+            page.close()
+            page.deleteLater()
+        qt_app.setFont(font)
+        qt_app.setPalette(pal)
+        qt_app.setStyleSheet(sheet)
+
+
+def test_preferences_tabs_cycle_between_compact_and_wide(env, qt_app):
+    font, sheet, pal = qt_app.font(), qt_app.styleSheet(), qt_app.palette()
+    page = None
+    try:
+        env.theme.set_zoom(1.5)
+        env.theme.apply(qt_app)
+        page = PreferencesPage()
+        page.resize(760, 800)
+        page.show()
+        qt_app.processEvents()
+        bar = page.tab_switch
+        assert bar.property("compact") is True
+        assert bar.tabRect(bar.count() - 1).right() < bar.width()
+        page.resize(1024, 800)
+        qt_app.processEvents()
+        assert bar.property("compact") is False
+        width = sum(bar.tabSizeHint(i).width() for i in range(bar.count()))
+        assert bar.width() >= width
+        assert bar.tabRect(bar.count() - 1).right() < bar.width()
+        page.resize(760, 800)
+        qt_app.processEvents()
+        assert bar.property("compact") is True
+        assert bar.tabRect(bar.count() - 1).right() < bar.width()
+    finally:
+        if page is not None:
+            page.close()
+            page.deleteLater()
+        qt_app.setFont(font)
+        qt_app.setPalette(pal)
+        qt_app.setStyleSheet(sheet)
+
+
+def test_preferences_tabs_fit_at_minimum_width_150(env, qt_app):
+    font, sheet, pal = qt_app.font(), qt_app.styleSheet(), qt_app.palette()
+    page = None
+    try:
+        env.theme.set_zoom(1.5)
+        env.theme.apply(qt_app)
+        page = PreferencesPage()
+        page.resize(680, 800)
+        page.show()
+        qt_app.processEvents()
+        bar = page.tab_switch
+        assert bar.property("dense") is True
+        assert bar.tabRect(bar.count() - 1).right() < bar.width()
+    finally:
+        if page is not None:
+            page.close()
+            page.deleteLater()
+        qt_app.setFont(font)
+        qt_app.setPalette(pal)
+        qt_app.setStyleSheet(sheet)
 
 
 def test_preferences_cards_and_language_field_stay_compact(env, qt_app):
@@ -1284,6 +1482,7 @@ def test_preferences_page_leaves_the_window_background_visible(env):
     assert not page.scroll.autoFillBackground()
     assert not page.scroll.viewport().autoFillBackground()
     assert not page.scroll.widget().autoFillBackground()
+    assert not page.content_stack.autoFillBackground()
     env.theme.set_theme("light")                             # la bascule ne pose pas de fond
     assert not page.autoFillBackground()
     assert not page.scroll.viewport().autoFillBackground()

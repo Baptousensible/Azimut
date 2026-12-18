@@ -42,6 +42,10 @@ class MediaProbe:
     subs: list[dict] = field(default_factory=list)      # sous-titres texte (hors images)
     audio_total: int = 0                                # pistes audio, décodables ou non
     video_streams: int = 0
+    video_codec: str = ""                              # codec de la première piste vidéo (av1, vp9, h264…)
+    format_name: str = ""                               # conteneur ffprobe (matroska,webm ; avif ; mov,mp4…)
+    subs_total: int = 0                                 # toutes les pistes de sous-titres, texte ou image
+    bitmap_subs: int = 0                                # sous-titres image (PGS, DVD, DVB…), non convertibles en texte
     width: int = 0                                      # première piste vidéo (0 si inconnu)
     height: int = 0
     fps: float = 0.0                                    # images par seconde de la première piste vidéo
@@ -64,7 +68,7 @@ class MediaProbe:
 def build_media_probe_command(ffprobe: str | Path, source: str | Path) -> list[str]:
     return [str(ffprobe), *SAFE_INPUT_FLAGS, "-v", "error", "-show_entries",
             "stream=index,codec_type,codec_name,codec_tag_string,channels,color_transfer,width,height,"
-            "avg_frame_rate,r_frame_rate,field_order:format=duration",
+            "avg_frame_rate,r_frame_rate,field_order:format=duration,format_name",
             "-of", "json", input_spec(source)]
 
 
@@ -77,10 +81,13 @@ def parse_media_probe(text: str) -> MediaProbe | None:
     if not isinstance(data, dict):
         return None
     probe = MediaProbe()
+    fmt = data.get("format") or {}
+    if isinstance(fmt, dict):
+        probe.format_name = str(fmt.get("format_name") or "").lower()
     try:
-        d = float((data.get("format") or {}).get("duration"))
+        d = float(fmt.get("duration"))
         probe.duration = d if d > 0 else None
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, AttributeError) as exc:
         _log.debug("Durée illisible dans la sonde : %s", exc)
     first_video = True
     for s in data.get("streams") or []:
@@ -92,6 +99,7 @@ def parse_media_probe(text: str) -> MediaProbe | None:
             probe.video_streams += 1
             if first_video:
                 first_video = False
+                probe.video_codec = name
                 trc = str(s.get("color_transfer") or "").lower()
                 probe.hdr_trc = HDR_TRANSFERS.get(trc)
                 try:
@@ -111,8 +119,12 @@ def parse_media_probe(text: str) -> MediaProbe | None:
             tag = str(s.get("codec_tag_string") or "").lower()
             if name not in UNUSABLE_AUDIO and tag != "apac":
                 probe.audio.append(s)
-        elif kind == "subtitle" and name not in BITMAP_SUBS:
-            probe.subs.append(s)
+        elif kind == "subtitle":
+            probe.subs_total += 1
+            if name in BITMAP_SUBS:
+                probe.bitmap_subs += 1
+            else:
+                probe.subs.append(s)
     return probe
 
 

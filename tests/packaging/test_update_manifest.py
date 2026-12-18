@@ -122,3 +122,68 @@ def test_env_secret_absent_is_an_error(monkeypatch):
     monkeypatch.delenv("AZIMUT_TEST_UPDATE_KEY", raising=False)
     with pytest.raises(sign.SigningError):
         sign.load_private_from_env("AZIMUT_TEST_UPDATE_KEY")
+
+
+def test_build_manifest_requires_and_normalizes_the_publication_date(release_dir):
+    with pytest.raises(make.ManifestBuildError, match="publication"):
+        make.build_manifest(release_dir, VERSION, published_at="pas-une-date")
+    data = make.build_manifest(release_dir, VERSION, published_at="2026-12-06T13:00:00+01:00")
+    assert data["published_at"] == "2026-12-06T12:00:00Z"
+
+
+def test_min_client_cannot_exceed_the_release_version(release_dir):
+    with pytest.raises(make.ManifestBuildError, match="minimale"):
+        make.build_manifest(release_dir, VERSION, min_client="0.4.0")
+    data = make.build_manifest(release_dir, VERSION, min_client=VERSION)
+    assert data["min_client"] == VERSION
+
+
+def test_sign_manifest_many_keeps_the_legacy_fields_for_old_clients(release_dir):
+    raw = json.dumps(make.build_manifest(release_dir, VERSION), sort_keys=True).encode()
+    old_key = Ed25519PrivateKey.generate()
+    new_key = Ed25519PrivateKey.generate()
+    payload = sign.sign_manifest_many(raw, [old_key, new_key])
+    # Les clients ≤ 0.3.3 ne lisent que key_id/signature à la racine.
+    assert payload["key_id"] == sign.key_id(sign.public_b64(old_key))
+    Ed25519PublicKey.from_public_bytes(base64.b64decode(sign.public_b64(old_key))).verify(
+        base64.b64decode(payload["signature"]), raw)
+    assert "signatures" in payload
+    assert [entry["key_id"] for entry in payload["signatures"]] == [
+        sign.key_id(sign.public_b64(new_key))]
+    for entry, key in zip(payload["signatures"], (new_key,), strict=True):
+        Ed25519PublicKey.from_public_bytes(base64.b64decode(sign.public_b64(key))).verify(
+            base64.b64decode(entry["signature"]), raw)
+
+
+def test_sign_manifest_many_requires_a_known_key_id_and_unique_keys():
+    raw = b"{}"
+    primary = Ed25519PrivateKey.generate()
+    other = Ed25519PrivateKey.generate()
+    with pytest.raises(sign.SigningError):
+        sign.sign_manifest_many(raw, [primary, other], expected_key_id="0000000000000000")
+    # Le garde-fou accepte la clé primaire même si elle est en second (rotation).
+    payload = sign.sign_manifest_many(
+        raw, [primary, other], expected_key_id=sign.key_id(sign.public_b64(other)))
+    assert payload["key_id"] == sign.key_id(sign.public_b64(primary))
+    with pytest.raises(sign.SigningError):
+        sign.sign_manifest_many(raw, [primary, primary])
+    with pytest.raises(sign.SigningError):
+        sign.sign_manifest_many(raw, [])
+
+
+def test_cli_signs_with_two_environment_keys(tmp_path, monkeypatch):
+    manifest = tmp_path / "update.json"
+    manifest.write_bytes(b'{"schema": 1}')
+    output = tmp_path / "update.json.sig"
+    first = Ed25519PrivateKey.generate()
+    second = Ed25519PrivateKey.generate()
+    for name, key in (("AZIMUT_PRIMARY", first), ("AZIMUT_PREVIOUS", second)):
+        seed = key.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw,
+                                 serialization.NoEncryption())
+        monkeypatch.setenv(name, base64.b64encode(seed).decode("ascii"))
+    assert sign.main(["--manifest", str(manifest), "--output", str(output),
+                      "--key-env", "AZIMUT_PRIMARY", "--key-env", "AZIMUT_PREVIOUS"]) == 0
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    assert payload["key_id"] == sign.key_id(sign.public_b64(first))
+    assert [entry["key_id"] for entry in payload["signatures"]] == [
+        sign.key_id(sign.public_b64(second))]

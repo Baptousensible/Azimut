@@ -11,6 +11,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,10 @@ from azimut.core.logs import get_logger
 log = get_logger(__name__)
 
 _GSETTINGS_TIMEOUT = 0.8
+# La même lecture sert souvent au thème, au contraste et aux animations dans la même seconde :
+# un cache très court évite de relancer quatre processus gsettings au retour dans Azimut.
+_GSETTINGS_TTL = 2.0
+_GSETTINGS_CACHE: dict[tuple[str, str], tuple[float, str | None]] = {}
 
 
 def _parse_bool(value: Any) -> bool | None:
@@ -40,20 +45,25 @@ def _parse_bool(value: Any) -> bool | None:
 
 def _gsettings_text(schema: str, key: str) -> str | None:
     """Lit la valeur brute d'une clé GSettings ; None si indisponible."""
+    now = time.monotonic()
+    cached = _GSETTINGS_CACHE.get((schema, key))
+    if cached is not None and now - cached[0] < _GSETTINGS_TTL:
+        return cached[1]
+    value: str | None = None
     executable = shutil.which("gsettings")
-    if executable is None:
-        return None
-    try:
-        result = subprocess.run(
-            [executable, "get", schema, key],
-            capture_output=True, text=True, timeout=_GSETTINGS_TIMEOUT, check=False,
-        )
-    except (OSError, subprocess.SubprocessError) as exc:
-        log.debug("gsettings %s %s indisponible : %s", schema, key, exc)
-        return None
-    if result.returncode != 0:
-        return None
-    return result.stdout.strip().strip("'\"")
+    if executable is not None:
+        try:
+            result = subprocess.run(
+                [executable, "get", schema, key],
+                capture_output=True, text=True, timeout=_GSETTINGS_TIMEOUT, check=False,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            log.debug("gsettings %s %s indisponible : %s", schema, key, exc)
+        else:
+            if result.returncode == 0:
+                value = result.stdout.strip().strip("'\"")
+    _GSETTINGS_CACHE[(schema, key)] = (now, value)
+    return value
 
 
 def _gsettings(schema: str, key: str) -> bool | None:

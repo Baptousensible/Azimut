@@ -23,6 +23,8 @@ from PyInstaller.utils.hooks import collect_all, collect_submodules
 ROOT = Path(globals().get("SPECPATH") or Path(__file__).resolve().parent).resolve().parent
 sys.path.insert(0, str(ROOT))
 
+from azimut.core.font_manifest import FONT_LICENSES, validate_fonts
+
 APP_NAME = "Azimut"
 ONEFILE = os.environ.get("AZIMUT_ONEFILE", "").strip() == "1"
 REQUIRE_BINARIES = os.environ.get("AZIMUT_REQUIRE_BINARIES", "").strip() == "1"
@@ -64,25 +66,21 @@ if not ANIMATED_SVGS or not ANIMATED_LICENSE.is_file() or not THIRD_PARTY_NOTICE
     )
 print(f"[azimut.spec] {len(ANIMATED_SVGS)} icônes animées et leur licence MIT embarquées.")
 
-# La police de marque est une donnée d'exécution : aucun système ne fournit Montserrat, donc un
-# paquet sans ce fichier perd le lettrage de l'en-tête partout. La licence OFL 1.1 doit voyager
-# avec la police (obligation de la SIL OFL), et un pointeur Git LFS ferait échouer la taille.
+# Les polices sont des données d'exécution : l'interface, la marque et la chasse fixe ne
+# dépendent plus des polices du système. Le manifeste partagé (azimut/core/font_manifest.py)
+# fait foi : chaque TTF doit être présent, valide (vrai fichier, pas un pointeur Git LFS) et
+# accompagné de sa licence OFL 1.1 (obligation de la SIL OFL).
 FONT_DIR = ROOT / "azimut" / "resources" / "fonts"
-BRAND_FONT = FONT_DIR / "Montserrat-ExtraBold.ttf"
-BRAND_FONT_LICENSE = FONT_DIR / "OFL.txt"
-FONT_MAGIC = (b"\x00\x01\x00\x00", b"OTTO", b"true", b"ttcf")
-_font_size = BRAND_FONT.stat().st_size if BRAND_FONT.is_file() else 0
-_font_head = b""
-if _font_size:
-    with BRAND_FONT.open("rb") as _font_file:
-        _font_head = _font_file.read(4)
-if _font_size < 10_000 or _font_head not in FONT_MAGIC or not BRAND_FONT_LICENSE.is_file():
+_font_errors = validate_fonts(FONT_DIR)
+if _font_errors:
     raise SystemExit(
-        "[azimut.spec] ERREUR : police de marque ou licence OFL manquante. "
-        "Vérifiez azimut/resources/fonts/ avant de construire le paquet."
+        "[azimut.spec] ERREUR : polices embarquées ou licences OFL manquantes ou invalides :\n  - "
+        + "\n  - ".join(_font_errors)
+        + "\nVérifiez azimut/resources/fonts/ avant de construire le paquet."
     )
-print(f"[azimut.spec] Police de marque Montserrat et licence OFL embarquées "
-      f"({round(_font_size / 1024)} Kio).")
+_font_total = sum((FONT_DIR / _name).stat().st_size for _name in FONT_LICENSES)
+print(f"[azimut.spec] {len(FONT_LICENSES)} polices embarquées et leurs licences OFL vérifiées "
+      f"({round(_font_total / 1024)} Kio).")
 
 
 def _icon() -> str | None:
@@ -152,6 +150,16 @@ HIDDEN_IMPORTS += [
     "cryptography.hazmat.primitives.serialization",
     "packaging.version",
 ]
+# Accélérateur Rust compilé par native/build.py (azimut/_native.abi3.so ou _native.pyd) :
+# sans hiddenimport, PyInstaller ne voit pas ce module d'extension.
+_NATIVE_FILES = [path for pattern in ("_native*.so", "_native*.pyd")
+                 for path in sorted((ROOT / "azimut").glob(pattern))]
+if _NATIVE_FILES:
+    HIDDEN_IMPORTS += ["azimut._native"]
+    print(f"[azimut.spec] accélérateur Rust embarqué : {_NATIVE_FILES[0].name}")
+else:
+    print("[azimut.spec] accélérateur Rust absent : repli Python "
+          "(python native/build.py pour le compiler).")
 
 EXTRA_DATAS: list = []
 EXTRA_BINARIES: list = []
@@ -161,8 +169,8 @@ for _pkg in ("pillow_heif", "send2trash", "rawpy", "psutil"):
     EXTRA_BINARIES += _b
     HIDDEN_IMPORTS += _h
 
-# `resources` couvre Papicons, icons_animated (33 SVG + licence MIT) et la police de marque
-# avec son OFL, tous vérifiés plus haut.
+# `resources` couvre Papicons, icons_animated (33 SVG + licence MIT) et les polices
+# embarquées avec leurs licences OFL, toutes vérifiées plus haut.
 DATAS = [
     (str(ROOT / "azimut" / "resources"), "azimut/resources"),
     # Visible à la racine de toutes les distributions PyInstaller (Windows, macOS, AppImage…).

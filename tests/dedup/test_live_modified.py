@@ -25,6 +25,7 @@ from azimut.modules.dedup.model import (
     KIND_EXACT,
     KIND_LIVE,
     KIND_MODIFIED,
+    KIND_SIMILAR,
     FileItem,
     Group,
     proposal,
@@ -685,3 +686,168 @@ def test_pair_up_does_not_merge_folders_that_differ_only_by_case_on_posix():
     assert len(pairs) == (1 if sys.platform == "win32" else 0)
     same, _ = livephoto.pair_up([("Album", "IMG_1.HEIC"), ("Album", "img_1.MOV")])
     assert len(same) == 1                                    # même dossier : la casse du nom reste sans effet
+
+
+# ── Fichiers modifiés sans détection exacte ───────────────────────────────────
+def test_modified_detection_without_exact_does_not_trust_size_or_name(tmp_path):
+    a, b = tmp_path / "A", tmp_path / "B"
+    write(a / "same.jpg", b"identical-content")
+    write(b / "same.jpg", b"identical-content")
+    logs: list[tuple[str, str]] = []
+    hooks = Hooks(log=lambda lv, tx: logs.append((lv, tx)))
+    res = scan(ScanOptions(folder_a=a, folder_b=b, exact=False, similar=False, live=False,
+                           find_modified=True), hooks)
+    assert res.groups == []                                  # contenu identique : pas « modifié »
+    assert not any("Aucune détection activée" in tx for _, tx in logs)
+    write(b / "same.jpg", b"DIFFERENT-CONTENT")             # même taille, contenu différent
+    res = scan(ScanOptions(folder_a=a, folder_b=b, exact=False, similar=False, live=False,
+                           find_modified=True))
+    modified = kinds(res)[KIND_MODIFIED]
+    assert len(modified) == 1
+    assert all(i.digest for i in modified[0].items)
+    write(b / "same.jpg", b"short")                         # taille différente
+    res = scan(ScanOptions(folder_a=a, folder_b=b, exact=False, similar=False, live=False,
+                           find_modified=True))
+    modified = kinds(res)[KIND_MODIFIED]
+    assert len(modified) == 1 and all(i.digest for i in modified[0].items)
+
+
+def test_modified_detection_large_files_compares_full_digests(tmp_path):
+    size = 200 * 1024
+    a, b = tmp_path / "A", tmp_path / "B"
+    write(a / "big.bin", b"A" * size)
+    write(b / "big.bin", b"A" * size)
+    res = scan(ScanOptions(folder_a=a, folder_b=b, exact=False, similar=False, live=False,
+                           find_modified=True))
+    assert res.groups == []
+    changed = bytearray(b"A" * size)
+    changed[65 * 1024] = ord("B")                            # hors des trois échantillons rapides
+    write(b / "big.bin", bytes(changed))
+    res = scan(ScanOptions(folder_a=a, folder_b=b, exact=False, similar=False, live=False,
+                           find_modified=True))
+    modified = kinds(res)[KIND_MODIFIED]
+    assert len(modified) == 1
+    assert all(i.digest_full for i in modified[0].items)
+
+
+def test_modified_pair_with_unreadable_file_is_not_reported(tmp_path, monkeypatch):
+    size = 200 * 1024
+    a, b = tmp_path / "A", tmp_path / "B"
+    write(a / "big.bin", b"A" * size)
+    write(b / "big.bin", b"A" * size)
+    real_full = dedup_engine.full_digest
+
+    def fake_full(path, cancel=None):
+        if Path(path).parent == b:
+            raise OSError("illisible")
+        return real_full(path, cancel)
+
+    monkeypatch.setattr(dedup_engine, "full_digest", fake_full)
+    logs: list[tuple[str, str]] = []
+    res = scan(ScanOptions(folder_a=a, folder_b=b, exact=False, similar=False, live=False,
+                           find_modified=True), Hooks(log=lambda lv, tx: logs.append((lv, tx))))
+    assert res.groups == []
+    assert res.stats.unreadable == 1
+    assert any("Comparaison A/B impossible" in tx for _, tx in logs)
+
+
+def test_no_detection_enabled_logs_the_warning(tmp_path):
+    a, b = tmp_path / "A", tmp_path / "B"
+    a.mkdir()
+    b.mkdir()
+    logs: list[tuple[str, str]] = []
+    res = scan(ScanOptions(folder_a=a, folder_b=b, exact=False, similar=False, live=False,
+                           find_modified=False), Hooks(log=lambda lv, tx: logs.append((lv, tx))))
+    assert res.groups == []
+    assert any("Aucune détection activée" in tx for _, tx in logs)
+
+
+def test_modified_only_detection_requires_b_and_is_collectable(qapp, tmp_path):
+    from azimut.modules.dedup import MODULE
+    from azimut.modules.dedup.window import DedupWindow
+    a, b = tmp_path / "A", tmp_path / "B"
+    a.mkdir()
+    b.mkdir()
+    w = DedupWindow(MODULE)
+    try:
+        w.field_a.set_path(str(a))
+        w.chk_exact.setChecked(False)
+        w.chk_similar.setChecked(False)
+        w.chk_live.setChecked(False)
+        w.chk_modified.setChecked(True)
+        assert not w.run_button.isEnabled()                  # seul, sans B, rien à comparer
+        w.field_b.set_path(str(b))
+        assert w.run_button.isEnabled()
+        opts = w._collect_options()
+        assert opts is not None
+        assert opts.find_modified and not opts.exact and not opts.similar and not opts.live
+    finally:
+        w.close()
+
+
+def test_large_similar_group_stores_full_digest_and_delete_catches_out_of_sample_rewrite(tmp_path, monkeypatch):
+    a = tmp_path / "A"
+    size = 200 * 1024
+    write(a / "one.jpg", b"A" * size)
+    write(a / "two.jpg", b"A" * size)
+    monkeypatch.setattr(dedup_engine, "dhash_file", lambda _p: (0x123456789ABCDEF0, 10, 10))
+    res = scan(ScanOptions(folder_a=a, exact=False, similar=True, tolerance=0))
+    group = next(g for g in res.groups if g.kind == KIND_SIMILAR)
+    assert all(i.digest_full for i in group.items)
+    doomed = next(i for i in group.items if i.action == ACTION_DELETE)
+    assert any(i.action == ACTION_KEEP for i in group.items)
+    before, _ = dedup_engine.quick_digest(doomed.path, size)
+    st = doomed.path.stat()
+    data = bytearray(doomed.path.read_bytes())
+    data[65 * 1024] ^= 0xFF
+    doomed.path.write_bytes(bytes(data))
+    os.utime(doomed.path, ns=(st.st_atime_ns, st.st_mtime_ns))
+    after, _ = dedup_engine.quick_digest(doomed.path, size)
+    assert after == before                              # réécriture hors des échantillons rapides
+    report = apply_groups([group], ApplyOptions(MODE_DELETE))
+    assert doomed.path.exists() and report.moved == 0 and doomed in report.skipped
+
+
+def test_large_live_group_stores_full_digest_and_delete_catches_out_of_sample_rewrite(tmp_path):
+    a = tmp_path / "A"
+    size = 200 * 1024
+    write(a / "IMG_1.HEIC", b"H" * size)
+    video = write(a / "IMG_1.MOV", b"M" * size)
+    res = scan(ScanOptions(folder_a=a, live=True, exact=False, similar=False, find_modified=False))
+    group = next(g for g in res.groups if g.kind == KIND_LIVE)
+    assert all(i.digest_full for i in group.items)
+    doomed = next(i for i in group.items if i.name.endswith(".MOV"))
+    doomed.action = ACTION_DELETE
+    before, _ = dedup_engine.quick_digest(video, size)
+    st = video.stat()
+    data = bytearray(video.read_bytes())
+    data[65 * 1024] ^= 0xFF
+    video.write_bytes(bytes(data))
+    os.utime(video, ns=(st.st_atime_ns, st.st_mtime_ns))
+    after, _ = dedup_engine.quick_digest(video, size)
+    assert after == before
+    report = apply_groups([group], ApplyOptions(MODE_DELETE))
+    assert video.exists() and report.moved == 0 and doomed in report.skipped
+
+
+def test_large_size_different_modified_group_stores_full_digest_and_delete_catches_rewrite(tmp_path):
+    a, b = tmp_path / "A", tmp_path / "B"
+    write(a / "big.bin", b"A" * (400 * 1024))
+    target = write(b / "big.bin", b"B" * (300 * 1024))
+    res = scan(ScanOptions(folder_a=a, folder_b=b, exact=False, similar=False, live=False,
+                           find_modified=True))
+    group = next(g for g in res.groups if g.kind == KIND_MODIFIED)
+    assert all(i.digest_full for i in group.items)
+    doomed = next(i for i in group.items if i.side == "B")
+    doomed.action = ACTION_DELETE
+    size = target.stat().st_size
+    before, _ = dedup_engine.quick_digest(target, size)
+    st = target.stat()
+    data = bytearray(target.read_bytes())
+    data[65 * 1024] ^= 0xFF
+    target.write_bytes(bytes(data))
+    os.utime(target, ns=(st.st_atime_ns, st.st_mtime_ns))
+    after, _ = dedup_engine.quick_digest(target, size)
+    assert after == before
+    report = apply_groups([group], ApplyOptions(MODE_DELETE))
+    assert target.exists() and report.moved == 0 and doomed in report.skipped

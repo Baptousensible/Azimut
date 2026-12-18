@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
 from azimut import APP_NAME, __version__
 from azimut.core import binaries
 from azimut.core.binaries import BinaryInfo
-from azimut.core.history import HistoryEntry, HistoryStore
+from azimut.core.history import HistoryEntry, HistoryStore, history_texts
 from azimut.core.logs import get_logger
 from azimut.core.module_spec import ModuleSpec
 from azimut.core.prefs import ModulePrefs, Preferences
@@ -46,13 +46,12 @@ from azimut.ui.glass import AuroraWindowMixin, GlassDialog, GlassFrame, LiquidBu
 from azimut.ui.notification import notify_window
 from azimut.ui.preferences_dialog import PreferencesDialog, source_labels
 from azimut.ui.updates_ui import UpdateController, ensure_update_controller
-from azimut.ui.theme import ThemeManager, glass_style, ink_on, repolish, scaled
+from azimut.ui.theme import ThemeManager, connect_theme, glass_style, ink_on, repolish, scaled
 from azimut.ui.widgets import Column, DataTable, ImportProgress, LiquidProgressBar, LogPanel, StatusChip, plain_tooltip
 
 log = get_logger(__name__)
 
 BUTTON_KINDS: tuple[str, ...] = ("primary", "success", "danger", "accent", "secondary", "ghost")
-_CLOSE_WAIT_MS = 3000               # attente d'un worker avant de reporter la fermeture de la fenêtre
 
 
 def shortcuts() -> tuple[tuple[str, str], ...]:
@@ -149,6 +148,8 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         self._failure = ""
         self._cancel_requested = False
         self._close_pending = False
+        self._basic_focus_mode = False
+        self._basic_focus_prev = Qt.WindowState.WindowNoState
         self._announce_busy = True
         self._min_progress_ms = 0
         self._progress_cap: int | None = 90
@@ -188,8 +189,8 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         self._build_menu()
         self._build_bottom()
 
-        ThemeManager.instance().changed.connect(self._on_theme_changed)
-        ThemeManager.instance().accessibility_changed.connect(self._on_accessibility_changed)
+        connect_theme(self, self._on_theme_changed)
+        connect_theme(self, self._on_accessibility_changed, "accessibility_changed")
         self._on_theme_changed(ThemeManager.instance().theme())
         self.show_binary_status((*spec.requires, *spec.optional))
         self.refresh_history()
@@ -473,7 +474,14 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         et son fonctionnement propre. En lancement autonome, le module conserve « Thème »
         et « Préférences… » dans la barre d'outils ; dans Azimut, cette barre est masquée.
         """
+        if embedded and getattr(self, "_basic_focus_mode", False):
+            self._toggle_basic_focus_mode()             # quitte le plein écran simple avant de s'intégrer
         self._embedded = bool(embedded)
+        shortcut = getattr(self, "_basic_focus_shortcut", None)
+        if shortcut is not None:
+            # Dans Atlas, F11 appartient à la fenêtre principale : le raccourci du module
+            # ne doit pas replier son en-tête à la place du plein écran d'Azimut.
+            shortcut.setEnabled(not self._embedded)
         self.menuBar().setVisible(not self._embedded)
         self.toolbar.setVisible(not self._embedded)
         self.setProperty("embedded", self._embedded)
@@ -508,7 +516,8 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         for attr, name, color in self._BUTTON_ICONS:
             btn = getattr(self, attr, None)
             if btn is not None:
-                tint = color or ink_on(glass_style(ThemeManager.instance().theme())["action"])
+                manager = ThemeManager.instance()
+                tint = color or ink_on(glass_style(manager.theme(), kit=manager.kit())["action"])
                 btn.setIcon(icons.icon(name, tint, scaled(18)))
 
     def _build_bottom(self) -> None:
@@ -851,7 +860,8 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
     def _on_worker_completed(self, result: object) -> None:
         self._outcome, self._result = "completed", result
         summary = getattr(self._worker, "summary", "") if self._worker is not None else ""
-        self.log_panel.append_log("OK", summary or self.tr("Traitement terminé."))
+        level = getattr(self._worker, "summary_level", "OK") if self._worker is not None else "OK"
+        self.log_panel.append_log(level, summary or self.tr("Traitement terminé."))
 
     def _on_worker_cancelled(self) -> None:
         self._outcome = "cancelled"
@@ -908,7 +918,8 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         self._progress_fill_anim.stop()
         self._min_progress_ms = 0
         summary = str(getattr(worker, "summary", "") or "").strip()
-        worker.wait(2000)                                   # le fil est vraiment terminé avant de lâcher la référence
+        # Le signal finished garantit que le fil a terminé son exécution ; on ne l'attend
+        # jamais sur le fil graphique, même si Qt n'a pas encore libéré son objet natif.
         for signal, slot in self._connections:
             try:
                 signal.disconnect(slot)
@@ -976,12 +987,24 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
 
     def _record_history(self, worker: BaseWorker, action: str, outcome: str | None, failure: str) -> None:
         summary = getattr(worker, "summary", "") or ""
-        if not summary:
-            summary = {"cancelled": self.tr("Traitement annulé."),
-                       "failed": self.tr("Échec : {reason}").format(reason=failure)}.get(outcome or "", "")
+        details: dict = {}
+        spec = worker.history_summary() if hasattr(worker, "history_summary") else None
+        if isinstance(spec, dict):
+            details["summary"] = spec
+        elif not summary:
+            if outcome == "cancelled":
+                template = "Traitement annulé."
+                summary = self.tr(template)
+                details["summary"] = {"context": "ModuleWindow", "parts": [[template, {}]]}
+            elif outcome == "failed":
+                template = "Échec : {reason}"
+                summary = self.tr(template).format(reason=failure)
+                details["summary"] = {"context": "ModuleWindow",
+                                      "parts": [[template, {"reason": failure}]]}
         entry = HistoryEntry(module=self.spec.id, action=action, summary=summary,
                              ok=int(getattr(worker, "ok_count", 0) or 0),
-                             errors=int(getattr(worker, "error_count", 0) or 0))
+                             errors=int(getattr(worker, "error_count", 0) or 0),
+                             details=details)
         try:
             HistoryStore().add(entry)
         except Exception as exc:
@@ -998,9 +1021,10 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
             entries = []
         rows = []
         for e in entries:
+            action_text, summary_text = history_texts(e)
             tag = "err" if e.errors else ("ok" if e.ok else "neutre")
-            rows.append({"time": e.timestamp.replace("T", " ")[:19], "action": e.action, "summary": e.summary,
-                         "ok": e.ok, "errors": e.errors, "_tag": tag})
+            rows.append({"time": e.timestamp.replace("T", " ")[:19], "action": action_text,
+                         "summary": summary_text, "ok": e.ok, "errors": e.errors, "_tag": tag})
         self.history_table.data_model.set_rows(rows)
 
     def _on_tab_changed(self, index: int) -> None:
@@ -1100,7 +1124,11 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
                                     self._available_screen()))
 
     def _open_preferences(self) -> None:
-        PreferencesDialog(self).exec()
+        dialog = PreferencesDialog(self)
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
         self.show_binary_status(self._binary_names)
 
     def _ensure_update_controller(self) -> UpdateController:
@@ -1119,14 +1147,20 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
 
     @staticmethod
     def _shortcut_text(sequence: str) -> str:
-        """Raccourci lisible : ⌘ sur macOS, Ctrl+Entrée en français ailleurs."""
+        """Raccourci lisible : ⌘ sur macOS, noms de touches traduits ailleurs."""
         text = QKeySequence(sequence).toString(QKeySequence.SequenceFormat.NativeText)
         if sys.platform != "darwin":
-            text = text.replace("Return", "Entrée").replace("Enter", "Entrée").replace("Esc", "Échap")
+            enter = QCoreApplication.translate("ModuleWindow", "Entrée")
+            escape = QCoreApplication.translate("ModuleWindow", "Échap")
+            text = text.replace("Return", enter).replace("Enter", enter).replace("Esc", escape)
         return text
 
     def _help_shortcuts(self) -> list[tuple[str, str]]:
-        return [(self._shortcut_text(sequence), description) for sequence, description in shortcuts()]
+        entries = [(self._shortcut_text(sequence), description)
+                   for sequence, description in shortcuts()]
+        if getattr(self, "_basic_focus_shortcut", None) is not None:
+            entries.append((self._shortcut_text("F11"), self.tr("Plein écran")))
+        return entries
 
     def _build_help_dialog(self) -> GlassDialog:
         dlg = GlassDialog(self)
@@ -1167,7 +1201,47 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         return dlg
 
     def _show_help(self) -> None:
-        self._build_help_dialog().exec()
+        dialog = self._build_help_dialog()
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
+
+    # ── Plein écran simple (modules sans mise en page concentrée) ──────────
+    def _install_basic_focus_shortcut(self) -> None:
+        """Ajoute F11 aux modules qui n'ont pas leur propre mode plein écran."""
+        shortcut = QShortcut(QKeySequence("F11"), self)
+        shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        shortcut.activated.connect(self._toggle_basic_focus_mode)
+        self._basic_focus_shortcut = shortcut
+
+    def _toggle_basic_focus_mode(self) -> None:
+        """Replie l'en-tête, la barre d'outils, le menu et la zone de dépôt ; F11 ou Échap sortent."""
+        enabled = not self._basic_focus_mode
+        self._basic_focus_mode = enabled
+        for name in ("header", "toolbar", "drop"):
+            widget = getattr(self, name, None)
+            if widget is not None:
+                widget.setVisible(not enabled)
+        self.menuBar().setVisible(not enabled)
+        if not self._embedded:
+            if enabled:
+                self._basic_focus_prev = self.windowState()
+                self.showFullScreen()
+            else:
+                if self._basic_focus_prev & Qt.WindowState.WindowFullScreen:
+                    self.showNormal()
+                elif self._basic_focus_prev & Qt.WindowState.WindowMaximized:
+                    self.showMaximized()
+                else:
+                    self.showNormal()
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802 - API Qt
+        if event.key() == Qt.Key.Key_Escape and self._basic_focus_mode:
+            self._toggle_basic_focus_mode()
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
     # ═══════════════════════════════════════════════════════════════════════
     # Glisser-déposer et fermeture
@@ -1198,17 +1272,19 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
     def closeEvent(self, event: QCloseEvent) -> None:
         # Une fenêtre détruite par Qt peut recevoir closeEvent après que PySide a vidé
         # ses attributs Python : getattr évite un AttributeError pendant la destruction.
+        if getattr(self, "_basic_focus_mode", False):
+            self._toggle_basic_focus_mode()
         worker = getattr(self, "_worker", None)
         if worker is not None:
+            # Ne jamais bloquer le fil graphique ni détruire un QThread en cours :
+            # l'annulation est demandée tout de suite et la fermeture est reportée
+            # au traitement du signal de fin du worker (voir _on_worker_finished).
             self.cancel_current()
-            if not worker.wait(_CLOSE_WAIT_MS):
-                # Ne jamais détruire un QThread en cours : la fermeture est reportée à sa fin réelle.
-                log.warning("Le traitement ne s'est pas arrêté dans %d ms : fermeture reportée.", _CLOSE_WAIT_MS)
-                self._close_pending = True
-                log_panel = getattr(self, "log_panel", None)
-                if log_panel is not None:
-                    log_panel.append_log("WARN", self.tr("Fermeture reportée : le traitement doit s'arrêter."))
-                event.ignore()
-                return
-            QCoreApplication.processEvents()                 # traite les signaux en attente (historique, rappels)
+            self._close_pending = True
+            log.info("Fermeture demandée pendant un traitement : reportée à sa fin.")
+            log_panel = getattr(self, "log_panel", None)
+            if log_panel is not None:
+                log_panel.append_log("WARN", self.tr("Fermeture reportée : le traitement doit s'arrêter."))
+            event.ignore()
+            return
         event.accept()

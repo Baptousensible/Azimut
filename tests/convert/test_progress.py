@@ -116,7 +116,7 @@ def test_worker_emits_a_single_pass_from_0_to_100(qapp, tmp_path, monkeypatch):
         def _write_problems(self, jobs):
             return None
 
-        def _save_manifests(self, jobs, manifests):
+        def _save_manifests(self, jobs, manifests, *, only_job=None):
             return None
 
     monkeypatch.setattr("azimut.modules.convert.workers.engine.plan_jobs", lambda *a, **k: jobs)

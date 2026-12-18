@@ -24,8 +24,16 @@ from azimut.modules.dedup.actions import (
     plan_deletions,
     undo_journal,
 )
-from azimut.modules.dedup.engine import Hooks, ScanOptions, scan
-from azimut.modules.dedup.model import ACTION_DELETE, ACTION_KEEP, KIND_SIMILAR, FileItem, Group
+from azimut.modules.dedup.engine import Hooks, ScanOptions, full_digest, quick_digest, scan
+from azimut.modules.dedup.model import (
+    ACTION_DELETE,
+    ACTION_KEEP,
+    KIND_LIVE,
+    KIND_MODIFIED,
+    KIND_SIMILAR,
+    FileItem,
+    Group,
+)
 
 
 def write(path: Path, data: bytes) -> Path:
@@ -82,8 +90,11 @@ def test_quarantine_moves_right_files_and_writes_journal_before_move(tmp_path, m
     assert (qdir / "B" / "copie_one.bin").read_bytes() == b"1" * 500
     assert (qdir / "B" / "deep" / "dir" / "copie_two.bin").exists()
     rows = read_journal(report.journal)
-    assert list(rows[0].keys()) == ["chemin_original", "chemin_quarantaine", "cote", "taille"]
+    assert list(rows[0].keys()) == ["chemin_original", "chemin_quarantaine", "cote", "taille",
+                                    "empreinte", "chemin_relatif"]
     assert {(r["cote"], r["taille"]) for r in rows} == {("B", "500"), ("B", "800")}
+    assert {r["chemin_relatif"] for r in rows} == {"B/copie_one.bin", "B/deep/dir/copie_two.bin"}
+    assert all(len(r["empreinte"]) == 64 for r in rows)
     assert report.freed == 0 and report.quarantined == 1300   # déplacé, pas libéré
 
 
@@ -544,3 +555,209 @@ def test_workers_run_logic(tmp_path):
     with pytest.raises(CancelledError):
         cancelled.do_work()
     assert (a / "x.bin").exists() and (b / "y.bin").exists()
+
+
+# ── Robustesse quarantaine, journal, annulation ───────────────────────
+
+def test_quarantine_journal_relocates_after_rename_or_copy(tmp_path):
+    a, b, groups = make_scene(tmp_path / "one")
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path / "one"))
+    archive = tmp_path / "one" / "archive_renommee"
+    shutil.move(str(report.quarantine_dir), str(archive))
+    undo = undo_journal(archive / "journal.csv")
+    assert undo.restored == 2 and undo.errors == 0 and not undo.skipped
+    assert (b / "copie_one.bin").exists() and (b / "deep" / "dir" / "copie_two.bin").exists()
+
+    a2, b2, groups2 = make_scene(tmp_path / "two")
+    report2 = apply_groups(groups2, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path / "two"))
+    copy_dir = tmp_path / "two" / "copie_integrale"
+    shutil.copytree(report2.quarantine_dir, copy_dir)
+    undo2 = undo_journal(copy_dir / "journal.csv")
+    assert undo2.restored == 2 and undo2.errors == 0
+    assert (b2 / "copie_one.bin").exists()
+
+
+def test_undo_refuses_tampered_quarantine_content(tmp_path):
+    a, b, groups = make_scene(tmp_path)
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    stored = report.quarantine_dir / "B" / "copie_one.bin"
+    payload = stored.read_bytes()
+    stored.write_bytes(b"Z" * len(payload))                  # même taille, contenu altéré
+    logs: list[tuple[str, str]] = []
+    undo = undo_journal(report.journal, Hooks(log=lambda lv, tx: logs.append((lv, tx))))
+    assert undo.restored == 1 and undo.skipped == 1
+    assert not (b / "copie_one.bin").exists()
+    assert any("contenu modifié en quarantaine" in tx for _, tx in logs)
+
+
+def test_undo_ignores_malformed_rows_and_invalid_encoding(tmp_path):
+    root = tmp_path / "photos"
+    root.mkdir()
+    qdir = tmp_path / "Quarantaine_20260101_000000"
+    good = write(qdir / "A" / "good.bin", b"good")
+    key = actions._journal_key()
+    assert key is not None
+    meta = {"version": actions.JOURNAL_META_VERSION, "roots": [str(root)],
+            "signature": actions._meta_signature(key, [str(root)])}
+    (tmp_path / "journal.meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    journal = tmp_path / "journal.csv"
+    with open(journal, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(actions.JOURNAL_COLUMNS)
+        writer.writerows([
+            ["\x00invalide", str(good), "A", "4"],
+            [str(root / "bad.bin"), "", "A", "1"],
+            [str(root / "missing.bin"), str(qdir / "absent.bin"), "A", "1"],
+            [str(root / "good.bin"), str(good), "A", "4", "", "A/good.bin"],
+        ])
+    undo = undo_journal(journal)
+    assert undo.restored == 1 and undo.skipped == 3 and undo.errors == 0
+    assert (root / "good.bin").read_bytes() == b"good"
+    bad_encoding = tmp_path / "bad_encoding.csv"
+    bad_encoding.write_bytes(b"chemin_original,chemin_quarantaine\n\xff\xfe,b\n")
+    with pytest.raises(ValueError):
+        undo_journal(bad_encoding)
+    huge = tmp_path / "huge_field.csv"
+    huge.write_text("chemin_original,chemin_quarantaine\n" + "a" * 200_000 + ",b\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        undo_journal(huge)
+
+
+def test_safe_relative_rejects_escapes():
+    assert actions._safe_relative("../secret") is None
+    assert actions._safe_relative("/etc/passwd") is None
+    assert actions._safe_relative("A/../../x") is None
+    assert actions._safe_relative("..\\..\\secret") is None
+    assert actions._safe_relative("A/C:/secret") is None
+    assert actions._safe_relative("A/ok.bin") == Path("A/ok.bin")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="noms de fichiers POSIX bruts")
+def test_quarantine_journal_roundtrip_with_non_utf8_names(tmp_path):
+    raw_a = os.path.join(os.fsencode(tmp_path), b"A_\xff")
+    raw_b = os.path.join(os.fsencode(tmp_path), b"B_\xfe")
+    os.mkdir(raw_a)
+    os.mkdir(raw_b)
+    for base in (raw_a, raw_b):
+        with open(os.path.join(base, b"x.bin"), "wb") as fh:
+            fh.write(b"Z" * 500)
+    a, b = Path(os.fsdecode(raw_a)), Path(os.fsdecode(raw_b))
+    res = scan(ScanOptions(folder_a=a, folder_b=b))
+    assert len(res.groups) == 1
+    report = apply_groups(res.groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    assert report.moved == 1 and report.errors == 0 and report.journal is not None
+    assert not os.path.exists(os.path.join(raw_b, b"x.bin"))
+    undo = undo_journal(report.journal)
+    assert undo.restored == 1 and undo.errors == 0 and not undo.skipped
+    with open(os.path.join(raw_b, b"x.bin"), "rb") as fh:
+        assert fh.read() == b"Z" * 500
+
+
+@pytest.mark.parametrize("kind", [KIND_SIMILAR, KIND_LIVE, KIND_MODIFIED])
+def test_delete_verifies_content_for_every_group_kind(tmp_path, kind):
+    keeper_path = write(tmp_path / "a.bin", b"K" * 40)
+    item_path = write(tmp_path / "b.bin", b"I" * 40)
+    keeper = FileItem(keeper_path, "A", tmp_path, 40, keeper_path.stat().st_mtime,
+                      digest=full_digest(keeper_path), digest_full=True, similar_hash=0)
+    doomed = FileItem(item_path, "B", tmp_path, 40, item_path.stat().st_mtime,
+                      digest=full_digest(item_path), digest_full=True, similar_hash=1)
+    keeper.action, doomed.action = ACTION_KEEP, ACTION_DELETE
+    group = Group(1, kind, [keeper, doomed])
+    assert actions.check_item(group, doomed, tolerance=64, verify_content=True) is None
+    st = item_path.stat()
+    item_path.write_bytes(b"X" * 40)
+    os.utime(item_path, ns=(st.st_atime_ns, st.st_mtime_ns))
+    assert actions.check_item(group, doomed, tolerance=64, verify_content=True) == \
+        "contenu modifié depuis l'analyse"
+    item_path.write_bytes(b"I" * 40)
+    os.utime(item_path, ns=(st.st_atime_ns, st.st_mtime_ns))
+    kst = keeper_path.stat()
+    keeper_path.write_bytes(b"Y" * 40)
+    os.utime(keeper_path, ns=(kst.st_atime_ns, kst.st_mtime_ns))
+    assert actions.check_item(group, doomed, tolerance=64, verify_content=True) == \
+        "aucun exemplaire conservé valide"
+
+
+def test_delete_verifies_quick_digest_when_not_full(tmp_path):
+    path = write(tmp_path / "big.bin", b"A" * (200 * 1024))
+    digest, full = quick_digest(path, path.stat().st_size)
+    assert not full
+    item = FileItem(path, "B", tmp_path, path.stat().st_size, path.stat().st_mtime,
+                    digest=digest, digest_full=False)
+    keeper_path = write(tmp_path / "keep.bin", b"K" * 10)
+    keeper = FileItem(keeper_path, "A", tmp_path, 10, keeper_path.stat().st_mtime,
+                      digest="", digest_full=False)
+    keeper.action, item.action = ACTION_KEEP, ACTION_DELETE
+    group = Group(1, KIND_SIMILAR, [keeper, item])
+    assert actions.check_item(group, item, verify_content=True) is None
+    st = path.stat()
+    path.write_bytes(b"B" * (200 * 1024))
+    os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns))
+    assert actions.check_item(group, item, verify_content=True) == "contenu modifié depuis l'analyse"
+
+
+def test_apply_delete_similar_rewritten_same_size_is_skipped(tmp_path):
+    keeper_path = write(tmp_path / "a.jpg", b"K" * 50)
+    doomed_path = write(tmp_path / "b.jpg", b"I" * 50)
+    keeper = FileItem(keeper_path, "A", tmp_path, 50, keeper_path.stat().st_mtime,
+                      digest=full_digest(keeper_path), digest_full=True, similar_hash=0)
+    doomed = FileItem(doomed_path, "B", tmp_path, 50, doomed_path.stat().st_mtime,
+                      digest=full_digest(doomed_path), digest_full=True, similar_hash=1)
+    keeper.action, doomed.action = ACTION_KEEP, ACTION_DELETE
+    group = Group(1, KIND_SIMILAR, [keeper, doomed])
+    st = doomed_path.stat()
+    doomed_path.write_bytes(b"X" * 50)
+    os.utime(doomed_path, ns=(st.st_atime_ns, st.st_mtime_ns))
+    report = apply_groups([group], ApplyOptions(MODE_DELETE, tolerance=64))
+    assert report.moved == 0 and doomed_path.exists() and report.skipped
+
+
+@pytest.mark.skipif(os.name == "nt", reason="noms de fichiers POSIX bruts")
+def test_export_report_handles_undecodable_name_and_absurd_date(tmp_path):
+    raw_path = os.path.join(os.fsencode(tmp_path), b"photo_\xff.bin")
+    with open(raw_path, "wb") as fh:
+        fh.write(b"data")
+    item = FileItem(Path(os.fsdecode(raw_path)), "B", tmp_path, 4, float("inf"))
+    group = Group(1, KIND_SIMILAR, [item])
+    out = tmp_path / "rapport.csv"
+    assert export_report([group], out) == 1
+    text = out.read_text(encoding="utf-8-sig")
+    assert "photo_" in text and "\ufffd" in text
+    with open(out, newline="", encoding="utf-8-sig") as fh:
+        rows = list(csv.DictReader(fh))
+    assert rows[0]["date"] == ""
+
+
+@pytest.mark.parametrize("path", [
+    "/home/u/.config/fish/config.fish",
+    "/home/u/.config/systemd/user/a.service",
+    "/etc/cron.daily/job",
+    "/home/u/.ssh/config",
+    "/home/u/.bash_logout",
+    "/home/u/.zlogin",
+])
+def test_sensitive_restore_targets_are_refused(path):
+    assert actions._is_sensitive_target(Path(path))
+
+
+def test_normal_photo_restore_target_is_not_sensitive():
+    assert not actions._is_sensitive_target(Path("/home/u/Photos/config.jpg"))
+    assert not actions._is_sensitive_target(Path("/home/u/Photos/fish/photo.jpg"))
+
+
+def test_scan_and_apply_workers_lock_the_folder(tmp_path):
+    pytest.importorskip("PySide6")
+    from azimut.core.fsutil import FolderLockError, folder_lock
+    from azimut.modules.dedup.workers import ApplyWorker, ScanWorker
+    a, b = tmp_path / "a", tmp_path / "b"
+    write(a / "x.bin", b"X" * 40)
+    write(b / "y.bin", b"X" * 40)
+    with folder_lock(a):
+        with pytest.raises(FolderLockError):
+            ScanWorker(ScanOptions(folder_a=a)).do_work()
+    result = ScanWorker(ScanOptions(folder_a=a, folder_b=b)).do_work()
+    assert result.groups
+    with folder_lock(b):
+        with pytest.raises(FolderLockError):
+            ApplyWorker(result.groups, ApplyOptions(MODE_QUARANTINE,
+                                                    quarantine_parent=tmp_path)).do_work()

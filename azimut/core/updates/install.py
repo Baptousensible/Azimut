@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import platform
 import shutil
+import stat
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -17,6 +18,7 @@ from typing import Mapping
 
 INNO_APP_ID = "{6E2B8C1A-4F37-4D59-A1C8-3B9E7D50F2A4}"
 INNO_UNINSTALL_KEY = rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{INNO_APP_ID}_is1"
+LINUX_INSTALL_DIR = Path("/opt/azimut")
 
 
 class InstallKind(str, Enum):
@@ -39,6 +41,11 @@ class InstallTarget:
 
     kind: InstallKind
     asset_key: str | None
+    # Chemin de l'exécutable (ou de l'AppImage) et racine à remplacer pour un remplacement
+    # transactionnel (bundle macOS, dossier portable). Absents dans les tests et pour les
+    # paquets gérés par le système.
+    install_path: Path | None = None
+    install_root: Path | None = None
 
     @property
     def is_store(self) -> bool:
@@ -139,33 +146,80 @@ def _is_under(path: Path, parent: Path, *, case_insensitive: bool | None = None)
     return left == right or left.startswith(right + separator)
 
 
+_PACKAGE_QUERY_TIMEOUT = 10.0
+_PACKAGE_TOOL_FALLBACKS = {
+    "dpkg-query": ("/usr/bin/dpkg-query", "/bin/dpkg-query"),
+    "dpkg": ("/usr/bin/dpkg", "/bin/dpkg"),
+    "rpm": ("/usr/bin/rpm", "/bin/rpm", "/usr/sbin/rpm"),
+}
+
+
+def _find_package_tool(name: str) -> str | None:
+    """Cherche un outil de paquet dans PATH puis à ses emplacements système habituels.
+
+    Un lancement depuis le menu ou Discover peut hériter d'un PATH réduit : ne pas
+    trouver ``rpm`` ne signifie pas que l'installation n'est pas un paquet RPM.
+    """
+    found = shutil.which(name)
+    if found:
+        return found
+    for candidate in _PACKAGE_TOOL_FALLBACKS.get(name, ()):
+        path = Path(candidate)
+        try:
+            if path.is_file() and os.access(path, os.X_OK):
+                return str(path)
+        except OSError:
+            continue
+    return None
+
+
+def _linux_executable_candidates(executable: Path) -> list[Path]:
+    """Chemins à interroger : lancé par /usr/bin/azimut (lien), le vrai binaire est dans /opt/azimut."""
+    candidates: list[Path] = []
+    for path in (executable, LINUX_INSTALL_DIR / "Azimut"):
+        try:
+            resolved = path.resolve()
+        except OSError:
+            resolved = path
+        for candidate in (path, resolved):
+            if candidate not in candidates:
+                candidates.append(candidate)
+    return candidates
+
+
+def _owns_package(tool_names: tuple[str, ...], base_args: tuple[str, ...],
+                  candidates: list[Path]) -> bool:
+    """Vrai si l'un des outils de paquet attribue l'un des fichiers au paquet azimut."""
+    for tool_name in tool_names:
+        tool = _find_package_tool(tool_name)
+        if tool is None:
+            continue
+        for candidate in candidates:
+            try:
+                result = subprocess.run([tool, *base_args, str(candidate)],
+                                        capture_output=True, text=True,
+                                        timeout=_PACKAGE_QUERY_TIMEOUT, check=False)
+            except (OSError, subprocess.SubprocessError):
+                continue
+            if result.returncode == 0 and "azimut" in (result.stdout or "").lower():
+                return True
+    return False
+
+
 def _linux_package_kind(executable: Path) -> InstallKind:
     """Détermine si /opt/azimut appartient vraiment à un paquet .deb ou .rpm.
 
     La simple présence de dpkg/rpm ne suffit pas : une archive extraite à la main dans
     /opt/azimut ne doit pas être remplacée par un paquet système. Sans preuve
     d'appartenance, on retourne UNKNOWN pour traiter l'installation comme une archive.
+    Le binaire peut être lancé via le lien /usr/bin/azimut : on interroge aussi le
+    chemin résolu, et rpm/dpkg sont cherchés hors du PATH s'il le faut.
     """
-    if shutil.which("dpkg"):
-        try:
-            result = subprocess.run(["dpkg", "-S", str(executable)],
-                                    capture_output=True, text=True, timeout=3,
-                                    check=False)
-        except (OSError, subprocess.SubprocessError):
-            result = None
-        if result is not None and result.returncode == 0 \
-                and "azimut" in (result.stdout or "").lower():
-            return InstallKind.DEB
-    if shutil.which("rpm"):
-        try:
-            result = subprocess.run(["rpm", "-qf", str(executable)],
-                                    capture_output=True, text=True, timeout=3,
-                                    check=False)
-        except (OSError, subprocess.SubprocessError):
-            result = None
-        if result is not None and result.returncode == 0 \
-                and "azimut" in (result.stdout or "").lower():
-            return InstallKind.RPM
+    candidates = _linux_executable_candidates(executable)
+    if _owns_package(("dpkg-query", "dpkg"), ("-S",), candidates):
+        return InstallKind.DEB
+    if _owns_package(("rpm",), ("-qf",), candidates):
+        return InstallKind.RPM
     return InstallKind.UNKNOWN
 
 
@@ -177,14 +231,30 @@ def _windows_target(executable: Path) -> InstallTarget:
     is_inno = (app_dir / "unins000.exe").is_file() or (
         installed_at is not None and _is_under(app_dir, installed_at, case_insensitive=True))
     if is_inno:
-        return InstallTarget(InstallKind.INNO, "windows-x64-installer")
-    return InstallTarget(InstallKind.PORTABLE, "windows-x64-portable")
+        return InstallTarget(InstallKind.INNO, "windows-x64-installer",
+                             install_path=executable, install_root=app_dir)
+    return InstallTarget(InstallKind.PORTABLE, "windows-x64-portable",
+                         install_path=executable, install_root=app_dir)
 
 
-def _macos_target(_executable: Path) -> InstallTarget:
+def _macos_bundle_root(executable: Path) -> Path | None:
+    """Remonte le chemin jusqu'au paquet ``.app`` qui contient l'exécutable."""
+    try:
+        candidate = executable.resolve()
+    except OSError:
+        candidate = executable
+    for parent in (candidate, *candidate.parents):
+        if parent.name.endswith(".app"):
+            return parent
+    return None
+
+
+def _macos_target(executable: Path) -> InstallTarget:
     machine = platform.machine().lower()
     asset = "macos-arm64-dmg" if machine in ("arm64", "aarch64") else "macos-x64-dmg"
-    return InstallTarget(InstallKind.DMG, asset)
+    bundle = _macos_bundle_root(executable)
+    return InstallTarget(InstallKind.DMG, asset, install_path=executable,
+                         install_root=bundle)
 
 
 def _linux_target(executable: Path, env: Mapping[str, str]) -> InstallTarget:
@@ -192,18 +262,37 @@ def _linux_target(executable: Path, env: Mapping[str, str]) -> InstallTarget:
     supported = machine in ("x86_64", "amd64")
     appimage = str(env.get("APPIMAGE") or "").strip()
     if appimage:
-        return InstallTarget(InstallKind.APPIMAGE,
-                             "linux-x64-appimage" if supported else None)
-    app_dir = executable.parent
-    if _is_under(app_dir, Path("/opt/azimut"), case_insensitive=False):
+        candidate = Path(appimage)
+        try:
+            info = os.lstat(candidate)
+        except OSError:
+            info = None
+        if (info is not None and stat.S_ISREG(info.st_mode) and candidate.is_absolute()
+                and os.access(candidate, os.X_OK)):
+            return InstallTarget(InstallKind.APPIMAGE,
+                                 "linux-x64-appimage" if supported else None,
+                                 install_path=candidate)
+    try:
+        resolved = executable.resolve()
+    except OSError:
+        resolved = executable
+    app_dir = resolved.parent
+    if _is_under(app_dir, LINUX_INSTALL_DIR, case_insensitive=False):
         kind = _linux_package_kind(executable)
         if kind in (InstallKind.DEB, InstallKind.RPM):
             asset = "linux-x64-deb" if kind is InstallKind.DEB else "linux-x64-rpm"
-            return InstallTarget(kind, asset if supported else None)
+            return InstallTarget(kind, asset if supported else None,
+                                 install_path=resolved)
         # Archive extraite à la main dans /opt/azimut : la traiter comme un tar évite
         # de lancer un paquet système qui ne possède pas ces fichiers.
-        return InstallTarget(InstallKind.TAR, "linux-x64-tar" if supported else None)
-    return InstallTarget(InstallKind.TAR, "linux-x64-tar" if supported else None)
+        return InstallTarget(InstallKind.TAR, "linux-x64-tar" if supported else None,
+                             install_path=resolved, install_root=app_dir)
+    root = app_dir
+    if app_dir.name == "Azimut" and (app_dir.parent / "LISEZMOI.txt").is_file():
+        # Archive officielle extraite : remplacer le dossier racine « Azimut-<version>-… ».
+        root = app_dir.parent
+    return InstallTarget(InstallKind.TAR, "linux-x64-tar" if supported else None,
+                         install_path=resolved, install_root=root)
 
 
 def detect_install_target(*, system: str | None = None, executable: Path | None = None,

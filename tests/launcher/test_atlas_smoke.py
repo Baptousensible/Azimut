@@ -15,7 +15,7 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QKeySequence, QMouseEvent, QPainter, QPalette, QShortcut
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
-    QApplication, QMainWindow, QMessageBox, QPushButton, QStyle, QStyleFactory, QTabBar, QWidget,
+    QApplication, QMainWindow, QPushButton, QStyle, QStyleFactory, QTabBar, QWidget,
 )
 
 from azimut.core import binaries
@@ -26,6 +26,7 @@ from azimut.core.screenfit import fit_to_screen
 from azimut.core.storage import LocalJsonStorage, get_storage, set_storage
 from azimut.launcher import atlas_window, dashboard
 from azimut.launcher import atlas_window as atlas_mod
+from azimut.ui.controls import HoldConfirmButton
 from azimut.ui.notification import notify_window
 
 
@@ -166,7 +167,7 @@ def test_actual_atlas_order_puts_scope_before_rename(make_atlas, monkeypatch):
 def test_header_uses_the_azimut_emblem_and_brand_font(make_atlas):
     win = make_atlas([_spec("fa")])
     assert win.title_label.text() == "Azimut"
-    assert win.title_label.font().family() == "Montserrat"
+    assert win.title_label.font().family() == "Azimut Brand"
     assert win.logo_label.width() == win.HEADER_WORDMARK
     pixmap = win.logo_label.pixmap()
     assert not pixmap.isNull()
@@ -943,7 +944,7 @@ def test_header_compacts_when_a_module_tab_is_open(make_atlas, monkeypatch):
     assert win._header_compact
     assert win.logo_label.width() == win.HEADER_COMPACT
     assert win.title_label.font().pixelSize() == win.HEADER_TITLE_COMPACT
-    assert win.title_label.font().family() == "Montserrat"
+    assert win.title_label.font().family() == "Azimut Brand"
     assert win.title_label.text() == "Azimut"
     assert win.title_label.graphicsEffect() is None
     assert win.header_bar.height() == win.HEADER_COMPACT + 2 * win.HEADER_VPAD_COMPACT
@@ -962,7 +963,7 @@ def test_header_compacts_when_a_module_tab_is_open(make_atlas, monkeypatch):
     assert not win._header_compact
     assert win.logo_label.width() == win.HEADER_WORDMARK
     assert win.title_label.font().pixelSize() == win.HEADER_TITLE
-    assert win.title_label.font().family() == "Montserrat"
+    assert win.title_label.font().family() == "Azimut Brand"
     assert win.title_label.text() == "Azimut"
     assert win.title_label.graphicsEffect() is None
     assert win.header_bar.width() == win.header_host.width()
@@ -1822,6 +1823,60 @@ def test_tab_close_button_keeps_its_place_when_the_tab_is_clicked(make_atlas, mo
                        - bar._tab_rect(index).center().y()) <= 0.5
 
 
+def test_module_card_title_follows_the_reading_direction(qapp):
+    """En RTL, le nom et la tagline d'une carte s'alignent vers l'icône, à droite."""
+    card = atlas_window.ModuleCard(_spec("fa", icon="search"))
+    card.resize(420, 280)
+    card.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+    qapp.processEvents()
+    left = card.name_label.alignment()
+    assert left & Qt.AlignmentFlag.AlignLeft and left & Qt.AlignmentFlag.AlignAbsolute
+    card.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    qapp.processEvents()
+    right = card.name_label.alignment()
+    assert right & Qt.AlignmentFlag.AlignRight and right & Qt.AlignmentFlag.AlignAbsolute
+    tagline = card.tagline_label.alignment()
+    assert tagline & Qt.AlignmentFlag.AlignRight and tagline & Qt.AlignmentFlag.AlignAbsolute
+    card.close()
+
+
+def test_tool_tabs_put_close_buttons_on_the_left_in_rtl(make_atlas, monkeypatch):
+    """En arabe/hébreu, la croix de fermeture passe à gauche de son onglet et reste cliquable."""
+    monkeypatch.setattr(atlas_window, "load_window_class", lambda spec: FakeWindow)
+    win = make_atlas([_spec("fa", icon="search"), _spec("fb", 20, icon="search")])
+    win.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    win.open_module("fa")
+    win.open_module("fb")
+    win.show()
+    QApplication.processEvents()
+
+    bar = win.tools_page.tabBar()
+    assert bar.layoutDirection() == Qt.LayoutDirection.RightToLeft
+    edge = atlas_window.scaled(atlas_window._ToolsTabBar.EDGE)
+    for index in range(1, bar.count()):
+        close = bar.tabButton(index, QTabBar.ButtonPosition.RightSide)
+        assert isinstance(close, atlas_window._TabCloseButton)
+        cell = bar.tabRect(index)
+        assert close.x() - cell.x() == edge
+        assert close.x() + close.width() < cell.center().x()
+    last = bar.count() - 1
+    close = bar.tabButton(last, QTabBar.ButtonPosition.RightSide)
+    win._set_hovered_tab(last)
+    QTest.mouseClick(close, Qt.MouseButton.LeftButton, pos=close.rect().center())
+    QApplication.processEvents()
+    assert bar.count() == 2
+    # Bascule à chaud vers LTR : la croix revient à droite sans changer de taille ni
+    # rester à gauche de son onglet.
+    win.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+    QApplication.processEvents()
+    for index in range(1, bar.count()):
+        close = bar.tabButton(index, QTabBar.ButtonPosition.RightSide)
+        cell = bar.tabRect(index)
+        assert (cell.x() + cell.width()) - (close.x() + close.width()) == edge
+        assert close.x() > cell.center().x()
+    win.close()
+
+
 @pytest.mark.skipif(sys.platform != "darwin", reason="le style natif macOS n'existe que sur macOS")
 def test_tool_tabs_keep_close_buttons_on_the_right_with_the_native_macos_style(make_atlas, monkeypatch):
     """Garde-fou macOS : le style natif place les croix à gauche, la barre doit les remettre à droite.
@@ -1931,20 +1986,35 @@ def test_selected_tab_icon_turns_accent(make_atlas, monkeypatch):
     assert warm(1) and not warm(2)
 
 
-def test_history_tab_filter_and_clear(make_atlas, monkeypatch, tmp_path):
+def test_history_tab_filter_and_clear(make_atlas, tmp_path):
     store = HistoryStore(LocalJsonStorage(tmp_path / "hist"))
     store.add(HistoryEntry(module="fa", action="Test", summary="un", ok=2))
     store.add(HistoryEntry(module="fb", action="Test", summary="deux", ok=1, errors=1))
     win = make_atlas([_spec("fa"), _spec("fb", 20)], history_store=store)
     tab = win.dashboard.history_tab
+    clear = tab.clear_button
+    assert isinstance(clear, HoldConfirmButton)
     assert len(tab.table.data_model.rows()) == 2
     tab.filter_box.setCurrentIndex(tab.filter_box.findData("fa"))
     assert len(tab.table.data_model.rows()) == 1
-    yes = QMessageBox.StandardButton.Yes
-    monkeypatch.setattr(dashboard, "QMessageBox", types.SimpleNamespace(
-        question=lambda *a, **k: yes, StandardButton=QMessageBox.StandardButton))
+    assert "FA" in clear.toolTip() and "module" in clear.toolTip()
+    assert clear.accessibleDescription() == clear.toolTip()
+    clear._hold_ms = 60
+    centre = clear.rect().center()
+
+    def hold() -> None:
+        QTest.mousePress(clear, Qt.MouseButton.LeftButton, pos=centre)
+        QTest.qWait(110)
+        QTest.mouseRelease(clear, Qt.MouseButton.LeftButton, pos=centre)
+        QTest.qWait(20)
+
+    QTest.mouseClick(clear, Qt.MouseButton.LeftButton, pos=centre)
+    assert len(store.recent()) == 2
+    hold()
+    assert [entry.module for entry in store.recent()] == ["fb"]
     tab.filter_box.setCurrentIndex(0)
-    tab._on_clear()
+    assert "tous les modules" in clear.toolTip()
+    hold()
     assert store.recent() == [] and tab.table.data_model.rows() == []
 
 
@@ -1964,6 +2034,19 @@ def test_binaries_tab_rows(make_atlas):
     rows = win.dashboard.binaries_tab.table.data_model.rows()
     assert [r["name"] for r in rows] == list(binaries.KNOWN_BINARIES)
     assert all(r["_tag"] == "err" for r in rows)
+
+
+def test_binaries_shutdown_never_waits_on_the_gui_thread(make_atlas):
+    win = make_atlas([])
+    tab = win.dashboard.binaries_tab
+
+    class BlockingThread:
+        def wait(self, *_args):
+            raise AssertionError("aucune attente bloquante à la fermeture")
+
+    tab._thread = BlockingThread()
+    win.dashboard.shutdown()
+    assert tab._thread is None
 
 
 def test_wordmark_follows_the_theme_and_keeps_the_window_icon(make_atlas):

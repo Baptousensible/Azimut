@@ -20,13 +20,16 @@ _log = get_logger("tags.engine")
 READ_CHUNK = 200                                   # fichiers par appel ExifTool (lecture)
 EXIF_DATE_FORMAT = "%Y:%m:%d %H:%M:%S"
 INPUT_DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
-QT_EXTENSIONS = frozenset({".mp4", ".mov", ".m4v", ".3gp"})
+QT_EXTENSIONS = frozenset({".mp4", ".mov", ".m4v", ".3gp", ".3g2"})
 MATROSKA_EXTENSIONS = frozenset({".mkv", ".webm"})
 DATE_TAGS = ("DateTimeOriginal", "CreateDate", "ModifyDate", "MediaCreateDate",
              "MediaModifyDate", "TrackCreateDate", "TrackModifyDate")
 WRITE_OPTIONS = ("-m", "-overwrite_original", "-P")
 UNDO_COLLECTION = "tags_undo"
 UNDO_KEEP = 20                                     # applications annulables conservées
+UNDO_VERSION = 2
+UNDO_PARTS_COLLECTION = "tags_undo_parts"
+FINGERPRINT_KEYS = ("dev", "ino", "size", "mtime_ns", "ctime_ns")
 BINARY_PREFIX = "(Binary data"
 SUPPORTED_EXTENSIONS = frozenset({
     ".jpg", ".jpeg", ".png", ".gif", ".tif", ".tiff", ".bmp", ".webp", ".heic", ".heif", ".avif",
@@ -37,6 +40,7 @@ SUPPORTED_EXTENSIONS = frozenset({
 })
 
 _SNAPSHOT_SKIP = frozenset({"file", "system", "composite", "exiftool"})
+_SNAPSHOT_EXTRA_GROUPS = frozenset({"itemlist", "keys", "userdata"})  # métadonnées MP4/MOV effacées par -All=
 _EDITABLE_GROUP_RE = re.compile(
     r"^(?:exif|exififd|gps|interopifd|ifd\d+|subifd\d*|iptc\w*|xmp(?:-[\w\-]+)?)$", re.I)
 _TAG_RE = re.compile(r"^(?!-)(?:[\w\-]+:)?[\w\-\.]+$")   # un nom de tag ne commence jamais par « - »
@@ -114,9 +118,18 @@ def _one_line(value: str) -> str:
     return " ".join(str(value).splitlines())
 
 
+def safe_text(text: str) -> str:
+    """Texte affichable même si ``text`` contient un nom de fichier non UTF-8 (octets remplacés)."""
+    return str(text).encode("utf-8", "replace").decode("utf-8")
+
+
 # ── Groupes modifiables / formats ────────────────────────────────────────────
 def is_group_editable(group: str) -> bool:
     return bool(_EDITABLE_GROUP_RE.match(group.strip()))
+
+
+def is_supported_format(path: str | Path) -> bool:
+    return _ext(path) in SUPPORTED_EXTENSIONS
 
 
 def group_refusal(group: str) -> str | None:
@@ -147,10 +160,48 @@ def has_editable_metadata(entries: Iterable[TagEntry]) -> bool:
 
 
 def write_refusal(path: str | Path) -> str | None:
-    if _ext(path) in MATROSKA_EXTENSIONS:
+    ext = _ext(path)
+    if ext in MATROSKA_EXTENSIONS:
         nom = Path(str(path)).name
         prefixe = f"{nom} : " if nom and not str(path).startswith(".") else ""
         return f"{prefixe}format non modifiable ici (WebM / Matroska)."
+    if ext not in SUPPORTED_EXTENSIONS:
+        nom = Path(str(path)).name
+        prefixe = f"{nom} : " if nom and not str(path).startswith(".") else ""
+        return f"{prefixe}format non pris en charge par Tags."
+    return None
+
+
+_EXT_ALIASES = {
+    "jpeg": "jpg", "jpe": "jpg", "tiff": "tif", "heif": "heic",
+    "mif1": "heic", "msf1": "heic", "qt": "mov", "m4b": "m4a",
+    "aif": "aiff", "aifc": "aiff", "m2t": "mts",
+}
+
+
+def record_error(path: str | Path, record: dict) -> str | None:
+    """Erreur de lecture exploitable par l'interface, ou None si le fichier est lisible."""
+    err = record.get("ExifTool:Error") or record.get("Error")
+    if err:
+        return str(err)
+    if not is_supported_format(path):
+        return "format non pris en charge par Tags."
+    ftype = str(record.get("File:FileType") or "").strip().lower()
+    fext = str(record.get("File:FileTypeExtension") or "").strip().lower().lstrip(".")
+    if ftype in ("", "unknown"):
+        return "format inconnu ou contenu illisible."
+    ext = _ext(path).lstrip(".").lower()
+    aliases = _EXT_ALIASES
+    if fext:
+        real = aliases.get(fext, fext)
+        wanted = aliases.get(ext, ext)
+        if real == wanted:
+            return None
+        # Un export mal étiqueté (JPEG nommé .heic) reste utile : l'écriture sait le corriger.
+        sniffed = sniff_extension(path)
+        if sniffed is not None and sniffed in SUPPORTED_EXTENSIONS:
+            return None
+        return f"format du contenu incohérent ou non pris en charge ({ftype or fext})."
     return None
 
 
@@ -219,7 +270,7 @@ def parse_json_output(text: str) -> list[dict] | None:
     """Sortie `-json` d'ExifTool → liste d'enregistrements, ou None si inexploitable."""
     try:
         data = json.loads((text or "").strip())
-    except ValueError:
+    except (ValueError, RecursionError):
         return None
     if isinstance(data, list) and all(isinstance(r, dict) for r in data):
         return data
@@ -234,6 +285,70 @@ def match_records(paths: Sequence[Path], records: list[dict]) -> list[dict]:
     return [index.get(path_key(p), {}) for p in paths]
 
 
+def path_problem(path: str | Path) -> str | None:
+    """Raison courte qui empêche de passer ``path`` à ExifTool, ou None s'il est utilisable.
+
+    Un saut de ligne couperait le fichier d'arguments, un chemin relatif pourrait être pris pour
+    une option (AZ-012) et un nom non UTF-8 ne peut pas être transmis avec ``filename=utf8``.
+    """
+    text = str(path)
+    if "\n" in text or "\r" in text:
+        return "Nom de fichier avec retour à la ligne : non pris en charge."
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        return "Nom de fichier non UTF-8 : non pris en charge."
+    if not os.path.isabs(text):
+        return "Chemin relatif refusé par ExifTool."
+    return None
+
+
+def validate_arg_lines(lines: Iterable[str]) -> list[str]:
+    """Valide des lignes avant écriture dans un fichier d'arguments (ou envoi à ExifTool)."""
+    prepared = list(lines)
+    expect_value = False
+    for line in prepared:
+        if "\n" in line or "\r" in line:
+            raise ValueError("Fichier d'arguments ExifTool : séparateur de ligne interdit.")
+        try:
+            line.encode("utf-8")
+        except UnicodeEncodeError:
+            raise ValueError("Fichier d'arguments ExifTool : texte non encodable en UTF-8.") from None
+        if expect_value:
+            expect_value = False
+            if not line:
+                raise ValueError("Fichier d'arguments ExifTool : valeur d'option vide.")
+            continue
+        if line.startswith("-"):
+            # Option ou affectation de tag (« -Tag=valeur »). Seules nos options à valeur séparée
+            # (« -charset exiftool=utf8 ») attendent la ligne suivante.
+            if line in ("-charset", "-api", "-config"):
+                expect_value = True
+            continue
+        if not os.path.isabs(line):
+            raise ValueError(f"Fichier d'arguments ExifTool : chemin non absolu refusé (« {line} »).")
+    if expect_value:
+        raise ValueError("Fichier d'arguments ExifTool : option sans valeur.")
+    return prepared
+
+
+def validate_session_lines(lines: Iterable[str]) -> list[str]:
+    """Valide les lignes envoyées à ExifTool en mode ``-stay_open`` (options et arguments)."""
+    prepared = list(lines)
+    for line in prepared:
+        if "\n" in line or "\r" in line:
+            raise ValueError("Commande ExifTool : séparateur de ligne interdit.")
+        try:
+            line.encode("utf-8")
+        except UnicodeEncodeError:
+            raise ValueError("Commande ExifTool : texte non encodable en UTF-8.") from None
+        if line.startswith("-") or line in ("exiftool=utf8", "filename=utf8"):
+            continue
+        if not os.path.isabs(line):
+            raise ValueError(f"Commande ExifTool : argument non absolu refusé (« {line} »).")
+    return prepared
+
+
 def write_argfile(lines: Iterable[str]) -> Path:
     """Fichier d'arguments `-@` en UTF-8 (l'appelant le supprime).
 
@@ -241,14 +356,7 @@ def write_argfile(lines: Iterable[str]) -> Path:
     commençant par « # » un commentaire : les chemins doivent donc être absolus et ne jamais pouvoir être
     relus comme une option (AZ-012).
     """
-    prepared = list(lines)
-    for line in prepared:
-        if "\n" in line or "\r" in line:
-            raise ValueError("Fichier d'arguments ExifTool : séparateur de ligne interdit.")
-        if line.startswith("-"):
-            continue                              # option ou affectation de tag (« -Tag=valeur »)
-        if not os.path.isabs(line):
-            raise ValueError(f"Fichier d'arguments ExifTool : chemin non absolu refusé (« {line} »).")
+    prepared = validate_arg_lines(lines)
     fd, name = tempfile.mkstemp(suffix=".args", prefix="azimut_tags_")
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
@@ -275,23 +383,46 @@ def copy_backup_exclusive(source: Path, target: Path) -> None:
     shutil.copystat(source, target)
 
 
-def read_command(exiftool: str | Path, argfile: str | Path, *, numeric: bool = False) -> list[str]:
-    cmd = [str(exiftool), "-json", "-G1", "-a", "-s", "-charset", "exiftool=utf8",
-           "-charset", "filename=utf8", "-m", "-q"]
+def read_args(*, numeric: bool = False) -> list[str]:
+    """Options ExifTool de lecture (sans le binaire ni le fichier d'arguments)."""
+    args = ["-json", "-G1", "-a", "-s", "-charset", "exiftool=utf8",
+            "-charset", "filename=utf8", "-m", "-q"]
     if numeric:                                   # valeurs brutes : instantané fidèle pour l'annulation
-        cmd.append("-n")
-    return [*cmd, "-@", str(argfile)]
+        args.append("-n")
+    return args
+
+
+def write_args(*, numeric: bool = False, backup: bool = False) -> list[str]:
+    """Options ExifTool d'écriture (sans le binaire ni le fichier d'arguments)."""
+    # Sans -overwrite_original, ExifTool conserve l'original sous « nom.ext_original ».
+    options = WRITE_OPTIONS if not backup else tuple(
+        option for option in WRITE_OPTIONS if option != "-overwrite_original")
+    args = ["-charset", "exiftool=utf8", "-charset", "filename=utf8", *options]
+    if numeric:
+        args.append("-n")
+    return args
+
+
+def read_command(exiftool: str | Path, argfile: str | Path, *, numeric: bool = False) -> list[str]:
+    return [str(exiftool), *read_args(numeric=numeric), "-@", str(argfile)]
 
 
 def write_command(exiftool: str | Path, argfile: str | Path, *, numeric: bool = False,
                   backup: bool = False) -> list[str]:
-    # Sans -overwrite_original, ExifTool conserve l'original sous « nom.ext_original ».
+    return [str(exiftool), *write_args(numeric=numeric, backup=backup), "-@", str(argfile)]
+
+
+def session_command_lines(path: str | Path, tag_args: Iterable[str], *, numeric: bool = False,
+                          backup: bool = False) -> list[str]:
+    """Arguments d'une commande d'écriture envoyée à ExifTool en mode ``-stay_open``."""
     options = WRITE_OPTIONS if not backup else tuple(
         option for option in WRITE_OPTIONS if option != "-overwrite_original")
-    cmd = [str(exiftool), "-charset", "exiftool=utf8", "-charset", "filename=utf8", *options]
+    lines = ["-charset", "exiftool=utf8", "-charset", "filename=utf8", *options]
     if numeric:
-        cmd.append("-n")
-    return [*cmd, "-@", str(argfile)]
+        lines.append("-n")
+    lines.extend(tag_args)
+    lines.append(str(path))
+    return validate_session_lines(lines)
 
 
 # ── Écriture ─────────────────────────────────────────────────────────────────
@@ -299,12 +430,54 @@ def change_args(changes: Iterable[TagChange]) -> list[str]:
     """`-Tag=valeur` pour « set », `-Tag=` pour « delete »."""
     out: list[str] = []
     for ch in changes:
+        if not _TAG_RE.match(ch.tag):
+            raise ValueError(f"Nom de tag invalide : {ch.tag!r}.")
         if ch.op == "delete":
             out.append(f"-{ch.tag}=")
         elif ch.op == "set":
             out.append(f"-{ch.tag}={_one_line(ch.value)}")
         else:
             raise ValueError(f"Opération inconnue : {ch.op}")
+    return out
+
+
+def _write_value_file(value: str) -> Path:
+    """Valeur exacte dans un fichier privé (retours à la ligne et espaces conservés, option `-Tag<=`)."""
+    fd, name = tempfile.mkstemp(suffix=".txt", prefix="azimut_tags_value_")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
+            fh.write(value)
+    except BaseException:
+        try:
+            os.unlink(name)
+        except OSError as exc:
+            _log.debug("Fichier de valeur non supprimé (%s) : %s", name, exc)
+        raise
+    return Path(name)
+
+
+def change_args_exact(changes: Iterable[TagChange], temp_files: list[Path]) -> list[str]:
+    """Comme `change_args`, mais conserve exactement les valeurs multilignes et les espaces.
+
+    ExifTool lit la valeur depuis un fichier avec `-Tag<=fichier`. Les fichiers indiqués dans
+    `temp_files` sont à supprimer par l'appelant.
+    """
+    out: list[str] = []
+    for ch in changes:
+        if not _TAG_RE.match(ch.tag):
+            raise ValueError(f"Nom de tag invalide : {ch.tag!r}.")
+        if ch.op == "delete":
+            out.append(f"-{ch.tag}=")
+        elif ch.op == "set":
+            value = str(ch.value)
+            if "\n" in value or "\r" in value or value != value.strip():
+                path = _write_value_file(value)
+                temp_files.append(path)
+                out.append(f"-{ch.tag}<={path}")
+            else:
+                out.append(f"-{ch.tag}={value}")
+        else:
+            raise ValueError(f"Opération inconnue : {ch.op}.")
     return out
 
 
@@ -319,19 +492,73 @@ def gps_image_changes(lat: float, lon: float, alt: float) -> list[TagChange]:
     ]
 
 
-def resolve_changes(path_or_ext: str | Path, changes: Iterable[TagChange]) -> list[TagChange]:
+def _gps_entry_is_real(entry: TagEntry) -> bool:
+    group = entry.group.lower()
+    if group in _SNAPSHOT_SKIP:
+        return False
+    return group.startswith("gps") or entry.name.lower().startswith("gps")
+
+
+def _gps_extra_deletes(entries: Iterable[TagEntry] | None, qt: bool) -> list[TagChange]:
+    """Suppressions GPS complémentaires (XMP, QuickTime, etc.) hors groupe EXIF GPS déjà couvert."""
+    if entries is None:
+        return []
+    out: list[TagChange] = []
+    seen: set[str] = set()
+
+    def add(tag: str) -> None:
+        key = tag.lower()
+        if key not in seen:
+            seen.add(key)
+            out.append(TagChange("delete", tag))
+
+    for e in entries:
+        if not _gps_entry_is_real(e):
+            continue
+        group = e.group.lower()
+        name = e.name.lower()
+        if group == "gps" and not qt:
+            continue                               # couvert par GPS:All
+        if name == "gpscoordinates":
+            if not qt:
+                add("GPSCoordinates")
+            continue                               # couvert par GPSCoordinates (QuickTime)
+        if group.startswith("gps") and not qt:
+            continue
+        if ":" in e.full_name and _TAG_RE.match(e.full_name):
+            add(e.full_name)
+    return out
+
+
+def resolve_changes(path_or_ext: str | Path, changes: Iterable[TagChange],
+                    entries: Iterable[TagEntry] | None = None) -> list[TagChange]:
     """Adapte les modifications « virtuelles » au format du fichier (GPS image ou QuickTime)."""
+    changes = list(changes)
     qt = _ext(path_or_ext) in QT_EXTENSIONS
     out: list[TagChange] = []
     for ch in changes:
         low = ch.tag.lower()
         if ch.op == "delete" and low == "gps:all":
             out.append(TagChange("delete", "GPSCoordinates" if qt else "GPS:All"))
-        elif ch.op == "set" and low == "gpscoordinates" and not qt:
-            out.extend(gps_image_changes(*parse_coordinates_text(ch.value)))
+            out.extend(_gps_extra_deletes(entries, qt))
+        elif ch.op == "set" and low == "gpscoordinates":
+            # Retire les anciennes positions des autres familles (XMP, etc.) pour éviter un mélange.
+            out.extend(_gps_extra_deletes(entries, qt))
+            if qt:
+                out.append(ch)
+            else:
+                out.extend(gps_image_changes(*parse_coordinates_text(ch.value)))
         else:
             out.append(ch)
-    return out
+    # Dédoublonne sans changer l'ordre (une suppression et une écriture du même tag restent distinctes).
+    seen: set[tuple[str, str]] = set()
+    unique: list[TagChange] = []
+    for c in out:
+        key = (c.op, c.tag.lower())
+        if key not in seen:
+            seen.add(key)
+            unique.append(c)
+    return unique
 
 
 def build_tag_args(path_or_ext: str | Path, changes: Iterable[TagChange]) -> list[str]:
@@ -339,7 +566,7 @@ def build_tag_args(path_or_ext: str | Path, changes: Iterable[TagChange]) -> lis
 
 
 def parse_write_result(returncode: int, stdout: str, stderr: str) -> tuple[bool, str]:
-    """(succès, message). Le message peut contenir des avertissements même en cas de succès."""
+    """Analyse la sortie ExifTool d'une écriture (succès éventuel avec avertissements)."""
     text = f"{stdout}\n{stderr}"
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     errors = [ln for ln in lines if ln.lower().startswith("error")]
@@ -403,6 +630,8 @@ def validate_gps(lat: Any, lon: Any, alt: Any = None) -> tuple[float, float, flo
         raise ValueError("La latitude doit être comprise entre -90 et 90.")
     if abs(lo) > 180:
         raise ValueError("La longitude doit être comprise entre -180 et 180.")
+    if not -12000.0 <= al <= 100000.0:
+        raise ValueError("L'altitude doit être comprise entre -12000 et 100000 mètres.")
     if la == 0.0 and lo == 0.0:
         raise ValueError("La position 0, 0 est refusée (valeur factice).")
     return la, lo, al
@@ -456,7 +685,7 @@ def merge_pending(pending: Sequence[TagChange], new: Iterable[TagChange]) -> lis
 def entry_matches(entry: TagEntry, tag: str) -> bool:
     t = tag.lower()
     if t == "all":
-        return is_group_editable(entry.group)
+        return is_group_editable(entry.group) or entry.group.lower() in _SNAPSHOT_EXTRA_GROUPS
     group, sep, name = t.partition(":")
     if not sep:
         return entry.name.lower() == t and entry.group.lower() not in _SNAPSHOT_SKIP
@@ -504,18 +733,136 @@ def restoration_changes(before: dict) -> list[TagChange]:
     return out
 
 
+def fingerprint_from_stat(st: os.stat_result) -> dict[str, int]:
+    return {"dev": int(st.st_dev), "ino": int(st.st_ino), "size": int(st.st_size),
+            "mtime_ns": int(st.st_mtime_ns), "ctime_ns": int(st.st_ctime_ns)}
+
+
+def file_fingerprint(path: str | Path) -> dict[str, int] | None:
+    """Empreinte légère du fichier (identité + taille + dates), ou None s'il est inaccessible."""
+    try:
+        return fingerprint_from_stat(os.stat(path))
+    except OSError:
+        return None
+
+
+def fingerprint_matches(expected: dict | None, actual: dict | None) -> bool:
+    if not isinstance(expected, dict) or not isinstance(actual, dict):
+        return False
+    if not all(k in expected for k in FINGERPRINT_KEYS):
+        return False
+    return all(expected.get(k) == actual.get(k) for k in FINGERPRINT_KEYS)
+
+
 def snapshot_record(path: Path, mtime: float | None, before: dict, unrestorable: list[str],
-                    atime: float | None = None) -> dict:
+                    atime: float | None = None, post: dict | None = None,
+                    pre: dict | None = None) -> dict:
     record = {"path": str(path), "mtime": mtime, "before": before, "unrestorable": unrestorable}
     if atime is not None:                       # absent des enregistrements antérieurs à TAKEOUT-004
         record["atime"] = atime
+    if post is not None:
+        record["post"] = post
+    if pre is not None:
+        record["pre"] = pre
     return record
 
 
-def undo_record(files: list[dict], changes: Sequence[TagChange], now: datetime | None = None) -> dict:
-    return {"version": 1, "timestamp": (now or datetime.now()).isoformat(timespec="seconds"),
-            "changes": [{"op": c.op, "tag": c.tag, "value": c.value} for c in changes],
-            "files": files}
+def undo_record(files: list[dict], changes: Sequence[TagChange], now: datetime | None = None,
+                *, roots: Sequence[str | Path] | None = None, complete: bool = True) -> dict:
+    record = {"version": UNDO_VERSION, "complete": bool(complete),
+              "timestamp": (now or datetime.now()).isoformat(timespec="seconds"),
+              "changes": [{"op": c.op, "tag": c.tag, "value": c.value} for c in changes],
+              "files": files}
+    if roots is not None:
+        record["roots"] = [str(root) for root in roots]
+    return record
+
+
+def undo_parts_collection(collection: str = UNDO_COLLECTION) -> str:
+    if collection == UNDO_COLLECTION:
+        return UNDO_PARTS_COLLECTION
+    return f"{collection}_parts"
+
+
+def undo_part_key(batch_key: str, index: int) -> str:
+    return f"{batch_key}__part_{index:05d}"
+
+
+def undo_part_prefix(batch_key: str) -> str:
+    return f"{batch_key}__part_"
+
+
+def load_undo_record(storage: Any, collection: str, key: str) -> dict | None:
+    """Charge un lot d'annulation, en récupérant les parties d'un lot interrompu."""
+    raw = storage.load(collection, key)
+    synthetic = raw is None
+    if synthetic:
+        # Document principal perdu ou illisible (suppression interrompue) : les parties
+        # peuvent encore contenir les seules sauvegardes exploitables du lot.
+        rec = {"version": UNDO_VERSION, "complete": False, "timestamp": "", "changes": [], "files": []}
+    elif isinstance(raw, dict):
+        rec = raw
+    else:
+        return None
+    parts_coll = undo_parts_collection(collection)
+    if rec.get("complete") is not False and rec.get("files"):
+        return rec
+    files = list(rec.get("files") or [])
+    seen: set[tuple[Any, Any]] = set()
+    for idx, f in enumerate(files):
+        if isinstance(f, dict):
+            seen.add((f.get("path"), f.get("index", idx)))
+    prefix = undo_part_prefix(key)
+    try:
+        part_keys = sorted(k for k in storage.list_keys(parts_coll) if k.startswith(prefix))
+    except Exception as exc:                                   # stockage indisponible
+        _log.debug("Liste des parties d'annulation impossible : %s", exc)
+        part_keys = []
+    for pk in part_keys:
+        doc = storage.load(parts_coll, pk)
+        if not isinstance(doc, dict):
+            continue
+        item = doc.get("file") if isinstance(doc.get("file"), dict) else doc
+        if not isinstance(item, dict):
+            continue
+        marker = (item.get("path"), item.get("index"))
+        if marker in seen:
+            continue
+        seen.add(marker)
+        files.append(item)
+    if synthetic and not files:
+        return None
+    return {**rec, "files": files}
+
+
+def delete_undo_batch(storage: Any, collection: str, key: str) -> None:
+    """Supprime le document principal après ses parties, pour ne jamais perdre un lot.
+
+    Les parties sont supprimées d'abord et vérifiées : si l'une reste présente, le document
+    principal est conservé, et un nouvel essai pourra reprendre le nettoyage.
+    """
+    parts_coll = undo_parts_collection(collection)
+    prefix = undo_part_prefix(key)
+    try:
+        keys = storage.list_keys(parts_coll)
+    except Exception as exc:
+        _log.debug("Liste des parties d'annulation impossible : %s", exc)
+        keys = None
+    if keys is None:
+        return                                            # état incertain : garder le lot
+    intact = True
+    for pk in keys:
+        if not pk.startswith(prefix):
+            continue
+        try:
+            storage.delete(parts_coll, pk)
+            if storage.load(parts_coll, pk) is not None:
+                intact = False
+        except Exception as exc:
+            intact = False
+            _log.debug("Partie d'annulation non supprimée (%s) : %s", pk, exc)
+    if intact:
+        storage.delete(collection, key)
 
 
 def new_undo_key(now: datetime | None = None) -> str:

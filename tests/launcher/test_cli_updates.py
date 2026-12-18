@@ -6,13 +6,15 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import hashlib
+import sys
+import zipfile
 from types import SimpleNamespace
 
 import pytest
 
 from azimut.core import updates
 from azimut.core.prefs import Preferences
-from azimut.core.updates import ManualUpdateRequired, UpdateError
+from azimut.core.updates import ManualUpdateRequired, UpdateError, read_update_outcome
 from azimut.launcher import cli
 
 
@@ -110,6 +112,39 @@ def test_apply_update_rechecks_the_installer_after_the_wait(tmp_path, monkeypatc
     assert cli.main(["--apply-update", str(installer), str(os.getpid()), str(size), digest]) == 2
     assert launched == []
     assert "modifié" in capsys.readouterr().err
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="script POSIX")
+def test_apply_portable_update_replaces_after_wait(tmp_path, monkeypatch):
+    cache = tmp_path / "cache updates"
+    archive = cache / "0.3.0" / "update.zip"
+    archive.parent.mkdir(parents=True)
+    script = ("#!/bin/sh\n"
+              "if [ \"$1\" = '--version' ]; then echo 'Azimut 0.3.0'; exit 0; fi\n"
+              "exit 1\n").encode()
+    with zipfile.ZipFile(archive, "w") as bundle:
+        info = zipfile.ZipInfo("Azimut/Azimut.exe")
+        info.external_attr = 0o100755 << 16
+        bundle.writestr(info, script)
+    install_root = tmp_path / "Azimut-portable"
+    install_root.mkdir()
+    target = install_root / "Azimut.exe"
+    target.write_text("#!/bin/sh\necho ancien\n", encoding="utf-8")
+    target.chmod(0o755)
+    size = archive.stat().st_size
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    monkeypatch.setattr("azimut.core.paths.update_cache_dir", lambda: cache)
+    monkeypatch.setattr(cli, "_wait_for_process_exit", lambda _pid: None)
+    launched: list[str] = []
+    monkeypatch.setattr(os, "startfile", lambda path: launched.append(path), raising=False)
+    assert cli.main([
+        "--apply-portable-update", str(archive), str(os.getpid()), str(size), digest,
+        "0.3.0", str(target), str(install_root),
+    ]) == 0
+    assert target.is_file() and "Azimut 0.3.0" in target.read_text(encoding="utf-8")
+    assert launched == [str(target.resolve())]
+    outcome = read_update_outcome(cache)
+    assert outcome is not None and outcome["status"] == "done"
 
 
 def test_check_updates_returns_one_on_error(monkeypatch, no_prefs, capsys):

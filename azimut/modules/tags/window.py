@@ -8,7 +8,7 @@ from PySide6.QtCore import QCoreApplication, QEvent, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFormLayout, QFrame,
                                QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton,
-                               QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QVBoxLayout,
+                               QScrollArea, QSplitter, QStackedWidget, QVBoxLayout,
                                QWidget)
 
 from azimut.core import binaries
@@ -20,11 +20,12 @@ from azimut.core.prefs import Preferences
 from azimut.core.storage import get_storage
 from azimut.modules.tags import engine as eng
 from azimut.modules.tags.workers import ReadWorker, UndoWorker, WriteWorker
-from azimut.ui.controls import CheckBox, SegmentedControl, set_action_available
+from azimut.ui.controls import (CheckBox, HoldConfirmButton, SearchField, SegmentedControl,
+                                 set_action_available)
 from azimut.ui.file_dialog import choose_directory, choose_files
 from azimut.ui.flow_layout import FlowLayout
 from azimut.ui.module_window import ModuleWindow
-from azimut.ui.theme import scaled, token
+from azimut.ui.theme import ThemeManager, scaled, token
 from azimut.ui.widgets import Card, Column, DataTable, DropZone, MediaPreview, plain_message
 
 log = get_logger(__name__)
@@ -49,6 +50,7 @@ class _GpsDialog(QDialog):
         form.addRow(self.tr("Longitude :"), self._lon)
         form.addRow(self.tr("Altitude :"), self._alt)
         self._error = QLabel("")
+        self._error.setTextFormat(Qt.TextFormat.PlainText)
         self._error.setWordWrap(True)
         self._error.setStyleSheet(f"color: {token('err_txt')};")
         form.addRow(self._error)
@@ -73,7 +75,7 @@ class TagsWindow(ModuleWindow):
 
     # Même sur un seul fichier, l'écriture est trop rapide pour que la barre liquide
     # ait le temps de se voir : on lui réserve une durée minimale d'affichage.
-    APPLY_MIN_PROGRESS_MS = 2400
+    APPLY_MIN_PROGRESS_MS = 350
 
     def __init__(self, spec: ModuleSpec, parent: QWidget | None = None) -> None:
         super().__init__(spec, parent)
@@ -83,6 +85,7 @@ class TagsWindow(ModuleWindow):
         self._current_index: int | None = None
         self._current_entries: list[eng.TagEntry] = []
         self._pending: list[eng.TagChange] = []
+        self._pending_targets: tuple[Path, ...] = ()
         self._exiftool: Path | None = None
         self._lockables: list[QWidget] = []
         # Mode « plein écran » : l'en-tête et la zone de dépôt se replient.
@@ -147,29 +150,42 @@ class TagsWindow(ModuleWindow):
         self._meta_title = QLabel("")
         self._meta_title.setTextFormat(Qt.TextFormat.PlainText)
         self._meta_title.setVisible(False)
-        self._filter = QLineEdit()
+        # Replié en loupe, le champ n'impose plus la largeur de son texte d'invite
+        # au panneau ; déplié, il reste borné pour laisser sa place au tableau.
+        self._filter = SearchField(expanded_width=320, available_width=self._filter_room)
         self._filter.setPlaceholderText(self.tr("Filtrer les tags (groupe, nom ou valeur)…"))
         self._filter.setClearButtonEnabled(True)
-        # Le texte d'invite ne doit pas imposer sa largeur au panneau : à 150 %, il
-        # poussait le tableau des métadonnées à 396 px et écrasait la liste des fichiers.
-        self._filter.setMinimumWidth(0)
-        self._filter.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        # La colonne « État » garde au minimum « En attente » entier ; « Lecture seule »,
+        # plus long, tient dès que la table est un peu large ou sur grand écran. La largeur
+        # minimale se mesure dans la langue courante avec la marge réelle d'une cellule
+        # (padding horizontal 4 px de chaque côté + marge de texte de Qt et une réserve).
+        zoom = ThemeManager.instance().zoom() or 1.0
+        state_advance = self.fontMetrics().horizontalAdvance(self.tr("En attente"))
+        state_min = max(1, round((state_advance + 2 * scaled(4) + scaled(8)) / zoom))
+        # La table des métadonnées est plus étroite que la somme des colonnes : DataTable
+        # répartit l'espace au prorata des largeurs déclarées. Les poids donnent la priorité
+        # aux noms de balises (Tag) et aux valeurs pour que « GPSLongitude » et « Composite »
+        # restent entiers, sans écraser les colonnes voisines à la taille d'ouverture.
         self._meta = DataTable([
-            Column("group", self.tr("Groupe"), 110), Column("name", self.tr("Tag"), 190),
-            Column("value", self.tr("Valeur"), 260, stretch=True), Column("state", self.tr("État"), 100)])
+            Column("group", self.tr("Groupe"), 120), Column("name", self.tr("Tag"), 390),
+            Column("value", self.tr("Valeur"), 415, stretch=True),
+            Column("state", self.tr("État"), 120, min_width=state_min)])
         self._filter.textChanged.connect(self._meta.set_filter_text)
         self._meta.rowActivated.connect(self._edit_tag)
         self._meta.selectionRowsChanged.connect(lambda _rows: self._refresh_meta_actions())
         meta_btns = FlowLayout(h_spacing=8, v_spacing=6)
         self._edit_btn = QPushButton(self.tr("Modifier la valeur…"))
-        self._del_btn = QPushButton(self.tr("Supprimer le tag"))
+        self._del_btn = HoldConfirmButton(self.tr("Supprimer le tag"))
         self._del_btn.setProperty("kind", "danger")      # action destructive
+        self._del_btn.setToolTip(self.tr(
+            "Maintenez le bouton appuyé pour supprimer le tag sélectionné."))
         self._edit_btn.clicked.connect(self._edit_selected)
         self._del_btn.clicked.connect(self._delete_selected_tags)
         meta_btns.addWidget(self._edit_btn)
         meta_btns.addWidget(self._del_btn)
-        for w in (self._meta_title, self._filter, self._meta):
-            meta_card.body_layout.addWidget(w, 1 if w is self._meta else 0)
+        meta_card.body_layout.addWidget(self._meta_title)
+        meta_card.body_layout.addWidget(self._filter, 0, Qt.AlignmentFlag.AlignLeft)
+        meta_card.body_layout.addWidget(self._meta, 1)
         meta_card.body_layout.addLayout(meta_btns)
         split.addWidget(meta_card)
         # Les deux tableaux ont besoin de la même largeur : donner plus à Fichiers
@@ -185,6 +201,11 @@ class TagsWindow(ModuleWindow):
             Column("op", self.tr("Opération"), 100), Column("tag", self.tr("Tag"), 260),
             Column("value", self.tr("Valeur"), 300, stretch=True)])
         self._pending_table.selectionRowsChanged.connect(lambda _rows: self._refresh_pending_actions())
+        self._pending_targets_label = QLabel("")
+        self._pending_targets_label.setTextFormat(Qt.TextFormat.PlainText)
+        self._pending_targets_label.setWordWrap(True)
+        self._pending_targets_label.setVisible(False)
+        pend_card.body_layout.addWidget(self._pending_targets_label)
         pend_btns = FlowLayout(h_spacing=8, v_spacing=6)
         self._pend_remove = QPushButton(self.tr("Retirer la sélection"))
         self._pend_clear = QPushButton(self.tr("Tout retirer"))
@@ -531,7 +552,16 @@ class TagsWindow(ModuleWindow):
         """« Vider la liste » : demande confirmation avant d'oublier les fichiers chargés."""
         if self.is_busy() or not self._files:
             return
-        if self.confirm_clear_list():
+        if self._pending:
+            ok = plain_message(
+                self, QMessageBox.Icon.Question, self.tr("Vider la liste"),
+                self.tr("Voulez-vous vraiment vider la liste ?\n\nLes fichiers ne seront pas modifiés. "
+                        "{count} modification(s) en attente seront également abandonnées.").format(
+                            count=len(self._pending)),
+                _Yes | _No, _No) in (_Yes, int(_Yes))
+        else:
+            ok = self.confirm_clear_list()
+        if ok:
             self._clear_files()
 
     def _clear_files(self) -> None:
@@ -539,12 +569,13 @@ class TagsWindow(ModuleWindow):
             return
         self._files, self._index, self._current_index = [], {}, None
         self._files_table.data_model.clear()
-        self._render_meta()
+        self._pending = []
+        self._pending_targets = ()
         self._show_preview(None)
         self._sel_label.setText(self.tr("Aucun fichier."))
+        self._refresh_pending()
         self._refresh_files_actions()
         self._refresh_meta_actions()
-        self._refresh_pending_actions()
 
     def _file_row(self, ft: eng.FileTags) -> dict:
         refus = eng.write_refusal(ft.path)
@@ -619,9 +650,11 @@ class TagsWindow(ModuleWindow):
         ft = self._files[self._current_index]
         entries = sorted(ft.entries, key=lambda e: (e.group.lower(), e.name.lower()))
         self._current_entries = entries
+        show_pending = (not self._pending_targets
+                        or eng.path_key(ft.path) in {eng.path_key(p) for p in self._pending_targets})
         rows = []
         for e in entries:
-            pending = any(eng.entry_matches(e, ch.tag) for ch in self._pending)
+            pending = show_pending and any(eng.entry_matches(e, ch.tag) for ch in self._pending)
             row = {"group": e.group, "name": e.name, "value": e.value,
                    "state": self.tr("En attente") if pending else ("" if e.writable else self.tr("Lecture seule"))}
             if pending:
@@ -653,11 +686,31 @@ class TagsWindow(ModuleWindow):
         return [ft for ft in self._selected_files()
                 if not ft.error and eng.write_refusal(ft.path) is None]
 
+    def _selection_matches_pending(self) -> bool:
+        """Vrai si la sélection courante correspond aux fichiers ciblés par les changements en attente."""
+        if not self._pending or not self._pending_targets:
+            return True
+        current = {eng.path_key(ft.path) for ft in self._preset_targets()}
+        expected = {eng.path_key(p) for p in self._pending_targets}
+        return bool(current) and current == expected
+
+    def _refuse_pending_mismatch(self) -> bool:
+        if not self._pending or self._selection_matches_pending():
+            return False
+        msg = self.tr(
+            "Des modifications sont en attente pour {count} fichier(s) cible(s). "
+            "Appliquez-les ou retirez-les avant de modifier une autre sélection.").format(
+                count=len(self._pending_targets))
+        plain_message(self, QMessageBox.Icon.Warning, self.tr("Modifications en attente"), msg)
+        self.log_panel.append_log("WARN", msg)
+        return True
+
     def _refresh_preset_actions(self) -> None:
         """Active chaque préréglage seulement s'il a une cible et un effet possible."""
         if not self._preset_btns:
             return
-        usable = self._exiftool is not None and not self.is_busy()
+        usable = (self._exiftool is not None and not self.is_busy()
+                  and self._selection_matches_pending())
         targets = self._preset_targets() if usable else []
         can_edit = bool(targets)
         can_delete_gps = any(eng.has_gps_data(ft.entries) for ft in targets)
@@ -677,7 +730,8 @@ class TagsWindow(ModuleWindow):
 
     def _refresh_meta_actions(self) -> None:
         """« Modifier » et « Supprimer le tag » exigent une métadonnée sélectionnée."""
-        enabled = bool(self._meta.selected_rows()) and not self.is_busy()
+        enabled = (bool(self._meta.selected_rows()) and not self.is_busy()
+                   and self._selection_matches_pending())
         set_action_available(self._edit_btn, enabled)
         set_action_available(self._del_btn, enabled, active="danger")
 
@@ -691,8 +745,18 @@ class TagsWindow(ModuleWindow):
         """« Appliquer les modifications » exige ExifTool, une cible et des changements valides."""
         if not hasattr(self, "_files_table"):
             return
-        targets = [self._files[row].path for row in self._files_table.selected_rows()
-                   if 0 <= row < len(self._files)]
+        if self._pending_targets:
+            by_key = {eng.path_key(ft.path): ft for ft in self._files}
+            targets = []
+            for path in self._pending_targets:
+                ft = by_key.get(eng.path_key(path))
+                if ft is not None and ft.error:
+                    continue
+                if eng.write_refusal(path) is None:
+                    targets.append(path)
+        else:
+            targets = [self._files[row].path for row in self._files_table.selected_rows()
+                       if 0 <= row < len(self._files)]
         writable = any(eng.write_refusal(path) is None for path in targets)
         valid = bool(self._pending) and not eng.validate_changes(self._pending)
         self.set_run_enabled(getattr(self, "_exiftool", None) is not None and writable and valid)
@@ -708,6 +772,17 @@ class TagsWindow(ModuleWindow):
         if rows:
             self._edit_tag(rows[0])
 
+    def _filter_room(self) -> int | None:
+        """Largeur intérieure de la carte des métadonnées pour le filtre déplié."""
+        parent = self._filter.parentWidget()
+        if parent is None or parent.width() <= 0:
+            return None
+        layout = parent.layout()
+        if layout is None:
+            return None
+        margins = layout.contentsMargins()
+        return parent.width() - margins.left() - margins.right()
+
     def _edit_tag(self, index: int) -> None:
         if self.is_busy() or not (0 <= index < len(self._current_entries)):
             return
@@ -716,6 +791,8 @@ class TagsWindow(ModuleWindow):
         if reason:
             plain_message(self, QMessageBox.Icon.Warning, self.tr("Modification refusée"), reason)
             self.log_panel.append_log("WARN", f"{entry.full_name} : {reason}")
+            return
+        if self._refuse_pending_mismatch():
             return
         text, ok = QInputDialog.getText(self, self.tr("Modifier la valeur"), f"{entry.full_name} :",
                                         QLineEdit.EchoMode.Normal, entry.value)
@@ -736,6 +813,8 @@ class TagsWindow(ModuleWindow):
         if reason:
             plain_message(self, QMessageBox.Icon.Warning, self.tr("Suppression refusée"), reason)
             return
+        if self._refuse_pending_mismatch():
+            return
         changes, refused = [], 0
         for i in self._meta.selected_rows():
             if not (0 <= i < len(self._current_entries)):
@@ -746,8 +825,8 @@ class TagsWindow(ModuleWindow):
             else:
                 changes.append(eng.TagChange("delete", e.full_name))
         if refused:
-            QMessageBox.warning(
-                self, self.tr("Suppression refusée"),
+            plain_message(
+                self, QMessageBox.Icon.Warning, self.tr("Suppression refusée"),
                 self.tr("{count} tag(s) en lecture seule ou binaires n'ont pas été retenus : "
                         "seuls les tags EXIF, IPTC et XMP sont modifiables.").format(count=refused))
         if changes:
@@ -755,19 +834,48 @@ class TagsWindow(ModuleWindow):
 
     # ── Modifications en attente ─────────────────────────────────────────
     def _add_pending(self, changes: list[eng.TagChange]) -> None:
+        changes = list(changes)
+        if not changes:
+            return
+        if self._refuse_pending_mismatch():
+            return
+        targets = tuple(ft.path for ft in self._preset_targets())
+        if not targets:
+            msg = self.tr("Aucun fichier modifiable sélectionné pour ces modifications.")
+            plain_message(self, QMessageBox.Icon.Warning, self.tr("Aucun fichier cible"), msg)
+            self.log_panel.append_log("WARN", msg)
+            return
+        if not self._pending:
+            self._pending_targets = targets
         self._pending = eng.merge_pending(self._pending, changes)
         self._refresh_pending()
 
     def _refresh_pending(self) -> None:
+        if not self._pending:
+            self._pending_targets = ()
         rows = [{"op": OP_LABELS.get(c.op, c.op), "tag": c.tag,
                  "value": (c.value[:200] if c.op == "set" else "—")} for c in self._pending]
         self._pending_table.data_model.set_rows(rows)
+        if self._pending_targets:
+            names = [p.name for p in self._pending_targets]
+            if len(names) > 8:
+                extra = len(names) - 8
+                names = [*names[:8], self.tr("… et {count} autre(s)").format(count=extra)]
+            self._pending_targets_label.setText(
+                self.tr("Fichiers cibles ({count}) : {names}").format(
+                    count=len(self._pending_targets), names=", ".join(names)))
+            self._pending_targets_label.show()
+        else:
+            self._pending_targets_label.clear()
+            self._pending_targets_label.hide()
         self._subtab_strip.setItemText(
             1, self.tr("Modifications en attente ({count})").format(count=len(rows))
             if rows else self.tr("Modifications en attente"))
         self._arrange_nav()
         self._refresh_pending_actions()
         self._refresh_run_state()
+        self._refresh_preset_actions()
+        self._refresh_meta_actions()
         self._render_meta()
 
     def _remove_pending(self) -> None:
@@ -778,24 +886,31 @@ class TagsWindow(ModuleWindow):
 
     def _clear_pending(self) -> None:
         self._pending = []
+        self._pending_targets = ()
         self._refresh_pending()
 
     # ── Préréglages ──────────────────────────────────────────────────────
     def _preset_delete_gps(self) -> None:
+        if self._refuse_pending_mismatch():
+            return
         self._add_pending(eng.preset_delete_gps())
 
     def _preset_delete_all(self) -> None:
-        rep = QMessageBox.question(
-            self, self.tr("Supprimer toutes les métadonnées"),
+        if self._refuse_pending_mismatch():
+            return
+        rep = plain_message(
+            self, QMessageBox.Icon.Question, self.tr("Supprimer toutes les métadonnées"),
             self.tr("Cette modification supprimera TOUTES les métadonnées modifiables (EXIF, IPTC, XMP) des fichiers "
             "sélectionnés au moment de « Appliquer les modifications ».\n\nElle reste annulable avec "
             "« Annuler la dernière application » (hors valeurs binaires).\n\n"
             "Ajouter cette modification en attente ?"),
             _Yes | _No, _No)
-        if rep == _Yes:
+        if rep in (_Yes, int(_Yes)):
             self._add_pending(eng.preset_delete_all())
 
     def _preset_set_date(self) -> None:
+        if self._refuse_pending_mismatch():
+            return
         text, ok = QInputDialog.getText(self, self.tr("Définir la date de prise de vue"), self.tr("Date (AAAA-MM-JJ HH:MM:SS) :"),
                                         QLineEdit.EchoMode.Normal, datetime.now().strftime(eng.INPUT_DATE_FORMAT))
         if not ok:
@@ -803,14 +918,42 @@ class TagsWindow(ModuleWindow):
         try:
             self._add_pending(eng.preset_set_date(text))
         except ValueError as exc:
-            QMessageBox.warning(self, self.tr("Date invalide"), str(exc))
+            plain_message(self, QMessageBox.Icon.Warning, self.tr("Date invalide"), str(exc))
 
     def _preset_set_gps(self) -> None:
+        if self._refuse_pending_mismatch():
+            return
         dlg = _GpsDialog(self)
-        if dlg.exec() == QDialog.DialogCode.Accepted and dlg.values:
-            self._add_pending(eng.preset_set_gps(*dlg.values))
+        try:
+            accepted = dlg.exec() == QDialog.DialogCode.Accepted
+            values = dlg.values if accepted else ()
+        finally:
+            dlg.deleteLater()
+        if accepted and values:
+            self._add_pending(eng.preset_set_gps(*values))
 
     # ── Application ──────────────────────────────────────────────────────
+    def _targets_for_pending(self) -> tuple[list[Path], list[Path]]:
+        """(cibles modifiables, cibles ignorées) pour les changements en attente."""
+        if self._pending_targets:
+            by_key = {eng.path_key(ft.path): ft for ft in self._files}
+            targets: list[Path] = []
+            ignored: list[Path] = []
+            for path in self._pending_targets:
+                ft = by_key.get(eng.path_key(path))
+                if (ft is not None and ft.error) or eng.write_refusal(path) is not None:
+                    ignored.append(path)
+                else:
+                    targets.append(path)
+            return targets, ignored
+        # État direct sans cibles associées (compatibilité avec les manipulations internes) :
+        # on reprend la sélection courante et on la fige comme cible.
+        selected = [self._files[row] for row in self._files_table.selected_rows()
+                    if 0 <= row < len(self._files)]
+        targets = [ft.path for ft in selected if not ft.error and eng.write_refusal(ft.path) is None]
+        ignored = [ft.path for ft in selected if ft.error or eng.write_refusal(ft.path) is not None]
+        return targets, ignored
+
     def on_run(self) -> None:
         if self.is_busy():
             return
@@ -821,52 +964,87 @@ class TagsWindow(ModuleWindow):
         if not self._pending:
             QMessageBox.information(self, self.tr("Rien à appliquer"), self.tr("Aucune modification en attente."))
             return
-        targets = [self._files[i].path for i in self._files_table.selected_rows() if 0 <= i < len(self._files)]
-        if not targets:
-            QMessageBox.information(self, self.tr("Aucun fichier"), self.tr("Sélectionnez au moins un fichier dans la liste."))
-            return
         problems = eng.validate_changes(self._pending)
         if problems:
             plain_message(self, QMessageBox.Icon.Warning, self.tr("Modifications refusées"),
                           "\n".join(problems))
             return
-        refused = [p for p in targets if eng.write_refusal(p)]
-        if len(refused) == len(targets):
-            plain_message(self, QMessageBox.Icon.Warning, self.tr("Format non modifiable"),
-                          eng.write_refusal(refused[0]) or "")
+        targets, ignored = self._targets_for_pending()
+        if not self._pending_targets and targets:
+            self._pending_targets = tuple(targets)
+        if not targets:
+            detail = eng.write_refusal(ignored[0]) if ignored else ""
+            if not detail and ignored:
+                by_key = {eng.path_key(ft.path): ft for ft in self._files}
+                ft = by_key.get(eng.path_key(ignored[0]))
+                detail = (ft.error if ft is not None else "") or self.tr(
+                    "Aucun fichier modifiable sélectionné pour ces modifications.")
+            if not detail:
+                detail = self.tr("Sélectionnez au moins un fichier modifiable dans la liste.")
+            plain_message(self, QMessageBox.Icon.Warning, self.tr("Aucun fichier"), detail)
             return
-        msg = f"{len(self._pending)} modification(s) vont être écrites dans {len(targets)} fichier(s)."
+        names = [p.name for p in targets]
+        if len(names) > 10:
+            extra = len(names) - 10
+            names = [*names[:10], self.tr("… et {count} autre(s)").format(count=extra)]
+        msg = self.tr("{changes} modification(s) vont être écrites dans {files} fichier(s) :\n{names}").format(
+            changes=len(self._pending), files=len(targets), names="\n".join(f"• {name}" for name in names))
         if any(c.op == "delete" and c.tag.lower() == "all" for c in self._pending):
-            msg += "\n\nAttention : TOUTES les métadonnées modifiables seront supprimées."
-        if refused:
-            msg += f"\n\n{len(refused)} fichier(s) de format non modifiable ici seront ignorés."
-        msg += "\n\nL'état précédent est enregistré pour permettre l'annulation."
+            msg += "\n\n" + self.tr("Attention : TOUTES les métadonnées modifiables seront supprimées.")
+        if ignored:
+            msg += "\n\n" + self.tr("{count} fichier(s) non modifiable(s) seront ignorés.").format(count=len(ignored))
+        msg += "\n\n" + self.tr("L'état précédent est enregistré pour permettre l'annulation.")
         if self._backup.isChecked():
-            msg += "\nUne copie « _original » de chaque fichier sera conservée."
-        msg += " Continuer ?"
-        if QMessageBox.question(self, self.tr("Confirmer l'application"), msg, _Yes | _No, _No) != _Yes:
+            msg += "\n" + self.tr("Une copie « _original » de chaque fichier sera conservée.")
+        msg += "\n\n" + self.tr("Continuer ?")
+        if plain_message(self, QMessageBox.Icon.Question, self.tr("Confirmer l'application"),
+                         msg, _Yes | _No, _No) not in (_Yes, int(_Yes)):
             return
         worker = WriteWorker(exiftool, targets, list(self._pending), self._align.isChecked(),
                              backup=self._backup.isChecked())
+        min_ms = 0 if ThemeManager.instance().reduce_motion() else self.APPLY_MIN_PROGRESS_MS
         self.run_worker(worker, on_completed=self._on_write_done,
                         on_cancelled=lambda: self._on_write_done(worker.result),
                         lock_widgets=self._lockables, history_action="Modification des métadonnées",
-                        min_progress_ms=self.APPLY_MIN_PROGRESS_MS)
+                        min_progress_ms=min_ms)
 
     def _on_write_done(self, result: object) -> None:
         res = result if isinstance(result, dict) else {}
-        written = res.get("written") or []
-        total = int(res.get("total") or 0)
-        partial = bool(res.get("cancelled")) and 0 < len(written) < total
-        if written and not partial:
-            self._pending = []
-            self._refresh_pending()
-        elif written:
-            self.log_panel.append_log(
-                "WARN", f"Lot annulé : {len(written)} / {total} fichier(s) modifié(s). "
-                        "Les modifications en attente sont conservées pour les fichiers restants.")
-        if written:
-            self._reload(written)
+        written = [Path(p) for p in (res.get("written") or [])]
+        written_keys = {eng.path_key(p) for p in written}
+        remaining: list[Path] = []
+        if self._pending:
+            attempted = [Path(p) for p in (res.get("targets") or [])]
+            targets = ([Path(p) for p in self._pending_targets]
+                       if self._pending_targets
+                       else attempted)
+            if attempted:
+                # Les fichiers écartés avant l'écriture (devenus illisibles ou non modifiables)
+                # ne doivent pas rester ciblés : ils ont été annoncés comme ignorés.
+                attempted_keys = {eng.path_key(p) for p in attempted}
+                targets = [p for p in targets if eng.path_key(p) in attempted_keys]
+            remaining = [p for p in targets if eng.path_key(p) not in written_keys]
+            if remaining:
+                self._pending_targets = tuple(remaining)
+                if written:
+                    self.log_panel.append_log(
+                        "WARN", self.tr("Lot partiel : {done} / {total} fichier(s) modifié(s). "
+                                       "Les modifications en attente restent liées aux {left} fichier(s) "
+                                       "restant(s).").format(done=len(written), total=len(targets),
+                                                             left=len(remaining)))
+                self._refresh_pending()
+            elif targets:
+                self._pending = []
+                self._pending_targets = ()
+                self._refresh_pending()
+        # En cas d'échec ou d'annulation, relire aussi les cibles restantes : l'une d'elles a pu
+        # être altérée pendant une écriture interrompue ou être devenue illisible.
+        reload_paths = list(written)
+        for path in remaining:
+            if eng.path_key(path) not in written_keys:
+                reload_paths.append(path)
+        if reload_paths:
+            self._reload(reload_paths)
         QTimer.singleShot(0, self._refresh_undo_button)
 
     def _reload(self, paths: list[Path]) -> None:
@@ -893,20 +1071,45 @@ class TagsWindow(ModuleWindow):
             QMessageBox.warning(self, self.tr("ExifTool introuvable"), self.tr("Impossible d'annuler sans ExifTool."))
             return
         storage = get_storage()
-        key = eng.latest_undo_key(storage.list_keys(eng.UNDO_COLLECTION))
-        rec = storage.load(eng.UNDO_COLLECTION, key) if key else None
-        if not key or not rec:
+        key, rec = None, None
+        try:
+            candidates = sorted(storage.list_keys(eng.UNDO_COLLECTION), reverse=True)
+        except Exception as exc:
+            candidates = []
+            self.log_panel.append_log("ERR", f"Sauvegarde d'annulation illisible : {exc}")
+        for candidate in candidates:
+            try:
+                loaded = eng.load_undo_record(storage, eng.UNDO_COLLECTION, candidate)
+            except Exception as exc:
+                # Un document illisible est ignoré sans être supprimé : une clé plus ancienne
+                # reste tentable.
+                log.debug("Lot d'annulation illisible (%s) : %s", candidate, exc)
+                continue
+            if loaded and loaded.get("files"):
+                key, rec = candidate, loaded
+                break
+            if (isinstance(loaded, dict) and not loaded.get("files")
+                    and loaded.get("complete") is not False):
+                # Un lot marqué incomplet peut avoir des parties illisibles (stockage
+                # momentanément indisponible) : ne jamais supprimer sa sauvegarde à l'aveugle.
+                try:                           # lot vide laissé par un plantage avant toute écriture
+                    eng.delete_undo_batch(storage, eng.UNDO_COLLECTION, candidate)
+                except Exception as exc:
+                    log.debug("Lot d'annulation vide non supprimé (%s) : %s", candidate, exc)
+        if not key or not rec or not rec.get("files"):
             QMessageBox.information(self, self.tr("Rien à annuler"), self.tr("Aucune application à annuler."))
             self._refresh_undo_button()
             return
         n = len(rec.get("files", []))
         quand = str(rec.get("timestamp", "")).replace("T", " ")
-        if QMessageBox.question(
-                self, self.tr("Annuler la dernière application"),
+        if plain_message(
+                self, QMessageBox.Icon.Question, self.tr("Annuler la dernière application"),
                 self.tr("Rétablir l'état d'avant l'application du {date} sur {count} fichier(s) ?")
-                .format(date=quand, count=n), _Yes | _No, _No) != _Yes:
+                .format(date=quand, count=n), _Yes | _No, _No) not in (_Yes, int(_Yes)):
             return
-        self.run_worker(UndoWorker(exiftool, key), on_completed=self._on_undo_done,
+        worker = UndoWorker(exiftool, key)
+        self.run_worker(worker, on_completed=self._on_undo_done,
+                        on_cancelled=lambda: self._on_undo_done(worker.result),
                         lock_widgets=self._lockables, history_action="Annulation des métadonnées")
 
     def _on_undo_done(self, result: object) -> None:
@@ -914,4 +1117,8 @@ class TagsWindow(ModuleWindow):
         restored = res.get("restored") or []
         if restored:
             self._reload(restored)
+        failed = res.get("failed")
+        if isinstance(failed, int) and failed > 0:
+            self.log_panel.append_log("WARN", self.tr("{count} fichier(s) non restauré(s) : voir le journal.").format(
+                count=failed))
         QTimer.singleShot(0, self._refresh_undo_button)

@@ -245,6 +245,56 @@ def test_list_cell_keeps_line_breaks_visible():
     assert _list_cell("a\nb|c") == "a\\nb\\|c"
 
 
+def test_lists_readme_describes_complete_catalogs(tmp_path, monkeypatch, capsys):
+    """À zéro entrée en attente, le README ne doit pas afficher « langues à traduire »."""
+    import tools.update_translations as translations
+    monkeypatch.setattr(translations, "DOCS", tmp_path)
+    assert translations.lists() == 0
+    readme = (tmp_path / "README.md").read_text(encoding="utf-8")
+    assert "Aucune traduction en attente" in readme
+    assert "langues à traduire" not in readme
+    assert "0 entrées" not in readme
+    assert "27 catalogues sont complets" in readme
+    assert "0 entrées" in capsys.readouterr().out
+
+
+def test_ja_he_buttons_use_clear_ui_forms():
+    """Boutons et libellés ja/he : formes d'interface correctes, sans niqqud ni faux ami."""
+    ja = _atlas_entries(i18n.catalog_path("ja").with_suffix(".ts"))
+    assert ja[("PersistentNotification", "Fermer")] == "閉じる"
+    assert ja[("UpdateDialog", "Fermer")] == "閉じる"
+    assert ja[("ModuleCard", "Ouvrir")] == "開く"
+    assert ja[("AtlasWindow", "Quitter")] == "終了"
+    assert ja[("ModuleWindow", "Démarrer")] == "開始"
+    assert ja[("DedupWindow", "Supprimer")] == "削除"
+    assert ja[("PathField", "Parcourir…")] == "参照…"
+    assert ja[("PreferencesPage", "Enregistrer")] == "保存"
+    assert ja[("ModuleWindow", "Rétablir")] == "やり直し"
+    assert ja[("CodecPanel", "Rétablir")] == "リセット"
+    convert_entries = [(source, text) for (context, source), text in ja.items()
+                       if context == "ConvertWindow" and "non contrôlée" in source]
+    assert convert_entries
+    assert all("制御されていない" not in text and "未検証の画像" in text
+               for source, text in convert_entries)
+    he = _atlas_entries(i18n.catalog_path("he").with_suffix(".ts"))
+    assert he[("ModuleCard", "Ouvrir")] == "פתח"
+    assert he[("PreferencesPage", "Enregistrer")] == "שמור"
+    assert he[("PersistentNotification", "Fermer")] == "סגור"
+    assert he[("UpdateDialog", "Fermer")] == "סגור"
+    assert he[("ModuleWindow", "Rétablir")] == "בצע שוב"
+    assert he[("CodecPanel", "Rétablir")] == "אפס"
+    assert he[("AtlasWindow", "Quitter")] == "יציאה"
+    assert he[("PreferencesPage", "Thème")] == "ערכת נושא"
+    assert he[("PreferencesPage", "Clair")] == "בהיר"
+    assert he[("Dashboard", "Personnalisé")] == "מותאם אישית"
+    assert he[("VideoPreview", "Lire")] == "נגן"
+    assert he[("VideoPreview", "Volume")] == "עוצמת קול"
+    assert he[("_GpsDialog", "Latitude :")] == "קו רוחב:"
+    assert he[("ScopeTree", "identiques")] == "זהים"
+    assert all(not any("\u0591" <= ch <= "\u05c7" for ch in text)
+               for text in he.values()), "Niqqud résiduel dans le catalogue hébreu"
+
+
 # ── Sens de lecture ──────────────────────────────────────────────────────
 def test_is_rtl_follows_the_registry():
     assert i18n.is_rtl("ar") and i18n.is_rtl("he") and i18n.is_rtl("ar-SA")
@@ -265,6 +315,27 @@ def test_rtl_languages_switch_the_layout_direction(qapp, code):
         assert qapp.layoutDirection() != Qt.LayoutDirection.RightToLeft
     finally:
         i18n.uninstall(qapp)
+
+
+def test_scope_tree_parent_child_templates_match_every_catalog():
+    """Les en-têtes MÈRE/FILLE et le message d'écart ne doivent jamais rester littéraux (mère/fille)."""
+    for path in sorted(i18n.translations_dir().glob("azimut_*.ts")):
+        entries = _atlas_entries(path)
+        parent = entries.get(("ScopeTree", "MÈRE : {details}"))
+        child = entries.get(("ScopeTree", "FILLE : {details}"))
+        assert parent and child, path.name
+        expected = (parent.replace("{details}", "{name}") + "\n"
+                    + child.replace("{details}", "{name2}"))
+        assert entries.get(("ScopeTree", "MÈRE : {name}\nFILLE : {name2}")) == expected, path.name
+        gap = entries.get(("ScopeTree", "Écart global calculé comme fille − mère.\n"
+                                          "Un nombre négatif signale des éléments manquants dans la fille."))
+        assert gap, path.name
+        if path.stem.removeprefix("azimut_") in {"de", "ja", "he"}:
+            forbidden = {"de": ("Mutter", "Tochter", "Mädchen"),
+                         "ja": ("母", "娘", "女の子"),
+                         "he": ("אמא", "נערה", "כבת")}[path.stem.removeprefix("azimut_")]
+            for word in forbidden:
+                assert word not in gap, (path.name, word)
 
 
 def test_atlas_hint_is_translated_in_every_catalog():

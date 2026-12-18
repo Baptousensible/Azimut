@@ -49,8 +49,7 @@ from PySide6.QtGui import (
     QDragLeaveEvent,
     QDragMoveEvent,
     QDropEvent,
-    QFont,
-    QFontDatabase,
+    QFontMetrics,
     QImage,
     QLinearGradient,
     QImageReader,
@@ -98,6 +97,8 @@ from azimut.core.prefs import Preferences
 from azimut.core.workers import LEVELS
 from azimut.ui import icons
 from azimut.ui.file_dialog import choose_directory, choose_file, choose_files, choose_save_file
+from azimut.ui.controls import MirroredSlider, NoWheelSlider
+from azimut.ui.fonts import fixed_font, ui_font
 from azimut.ui.glass import GlassFrame
 from azimut.ui.icon_motion import DemoLoop, HoverPixmap
 from azimut.ui.selection import attach_row_marker, paint_row_markers
@@ -107,7 +108,7 @@ try:                                                  # PySide6-Addons : lecture
     MULTIMEDIA_AVAILABLE = True
 except Exception:                                     # PySide6-Essentials seul : pas de lecteur
     MULTIMEDIA_AVAILABLE = False
-from azimut.ui.theme import ThemeManager, caption_point_size, repolish, scaled, token
+from azimut.ui.theme import ThemeManager, caption_point_size, connect_theme, repolish, scaled, token
 
 log = get_logger(__name__)
 
@@ -196,7 +197,7 @@ class IconLabel(QLabel):
         self._hover_anim.setDuration(180)
         self._hover_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._hover_anim.valueChanged.connect(self._on_hover_frame)
-        ThemeManager.instance().changed.connect(self._on_theme_changed)
+        connect_theme(self, self._on_theme_changed)
         if icon:
             self.set_icon(icon, color)
 
@@ -252,15 +253,19 @@ class IconLabel(QLabel):
 
     def _sync_layout(self) -> None:
         if self._icon_name:
-            self.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+            rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+            side = Qt.AlignmentFlag.AlignRight if rtl else Qt.AlignmentFlag.AlignLeft
+            self.setAlignment(side | Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignAbsolute)
             self.setIndent(self._icon_size() + self.GAP)
         else:
             self.setIndent(-1)
 
-    def changeEvent(self, event: QEvent) -> None:  # noqa: N802
+    def changeEvent(self, event) -> None:  # noqa: N802
         super().changeEvent(event)
-        if event.type() == QEvent.Type.FontChange and self._icon_name:
+        if (event.type() in (QEvent.Type.FontChange, QEvent.Type.LayoutDirectionChange)
+                and self._icon_name):
             self._sync_layout()
+            self.update()
 
     def paintEvent(self, event) -> None:  # noqa: N802
         super().paintEvent(event)
@@ -277,7 +282,9 @@ class IconLabel(QLabel):
         if self._hover > 0.001:
             # Le mouvement reste dans la case : le texte et la mise en page ne bougent pas.
             pm = icons.hovered_pixmap(pm, self._icon_name, self._hover)
-        painter.drawPixmap(QPointF(rect.left(), y), pm)
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        x = rect.right() + 1 - size if rtl else rect.left()
+        painter.drawPixmap(QPointF(x, y), pm)
         painter.end()
 
 
@@ -319,7 +326,7 @@ class DialogHeader(QWidget):
             self._icon_hover = HoverPixmap(
                 self.icon_label, self.icon_label.pixmap, self.icon_label.setPixmap,
                 lambda: self._icon_name)
-            ThemeManager.instance().changed.connect(self._refresh_icon)
+            connect_theme(self, self._refresh_icon)
         row.addWidget(self.icon_label, 0, Qt.AlignmentFlag.AlignTop)
 
         text = QVBoxLayout()
@@ -609,8 +616,8 @@ class LiquidProgressBar(QProgressBar):
         self._timer.setInterval(self.FRAME_MS)
         self._timer.timeout.connect(self._advance)
         self.valueChanged.connect(self._sync_motion)
-        ThemeManager.instance().changed.connect(self._refresh)
-        ThemeManager.instance().accessibility_changed.connect(self._sync_motion)
+        connect_theme(self, self._refresh)
+        connect_theme(self, self._sync_motion, "accessibility_changed")
 
     def _indeterminate(self) -> bool:
         return self.maximum() == self.minimum()
@@ -839,7 +846,7 @@ class SegmentLegend(QLabel):
         self._entries: list[tuple[str, str, int]] = []
         self._active: int | None = None
         self.hide()
-        ThemeManager.instance().changed.connect(self._render)
+        connect_theme(self, self._render)
 
     def set_entries(self, entries: list[tuple[str, str, int]]) -> None:
         """Affiche ``(libellé, jeton de couleur, effectif)`` dans l'ordre de la barre."""
@@ -967,7 +974,7 @@ class ImportProgress(QWidget):
         self._end_timer = QTimer(self)
         self._end_timer.setSingleShot(True)
         self._end_timer.timeout.connect(self._finish_import)
-        ThemeManager.instance().changed.connect(self._refresh_style)
+        connect_theme(self, self._refresh_style)
         self._refresh_style()
         self.hide()
 
@@ -1338,7 +1345,7 @@ class DropZone(GlassFrame):
         self._bouncing = False
         self._icon_name = ""
         self.set_icon(icon)
-        ThemeManager.instance().changed.connect(self._refresh_icon)
+        connect_theme(self, self._refresh_icon)
         self._label = QLabel(text)
         self._label.setTextFormat(Qt.TextFormat.PlainText)
         self._label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -1647,7 +1654,8 @@ class PathDropZone(DropZone):
         self._swap_overlays: list[QLabel] = []
         self._swap_tracks: list[tuple[QLabel, QRect, QRect, bool]] = []
         self._swap_hidden_sources: list[PathDropZone] = []
-        super().__init__(f"{title}\n{self.tr('Glissez un dossier ici…')}",
+        hint = self.tr("Glissez un dossier ici…")
+        super().__init__(f"{title}\n{hint}",
                          accept_dirs=True, accept_files=True, icon="folder", parent=parent)
         self.setAccessibleName(title)
         # Le chemin reste sur une ligne (il est élidé au milieu), mais l'invite peut
@@ -1861,8 +1869,9 @@ class PathDropZone(DropZone):
             self.setToolTip(plain_tooltip(f"{self._title}\n{self._path}"))
             self.setAccessibleName(f"{self._title} — {self._path}")
         else:
+            hint = self.tr("Glissez un dossier ici…")
             self._label.setWordWrap(True)
-            self._label.setText(f"{self._title}\n{self.tr('Glissez un dossier ici…')}")
+            self._label.setText(f"{self._title}\n{hint}")
             self.setToolTip(self.tr("Glissez un dossier ici ou cliquez pour parcourir"))
             self.setAccessibleName(self._title)
         self._sync_clear()
@@ -1970,12 +1979,9 @@ class LogPanel(QPlainTextEdit):
         self.setUndoRedoEnabled(False)
         self.setMaximumBlockCount(self.MAX_BLOCKS)
         self.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
-        font = QFont()                                  # seule la famille est fixée : la taille suit le zoom
-        font.setFamily(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont).family())
-        font.setStyleHint(QFont.StyleHint.Monospace)
-        self.setFont(font)
+        self.setFont(fixed_font())                      # la taille suit la police applicative (zoom)
         self._entries: deque[tuple[str, str, str]] = deque(maxlen=self.MAX_BLOCKS)
-        ThemeManager.instance().changed.connect(self._on_theme_changed)
+        connect_theme(self, self._on_theme_changed)
 
     def append_log(self, level: str, text: str) -> None:
         if level not in LEVELS:
@@ -2023,6 +2029,7 @@ class Column:
     width: int = 120
     stretch: bool = False
     align: str = "left"                         # "left" | "center" | "right"
+    min_width: int = 0                          # largeur minimale lisible, à 100 % (0 : en-tête seul)
 
 
 _ALIGN = {
@@ -2106,8 +2113,11 @@ class RowTableModel(QAbstractTableModel):
         row = self._rows[index.row()]
         col = self._columns[index.column()]
         value = row.get(col.key)
-        if role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.ToolTipRole):
+        if role == Qt.ItemDataRole.DisplayRole:
             return "" if value is None else str(value)
+        if role == Qt.ItemDataRole.ToolTipRole:
+            tip = row.get(f"_tip_{col.key}", value)
+            return "" if tip is None else str(tip)
         if role == Qt.ItemDataRole.UserRole:         # valeur brute : tri numérique correct
             raw = row.get(f"_sort_{col.key}", value)
             if raw is None:
@@ -2202,7 +2212,7 @@ class DataTable(QTableView):
         self.selectionModel().selectionChanged.connect(
             lambda *_: self.selectionRowsChanged.emit(self.selected_rows()))
         self.doubleClicked.connect(self._on_double_clicked)
-        ThemeManager.instance().changed.connect(self._on_theme_changed)
+        connect_theme(self, self._on_theme_changed)
 
         self._empty_text = QCoreApplication.translate("Widgets", "Aucun élément")
         self._empty_label = QLabel(self.viewport())
@@ -2277,15 +2287,27 @@ class DataTable(QTableView):
         # leur padding horizontal ($p8 de chaque côté) pour ne pas finir en « Réus… ».
         bases = [max(minimum, scaled(self._columns[i].width)) for i in range(count)]
         metrics = header.fontMetrics()
-        # QHeaderView ne reprend pas toujours la police QSS agrandie dans son
-        # fontMetrics : on applique explicitement le zoom au texte mesuré.
-        text_scale = ThemeManager.instance().zoom()
+        # La police des en-têtes suit déjà le zoom (app.setFont) : mesurer le texte
+        # avec ses métriques réelles évite de doubler l'échelle à 125–150 %, où la
+        # colonne « Date de prise de vue » devenait deux fois plus large que son texte.
+        # Si une plateforme ne transmet pas le zoom à l'en-tête, la police de
+        # l'application sert de repli (elle est toujours mise à l'échelle par le thème).
+        app_metrics = QFontMetrics(QApplication.font())
         floors = []
         for i in range(count):
             text = self._proxy.headerData(i, Qt.Orientation.Horizontal,
                                           Qt.ItemDataRole.DisplayRole)
-            needed = math.ceil(metrics.horizontalAdvance(str(text)) * text_scale) if text else 0
-            floors.append(max(minimum, needed + 2 * scaled(8) + scaled(2)))
+            if text:
+                label = str(text)
+                advance = max(metrics.horizontalAdvance(label), app_metrics.horizontalAdvance(label))
+                needed = math.ceil(advance)
+            else:
+                needed = 0
+            floor = max(minimum, needed + 2 * scaled(8) + scaled(2))
+            min_width = int(self._columns[i].min_width or 0)
+            if min_width > 0:
+                floor = max(floor, scaled(min_width))
+            floors.append(floor)
         preferred = [max(base, floor) for base, floor in zip(bases, floors, strict=False)]
         total = sum(preferred)
         if total <= available:
@@ -2740,7 +2762,7 @@ def _clock(ms: int) -> str:
     return f"{hours}:{minutes:02d}:{seconds:02d}" if hours else f"{minutes}:{seconds:02d}"
 
 
-class SeekSlider(QSlider):
+class SeekSlider(MirroredSlider):
     """Curseur de position : un clic n'importe où sur la piste place la lecture à cet endroit.
 
     QSlider ne réagit par défaut qu'aux flèches et aux pages ; ici, la position du clic est
@@ -2773,9 +2795,15 @@ class SeekSlider(QSlider):
         super().mouseReleaseEvent(event)
 
     def _value_at(self, x: float) -> int:
-        """Temps correspondant à une abscisse, borné aux extrémités de la piste."""
+        """Temps correspondant à une abscisse, borné aux extrémités de la piste.
+
+        En lecture droite-gauche, la piste est inversée comme le dessin du QSlider :
+        un clic à gauche place la lecture près de la fin.
+        """
         span = self.maximum() - self.minimum()
         ratio = min(1.0, max(0.0, x / max(1, self.width())))
+        if self.layoutDirection() == Qt.LayoutDirection.RightToLeft:
+            ratio = 1.0 - ratio
         return self.minimum() + round(span * ratio)
 
 
@@ -2909,7 +2937,7 @@ class VideoPreview(QWidget):
             self.mute_btn.setFixedSize(self.VOLUME_WIDTH, self.VOLUME_WIDTH)
             self.mute_btn.setIconSize(QSize(16, 16))
             self.mute_btn.setToolTip(self.tr("Couper ou rétablir le son"))
-            self.volume_slider = QSlider(Qt.Orientation.Vertical, self._vol_panel)
+            self.volume_slider = NoWheelSlider(Qt.Orientation.Vertical, self._vol_panel)
             self.volume_slider.setRange(0, 100)
             self.volume_slider.setToolTip(self.tr("Volume"))
             self.volume_slider.setFixedWidth(self.VOLUME_WIDTH - 2)
@@ -2968,7 +2996,7 @@ class VideoPreview(QWidget):
 
         self._style()
         # Méthode liée : la connexion tombe avec le widget, sans garder un lambda en vie.
-        ThemeManager.instance().changed.connect(self._style)
+        connect_theme(self, self._style)
         self._place()
 
     # ── API ──────────────────────────────────────────────────────────────────
@@ -3287,7 +3315,7 @@ class ImagePreview(QWidget):
         lay.addWidget(self.label, 0, Qt.AlignmentFlag.AlignCenter)
         self._apply_style()
         # Méthode liée : la connexion tombe avec le widget, sans garder un lambda en vie.
-        ThemeManager.instance().changed.connect(self._apply_style)
+        connect_theme(self, self._apply_style)
 
     def _apply_style(self, _name: str = "") -> None:
         if not self._framed:
@@ -3339,7 +3367,7 @@ class ImagePreview(QWidget):
 
     def _show_snippet(self, text: str) -> None:
         """Texte brut : police fixe, aligné en haut à gauche, sans retour à la ligne automatique."""
-        font = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
+        font = fixed_font()
         font.setPointSizeF(max(7.0, font.pointSizeF() * 0.85))
         self.label.setFont(font)
         self.label.setWordWrap(False)
@@ -3348,7 +3376,7 @@ class ImagePreview(QWidget):
         self.label.setText(text)
 
     def _reset_label_style(self) -> None:
-        self.label.setFont(QFont())
+        self.label.setFont(ui_font())
         self.label.setWordWrap(True)
         self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 

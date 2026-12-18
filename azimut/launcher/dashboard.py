@@ -2,14 +2,14 @@
 from __future__ import annotations
 
 from collections import deque
+import threading
 import zipfile
 from pathlib import Path
 from typing import Iterable
 
-from PySide6.QtCore import QCoreApplication, QThread, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QFontDatabase, QTextCursor
+from PySide6.QtCore import QCoreApplication, QObject, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QTextCursor
 from PySide6.QtWidgets import (
-    QComboBox,
     QHBoxLayout,
     QLabel,
     QMessageBox,
@@ -21,15 +21,16 @@ from PySide6.QtWidgets import (
 )
 
 from azimut.core import binaries
-from azimut.core.history import HistoryEntry, HistoryStore
+from azimut.core.history import HistoryEntry, HistoryStore, history_texts
 from azimut.core.logs import get_logger
 from azimut.core.module_spec import ModuleSpec
 from azimut.core.paths import user_log_dir
 from azimut.launcher.diagnostics import build_diagnostic
-from azimut.ui.controls import set_action_available
+from azimut.ui.controls import HoldConfirmButton, NoWheelComboBox, set_action_available
 from azimut.ui.file_dialog import choose_save_file
+from azimut.ui.fonts import fixed_font
 from azimut.ui.glass import GlassTabBar
-from azimut.ui.widgets import Column, DataTable
+from azimut.ui.widgets import Column, DataTable, plain_message
 
 log = get_logger(__name__)
 
@@ -77,16 +78,16 @@ class HistoryTab(QWidget):
         self._store = store
         self._names = {s.id: s.name for s in specs}
 
-        self.filter_box = QComboBox()
+        self.filter_box = NoWheelComboBox()
         self.filter_box.addItem(self.tr("Tous les modules"), "")
         for spec in specs:
             self.filter_box.addItem(spec.name, spec.id)
         self.filter_box.currentIndexChanged.connect(lambda _i: self.refresh())
         self.refresh_button = QPushButton(self.tr("Actualiser"))
         self.refresh_button.clicked.connect(lambda: self.refresh())
-        self.clear_button = QPushButton(self.tr("Effacer l'historique"))
+        self.clear_button = HoldConfirmButton(self.tr("Effacer l'historique"))
         # Seule action irréversible de la page : rouge dès qu'il y a une entrée à effacer.
-        self.clear_button.clicked.connect(lambda: self._on_clear())
+        self.clear_button.clicked.connect(self._clear_history)
         self.count_label = QLabel("")
 
         self.table = DataTable([
@@ -127,11 +128,12 @@ class HistoryTab(QWidget):
             tag = "warn"
         else:
             tag = "neutre"
+        action_text, summary_text = history_texts(entry)
         return {
             "date": (entry.timestamp or "").replace("T", " ")[:16],
             "module": self._names.get(entry.module, entry.module),
-            "action": entry.action,
-            "summary": entry.summary,
+            "action": action_text,
+            "summary": summary_text,
             "ok": str(entry.ok),
             "errors": str(entry.errors),
             "_tag": tag,
@@ -144,21 +146,21 @@ class HistoryTab(QWidget):
             log.exception("Lecture de l'historique impossible")
             entries = []
         self.table.data_model.set_rows([self._row(e) for e in entries])
+        module = self._current_module()
+        scope = (self.tr("du module « {name} »").format(name=self._names.get(module, module))
+                 if module else self.tr("de tous les modules"))
+        tip = self.tr(
+            "Maintenez le bouton appuyé pour effacer définitivement l'historique {scope}."
+        ).format(scope=scope)
+        self.clear_button.setToolTip(tip)
+        self.clear_button.setAccessibleDescription(tip)
         set_action_available(self.clear_button, bool(entries), active="danger")
         self.count_label.setText(_plural(len(entries), self.tr("{count} entrée"),
                                          self.tr("{count} entrées")))
 
-    def _on_clear(self) -> None:
+    def _clear_history(self) -> None:
+        """Efface l'historique affiché ; le maintien du bouton vaut confirmation."""
         module = self._current_module()
-        portee = (self.tr("du module « {name} »").format(name=self._names.get(module, module))
-                  if module else self.tr("de tous les modules"))
-        yes = QMessageBox.StandardButton.Yes
-        answer = QMessageBox.question(
-            self, self.tr("Effacer l'historique"),
-            self.tr("Effacer définitivement l'historique {scope} ?").format(scope=portee),
-            yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
-        if answer != yes:
-            return
         try:
             self.store().clear(module=module)
         except Exception:
@@ -175,7 +177,7 @@ class LogTab(QWidget):
         self.view = QPlainTextEdit()
         self.view.setReadOnly(True)
         self.view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
-        self.view.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
+        self.view.setFont(fixed_font())
         refresh = QPushButton(self.tr("Actualiser"))
         refresh.clicked.connect(lambda: self.refresh())
         open_dir = QPushButton(self.tr("Ouvrir le dossier des journaux"))
@@ -219,24 +221,38 @@ class LogTab(QWidget):
         try:
             build_diagnostic(Path(path))
         except (OSError, zipfile.BadZipFile) as exc:
-            QMessageBox.critical(self, self.tr("Erreur"), str(exc))
+            plain_message(self, QMessageBox.Icon.Critical, self.tr("Erreur"), str(exc))
             return
         self.info_label.setText(self.tr("Diagnostic exporté : {name}").format(name=Path(path).name))
 
 
 # ── Binaires ─────────────────────────────────────────────────────────────
-class _RefreshThread(QThread):
-    """Détection des binaires hors du fil de l'interface."""
+class _RefreshThread(QObject):
+    """Détection des binaires dans un fil Python démon, sans bloquer la fermeture."""
 
     resultReady = Signal(object)  # dict[str, BinaryInfo] ou None en cas d'échec
 
-    def run(self) -> None:
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._running = False
+
+    def start(self) -> None:
+        self._running = True
+        threading.Thread(target=self._run, name="azimut-binaries", daemon=True).start()
+
+    def isRunning(self) -> bool:
+        return self._running
+
+    def _run(self) -> None:
         try:
             result = binaries.refresh()
         except Exception:
             log.exception("Détection des binaires impossible")
             result = None
-        self.resultReady.emit(result)
+        try:
+            self.resultReady.emit(result)
+        except RuntimeError as exc:                  # fenêtre détruite pendant la détection
+            log.debug("Résultat de détection ignoré : %s", exc)
 
 
 class BinariesTab(QWidget):
@@ -247,6 +263,7 @@ class BinariesTab(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._thread: _RefreshThread | None = None
+        self._closed = False
         self.table = DataTable([
             Column("name", self.tr("Binaire"), 110),
             Column("source", self.tr("Source"), 120),
@@ -279,18 +296,22 @@ class BinariesTab(QWidget):
         self.table.data_model.set_rows(rows)
 
     def detect(self) -> None:
-        if self._thread is not None and self._thread.isRunning():
+        if self._closed or self._thread is not None:
             return
         self.detect_button.setEnabled(False)
         self.status_label.setText(self.tr("Détection en cours…"))
         thread = _RefreshThread(self)
         thread.resultReady.connect(self._on_detected)
-        thread.finished.connect(thread.deleteLater)
         self._thread = thread
         thread.start()
 
     def _on_detected(self, result: object) -> None:
+        thread = self._thread
+        if thread is not None:
+            thread._running = False
         self._thread = None
+        if self._closed:
+            return
         self.detect_button.setEnabled(True)
         if result is None:
             self.status_label.setText(self.tr("La détection a échoué (voir le journal)."))
@@ -300,13 +321,13 @@ class BinariesTab(QWidget):
         self.refreshed.emit()
 
     def shutdown(self) -> None:
-        """Attend la fin d'une détection en cours (avant fermeture)."""
-        thread = self._thread
-        if thread is not None:
-            try:
-                thread.wait(15000)
-            except RuntimeError as exc:
-                log.debug("Attente de la détection interrompue : %s", exc)
+        """Laisse finir une détection en cours sans bloquer la fermeture.
+
+        Le fil est démoniaque ; son résultat éventuel sera ignoré et la connexion Qt
+        tombe avec la fenêtre. Aucune attente sur le fil graphique.
+        """
+        self._closed = True
+        self._thread = None
 
 
 # ── Ensemble ─────────────────────────────────────────────────────────────

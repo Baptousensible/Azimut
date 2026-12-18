@@ -73,6 +73,7 @@ class Profile:
     quality: int | None = None                  # -q:v (JPEG, MPEG…), -quality (WebP) ou -distance (JXL)
     audio_bitrate: str = ""
     audio_filter: str = ""
+    audio_preset: str = ""                     # niveau FLAC propre à la piste audio d'une vidéo
     even_dims: bool = False                     # dimensions paires (AV1 / H.264 / VP9…)
     extra_out: tuple[str, ...] = ()
     guard_growth: bool = False                  # anti-grossissement (image et vidéo)
@@ -84,7 +85,7 @@ class Profile:
 
 # Profil des fichiers « autres » : aucune conversion, simple copie (option « Copier aussi les autres fichiers »).
 COPY_PROFILE = Profile(
-    id="copy_other", label="Copie telle quelle", kind=OTHER_KIND, out_ext="",
+    id="copy_other", label=QT_TRANSLATE_NOOP("Profiles", "Copie telle quelle"), kind=OTHER_KIND, out_ext="",
     description=QT_TRANSLATE_NOOP("Profiles", "Fichier ni image, ni vidéo, ni audio : copié sans modification dans le dossier de sortie."),
     in_exts=frozenset())
 
@@ -254,16 +255,16 @@ AUDIO_CODECS: tuple[Profile, ...] = (
             QT_TRANSLATE_NOOP("Profiles", "Opus : excellent rapport qualité / taille."),
             AUDIO_EXTS, audio_encoders=("libopus",), audio_bitrate="128k", audio_filter=OPUS_FILTER),
     # FLAC : sans perte ; « preset » porte ici le niveau de compression (-compression_level, 0 à 12)
-    Profile("audio_flac", "FLAC (sans perte)", "audio", ".flac",
+    Profile("audio_flac", QT_TRANSLATE_NOOP("Profiles", "FLAC (sans perte)"), "audio", ".flac",
             QT_TRANSLATE_NOOP("Profiles", "FLAC : compression sans perte (le curseur ne change que la taille et la vitesse)."),
             AUDIO_EXTS, audio_encoders=("flac",), preset="5"),
     Profile("audio_vorbis", "Vorbis (OGG)", "audio", ".ogg",
             QT_TRANSLATE_NOOP("Profiles", "Vorbis dans un OGG : libre, bon rapport qualité / taille."),
             AUDIO_EXTS, audio_encoders=("libvorbis",), audio_bitrate="160k"),
-    Profile("audio_alac", "ALAC (sans perte)", "audio", ".m4a",
+    Profile("audio_alac", QT_TRANSLATE_NOOP("Profiles", "ALAC (sans perte)"), "audio", ".m4a",
             QT_TRANSLATE_NOOP("Profiles", "ALAC : compression sans perte Apple, dans un conteneur M4A."),
             AUDIO_EXTS, audio_encoders=("alac",), extra_out=("-movflags", "+faststart")),
-    Profile("audio_wav", "WAV (PCM 16 bits)", "audio", ".wav",
+    Profile("audio_wav", QT_TRANSLATE_NOOP("Profiles", "WAV (PCM 16 bits)"), "audio", ".wav",
             QT_TRANSLATE_NOOP("Profiles", "WAV : audio non compressé, fichier volumineux."),
             AUDIO_EXTS, audio_encoders=("pcm_s16le",)),
     Profile("audio_ac3", "AC-3", "audio", ".ac3",
@@ -272,10 +273,10 @@ AUDIO_CODECS: tuple[Profile, ...] = (
     Profile("audio_mp2", "MP2", "audio", ".mp2",
             QT_TRANSLATE_NOOP("Profiles", "MP2 : audio des flux MPEG-2 (télévision, DVD)."),
             AUDIO_EXTS, audio_encoders=("mp2",), audio_bitrate="192k"),
-    Profile("audio_aiff", "AIFF (PCM 16 bits)", "audio", ".aiff",
+    Profile("audio_aiff", QT_TRANSLATE_NOOP("Profiles", "AIFF (PCM 16 bits)"), "audio", ".aiff",
             QT_TRANSLATE_NOOP("Profiles", "AIFF : PCM 16 bits non compressé, pour le montage et l'archivage sur macOS."),
             AUDIO_EXTS, audio_encoders=("pcm_s16be",)),
-    Profile("audio_pcm24", "WAV (PCM 24 bits)", "audio", ".wav",
+    Profile("audio_pcm24", QT_TRANSLATE_NOOP("Profiles", "WAV (PCM 24 bits)"), "audio", ".wav",
             QT_TRANSLATE_NOOP("Profiles", "WAV : PCM 24 bits non compressé, pour le montage et l'archivage audio."),
             AUDIO_EXTS, audio_encoders=("pcm_s24le",)),
 )
@@ -367,6 +368,7 @@ def audio_fits(video: Profile | str, audio_id: str) -> bool:
 
 def compose_video(video: Profile, audio: Profile) -> Profile:
     """Profil vidéo effectif : encodeurs et débit audio du codec audio choisi, réglages vidéo inchangés."""
+    audio_preset = audio.preset if "flac" in audio.audio_encoders else ""
     return replace(video, label=f"{video.label} + {audio.label}",
                    audio_encoders=audio.audio_encoders, audio_bitrate=audio.audio_bitrate,
-                   audio_filter=audio.audio_filter)
+                   audio_filter=audio.audio_filter, audio_preset=audio_preset)

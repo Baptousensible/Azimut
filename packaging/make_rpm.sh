@@ -60,6 +60,7 @@ License:        Unspecified
 BuildArch:      $RPMARCH
 AutoReqProv:    no
 Requires:       glibc >= 2.35
+Recommends:     google-noto-sans-cjk-fonts
 
 %description
 Azimut réunit Takeout, Dedup, Convert, Scope, Rename et Tags dans une seule

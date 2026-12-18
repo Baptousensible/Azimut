@@ -10,13 +10,14 @@ import ssl
 import sys
 import threading
 import urllib.error
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
 from azimut.core.updates import install as install_mod
 from azimut.core.updates import manifest as manifest_mod
@@ -69,15 +70,17 @@ def _signature(key: Ed25519PrivateKey, raw: bytes, *, key_id: str | None = None)
 
 
 def _manifest_bytes(version: str = "0.3.0", *, size: int = len(ASSET_BODY),
-                    digest: str | None = None, name: str = ASSET_NAME,
+                    digest: str | None = None, name: str | None = None,
                     min_client: str | None = None,
-                    notes_url: str | None = None) -> bytes:
+                    notes_url: str | None = None,
+                    published_at: str | None = "2026-12-06T12:00:00Z") -> bytes:
     tag = f"v{version}"
+    if name is None:
+        name = f"Azimut-{version}-windows-x64-portable.zip"
     payload = {
         "schema": 1,
         "version": version,
         "tag": tag,
-        "published_at": "2026-12-06T12:00:00Z",
         "notes_url": notes_url or f"https://github.com/Baptousensible/Azimut/releases/tag/{tag}",
         "assets": {
             "windows-x64-portable": {
@@ -87,6 +90,8 @@ def _manifest_bytes(version: str = "0.3.0", *, size: int = len(ASSET_BODY),
             },
         },
     }
+    if published_at is not None:
+        payload["published_at"] = published_at
     if min_client is not None:
         payload["min_client"] = min_client
     return json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
@@ -366,6 +371,8 @@ def test_check_returns_none_when_up_to_date_and_records_the_check(tmp_prefs, tmp
     routes = _routes_for(raw, signature, version="0.2.1")
     assert _service(tmp_prefs, tmp_path, routes).check(manual=False) is None
     assert tmp_prefs.get("updates.last_check") == NOW.isoformat()
+    assert tmp_prefs.get("updates.highest_seen") == "0.2.1"
+    assert tmp_prefs.get("updates.highest_published_at") == "2026-12-06T12:00:00Z"
 
 
 def test_automatic_check_respects_opt_out_and_the_24_hour_delay(tmp_prefs, tmp_path, signing_key):
@@ -404,6 +411,96 @@ def test_a_version_older_than_the_high_water_mark_is_not_replayed(tmp_prefs, tmp
     routes = _routes_for(raw, signature)
     tmp_prefs.set("updates.highest_seen", "0.4.0")
     assert _service(tmp_prefs, tmp_path, routes).check(manual=True) is None
+
+
+def test_first_legitimate_check_pins_published_at_then_rejects_older_replay(
+        tmp_prefs, tmp_path, signing_key):
+    assert tmp_prefs.get("updates.highest_published_at") in ("", None)
+    raw, signature = _signed(version="0.3.0", key=signing_key)
+    routes = _routes_for(raw, signature)
+    assert _service(tmp_prefs, tmp_path, routes).check(manual=True) is not None
+    assert tmp_prefs.get("updates.highest_seen") == "0.3.0"
+    assert tmp_prefs.get("updates.highest_published_at") == "2026-12-06T12:00:00Z"
+
+    replay_raw, replay_signature = _signed(
+        version="0.3.0", published_at="2026-12-05T12:00:00Z", key=signing_key)
+    replay_routes = _routes_for(replay_raw, replay_signature)
+    assert _service(tmp_prefs, tmp_path, replay_routes).check(manual=True) is None
+
+
+def test_first_contact_accepts_the_first_signed_manifest_without_local_reference(
+        tmp_prefs, tmp_path, signing_key):
+    """Limite documentée : un profil vierge n'a aucun repère avant son premier contrôle."""
+    raw, signature = _signed(
+        version="0.3.0", published_at="2026-12-01T00:00:00Z", key=signing_key)
+    routes = _routes_for(raw, signature)
+    assert _service(tmp_prefs, tmp_path, routes).check(manual=True) is not None
+    assert tmp_prefs.get("updates.highest_published_at") == "2026-12-01T00:00:00Z"
+
+
+def test_an_older_published_at_is_ignored_even_with_a_higher_version(tmp_prefs, tmp_path,
+                                                                  signing_key):
+    tmp_prefs.set("updates.highest_published_at", "2026-12-06T12:00:00Z")
+    raw, signature = _signed(
+        version="0.3.1", published_at="2026-12-05T23:59:59Z", key=signing_key)
+    routes = _routes_for(raw, signature, version="0.3.1")
+    assert _service(tmp_prefs, tmp_path, routes).check(manual=True) is None
+    assert tmp_prefs.get("updates.highest_seen") in ("", None)
+
+
+def test_published_at_comparison_normalizes_timezones(tmp_prefs, tmp_path, signing_key):
+    tmp_prefs.set("updates.highest_published_at", "2026-12-06T12:00:00Z")
+    raw, signature = _signed(
+        version="0.3.1", published_at="2026-12-06T13:00:00+01:00", key=signing_key)
+    routes = _routes_for(raw, signature, version="0.3.1")
+    assert _service(tmp_prefs, tmp_path, routes).check(manual=True) is not None
+    assert tmp_prefs.get("updates.highest_published_at") == "2026-12-06T12:00:00Z"
+
+
+def test_a_future_published_at_is_ignored_and_not_stored(tmp_prefs, tmp_path, signing_key):
+    raw, signature = _signed(
+        version="0.3.0", published_at="2026-12-08T12:00:00Z", key=signing_key)
+    routes = _routes_for(raw, signature)
+    assert _service(tmp_prefs, tmp_path, routes).check(manual=True) is None
+    assert tmp_prefs.get("updates.highest_published_at") in ("", None)
+
+
+def test_a_slightly_future_published_at_is_clamped_to_local_time(tmp_prefs, tmp_path,
+                                                                 signing_key):
+    raw, signature = _signed(
+        version="0.3.0", published_at="2026-12-06T14:00:00Z", key=signing_key)
+    routes = _routes_for(raw, signature)
+    assert _service(tmp_prefs, tmp_path, routes).check(manual=True) is not None
+    assert tmp_prefs.get("updates.highest_published_at") == "2026-12-06T12:00:00Z"
+
+
+def test_a_corrupted_stored_published_at_fails_closed_and_is_repaired(tmp_prefs, tmp_path,
+                                                                      signing_key):
+    tmp_prefs.set("updates.highest_published_at", "date-invalide")
+    raw, signature = _signed(version="0.3.0", key=signing_key)
+    routes = _routes_for(raw, signature)
+    service = _service(tmp_prefs, tmp_path, routes)
+    assert service.check(manual=True) is None
+    assert tmp_prefs.get("updates.highest_published_at") == "2026-12-06T12:00:00Z"
+    assert service.check(manual=True) is not None
+
+
+def test_skipped_version_still_pins_version_and_publication_date(tmp_prefs, tmp_path,
+                                                               signing_key):
+    tmp_prefs.set("updates.skipped_version", "0.3.0")
+    raw, signature = _signed(version="0.3.0", key=signing_key)
+    routes = _routes_for(raw, signature)
+    assert _service(tmp_prefs, tmp_path, routes).check(manual=False) is None
+    assert tmp_prefs.get("updates.highest_seen") == "0.3.0"
+    assert tmp_prefs.get("updates.highest_published_at") == "2026-12-06T12:00:00Z"
+
+
+@pytest.mark.parametrize("published_at", [None, "", "pas-une-date", "2026-13-40T99:00:00Z"])
+def test_manifest_requires_a_valid_publication_date(signing_key, published_at):
+    raw, signature = _signed(version="0.3.0", published_at=published_at, key=signing_key)
+    with pytest.raises(ManifestError) as caught:
+        parse_manifest(raw, signature)
+    assert caught.value.code == "manifest_published_invalid"
 
 
 def test_a_too_old_client_is_asked_to_update_manually(tmp_prefs, tmp_path, signing_key):
@@ -666,6 +763,7 @@ def test_linux_appimage_and_archive_are_distinguished(tmp_path, monkeypatch):
     monkeypatch.setattr(install_mod.platform, "machine", lambda: "x86_64")
     appimage = tmp_path / "Azimut.AppImage"
     appimage.write_bytes(b"appimage")
+    appimage.chmod(0o755)
     image = detect_install_target(system="linux", executable=tmp_path / "Azimut",
                                   env={"APPIMAGE": str(appimage)})
     assert image.kind is InstallKind.APPIMAGE
@@ -716,3 +814,249 @@ def test_linux_arm64_has_no_package(tmp_path, monkeypatch):
     monkeypatch.setattr(install_mod.platform, "machine", lambda: "aarch64")
     target = detect_install_target(system="linux", executable=tmp_path / "Azimut", env={})
     assert target.asset_key is None
+
+
+# ── Détection Linux robuste (RPM Fedora derrière /usr/bin/azimut) ─────────
+def test_linux_symlink_launcher_resolves_to_rpm_installation(tmp_path, monkeypatch):
+    """Un lancement par /usr/bin/azimut (lien) doit mener au paquet RPM de /opt/azimut."""
+    install_dir = tmp_path / "opt" / "azimut"
+    install_dir.mkdir(parents=True)
+    real_binary = install_dir / "Azimut"
+    real_binary.write_bytes(b"binary")
+    bin_dir = tmp_path / "usr" / "bin"
+    bin_dir.mkdir(parents=True)
+    launcher = bin_dir / "azimut"
+    launcher.symlink_to(real_binary)
+    monkeypatch.setattr(install_mod, "LINUX_INSTALL_DIR", install_dir)
+    monkeypatch.setattr(install_mod.platform, "machine", lambda: "x86_64")
+    monkeypatch.setattr(install_mod, "_owns_package",
+                        lambda tools, args, candidates: "rpm" in tools)
+    target = detect_install_target(system="linux", executable=launcher, env={})
+    assert target.kind is InstallKind.RPM
+    assert target.asset_key == "linux-x64-rpm"
+
+
+def test_linux_package_query_tries_the_resolved_path(tmp_path, monkeypatch):
+    install_dir = tmp_path / "opt" / "azimut"
+    install_dir.mkdir(parents=True)
+    real = install_dir / "Azimut"
+    real.write_bytes(b"x")
+    link = tmp_path / "azimut"
+    link.symlink_to(real)
+    calls: list[list[str]] = []
+
+    class Result:
+        returncode = 0
+        stdout = "azimut-0.3.3-1.fc43.x86_64\n"
+
+    def fake_run(argv, **_kwargs):
+        calls.append(list(argv))
+        if str(real) in argv:
+            return Result()
+        return type("R", (), {"returncode": 1, "stdout": "aucun"})()
+
+    monkeypatch.setattr(install_mod, "_find_package_tool",
+                        lambda name: "/usr/bin/rpm" if name == "rpm" else None)
+    monkeypatch.setattr(install_mod.subprocess, "run", fake_run)
+    assert install_mod._linux_package_kind(link) is InstallKind.RPM
+    assert any(str(real) in argv for argv in calls)
+
+
+def test_linux_package_tool_found_without_path(tmp_path, monkeypatch):
+    fake = tmp_path / "rpm"
+    fake.write_text("#!/bin/sh\n", encoding="utf-8")
+    fake.chmod(0o755)
+    monkeypatch.setattr(install_mod.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(install_mod, "_PACKAGE_TOOL_FALLBACKS", {"rpm": (str(fake),)})
+    assert install_mod._find_package_tool("rpm") == str(fake)
+
+
+def test_linux_package_query_survives_a_timeout(monkeypatch):
+    monkeypatch.setattr(install_mod.shutil, "which", lambda name: f"/usr/bin/{name}")
+
+    def slow(*_args, **_kwargs):
+        raise install_mod.subprocess.TimeoutExpired("rpm", 10)
+
+    monkeypatch.setattr(install_mod.subprocess, "run", slow)
+    assert install_mod._linux_package_kind(Path("/opt/azimut/Azimut")) is InstallKind.UNKNOWN
+
+
+# ── Signature multiple (rotation de clé) ──────────────────────────────────
+def _entry(key: Ed25519PrivateKey, raw: bytes, *, key_id: str | None = None) -> dict:
+    identifier = key_id or key_id_for(_public_b64(key))
+    return {"key_id": identifier,
+            "signature": base64.b64encode(key.sign(raw)).decode("ascii")}
+
+
+def _envelope(*entries: dict) -> bytes:
+    return json.dumps({"signatures": list(entries)}).encode("utf-8")
+
+
+def test_manifest_accepts_a_dual_signature_envelope(signing_key, monkeypatch):
+    second = Ed25519PrivateKey.generate()
+    monkeypatch.setitem(manifest_mod.PUBLIC_KEYS, key_id_for(_public_b64(second)),
+                        _public_b64(second))
+    raw = _manifest_bytes()
+    signature = _envelope(_entry(second, raw), _entry(signing_key, raw))
+    manifest = parse_manifest(raw, signature)
+    assert manifest.version_text == "0.3.0"
+
+
+def test_dual_signature_keeps_legacy_fields_readable_by_old_clients(signing_key, monkeypatch):
+    new_key = Ed25519PrivateKey.generate()
+    monkeypatch.setitem(manifest_mod.PUBLIC_KEYS, key_id_for(_public_b64(new_key)),
+                        _public_b64(new_key))
+    raw = _manifest_bytes()
+    old_entry = _entry(signing_key, raw)
+    payload = dict(old_entry, signatures=[_entry(new_key, raw)])
+    signature = json.dumps(payload).encode("utf-8")
+    assert parse_manifest(raw, signature).version_text == "0.3.0"
+    # Simule le parseur 0.3.3 : uniquement key_id et signature à la racine.
+    legacy = json.loads(signature.decode("utf-8"))
+    assert legacy["key_id"] == old_entry["key_id"]
+    Ed25519PublicKey.from_public_bytes(
+        base64.b64decode(_public_b64(signing_key))).verify(
+        base64.b64decode(legacy["signature"]), raw)
+
+
+def test_combined_legacy_and_extra_signatures_are_bounded(signing_key):
+    raw = _manifest_bytes()
+    extras = [_entry(signing_key, raw, key_id=f"{index:016x}") for index in range(4)]
+    signature = json.dumps(dict(_entry(signing_key, raw), signatures=extras)).encode("utf-8")
+    with pytest.raises(SignatureError):
+        parse_manifest(raw, signature)
+
+
+def test_manifest_ignores_an_unknown_key_when_a_known_signature_is_valid(signing_key):
+    unknown = Ed25519PrivateKey.generate()
+    raw = _manifest_bytes()
+    signature = _envelope(_entry(unknown, raw), _entry(signing_key, raw))
+    assert parse_manifest(raw, signature).version_text == "0.3.0"
+
+
+def test_tampered_manifest_with_a_dual_signature_is_rejected(signing_key):
+    raw = _manifest_bytes()
+    second = Ed25519PrivateKey.generate()
+    signature = _envelope(_entry(second, raw), _entry(signing_key, raw))
+    with pytest.raises(SignatureError):
+        parse_manifest(raw.replace(b"0.3.0", b"0.3.1"), signature)
+
+
+@pytest.mark.parametrize("entries", [
+    [],
+    [{"key_id": "pas-une-cle", "signature": "AAAA"}],
+    [{"key_id": "00000000", "signature": "AAAA"},
+     {"key_id": "00000000", "signature": "BBBB"}],
+    [{"key_id": "00000000", "signature": ""}],
+    ["texte"],
+])
+def test_invalid_signature_envelopes_are_refused(entries):
+    raw = _manifest_bytes()
+    with pytest.raises(SignatureError):
+        parse_manifest(raw, json.dumps({"signatures": entries}).encode("utf-8"))
+
+
+def test_signature_envelope_is_bounded_to_four_entries(signing_key):
+    raw = _manifest_bytes()
+    entries = [_entry(signing_key, raw, key_id=f"{index:016x}") for index in range(5)]
+    with pytest.raises(SignatureError):
+        parse_manifest(raw, _envelope(*entries))
+
+
+# ── Codes d'erreur stables pour la traduction ─────────────────────────────
+def test_network_failure_exposes_a_translatable_code(tmp_prefs, tmp_path):
+    class Offline:
+        def __call__(self, url, headers, timeout):
+            raise urllib.error.URLError(socket.gaierror(-2, "Name or service not known"))
+
+    with pytest.raises(NetworkError) as caught:
+        _service(tmp_prefs, tmp_path, Offline()).check(manual=True)
+    assert caught.value.code == "net_dns"
+
+
+def test_manifest_errors_expose_stable_codes(signing_key):
+    raw = _manifest_bytes().replace(b'"schema": 1', b'"schema": 2')
+    with pytest.raises(ManifestError) as caught:
+        parse_manifest(raw, _signature(signing_key, raw))
+    assert caught.value.code == "manifest_schema_unsupported"
+    raw = _manifest_bytes()
+    with pytest.raises(SignatureError) as caught:
+        parse_manifest(raw, _signature(signing_key, raw, key_id="0000000000000000"))
+    assert caught.value.code == "signature_unknown_key"
+
+
+# ── Reprise corrompue et nettoyage du cache ───────────────────────────────
+def test_download_restarts_from_zero_after_a_corrupted_resume(tmp_prefs, tmp_path, signing_key):
+    service, result = _download_service(tmp_prefs, tmp_path, signing_key)
+    dest = service.download_path(result)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    half = len(ASSET_BODY) // 2
+    (dest.with_name(dest.name + ".part")).write_bytes(b"X" * half)
+    starts: list[int] = []
+
+    def opener(url, headers, _timeout):
+        start = 0
+        if "Range" in headers:
+            start = int(headers["Range"].removeprefix("bytes=").removesuffix("-"))
+        starts.append(start)
+        if start:
+            return FakeResponse(
+                ASSET_BODY[start:], url, status=206,
+                headers={"Content-Range":
+                         f"bytes {start}-{len(ASSET_BODY) - 1}/{len(ASSET_BODY)}"})
+        return FakeResponse(ASSET_BODY, url, status=200)
+
+    service._opener = opener  # type: ignore[attr-defined]
+    path = service.download(result)
+    assert path.read_bytes() == ASSET_BODY
+    assert starts == [half, 0]
+
+
+def test_download_hash_mismatch_on_a_fresh_download_exposes_its_code(tmp_prefs, tmp_path,
+                                                                     signing_key):
+    service, result = _download_service(tmp_prefs, tmp_path, signing_key, digest="0" * 64)
+    with pytest.raises(DownloadError) as caught:
+        service.download(result)
+    assert caught.value.code == "download_hash_mismatch"
+
+
+def test_check_prunes_installed_packages_and_old_locks_but_keeps_future(tmp_prefs, tmp_path,
+                                                                       signing_key):
+    raw, signature = _signed(version="0.3.0", key=signing_key)
+    routes = _routes_for(raw, signature)
+    service = _service(tmp_prefs, tmp_path, routes, current="0.2.1")
+    cache = tmp_path / "cache"
+    for version in ("0.2.0", "0.2.1", "0.3.0"):
+        folder = cache / version
+        folder.mkdir(parents=True)
+        (folder / "paquet").write_bytes(b"paquet")
+    future = cache / "0.3.1"
+    future.mkdir(parents=True)
+    (future / "paquet").write_bytes(b"paquet")
+    partial = cache / "0.4.0"
+    partial.mkdir(parents=True)
+    (partial / "paquet.part").write_bytes(b"x")
+    old_lock = cache / ".0.2.1.lock"
+    old_lock.write_bytes(b"0")
+    old_time = time.time() - 8 * 24 * 3600
+    os.utime(old_lock, (old_time, old_time))
+    fresh_lock = cache / ".0.2.0.lock"
+    fresh_lock.write_bytes(b"0")
+
+    assert service.check(manual=True) is not None
+
+    assert not (cache / "0.2.0").exists()
+    assert not (cache / "0.2.1").exists()
+    assert (cache / "0.3.0").is_dir()          # future : paquet en attente conservé
+    assert future.is_dir()
+    assert partial.is_dir()
+    assert not old_lock.exists()
+    assert fresh_lock.exists()
+
+    # Une fois 0.3.0 installée, son paquet en cache est à son tour nettoyé.
+    raw_same, signature_same = _signed(version="0.3.0", key=signing_key)
+    routes_same = _routes_for(raw_same, signature_same)
+    installed = _service(tmp_prefs, tmp_path, routes_same, current="0.3.0")
+    assert installed.check(manual=True) is None
+    assert not (cache / "0.3.0").exists()
+    assert future.is_dir()

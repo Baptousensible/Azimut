@@ -74,6 +74,7 @@ class FileItem:
     width: int | None = None
     height: int | None = None
     digest: str = ""
+    digest_full: bool = True           # True si `digest` couvre tout le fichier (empreinte complète)
     similar_hash: int | None = None    # dHash 64 bits (images similaires uniquement)
     action: str = ACTION_KEEP
     duration: float | None = None      # secondes (vidéos des Live Photos)
@@ -236,15 +237,20 @@ def set_actions(group: Group, items: Iterable[FileItem], action: str) -> tuple[b
     Un groupe peut être entièrement proposé à la suppression ; l'interface demande alors
     une confirmation explicite au moment d'appliquer les modifications.
     """
+    from PySide6.QtCore import QCoreApplication
+
     chosen = [i for i in items if i in group.items]
     if not chosen:
-        return False, "Aucun fichier à modifier."
+        return False, QCoreApplication.translate("DedupModel", "Aucun fichier à modifier.")
     if action == ACTION_DELETE:
         protected = [i for i in chosen if i.protected]
         if protected:
-            return False, f"Refusé : « {protected[0].name} » est dans un dossier protégé."
+            return False, QCoreApplication.translate(
+                "DedupModel", "Refusé : « {name} » est dans un dossier protégé.").format(
+                    name=protected[0].name)
     elif action != ACTION_KEEP:
-        return False, f"Action inconnue : {action}"
+        return False, QCoreApplication.translate("DedupModel", "Action inconnue : {action}").format(
+            action=action)
     for item in chosen:
         item.action = action
     return True, ""
@@ -252,12 +258,16 @@ def set_actions(group: Group, items: Iterable[FileItem], action: str) -> tuple[b
 
 def keep_only(group: Group, item: FileItem) -> tuple[bool, str]:
     """Garde `item` et propose les autres à la suppression (sauf fichiers protégés, gardés)."""
+    from PySide6.QtCore import QCoreApplication
+
     if item not in group.items:
-        return False, "Fichier absent du groupe."
+        return False, QCoreApplication.translate("DedupModel", "Fichier absent du groupe.")
     item.action = ACTION_KEEP
     count = 0
     for other in group.items:
         if other is not item:
             other.action = ACTION_KEEP if other.protected else ACTION_DELETE
             count += 0 if other.protected else 1
-    return True, f"« {item.name} » gardé ; {count} autre(s) proposé(s) à la suppression."
+    return True, QCoreApplication.translate(
+        "DedupModel", "« {name} » gardé ; {count} autre(s) proposé(s) à la suppression.").format(
+            name=item.name, count=count)

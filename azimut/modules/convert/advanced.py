@@ -90,8 +90,28 @@ def family(profile: Profile) -> str:
 
 # Champs qui changent réellement le fichier produit. Le libellé, la description et les extensions
 # d'entrée n'en font pas partie : `compose_video` renomme le profil sans changer la sortie.
+# `threads` est volontairement exclu : c'est un réglage de performance, pas de qualité.
 _OUTPUT_FIELDS = ("crf", "preset", "quality", "audio_bitrate", "video_encoders", "audio_encoders",
-                  "out_ext", "sub_codec", "hdr_mode", "even_dims", "extra_out", "audio_filter")
+                  "audio_preset", "out_ext", "sub_codec", "hdr_mode", "even_dims", "extra_out",
+                  "audio_filter", "guard_growth")
+
+_FINGERPRINT_VERSION = 2
+
+
+def fingerprint_payload(profile: Profile, *, deinterlace: bool = False) -> dict[str, Any]:
+    """Valeurs stables qui définissent le fichier produit par ce profil.
+
+    Aucun ensemble (`frozenset`) n'entre dans le calcul : `str(frozenset)` dépend de
+    ``PYTHONHASHSEED``, donc l'empreinte changerait à chaque lancement. Seuls des tuples et des
+    scalaires sont sérialisés, dans un ordre déterministe.
+    """
+    data: dict[str, Any] = {"v": _FINGERPRINT_VERSION, "kind": profile.kind}
+    for name in _OUTPUT_FIELDS:
+        value = getattr(profile, name)
+        data[name] = list(value) if isinstance(value, tuple) else value
+    if deinterlace:
+        data["deinterlace"] = True
+    return data
 
 
 def settings_are_default(profile: Profile) -> bool:
@@ -298,19 +318,20 @@ def apply_overrides(profile: Profile, overrides: Overrides | None = None, thread
     return replace(profile, **changes) if changes else profile
 
 
-def summarize(profile: Profile, base: Profile) -> str:
+def summarize(profile: Profile, base: Profile, *, translate: Any = None) -> str:
     """Résumé des écarts par rapport aux valeurs de départ du profil (vide si aucun)."""
     parts: list[str] = []
     if profile.crf != base.crf:
         parts.append(f"CRF {profile.crf}")
     if profile.preset != base.preset:
-        parts.append(f"{_preset_word(profile)} {profile.preset}")
+        parts.append(f"{_preset_word(profile, translate)} {profile.preset}")
     if profile.quality != base.quality:
-        parts.append(f"{quality_word(profile)} {profile.quality}")
+        parts.append(f"{quality_word(profile, translate)} {profile.quality}")
     if profile.audio_bitrate != base.audio_bitrate:
         parts.append(f"{bitrate_kbps(profile)} kbit/s")
     if profile.threads != base.threads:
-        parts.append(f"{profile.threads} thread(s)")
+        label = translate("Threads") if translate else "thread(s)"
+        parts.append(f"{profile.threads} {label}")
     return ", ".join(parts)
 
 
@@ -322,24 +343,35 @@ def preset_word(profile: Profile) -> str:
         family(profile), "preset")
 
 
-def _preset_word(profile: Profile) -> str:
-    return preset_word(profile)
+_PRESET_LABEL_KEYS = {"niveau": "Niveau", "effort": "Effort", "compression": "Compression",
+                      "profil": "Profil", "preset": "Preset"}
 
 
-def quality_word(profile: Profile) -> str:
+def _preset_word(profile: Profile, translate: Any = None) -> str:
+    """Nom du curseur « preset », traduit avec les mêmes clés que les libellés du panneau."""
+    word = preset_word(profile)
+    if translate is None:
+        return word
+    return translate(_PRESET_LABEL_KEYS.get(word, "Preset"))
+
+
+def quality_word(profile: Profile, translate: Any = None) -> str:
     """Nom du réglage de qualité : « qualité » ou « distance » (JPEG XL)."""
-    return "distance" if family(profile) == "jxl" else "qualité"
+    word = "distance" if family(profile) == "jxl" else "qualité"
+    if translate is None:
+        return word
+    return translate("Distance" if word == "distance" else "Qualité")
 
 
-def describe(profile: Profile) -> str:
+def describe(profile: Profile, *, translate: Any = None) -> str:
     """Réglages effectifs d'un profil, pour la file d'attente : « CRF 39 · preset 4 », « 192 kbit/s »…"""
     parts: list[str] = []
     if profile.crf is not None:
         parts.append(f"CRF {profile.crf}")
     if profile.preset:
-        parts.append(f"{_preset_word(profile)} {profile.preset}")
+        parts.append(f"{_preset_word(profile, translate)} {profile.preset}")
     if profile.quality is not None:
-        parts.append(f"{quality_word(profile)} {profile.quality}")
+        parts.append(f"{quality_word(profile, translate)} {profile.quality}")
     if bitrate_range(profile) is not None:
         parts.append(f"{bitrate_kbps(profile)} kbit/s")
     return " · ".join(parts)

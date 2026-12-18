@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import stat
 import sys
 from pathlib import Path
 
@@ -59,6 +60,17 @@ def _ensure(path: Path) -> Path:
     return path
 
 
+def _ensure_private(path: Path) -> Path:
+    """Dossier réservé au propriétaire (0700) ; refuse un lien symbolique ou un fichier."""
+    path.mkdir(parents=True, exist_ok=True, mode=0o700)
+    info = os.lstat(path)
+    if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+        raise OSError(f"Dossier privé invalide : {path}")
+    if os.name == "posix":
+        os.chmod(path, 0o700)
+    return path
+
+
 def user_data_dir() -> Path:
     """Données utilisateur (créé si absent)."""
     return _ensure(_base_dir("data"))
@@ -89,7 +101,7 @@ def update_cache_dir() -> Path:
     if sys.platform == "win32":
         base = os.environ.get("LOCALAPPDATA")
         root = Path(base) if base else Path.home() / "AppData" / "Local"
-        return _ensure(root / _APP_DIR_WIN_MAC / "cache" / "updates")
+        return _ensure_private(root / _APP_DIR_WIN_MAC / "cache" / "updates")
     if sys.platform == "darwin":
-        return _ensure(Path.home() / "Library" / "Caches" / _APP_DIR_WIN_MAC / "updates")
-    return _ensure(_xdg("XDG_CACHE_HOME", Path.home() / ".cache") / _APP_DIR_LINUX / "updates")
+        return _ensure_private(Path.home() / "Library" / "Caches" / _APP_DIR_WIN_MAC / "updates")
+    return _ensure_private(_xdg("XDG_CACHE_HOME", Path.home() / ".cache") / _APP_DIR_LINUX / "updates")

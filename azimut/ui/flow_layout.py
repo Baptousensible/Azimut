@@ -72,19 +72,34 @@ class FlowLayout(QLayout):
         area = rect.adjusted(margins.left(), margins.top(), -margins.right(), -margins.bottom())
 
         # 1. Répartir les éléments en lignes, sans encore les placer.
+        # En lecture droite-gauche, la première action part du bord droit et les
+        # suivantes avancent vers la gauche, avec le même retour à la ligne.
+        parent = self.parentWidget()
+        rtl = (parent is not None
+               and parent.layoutDirection() == Qt.LayoutDirection.RightToLeft)
         lines: list[list[tuple[QLayoutItem, QSize, int]]] = []
         line: list[tuple[QLayoutItem, QSize, int]] = []
         x = area.x()
+        right = area.right() + 1
         for item in self._items:
             if item.isEmpty():
                 continue
             hint = item.sizeHint()
-            if line and x + hint.width() > area.right() + 1:
-                lines.append(line)
-                line = []
-                x = area.x()
-            line.append((item, hint, x))
-            x += hint.width() + self._h_spacing
+            if rtl:
+                if line and right - hint.width() < area.left():
+                    lines.append(line)
+                    line = []
+                    right = area.right() + 1
+                item_x = right - hint.width()
+                line.append((item, hint, item_x))
+                right = item_x - self._h_spacing
+            else:
+                if line and x + hint.width() > area.right() + 1:
+                    lines.append(line)
+                    line = []
+                    x = area.x()
+                line.append((item, hint, x))
+                x += hint.width() + self._h_spacing
         if line:
             lines.append(line)
 

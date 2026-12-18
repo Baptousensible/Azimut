@@ -8,17 +8,24 @@ serait conservée) : elles sont copiées telles quelles.
 from __future__ import annotations
 
 import os
+import stat
 import tempfile
+import uuid
 from pathlib import Path
 
+from azimut.core import native
 from azimut.modules.convert.profiles import RAW_EXTS
 
 HEIF_EXTS = frozenset({".heic", ".heif"})
 MULTIFRAME_EXTS = frozenset({".gif", ".tif", ".tiff", ".png", ".webp", ".avif"})
 ORIENTATION_TAG = 0x0112
 # Borne explicite du nombre de pixels décodés (anti « decompression bomb ») : une image piégée ne doit pas
-# épuiser la mémoire du processus principal (AZ-004).
-MAX_IMAGE_PIXELS = 250_000_000
+# épuiser la mémoire du processus principal (AZ-004). Pillow prévient au-delà de MAX_IMAGE_PIXELS et
+# lève seulement au-delà du double : on refuse donc nous-mêmes tout fichier qui dépasse cette borne.
+MAX_IMAGE_PIXELS = 100_000_000
+# Marques ISO BMFF d'un HEIF/HEIC ; AVIF partage « mif1 » et ne doit jamais être pris pour un HEIC.
+_HEIF_BRANDS = frozenset({b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis", b"hevm", b"hevs", b"mif1", b"msf1"})
+_AVIF_BRANDS = frozenset({b"avif", b"avis"})
 
 
 def _configure_pillow(Image) -> None:
@@ -26,6 +33,47 @@ def _configure_pillow(Image) -> None:
     limit = getattr(Image, "MAX_IMAGE_PIXELS", None)
     if limit is None or limit > MAX_IMAGE_PIXELS:
         Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+
+
+def _check_image_pixels(Image, size: tuple[int, int]) -> None:
+    """Refuse une image dont le nombre de pixels dépasse la borne explicite."""
+    width, height = int(size[0]), int(size[1])
+    if width <= 0 or height <= 0:
+        return
+    if width * height > MAX_IMAGE_PIXELS:
+        raise Image.DecompressionBombError(
+            f"{width}×{height} = {width * height:,} pixels (limite {MAX_IMAGE_PIXELS:,})".replace(",", " "))
+
+
+def looks_like_heif(path: Path) -> bool:
+    """Vrai si les premiers octets forment un conteneur ISO BMFF HEIC/HEIF (pas AVIF).
+
+    Contrôle volontairement borné et sans décodage : un fichier renommé ``.heic`` ou un AVIF
+    ne doit jamais être copié comme « déjà au format HEIC ».
+    """
+    try:
+        st = path.stat()
+        if not stat.S_ISREG(st.st_mode) or st.st_size < 16:
+            return False
+        with open(path, "rb") as fh:
+            head = fh.read(4096)
+    except OSError:
+        return False
+    if len(head) < 16 or head[4:8] != b"ftyp":
+        return False
+    try:
+        box_size = int.from_bytes(head[0:4], "big")
+    except ValueError:
+        return False
+    end = min(len(head), box_size if box_size >= 16 else len(head))
+    if end < 16:
+        return False
+    brands = [head[8:12]]
+    for off in range(16, end - 3, 4):
+        brands.append(head[off:off + 4])
+    if any(brand in _AVIF_BRANDS for brand in brands):
+        return False
+    return any(brand in _HEIF_BRANDS for brand in brands)
 
 _heif_state: bool | None = None
 
@@ -67,31 +115,73 @@ def is_multiframe(path: Path) -> bool:
     """Image à plusieurs images (GIF, APNG, WebP animé, TIFF multi-pages, AVIF animé)."""
     if path.suffix.lower() not in MULTIFRAME_EXTS or not pillow_available():
         return False
+    probe = native.image_probe(path)
+    if probe is not None:
+        width, height, _orientation, multiframe = probe
+        if multiframe is not None:
+            if width > 0 and height > 0 and width * height > MAX_IMAGE_PIXELS:
+                return False
+            return bool(multiframe)
     try:
         from PIL import Image
+        _configure_pillow(Image)
         with Image.open(path) as im:
+            _check_image_pixels(Image, im.size)
             return int(getattr(im, "n_frames", 1) or 1) > 1
     except Exception:  # noqa: BLE001 - fichier illisible : ffmpeg tranchera
         return False
 
 
-VERIFY_EXTS = frozenset({".jpg", ".jpeg", ".png", ".webp", ".avif", ".heic", ".heif", ".tif", ".tiff"})
+VERIFY_EXTS = frozenset({".jpg", ".jpeg", ".png", ".webp", ".avif", ".heic", ".heif", ".tif", ".tiff",
+                         ".bmp", ".qoi", ".jxl", ".jp2"})
 
 
-def verify_image(path: Path) -> str | None:
-    """Contrôle rapide d'une image produite : None si lisible, sinon le motif du rejet.
+def verifiable_image(path: Path) -> bool:
+    """Vrai si Pillow sait réellement ouvrir ce format dans cet environnement (plugin présent).
 
-    `verify()` lit la structure sans décoder tous les pixels. Un format que ce Pillow ne sait pas
-    ouvrir (JXL, JP2, QOI…) n'est pas contrôlé : on ne bloque jamais un fichier valide faute de plugin.
+    Sans plugin AVIF/HEIC/JXL, ``verify_image`` accepte sans contrôler : l'appelant ne doit alors
+    pas compter ce fichier comme « vérifié ».
     """
-    if path.suffix.lower() not in VERIFY_EXTS or not pillow_available():
+    if not pillow_available():
+        return False
+    ext = Path(path).suffix.lower()
+    if ext not in VERIFY_EXTS:
+        return False
+    try:
+        from PIL import Image
+        _configure_pillow(Image)
+        return ext in Image.registered_extensions()
+    except Exception:  # noqa: BLE001 - plugin en échec : format non contrôlable
+        return False
+
+
+def verify_image(path: Path, *, deep: bool = False) -> str | None:
+    """Contrôle une image produite : None si lisible, sinon le motif du rejet.
+
+    Par défaut, `verify()` lit la structure sans décoder tous les pixels (rapide après conversion).
+    Avec ``deep=True`` (bouton « Vérifier la sortie »), les pixels sont décodés pour détecter une
+    troncature ou des données corrompues que l'en-tête seul ne révèle pas. Un format que ce Pillow
+    ne sait pas ouvrir (JXL, JP2, QOI…) n'est pas contrôlé : on ne bloque jamais un fichier valide
+    faute de plugin.
+    """
+    try:
+        st = path.stat()
+        if not stat.S_ISREG(st.st_mode) or st.st_size <= 0:
+            return "fichier vide ou non régulier"
+    except OSError as exc:
+        return str(exc)
+    if not verifiable_image(path):
         return None
     try:
         from PIL import Image
-        if path.suffix.lower() not in Image.registered_extensions():
-            return None
+        _configure_pillow(Image)
         with Image.open(path) as im:
+            _check_image_pixels(Image, im.size)
             im.verify()
+        if deep:
+            with Image.open(path) as im:
+                _check_image_pixels(Image, im.size)
+                im.load()
     except NotImplementedError:
         return None
     except Exception as exc:  # noqa: BLE001 - fichier corrompu ou tronqué
@@ -137,6 +227,7 @@ def save_heic(source: Path, target: Path, quality: int = 80) -> None:
 
     _configure_pillow(Image)
     with Image.open(source) as src:
+        _check_image_pixels(Image, src.size)
         im = ImageOps.exif_transpose(src)
         im.load()
         if im.mode not in ("RGB", "L"):
@@ -164,13 +255,20 @@ def prepare_png(path: Path, tmp_dir: Path | None = None) -> Path:
             raise RuntimeError("pillow-heif non installé (pip install pillow-heif) : HEIC non pris en charge")
         try:
             with Image.open(path) as src:
+                _check_image_pixels(Image, src.size)
                 im = ImageOps.exif_transpose(src)
                 im.load()
         except Image.DecompressionBombError as exc:
             raise RuntimeError(f"image trop grande pour être décodée ({exc})") from exc
     if im.mode not in ("RGB", "RGBA", "L"):
         im = im.convert("RGB")
-    fd, tmp = tempfile.mkstemp(suffix=".png", dir=str(tmp_dir) if tmp_dir else None)
+    if tmp_dir is not None:
+        tmp_dir.mkdir(parents=True, exist_ok=True)
+    # Nom conforme au motif des temporaires (`.…<12 hex>.part.png`) : un arrêt forcé laisse un fichier
+    # que « Vérifier la sortie » signale et propose de supprimer, sans jamais le confondre avec une sortie.
+    token = uuid.uuid4().hex[:12]
+    fd, tmp = tempfile.mkstemp(prefix=".azimut-png-", suffix=f".{token}.part.png",
+                               dir=str(tmp_dir) if tmp_dir else None)
     os.close(fd)
     try:
         im.save(tmp, format="PNG")

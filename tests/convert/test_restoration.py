@@ -417,6 +417,7 @@ def has_avif_muxer() -> bool:
 
 needs_av1 = pytest.mark.skipif(not has_av1_encoder(), reason="aucun encodeur AV1 dans ce FFmpeg")
 needs_libaom = pytest.mark.skipif("libaom-av1" not in ffmpeg_encoders(), reason="libaom-av1 requis")
+needs_svtav1 = pytest.mark.skipif("libsvtav1" not in ffmpeg_encoders(), reason="libsvtav1 requis")
 needs_avif = pytest.mark.skipif(not has_avif_muxer(), reason="ce FFmpeg ne sait pas écrire l'AVIF")
 
 
@@ -808,7 +809,7 @@ def _stall_first_calls(monkeypatch, convert_workers, count: int) -> list[str]:
 
 
 @needs_ffmpeg
-@needs_av1
+@needs_svtav1
 @needs_avif
 def test_e2e_stalled_image_retries_faster_preset(tmp_path, qapp, monkeypatch):
     """LOG-013 : un blocage au preset courant est réessayé une fois avec le preset suivant, qui aboutit."""
@@ -827,7 +828,7 @@ def test_e2e_stalled_image_retries_faster_preset(tmp_path, qapp, monkeypatch):
 
 
 @needs_ffmpeg
-@needs_av1
+@needs_svtav1
 @needs_avif
 def test_e2e_stalled_image_stops_after_one_retry(tmp_path, qapp, monkeypatch):
     """LOG-013 : un second blocage n'est pas réessayé — deux presets essayés, puis erreur."""

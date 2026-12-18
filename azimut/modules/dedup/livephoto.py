@@ -5,7 +5,7 @@ et une courte vidéo (IMG_1234.MOV ou .MP4, ≈ 1,5 à 3 s). Après Azimut Conve
 d'origine »), les noms deviennent « IMG_1234_heic.avif » et « IMG_1234_mov.webm » : les deux formes sont reconnues.
 
 Critères : même dossier (et même côté A/B), même nom d'origine, une photo + UNE vidéo, vidéo courte (durée lue
-avec ffprobe, seuil réglable). Les métadonnées Apple qui identifient formellement une Live Photo disparaissent à
+dans l'en-tête en Rust puis avec ffprobe si besoin, seuil réglable). Les métadonnées Apple qui identifient formellement une Live Photo disparaissent à
 la conversion : le nom et la durée sont donc les seuls indices fiables.
 """
 from __future__ import annotations
@@ -22,6 +22,7 @@ from collections import defaultdict
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
+from azimut.core import native
 from azimut.core.ffmpeg_args import SAFE_INPUT_FLAGS, input_spec
 from azimut.core.logs import get_logger
 
@@ -169,13 +170,23 @@ def _read_capped(stream, kept: bytearray, limit: int) -> None:
 
 def video_duration(ffprobe: Path | str, path: Path, timeout: float = 30,
                    cancel: Callable[[], bool] | None = None) -> float | None:
-    """Durée d'une vidéo (ffprobe) ; None si illisible, annulé ou si ffprobe est absent.
+    """Durée d'une vidéo (en-tête Rust puis ffprobe) ; None si illisible, annulé ou si ffprobe est absent.
 
-    ``cancel`` est consulté toutes les 0,1 s : une annulation tue ffprobe et son groupe sans attendre
-    ``timeout`` (DEDUP-003), ce qui évite de laisser vivre le petit-fils d'un wrapper (DEDUP-004).
-    La sortie est drainée en continu et seule tête de stdout est gardée : un ffprobe très bavard ne
-    peut ni bloquer sur un tuyau plein ni saturer la mémoire (DEDUP-005).
+    Les conteneurs courants (MP4/MOV, WebM/MKV, AVI, WAV) sont lus directement dans leur en-tête :
+    aucun processus ffprobe n'est lancé pour eux. Les autres formats et les en-têtes douteux gardent
+    la sonde ffprobe complète. ``cancel`` est consulté avant et après la lecture rapide, puis toutes
+    les 0,1 s : une annulation tue ffprobe et son groupe sans attendre ``timeout`` (DEDUP-003),
+    ce qui évite de laisser vivre le petit-fils d'un wrapper (DEDUP-004). La sortie est drainée en
+    continu et seule tête de stdout est gardée : un ffprobe très bavard ne peut ni bloquer sur un
+    tuyau plein ni saturer la mémoire (DEDUP-005).
     """
+    if cancel is not None and cancel():
+        return None
+    duration = native.media_duration(path)
+    if duration is not None:
+        if cancel is not None and cancel():
+            return None
+        return duration
     cmd = [str(ffprobe), *SAFE_INPUT_FLAGS, "-v", "error", "-show_entries", "format=duration",
            "-of", "default=noprint_wrappers=1:nokey=1", input_spec(path)]
     try:

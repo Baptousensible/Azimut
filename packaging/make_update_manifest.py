@@ -19,23 +19,18 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from packaging.version import InvalidVersion, Version
+
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from azimut.core.updates.manifest import ASSET_SUFFIXES  # noqa: E402 - racine ajoutée avant
+
 REPOSITORY = "Baptousensible/Azimut"
 NOTES_URL = f"https://github.com/{REPOSITORY}/releases/tag/"
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$")
 TAG_RE = re.compile(r"^v\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$")
-
-# Nom exact produit par chaque job de la CI. L'ordre est celui du manifeste.
-ASSET_SUFFIXES: dict[str, str] = {
-    "windows-x64-installer": "windows-x64-setup.exe",
-    "windows-x64-portable": "windows-x64-portable.zip",
-    "macos-arm64-dmg": "macos-arm64.dmg",
-    "macos-x64-dmg": "macos-x64.dmg",
-    "linux-x64-appimage": "linux-x86_64.AppImage",
-    "linux-x64-deb": "linux-x86_64.deb",
-    "linux-x64-rpm": "linux-x86_64.rpm",
-    "linux-x64-tar": "linux-x86_64.tar.gz",
-}
 # macOS Intel est construit quand le runner le permet ; les autres plateformes sont exigées.
 OPTIONAL_ASSETS = frozenset({"macos-x64-dmg"})
 
@@ -59,20 +54,41 @@ def default_version() -> str:
     return match.group(1) if match else "0.0.0"
 
 
+def _version_order(text: str) -> Version:
+    """Ordre PEP 440 complet (alpha.10 > alpha.2, pré-version < version finale)."""
+    if not isinstance(text, str) or not VERSION_RE.fullmatch(text):
+        raise ManifestBuildError(f"Version invalide : {text!r}")
+    try:
+        return Version(text)
+    except InvalidVersion as exc:
+        raise ManifestBuildError(f"Version invalide : {text!r}") from exc
+
+
 def build_manifest(release_dir: Path, version: str, *, tag: str | None = None,
                    published_at: str | None = None, require_all: bool = True,
                    min_client: str | None = None) -> dict:
     """Construit le dictionnaire du manifeste à partir des fichiers présents."""
-    if not VERSION_RE.fullmatch(version):
-        raise ManifestBuildError(f"Version invalide : {version!r}")
+    parsed_version = _version_order(version)
     tag = tag or f"v{version}"
     if not TAG_RE.fullmatch(tag) or tag != f"v{version}":
         raise ManifestBuildError("Le tag doit être « v » suivi exactement de la version.")
     release_dir = Path(release_dir)
     if not release_dir.is_dir():
         raise ManifestBuildError(f"Dossier de release introuvable : {release_dir}")
-    published = published_at or datetime.now(timezone.utc).replace(
-        microsecond=0).isoformat().replace("+00:00", "Z")
+    if published_at is None:
+        published = datetime.now(timezone.utc).replace(
+            microsecond=0).isoformat().replace("+00:00", "Z")
+    else:
+        if not isinstance(published_at, str) or not published_at or len(published_at) > 64:
+            raise ManifestBuildError("Date de publication invalide.")
+        try:
+            parsed_published = datetime.fromisoformat(published_at.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ManifestBuildError(f"Date de publication invalide : {published_at!r}") from exc
+        if parsed_published.tzinfo is None:
+            parsed_published = parsed_published.replace(tzinfo=timezone.utc)
+        published = parsed_published.astimezone(timezone.utc).replace(
+            microsecond=0).isoformat().replace("+00:00", "Z")
     assets: dict[str, dict[str, object]] = {}
     missing: list[str] = []
     for key, suffix in ASSET_SUFFIXES.items():
@@ -104,8 +120,14 @@ def build_manifest(release_dir: Path, version: str, *, tag: str | None = None,
         "assets": assets,
     }
     if min_client:
-        if not VERSION_RE.fullmatch(min_client):
-            raise ManifestBuildError(f"Version client minimale invalide : {min_client!r}")
+        try:
+            minimum = _version_order(min_client)
+        except ManifestBuildError as exc:
+            raise ManifestBuildError(
+                f"Version client minimale invalide : {min_client!r}") from exc
+        if minimum > parsed_version:
+            raise ManifestBuildError(
+                "La version client minimale dépasse la version publiée.")
         data["min_client"] = min_client
     return data
 

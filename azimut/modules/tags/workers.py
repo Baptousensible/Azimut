@@ -1,23 +1,204 @@
-"""Workers d'Azimut Tags : lecture, écriture et annulation (ExifTool via BaseWorker.run_process)."""
+"""Workers d'Azimut Tags : lecture, écriture et annulation (ExifTool via session persistante)."""
 from __future__ import annotations
 
 import os
+import queue
 import shutil
+import stat
+import subprocess
+import sys
+import threading
+import time
+from contextlib import ExitStack
 from pathlib import Path
-from typing import Callable, Sequence
+from typing import Sequence
 from uuid import uuid4
 
-from azimut.core.fsutil import iter_files
+from PySide6.QtCore import QT_TRANSLATE_NOOP
+
+from azimut.core.fsutil import FolderLockError, folder_lock, iter_files
 from azimut.core.logs import get_logger
 from azimut.core.storage import get_storage
-from azimut.core.workers import BaseWorker, ProcessResult
+from azimut.core.workers import BaseWorker, CancelledError, ProcessResult
 from azimut.modules.tags import engine as eng
 
 _log = get_logger("tags.workers")
+_UNDO_DISK_MARGIN = 16 * 1024 * 1024
+_MAX_SESSION_OUTPUT = 64 * 1024 * 1024
+
+
+class _ExifToolSession:
+    """Processus ExifTool persistant (``-stay_open``) : un seul démarrage pour tout le lot.
+
+    Chaque commande est envoyée sur stdin et se termine par ``-execute`` ; ExifTool répond
+    ``{ready}`` quand elle est finie. stdout et stderr sont lus séparément pour que les
+    avertissements ne corrompent pas le JSON ; chaque erreur reste associée à sa commande.
+    Toute panne du processus le rend inutilisable ; l'appelant reçoit un échec propre, sans
+    exception qui ferait tomber le worker.
+    """
+
+    def __init__(self, owner: "_ExifToolWorker") -> None:
+        self._owner = owner
+        self._proc: subprocess.Popen | None = None
+        self._out_lines: queue.Queue = queue.Queue()
+        self._err_lines: queue.Queue = queue.Queue()
+        self._readers: list[threading.Thread] = []
+
+    def _start(self) -> tuple[bool, str]:
+        if self._proc is not None and self._proc.poll() is None:
+            return True, ""
+        self.close()
+        kwargs: dict = {}
+        if sys.platform == "win32":
+            kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+        else:
+            kwargs["start_new_session"] = True
+        try:
+            proc = subprocess.Popen(
+                [str(self._owner._exiftool), "-stay_open", "True", "-@", "-"],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                bufsize=0, **kwargs)
+        except OSError as exc:
+            return False, f"Impossible de lancer « {self._owner._exiftool.name} » : {exc}"
+        self._proc = proc
+        self._out_lines = queue.Queue()
+        self._err_lines = queue.Queue()
+        self._owner.track_process(proc)
+        self._readers = []
+        for stream, lines, name in ((proc.stdout, self._out_lines, "azimut-exiftool-out"),
+                                    (proc.stderr, self._err_lines, "azimut-exiftool-err")):
+            reader = threading.Thread(target=self._pump, args=(stream, lines), name=name, daemon=True)
+            reader.start()
+            self._readers.append(reader)
+        return True, ""
+
+    @staticmethod
+    def _pump(stream, lines: queue.Queue) -> None:
+        try:
+            for raw in iter(stream.readline, b""):
+                lines.put(raw.decode("utf-8", errors="replace").rstrip("\r\n"))
+        except (OSError, ValueError) as exc:
+            _log.debug("Lecture d'ExifTool interrompue : %s", exc)
+        finally:
+            lines.put(None)
+            try:
+                stream.close()
+            except (OSError, ValueError) as exc:
+                _log.debug("Fermeture du flux ExifTool impossible : %s", exc)
+
+    @staticmethod
+    def _drain(q: queue.Queue) -> list[str]:
+        out: list[str] = []
+        while True:
+            try:
+                line = q.get_nowait()
+            except queue.Empty:
+                return out
+            if line is None:
+                continue
+            out.append(line)
+
+    def execute(self, lines: list[str], timeout: float = 120.0) -> ProcessResult:
+        """Envoie une commande et renvoie un ``ProcessResult``.
+
+        Si l'annulation arrive après la fin réelle de la commande (marqueur ``{ready}`` déjà reçu),
+        le résultat est renvoyé : le fichier a été écrit et doit être compté. Sinon l'annulation
+        arrête le processus et lève ``CancelledError``.
+        """
+        started, reason = self._start()
+        if not started:
+            return ProcessResult(-1, "", reason)
+        proc = self._proc
+        if proc is None or proc.stdin is None:                 # pragma: no cover - invariant
+            return ProcessResult(-1, "", "ExifTool indisponible.")
+        payload = "\n".join([*lines, "-execute"]) + "\n"
+        self._drain(self._out_lines)              # lignes résiduelles d'une commande précédente
+        self._drain(self._err_lines)
+        try:
+            proc.stdin.write(payload.encode("utf-8"))
+            proc.stdin.flush()
+        except (OSError, ValueError, UnicodeError) as exc:
+            self.close(force=True)
+            return ProcessResult(-1, "", f"ExifTool interrompu : {exc}")
+        out_lines: list[str] = []
+        out_size = 0
+        deadline = time.monotonic() + timeout
+        while True:
+            line: str | None
+            try:
+                line = self._out_lines.get_nowait()
+            except queue.Empty:
+                if self._owner.is_cancelled():
+                    self.close(force=True)
+                    self._owner.check_cancelled()
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    self.close(force=True)
+                    return ProcessResult(-1, "", "", timed_out=True)
+                try:
+                    line = self._out_lines.get(timeout=min(0.1, remaining))
+                except queue.Empty:
+                    continue
+            if line is None:
+                out = "\n".join(out_lines)
+                err_lines = self._drain(self._err_lines)
+                self.close(force=True)
+                reason = "ExifTool s'est arrêté avant la fin de la commande."
+                return ProcessResult(-1, out, "\n".join([*err_lines, reason]))
+            if line.strip() == "{ready}":
+                out_text = "\n".join(out_lines)
+                err_lines = self._drain(self._err_lines)
+                low = out_text.lower()
+                if not err_lines and (not out_lines or "weren't updated" in low
+                                      or "0 image files" in low or "0 files" in low):
+                    try:                                   # stderr arrive juste avant le marqueur
+                        first = self._err_lines.get(timeout=0.05)
+                    except queue.Empty:
+                        first = None
+                    if first is not None:
+                        err_lines.append(first)
+                    err_lines.extend(self._drain(self._err_lines))
+                return ProcessResult(0, out_text, "\n".join(err_lines))
+            out_lines.append(line)
+            out_size += len(line) + 1
+            if out_size > _MAX_SESSION_OUTPUT:
+                self.close(force=True)
+                return ProcessResult(-1, "", "sortie ExifTool trop volumineuse.")
+
+    def close(self, *, force: bool = False) -> None:
+        proc = self._proc
+        if proc is None:
+            return
+        self._proc = None
+        if proc.poll() is None and not force:
+            try:
+                if proc.stdin is not None:
+                    proc.stdin.write(b"-stay_open\nFalse\n")
+                    proc.stdin.flush()
+                    proc.stdin.close()
+            except (OSError, ValueError) as exc:
+                _log.debug("Arrêt propre d'ExifTool impossible : %s", exc)
+            try:
+                proc.wait(timeout=2.0)
+            except subprocess.TimeoutExpired:
+                force = True
+        if proc.poll() is None:
+            self._owner.stop_process(proc)
+        else:
+            self._owner.untrack_process(proc)
+        try:
+            if proc.stdin is not None:
+                proc.stdin.close()
+        except (OSError, ValueError) as exc:
+            _log.debug("Fermeture de stdin ExifTool impossible : %s", exc)
+        readers, self._readers = self._readers, []
+        for reader in readers:
+            if reader.is_alive() and reader is not threading.current_thread():
+                reader.join(timeout=0.5)
 
 
 class _ExifToolWorker(BaseWorker):
-    """Socle commun : exécution d'ExifTool avec fichier d'arguments UTF-8."""
+    """Socle commun : exécution d'ExifTool dans une session persistante UTF-8."""
 
     def __init__(self, exiftool: Path, parent=None) -> None:
         super().__init__(parent)
@@ -25,25 +206,34 @@ class _ExifToolWorker(BaseWorker):
         self.ok_count = 0
         self.error_count = 0
         self.summary = ""
+        self._session = _ExifToolSession(self)
 
-    def _exec(self, build: Callable[[Path], list[str]], lines: list[str], timeout: float) -> ProcessResult:
-        argfile = eng.write_argfile(lines)
-        try:
-            result = self.run_process(build(argfile), timeout=timeout)
-        finally:
-            try:
-                argfile.unlink()
-            except OSError as exc:
-                _log.debug("Fichier d'arguments non supprimé (%s) : %s", argfile, exc)
+    def _cleanup(self) -> None:
+        self._session.close()
+
+    def _exec(self, lines: list[str], timeout: float) -> ProcessResult:
         self.check_cancelled()
-        return result
+        try:
+            eng.validate_session_lines(lines)
+        except ValueError as exc:
+            return ProcessResult(-1, "", str(exc))
+        res = self._session.execute(lines, timeout)
+        if self.is_cancelled() and res.returncode != 0 and not res.timed_out:
+            self.check_cancelled()
+        return res
 
     def read_records(self, paths: Sequence[Path], *, numeric: bool = False) -> list[dict] | None:
         """Enregistrements alignés sur `paths`, ou None si la sortie est inexploitable."""
-        res = self._exec(lambda a: eng.read_command(self._exiftool, a, numeric=numeric),
-                         [str(p) for p in paths], max(120.0, 30.0 * len(paths)))
+        # En mode -stay_open, -q supprime aussi le marqueur {ready} : on l'omet ici.
+        options = [opt for opt in eng.read_args(numeric=numeric) if opt != "-q"]
+        lines = [*options, *[str(p) for p in paths]]
+        res = self._exec(lines, max(120.0, 30.0 * len(paths)))
         if res.timed_out:
             self.emit_log("WARN", "ExifTool : délai dépassé pendant la lecture.")
+            return None
+        if res.returncode != 0 and not res.stdout.strip():
+            detail = res.stderr.strip()[-200:]
+            self.emit_log("WARN", f"ExifTool : lecture impossible. {detail}".rstrip())
             return None
         records = eng.parse_json_output(res.stdout)
         if records is None:
@@ -59,11 +249,19 @@ class _ExifToolWorker(BaseWorker):
         return self._write_mislabelled(path, tag_args, msg, numeric=numeric, backup=backup)
 
     def _write_once(self, path: Path, tag_args: list[str], *, numeric: bool, backup: bool) -> tuple[bool, str]:
-        res = self._exec(lambda a: eng.write_command(self._exiftool, a, numeric=numeric, backup=backup),
-                         [*tag_args, str(path)], 120.0)
+        problem = eng.path_problem(path)
+        if problem:
+            return False, problem
+        try:
+            lines = eng.session_command_lines(path, tag_args, numeric=numeric, backup=backup)
+        except ValueError as exc:
+            return False, str(exc)
+        res = self._exec(lines, 120.0)
         if res.timed_out:
             return False, "délai dépassé"
-        return eng.parse_write_result(res.returncode, res.stdout, res.stderr)
+        if res.returncode != 0:
+            return False, (res.stderr.strip() or "écriture ExifTool impossible")
+        return eng.parse_write_result(0, res.stdout, res.stderr)
 
     def _write_mislabelled(self, path: Path, tag_args: list[str], reason: str, *,
                            numeric: bool, backup: bool) -> tuple[bool, str]:
@@ -117,20 +315,30 @@ class ReadWorker(_ExifToolWorker):
         self._paths = [Path(p) for p in paths]
         self._recursive = recursive
 
-    def _collect(self) -> list[Path]:
+    def _collect(self) -> tuple[list[Path], list[eng.FileTags]]:
         seen: set[str] = set()
         files: list[Path] = []
+        pre_errors: list[eng.FileTags] = []
 
         def add(p: Path) -> None:
-            k = eng.path_key(p)
-            if k not in seen:
-                seen.add(k)
-                files.append(p)
+            absolute = Path(os.path.abspath(os.fspath(p)))
+            key = eng.path_key(absolute)
+            if key in seen:
+                return
+            seen.add(key)
+            problem = eng.path_problem(absolute)
+            if problem:
+                pre_errors.append(eng.FileTags(path=absolute, error=problem))
+                self.emit_log("WARN", f"{absolute.name} : {problem}")
+            else:
+                files.append(absolute)
 
         self.emit_status(self.tr("Recherche des fichiers…"))
-        for p in self._paths:
+        for raw in self._paths:
+            p = Path(raw)
             if p.is_dir():
-                for f in iter_files(p, recursive=self._recursive, extensions=eng.SUPPORTED_EXTENSIONS,
+                root = Path(os.path.abspath(os.fspath(p)))
+                for f in iter_files(root, recursive=self._recursive, extensions=eng.SUPPORTED_EXTENSIONS,
                                     skip_hidden=True, cancel=self.is_cancelled):
                     add(f)
             elif p.is_file():
@@ -139,14 +347,15 @@ class ReadWorker(_ExifToolWorker):
                 self.emit_log("WARN", f"Introuvable : {p}")
         self.check_cancelled()
         files.sort(key=lambda f: str(f).lower())
-        return files
+        return files, pre_errors
 
     def do_work(self) -> list[eng.FileTags]:
-        files = self._collect()
-        total = len(files)
-        results: list[eng.FileTags] = []
+        files, pre_errors = self._collect()
+        total = len(files) + len(pre_errors)
+        results: list[eng.FileTags] = list(pre_errors)
+        self.error_count = len(pre_errors)
         self.emit_log("INFO", f"{total} fichier(s) à lire.")
-        done = 0
+        done = len(pre_errors)
         for chunk in eng.chunks(files, eng.READ_CHUNK):
             self.check_cancelled()
             records = self.read_records(chunk)
@@ -169,36 +378,105 @@ class ReadWorker(_ExifToolWorker):
                     self.error_count += 1
                     self.emit_log("ERR", f"{p.name} : lecture impossible.")
                 else:
-                    ft.entries = eng.parse_entries(rec)
-                    err = rec.get("ExifTool:Error") or rec.get("Error")
+                    err = eng.record_error(p, rec)
+                    entries = eng.parse_entries(rec)
                     if err:
-                        ft.error = str(err)
-                        self.emit_log("WARN", f"{p.name} : {err}")
-                    self.ok_count += 1
+                        ft.error = err
+                        ft.entries = entries
+                        self.error_count += 1
+                        self.emit_log("ERR", f"{p.name} : {err}")
+                    else:
+                        ft.entries = entries
+                        self.ok_count += 1
                 results.append(ft)
             done += len(chunk)
             self.emit_progress(done, total, chunk[-1].name)
-        self.summary = self.tr("{ok} fichier(s) lu(s), {errors} erreur(s)").format(
+        self.set_summary(QT_TRANSLATE_NOOP(
+            "ReadWorker", "{ok} fichier(s) lu(s), {errors} erreur(s)"),
             ok=self.ok_count, errors=self.error_count)
         self.emit_log("OK" if not self.error_count else "WARN", self.summary)
         return results
+
+
+def undo_target_problem(path: Path, *, need_space: bool) -> str | None:
+    """Garde-fous avant écriture : fichier ordinaire, inscriptible, espace libre."""
+    try:
+        st = path.lstat()
+    except OSError:
+        return "Fichier introuvable."
+    if not stat.S_ISREG(st.st_mode):
+        return "Lien symbolique ou fichier spécial refusé : aucune écriture."
+    if not (st.st_mode & 0o222):
+        return "Fichier en lecture seule : aucune écriture."
+    if need_space:
+        if not os.access(path.parent, os.W_OK):
+            return "Dossier en lecture seule : aucune écriture."
+        try:
+            free = shutil.disk_usage(path.parent).free
+        except OSError:
+            free = None
+        if free is not None and free < st.st_size + _UNDO_DISK_MARGIN:
+            return "Espace disque insuffisant pour réécrire le fichier."
+    return None
+
+
+def _remove_temp_files(temp_files: Sequence[Path]) -> None:
+    for p in temp_files:
+        try:
+            p.unlink()
+        except OSError as exc:
+            _log.debug("Fichier de valeur non supprimé (%s) : %s", p, exc)
+
+
+def _delete_parts(storage, collection: str, key: str) -> None:
+    parts_coll = eng.undo_parts_collection(collection)
+    prefix = eng.undo_part_prefix(key)
+    try:
+        keys = storage.list_keys(parts_coll)
+    except Exception as exc:
+        _log.debug("Liste des parties d'annulation impossible : %s", exc)
+        return
+    for pk in keys:
+        if pk.startswith(prefix):
+            try:
+                storage.delete(parts_coll, pk)
+            except Exception as exc:
+                _log.debug("Partie d'annulation non supprimée (%s) : %s", pk, exc)
+
+
+def _lock_folders(stack: ExitStack, paths: Sequence[Path]) -> None:
+    folders = sorted({p.parent for p in paths}, key=lambda f: str(f).lower())
+    for folder in folders:
+        stack.enter_context(folder_lock(folder))
 
 
 # ═════════════════════════════════════════════════════════════════════════════
 class WriteWorker(_ExifToolWorker):
     """Applique les modifications à chaque fichier, après enregistrement de l'état précédent.
 
-    Résultat : {"written": list[Path], "key": clé d'annulation | None}.
+    Résultat : {"written": list[Path], "key": clé d'annulation | None, "targets": [...]}.
     """
 
     def __init__(self, exiftool: Path, files: Sequence[Path | str], changes: Sequence[eng.TagChange],
                  align_mtime: bool = False, parent=None, *, backup: bool = False) -> None:
         super().__init__(exiftool, parent)
-        self._files = [Path(f) for f in files]
+        seen: set[str] = set()
+        normalized: list[Path] = []
+        for f in files:
+            p = Path(os.path.abspath(os.fspath(f)))
+            k = eng.path_key(p)
+            if k not in seen:
+                seen.add(k)
+                normalized.append(p)
+        self._files = normalized
         self._changes = list(changes)
         self._align = align_mtime
         self._backup = backup
         self.result: dict | None = None        # renseigné même si le lot est annulé
+
+    def _base_result(self) -> dict:
+        return {"written": [], "key": None, "total": len(self._files),
+                "cancelled": False, "targets": [str(p) for p in self._files]}
 
     def do_work(self) -> dict:
         problems = eng.validate_changes(self._changes)
@@ -206,93 +484,204 @@ class WriteWorker(_ExifToolWorker):
             for p in problems:
                 self.emit_log("ERR", p)
             self.error_count = len(self._files)
-            self.summary = self.tr("Modifications refusées : {reason}").format(reason=problems[0])
-            return {"written": [], "key": None}
+            self.set_summary(QT_TRANSLATE_NOOP("WriteWorker", "Modifications refusées : {reason}"),
+                             reason=problems[0])
+            self.result = self._base_result()
+            return self.result
 
         when = eng.date_from_changes(self._changes) if self._align else None
         total = len(self._files)
         records: list[dict] = []
         written: list[Path] = []
         key: str | None = None
+        storage = None
+        result = self._base_result()
         try:
-            for i, path in enumerate(self._files, 1):
-                self.check_cancelled()
-                self._one(path, when, records, written)
-                self.emit_progress(i, total, path.name)
+            with ExitStack() as locks:
+                aborted = False
+                try:
+                    _lock_folders(locks, self._files)
+                except FolderLockError as exc:
+                    self.error_count = total
+                    aborted = True
+                    self.emit_log("ERR", f"{exc} Aucune écriture effectuée.")
+                if not aborted:
+                    try:
+                        storage = get_storage()
+                        key = eng.new_undo_key()
+                        storage.save(eng.UNDO_COLLECTION, key,
+                                     eng.undo_record([], self._changes, complete=False))
+                    except Exception as exc:
+                        self.error_count = total
+                        aborted = True
+                        key = None
+                        self.emit_log("ERR", f"Sauvegarde d'annulation impossible : {exc}. "
+                                             "Aucune écriture effectuée.")
+                if not aborted:
+                    for i, path in enumerate(self._files, 1):
+                        self.check_cancelled()
+                        self._one(path, when, i, key, storage, records, written)
+                        self.emit_progress(i, total, path.name)
         finally:
-            key = self._save_undo(records)
-            self.summary = self.tr("{ok} fichier(s) modifié(s), {errors} erreur(s)").format(
+            if key is not None and storage is not None:
+                key = self._finalize_undo(storage, key, records)
+            self.set_summary(QT_TRANSLATE_NOOP(
+                "WriteWorker", "{ok} fichier(s) modifié(s), {errors} erreur(s)"),
                 ok=self.ok_count, errors=self.error_count)
-            self.result = {"written": list(written), "key": key, "total": total,
-                           "cancelled": self.is_cancelled()}
+            result = {"written": list(written), "key": key, "total": total,
+                      "cancelled": self.is_cancelled(), "targets": [str(p) for p in self._files]}
+            self.result = result
         self.emit_log("OK" if not self.error_count else "WARN", self.summary)
         self.check_cancelled()
-        return self.result
+        return result
 
-    def _one(self, path: Path, when, records: list[dict], written: list[Path]) -> None:
+    def _one(self, path: Path, when, idx: int, key: str, storage,
+             records: list[dict], written: list[Path]) -> None:
         refusal = eng.write_refusal(path)
         if refusal:
             self.error_count += 1
             self.emit_log("ERR", refusal)
             return
-        if not path.is_file():
+        problem = undo_target_problem(path, need_space=True)
+        if problem:
+            self.error_count += 1
+            self.emit_log("ERR", f"{path.name} : {problem}")
+            return
+        try:
+            st = path.stat()
+        except OSError:
             self.error_count += 1
             self.emit_log("ERR", f"{path.name} : fichier introuvable.")
             return
-        try:
-            resolved = eng.resolve_changes(path, self._changes)
-            tag_args = eng.change_args(resolved)
-        except ValueError as exc:
-            self.error_count += 1
-            self.emit_log("ERR", f"{path.name} : {exc}")
-            return
-        # Pas d'écriture sans instantané : sinon l'annulation serait impossible.
+        pre = eng.fingerprint_from_stat(st)
+        mtime, atime = st.st_mtime, st.st_atime
         recs = self.read_records([path], numeric=True)
         rec = recs[0] if recs else None
         if not rec:
             self.error_count += 1
             self.emit_log("ERR", f"{path.name} : lecture préalable impossible, aucune écriture.")
             return
-        before, unrestorable = eng.snapshot_before(eng.parse_entries(rec), resolved)
-        try:
-            mtime = path.stat().st_mtime
-        except OSError:
-            mtime = None
-        ok, msg = self.write_tags(path, tag_args, backup=self._backup)
-        if not ok:
+        record_error = eng.record_error(path, rec)
+        if record_error:
             self.error_count += 1
-            self.emit_log("ERR", f"{path.name} : {msg}")
+            self.emit_log("ERR", f"{path.name} : {record_error} Aucune écriture.")
             return
-        if msg:
-            self.emit_log("WARN", f"{path.name} : {msg}")
-        if when is not None:
+        entries = eng.parse_entries(rec)
+        if not eng.fingerprint_matches(pre, eng.file_fingerprint(path)):
+            self.error_count += 1
+            self.emit_log("ERR", f"{path.name} : modifié pendant la lecture, aucune écriture.")
+            return
+        temp_files: list[Path] = []
+        part_key = eng.undo_part_key(key, idx)
+        part_saved = False
+        try:
             try:
-                ts = when.timestamp()
-                os.utime(path, (ts, ts))
-            except (OSError, OverflowError, ValueError) as exc:
-                self.emit_log("WARN", f"{path.name} : date de modification non alignée ({exc}).")
-        if unrestorable:
-            self.emit_log("WARN", f"{path.name} : {len(unrestorable)} valeur(s) binaire(s) non restaurables.")
-        records.append(eng.snapshot_record(path, mtime, before, unrestorable))
-        written.append(path)
-        self.ok_count += 1
-        self.emit_log("OK", f"{path.name} : {len(tag_args)} modification(s) écrite(s).")
+                resolved = eng.resolve_changes(path, self._changes, entries=entries)
+                tag_args = eng.change_args_exact(resolved, temp_files)
+            except ValueError as exc:
+                self.error_count += 1
+                self.emit_log("ERR", f"{path.name} : {exc}")
+                return
+            before, unrestorable = eng.snapshot_before(entries, resolved)
+            record = eng.snapshot_record(path, mtime, before, unrestorable, atime=atime, pre=pre)
+            record["index"] = idx
+            if before:
+                try:
+                    storage.save(eng.UNDO_PARTS_COLLECTION, part_key, {"file": record})
+                    part_saved = True
+                except Exception as exc:
+                    self.error_count += 1
+                    self.emit_log("ERR", f"{path.name} : instantané d'annulation impossible ({exc}), "
+                                         "aucune écriture.")
+                    return
+            if not eng.fingerprint_matches(pre, eng.file_fingerprint(path)):
+                self.error_count += 1
+                self.emit_log("ERR", f"{path.name} : modifié avant l'écriture, aucune écriture.")
+                if part_saved:
+                    try:
+                        storage.delete(eng.UNDO_PARTS_COLLECTION, part_key)
+                    except Exception as exc:
+                        _log.debug("Partie d'annulation non supprimée : %s", exc)
+                return
+            try:
+                ok, msg = self.write_tags(path, tag_args, backup=self._backup)
+            except CancelledError:
+                # Écriture interrompue : le fichier est peut-être modifié. L'instantané reste
+                # disponible pour l'annulation, mais le fichier n'est pas déclaré écrit.
+                if part_saved:
+                    uncertain = dict(record)
+                    uncertain["uncertain"] = True
+                    records.append(uncertain)
+                raise
+            if not ok:
+                self.error_count += 1
+                self.emit_log("ERR", f"{path.name} : {msg}")
+                if part_saved:
+                    try:
+                        storage.delete(eng.UNDO_PARTS_COLLECTION, part_key)
+                    except Exception as exc:
+                        _log.debug("Partie d'annulation non supprimée : %s", exc)
+                return
+            if msg:
+                self.emit_log("WARN", f"{path.name} : {msg}")
+            if when is not None:
+                try:
+                    ts = when.timestamp()
+                    current = path.stat().st_mtime
+                    if abs(current - ts) > 1e-6:
+                        os.utime(path, (ts, ts))
+                except (OSError, OverflowError, ValueError) as exc:
+                    self.emit_log("WARN", f"{path.name} : date de modification non alignée ({exc}).")
+            if unrestorable:
+                self.emit_log("WARN", f"{path.name} : {len(unrestorable)} valeur(s) binaire(s) non restaurables.")
+            post = eng.file_fingerprint(path)
+            if post is None:
+                self.emit_log("WARN", f"{path.name} : empreinte après écriture indisponible.")
+            final_record = eng.snapshot_record(path, mtime, before, unrestorable, atime=atime,
+                                               pre=pre, post=post)
+            final_record["index"] = idx
+            if before and part_saved:
+                try:
+                    storage.save(eng.UNDO_PARTS_COLLECTION, part_key, {"file": final_record})
+                except Exception as exc:
+                    self.emit_log("WARN", f"{path.name} : mise à jour de l'instantané partiel impossible "
+                                          f"({exc}).")
+            records.append(final_record)
+            written.append(path)
+            self.ok_count += 1
+            self.emit_log("OK", f"{path.name} : {len(tag_args)} modification(s) écrite(s).")
+        finally:
+            _remove_temp_files(temp_files)
 
-    def _save_undo(self, records: list[dict]) -> str | None:
-        useful = [r for r in records if r["before"]]
+    def _finalize_undo(self, storage, key: str, records: list[dict]) -> str | None:
+        useful = [r for r in records if isinstance(r.get("before"), dict) and r["before"]]
         if not useful:
             if records:
                 self.emit_log("INFO", "Aucune valeur à restaurer : pas d'annulation enregistrée.")
+            try:
+                eng.delete_undo_batch(storage, eng.UNDO_COLLECTION, key)
+            except Exception as exc:
+                self.emit_log("WARN", f"Nettoyage de l'annulation impossible : {exc}")
             return None
-        key = eng.new_undo_key()
         try:
-            storage = get_storage()
-            storage.save(eng.UNDO_COLLECTION, key, eng.undo_record(useful, self._changes))
-            for old in eng.keys_to_prune(storage.list_keys(eng.UNDO_COLLECTION)):
-                storage.delete(eng.UNDO_COLLECTION, old)
-        except Exception as exc:                                  # le stockage ne doit pas faire échouer le lot
-            self.emit_log("WARN", f"Sauvegarde d'annulation impossible : {exc}")
-            return None
+            storage.save(eng.UNDO_COLLECTION, key,
+                         eng.undo_record(useful, self._changes, complete=True))
+        except Exception as exc:
+            # Le document incomplet et les parties déjà écrites restent exploitables au prochain lancement.
+            self.emit_log("ERR", f"Finalisation de l'annulation impossible ({exc}) : "
+                                 "les parties enregistrées restent utilisables.")
+            return key
+        _delete_parts(storage, eng.UNDO_COLLECTION, key)
+        try:
+            old_keys = eng.keys_to_prune(storage.list_keys(eng.UNDO_COLLECTION))
+            for old in old_keys:
+                if old != key:
+                    try:
+                        eng.delete_undo_batch(storage, eng.UNDO_COLLECTION, old)
+                    except Exception as exc:
+                        self.emit_log("WARN", f"Nettoyage de l'ancienne annulation {old} impossible : {exc}")
+        except Exception as exc:
+            self.emit_log("WARN", f"Nettoyage des annulations impossible : {exc}")
         return key
 
 
@@ -300,61 +689,166 @@ class WriteWorker(_ExifToolWorker):
 class UndoWorker(_ExifToolWorker):
     """Rétablit l'état enregistré par une application (valeurs, ou suppression des tags absents).
 
-    Résultat : {"restored": list[Path], "failed": int}.
+    Résultat : {"restored": list[Path], "failed": int, "failed_paths": [...], "remaining": int}.
     """
+    _summary_context = "UndoWorker"        # sous-classe TakeoutUndoWorker : même contexte
 
-    def __init__(self, exiftool: Path, key: str, parent=None, *, collection: str = eng.UNDO_COLLECTION) -> None:
+    def __init__(self, exiftool: Path, key: str, parent=None, *,
+                 collection: str = eng.UNDO_COLLECTION, lock_folders: bool = True) -> None:
         super().__init__(exiftool, parent)
         self._key = key
         self._collection = collection
+        self._lock_folders = lock_folders
+        self.result: dict | None = None
 
     def do_work(self) -> dict:
         storage = get_storage()
-        rec = storage.load(self._collection, self._key)
-        if not rec or not rec.get("files"):
-            self.emit_log("ERR", "Sauvegarde d'annulation introuvable ou vide.")
-            self.summary = self.tr("Aucune sauvegarde d'annulation exploitable")
-            return {"restored": [], "failed": 0}
-        files = rec["files"]
-        restored: list[Path] = []
-        failed: list[dict] = []
-        total = len(files)
         try:
-            for i, item in enumerate(files, 1):
-                self.check_cancelled()
-                path = Path(item.get("path", ""))
-                if not path.is_file():
-                    self.emit_log("ERR", f"{path.name or item.get('path')} : fichier introuvable.")
-                    failed.append(item)
-                else:
-                    changes = eng.restoration_changes(item.get("before") or {})
-                    ok, msg = True, ""
-                    if changes:
-                        ok, msg = self.write_tags(path, eng.change_args(changes), numeric=True)
-                    if ok:
-                        mt = item.get("mtime")
-                        if mt is not None:
-                            at = item.get("atime")
-                            try:                         # atime absent des anciens enregistrements
-                                os.utime(path, (at if at is not None else mt, mt))
-                            except OSError as exc:
-                                _log.debug("Date du fichier non restaurée (%s) : %s", path, exc)
-                        restored.append(path)
-                        self.emit_log("OK", f"Restauré : {path.name}")
-                    else:
-                        self.emit_log("ERR", f"{path.name} : {msg}")
-                        failed.append(item)
-                self.emit_progress(i, total, path.name)
+            rec = eng.load_undo_record(storage, self._collection, self._key)
+        except Exception as exc:
+            self.emit_log("ERR", f"Sauvegarde d'annulation illisible : {exc}")
+            self.set_summary(QT_TRANSLATE_NOOP(
+                "UndoWorker", "Aucune sauvegarde d'annulation exploitable"))
+            self.result = {"restored": [], "failed": 0, "failed_paths": [], "remaining": 0}
+            return self.result
+        if not isinstance(rec, dict) or not isinstance(rec.get("files"), list):
+            self.emit_log("ERR", "Sauvegarde d'annulation introuvable ou vide.")
+            self.set_summary(QT_TRANSLATE_NOOP(
+                "UndoWorker", "Aucune sauvegarde d'annulation exploitable"))
+            self.result = {"restored": [], "failed": 0, "failed_paths": [], "remaining": 0}
+            return self.result
+        raw_items = rec["files"]
+        items = [item for item in raw_items if isinstance(item, dict)]
+        invalid = len(raw_items) - len(items)
+        if not items:
+            if invalid:
+                self.emit_log("ERR", "Sauvegarde d'annulation invalide.")
+            else:
+                self.emit_log("ERR", "Sauvegarde d'annulation introuvable ou vide.")
+            self.set_summary(QT_TRANSLATE_NOOP(
+                "UndoWorker", "Aucune sauvegarde d'annulation exploitable"))
+            self.result = {"restored": [], "failed": invalid, "failed_paths": [], "remaining": 0}
+            # Un lot incomplet sans fichier lisible peut avoir des parties momentanément
+            # indisponibles : le conserver plutôt que d'effacer une sauvegarde à l'aveugle.
+            if rec.get("complete") is not False:
+                try:                              # lot vide (plantage avant écriture) ou corrompu
+                    eng.delete_undo_batch(storage, self._collection, self._key)
+                except Exception as exc:
+                    _log.debug("Annulation vide non supprimée : %s", exc)
+            return self.result
+        remaining: dict[int, dict] = dict(enumerate(items))
+        restored: list[Path] = []
+        failed_paths: list[str] = []
+        failed_count = invalid
+        total = len(items)
+        persist = True
+        self.result = None
+        try:
+            with ExitStack() as locks:
+                if self._lock_folders:
+                    try:
+                        _lock_folders(locks, [Path(str(item.get("path", ""))) for item in items
+                                              if isinstance(item.get("path"), str) and item.get("path")])
+                    except FolderLockError as exc:
+                        self.emit_log("ERR", f"{exc} Aucune restauration effectuée.")
+                        failed_count += total
+                        failed_paths.extend(str(item.get("path", "")) for item in items)
+                        persist = False
+                if persist:
+                    for i, item in enumerate(items, 1):
+                        self.check_cancelled()
+                        path, message, retryable = self._undo_one(item, storage)
+                        if isinstance(path, Path):
+                            restored.append(path)
+                            remaining.pop(i - 1, None)
+                        else:
+                            failed_count += 1
+                            failed_paths.append(str(item.get("path", "")))
+                            self.emit_log("ERR", f"{Path(str(item.get('path', ''))).name} : {message}")
+                            if not retryable:
+                                remaining.pop(i - 1, None)
+                        self.emit_progress(i, total, Path(str(item.get("path", ""))).name)
         finally:
-            self.ok_count, self.error_count = len(restored), len(failed)
-            self.summary = self.tr("{ok} fichier(s) restauré(s), {errors} erreur(s)").format(
+            remaining_items = [remaining[i] for i in sorted(remaining)]
+            if persist:
+                try:
+                    if remaining_items:
+                        storage.save(self._collection, self._key,
+                                     {**rec, "files": remaining_items, "complete": True})
+                        _delete_parts(storage, self._collection, self._key)
+                    else:
+                        eng.delete_undo_batch(storage, self._collection, self._key)
+                except Exception as exc:
+                    self.emit_log("WARN", f"Mise à jour de la sauvegarde d'annulation impossible : {exc}")
+            self.ok_count, self.error_count = len(restored), failed_count
+            self.set_summary(QT_TRANSLATE_NOOP(
+                "UndoWorker", "{ok} fichier(s) restauré(s), {errors} erreur(s)"),
                 ok=self.ok_count, errors=self.error_count)
-            try:
-                if failed:                                       # on ne garde que ce qui reste à restaurer
-                    storage.save(self._collection, self._key, {**rec, "files": failed})
-                elif len(restored) == total:
-                    storage.delete(self._collection, self._key)
-            except Exception as exc:
-                self.emit_log("WARN", f"Mise à jour de la sauvegarde d'annulation impossible : {exc}")
-        self.emit_log("OK" if not failed else "WARN", self.summary)
-        return {"restored": restored, "failed": len(failed)}
+            self.result = {"restored": restored, "failed": failed_count,
+                           "failed_paths": failed_paths, "remaining": len(remaining_items)}
+        self.emit_log("OK" if not failed_count else "WARN", self.summary)
+        return self.result
+
+    def _undo_one(self, item: dict, storage) -> tuple[Path | None, str, bool]:
+        """Restaure un fichier ; renvoie (chemin, message, réessayable plus tard)."""
+        raw = item.get("path")
+        if not isinstance(raw, str) or not os.path.isabs(raw):
+            return None, "chemin d'annulation invalide.", False
+        path = Path(raw)
+        before = item.get("before")
+        if not isinstance(before, dict):
+            return None, "état précédent invalide dans la sauvegarde.", False
+        try:
+            changes = eng.restoration_changes(before)
+        except ValueError as exc:
+            return None, str(exc), False
+        problem = undo_target_problem(path, need_space=bool(changes))
+        if problem:
+            return None, problem, not problem.startswith("Lien symbolique")
+        refusal = eng.write_refusal(path)
+        if refusal and changes:
+            return None, refusal, False
+        current = eng.file_fingerprint(path)
+        post = item.get("post")
+        if isinstance(post, dict):
+            if not eng.fingerprint_matches(post, current):
+                return None, "fichier modifié ou remplacé depuis l'application : annulation ignorée.", False
+        elif item.get("uncertain"):
+            self.emit_log("WARN", f"{path.name} : écriture interrompue, restauration de l'état précédent.")
+        else:
+            # Ancienne sauvegarde (ou partie non finalisée avant l'ajout des empreintes).
+            self.emit_log("WARN", f"{path.name} : ancienne sauvegarde sans empreinte, "
+                                  "contrôle d'identité impossible.")
+        temp_files: list[Path] = []
+        try:
+            if changes:
+                args = eng.change_args_exact(changes, temp_files)
+                if not eng.fingerprint_matches(current, eng.file_fingerprint(path)):
+                    return None, "fichier modifié pendant la préparation : annulation ignorée.", False
+                try:
+                    ok, msg = self.write_tags(path, args, numeric=True)
+                except CancelledError:
+                    # Annulation en pleine restauration : le fichier a pu changer avant l'arrêt.
+                    # On enregistre son empreinte pour pouvoir reprendre sans le confondre avec
+                    # une modification ultérieure de l'utilisateur.
+                    after = eng.file_fingerprint(path)
+                    if after is not None and not eng.fingerprint_matches(current, after):
+                        item["post"] = after
+                    raise
+            else:
+                ok, msg = True, ""
+        except ValueError as exc:
+            return None, str(exc), False
+        finally:
+            _remove_temp_files(temp_files)
+        if not ok:
+            return None, msg or "écriture ExifTool impossible", True
+        mt = item.get("mtime")
+        if mt is not None:
+            at = item.get("atime")
+            try:                         # atime absent des anciens enregistrements
+                os.utime(path, (at if at is not None else mt, mt))
+            except (OSError, OverflowError, ValueError) as exc:
+                _log.debug("Date du fichier non restaurée (%s) : %s", path, exc)
+        self.emit_log("OK", f"Restauré : {path.name}")
+        return path, "", False

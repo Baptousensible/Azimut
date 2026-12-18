@@ -549,7 +549,20 @@ def test_collision_unique_naming_and_rerun(tmp_path):
     assert unique_path(out / "a.avif").name == "a__1.avif"          # même schéma que unique_path
     (out / "a__1.avif").write_bytes(b"x")
     again = engine.plan_jobs(items, BY_KIND, None, ALL_ENC)
-    assert [j.state for j in again] == [engine.STATE_SKIPPED, engine.STATE_SKIPPED]
+    # Sorties sans manifeste : inconnues, jamais « Déjà converti » ni écrasées ; noms libres suivants.
+    assert [j.state for j in again] == [engine.STATE_PENDING, engine.STATE_PENDING]
+    assert [j.dest.name for j in again] == ["a__2.avif", "a__3.avif"]
+    assert (out / "a.avif").read_bytes() == b"x" and (out / "a__1.avif").read_bytes() == b"x"
+    # Avec les manifestes correspondants, le passage suivant reconnaît ses propres sorties.
+    manifests = {}
+    for job in again:
+        rec = {"profile": engine.fingerprint_for(job), "source": str(job.item.path),
+               "source_size": job.item.size, "source_mtime": job.item.mtime, "dest_size": 1}
+        manifests.setdefault(out, {})[job.dest.name] = rec
+        job.dest.write_bytes(b"y")
+    skipped = engine.plan_jobs(items, BY_KIND, None, ALL_ENC, manifests=manifests)
+    assert [j.state for j in skipped] == [engine.STATE_SKIPPED, engine.STATE_SKIPPED]
+    assert [j.dest.name for j in skipped] == ["a__2.avif", "a__3.avif"]
 
 
 def test_source_copy_counts_as_done(tmp_path):
@@ -558,7 +571,14 @@ def test_source_copy_counts_as_done(tmp_path):
     out = tmp_path / "S_Converted"; out.mkdir()
     (out / "top.png").write_bytes(b"abcde")                          # copie conservée au passage précédent
     items = engine.scan_inputs([str(src)]).items
-    assert engine.plan_jobs(items, BY_KIND, None, ALL_ENC)[0].state == engine.STATE_SKIPPED
+    # Sans manifeste, une copie homonyme inconnue n'est jamais prise pour « fait ».
+    pending = engine.plan_jobs(items, BY_KIND, None, ALL_ENC)[0]
+    assert pending.state == engine.STATE_PENDING and not pending.final
+    rec = {"profile": engine.fingerprint_for(pending), "source": str(items[0].path),
+           "source_size": items[0].size, "source_mtime": items[0].mtime, "dest_size": 5}
+    done = engine.plan_jobs(items, BY_KIND, None, ALL_ENC,
+                            manifests={out: {"top.png": rec}})[0]
+    assert done.state == engine.STATE_SKIPPED and done.final == out / "top.png"
 
 
 def test_scan_inputs_options(tmp_path):

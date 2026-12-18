@@ -10,8 +10,15 @@ from datetime import datetime
 
 import pytest
 
+from azimut.core import i18n
 from azimut.core import storage as storage_mod
-from azimut.core.history import HistoryEntry, HistoryStore
+from azimut.core.history import (
+    HistoryEntry,
+    HistoryStore,
+    history_texts,
+    render_summary_spec,
+    translate_legacy_summary,
+)
 from azimut.core.paths import user_data_dir
 from azimut.core.storage import LocalJsonStorage, StorageBackend, get_storage, set_storage
 
@@ -203,3 +210,198 @@ def test_history_with_local_storage(tmp_path):
     for i in range(3):
         hs.add(_e(n=i, details={"d": i}))
     assert [r.details["d"] for r in HistoryStore(LocalJsonStorage(tmp_path)).recent()] == [2, 1]
+
+
+# ── Traduction des résumés d'historique ──────────────────────────────────
+_CONVERT_LEGACY = (
+    "12 converti(s), 1 copié(s), 0 source(s) conservée(s), 0 déjà converti(s), "
+    "0 non pris en charge, 0 erreur(s) ; gain : 10 Mo ; métadonnées Takeout : 2, "
+    "sans JSON : 1 ; pistes audio ignorées : 2")
+_DEDUP_LEGACY = (
+    "10 fichier(s) analysé(s), 2 groupe(s) (2 identique(s), 1 similaire(s)), "
+    "gain libérable : 1,2 Go")
+_SCOPE_LEGACY = "mère 10 / 2 · fille 9 / 2 · 1 · contenu vérifié"
+_AUDIT_LEGACY = "mère 10 / 2 · fille 9 / 2 · 1 · contenu non vérifié pour 3 fichier(s)"
+
+
+@pytest.mark.parametrize("lang,expected", [
+    ("de", ("konvertiert", "Takeout-Metadaten", "übersprungene Audiotitel",
+            "2 identisch, 1 ähnlich", "Eltern 10 / 2", "Kind 9 / 2", "Inhalt geprüft",
+            "nicht verifizierter Inhalt für 3-Datei(en)")),
+    ("ja", ("変換", "Takeout メタデータ", "スキップされたオーディオ トラック",
+            "同一 2 件, 類似 1 件", "親 10 / 2", "子 9 / 2", "内容確認済み",
+            "3 ファイルの未検証のコンテンツ")),
+    ("he", ("הומרו", "מטא-נתוני Takeout", "רצועות אודיו שדילג עליהן",
+            "2 זהים, 1 דומים", "אב 10 / 2", "בן 9 / 2", "התוכן אומת",
+            "תוכן לא מאומת עבור קבצי 3")),
+])
+def test_legacy_composite_summaries_follow_active_language(qapp, lang, expected):
+    """Un ancien résumé (clauses, répartition imbriquée, audit) reste traduit dans la langue active."""
+    i18n.install(qapp, lang)
+    try:
+        convert = translate_legacy_summary(_CONVERT_LEGACY)
+        dedup = translate_legacy_summary(_DEDUP_LEGACY)
+        scope = translate_legacy_summary(_SCOPE_LEGACY)
+        audit = translate_legacy_summary(_AUDIT_LEGACY)
+    finally:
+        i18n.uninstall(qapp)
+    for text in (convert, dedup, scope, audit):
+        assert "fichier(s)" not in text and "métadonnées" not in text.lower()
+        assert "converti(s)" not in text and "mère" not in text and "fille" not in text
+    assert "contenu vérifié" not in scope and "contenu non vérifié" not in audit
+    assert all(token in (" ".join((convert, dedup, scope, audit))) for token in expected)
+
+
+def test_legacy_summary_handles_unknown_text_order_and_whitespace(qapp):
+    """Clauses multiples, ordre inversé, texte inconnu et espaces de bord ne cassent rien."""
+    i18n.install(qapp, "en")
+    try:
+        assert translate_legacy_summary(None) == ""
+        assert translate_legacy_summary("") == ""
+        assert translate_legacy_summary("   ") == "   "
+        assert translate_legacy_summary(123) == "123"
+        unknown = "Texte inconnu, avec virgules ; et point-virgule"
+        assert translate_legacy_summary(unknown) == unknown
+        assert translate_legacy_summary(" ; pistes audio ignorées : 2") == " ; audio tracks skipped: 2"
+        assert translate_legacy_summary(" · contenu vérifié") == " · content checked"
+        assert translate_legacy_summary("  Échec : boom ; pistes audio ignorées : 2  ") == (
+            "  Failed: boom ; audio tracks skipped: 2  ")
+        assert translate_legacy_summary("Échec : ") == "Failed: "
+        out = translate_legacy_summary(
+            "12 converti(s), 1 copié(s), 0 source(s) conservée(s), 0 déjà converti(s), "
+            "0 non pris en charge, 0 erreur(s) ; gain : 10 Mo ; sous-titres ignorés : 2 ; "
+            "pistes audio ignorées : 2")
+        assert out.startswith(
+            "12 converted, 1 copied, 0 source(s) kept, 0 already converted, 0 unsupported, "
+            "0 error(s); gain: 10 Mo ; subtitles skipped: 2 ; audio tracks skipped: 2")
+    finally:
+        i18n.uninstall(qapp)
+
+
+def test_history_texts_prefers_structure_and_falls_back_safely(qapp):
+    """Le résumé structuré suit la langue ; un plan vide ou des détails cassés retombent sur le texte."""
+    i18n.install(qapp, "de")
+    try:
+        structured = HistoryEntry(
+            module="convert", action="Conversion", summary="ignoré",
+            details={"summary": {"context": "ModuleWindow",
+                                 "parts": [["Traitement annulé.", {}]]}})
+        assert history_texts(structured) == ("Konvertierung", "Verarbeitung abgebrochen.")
+        fallback = HistoryEntry(
+            module="convert", action="Conversion", summary="Traitement annulé.",
+            details={"summary": {"context": "ModuleWindow", "parts": []}})
+        assert history_texts(fallback) == ("Konvertierung", "Verarbeitung abgebrochen.")
+        assert history_texts(HistoryEntry(
+            module="convert", action="Conversion", summary="Traitement annulé.",
+            details="cassé")) == ("Konvertierung", "Verarbeitung abgebrochen.")
+        assert render_summary_spec(None) == ""
+        assert render_summary_spec({"context": "Inconnu", "parts": [["Bonjour {name}", {}]]}) == ""
+        cycle = {"context": "ModuleWindow", "parts": []}
+        cycle["parts"].append(["Échec : {reason}", {"reason": cycle}])
+        assert render_summary_spec(cycle) == ""
+        assert history_texts(HistoryEntry(module="m", action="Action", summary="",
+                                          details={"summary": {"context": "X", "parts": "cassé"}})) == (
+            "Action", "")
+    finally:
+        i18n.uninstall(qapp)
+
+
+@pytest.mark.parametrize("lang,expected", [
+    ("de", ("10 Datei(en)", "2 Ordner", "9 Datei(en)", "nicht verifizierter Inhalt für 3-Datei(en)")),
+    ("en", ("10 file(s)", "2 folder(s)", "9 file(s)", "content not checked for 3 file(s)")),
+    ("ja", ("10 ファイル", "2 フォルダー", "9 ファイル", "3 ファイルの未検証のコンテンツ")),
+    ("he", ("10 קבצים", "2 תיקיות", "9 קבצים", "תוכן לא מאומת עבור קבצי 3")),
+])
+def test_legacy_scope_head_summaries_translate_counts_and_empty_audit(qapp, lang, expected):
+    """Ancien résumé Scope réel de HEAD : comptes fr_count traduits, audit vide accepté."""
+    i18n.install(qapp, lang)
+    try:
+        full = translate_legacy_summary(
+            "mère 10 fichiers / 2 dossiers · fille 9 fichiers / 2 dossiers · "
+            "1 dossier différent · contenu non vérifié pour 3 fichiers")
+        empty_audit = translate_legacy_summary(
+            "mère 10 fichiers / 2 dossiers · fille 9 fichiers / 2 dossiers · 1 dossier différent")
+        old_audit = translate_legacy_summary(
+            "mère 10 / 2 · fille 9 / 2 · 1 · contenu non vérifié pour 3 fichiers")
+    finally:
+        i18n.uninstall(qapp)
+    for text in (full, empty_audit, old_audit):
+        assert not any(word in text for word in ("fichier", "dossier", "mère", "fille", "contenu", "différent"))
+    assert all(token in full for token in expected)
+    assert "1 dossier différent" not in full
+    assert not empty_audit.endswith((" · ", " ·", " " ))
+    assert "content not checked" not in empty_audit and "nicht verifizierter" not in empty_audit
+    assert expected[-1] in old_audit
+
+
+@pytest.mark.parametrize("stored_lang,active_lang,forbidden,expected", [
+    ("de", "en", ("Dateien", "Ordner", "Eltern", "Inhalt nicht"), "parent 12 file(s)"),
+    ("ja", "he", ("変換", "コピー", "エラー", "削減量"), "תיקיית אב: 12 קבצים"),
+    ("he", "ja", ("הומרו", "הועתקו", "שגיאות", "רווח"), "親フォルダー: 12 ファイル"),
+    ("en", "de", ("file(s)", "folder(s)", "parent", "content checked"), "Datei(en)"),
+])
+def test_legacy_scope_saved_in_any_language_follows_active_language(qapp, stored_lang, active_lang,
+                                                              forbidden, expected):
+    """Une entrée Scope ancienne enregistrée dans une autre langue est retraduite."""
+    stored_text = {
+        "de": ("Eltern 12 fichiers / 2 dossiers · Kind 9 fichiers / 2 dossiers · "
+               "1 dossier différent · Inhalt nicht geprüft für 3 fichiers"),
+        "ja": ("親フォルダー: 12 ファイル / 2 フォルダー · 子フォルダー: 9 ファイル / 2 フォルダー · "
+               "1 個の異なるフォルダー · 3 ファイルの未検証のコンテンツ"),
+        "he": ("תיקיית אב: 12 קבצים / 2 תיקיות · תיקיית בן: 9 קבצים / 2 תיקיות · "
+               "1 תיקיות שונות · תוכן לא מאומת עבור קבצי 3"),
+        "en": ("parent 12 file(s) / 2 folder(s) · child 9 file(s) / 2 folder(s) · "
+               "1 differing folder(s) · content not checked for 3 file(s)"),
+    }[stored_lang]
+    i18n.install(qapp, active_lang)
+    try:
+        translated = translate_legacy_summary(stored_text)
+    finally:
+        i18n.uninstall(qapp)
+    assert not any(word in translated for word in forbidden)
+    assert expected in translated
+    assert "12" in translated and "3" in translated
+
+
+@pytest.mark.parametrize("stored_lang,active_lang,forbidden,expected", [
+    ("de", "en", ("konvertiert", "übersprungen", "Gewinn", "Quelle"), "12 converted"),
+    ("de", "ja", ("konvertiert", "übersprungen", "Gewinn", "Quelle"), "変換 12 件"),
+    ("ja", "he", ("変換", "スキップされた", "削減量", "コピー"), "הומרו 12"),
+    ("he", "en", ("הומרו", "הועתקו", "רצועות אודיו", "רווח"), "12 converted"),
+])
+def test_legacy_convert_saved_in_other_language_is_retranslated(qapp, stored_lang, active_lang,
+                                                              forbidden, expected):
+    """Clauses et paramètres d'un ancien résumé Convert enregistré dans une autre langue suivent la langue active."""
+    stored_text = {
+        "de": ("12 konvertiert, 1 kopiert, 0 Quelle(n) behalten, 0 bereits konvertiert, "
+               "0 nicht unterstützt, 0 Fehler; Gewinn: 10 Mo ; übersprungene Audiotitel: 2"),
+        "ja": ("変換 12 件、コピー 1 件、元ファイル保持 0 件、変換済み 0 件、非対応 0 件、エラー 0 件、"
+               "削減量 10 Mo ; スキップされたオーディオ トラック: 2"),
+        "he": ("הומרו 12, הועתקו 1, מקורות נשמרו 0, כבר הומרו 0, לא נתמכים 0, 0 שגיאות; "
+               "רווח: 10 Mo ; רצועות אודיו שדילג עליהן: 2"),
+    }[stored_lang]
+    i18n.install(qapp, active_lang)
+    try:
+        translated = translate_legacy_summary(stored_text)
+    finally:
+        i18n.uninstall(qapp)
+    assert not any(word in translated for word in forbidden)
+    assert expected in translated
+    assert "10 Mo" in translated and "2" in translated
+
+
+def test_legacy_dedup_saved_localized_keeps_nested_kinds_translated(qapp):
+    """La répartition imbriquée d'un ancien résumé Dedup traduit reste retraduite d'une langue à l'autre."""
+    i18n.install(qapp, "de")
+    try:
+        saved = translate_legacy_summary(_DEDUP_LEGACY)
+    finally:
+        i18n.uninstall(qapp)
+    assert "identisch" in saved and "ähnlich" in saved
+    i18n.install(qapp, "ja")
+    try:
+        translated = translate_legacy_summary(saved)
+    finally:
+        i18n.uninstall(qapp)
+    assert "Datei(en)" not in translated and "Gruppe(n)" not in translated
+    assert "解析" in translated and "同一" in translated and "類似" in translated

@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QItemSelectionModel, QModelIndex, QObject, QPoint, QRect, Qt, Signal
-from PySide6.QtGui import QColor, QKeyEvent
+from PySide6.QtCore import QEvent, QItemSelectionModel, QModelIndex, QObject, QPoint, QPointF, QRect, Qt, Signal
+from PySide6.QtGui import QColor, QKeyEvent, QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
@@ -31,7 +31,7 @@ from azimut.modules.dedup.window import (
     DedupWindow,
 )
 from azimut.ui.flow_layout import FlowLayout
-from azimut.ui.theme import ThemeManager, token
+from azimut.ui.theme import ThemeManager, selection_color, token
 
 
 def _group(number: int, root: Path, count: int = 2) -> Group:
@@ -46,6 +46,27 @@ def _window(qapp, groups: list[Group]) -> DedupWindow:
     win._groups = groups
     win._populate()
     return win
+
+
+def test_dedup_subtabs_change_with_wheel(qapp, tmp_path):
+    win = _window(qapp, [])
+    try:
+        assert win._subtab_strip.currentIndex() == 0
+        down = QWheelEvent(QPointF(5, 5), QPointF(5, 5), QPoint(0, 0), QPoint(0, -120),
+                           Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
+                           Qt.ScrollPhase.NoScrollPhase, False)
+        QApplication.sendEvent(win._subtab_strip, down)
+        assert win._subtab_strip.currentIndex() == 1
+        assert win.subtabs.currentIndex() == 1
+        assert down.isAccepted()
+        up = QWheelEvent(QPointF(5, 5), QPointF(5, 5), QPoint(0, 0), QPoint(0, 120),
+                         Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
+                         Qt.ScrollPhase.NoScrollPhase, False)
+        QApplication.sendEvent(win._subtab_strip, up)
+        assert win._subtab_strip.currentIndex() == 0
+        assert win.subtabs.currentIndex() == 0
+    finally:
+        win.close()
 
 
 def test_collapse_then_expand_all_groups(qapp, tmp_path):
@@ -185,6 +206,37 @@ def test_search_filters_by_name_or_folder_and_clear_restores(qapp, tmp_path):
         qapp.processEvents()
         assert not win.tree.isRowHidden(0, QModelIndex())
         assert not win.tree.isRowHidden(1, QModelIndex())
+    finally:
+        win.close()
+
+
+def test_dedup_search_expands_then_collapses_empty(qapp, tmp_path):
+    from azimut.ui.controls import SearchField
+
+    win = _window(qapp, [_group(1, tmp_path)])
+    try:
+        win.show()
+        qapp.processEvents()
+        win.cmb_filter.setFocus()
+        search = win.edit_search
+        assert isinstance(search, SearchField)
+        search.clearFocus()
+        search.collapse(animate=False)
+        qapp.processEvents()
+        assert not search.is_expanded()
+        search.setFocus()
+        qapp.processEvents()
+        assert search.is_expanded() and search.hasFocus()
+        QTest.qWait(SearchField.EXPAND_MS + 60)
+        qapp.processEvents()
+        assert search.width() == search.expanded_width()
+        QTest.keyClicks(search, "g1-")
+        assert search.text() == "g1-"
+        QTest.keyClick(search, Qt.Key.Key_Escape)
+        qapp.processEvents()
+        QTest.qWait(SearchField.EXPAND_MS + 60)
+        assert search.text() == "" and not search.is_expanded()
+        assert search.width() == search.collapsed_width()
     finally:
         win.close()
 
@@ -544,18 +596,19 @@ def test_selected_file_keeps_its_green_or_red_and_gets_an_orange_start_bar(qapp,
         y = drop_rect.center().y()
         side_x = (win.tree.columnViewportPosition(COL_SIDE)
                   + win.tree.columnWidth(COL_SIDE) - 12)
-        accent, red, green = token("accent"), token("err_bg"), token("ok_bg")
-        assert _same_colour(image, 1, y, accent)                 # barre orange de 4 px
+        red, green = token("err_bg"), token("ok_bg")
+        bar_red, bar_green = selection_color(red), selection_color(green)
+        assert _same_colour(image, 1, y, bar_red)                 # barre de sélection de 4 px
         assert _same_colour(image, 20, y, red)                   # indentation comprise
         assert _same_colour(image, side_x, y, red)               # le rouge reste entier
         assert _same_colour(image, side_x, keep_rect.center().y(), green)
-        assert not _same_colour(image, 8, y, accent)             # pas de fond orange
+        assert not _same_colour(image, 8, y, bar_red)             # pas de fond orange
 
         win.tree.setCurrentIndex(keep)                           # la barre suit la sélection
         qapp.processEvents()
         image = win.tree.viewport().grab().toImage()
-        assert not _same_colour(image, 1, y, accent)
-        assert _same_colour(image, 1, keep_rect.center().y(), accent)
+        assert not _same_colour(image, 1, y, bar_red)
+        assert _same_colour(image, 1, keep_rect.center().y(), bar_green)
         assert _same_colour(image, side_x, y, red)
 
         win.tree.setCurrentIndex(drop)                # G : le rouge passe au vert partout
@@ -630,7 +683,7 @@ def test_each_selected_file_gets_its_own_bar_and_colour(qapp, tmp_path):
                   + win.tree.columnWidth(COL_SIDE) - 12)
         for index, colour in ((keep, "ok_bg"), (drop, "err_bg")):
             y = win.tree.visualRect(index).center().y()
-            assert _same_colour(image, 1, y, token("accent"))
+            assert _same_colour(image, 1, y, selection_color(token(colour)))
             assert _same_colour(image, side_x, y, token(colour))
     finally:
         win.close()
@@ -647,12 +700,12 @@ def test_outline_style_frames_the_selected_row_and_updates_live(qapp, tmp_path):
         qapp.processEvents()
         image = win.tree.viewport().grab().toImage()
         rect = win.tree.visualRect(drop)
-        accent = token("accent")
+        marker = selection_color(token("err_bg"))
         middle = rect.center().y()
-        assert _same_colour(image, rect.center().x(), rect.top(), accent)
-        assert _same_colour(image, rect.center().x(), rect.bottom(), accent)
-        assert _same_colour(image, image.width() - 1, middle, accent)
-        assert not _same_colour(image, 1, middle, accent)       # pas de barre au début
+        assert _same_colour(image, rect.center().x(), rect.top(), marker)
+        assert _same_colour(image, rect.center().x(), rect.bottom(), marker)
+        assert _same_colour(image, image.width() - 1, middle, marker)
+        assert not _same_colour(image, 1, middle, marker)       # pas de barre au début
         side_x = (win.tree.columnViewportPosition(COL_SIDE)
                   + win.tree.columnWidth(COL_SIDE) - 12)
         assert _same_colour(image, side_x, middle, token("err_bg"))
@@ -660,8 +713,8 @@ def test_outline_style_frames_the_selected_row_and_updates_live(qapp, tmp_path):
         manager.set_selection_style("bar")                     # changement à chaud
         qapp.processEvents()
         image = win.tree.viewport().grab().toImage()
-        assert _same_colour(image, 1, middle, accent)
-        assert not _same_colour(image, rect.center().x(), rect.top(), accent)
+        assert _same_colour(image, 1, middle, marker)
+        assert not _same_colour(image, rect.center().x(), rect.top(), marker)
     finally:
         manager.set_selection_style("bar")
         win.close()
@@ -692,9 +745,10 @@ def test_selection_bar_is_on_the_start_side_in_rtl(qapp, tmp_path):
         qapp.processEvents()
         image = win.tree.viewport().grab().toImage()
         y = win.tree.visualRect(drop).center().y()
-        assert _same_colour(image, image.width() - 1, y, token("accent"))
+        marker = selection_color(token("err_bg"))
+        assert _same_colour(image, image.width() - 1, y, marker)
         assert _same_colour(image, image.width() - 20, y, token("err_bg"))
-        assert not _same_colour(image, 1, y, token("accent"))
+        assert not _same_colour(image, 1, y, marker)
     finally:
         win.close()
 
@@ -1005,4 +1059,254 @@ def test_help_lists_the_correction_shortcuts(qapp, tmp_path):
         assert entries["C"] == "Garder uniquement celui-ci"
         assert entries["A"] == "Proposition auto pour la sélection"
     finally:
+        win.close()
+
+
+# ── Robustesse interface ────────────────────────────────────────────────────
+
+def test_options_change_marks_results_obsolete(qapp, tmp_path):
+    from azimut.modules.dedup.engine import ScanOptions, ScanResult
+    group = _group(1, tmp_path)
+    win = DedupWindow(MODULE)
+    try:
+        win._groups = [group]
+        win._result = ScanResult(groups=[group], options=ScanOptions(folder_a=tmp_path))
+        win._scan_signature = win._options_signature()
+        win._populate()
+        assert "obsolètes" not in win.lbl_stats.text()
+        win.chk_media.setChecked(True)
+        assert "obsolètes" in win.lbl_stats.text()
+        win.chk_media.setChecked(False)
+        assert "obsolètes" not in win.lbl_stats.text()
+    finally:
+        win.close()
+
+
+def test_min_size_spin_is_locked_and_swap_disabled_while_busy(qapp, tmp_path):
+    win = DedupWindow(MODULE)
+    worker = _SlowWorker()
+    try:
+        assert win.spin_min_size in win._lockable()
+        a, b = tmp_path / "A", tmp_path / "B"
+        a.mkdir()
+        b.mkdir()
+        win.field_a.set_path(str(a))
+        win.field_b.set_path(str(b))
+        assert win.btn_swap.isEnabled()
+        win.run_worker(worker, lock_widgets=win._lockable())
+        qapp.processEvents()
+        assert win.is_busy()
+        assert not win.btn_swap.isEnabled()
+        assert not win.spin_min_size.isEnabled()
+        worker.running = False
+        worker.finished.emit()
+        qapp.processEvents()
+        assert win.btn_swap.isEnabled()
+        assert win.spin_min_size.isEnabled()
+    finally:
+        worker.running = False
+        win.close()
+
+
+def test_quarantine_preflight_refuses_file_and_warns_inside_scanned_folder(qapp, tmp_path, monkeypatch):
+    from azimut.modules.dedup.engine import ScanOptions, ScanResult
+    a = tmp_path / "A"
+    a.mkdir()
+    keep = a / "keep.jpg"
+    drop = a / "drop.jpg"
+    keep.write_bytes(b"K" * 20)
+    drop.write_bytes(b"K" * 20)
+    group = Group(1, KIND_EXACT, [
+        FileItem(keep, "A", a, 20, keep.stat().st_mtime, action=ACTION_KEEP),
+        FileItem(drop, "A", a, 20, drop.stat().st_mtime, action=ACTION_DELETE),
+    ])
+    win = DedupWindow(MODULE)
+    logs: list[tuple[str, str]] = []
+    asks: list[tuple[str, str, bool]] = []
+    try:
+        monkeypatch.setattr(win, "_say", lambda level, text: logs.append((level, text)))
+        monkeypatch.setattr(win, "_ask",
+                            lambda title, text, danger=False: asks.append((title, text, danger)) or False)
+        win._groups = [group]
+        win._result = ScanResult(groups=[group], options=ScanOptions(folder_a=a))
+        win.field_a.set_path(str(a))
+        win.field_quarantine.set_path(str(a))             # quarantaine dans le dossier analysé
+        win.cmb_mode.setCurrentIndex(win.cmb_mode.findData(MODE_QUARANTINE))
+        win._scan_signature = win._options_signature()
+        win._on_apply()
+        assert asks and "à l'intérieur du dossier analysé" in asks[0][1]
+        bad = tmp_path / "pas_un_dossier"
+        bad.write_text("x", encoding="utf-8")
+        win.field_quarantine.set_path(str(bad))
+        win._scan_signature = win._options_signature()
+        asks.clear()
+        win._on_apply()
+        assert not asks
+        assert any(level == "ERR" and "n'est pas un dossier" in text for level, text in logs)
+    finally:
+        win.close()
+
+
+def test_apply_warns_when_results_are_obsolete(qapp, tmp_path, monkeypatch):
+    from azimut.modules.dedup.engine import ScanOptions, ScanResult
+    a = tmp_path / "A"
+    a.mkdir()
+    keep = a / "keep.jpg"
+    drop = a / "drop.jpg"
+    keep.write_bytes(b"K" * 20)
+    drop.write_bytes(b"K" * 20)
+    group = Group(1, KIND_EXACT, [
+        FileItem(keep, "A", a, 20, keep.stat().st_mtime, action=ACTION_KEEP),
+        FileItem(drop, "A", a, 20, drop.stat().st_mtime, action=ACTION_DELETE),
+    ])
+    win = DedupWindow(MODULE)
+    asks: list[tuple[str, str, bool]] = []
+    try:
+        monkeypatch.setattr(win, "_ask",
+                            lambda title, text, danger=False: asks.append((title, text, danger)) or False)
+        win._groups = [group]
+        win._result = ScanResult(groups=[group], options=ScanOptions(folder_a=a))
+        win.field_a.set_path(str(a))
+        win.cmb_mode.setCurrentIndex(win.cmb_mode.findData(MODE_DELETE))
+        win._scan_signature = win._options_signature()
+        win.chk_media.setChecked(True)                     # option changée depuis l'analyse
+        win._on_apply()
+        assert asks and "relancez l'analyse" in asks[0][1] and asks[0][2] is True
+    finally:
+        win.close()
+
+
+def test_window_export_reports_value_errors(qapp, tmp_path, monkeypatch):
+    import azimut.modules.dedup.window as window_module
+    win = _window(qapp, [_group(1, tmp_path)])
+    logs: list[tuple[str, str]] = []
+    try:
+        monkeypatch.setattr(win, "_say", lambda level, text: logs.append((level, text)))
+        monkeypatch.setattr(window_module, "choose_save_file",
+                            lambda *args, **kwargs: str(tmp_path / "out.csv"))
+
+        def broken(*_args, **_kwargs):
+            raise ValueError("nom invalide")
+
+        monkeypatch.setattr(window_module, "export_report", broken)
+        win._on_export()
+        assert any(level == "ERR" and "Export impossible" in text for level, text in logs)
+    finally:
+        win.close()
+
+
+def test_describe_handles_absurd_timestamp(qapp, tmp_path):
+    win = DedupWindow(MODULE)
+    try:
+        item = FileItem(tmp_path / "x.jpg", "A", tmp_path, 10, float("inf"))
+        text = win._describe(item)
+        assert "Modifié :" in text and "Action : Garder" in text
+    finally:
+        win.close()
+
+
+def test_dedup_does_not_reload_preview_for_same_file(qapp, tmp_path, monkeypatch):
+    group = _group(1, tmp_path)
+    win = _window(qapp, [group])
+    try:
+        first, other = group.items[0], group.items[1]
+        monkeypatch.setattr(win, "_selected_objects", lambda: [first])
+        win._on_selection_changed()
+        assert win.preview_a.current_path() == first.path
+        calls = []
+        monkeypatch.setattr(win.preview_a, "show_file", lambda path: calls.append(path))
+        win._on_selection_changed()
+        assert calls == []                        # même fichier : aucun rechargement
+        monkeypatch.setattr(win, "_selected_objects", lambda: [other])
+        win._on_selection_changed()
+        assert calls == [other.path]              # fichier différent : l'aperçu suit
+    finally:
+        win.close()
+
+
+def test_dedup_caption_height_adapts_to_long_text(qapp, tmp_path):
+    from azimut.ui.theme import scaled
+    win = _window(qapp, [_group(1, tmp_path)])
+    try:
+        win.caption_a.setFixedWidth(120)
+        win.caption_a.setText("chemin très long\n" * 20)
+        win._fit_captions()
+        needed = win.caption_a.fontMetrics().boundingRect(
+            QRect(0, 0, 120, 100000),
+            int(Qt.TextFlag.TextWordWrap | Qt.TextFlag.TextWrapAnywhere),
+            win.caption_a.text()).height()
+        assert win.caption_a.height() > scaled(90)
+        assert win.caption_a.height() >= needed
+    finally:
+        win.close()
+
+
+def test_action_bar_stays_visible_below_the_scrolling_content(qapp, tmp_path):
+    win = _window(qapp, [_group(1, tmp_path)])
+    try:
+        assert not win.central_scroll.isAncestorOf(win.action_bar)
+        win.resize(1250, 800)
+        win.show()
+        qapp.processEvents()
+        QTest.qWait(50)
+        assert win.action_bar.isVisible()
+        assert win.action_bar.geometry().bottom() <= win.centralWidget().height()
+        win.resize(960, 700)
+        win._show_subtab(1)
+        qapp.processEvents()
+        QTest.qWait(80)
+        assert win.action_bar.isVisible()
+        assert win.action_bar.geometry().bottom() <= win.centralWidget().height()
+        for button in (win.run_button, win.cancel_button, win.btn_apply, win.btn_undo, win.btn_export):
+            assert button.geometry().right() <= win.action_bar.width()
+    finally:
+        win.close()
+
+
+def test_results_columns_all_fit_at_default_size(qapp, tmp_path):
+    from azimut.ui.theme import scaled
+    win = _window(qapp, [_group(1, tmp_path, 3)])
+    try:
+        win.resize(1250, 800)
+        win.show()
+        win._show_subtab(1)
+        qapp.processEvents()
+        QTest.qWait(80)
+        widths = [win.tree.columnWidth(col) for col in range(6)]
+        assert sum(widths) <= win.tree.viewport().width()
+        assert widths[COL_DATE] >= scaled(145)
+        assert win.tree.horizontalScrollBar().maximum() == 0
+    finally:
+        win.close()
+
+
+def test_results_columns_follow_zoom_and_restore(qapp, tmp_path):
+    from azimut.ui.theme import ThemeManager, scaled
+    manager = ThemeManager.instance()
+    previous = manager.zoom()
+    win = _window(qapp, [_group(1, tmp_path, 3)])
+    try:
+        win.resize(1250, 800)
+        win.show()
+        win._show_subtab(1)
+        qapp.processEvents()
+        QTest.qWait(80)
+        initial = [win.tree.columnWidth(col) for col in range(6)]
+        initial_min = win.tree.minimumHeight()
+        manager.set_zoom(1.5)
+        qapp.processEvents()
+        QTest.qWait(80)
+        zoomed = [win.tree.columnWidth(col) for col in range(6)]
+        assert zoomed[COL_DATE] >= scaled(145) > initial[COL_DATE]
+        assert win.tree.minimumHeight() > initial_min
+        win._populate()
+        manager.set_zoom(previous)
+        qapp.processEvents()
+        QTest.qWait(80)
+        restored = [win.tree.columnWidth(col) for col in range(6)]
+        assert restored == initial
+        assert win.tree.horizontalScrollBar().maximum() == 0
+    finally:
+        manager.set_zoom(previous)
+        qapp.processEvents()
         win.close()

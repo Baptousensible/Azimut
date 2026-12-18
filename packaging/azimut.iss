@@ -33,6 +33,12 @@ PrivilegesRequiredOverridesAllowed=dialog
 ; Ferme proprement Azimut (Restart Manager) avant de remplacer les fichiers ; l'UI lance
 ; l'installeur puis quitte, ce qui laisse à Windows le temps de libérer l'exécutable.
 CloseApplications=yes
+; Signature Authenticode facultative :
+;   ISCC.exe /DAppVersion=1.2.3 /DAppSignTool=1 /Sazimut="<outil> $f" packaging\azimut.iss
+#ifdef AppSignTool
+SignTool=azimut
+SignedUninstaller=yes
+#endif
 
 [Languages]
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"

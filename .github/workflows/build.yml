@@ -66,8 +66,35 @@ jobs:
       - name: Bibliothèques système (Qt sous Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ${{ env.LINUX_QT_LIBS }}
+      - name: Inno Setup (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
       - run: python -m pip install -U pip
       - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Accélérateur Rust (extension optionnelle)
+        shell: bash
+        run: |
+          python native/build.py
+          python -c "from azimut.core import native; assert native.load() is not None, 'extension Rust non chargée'"
+      - name: Qualité Rust (format, clippy, tests)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          cargo fmt --manifest-path native/azimut_core/Cargo.toml --check
+          cargo clippy --locked --manifest-path native/azimut_core/Cargo.toml --all-targets -- -D warnings
+          cargo test --locked --manifest-path native/azimut_core/Cargo.toml
+      - name: Vérifications natives (macOS, Windows, Linux)
+        shell: bash
+        run: python -m pytest -q tests/core/test_native.py
+      - name: Repli Python sans l'extension Rust
+        if: ${{ matrix.os == 'ubuntu-22.04' && matrix.python == '3.12' }}
+        shell: bash
+        env:
+          AZIMUT_SANS_NATIVE: "1"
+        run: |
+          python -c "from azimut.core import native; assert native.load() is None, 'repli Python attendu'"
+          pytest -q tests/core/test_native.py tests/dedup/test_engine.py tests/scope/test_scope.py
       - run: pytest -q
 
   # --------------------------------------------------------------------------------------------
@@ -85,7 +112,7 @@ jobs:
       - run: python -m pip install -U pip
       - run: pip install -r requirements-dev.txt
       - name: Vérifier le lint (aucun écart toléré)
-        run: python -m ruff check main.py azimut tests tools packaging
+        run: python -m ruff check main.py azimut tests tools packaging native
 
   # --------------------------------------------------------------------------------------------
   audit:
@@ -178,6 +205,7 @@ jobs:
       attestations: write
     env:
       AZIMUT_REQUIRE_BINARIES: "1"      # jamais de paquet sans FFmpeg / ExifTool embarqués
+      AZIMUT_REQUIRE_NATIVE: "1"        # jamais de paquet sans l'accélérateur Rust (repli Python si absent)
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803   # v6.1.0
         with:
@@ -231,6 +259,12 @@ jobs:
       # français pour les nouvelles chaînes même si le contrôle de couverture passe.
       - name: Compiler les catalogues de traduction
         run: python tools/update_translations.py --release
+
+      - name: Accélérateur Rust (inclus dans le paquet)
+        shell: bash
+        run: |
+          python native/build.py
+          python -c "from azimut.core import native; assert native.load() is not None, 'extension Rust non chargée'"
 
       - name: Construire (PyInstaller)
         run: python packaging/build.py
@@ -296,11 +330,18 @@ jobs:
       - name: Installeur Windows (Inno Setup) et archive portable
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          AZIMUT_WINDOWS_SIGN_COMMAND: ${{ vars.AZIMUT_WINDOWS_SIGN_COMMAND }}
         run: |
           choco install innosetup --no-progress -y
           $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
           if (-not $iscc) { $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe' }
-          & $iscc "/DAppVersion=${{ steps.ver.outputs.version }}" packaging\azimut.iss
+          $isccArgs = @("/DAppVersion=${{ steps.ver.outputs.version }}")
+          if ($env:AZIMUT_WINDOWS_SIGN_COMMAND) {
+            $isccArgs += "/Sazimut=$($env:AZIMUT_WINDOWS_SIGN_COMMAND)"
+            $isccArgs += "/DAppSignTool=1"
+          }
+          & $iscc @isccArgs packaging\azimut.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC a échoué (code $LASTEXITCODE)" }
           Compress-Archive -Path dist\Azimut -DestinationPath "release\Azimut-${{ steps.ver.outputs.version }}-windows-x64-portable.zip"
           Get-ChildItem release | Format-Table Name, Length
@@ -322,9 +363,12 @@ jobs:
           python packaging\check_selftest.py selftest-installed.json
           if ($LASTEXITCODE -ne 0) { throw "Contrôle du paquet installé en échec" }
 
-      # ----- macOS : signature ad hoc + DMG ------------------------------------------------------
-      - name: DMG (signature ad hoc, création, test du DMG monté)
+      # ----- macOS : signature ad hoc ou Developer ID si configurée + DMG -------------------------
+      - name: DMG (signature ad hoc ou Developer ID, création, test du DMG monté)
         if: runner.os == 'macOS'
+        env:
+          AZIMUT_MACOS_SIGN_IDENTITY: ${{ vars.AZIMUT_MACOS_SIGN_IDENTITY }}
+          AZIMUT_MACOS_NOTARY_PROFILE: ${{ vars.AZIMUT_MACOS_NOTARY_PROFILE }}
         run: bash packaging/make_dmg.sh
 
       - name: Contrôle du paquet (DMG)
@@ -440,27 +484,68 @@ jobs:
             --only-binary=:all: --require-hashes -r packaging/requirements-signing.txt
 
       - name: Générer le manifeste
+        env:
+          MIN_CLIENT: ${{ vars.AZIMUT_MIN_CLIENT }}
         run: |
           set -euo pipefail
           VERSION="${GITHUB_REF_NAME#v}"
-          .release-venv/bin/python packaging/make_update_manifest.py \
-            --release-dir release --version "$VERSION" --tag "$GITHUB_REF_NAME" \
-            --output release/update.json
+          args=(--release-dir release --version "$VERSION" --tag "$GITHUB_REF_NAME"
+                --output release/update.json)
+          if [ -n "${MIN_CLIENT:-}" ]; then
+            args+=(--min-client "$MIN_CLIENT")
+          fi
+          .release-venv/bin/python packaging/make_update_manifest.py "${args[@]}"
+
+      - name: Générer le catalogue de fraîcheur
+        run: |
+          set -euo pipefail
+          .release-venv/bin/python packaging/make_update_catalog.py \
+            --manifest release/update.json \
+            --output release/update-catalog.json
 
       # La clé n'est exposée qu'à cette étape, qui n'installe rien et n'exécute que le
       # script relu de la branche par défaut. Sans elle, la release échoue avant publication.
       - name: Signer le manifeste
         env:
           AZIMUT_UPDATE_SIGNING_KEY: ${{ secrets.AZIMUT_UPDATE_SIGNING_KEY }}
+          AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY: ${{ secrets.AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY }}
         run: |
           set -euo pipefail
           if [ -z "${AZIMUT_UPDATE_SIGNING_KEY:-}" ]; then
             echo "::error::Secret AZIMUT_UPDATE_SIGNING_KEY absent : release refusée, aucun manifeste non signé ne sera publié."
             exit 1
           fi
-          .release-venv/bin/python packaging/sign_update_manifest.py \
-            --manifest release/update.json --output release/update.json.sig \
-            --key-id dd676563a2dbf3d3   # à aligner avec azimut/core/updates/keys.py lors d'une rotation
+          args=(--manifest release/update.json --output release/update.json.sig
+                --key-id dd676563a2dbf3d3)  # clé primaire, à aligner avec keys.py lors d'une rotation
+          # Rotation : l'ancienne clé reste en tête (champs racine lus par les clients
+          # ≤ 0.3.3) et la nouvelle est ajoutée dans « signatures ».
+          if [ -n "${AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY:-}" ]; then
+            args+=(--key-env AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY
+                   --key-env AZIMUT_UPDATE_SIGNING_KEY)
+          else
+            args+=(--key-env AZIMUT_UPDATE_SIGNING_KEY)
+          fi
+          .release-venv/bin/python packaging/sign_update_manifest.py "${args[@]}"
+
+      - name: Signer le catalogue de fraîcheur
+        env:
+          AZIMUT_UPDATE_SIGNING_KEY: ${{ secrets.AZIMUT_UPDATE_SIGNING_KEY }}
+          AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY: ${{ secrets.AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${AZIMUT_UPDATE_SIGNING_KEY:-}" ]; then
+            echo "::error::Secret AZIMUT_UPDATE_SIGNING_KEY absent : release refusée, aucun catalogue non signé ne sera publié."
+            exit 1
+          fi
+          args=(--manifest release/update-catalog.json --output release/update-catalog.json.sig
+                --key-id dd676563a2dbf3d3)
+          if [ -n "${AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY:-}" ]; then
+            args+=(--key-env AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY
+                   --key-env AZIMUT_UPDATE_SIGNING_KEY)
+          else
+            args+=(--key-env AZIMUT_UPDATE_SIGNING_KEY)
+          fi
+          .release-venv/bin/python packaging/sign_update_manifest.py "${args[@]}"
 
       - name: Sommes de contrôle
         run: |
@@ -488,17 +573,18 @@ jobs:
           | Linux — toutes distributions | `Azimut-…-linux-x86_64.AppImage` |
 
           FFmpeg, FFprobe et ExifTool sont **inclus** : rien d'autre à installer.
-          Les applications ne sont pas signées par un certificat payant : à la première ouverture,
-          Windows (SmartScreen) et macOS (Gatekeeper) demandent une confirmation.
+          Par défaut, les applications ne sont pas signées par un certificat payant : à la première
+          ouverture, Windows (SmartScreen) et macOS (Gatekeeper) demandent une confirmation. Une
+          signature Developer ID/notarisation macOS ou Authenticode Windows peut être activée par
+          la configuration de release (voir RELEASING.md).
           Linux : `sudo apt install ./Azimut-*.deb` (Debian/Ubuntu/Mint), `sudo dnf install ./Azimut-*.rpm`
           (Fedora/RHEL 10+/openSUSE), ou l'archive/AppImage (`chmod +x` puis double-clic).
 
           ## Traductions
 
-          L'anglais est complet. Les nouvelles chaînes restent à traduire dans les autres
-          langues : elles s'affichent en anglais en attendant (liste dans
-          `docs/traductions/`). Le contrôle de release vérifie que chaque chaîne du code est
-          présente et que l'anglais est complet.
+          Les 27 langues livrées sont complètes : chaque chaîne du code figure dans les
+          catalogues et toutes les langues sont traduites. Le contrôle de release vérifie
+          aussi que l'anglais (repli de toutes les langues) est complet.
 
           ## Migration depuis les versions antérieures à 0.2.2
 
@@ -540,14 +626,18 @@ jobs:
             echo "Brouillon $TAG existant : suppression pour repartir d'un état propre."
             gh release delete "$TAG" --yes
           fi
-          # Le manifeste et sa signature sont mis en ligne en dernier : un client qui
-          # interroge « latest » ne peut jamais voir update.json sans update.json.sig.
+          # Le catalogue et le manifeste sont mis en ligne en dernier : un client qui
+          # interroge « latest » ne peut jamais voir un manifeste sans sa signature ni
+          # un catalogue sans la sienne. Le manifeste reste le tout dernier fichier.
           gh release create "$TAG" --draft \
             --title "Azimut ${TAG#v}" \
             --notes-file notes.md --verify-tag $PRERELEASE
           find release -maxdepth 1 -type f \
-            ! -name 'update.json' ! -name 'update.json.sig' -print0 \
+            ! -name 'update.json' ! -name 'update.json.sig' \
+            ! -name 'update-catalog.json' ! -name 'update-catalog.json.sig' -print0 \
             | xargs -0 -r gh release upload "$TAG" --clobber
+          gh release upload "$TAG" release/update-catalog.json.sig --clobber
+          gh release upload "$TAG" release/update-catalog.json --clobber
           gh release upload "$TAG" release/update.json.sig --clobber
           gh release upload "$TAG" release/update.json --clobber
           gh release edit "$TAG" --draft=false $PRERELEASE

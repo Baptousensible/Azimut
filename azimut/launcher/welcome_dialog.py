@@ -53,11 +53,11 @@ from azimut.core.module_spec import ModuleSpec
 from azimut.core.prefs import Preferences
 from azimut.launcher.registry import discover
 from azimut.ui import icons
-from azimut.ui.controls import SegmentedControl, SelectionPreview, SwitchRow
+from azimut.ui.controls import NoWheelComboBox, SegmentedControl, SelectionPreview, SwitchRow
 from azimut.ui.glass import GlassDialog
 from azimut.ui.icon_motion import DemoLoop
 from azimut.ui.preferences_dialog import pending_suffix
-from azimut.ui.theme import ThemeManager, scaled, token
+from azimut.ui.theme import ThemeManager, connect_weak, scaled, token
 from azimut.ui.widgets import Card, DialogHeader
 
 # Clé de préférence : l'accueil n'est proposé qu'une fois, même s'il est fermé sans
@@ -93,17 +93,6 @@ def show_welcome_if_needed(prefs: Preferences | None = None, *,
     outcome = WelcomeOutcome.QUIT if dialog.quit_requested() else WelcomeOutcome.START
     dialog.deleteLater()
     return outcome
-
-
-class _LanguageCombo(QComboBox):
-    """Sélecteur de langue qui ignore la molette.
-
-    L'accueil est défilable : sans cela, faire défiler la page avec le pointeur sur le
-    sélecteur changeait la langue et l'enregistrait, sans action volontaire.
-    """
-
-    def wheelEvent(self, event) -> None:  # noqa: N802 - API Qt
-        event.ignore()
 
 
 class _AnimatedPreviewIcon(QLabel):
@@ -474,8 +463,8 @@ class _ThemeSwatches(QWidget):
         self.setFixedHeight(scaled(62))
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         manager = ThemeManager.instance()
-        manager.changed.connect(self._refresh)
-        manager.accessibility_changed.connect(self._refresh)
+        connect_weak(manager.changed, self, self._refresh)
+        connect_weak(manager.accessibility_changed, self, self._refresh)
 
     def sizeHint(self) -> QSize:  # noqa: N802 - API Qt
         return QSize(scaled(240), scaled(62))
@@ -522,8 +511,8 @@ class _StepDots(QWidget):
         self.setFixedHeight(scaled(22))
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         manager = ThemeManager.instance()
-        manager.changed.connect(self._refresh)
-        manager.accessibility_changed.connect(self._refresh)
+        connect_weak(manager.changed, self, self._refresh)
+        connect_weak(manager.accessibility_changed, self, self._refresh)
 
     def set_count(self, count: int) -> None:
         self._count = max(0, int(count))
@@ -610,8 +599,8 @@ class _ThemePreview(QWidget):
         self.setMinimumHeight(scaled(148))
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         manager = ThemeManager.instance()
-        manager.changed.connect(self._refresh)
-        manager.accessibility_changed.connect(self._refresh)
+        connect_weak(manager.changed, self, self._refresh)
+        connect_weak(manager.accessibility_changed, self, self._refresh)
 
     def _refresh(self, *_args: object) -> None:
         self.setMinimumHeight(scaled(148))
@@ -624,6 +613,11 @@ class _ThemePreview(QWidget):
     def minimumSizeHint(self) -> QSize:  # noqa: N802 - API Qt
         return QSize(scaled(220), scaled(148))
 
+    def changeEvent(self, event) -> None:  # noqa: N802 - API Qt
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.LayoutDirectionChange:
+            self.update()
+
     def paintEvent(self, event) -> None:  # noqa: N802 - API Qt
         del event
         painter = QPainter(self)
@@ -633,6 +627,12 @@ class _ThemePreview(QWidget):
         painter.setPen(QPen(QColor(token("border")), 1))
         painter.setBrush(QColor(token("bg")))
         painter.drawRoundedRect(rect, radius, radius)
+
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        total_width = float(self.width())
+
+        def mirror_rect(area: QRectF) -> QRectF:
+            return QRectF(total_width - area.right(), area.top(), area.width(), area.height())
 
         inset = scaled(12)
         inner = rect.adjusted(inset, scaled(10), -inset, -inset)
@@ -646,12 +646,19 @@ class _ThemePreview(QWidget):
         dot_y = bar.center().y()
         for offset, color_name in enumerate(("primary", "success", "border")):
             painter.setBrush(QColor(token(color_name)))
-            painter.drawEllipse(QPointF(bar.left() + scaled(11) + offset * scaled(12), dot_y),
-                                dot / 2, dot / 2)
+            dot_x = bar.left() + scaled(11) + offset * scaled(12)
+            if rtl:
+                dot_x = total_width - dot_x
+            painter.drawEllipse(QPointF(dot_x, dot_y), dot / 2, dot / 2)
 
         side_width = inner.width() * 0.30
         side = QRectF(inner.left(), bar.bottom() + scaled(8), side_width,
                       inner.bottom() - bar.bottom() - scaled(8))
+        main_left = side.right() + scaled(9)
+        main = QRectF(main_left, side.top(), inner.right() - main_left, side.height())
+        if rtl:
+            side = mirror_rect(side)
+            main = mirror_rect(main)
         painter.setBrush(QColor(token("surface")))
         painter.drawRoundedRect(side, scaled(6), scaled(6))
         painter.setBrush(QColor(token("muted")))
@@ -660,28 +667,34 @@ class _ThemePreview(QWidget):
                 QRectF(side.left() + scaled(8), side.top() + scaled(9) + line * scaled(11),
                        side.width() - scaled(16), scaled(4)), scaled(2), scaled(2))
 
-        main_left = side.right() + scaled(9)
-        main = QRectF(main_left, side.top(), inner.right() - main_left, side.height())
         painter.setBrush(QColor(token("surface")))
         painter.drawRoundedRect(main, scaled(6), scaled(6))
 
         painter.setBrush(QColor(token("accent")))
-        painter.drawRoundedRect(
-            QRectF(main.left() + scaled(9), main.top() + scaled(9), scaled(7), scaled(7)),
-            scaled(3), scaled(3))
+        accent_square = QRectF(main.left() + scaled(9), main.top() + scaled(9),
+                               scaled(7), scaled(7))
+        if rtl:
+            accent_square = mirror_rect(accent_square)
+        painter.drawRoundedRect(accent_square, scaled(3), scaled(3))
         painter.setBrush(QColor(token("text")))
-        painter.drawRoundedRect(
-            QRectF(main.left() + scaled(21), main.top() + scaled(10), main.width() * 0.42,
-                   scaled(5)), scaled(2), scaled(2))
+        title_bar = QRectF(main.left() + scaled(21), main.top() + scaled(10),
+                           main.width() * 0.42, scaled(5))
+        if rtl:
+            title_bar = mirror_rect(title_bar)
+        painter.drawRoundedRect(title_bar, scaled(2), scaled(2))
         painter.setBrush(QColor(token("muted")))
         for line in range(3):
             width = main.width() * (0.72 - line * 0.08)
+            line_x = (main.right() - scaled(9) - width if rtl
+                      else main.left() + scaled(9))
             painter.drawRoundedRect(
-                QRectF(main.left() + scaled(9), main.top() + scaled(25) + line * scaled(10),
+                QRectF(line_x, main.top() + scaled(25) + line * scaled(10),
                        width, scaled(4)), scaled(2), scaled(2))
 
         button = QRectF(main.left() + scaled(9), main.bottom() - scaled(23), scaled(54),
                         scaled(14))
+        if rtl:
+            button = mirror_rect(button)
         painter.setBrush(QColor(token("focus")))
         painter.drawRoundedRect(button, scaled(4), scaled(4))
         painter.setBrush(QColor(token("surface")))
@@ -724,8 +737,8 @@ class WelcomeDialog(GlassDialog):
         self.setModal(True)
         self._build()
         self._retranslate()
-        self._theme.changed.connect(self._refresh_icons)
-        self._theme.accessibility_changed.connect(self._refresh_icons)
+        connect_weak(self._theme.changed, self, self._refresh_icons)
+        connect_weak(self._theme.accessibility_changed, self, self._refresh_icons)
         self._apply_responsive_layout(force=True)
         self._fit_welcome()
         self.step_stack.refresh_layout()
@@ -849,7 +862,7 @@ class WelcomeDialog(GlassDialog):
         body.setSpacing(6)
         self.language_label = QLabel("")
         body.addWidget(self.language_label)
-        self.language_combo = _LanguageCombo()
+        self.language_combo = NoWheelComboBox()
         self.language_combo.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.language_combo.setMinimumContentsLength(18)
@@ -908,6 +921,21 @@ class WelcomeDialog(GlassDialog):
             max(0, self.theme_control.findData(self._theme.appearance())), animate=False)
         self.theme_control.currentIndexChanged.connect(self._on_theme_changed)
         body.addWidget(self.theme_control)
+        self.kit_label = QLabel("")
+        self.kit_label.setProperty("role", "muted")
+        self.kit_combo = SegmentedControl()
+        self.kit_combo.addItem("", "azimut")
+        self.kit_combo.addItem("", "dune")
+        self.kit_combo.addItem("", "boreale")
+        self.kit_combo.addItem("", "graphite")
+        self.kit_combo.setCurrentIndex(
+            max(0, self.kit_combo.findData(self._theme.kit())), animate=False)
+        self.kit_combo.currentIndexChanged.connect(self._on_kit_changed)
+        self.kit_label.setBuddy(self.kit_combo)
+        body.addSpacing(4)
+        body.addWidget(self.kit_label)
+        body.addWidget(self.kit_combo)
+        body.addSpacing(4)
         self.theme_swatches = _ThemeSwatches()
         body.addSpacing(6)
         body.addWidget(self.theme_swatches)
@@ -1186,6 +1214,9 @@ class WelcomeDialog(GlassDialog):
     def _on_theme_changed(self, _index: int = 0) -> None:
         self._theme.set_theme(str(self.theme_control.currentData()))
 
+    def _on_kit_changed(self, _index: int = 0) -> None:
+        self._theme.set_kit(str(self.kit_combo.currentData()))
+
     def _on_selection_style_changed(self, _index: int = 0) -> None:
         """Le marquage de ligne s'applique à chaud, comme le thème."""
         style = str(self.selection_control.currentData())
@@ -1289,6 +1320,16 @@ class WelcomeDialog(GlassDialog):
         self.theme_control.setItemText(0, QCoreApplication.translate("PreferencesPage", "Système"))
         self.theme_control.setItemText(1, QCoreApplication.translate("PreferencesPage", "Sombre"))
         self.theme_control.setItemText(2, QCoreApplication.translate("PreferencesPage", "Clair"))
+        self.kit_label.setText(
+            QCoreApplication.translate("PreferencesPage", "Kit de couleurs"))
+        self.kit_combo.setAccessibleName(self.kit_label.text())
+        self.kit_combo.setItemText(0, QCoreApplication.translate("PreferencesPage", "Azimut"))
+        self.kit_combo.setItemText(1, QCoreApplication.translate("PreferencesPage", "Dune"))
+        self.kit_combo.setItemText(2, QCoreApplication.translate("PreferencesPage", "Boréale"))
+        self.kit_combo.setItemText(3, QCoreApplication.translate("PreferencesPage", "Graphite"))
+        self.kit_combo.setToolTip(QCoreApplication.translate(
+            "PreferencesPage",
+            "Kit de couleurs de l'interface. Le mode clair ou sombre reste réglé par « Thème »."))
         self.selection_label.setText(
             QCoreApplication.translate("PreferencesPage", "Sélection de ligne"))
         self.selection_control.setAccessibleName(self.selection_label.text())

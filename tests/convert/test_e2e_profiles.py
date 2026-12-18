@@ -44,8 +44,20 @@ def _encoders_here() -> frozenset[str]:
         return frozenset()
 
 
+def _has_avif_muxer() -> bool:
+    """Vrai si ce ffmpeg sait écrire un fichier .avif (absent de certains paquets anciens)."""
+    if not FFMPEG:
+        return False
+    try:
+        out = _run([FFMPEG, "-hide_banner", "-muxers"]).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return " avif" in out
+
+
 # LOG-002 : sans libaom-av1, aucun repli n'est possible pour les médias AV1 sous 64 px.
 NEEDS_LIBAOM = pytest.mark.skipif("libaom-av1" not in _encoders_here(), reason="libaom-av1 requis")
+NEEDS_AVIF_MUXER = pytest.mark.skipif(not _has_avif_muxer(), reason="ce FFmpeg ne sait pas écrire l'AVIF")
 
 
 def _streams(path: Path) -> list[dict]:
@@ -103,6 +115,8 @@ def test_every_profile_produces_a_readable_output(profile_id, samples, encoders,
     reason = engine.profile_unavailable_reason(profile, encoders)
     if reason:
         pytest.skip(f"{profile_id} : {reason}")
+    if profile.out_ext == ".avif" and not _has_avif_muxer():
+        pytest.skip(f"{profile_id} : ce FFmpeg ne sait pas écrire l'AVIF")
     out = _convert(profile, samples[profile.kind], tmp_path, encoders, with_probe=profile.kind == "video")
     streams = _streams(out)
     video = [s for s in streams if s["codec_type"] == "video"]
@@ -138,6 +152,8 @@ def _small_sample(kind: str, tmp: Path) -> Path:
 def test_small_av1_media_is_sent_to_libaom(profile_id, encoders, tmp_path):
     """LOG-002 : un média AV1 de 48×48 px est confié à libaom-av1 (SVT-AV1 refuse < 64 px sur FFmpeg 6.x)."""
     profile = profiles.get_profile(profile_id)
+    if profile.out_ext == ".avif" and not _has_avif_muxer():
+        pytest.skip(f"{profile_id} : ce FFmpeg ne sait pas écrire l'AVIF")
     source = _small_sample(profile.kind, tmp_path)
     found = None
     if profile.kind == "video":

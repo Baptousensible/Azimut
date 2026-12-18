@@ -44,6 +44,81 @@ préférences, et n'est pas « clé en main ».
 Équivalent direct : `python -m PyInstaller packaging/azimut.spec --noconfirm --clean`
 (mais il faut avoir lancé `python packaging/fetch_binaries.py` avant).
 
+## Accélérateur Rust (inclus dans les paquets officiels)
+
+Azimut embarque une extension Rust optionnelle, `azimut._native` (PyO3, ABI stable Python 3.11+),
+qui accélère les traitements lourds de Dedup, Scope, Convert et Live Photos :
+
+- empreintes BLAKE2b des fichiers (audit du contenu Scope, empreintes Dedup) : hachage SIMD, GIL
+  libéré pendant le calcul ;
+- hachage par lots multi-thread des phases Dedup et Scope (ouverture sans suivre un lien
+  symbolique et sans bloquer sur un tube nommé), avec gros fichiers isolés et annulables ;
+- empreinte rapide Dedup (échantillons début, milieu, fin) ;
+- regroupement des images similaires par dHash 64 bits (composantes proches, puis grappes en étoile) ;
+- appariement visuel global de Scope (mêmes candidats, tri et affectation que le repli Python) ;
+- lecture des en-têtes d'images (dimensions, orientation EXIF, caractère multi-images) pour JPEG,
+  PNG, GIF, BMP, WebP et TIFF, avec repli Pillow pour les autres formats et les conteneurs
+  incomplets ou douteux (IEND, image APNG, structure WebP/GIF, IFD TIFF suivante) ;
+- sondes d'images et de durées par lot sur plusieurs threads, hors GIL, avec repli fichier par
+  fichier si une ancienne extension sans ces fonctions est chargée ;
+- durée des conteneurs MP4/MOV/3GP, WebM/MKV, AVI et WAV sans lancer ffprobe pour les cas courants
+  (piste ou flux présent), avec repli ffprobe pour les formats, les fichiers sans piste et les
+  en-têtes douteux ;
+- inventaire Dedup en un passage (parcours, `lstat` pendant l'itération du dossier, filtres,
+  déduplication par inode) sur Unix.
+
+Sous Windows, l'ouverture refuse les points de réanalyse (`FILE_FLAG_OPEN_REPARSE_POINT`) puis
+contrôle l'attribut `FILE_ATTRIBUTE_REPARSE_POINT` : un lien ou une jonction créé entre le
+contrôle et l'ouverture ne peut pas être suivi. Sous Unix, `O_NOFOLLOW` et `O_NONBLOCK` jouent le
+même rôle.
+
+Les résultats sont identiques au repli Python pour les cas pris en charge ; les cas limites et
+les en-têtes douteux reviennent automatiquement au repli Python, qui reste utilisé si l'extension
+est absente, ne se charge pas ou si `AZIMUT_SANS_NATIVE=1`. Les paquets officiels l'incluent :
+`packaging/build.py` la compile avant PyInstaller (`AZIMUT_REQUIRE_NATIVE=1` fait échouer le build
+si elle manque), `packaging/azimut.spec` l'ajoute au paquet et `packaging/check_selftest.py` refuse
+un paquet où `azimut._native` manque. `--selftest` la signale dans le rapport (clé `native`).
+
+Prérequis pour compiler l'extension : Rust stable (`cargo`, par exemple via rustup). PyO3 en ABI
+stable n'a pas besoin des en-têtes Python ni de compilation croisée : la même commande est prévue
+pour Linux, macOS et Windows. Elle est vérifiée par la CI (`build` et `tests-branches`, cargo
+préinstallé), y compris sous Windows et macOS. La CI Linux exécute aussi `cargo fmt --check`,
+`cargo clippy --locked --all-targets -- -D warnings` et `cargo test --locked` (tests unitaires
+Rust des parseurs, de l'ouverture sûre et des aides d'inventaire).
+
+```bash
+python native/build.py                            # → azimut/_native.abi3.so (Linux/macOS) ou _native.pyd (Windows)
+AZIMUT_SKIP_NATIVE=1 python packaging/build.py    # build de développement sans Rust (repli Python)
+AZIMUT_REQUIRE_NATIVE=1 python packaging/build.py # build officiel : échoue si l'extension manque
+```
+
+Le dossier cible de Cargo est `build/rust/` (ignoré par Git) et les versions des crates sont
+figées dans `native/azimut_core/Cargo.lock` (`cargo build --locked`). `tools/bench_native.py`
+compare l'extension au repli Python. Mesures relevées le 18 décembre 2026 sur Linux x86_64
+(AMD Ryzen 5 5500U, Python 3.15) ; elles varient selon la machine :
+
+| Tâche | Repli Python | Extension Rust | Gain |
+|---|---|---|---|
+| BLAKE2b-256 d'un fichier de 256 Mio (blocs de 1 Mio) | 0,444 s (605 Mo/s) | 0,236 s (1136 Mo/s) | ×1,9 |
+| Regroupement de 10 000 dHash (tolérance 3) | 56,5 ms | 5,1 ms | ×11,0 |
+| Appariement visuel de 400 × 400 images proches (Scope) | 450,6 ms | 9,9 ms | ×45,5 |
+| Dimensions de 400 JPEG 640×480 | 17,7 ms (Pillow) | 1,9 ms par lot (6,6 ms unitaire) | ×9,1 |
+| Durée d'un MOV de 1,6 s | 147,6 ms (lancement ffprobe) | 0,003 ms par lot (0,010 ms unitaire) | sans processus |
+| Inventaire Dedup de 3 000 fichiers | 58,5 ms | 45,3 ms | ×1,3 |
+
+Sur un audit Scope de 480 Mio en 4 threads (120 fichiers de 4 Mio, comme `CompareWorker`), le
+hachage passe de 0,40 s avec le repli Python à 0,22 s avec l'extension (×1,8), empreintes
+identiques. Un scan Dedup de 100 JPEG réels reste limité par le décodage Pillow (≈0,26 s dans les
+deux modes, mêmes 50 groupes).
+
+Sous Windows et macOS, la compilation et l'inclusion dans les paquets sont prises en charge par la
+CI (job `test` et job `package`). `tests/core/test_native.py` y vérifie les sondes natives
+(unitaire et par lot), les refus de dossiers et de liens, les noms de sortie `.pyd`/`.dll` et
+`.abi3.so`/`.dylib`, et le repli Python de l'inventaire quand `os.name != "posix"` (simulé
+aussi sous Linux). La CI exécute ce fichier sur `windows-latest`, `macos-15` et Linux avant la
+suite complète. En mode fichier unique, `packaging/build.py` n'inspecte pas l'archive mais
+l'auto-test du binaire vérifie que `azimut._native` se charge bien.
+
 ## Paquets Linux (.deb, .rpm, archive portable)
 
 Une fois `dist/Azimut/` construit (mode dossier) :
@@ -223,8 +298,10 @@ Joindre les textes de licence et les mentions requises à la distribution.
 ## Hors périmètre
 
 La signature de code et la notarisation (macOS : certificat développeur Apple + notarisation ;
-Windows : certificat de signature, sans quoi SmartScreen avertit l'utilisateur) ne sont pas
-couvertes par ce dépôt. La mise à jour silencieuse (sans confirmation) non plus : Azimut se
+Windows : certificat de signature, sans quoi SmartScreen avertit l'utilisateur) restent
+optionnelles : les scripts acceptent une identité Developer ID/notarisation macOS
+(`AZIMUT_MACOS_SIGN_IDENTITY`, `AZIMUT_MACOS_NOTARY_PROFILE`) et une commande SignTool Windows
+(`AZIMUT_WINDOWS_SIGN_COMMAND`), sans certificat fourni par le dépôt. La mise à jour silencieuse (sans confirmation) non plus : Azimut se
 contente d'un notifieur signé qui télécharge le paquet vérifié et ouvre l'installeur après
 accord de l'utilisateur (voir `RELEASING.md`). Les paquets Linux (.deb, .rpm, .tar.gz)
 et l'AppImage sont décrits ci-dessus ; les installateurs Windows et macOS sont décrits dans

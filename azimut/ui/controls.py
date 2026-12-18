@@ -6,9 +6,13 @@ les jetons du thème et le réglage « Réduire les animations » coupe toute an
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 import math
+import weakref
 
 from PySide6.QtCore import (
+    QAbstractAnimation,
+    QCoreApplication,
     QElapsedTimer,
     QEvent,
     QObject,
@@ -40,12 +44,15 @@ from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QSizePolicy,
     QSlider,
+    QSpinBox,
     QStyle,
     QStyleOptionSlider,
     QWidget,
 )
+from shiboken6 import isValid
 
 from azimut.ui import icons
 from azimut.ui.glass import LiquidButton
@@ -59,7 +66,8 @@ from azimut.ui.motion import (
     soft_ellipse,
     spring,
 )
-from azimut.ui.theme import ThemeManager, normalize_selection_style, scaled, token
+from azimut.ui.theme import (FILLED_BUTTON_KINDS, ThemeManager, accent_ink, connect_theme, connect_weak,
+                             ink_on, normalize_selection_style, scaled, selection_color, token)
 
 
 
@@ -75,6 +83,381 @@ def fit_combo_to_panel(combo: QComboBox, length: int = 10) -> QComboBox:
     return combo
 
 
+class NoWheelComboBox(QComboBox):
+    """Liste déroulante qui ignore la molette : la page peut défiler sans changer le choix."""
+
+    def wheelEvent(self, event) -> None:  # noqa: N802 - API Qt
+        event.ignore()
+
+
+class NoWheelSpinBox(QSpinBox):
+    """Champ numérique qui ignore la molette : seul un geste explicite change sa valeur."""
+
+    def wheelEvent(self, event) -> None:  # noqa: N802 - API Qt
+        event.ignore()
+
+
+class NoWheelSlider(QSlider):
+    """Curseur qui ignore la molette : la page peut défiler sans changer sa valeur."""
+
+    def wheelEvent(self, event) -> None:  # noqa: N802 - API Qt
+        event.ignore()
+
+
+class SearchField(QLineEdit):
+    """Champ de recherche replié en loupe qui s'élargit au clic ou au focus.
+
+    Au repos, il n'occupe qu'un carré avec une loupe. Un clic, Tab ou Ctrl+F
+    l'ouvre avec une animation courte et rend le texte modifiable. Échap vide
+    le champ puis le replie ; un champ vide se replie aussi quand il perd le
+    focus. Un texte présent garde le champ ouvert. « Réduire les animations »
+    rend l'ouverture et la fermeture instantanées. En droite-gauche, la loupe
+    passe à droite et le champ s'étend vers la gauche.
+    """
+    EXPAND_MS = 200
+    COLLAPSED = 34
+    EXPANDED = 300
+
+    def __init__(self, parent: QWidget | None = None, *,
+                 expanded_width: int | None = None,
+                 available_width: Callable[[], int | None] | None = None) -> None:
+        super().__init__(parent)
+        self._expanded_logic = self.EXPANDED if expanded_width is None else int(expanded_width)
+        self._available_width = available_width
+        self._watched_parent: QWidget | None = None
+        self._expanded = False
+        self._placeholder = ""
+        self._anim = QVariantAnimation(self)
+        self._anim.setDuration(self.EXPAND_MS)
+        self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._anim.valueChanged.connect(self._on_width_frame)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        self.setReadOnly(True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setTextMargins(0, 0, 0, 0)
+        self.setFixedWidth(self._collapsed_width())
+        self.textChanged.connect(self._sync_for_text)
+        connect_theme(self, self._on_theme)
+        connect_theme(self, self.update, "accessibility_changed")
+
+    # ── API ─────────────────────────────────────────────────────────────────
+    def is_expanded(self) -> bool:
+        return self._expanded
+
+    def expanded_width(self) -> int:
+        return max(self._collapsed_width(), scaled(self._expanded_logic))
+
+    def collapsed_width(self) -> int:
+        return self._collapsed_width()
+
+    def _collapsed_width(self) -> int:
+        return max(scaled(30), int(QLineEdit.sizeHint(self).height()))
+
+    def _limited_width(self) -> int:
+        """Largeur dépliée, bornée par la place que le propriétaire accorde."""
+        nominal = self.expanded_width()
+        if self._available_width is None:
+            return nominal
+        try:
+            room = self._available_width()
+        except RuntimeError:
+            room = None
+        if room is None or room <= 0:
+            return nominal
+        return max(self._collapsed_width(), min(nominal, int(room)))
+
+    def _target_width(self) -> int:
+        return self._limited_width() if self._expanded else self._collapsed_width()
+
+    def refresh_width(self, *, animate: bool = False) -> None:
+        """Réajuste la largeur dépliée quand la place disponible change."""
+        self._animate_to(self._target_width(), animate=animate)
+
+    def expand(self, *, focus: bool = True, animate: bool = True,
+               reason: Qt.FocusReason = Qt.FocusReason.OtherFocusReason) -> None:
+        if not self._expanded:
+            self._expanded = True
+            self._apply_state()
+        self._animate_to(self._limited_width(), animate=animate)
+        if focus:
+            super().setFocus(reason)
+
+    def collapse(self, *, animate: bool = True) -> None:
+        if self.text():
+            return
+        was_expanded = self._expanded
+        if was_expanded:
+            self._expanded = False
+            self._apply_state()
+        if was_expanded or self._anim.state() != QAbstractAnimation.State.Stopped:
+            self._animate_to(self._collapsed_width(), animate=animate)
+
+    def escape(self) -> None:
+        """Vide le champ puis le replie, en gardant le focus pour rouvrir au clavier."""
+        if self.text():
+            self.clear()
+        self.collapse(animate=True)
+
+    def setFocus(self, reason: Qt.FocusReason = Qt.FocusReason.OtherFocusReason) -> None:  # noqa: N802
+        if not self.isEnabled():
+            return
+        self.expand(focus=False, animate=True)
+        super().setFocus(reason)
+
+    # ── Compatibilité QLineEdit ─────────────────────────────────────────────
+    def setPlaceholderText(self, text: str) -> None:  # noqa: N802
+        self._placeholder = str(text)
+        if text and not self.accessibleName():
+            self.setAccessibleName(str(text).rstrip("… ").strip())
+        if self._expanded:
+            QLineEdit.setPlaceholderText(self, self._placeholder)
+
+    def placeholderText(self) -> str:  # noqa: N802
+        return self._placeholder
+
+    def setText(self, text: str) -> None:  # noqa: N802
+        super().setText(text)
+        self._sync_for_text()
+
+    def clear(self) -> None:  # noqa: N802
+        super().clear()
+        self._sync_for_text()
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        hint = QLineEdit.sizeHint(self)
+        hint.setWidth(self.width())
+        return hint
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        hint = QLineEdit.minimumSizeHint(self)
+        hint.setWidth(self.width())
+        return hint
+
+    # ── État et animation ───────────────────────────────────────────────────
+    def _sync_for_text(self, _text: str = "") -> None:
+        if self.text():
+            if not self._expanded:
+                self.expand(focus=False, animate=self.isVisible())
+        elif not self.hasFocus() or not self.isEnabled():
+            self.collapse(animate=self.isVisible())
+
+    def _apply_state(self) -> None:
+        if self._expanded:
+            QLineEdit.setPlaceholderText(self, self._placeholder)
+            self.setReadOnly(False)
+            self.setCursor(Qt.CursorShape.IBeamCursor)
+            margin = scaled(22)
+            if self.layoutDirection() == Qt.LayoutDirection.RightToLeft:
+                self.setTextMargins(0, 0, margin, 0)
+            else:
+                self.setTextMargins(margin, 0, 0, 0)
+        else:
+            QLineEdit.setPlaceholderText(self, "")
+            self.setReadOnly(True)
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.setTextMargins(0, 0, 0, 0)
+        self.update()
+
+    def _animate_to(self, target: int, *, animate: bool) -> None:
+        self._anim.stop()
+        if (not animate or not self.isVisible()
+                or ThemeManager.instance().reduce_motion()):
+            self.setFixedWidth(target)
+            return
+        start = self.width()
+        if start == target:
+            self.setFixedWidth(target)
+            return
+        self._anim.setStartValue(float(start))
+        self._anim.setEndValue(float(target))
+        self._anim.start()
+
+    def _on_width_frame(self, value: object) -> None:
+        try:
+            width = int(round(float(value)))
+        except (TypeError, ValueError):
+            return
+        self.setFixedWidth(max(1, width))
+        self.update()
+
+    def _sync_state(self) -> None:
+        self._anim.stop()
+        self._apply_state()
+        self.setFixedWidth(self._target_width())
+        self.updateGeometry()
+        self.update()
+
+    def _on_theme(self, _name: str = "") -> None:
+        self._sync_state()
+
+    # ── Événements Qt ───────────────────────────────────────────────────────
+    def _detach_parent_filter(self) -> None:
+        if self._watched_parent is not None and isValid(self._watched_parent):
+            self._watched_parent.removeEventFilter(self)
+        self._watched_parent = None
+
+    def _attach_parent_filter(self) -> None:
+        parent = self.parentWidget()
+        if parent is None:
+            self._detach_parent_filter()
+            return
+        if self._watched_parent is not parent:
+            self._detach_parent_filter()
+            self._watched_parent = parent
+            parent.installEventFilter(self)
+
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        self._attach_parent_filter()
+        watcher = _search_field_watcher()
+        if watcher is not None:
+            watcher.watch(self)
+        self._sync_state()
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 - API Qt
+        if (watched is self._watched_parent and event.type() == QEvent.Type.Resize
+                and self._anim.state() != QAbstractAnimation.State.Running):
+            self.refresh_width()
+        return super().eventFilter(watched, event)
+
+    def hideEvent(self, event) -> None:  # noqa: N802
+        super().hideEvent(event)
+        self._detach_parent_filter()
+        self._anim.stop()
+        self.setFixedWidth(self._target_width())
+        self.update()
+
+    def changeEvent(self, event) -> None:  # noqa: N802
+        super().changeEvent(event)
+        if not hasattr(self, "_expanded"):
+            return
+        if event.type() == QEvent.Type.LayoutDirectionChange:
+            self._apply_state()
+        elif event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange):
+            if self._anim.state() != QAbstractAnimation.State.Running:
+                self._sync_state()
+        elif event.type() == QEvent.Type.ParentChange:
+            self._detach_parent_filter()
+            if self.isVisible():
+                self._attach_parent_filter()
+            if self._anim.state() != QAbstractAnimation.State.Running:
+                self.refresh_width()
+        elif event.type() == QEvent.Type.EnabledChange:
+            if not self.isEnabled() and not self.text():
+                self.collapse(animate=False)
+            self.update()
+
+    def focusInEvent(self, event) -> None:  # noqa: N802
+        super().focusInEvent(event)
+        if not self._expanded:
+            self.expand(focus=False, animate=True)
+        else:
+            self.update()
+
+    def focusOutEvent(self, event) -> None:  # noqa: N802
+        super().focusOutEvent(event)
+        if not self.text():
+            self.collapse(animate=True)
+        self.update()
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802
+        if (self.isEnabled() and not self._expanded
+                and event.button() == Qt.MouseButton.LeftButton):
+            self.expand(focus=True, animate=True, reason=Qt.FocusReason.MouseFocusReason)
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802
+        if not self.isEnabled():
+            super().keyPressEvent(event)
+            return
+        if not self._expanded:
+            key = event.key()
+            if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space,
+                       Qt.Key.Key_Down):
+                self.expand(focus=True, animate=True)
+                event.accept()
+                return
+            if key == Qt.Key.Key_Escape:
+                super().keyPressEvent(event)
+                return
+            text = event.text()
+            if text and text.isprintable() and not text.isspace():
+                self.expand(focus=False, animate=True)
+                super().keyPressEvent(event)
+                event.accept()
+                return
+            super().keyPressEvent(event)
+            return
+        if event.key() == Qt.Key.Key_Escape:
+            self.escape()
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+    # ── Peinture ────────────────────────────────────────────────────────────
+    def paintEvent(self, event) -> None:  # noqa: N802
+        super().paintEvent(event)
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if not self.isEnabled():
+            painter.setOpacity(0.45)
+        ink = "text" if (self._expanded and self.hasFocus()) else "muted"
+        side = scaled(16)
+        pixmap = icons.pixmap("search", side, ink)
+        if not pixmap.isNull():
+            rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+            if self._expanded:
+                x = (self.width() - scaled(10) - side) if rtl else scaled(10)
+            else:
+                x = (self.width() - side) / 2.0
+            y = (self.height() - side) / 2.0
+            painter.drawPixmap(QRectF(x, y, side, side), pixmap, QRectF(pixmap.rect()))
+        painter.end()
+
+
+class _SearchFieldWatcher(QObject):
+    """Replie les champs de recherche vides quand on clique ailleurs dans l'application."""
+
+    def __init__(self, app: QCoreApplication) -> None:
+        super().__init__(app)
+        self._fields: weakref.WeakSet = weakref.WeakSet()
+        app.installEventFilter(self)
+
+    def watch(self, field: SearchField) -> None:
+        self._fields.add(field)
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 - API Qt
+        if event.type() != QEvent.Type.MouseButtonPress:
+            return False
+        for field in list(self._fields):
+            if not isValid(field):
+                self._fields.discard(field)
+                continue
+            try:
+                inside = (isinstance(watched, QWidget)
+                          and (watched is field or field.isAncestorOf(watched)))
+                if (field.isVisible() and field._expanded and not field.text()
+                        and not inside):
+                    field.collapse(animate=True)
+            except RuntimeError:
+                self._fields.discard(field)
+        return False
+
+
+def _search_field_watcher() -> _SearchFieldWatcher | None:
+    app = QCoreApplication.instance()
+    if app is None:
+        return None
+    watcher = getattr(app, "_azimut_search_field_watcher", None)
+    if watcher is None:
+        watcher = _SearchFieldWatcher(app)
+        app._azimut_search_field_watcher = watcher
+    return watcher
+
+
 FRAME_MS = 16
 SETTLE_S = 1.2          # au-delà, le ressort est posé : on arrête l'horloge
 # Écart entre la case et son libellé, puis entre deux réglages d'une même rangée.
@@ -82,7 +465,6 @@ SETTLE_S = 1.2          # au-delà, le ressort est posé : on arrête l'horloge
 # presque le libellé précédent et l'on ne voit plus à quel texte elle appartient.
 CHECK_TEXT_GAP = 8
 OPTION_GAP = 18
-INK_ON_ACCENT = "#10171a"
 # Graisses des libellés du sélecteur segmenté : régulier au repos, médium pour le
 # segment actif. Le pouce et la couleur portent déjà la sélection, le gras n'a pas
 # à l'appuyer davantage.
@@ -129,9 +511,9 @@ class SelectionPreview(QWidget):
         self._style = manager.selection_style()
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self._refresh_metrics()
-        manager.changed.connect(self._refresh_metrics)
-        manager.accessibility_changed.connect(self._refresh_metrics)
-        manager.selection_style_changed.connect(self.set_style)
+        connect_weak(manager.changed, self, self._refresh_metrics)
+        connect_weak(manager.accessibility_changed, self, self._refresh_metrics)
+        connect_weak(manager.selection_style_changed, self, self.set_style)
         self.setAccessibleName(self.tr("Aperçu de la ligne sélectionnée"))
 
     def _refresh_metrics(self, *_args: object) -> None:
@@ -173,6 +555,7 @@ class SelectionPreview(QWidget):
         rows = [QRectF(frame.left() + inset_x, frame.top() + inset_y + index * (height + gap),
                        width, height) for index in range(self.ROWS)]
         selected = 1
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
         for index, row in enumerate(rows):
             if index == selected:
                 painter.setPen(Qt.PenStyle.NoPen)
@@ -183,15 +566,19 @@ class SelectionPreview(QWidget):
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(line)
             top = row.top() + (row.height() - scaled(4)) / 2
-            painter.drawRoundedRect(
-                QRectF(row.left() + scaled(10), top, row.width() * 0.42, scaled(4)),
-                scaled(2), scaled(2))
-            painter.drawRoundedRect(
-                QRectF(row.left() + row.width() * 0.52, top, row.width() * 0.22, scaled(4)),
-                scaled(2), scaled(2))
+            first = row.width() * 0.42
+            second = row.width() * 0.22
+            if rtl:
+                first_x = row.right() - scaled(10) - first
+                second_x = row.left() + row.width() * 0.26
+            else:
+                first_x = row.left() + scaled(10)
+                second_x = row.left() + row.width() * 0.52
+            painter.drawRoundedRect(QRectF(first_x, top, first, scaled(4)), scaled(2), scaled(2))
+            painter.drawRoundedRect(QRectF(second_x, top, second, scaled(4)), scaled(2), scaled(2))
 
         row = rows[selected]
-        accent = QColor(token("accent"))
+        accent = QColor(selection_color(token("ok_bg")))
         if self._style == "outline":
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(QPen(accent, max(1.0, float(scaled(1)))))
@@ -204,6 +591,44 @@ class SelectionPreview(QWidget):
             x = row.right() - bar if self.layoutDirection() == Qt.LayoutDirection.RightToLeft else row.left()
             painter.drawRect(QRectF(x, row.top(), bar, row.height()))
         painter.end()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Curseur horizontal : le remplissage suit le sens de lecture
+# ─────────────────────────────────────────────────────────────────────────────
+class MirroredSlider(NoWheelSlider):
+    """QSlider dont la piste remplie part du côté de départ en lecture RTL.
+
+    Qt inverse déjà la poignée et le glissement en droite-gauche, mais la feuille de
+    style peint ``sub-page`` à gauche quelle que soit la direction. La propriété
+    dynamique ``rtlFill`` permet à la feuille de style de colorer ``add-page`` (la
+    portion droite) à la place. La molette est ignorée pour ne pas changer la valeur
+    pendant le défilement de la page.
+    """
+
+    def __init__(self, orientation: Qt.Orientation = Qt.Orientation.Horizontal,
+                 parent: QWidget | None = None) -> None:
+        super().__init__(orientation, parent)
+        self._sync_rtl_fill()
+
+    def _sync_rtl_fill(self) -> None:
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        if self.property("rtlFill") is rtl:
+            return
+        self.setProperty("rtlFill", rtl)
+        style = self.style()
+        style.unpolish(self)
+        style.polish(self)
+        self.update()
+
+    def changeEvent(self, event) -> None:  # noqa: N802 - API Qt
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.LayoutDirectionChange:
+            self._sync_rtl_fill()
+
+    def showEvent(self, event) -> None:  # noqa: N802 - API Qt
+        super().showEvent(event)
+        self._sync_rtl_fill()
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -237,8 +662,8 @@ class Switch(QAbstractButton):
         self._timer.timeout.connect(self._tick)
         self._apply_metrics()
         self.toggled.connect(self._on_toggled)
-        ThemeManager.instance().changed.connect(self._on_theme)
-        ThemeManager.instance().accessibility_changed.connect(self.update)
+        connect_theme(self, self._on_theme)
+        connect_theme(self, self.update, "accessibility_changed")
 
     # ── Géométrie ───────────────────────────────────────────────────────────
     def _apply_metrics(self) -> None:
@@ -291,9 +716,13 @@ class Switch(QAbstractButton):
         self._p = self._target
         self.update()
 
+    def _rtl(self) -> bool:
+        return self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+
     def _position(self, value: float) -> float:
         travel = self._width - 2.0 * self._pad - 2.0 * self._radius
-        return self._pad + self._radius + travel * clamp01(value)
+        position = self._pad + self._radius + travel * clamp01(value)
+        return self._width - position if self._rtl() else position
 
     @staticmethod
     def _theme_color(name: str, alpha: float | None = None) -> QColor:
@@ -354,10 +783,11 @@ class Switch(QAbstractButton):
         squash_y = 1.0 + 0.6 * overshoot
         shift = radius * (1.0 - squash_x)
         centre_x = self._position(self._p)
+        direction = -1.0 if self._rtl() else 1.0
         if self._p > 1.0:
-            centre_x += shift
+            centre_x += direction * shift
         elif self._p < 0.0:
-            centre_x -= shift
+            centre_x -= direction * shift
 
         speed = abs(self._p - self._delayed(0.016)) / 0.016 if self._timer.isActive() else 0.0
         stretch = min(speed * 0.004, 0.42)
@@ -438,6 +868,9 @@ class SwitchRow(QWidget):
         super().setEnabled(enabled)
         self.label.setEnabled(enabled)
         self.switch.setEnabled(enabled)
+        cursor = Qt.CursorShape.PointingHandCursor if enabled else Qt.CursorShape.ArrowCursor
+        self.setCursor(cursor)
+        self.switch.setCursor(cursor)
 
     def setToolTip(self, text: str) -> None:  # noqa: N802
         super().setToolTip(text)
@@ -473,8 +906,8 @@ class CheckBox(QCheckBox):
         self._timer.timeout.connect(self._tick)
         self._apply_metrics()
         self.toggled.connect(self._on_toggled)
-        ThemeManager.instance().changed.connect(self._on_theme)
-        ThemeManager.instance().accessibility_changed.connect(self.update)
+        connect_theme(self, self._on_theme)
+        connect_theme(self, self.update, "accessibility_changed")
 
     # ── Géométrie ───────────────────────────────────────────────────────────
     def _apply_metrics(self) -> None:
@@ -505,6 +938,25 @@ class CheckBox(QCheckBox):
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802
         return self.sizeHint()
+
+    def _content_width(self) -> float:
+        """Largeur peinte de la case et de son libellé, alignés à gauche du widget."""
+        text = self.text()
+        width = self._box + (self._gap if text else 0.0)
+        if text:
+            width += QFontMetricsF(self.font()).horizontalAdvance(text)
+        return min(float(self.width()), width + scaled(2))
+
+    def hitButton(self, pos: QPoint) -> bool:  # noqa: N802
+        """Zone cliquable sur le contenu peint à gauche, y compris en RTL.
+
+        La case et le libellé sont dessinés depuis le bord gauche dans les deux sens de
+        lecture ; la zone cliquable par défaut de QCheckBox suit au contraire le sens RTL et
+        se retrouve à droite, loin de la case visible.
+        """
+        if not self.rect().contains(pos):
+            return False
+        return 0.0 <= pos.x() <= self._content_width()
 
     def enterEvent(self, event) -> None:  # noqa: N802
         super().enterEvent(event)
@@ -597,7 +1049,7 @@ class CheckBox(QCheckBox):
         painter.drawPath(path)
 
         if clamp01(self._p) > 0.02:
-            self._paint_check(painter, box)
+            self._paint_check(painter, box, accent_ink())
         painter.restore()
 
         if self.hasFocus() and self.property("keyboardFocus"):
@@ -615,8 +1067,8 @@ class CheckBox(QCheckBox):
                          self.text())
         painter.end()
 
-    def _paint_check(self, painter: QPainter, box: QRectF) -> None:
-        """Coche blanche du thème, tracée progressivement et ressortie à l'échelle."""
+    def _paint_check(self, painter: QPainter, box: QRectF, ink: str | None = None) -> None:
+        """Coche de la case, tracée progressivement et ressortie à l'échelle."""
         content = box.adjusted(self._border, self._border, -self._border, -self._border)
         scale_k = content.width() / 16.0                     # tracé défini pour une case de 16 px
         a = QPointF(content.left() + 3.6 * scale_k, content.top() + 8.6 * scale_k)
@@ -635,7 +1087,7 @@ class CheckBox(QCheckBox):
         painter.translate(centre)
         painter.scale(pop, pop)
         painter.translate(-centre.x(), -centre.y())
-        pen = QPen(QColor("#FFFFFF"), max(1.4, 2.4 * scale_k),
+        pen = QPen(QColor(ink or accent_ink()), max(1.4, 2.4 * scale_k),
                    Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -656,6 +1108,7 @@ class SegmentedControl(QWidget):
     """Choix exclusif en segments, avec un pouce qui ressort vers le choix fait."""
 
     currentIndexChanged = Signal(int)
+    WHEEL_STEP = 60.0                 # un cran de molette (120) ou un petit geste de trackpad
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -679,12 +1132,13 @@ class SegmentedControl(QWidget):
         self._hover_paint_index = -1
         self._hover_value = 0.0
         self._hover_pointer = QPointF()
+        self._wheel_delta = 0.0
         self._hover_animation = QVariantAnimation(self)
         self._hover_animation.setDuration(200)
         self._hover_animation.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._hover_animation.valueChanged.connect(self._on_hover_frame)
         self._hover_animation.finished.connect(self._on_hover_finished)
-        ThemeManager.instance().changed.connect(self._on_theme)
+        connect_theme(self, self._on_theme)
 
     # ── Contenu et API de la liste déroulante remplacée ─────────────────────
     def addItem(self, text: str, data: object = None) -> None:  # noqa: N802
@@ -722,6 +1176,7 @@ class SegmentedControl(QWidget):
         return -1
 
     def setCurrentIndex(self, index: int, *, animate: bool = True) -> None:  # noqa: N802
+        self._wheel_delta = 0.0
         if not 0 <= index < len(self._items) or index == self._index:
             return
         self._index = index
@@ -816,6 +1271,7 @@ class SegmentedControl(QWidget):
 
     def leaveEvent(self, event) -> None:  # noqa: N802
         self._hover_index = -1
+        self._wheel_delta = 0.0
         self._animate_hover(0.0)
         super().leaveEvent(event)
 
@@ -824,6 +1280,7 @@ class SegmentedControl(QWidget):
         self._hover_index = -1
         self._hover_paint_index = -1
         self._hover_value = 0.0
+        self._wheel_delta = 0.0
         super().hideEvent(event)
 
     def _tick(self) -> None:
@@ -913,6 +1370,34 @@ class SegmentedControl(QWidget):
                                     radius - 1.0, radius - 1.0)
         painter.end()
 
+    def wheelEvent(self, event) -> None:  # noqa: N802
+        """Un cran de molette passe au choix suivant ou précédent, sans dépasser les bornes.
+
+        Le geste de trackpad est cumulé avant de changer de choix, pour ne pas sauter
+        plusieurs segments sur un petit mouvement. Aux extrémités, l'événement est ignoré
+        pour laisser la page défiler.
+        """
+        delta = float(event.angleDelta().y())
+        if delta == 0.0:
+            delta = float(event.pixelDelta().y()) * 3.0
+        if delta == 0.0 or not self.isEnabled() or len(self._items) <= 1:
+            self._wheel_delta = 0.0
+            event.ignore()
+            return
+        step = 1 if delta < 0 else -1
+        target = max(0, min(len(self._items) - 1, self._index + step))
+        if target == self._index:
+            self._wheel_delta = 0.0
+            event.ignore()
+            return
+        self._wheel_delta += delta
+        if abs(self._wheel_delta) < self.WHEEL_STEP:
+            event.accept()
+            return
+        self._wheel_delta = 0.0
+        self.setCurrentIndex(target)
+        event.accept()
+
     def mousePressEvent(self, event) -> None:  # noqa: N802
         if self._items and event.button() == Qt.MouseButton.LeftButton:
             slot = max(0, min(len(self._items) - 1,
@@ -921,6 +1406,7 @@ class SegmentedControl(QWidget):
         super().mousePressEvent(event)
 
     def keyPressEvent(self, event) -> None:  # noqa: N802
+        self._wheel_delta = 0.0
         if event.key() in (Qt.Key.Key_Left, Qt.Key.Key_Right):
             # En RTL, la flèche gauche avance dans l'ordre de lecture.
             forward = event.key() == (Qt.Key.Key_Left if self._rtl() else Qt.Key.Key_Right)
@@ -953,7 +1439,7 @@ class AnimatedButtonStrip(QWidget):
         self._timer.setInterval(FRAME_MS)
         self._timer.timeout.connect(self._tick)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
-        ThemeManager.instance().changed.connect(self._on_theme)
+        connect_theme(self, self._on_theme)
 
     def add_button(self, button: QWidget) -> None:
         self._buttons.append(button)
@@ -1095,9 +1581,17 @@ class ValueBubble(QLabel):
         self.setObjectName("ValueBubble")
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._apply_theme()
+        manager = ThemeManager.instance()
+        connect_weak(manager.changed, self, self._apply_theme)
+        connect_weak(manager.accessibility_changed, self, self._apply_theme)
+
+    def _apply_theme(self, *_args: object) -> None:
+        """Restaure la feuille de la bulle : l'encre suit le contraste de l'accent du kit."""
+        accent = token("accent")
         self.setStyleSheet(
-            f"QLabel#ValueBubble {{ background-color: {token('accent')};"
-            f" color: {INK_ON_ACCENT}; border-radius: {scaled(9)}px;"
+            f"QLabel#ValueBubble {{ background-color: {accent};"
+            f" color: {ink_on(accent)}; border-radius: {scaled(9)}px;"
             f" padding: {scaled(2)}px {scaled(8)}px; font-weight: 700; }}")
 
 
@@ -1236,4 +1730,181 @@ class CopyFeedbackButton(LiquidButton):
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(color(token("accent"), 0.35 * math.sin(math.pi * self._sweep)))
         painter.drawRect(QRectF(x - band / 2.0, 0.0, band, float(self.height())))
+        painter.end()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Bouton à maintien : un appui long confirme l'action, un clic bref l'annule
+# ─────────────────────────────────────────────────────────────────────────────
+class HoldConfirmButton(LiquidButton):
+    """Bouton d'action importante : maintenir appuyé pour confirmer.
+
+    Un clic bref ne déclenche rien : le bouton se remplit pendant ``hold_ms``
+    millisecondes et émet ``clicked`` une seule fois quand le maintien est complet.
+    Relâcher avant la fin annule. Le clavier (Espace, Entrée) suit la même règle ;
+    ``click()`` reste immédiat pour les tests et les technologies d'assistance.
+    Les signaux ``pressed`` et ``released`` de QPushButton ne sont pas émis : seul
+    ``clicked`` compte après un maintien complet. Avec « Réduire les animations »,
+    la progression avance par paliers discrets au lieu d'un balayage fluide.
+    """
+
+    HOLD_MS = 1000
+
+    def __init__(self, *args: object, hold_ms: int | None = None,
+                 **kwargs: object) -> None:
+        super().__init__(*args, **kwargs)
+        self._hold_ms = max(1, int(hold_ms if hold_ms is not None else self.HOLD_MS))
+        self._hold_progress = 0.0
+        self._holding = False
+        self._hold_origin: str | None = None
+        self._hold_clock = QElapsedTimer()
+        self._hold_timer = QTimer(self)
+        self._hold_timer.setInterval(FRAME_MS)
+        self._hold_timer.timeout.connect(self._tick_hold)
+        hint = self.tr("Maintenez le bouton appuyé pour confirmer.")
+        self.setToolTip(hint)
+        self.setAccessibleDescription(hint)
+
+    # ── Maintien ────────────────────────────────────────────────────────────
+    def _start_hold(self, origin: str) -> None:
+        if not self.isEnabled() or self._holding:
+            return
+        if origin == "mouse" and self.focusPolicy() != Qt.FocusPolicy.NoFocus:
+            self.setFocus(Qt.FocusReason.MouseFocusReason)
+        self._holding = True
+        self._hold_origin = origin
+        self._hold_progress = 0.0
+        self._hold_clock.restart()
+        reduced = ThemeManager.instance().reduce_motion()
+        self._hold_timer.setInterval(max(FRAME_MS, self._hold_ms // 4) if reduced else FRAME_MS)
+        self._hold_timer.start()
+        self.setDown(True)
+        self.update()
+
+    def _tick_hold(self) -> None:
+        if not self._holding:
+            self._hold_timer.stop()
+            return
+        elapsed = self._hold_clock.elapsed()
+        if elapsed >= self._hold_ms:
+            self._complete_hold()
+            return
+        self._hold_progress = clamp01(elapsed / self._hold_ms)
+        self.update()
+
+    def _complete_hold(self) -> None:
+        if not self._holding:
+            return
+        self._hold_timer.stop()
+        self._holding = False
+        self._hold_progress = 1.0
+        self.setDown(False)
+        self.update()
+        self.click()
+
+    def _cancel_hold(self) -> None:
+        self._hold_timer.stop()
+        self._holding = False
+        self._hold_origin = None
+        self._hold_progress = 0.0
+        if self.isDown():
+            self.setDown(False)
+        self.update()
+
+    def _release_hold(self, origin: str) -> bool:
+        """Relâchement : complète si la durée est atteinte avant le prochain tick."""
+        if self._hold_origin != origin:
+            return False
+        if self._holding and self._hold_clock.elapsed() >= self._hold_ms:
+            self._complete_hold()
+        self._cancel_hold()
+        return True
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.MouseButton.LeftButton and self.isEnabled():
+            self._start_hold("mouse")
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def mouseDoubleClickEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.MouseButton.LeftButton and self.isEnabled():
+            self._start_hold("mouse")
+            event.accept()
+            return
+        super().mouseDoubleClickEvent(event)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.MouseButton.LeftButton and self._release_hold("mouse"):
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
+
+    def mouseMoveEvent(self, event) -> None:  # noqa: N802
+        if (self._holding and self._hold_origin == "mouse"
+                and not self.rect().contains(event.position().toPoint())):
+            self._cancel_hold()
+        super().mouseMoveEvent(event)
+
+    def leaveEvent(self, event) -> None:  # noqa: N802
+        if self._holding and self._hold_origin == "mouse":
+            self._cancel_hold()
+        super().leaveEvent(event)
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802
+        if event.key() in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            if not event.isAutoRepeat() and self.isEnabled():
+                self._start_hold("key")
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+    def keyReleaseEvent(self, event) -> None:  # noqa: N802
+        if event.key() in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            if not event.isAutoRepeat():
+                self._release_hold("key")
+            event.accept()
+            return
+        super().keyReleaseEvent(event)
+
+    def focusOutEvent(self, event) -> None:  # noqa: N802
+        if self._holding and self._hold_origin == "key":
+            self._cancel_hold()
+        super().focusOutEvent(event)
+
+    def hideEvent(self, event) -> None:  # noqa: N802
+        self._cancel_hold()
+        super().hideEvent(event)
+
+    def changeEvent(self, event) -> None:  # noqa: N802
+        if event.type() == QEvent.Type.EnabledChange and not self.isEnabled():
+            self._cancel_hold()
+        super().changeEvent(event)
+
+    # ── Peinture ────────────────────────────────────────────────────────────
+    def paintEvent(self, event) -> None:  # noqa: N802
+        super().paintEvent(event)
+        progress = clamp01(self._hold_progress)
+        if progress <= 0.001:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        frame = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        painter.setClipPath(_radius(frame, max(1.0, float(scaled(6)))))
+        width = frame.width() * progress
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        fill = QRectF(frame.right() - width if rtl else frame.left(),
+                      frame.top(), width, frame.height())
+        kind = str(self.property("kind") or "secondary")
+        painter.setPen(Qt.PenStyle.NoPen)
+        if kind in FILLED_BUTTON_KINDS:
+            painter.setBrush(QColor(255, 255, 255, 52))
+            edge = QColor(255, 255, 255, 165)
+        else:
+            painter.setBrush(color(token("accent"), 0.30))
+            edge = color(token("accent"), 0.85)
+        painter.drawRect(fill)
+        painter.setPen(QPen(edge, max(2.0, float(scaled(2)))))
+        x = fill.left() if rtl else fill.right()
+        painter.drawLine(QPointF(x, frame.top()), QPointF(x, frame.bottom()))
         painter.end()

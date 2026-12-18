@@ -413,6 +413,69 @@ def test_vertical_slider_fills_from_the_bottom():
     assert "QSlider::sub-page:vertical { background-color: transparent" in qss
 
 
+def test_horizontal_slider_fill_follows_reading_direction(manager, qt_app):
+    """En RTL, la portion orange du curseur horizontal part de la droite."""
+    from PySide6.QtCore import Qt
+    from azimut.ui.widgets import SeekSlider
+
+    qss = build_qss("light")
+    assert 'QSlider[rtlFill="true"]::sub-page:horizontal' in qss
+    assert 'QSlider[rtlFill="true"]::add-page:horizontal' in qss
+    manager.set_theme("light")
+    manager.apply(qt_app)
+    slider = SeekSlider(Qt.Orientation.Horizontal)
+    slider.setRange(0, 100)
+    slider.setValue(25)
+    slider.resize(220, 24)
+    slider.show()
+    slider.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+    qt_app.processEvents()
+
+    def orange_columns() -> list[int]:
+        image = slider.grab().toImage()
+        return [x for x in range(image.width()) for y in range(image.height())
+                if (lambda c: c.red() > 180 and c.green() < 130 and c.blue() < 80)(
+                    image.pixelColor(x, y))]
+
+    left = orange_columns()
+    assert left and max(left) < slider.width() // 2
+    slider.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    qt_app.processEvents()
+    right = orange_columns()
+    assert right and min(right) > slider.width() // 2
+    slider.close()
+
+
+def test_appearance_preview_mirrors_its_mockup_in_rtl(manager, qt_app):
+    """La maquette d'apparence bascule ses colonnes et sa sélection avec le sens de lecture."""
+    from PySide6.QtCore import Qt
+    from azimut.ui.appearance_preview import AppearancePreview
+
+    manager.set_theme("light")
+    manager.apply(qt_app)
+    preview = AppearancePreview()
+    preview.set_state("light", 1.0, manager.icon_theme(), "bar", False, preview.kit())
+    preview.resize(420, 190)
+    preview.show()
+    qt_app.processEvents()
+
+    def accent_xs() -> list[int]:
+        image = preview.grab().toImage()
+        return [x for x in range(image.width()) for y in range(image.height())
+                if (lambda c: c.red() > 170 and c.red() - c.green() > 90 and c.red() - c.blue() > 120)(
+                    image.pixelColor(x, y))]
+
+    preview.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+    qt_app.processEvents()
+    left = accent_xs()
+    assert left and sum(x < preview.width() // 2 for x in left) > sum(x > preview.width() // 2 for x in left)
+    preview.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    qt_app.processEvents()
+    right = accent_xs()
+    assert right and sum(x > preview.width() // 2 for x in right) > sum(x < preview.width() // 2 for x in right)
+    preview.close()
+
+
 def test_page_nav_hover_darkens_in_light_theme_only():
     """Les boutons de page foncent au survol en clair ; le thème sombre garde son rendu."""
     def hover_fill(theme: str) -> str:
@@ -507,6 +570,24 @@ def test_high_contrast_uses_stronger_border():
     assert "#94a3b8" in build_qss("light", high_contrast=True)
 
 
+def test_borders_and_selection_marker_meet_non_text_contrast(manager):
+    """En contraste élevé, les kits gardent un liseré perceptible ; la marque de sélection reste lisible."""
+    from azimut.core.prefs import KITS
+    from azimut.ui.theme import selection_color
+    for kit in ("dune", "boreale", "graphite"):
+        for theme in ("light", "dark"):
+            pal = palette(theme, high_contrast=True, kit=kit)
+            assert _wcag(pal["border"], pal["surface"]) >= 3.0, (kit, theme)
+    for kit in KITS:
+        for theme in ("light", "dark"):
+            manager.set_theme(theme)
+            manager.set_kit(kit)
+            for background in ("surface", "ok_bg", "warn_bg", "err_bg", "info_bg", "accent_bg"):
+                color = palette(theme, kit=kit)[background]
+                marker = selection_color(color)
+                assert _wcag(marker, color) >= 3.0, (kit, theme, background)
+
+
 def test_light_theme_separates_page_and_cards():
     """La page claire descend, les surfaces montent : les cartes se détachent."""
     light = palette("light")
@@ -584,8 +665,8 @@ def test_appearance_preview_paints_the_pending_system_theme(qt_app, prefs, monke
         preview.show()
         qt_app.processEvents()
         image = preview.grab().toImage()
-        assert _same_pixel(image, 4, 4, palette("light")["bg"])
-        assert not _same_pixel(image, 4, 4, palette("dark")["bg"])
+        assert _same_pixel(image, 6, 6, palette("light")["bg"])
+        assert not _same_pixel(image, 6, 6, palette("dark")["bg"])
     finally:
         preview.close()
         preview.deleteLater()
@@ -867,6 +948,29 @@ def test_legacy_global_zoom_becomes_the_current_screen_value(manager, prefs, mon
     assert prefs.get("zoom_by_screen") == {"écran|1.00": 0.85}
 
 
+def test_apply_uses_the_embedded_noto_sans_and_keeps_the_system_point_size(manager, qt_app):
+    """Toute l'interface passe sur Azimut Sans embarquée, sans changer la taille système."""
+    system_size = qt_app.font().pointSizeF()
+    manager.apply(qt_app)
+    assert qt_app.font().family() == "Azimut Sans"
+    assert "Azimut Sans Arabic" in qt_app.font().families()
+    assert qt_app.font().pointSizeF() == pytest.approx(max(MIN_POINT_SIZE, system_size))
+
+
+def test_apply_falls_back_to_the_system_font_when_bundled_fonts_are_missing(manager, qt_app, monkeypatch):
+    """Sans fichiers embarqués, le thème s'applique quand même avec la police système."""
+    from azimut.ui import fonts as fonts_module
+
+    system_family = qt_app.font().family()
+    fallback = fonts_module._LoadedFonts(None, None, None, ())
+    with monkeypatch.context() as patch:
+        patch.setattr(fonts_module, "_loaded", lambda: fallback)
+        manager._base_font = None
+        manager.apply(qt_app)
+        assert qt_app.font().family() == system_family
+        assert qt_app.font().pointSizeF() > 0
+
+
 def test_apply_installs_stylesheet_and_zoom_changes_font(manager, qt_app):
     # La taille du système est reprise telle quelle : le plancher ne la relève plus à 10 pt.
     base = max(MIN_POINT_SIZE, qt_app.font().pointSizeF())
@@ -1098,3 +1202,23 @@ def test_run_module_without_paths_does_not_call_open_paths(monkeypatch):
     monkeypatch.setattr(app_module, "load_window_class", lambda s: factory)
     assert app_module.run_module(spec, ["prog"]) == 0
     assert created and created[0].called is False
+
+
+def test_connect_weak_adapts_signal_arguments_for_native_and_varargs_slots(qapp, manager):
+    """Un signal à argument ne casse ni QWidget.update ni un slot qui accepte tout."""
+    from azimut.ui.theme import _slot_limit, connect_weak
+
+    widget = QWidget()
+    assert _slot_limit(widget.update) == 0
+    assert _slot_limit(lambda *_args: None) is None
+    assert _slot_limit(lambda _theme: None) == 1
+
+    calls: list[tuple[object, ...]] = []
+    connect_weak(manager.changed, widget, lambda *args: calls.append(args))
+    manager.changed.emit("dark")
+    assert calls == [("dark",)]
+
+    connect_weak(manager.changed, widget, widget.update)
+    manager.changed.emit("light")                      # ne doit lever aucune TypeError
+    widget.deleteLater()
+    qapp.processEvents()

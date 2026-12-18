@@ -23,6 +23,7 @@ def _report(tmp_path: Path) -> Path:
     report = {"ok": True, "frozen": True, "binaries": {"items": items},
               "pillow": {"heif": True, "avif_save": True},
               "send2trash": {"ok": True}, "extras": {"rawpy": True, "psutil": True},
+              "native": {"available": True, "file": "/tmp/_native.abi3.so"},
               "modules": {"modules": {}}}
     path = tmp_path / "selftest.json"
     path.write_text(json.dumps(report), encoding="utf-8")
@@ -66,6 +67,20 @@ def test_missing_encoder_fails(tmp_path, monkeypatch, capsys):
                         _fake_run("\n".join(f" V....D {name} x" for name in encoders)))
     assert module.main(["check_selftest", str(_report(tmp_path))]) == 1
     assert "libwebp" in capsys.readouterr().out
+
+
+def test_missing_native_accelerator_fails(tmp_path, monkeypatch, capsys):
+    """Un paquet officiel doit contenir l'extension Rust (le repli Python reste un secours)."""
+    module = _load()
+    report = json.loads(_report(tmp_path).read_text(encoding="utf-8"))
+    report["native"] = {"available": False, "file": None}
+    path = tmp_path / "selftest-no-native.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    encoders = (*module.REQUIRED_ENCODERS, "libsvtav1")
+    monkeypatch.setattr(module.subprocess, "run",
+                        _fake_run("\n".join(f" V....D {name} x" for name in encoders)))
+    assert module.main(["check_selftest", str(path)]) == 1
+    assert "Rust" in capsys.readouterr().out
 
 
 def test_missing_rawpy_fails(tmp_path, monkeypatch, capsys):

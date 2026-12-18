@@ -180,14 +180,17 @@ def test_compute_is_idempotent_after_rename(tmp_path):
 
 # ── Inventaire ────────────────────────────────────────────────────────────────
 def test_list_files_filters_types_and_parasites(tmp_path):
-    for n in ("a.jpg", "b.MOV", "c.mp3", "d.txt", "._x.jpg", f"{eng.TEMP_PREFIX}abc.jpg"):
+    for n in ("a.jpg", "b.MOV", "c.mp3", "d.txt", "._x.jpg", f"{eng.TEMP_PREFIX}abc.jpg", ".cache.jpg"):
         (tmp_path / n).write_bytes(b"x")
     sub = tmp_path / "sub"
     sub.mkdir()
     (sub / "e.png").write_bytes(b"x")
+    (sub / ".secret.mp4").write_bytes(b"x")
     inv = eng.list_files(tmp_path, recursive=True)
     assert [p.name for p in inv.files] == ["a.jpg", "b.MOV", "c.mp3", "e.png"]
-    assert inv.ignored == {".txt": 1} and inv.parasites == 2
+    assert inv.ignored == {".txt": 1}
+    # Les fichiers cachés (point initial) ne sont ni listés ni comptés comme parasites.
+    assert inv.parasites == 0
     assert [p.name for p in eng.list_files(tmp_path, recursive=False).files] == ["a.jpg", "b.MOV", "c.mp3"]
 
 
@@ -423,9 +426,11 @@ def test_window_offers_and_applies_custom_date_format(tmp_path, qapp):
         w._recompute()
         assert rows[0].new_name == "IMG_15-06-2008.jpg"
         assert w.date_example.text() == "15-06-2008"
+        w._flush_pending_prefs()                     # l'écriture disque est reportée de 300 ms
         assert w.prefs.get("date_pattern") == "%d-%m-%Y"
         w.edit_date_format.setText("sans jeton")
         assert w.date_example.text().startswith("Non valide")
+        w._flush_recalc()                            # recalcul reporté pendant la frappe
         assert rows[0].new_name == "IMG_2008-06-15_14-30-00.jpg"
     finally:
         w.close()
@@ -531,7 +536,9 @@ def test_window_check_buttons_only_act_on_selected_rows(tmp_path, qapp):
     assert w.btn_all.isEnabled() and w.btn_none.isEnabled()
     w.btn_all.click()
     assert [r.checked for r in rows] == [True, False, False]
-    assert not w.btn_all.isEnabled() and not w.btn_none.isEnabled()
+    # Le recalcul conserve la sélection : les actions restent disponibles.
+    assert w.table.selected_rows() == [0]
+    assert w.btn_all.isEnabled() and w.btn_none.isEnabled()
 
     # Sélection multiple : seules les lignes 0 et 2 doivent être décochées.
     w._set_checked([0, 1, 2], True)

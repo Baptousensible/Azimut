@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
 from azimut.core.module_spec import ModuleSpec
 from azimut.ui import icons
 from azimut.ui.glass import GlassDialog, GlassTabBar
-from azimut.ui.theme import ThemeManager, scaled
+from azimut.ui.theme import ThemeManager, connect_weak, scaled
 from azimut.ui.widgets import Card, DialogHeader, IconLabel
 
 
@@ -84,8 +84,8 @@ class TipsPage(QWidget):
         # Les pictogrammes sont des images teintées à la génération : une bascule de thème
         # (ou de zoom) doit les redessiner, comme le fait la barre des onglets d'outils.
         theme = ThemeManager.instance()
-        theme.changed.connect(self._refresh_tab_icons)
-        theme.accessibility_changed.connect(self._refresh_tab_icons)
+        connect_weak(theme.changed, self, self._refresh_tab_icons)
+        connect_weak(theme.accessibility_changed, self, self._refresh_tab_icons)
 
     # ── En-tête et navigation ─────────────────────────────────────────────
     def _build_header(self) -> DialogHeader:
@@ -179,27 +179,27 @@ class TipsPage(QWidget):
         card.body_layout.addWidget(intro)
 
         precautions: tuple[tuple[str, str, str], ...] = (
-            ("Toujours garder une copie",
+            (self.tr("Toujours garder une copie"),
              self.tr("Travaillez sur une copie et conservez l'original intact jusqu'à la "
                      "vérification finale. En cas d'erreur, il reste toujours récupérable."),
              "archive"),
-            ("Vérifier l'espace disque",
+            (self.tr("Vérifier l'espace disque"),
              self.tr("Un export, ses conversions et ses sauvegardes peuvent occuper beaucoup "
                      "de place. Libérez de l'espace avant de lancer un gros lot."),
              "pie"),
-            ("Tester sur un petit lot",
+            (self.tr("Tester sur un petit lot"),
              self.tr("Commencez par quelques fichiers représentatifs, vérifiez le résultat, "
                      "puis traitez le reste de la bibliothèque."),
              "tasks"),
-            ("Laisser la synchronisation tranquille",
+            (self.tr("Laisser la synchronisation tranquille"),
              self.tr("Évitez OneDrive, iCloud ou Dropbox pendant le traitement : une "
                      "synchronisation en cours peut verrouiller ou modifier des fichiers."),
              "globe"),
-            ("Ne pas interrompre brutalement",
+            (self.tr("Ne pas interrompre brutalement"),
              self.tr("Utilisez « Annuler » plutôt que de fermer l'application ou de "
                      "débrancher un disque pendant une écriture."),
              "pause"),
-            ("Comparer source et destination",
+            (self.tr("Comparer source et destination"),
              self.tr("Après une copie, comparez le contenu. Pour une conversion d'image, activez "
                      "« Vérifier le contenu » : le dHash reconnaît le JPEG et son AVIF ou WebP. Pour les "
                      "vidéos, comparez la structure et les effectifs. Gardez le rapport jusqu'à validation."),

@@ -71,12 +71,17 @@ def test_build_publishes_notice_at_distribution_root(tmp_path):
         (ROOT / module.THIRD_PARTY_NOTICES).read_text(encoding="utf-8"))
 
 
+def _complete_distribution(module, tmp_path: Path) -> Path:
+    output = tmp_path / "dist"
+    shutil.copytree(module.ANIMATED_SOURCE, output / "azimut" / "resources" / "icons_animated")
+    shutil.copytree(module.FONTS_SOURCE, output / "azimut" / "resources" / "fonts")
+    (output / module.THIRD_PARTY_NOTICES).write_text("notices", encoding="utf-8")
+    return output
+
+
 def test_build_checker_accepts_a_complete_distribution(tmp_path):
     module = load_build_module()
-    output = tmp_path / "dist"
-    target = output / "azimut" / "resources" / "icons_animated"
-    shutil.copytree(module.ANIMATED_SOURCE, target)
-    (output / module.THIRD_PARTY_NOTICES).write_text("notices", encoding="utf-8")
+    output = _complete_distribution(module, tmp_path)
 
     assert module.check_packaged_assets(output)
 
@@ -86,5 +91,21 @@ def test_build_checker_rejects_a_distribution_without_animated_icons(tmp_path):
     output = tmp_path / "dist"
     output.mkdir()
     (output / module.THIRD_PARTY_NOTICES).write_text("notices", encoding="utf-8")
+
+    assert not module.check_packaged_assets(output)
+
+
+def test_build_checker_rejects_a_distribution_without_fonts(tmp_path):
+    module = load_build_module()
+    output = _complete_distribution(module, tmp_path)
+    shutil.rmtree(output / "azimut" / "resources" / "fonts")
+
+    assert not module.check_packaged_assets(output)
+
+
+def test_build_checker_rejects_a_distribution_with_a_missing_font_license(tmp_path):
+    module = load_build_module()
+    output = _complete_distribution(module, tmp_path)
+    (output / "azimut" / "resources" / "fonts" / "OFL-NotoSans.txt").unlink()
 
     assert not module.check_packaged_assets(output)

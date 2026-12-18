@@ -59,12 +59,18 @@ STATUS_RENAME = "À renommer"
 STATUS_OK = "Déjà conforme"
 STATUS_SKIPPED = "Ignoré (décoché)"
 STATUS_NO_DATE = "Sans date — ignoré"
+STATUS_INVALID = "Nom invalide — ignoré"
 SOURCE_META = "métadonnées"
 SOURCE_MTIME = "date de modification (à vérifier)"
-TAG_BY_STATUS = {STATUS_RENAME: "ok", STATUS_OK: "info", STATUS_SKIPPED: "", STATUS_NO_DATE: "err"}
+TAG_BY_STATUS = {STATUS_RENAME: "ok", STATUS_OK: "info", STATUS_SKIPPED: "", STATUS_NO_DATE: "err",
+                 STATUS_INVALID: "err"}
 
 TEMP_PREFIX = ".azimut_tmp_"
+RECOVERY_PREFIX = "azimut_recupere_"
 _PARASITE_PREFIXES = ("._", TEMP_PREFIX)
+MAX_FILENAME_BYTES = 255
+_WINDOWS_RESERVED_RE = re.compile(
+    r"^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]|CONIN\$|CONOUT\$)$", re.IGNORECASE)
 
 
 # ── Lecture des dates (ExifTool) ──────────────────────────────────────
@@ -196,6 +202,7 @@ class RenameRow:
     source: str = ""
     new_name: str = ""
     status: str = ""
+    issue: str = ""                         # raison d'un statut « Nom invalide »
     base: str = field(default="", repr=False)
     ext: str = field(default="", repr=False)
 
@@ -219,12 +226,33 @@ class Options:
 
 
 _INVALID_FILENAME = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+# Directives strftime acceptées : communes à tous les systèmes (le nom reste le même partout).
+_ALLOWED_DIRECTIVES = frozenset("aAbBdHIjmMpSUwWyYzZf")
+_TEMPLATE_TOKEN = re.compile(r"\{(date|prefix|type|index)\}")
 
 
 def is_valid_date_pattern(pattern: str) -> bool:
-    """Vrai si le format personnalisé donne une date lisible avec strftime."""
+    """Vrai si le format personnalisé n'utilise que des jetons connus et donne une date lisible."""
     pat = (pattern or "").strip()
-    if not pat or len(pat) > CUSTOM_PATTERN_LIMIT or not re.search(r"%[-_0^#]*[A-Za-z]", pat):
+    if not pat or len(pat) > CUSTOM_PATTERN_LIMIT:
+        return False
+    has_date = False
+    i = 0
+    while i < len(pat):
+        if pat[i] != "%":
+            i += 1
+            continue
+        if i + 1 >= len(pat):
+            return False
+        directive = pat[i + 1]
+        if directive == "%":
+            i += 2
+            continue
+        if directive not in _ALLOWED_DIRECTIVES:
+            return False
+        has_date = True
+        i += 2
+    if not has_date:
         return False
     try:
         sample = datetime(2008, 6, 15, 14, 30, 0).strftime(pat)
@@ -244,24 +272,57 @@ def format_date(when: datetime, fmt: str) -> str:
     """Rend la date pour un nom de fichier, sans caractère interdit (ex. « / » devient « _ »)."""
     try:
         text = when.strftime(fmt)
-    except (ValueError, OSError):
-        text = when.strftime(DATE_FORMATS[DEFAULT_FORMAT][1])
-    return _INVALID_FILENAME.sub("_", text).strip(" .")
+    except (ValueError, OSError, UnicodeError):
+        text = ""
+    text = _INVALID_FILENAME.sub("_", text).strip(" .")
+    if not text:                                  # format vide ou réduit à des séparateurs
+        try:
+            text = when.strftime(DATE_FORMATS[DEFAULT_FORMAT][1])
+        except (ValueError, OSError, UnicodeError):
+            text = ""
+        text = _INVALID_FILENAME.sub("_", text).strip(" .") or "date"
+    return text
 
 
 def render_template(template: str, when: datetime, *, prefix: str = "", acronym: str = "",
                     index: int = 1, fmt: str = "%Y-%m-%d") -> str:
     """Rend un modèle de nom : {date}, {prefix}, {type}, {index}.
 
-    Les caractères interdits dans un nom de fichier sont remplacés par « _ » ; un modèle
-    vide ou réduit à des séparateurs retombe sur le nom historique.
+    Les jetons sont remplacés en une seule passe : un préfixe contenant « {type} » reste
+    littéral au lieu d'être réinterprété. Les caractères interdits deviennent « _ », les
+    séparateurs « _ » doublés sont fusionnés (préfixe vide), et un modèle vide ou réduit à
+    des séparateurs retombe sur le nom historique.
     """
-    text = (template.replace("{date}", format_date(when, fmt))
-                    .replace("{prefix}", prefix)
-                    .replace("{type}", acronym)
-                    .replace("{index}", f"{index:03d}"))
-    text = _INVALID_FILENAME.sub("_", text).strip(" .")
+    values = {"date": format_date(when, fmt), "prefix": str(prefix or ""),
+              "type": str(acronym or ""), "index": f"{index:03d}"}
+    text = _TEMPLATE_TOKEN.sub(lambda m: values[m.group(1)], str(template or ""))
+    text = _INVALID_FILENAME.sub("_", text)
+    text = re.sub(r"_{2,}", "_", text).strip(" .")
     return text or build_base(prefix, when, fmt, acronym)
+
+
+def filename_problem(name: str) -> str | None:
+    """Raison pour laquelle ``name`` n'est pas un nom de fichier sûr, ou None s'il convient."""
+    if not isinstance(name, str) or not name:
+        return "nom vide"
+    if name in (".", ".."):
+        return "nom réservé par le système"
+    if name.startswith("."):
+        return "nom commençant par un point (fichier caché)"
+    if name.endswith((" ", ".")):
+        return "nom terminé par un espace ou un point (interdit sous Windows)"
+    if _INVALID_FILENAME.search(name):
+        return "caractère interdit dans un nom de fichier"
+    try:
+        size = len(name.encode("utf-8"))
+    except UnicodeEncodeError:
+        return "caractères non encodables en UTF-8"
+    if size > MAX_FILENAME_BYTES:
+        return f"nom trop long ({size} octets, maximum {MAX_FILENAME_BYTES})"
+    stem = name.split(".", 1)[0].rstrip(" .")
+    if _WINDOWS_RESERVED_RE.match(stem):
+        return f"nom réservé sous Windows (« {stem} »)"
+    return None
 
 
 def _effective_prefix(r: RenameRow, fmt: str, cache: dict[str, str]) -> str:
@@ -290,6 +351,7 @@ def compute_names(rows: Sequence[RenameRow], entries: dict[str, set[str]], optio
     date_cache: dict[datetime, str] = {}
     for r in rows:
         r.new_name = r.old_name
+        r.issue = ""
         if r.date_meta:
             r.date, r.source = r.date_meta, SOURCE_META
         elif options.use_mtime and r.date_mtime:
@@ -341,8 +403,12 @@ def compute_names(rows: Sequence[RenameRow], entries: dict[str, set[str]], optio
                 n += 1
                 name = f"{r.base}_{n}{r.ext}"
             next_suffix[key] = n + 1
-            taken.add(name.lower())
             r.new_name = name
+            problem = filename_problem(name)
+            if problem:
+                r.status, r.issue = STATUS_INVALID, problem
+                continue
+            taken.add(name.lower())
             if name == r.old_name:
                 r.status = STATUS_OK
 
@@ -354,11 +420,16 @@ class Inventory:
     files: list[Path] = field(default_factory=list)
     ignored: dict[str, int] = field(default_factory=dict)        # extension → nombre
     parasites: int = 0
+    unreadable: list[Path] = field(default_factory=list)
+    missing: list[Path] = field(default_factory=list)
 
 
 def list_files(folder: Path, recursive: bool = True, cancel: Callable[[], bool] | None = None) -> Inventory:
+    """Inventaire d'un dossier ; les fichiers et dossiers cachés (nom en « . ») sont ignorés."""
     inv = Inventory()
-    for path in iter_files(folder, recursive=recursive, extensions=None, skip_hidden=False, cancel=cancel):
+    folder = Path(os.path.abspath(os.path.expanduser(os.fspath(folder))))
+    for path in iter_files(folder, recursive=recursive, extensions=None, skip_hidden=True, cancel=cancel,
+                           on_error=lambda directory, _exc: inv.unreadable.append(directory)):
         if path.name.startswith(_PARASITE_PREFIXES):
             inv.parasites += 1
         elif path.suffix.lower() in SUPPORTED_EXTS:
@@ -368,6 +439,162 @@ def list_files(folder: Path, recursive: bool = True, cancel: Callable[[], bool] 
             inv.ignored[key] = inv.ignored.get(key, 0) + 1
     inv.files.sort()
     return inv
+
+
+def _absolute(value: object) -> Path | None:
+    """Chemin absolu développé, ou None si la valeur n'en est pas un."""
+    try:
+        text = os.fspath(value)                       # type: ignore[arg-type]
+    except TypeError:
+        return None
+    if not isinstance(text, str):
+        try:
+            text = os.fsdecode(text)
+        except (TypeError, ValueError):
+            return None
+    try:
+        return Path(os.path.abspath(os.path.expanduser(text)))
+    except (OSError, ValueError):
+        return None
+
+
+def _within(path: Path, root: Path) -> bool:
+    """Vrai si ``path`` est ``root`` ou se trouve dedans (comparaison insensible à la casse sous Windows)."""
+    p = os.path.normcase(os.path.abspath(str(path)))
+    r = os.path.normcase(os.path.abspath(str(root)))
+    return p == r or p.startswith(r.rstrip(os.sep) + os.sep)
+
+
+def list_paths(paths: Iterable[Path | str], recursive: bool = True,
+               cancel: Callable[[], bool] | None = None) -> Inventory:
+    """Inventaire de chemins choisis : fichiers précis et/ou dossiers, sans doublon.
+
+    Un fichier sélectionné explicitement est traité seul (ses voisins ne sont pas ajoutés).
+    Les dossiers sont parcourus comme ``list_files`` ; un chemin absent est signalé dans
+    ``missing`` au lieu de basculer sur son dossier parent.
+    """
+    inv = Inventory()
+    targets: list[Path] = []
+    seen_targets: set[str] = set()
+    for raw in paths:
+        if cancel and cancel():
+            return inv
+        p = _absolute(raw)
+        if p is None:
+            continue
+        key = os.path.normcase(str(p))
+        if key in seen_targets:
+            continue
+        seen_targets.add(key)
+        targets.append(p)
+
+    dirs: list[Path] = []
+    explicit_files: list[Path] = []
+    for p in targets:
+        if p.is_dir():
+            dirs.append(p)
+        elif p.is_file():
+            explicit_files.append(p)
+        else:
+            inv.missing.append(p)
+
+    if recursive and len(dirs) > 1:                   # un sous-dossier déjà parcouru par un parent est redondant
+        kept: list[Path] = []
+        for folder in sorted(dirs, key=lambda d: len(str(d))):
+            covered = False
+            for parent in kept:
+                if not _within(folder, parent):
+                    continue
+                try:
+                    rel = folder.relative_to(parent)
+                except ValueError:
+                    continue
+                if not any(part.startswith(".") for part in rel.parts):
+                    covered = True                    # les dossiers cachés ne sont pas parcourus par le parent
+                    break
+            if covered:
+                continue
+            kept.append(folder)
+        dirs = kept
+
+    seen_files: set[str] = set()
+
+    def file_key(path: Path) -> str:
+        try:
+            return os.path.normcase(os.path.realpath(os.path.abspath(str(path))))
+        except OSError:
+            return os.path.normcase(os.path.abspath(str(path)))
+
+    def add_explicit(path: Path) -> None:
+        if path.is_symlink():                         # renommer un lien n'est pas géré par le moteur
+            return
+        key = file_key(path)
+        if key in seen_files:
+            return
+        seen_files.add(key)
+        if path.name.startswith(_PARASITE_PREFIXES):
+            inv.parasites += 1
+        elif path.suffix.lower() in SUPPORTED_EXTS:
+            inv.files.append(path)
+        else:
+            ext = path.suffix.lower() or "(sans extension)"
+            inv.ignored[ext] = inv.ignored.get(ext, 0) + 1
+
+    def scanned_by_folder(path: Path, folder: Path) -> bool:
+        """Vrai si le parcours du dossier a déjà vu ce fichier (hors cachés et liens)."""
+        if not _within(path, folder) or (not recursive and path.parent != folder):
+            return False
+        if path.is_symlink():
+            return False
+        try:
+            rel = path.relative_to(folder)
+        except ValueError:
+            return False
+        return not any(part.startswith(".") for part in rel.parts)
+
+    for folder in dirs:
+        if cancel and cancel():
+            break
+        sub = list_files(folder, recursive=recursive, cancel=cancel)
+        for path in sub.files:
+            key = file_key(path)
+            if key not in seen_files:
+                seen_files.add(key)
+                inv.files.append(path)
+        for ext, count in sub.ignored.items():
+            inv.ignored[ext] = inv.ignored.get(ext, 0) + count
+        inv.parasites += sub.parasites
+        inv.unreadable.extend(sub.unreadable)
+    for path in explicit_files:
+        if cancel and cancel():
+            break
+        # Un fichier déjà couvert par un dossier choisi (y compris ignoré par extension) n'est pas recompté.
+        if any(scanned_by_folder(path, folder) for folder in dirs):
+            continue
+        add_explicit(path)
+    inv.files.sort()
+    return inv
+
+
+def common_base(paths: Iterable[Path | str]) -> Path | None:
+    """Dossier de base commun aux chemins choisis (pour afficher des chemins relatifs)."""
+    bases: list[str] = []
+    for raw in paths:
+        p = _absolute(raw)
+        if p is None:
+            continue
+        try:
+            bases.append(str(p if p.is_dir() else p.parent))
+        except OSError:
+            continue
+    if not bases:
+        return None
+    if len(bases) == 1:
+        return Path(bases[0])
+    try:
+        return Path(os.path.commonpath(bases))
+    except (ValueError, OSError):
+        return None
 
 
 def folder_entries(rows: Iterable[RenameRow]) -> dict[str, set[str]]:
@@ -408,8 +635,50 @@ def resolve_path(path: Path) -> Path | None:
 
 def _noop_log(_level: str, _text: str) -> None: ...
 
-
 def _noop_progress(_done: int, _total: int, _name: str) -> None: ...
+
+
+def _short_suffix(path: Path, limit: int = 48) -> str:
+    """Extension conservée pour un nom temporaire ou de récupération, si elle tient dans la limite."""
+    suffix = path.suffix
+    try:
+        if len(os.fsencode(suffix)) <= limit:
+            return suffix
+    except (OSError, UnicodeError) as exc:
+        _log.debug("Extension non conservée pour %s : %s", path, exc)
+    return ""
+
+
+def _recovery_path(original: Path) -> Path | None:
+    """Nom visible et libre pour un fichier dont le nom d'origine n'a pas pu être rétabli."""
+    suffix = _short_suffix(original)
+    for _ in range(8):
+        candidate = original.with_name(f"{RECOVERY_PREFIX}{uuid.uuid4().hex[:12]}{suffix}")
+        if not os.path.lexists(candidate):
+            return candidate
+    return None
+
+
+def _restore_name(src: Path, original: Path) -> str:
+    """Remet ``src`` sous ``original`` ; en cas d'échec, le place sous un nom de récupération visible.
+
+    Retourne une chaîne vide si le nom d'origine est rétabli, sinon un message qui indique où
+    se trouve désormais le fichier (jamais un fichier caché introuvable).
+    """
+    try:
+        move_no_replace(src, original)
+        return ""
+    except OSError as exc:
+        detail = str(exc)
+        recovery = _recovery_path(original)
+        if recovery is not None:
+            try:
+                move_no_replace(src, recovery)
+            except OSError as exc2:
+                detail = str(exc2)
+            else:
+                return f"nom d'origine non rétabli ({detail}) ; fichier conservé sous « {recovery.name} »"
+        return f"nom d'origine non rétabli ({detail}) ; fichier laissé sous « {src.name} »"
 
 
 def execute_renames(pairs: Sequence[tuple[int, Path, Path]], *, cancel: Callable[[], bool] = lambda: False,
@@ -424,7 +693,7 @@ def execute_renames(pairs: Sequence[tuple[int, Path, Path]], *, cancel: Callable
     waiting: list[list] = []                       # [id, source, destination, passé par un temporaire ?, origine]
     for idx, src, dst in pairs:
         resolved = resolve_path(src)
-        if resolved is None:
+        if resolved is None or not resolved.is_file():
             results[idx] = (False, "fichier introuvable")
             log("ERR", f"Introuvable : {src}")
             continue
@@ -460,28 +729,45 @@ def execute_renames(pairs: Sequence[tuple[int, Path, Path]], *, cancel: Callable
             candidate = next((it for it in waiting if not it[3]), None)
             if candidate is None:                  # tout est déjà passé par un temporaire : situation bloquée
                 for it in waiting:
-                    try:
-                        move_no_replace(it[1], it[4])    # on remet le nom d'origine
-                    except OSError as exc:
-                        _log.debug("Nom d'origine non rétabli (%s) : %s", it[4], exc)
-                    log("ERR", f"{it[4].name} : destination déjà occupée ({it[2].name})")
-                    finish(it[0], False, "destination déjà occupée", it[4].name)
+                    detail = _restore_name(it[1], it[4])    # on remet le nom d'origine
+                    message = "destination déjà occupée" + (f" — {detail}" if detail else "")
+                    log("ERR", f"{it[4].name} : {message}")
+                    finish(it[0], False, message, it[4].name)
                 waiting = []
                 break
-            tmp = candidate[1].with_name(f"{TEMP_PREFIX}{uuid.uuid4().hex[:10]}{candidate[1].suffix}")
-            try:
-                os.rename(candidate[1], tmp)
-                candidate[1], candidate[3] = tmp, True
-            except OSError as exc:
-                waiting.remove(candidate)
-                log("ERR", f"{candidate[4].name} : {exc}")
-                finish(candidate[0], False, str(exc), candidate[4].name)
-    for it in waiting:                             # arrêt demandé : on remet les temporaires
+            suffix = _short_suffix(candidate[1])
+            tmp = None
+            failed = False
+            for _attempt in range(6):
+                trial = candidate[1].with_name(f"{TEMP_PREFIX}{uuid.uuid4().hex[:12]}{suffix}")
+                if os.path.lexists(trial):
+                    continue
+                try:
+                    move_no_replace(candidate[1], trial)
+                except FileExistsError:            # nom temporaire apparu entre-temps : on réessaie
+                    continue
+                except OSError as exc:
+                    waiting.remove(candidate)
+                    log("ERR", f"{candidate[4].name} : {exc}")
+                    finish(candidate[0], False, str(exc), candidate[4].name)
+                    failed = True
+                    break
+                tmp = trial
+                break
+            if tmp is None:
+                if not failed and candidate in waiting:
+                    waiting.remove(candidate)
+                    message = "impossible de créer un nom temporaire"
+                    log("ERR", f"{candidate[4].name} : {message}")
+                    finish(candidate[0], False, message, candidate[4].name)
+                continue
+            candidate[1], candidate[3] = tmp, True
+    for it in waiting:                             # arrêt demandé ou sortie : on remet les temporaires
         if it[3]:
-            try:
-                move_no_replace(it[1], it[4])
-            except OSError as exc:
-                _log.debug("Nom d'origine non rétabli à l'arrêt (%s) : %s", it[4], exc)
+            detail = _restore_name(it[1], it[4])
+            if detail:
+                log("ERR", f"{it[4].name} : {detail}")
+                results[it[0]] = (False, detail)
     return results
 
 
@@ -492,19 +778,54 @@ def undo_record(pairs: Sequence[tuple[Path, Path]], timestamp: str) -> dict:
     return {"timestamp": timestamp, "pairs": [{"old": str(o), "new": str(n)} for o, n in pairs]}
 
 
-def plan_undo(record: dict) -> tuple[list[tuple[int, Path, Path]], list[str]]:
+def undo_entries(record: object) -> list[dict]:
+    """Paires valides d'un enregistrement d'annulation (tolérant aux documents mal formés)."""
+    if not isinstance(record, dict):
+        return []
+    pairs = record.get("pairs")
+    if not isinstance(pairs, list):
+        return []
+    out: list[dict] = []
+    for entry in pairs:
+        if not isinstance(entry, dict):
+            continue
+        old, new = entry.get("old"), entry.get("new")
+        if not isinstance(old, str) or not isinstance(new, str) or not old or not new:
+            continue
+        if old == new or "\x00" in old or "\x00" in new:
+            continue
+        out.append(entry)
+    return out
+
+
+def undo_remaining_entries(record: object, restored_ids: Iterable[int]) -> list[dict]:
+    """Paires de l'enregistrement dont l'annulation n'a pas encore réussi (ordre d'origine)."""
+    entries = undo_entries(record)
+    restored = set(restored_ids)
+    remaining = [entry for i, entry in enumerate(reversed(entries)) if i not in restored]
+    remaining.reverse()
+    return remaining
+
+
+def plan_undo(record: object) -> tuple[list[tuple[int, Path, Path]], list[str]]:
     """Renommages inverses (id, nouveau → ancien), du dernier au premier, et liste des paires ignorées.
 
     Une paire est ignorée quand le « nouveau » fichier n'existe pas (le renommage n'a pas eu lieu, ou le fichier
-    a été déplacé depuis) : on ne touche jamais à ce qui n'est pas là.
+    a été déplacé depuis) : on ne touche jamais à ce qui n'est pas là. Un document mal formé ne lève pas.
     """
     plan: list[tuple[int, Path, Path]] = []
     skipped: list[str] = []
-    entries = [e for e in record.get("pairs", []) if isinstance(e, dict) and e.get("old") and e.get("new")]
-    for i, entry in enumerate(reversed(entries)):
-        old, new = Path(entry["old"]), Path(entry["new"])
-        if resolve_path(new) is None:
-            skipped.append(new.name)
+    for i, entry in enumerate(reversed(undo_entries(record))):
+        try:
+            old, new = Path(entry["old"]), Path(entry["new"])
+            resolved = resolve_path(new)
+            valid = (resolved is not None and resolved.is_file() and old.is_absolute() and new.is_absolute()
+                     and os.path.normcase(str(old.parent)) == os.path.normcase(str(new.parent)))
+        except (OSError, ValueError):
+            skipped.append(str(entry.get("new", ""))[:200])
+            continue
+        if not valid:
+            skipped.append(new.name or str(new))
             continue
         plan.append((i, new, old))
     return plan, skipped

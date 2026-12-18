@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -31,17 +32,20 @@ VIDEO_EXTS = frozenset({
     ".wmv", ".flv",
 })
 MEDIA_EXTS = IMAGE_EXTS | VIDEO_EXTS
+RAW_EXTENSIONS = frozenset({".dng", ".nef", ".cr2", ".cr3", ".arw", ".orf", ".raf", ".rw2", ".pef", ".srw"})
+MAX_SIDECAR_BYTES = 8 * 1024 * 1024       # un JSON Takeout normal fait quelques Kio ; au-delà : illisible
 
 # États du tableau
 STATE_READY = "Prêt"
 STATE_NO_JSON = "Sans JSON"
 STATE_NO_DATA = "JSON sans date ni GPS"
+STATE_ILLEGIBLE = "JSON illisible"
 STATE_DONE = "Mis à jour"
 STATE_UNCHANGED = "Déjà renseigné"
 STATE_MTIME_ONLY = "Date du fichier seule"
 STATE_ERROR = "Erreur"
-STATE_TAGS = {STATE_READY: "info", STATE_NO_JSON: "warn", STATE_NO_DATA: "warn", STATE_DONE: "ok",
-              STATE_UNCHANGED: "neutre", STATE_MTIME_ONLY: "ok", STATE_ERROR: "err"}
+STATE_TAGS = {STATE_READY: "info", STATE_NO_JSON: "warn", STATE_NO_DATA: "warn", STATE_ILLEGIBLE: "err",
+              STATE_DONE: "ok", STATE_UNCHANGED: "neutre", STATE_MTIME_ONLY: "ok", STATE_ERROR: "err"}
 
 TZ_LOCAL, TZ_UTC = "local", "utc"
 _OFFSET_TAGS = ("OffsetTime", "OffsetTimeOriginal", "OffsetTimeDigitized")
@@ -59,6 +63,10 @@ def state_tag(state: str) -> str:
 
 def is_media(path: Path | str) -> bool:
     return Path(path).suffix.lower() in MEDIA_EXTS
+
+
+def is_raw(path: Path | str) -> bool:
+    return Path(path).suffix.lower() in RAW_EXTENSIONS
 
 
 # ── JSON compagnon ───────────────────────────────────────────────────────────
@@ -89,6 +97,8 @@ def _timestamp(block: object) -> datetime | None:
     try:
         dt = datetime.fromtimestamp(ts, tz=timezone.utc)
     except (OverflowError, OSError, ValueError):
+        return None
+    if dt.year < 1000:                                 # date EXIF à quatre chiffres, sinon invalide
         return None
     return dt
 
@@ -126,6 +136,11 @@ def parse_sidecar(data: object, path: Path) -> Sidecar | None:
 
 def load_sidecar(path: Path) -> Sidecar | None:
     try:
+        st = path.lstat()
+        if not stat.S_ISREG(st.st_mode):               # pas de FIFO (blocage) ni de lien détourné
+            return None
+        if st.st_size > MAX_SIDECAR_BYTES:            # garde-fou mémoire sur un fichier externe
+            return None
         with open(path, "r", encoding="utf-8-sig") as fh:
             return parse_sidecar(json.load(fh), path)
     except (OSError, ValueError, RecursionError):     # JSON trop imbriqué : illisible, jamais fatal
@@ -150,12 +165,16 @@ def _json_name(path: Path) -> _JsonName | None:
     if m:
         dup, stem = m.group(1), stem[:m.start()]
     # suffixe « .supplemental-metadata » complet ou tronqué par Google
-    m = re.search(r"\.(s[a-z\-]*)$", stem)
-    if m and _SUPP[1:].startswith(m.group(1)):
+    m = re.search(r"\.(s[a-z\-]*)$", stem, re.I)
+    if m and _SUPP[1:].lower().startswith(m.group(1).lower()):
         stem = stem[:m.start()]
     if not stem:
         return None
     return _JsonName(path, stem, dup)
+
+
+def _nfc(text: str) -> str:
+    return unicodedata.normalize("NFC", text)
 
 
 def name_key(text: str) -> str:
@@ -166,7 +185,7 @@ def name_key(text: str) -> str:
     peuvent donc porter des noms différents octet pour octet : sans normalisation, le JSON d'une photo « été.jpg »
     n'était pas trouvé.
     """
-    return unicodedata.normalize("NFC", text).lower()
+    return _nfc(text).lower()
 
 
 class DirIndex:
@@ -176,6 +195,9 @@ class DirIndex:
                  media_names: Iterable[str] | None = None) -> None:
         self.by_title: dict[str, list[_JsonName]] = {}
         self.by_stem: dict[str, list[_JsonName]] = {}
+        # Index sensibles à la casse : sur un FS POSIX, « Photo.jpg » et « photo.jpg » sont deux fichiers distincts.
+        self.by_title_exact: dict[str, list[_JsonName]] = {}
+        self.by_stem_exact: dict[str, list[_JsonName]] = {}
         self.used: set[Path] = set()
         self._content_titles: dict[Path, str] = {}
         if names is None:
@@ -184,7 +206,16 @@ class DirIndex:
             media_names = [n for n in listing if is_media(n)]
         else:
             entries = names
+        self._media_names = {_nfc(n) for n in (media_names or ())}
         self._media_keys = {name_key(n) for n in (media_names or ())}
+        # Propriétaires exacts (casse sensible) pour chaque clé de titre, de radical et de préfixe.
+        self._exact_titles: dict[tuple[str, str], set[str]] = {}
+        self._exact_stems: dict[tuple[str, str], set[str]] = {}
+        for media_name in self._media_names:
+            for title, dup in candidates(media_name):
+                self._exact_titles.setdefault((_nfc(title), dup), set()).add(media_name)
+            for base, dup in _stem_variants(Path(media_name).stem):
+                self._exact_stems.setdefault((_nfc(base), dup), set()).add(media_name)
         self._sidecars: dict[Path, Sidecar | None] = {}
         for n in entries:
             jn = _json_name(folder / n)
@@ -192,10 +223,50 @@ class DirIndex:
                 continue
             self.by_title.setdefault(name_key(jn.title), []).append(jn)
             self.by_stem.setdefault(name_key(Path(jn.title).stem), []).append(jn)
+            self.by_title_exact.setdefault(_nfc(jn.title), []).append(jn)
+            self.by_stem_exact.setdefault(_nfc(Path(jn.title).stem), []).append(jn)
 
-    def _pick(self, found: Sequence[_JsonName], dup: str) -> Path | None:
-        paths = {jn.path for jn in found if jn.dup == dup}
-        return paths.pop() if len(paths) == 1 else None
+    def _pick(self, exact_index: dict[str, list[_JsonName]], folded_index: dict[str, list[_JsonName]],
+              exact_key: str, folded_key: str, dup: str, media_name: str,
+              *, truncated: bool = False) -> Path | None:
+        """Meilleur JSON : casse exacte d'abord, repli insensible à la casse seulement s'il est sûr."""
+        exact = {jn.path for jn in exact_index.get(exact_key, ()) if jn.dup == dup}
+        if len(exact) == 1:
+            return next(iter(exact))
+        if len(exact) > 1:
+            return None
+        found = {jn.path: jn for jn in folded_index.get(folded_key, ()) if jn.dup == dup}
+        if len(found) != 1:
+            return None
+        jn = next(iter(found.values()))
+        if self._belongs_to_exact_sibling(jn, media_name, truncated=truncated):
+            return None
+        return jn.path
+
+    def _belongs_to_exact_sibling(self, jn: _JsonName, media_name: str, *, truncated: bool = False) -> bool:
+        """Vrai si ce JSON appartient à la casse près à un AUTRE média du dossier.
+
+        Couvre les noms exacts, les noms dérivés (``-edited``, ``(1)``, extension convertie
+        ``photo.jpg`` pour ``photo.avif``) et les préfixes tronqués : un repli insensible à la
+        casse ne doit jamais donner à ``Photo.avif`` le JSON de ``photo.avif``.
+        """
+        if not self._media_names or not jn.title:
+            return False
+        own = _nfc(media_name)
+        title_key = (_nfc(jn.title), jn.dup)
+        if self._exact_titles.get(title_key, set()) - {own}:
+            return True
+        stem_key = (_nfc(Path(jn.title).stem), jn.dup)
+        if self._exact_stems.get(stem_key, set()) - {own}:
+            return True
+        if truncated:
+            prefix = _nfc(jn.title)
+            for name in self._media_names:
+                if name == own:
+                    continue
+                if any(_nfc(title).startswith(prefix) for title, _dup in candidates(name)):
+                    return True
+        return False
 
     def sidecar(self, js: Path) -> Sidecar | None:
         """Sidecar d'un JSON, lu une seule fois : le titre et l'analyse partagent la lecture."""
@@ -230,7 +301,7 @@ class DirIndex:
     def find(self, media: Path) -> Path | None:
         """Meilleur JSON pour `media`, ou None. Voir `candidates` pour les noms essayés."""
         for title, dup in candidates(media.name):
-            hit = self._pick(self.by_title.get(name_key(title), ()), dup)
+            hit = self._pick(self.by_title_exact, self.by_title, _nfc(title), name_key(title), dup, media.name)
             if hit:
                 return hit
         # Titre tronqué par Google : le nom du JSON est un préfixe long du titre recherché.
@@ -240,16 +311,19 @@ class DirIndex:
             low = name_key(title)
             if len(low) <= _MIN_TRUNCATED_TITLE:
                 continue
-            prefixes = sorted(low[:cut] for cut in range(_MIN_TRUNCATED_TITLE, len(low))
-                              if low[:cut] in self.by_title)
-            for t in prefixes:
-                hit = self._pick(self.by_title[t], dup)
+            exact_title = _nfc(title)
+            prefixes = sorted({(low[:cut], exact_title[:cut])
+                               for cut in range(_MIN_TRUNCATED_TITLE, len(low))
+                               if low[:cut] in self.by_title})
+            for folded, exact in prefixes:
+                hit = self._pick(self.by_title_exact, self.by_title, exact, folded, dup, media.name,
+                                 truncated=True)
                 if hit and not self._belongs_to_sibling(hit, media.name):
                     return hit
         # fichier converti sans extension d'origine (« photo.avif », « clip.webm »)
         stem = media.stem
         for base, dup in _stem_variants(stem):
-            hit = self._pick(self.by_stem.get(name_key(base), ()), dup)
+            hit = self._pick(self.by_stem_exact, self.by_stem, _nfc(base), name_key(base), dup, media.name)
             if hit:
                 return hit
         return None
@@ -260,10 +334,6 @@ def _listdir(folder: Path) -> list[str]:
         return os.listdir(folder)
     except OSError:
         return []
-
-
-def _list_names(folder: Path) -> list[str]:
-    return [n for n in _listdir(folder) if n.lower().endswith(".json")]
 
 
 def _stem_variants(stem: str) -> list[tuple[str, str]]:
@@ -324,44 +394,93 @@ class Analysis:
         return sum(1 for i in self.items if i.state == state)
 
 
-def analyze(folder: Path, *, recursive: bool = True, cancel: Callable[[], bool] | None = None) -> Analysis:
+def _describe_media(index: DirIndex, media: Path) -> tuple[TakeoutItem, Path | None]:
+    """Item d'analyse d'un média et JSON apparié (None si absent)."""
+    item = TakeoutItem(media)
+    js = index.find(media)
+    if js is None:
+        item.message = "Aucun JSON compagnon trouvé."
+        return item, None
+    sc = index.sidecar(js)
+    if sc is None:
+        item.state = STATE_ILLEGIBLE
+        item.message = f"JSON illisible : {js.name}"
+    elif sc.taken is None and not sc.has_gps:
+        item.sidecar = sc
+        item.state = STATE_NO_DATA
+        item.message = "Le JSON ne contient ni date ni position."
+    else:
+        item.sidecar, item.state = sc, STATE_READY
+    return item, js
+
+
+def analyze(folder: Path, *, recursive: bool = True, cancel: Callable[[], bool] | None = None,
+            progress: Callable[[int, int, str], None] | None = None) -> Analysis:
     """Parcourt `folder`, apparie chaque média à son JSON et lit celui-ci (aucune écriture)."""
     folder = Path(folder)
     result = Analysis()
     by_dir: dict[Path, list[Path]] = {}
-    json_dirs: set[Path] = set()                  # dossiers où l'on a vu un JSON, même sans média (LOG-009)
+    total_json = 0
     for f in iter_files(folder, recursive=recursive, extensions=MEDIA_EXTS | {".json"}, skip_hidden=True,
                         cancel=cancel):
         if f.suffix.lower() == ".json":
-            json_dirs.add(f.parent)
+            total_json += 1                       # seuls les JSON non cachés du parcours (LOG-009)
         else:
             by_dir.setdefault(f.parent, []).append(f)
     used: set[Path] = set()
+    total = sum(len(v) for v in by_dir.values())
+    done = 0
+    if progress is not None:
+        progress(0, total, "")
     for d in sorted(by_dir, key=lambda x: str(x).lower()):
         if cancel is not None and cancel():
             break
         index = DirIndex(d)
         for media in sorted(by_dir[d], key=lambda x: x.name.lower()):
-            item = TakeoutItem(media)
-            js = index.find(media)
-            if js is None:
-                item.message = "Aucun JSON compagnon trouvé."
-            else:
+            if cancel is not None and cancel():
+                break
+            item, js = _describe_media(index, media)
+            if js is not None:
                 used.add(js)
-                sc = index.sidecar(js)
-                if sc is None:
-                    item.message = f"JSON illisible : {js.name}"
-                elif sc.taken is None and not sc.has_gps:
-                    item.sidecar = sc
-                    item.state = STATE_NO_DATA
-                    item.message = "Le JSON ne contient ni date ni position."
-                else:
-                    item.sidecar, item.state = sc, STATE_READY
             result.items.append(item)
-    total_json = 0
-    for d in by_dir.keys() | json_dirs:
-        total_json += len(_list_names(d))
+            done += 1
+            if progress is not None:
+                progress(done, total, media.name)
     result.orphan_json = max(0, total_json - len(used))
+    return result
+
+
+def analyze_selected(files: Iterable[Path | str], *, cancel: Callable[[], bool] | None = None,
+                     progress: Callable[[int, int, str], None] | None = None) -> Analysis:
+    """Analyse uniquement les fichiers choisis (import de fichiers, pas tout le dossier parent)."""
+    result = Analysis()
+    by_dir: dict[Path, list[Path]] = {}
+    seen: set[str] = set()
+    for raw in files:
+        path = Path(raw)
+        if not is_media(path):
+            continue
+        key = os.path.normcase(os.path.abspath(str(path)))
+        if key in seen:
+            continue
+        seen.add(key)
+        by_dir.setdefault(path.parent, []).append(path)
+    total = sum(len(v) for v in by_dir.values())
+    done = 0
+    if progress is not None:
+        progress(0, total, "")
+    for d in sorted(by_dir, key=lambda x: str(x).lower()):
+        if cancel is not None and cancel():
+            break
+        index = DirIndex(d)
+        for media in sorted(by_dir[d], key=lambda x: x.name.lower()):
+            if cancel is not None and cancel():
+                break
+            item, _js = _describe_media(index, media)
+            result.items.append(item)
+            done += 1
+            if progress is not None:
+                progress(done, total, media.name)
     return result
 
 
@@ -374,12 +493,16 @@ def write_space_problem(path: Path) -> str | None:
 
     ExifTool réécrit le fichier via une copie temporaire dans le même dossier : sans cet espace,
     l'échec tombe au milieu du lot avec un message opaque. Un dossier non inscriptible est refusé
-    d'emblée, avant toute écriture.
+    d'emblée, avant toute écriture. Un lien symbolique ou un fichier spécial est refusé : le
+    remplacer entre l'analyse et l'écriture ne doit pas détourner l'écriture ailleurs.
     """
     try:
-        size = path.stat().st_size
+        st = path.lstat()
     except OSError:
         return "Fichier introuvable."
+    if not stat.S_ISREG(st.st_mode):
+        return "Lien symbolique ou fichier spécial refusé : aucune écriture."
+    size = st.st_size
     if not os.access(path.parent, os.W_OK):
         return "Dossier en lecture seule : aucune écriture."
     try:
@@ -467,7 +590,7 @@ def build_plan(path: Path, sidecar: Sidecar, entries: Sequence[tags.TagEntry], o
         if present and not options.overwrite:
             plan.notes.append("Date déjà présente : conservée.")
         else:
-            value = moment.strftime(tags.EXIF_DATE_FORMAT)
+            value = exif_date_text(moment)
             missing = names if options.overwrite else tuple(n for n in names if not _has(entries, (n,)))
             plan.changes += [tags.TagChange("set", n, value) for n in missing]
             if len(missing) < len(names):
@@ -486,6 +609,12 @@ def build_plan(path: Path, sidecar: Sidecar, entries: Sequence[tags.TagEntry], o
     return plan
 
 
+def exif_date_text(moment: datetime) -> str:
+    """Date EXIF à quatre chiffres, indépendante du formatage %Y de la plateforme."""
+    return (f"{moment.year:04d}:{moment.month:02d}:{moment.day:02d} "
+            f"{moment.hour:02d}:{moment.minute:02d}:{moment.second:02d}")
+
+
 def describe(sidecar: Sidecar | None, options: Options) -> tuple[str, str]:
     """(texte date, texte GPS) affichés dans le tableau."""
     if sidecar is None:
@@ -494,6 +623,7 @@ def describe(sidecar: Sidecar | None, options: Options) -> tuple[str, str]:
     if sidecar.taken is not None:
         moment = (sidecar.taken.astimezone(timezone.utc).replace(tzinfo=None) if options.tz == TZ_UTC
                   else local_naive(sidecar.taken))
-        date = moment.strftime("%Y-%m-%d %H:%M:%S")
+        date = (f"{moment.year:04d}-{moment.month:02d}-{moment.day:02d} "
+                f"{moment.hour:02d}:{moment.minute:02d}:{moment.second:02d}")
     gps = f"{sidecar.lat:.5f}, {sidecar.lon:.5f}" if sidecar.has_gps else ""
     return date, gps

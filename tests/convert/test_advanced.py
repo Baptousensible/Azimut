@@ -173,6 +173,27 @@ def test_sliders_go_right_for_better_quality(window):
     assert x264._values[0] == "ultrafast" and x264._values[-1] == "veryslow"
 
 
+def test_codec_combos_and_sliders_ignore_wheel_events(window):
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QWheelEvent
+    from PySide6.QtWidgets import QApplication
+
+    tree = window.codec_tree
+    combo = tree._combos["image"]
+    before_combo = combo.currentIndex()
+    row = tree.rows("image_avif")["crf"]
+    before_crf = row.value()
+    for delta in (120, -120):
+        for widget in (combo, row.slider):
+            event = QWheelEvent(QPointF(5, 5), QPointF(5, 5), QPoint(0, 0), QPoint(0, delta),
+                                Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
+                                Qt.ScrollPhase.NoScrollPhase, False)
+            QApplication.sendEvent(widget, event)
+            assert not event.isAccepted()
+    assert combo.currentIndex() == before_combo
+    assert row.value() == before_crf
+
+
 def test_every_codec_gets_the_right_sliders(window):
     tree = window.codec_tree
     names = {p.id: set(tree.rows(p.id)) for p in profiles.PROFILES}

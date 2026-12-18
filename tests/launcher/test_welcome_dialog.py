@@ -387,6 +387,29 @@ def test_step_dots_follow_the_reading_direction(qt_app, prefs, manager, specs):
     dlg.close()
 
 
+def test_theme_preview_mirrors_its_mockup_in_rtl(qt_app, prefs, manager):
+    preview = welcome_dialog._ThemePreview()
+    preview.resize(320, 148)
+    preview.show()
+    qt_app.processEvents()
+    focus = QColor(token("focus"))
+
+    def focus_columns() -> list[int]:
+        image = preview.grab().toImage()
+        return [x for x in range(image.width()) for y in range(image.height())
+                if image.pixelColor(x, y) == focus]
+
+    preview.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+    qt_app.processEvents()
+    left = focus_columns()
+    assert left and sum(left) / len(left) < preview.width() / 2
+    preview.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    qt_app.processEvents()
+    right = focus_columns()
+    assert right and sum(right) / len(right) > preview.width() / 2
+    preview.close()
+
+
 def test_transition_slides_from_the_reading_direction(qt_app, prefs, manager, specs):
     dlg = WelcomeDialog(prefs=prefs, specs=specs)
     dlg.show()
@@ -590,3 +613,22 @@ def test_run_atlas_stops_when_the_welcome_is_closed(qt_app, prefs, monkeypatch):
 
     assert cli._run_atlas() == 0
     assert events == []
+
+
+def test_run_atlas_ignores_a_second_instance(qt_app, monkeypatch):
+    """Un deuxième lancement ne crée ni application ni fenêtre."""
+    from PySide6.QtCore import QLockFile
+
+    from azimut.core.paths import user_cache_dir
+    from azimut.ui import app as app_module
+
+    lock = QLockFile(str(user_cache_dir() / "azimut.lock"))
+    assert lock.tryLock(100)
+    try:
+        def fail_create_app(argv):
+            raise AssertionError("create_app ne doit pas être appelé")
+
+        monkeypatch.setattr(app_module, "create_app", fail_create_app)
+        assert cli._run_atlas() == 0
+    finally:
+        lock.unlock()

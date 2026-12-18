@@ -282,6 +282,24 @@ def test_seek_slider_jumps_to_the_clicked_position(qt_app):
     assert moved, "sliderMoved doit être émis : le lecteur s'y raccorde pour se déplacer"
 
 
+def test_seek_slider_mirrors_click_position_in_rtl(qt_app):
+    """En RTL, la piste est inversée : un clic à gauche avance près de la fin."""
+    slider = SeekSlider(Qt.Orientation.Horizontal)
+    slider.setRange(0, 1000)
+    slider.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    slider.resize(200, 24)
+    slider.show()
+    moved: list[int] = []
+    slider.sliderMoved.connect(moved.append)
+    QTest.mouseClick(slider, Qt.MouseButton.LeftButton, pos=QPoint(10, 12))
+    assert 900 < slider.value() <= 1000
+    assert moved, "sliderMoved doit suivre la position cliquée en RTL"
+    slider.setValue(0)
+    QTest.mouseClick(slider, Qt.MouseButton.LeftButton, pos=QPoint(190, 12))
+    assert 0 <= slider.value() < 100
+    slider.close()
+
+
 def test_seek_slider_ignores_clicks_without_a_range(qt_app):
     slider = SeekSlider(Qt.Orientation.Horizontal)
     slider.setRange(0, 0)

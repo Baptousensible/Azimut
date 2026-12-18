@@ -1,16 +1,20 @@
 """Threads d'Azimut Dedup : analyse, application, annulation d'une application."""
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+import os
+from collections.abc import Callable, Iterable, Sequence
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QObject
+from PySide6.QtCore import QObject, QT_TRANSLATE_NOOP
 
+from azimut.core.fsutil import folder_lock
 from azimut.core.workers import BaseWorker, CancelledError
 from azimut.modules.dedup import actions
 from azimut.modules.dedup.actions import ApplyOptions, ApplyReport, UndoReport
 from azimut.modules.dedup.engine import (
+    PHASE_DIGESTS,
     PHASE_DIMENSIONS,
     PHASE_DURATIONS,
     PHASE_FULL,
@@ -21,21 +25,37 @@ from azimut.modules.dedup.engine import (
     ScanCancelled,
     ScanOptions,
     ScanResult,
+    phase_worker_count,
     scan,
-    worker_count,
 )
-from azimut.modules.dedup.model import Group
+from azimut.modules.dedup.model import ACTION_DELETE, Group
 
-# Tranches de la barre globale (0–100 %) attribuées aux phases de l'analyse. Chaque phase
+# Tranches de la barre globale (0–100 %) attribuées aux phases de l'analyse, dans l'ordre
+# réel d'exécution (les durées des Live Photos sont sondées avant les empreintes). Chaque phase
 # possède son propre total : sans cette projection, la barre repartirait de zéro à chaque
 # changement de phase — trois fois de suite pour une analyse exacts + similaires.
 _PHASE_SPANS: dict[str, tuple[int, int]] = {
-    PHASE_QUICK: (5, 35),
+    PHASE_DURATIONS: (5, 10),
+    PHASE_QUICK: (10, 35),
     PHASE_FULL: (35, 65),
     PHASE_VISUAL: (65, 90),
-    PHASE_DURATIONS: (90, 95),
+    PHASE_DIGESTS: (90, 95),
     PHASE_DIMENSIONS: (95, 100),
 }
+
+
+def _enter_folder_locks(stack: ExitStack, folders: Iterable[Path]) -> None:
+    """Verrouille chaque dossier une seule fois (même chemin réel dédupliqué)."""
+    seen: set[str] = set()
+    for folder in folders:
+        try:
+            key = os.path.normcase(os.path.realpath(folder))
+        except (OSError, ValueError):
+            key = os.path.normcase(os.path.abspath(str(folder)))
+        if key in seen:
+            continue
+        seen.add(key)
+        stack.enter_context(folder_lock(Path(folder)))
 
 
 def phase_progress(label: str, done: int, total: int) -> tuple[int, int] | None:
@@ -72,22 +92,27 @@ class ScanWorker(BaseWorker):
         super().emit_progress(*mapped, label, force=milestone)
 
     def _pmap(self, fn: Callable[[Any], Any], items: Sequence[Any], label: str) -> list[Any]:
-        return self.map_parallel(fn, items, workers=worker_count(items), label=label)
+        return self.map_parallel(fn, items, workers=phase_worker_count(items, label), label=label)
 
     def do_work(self) -> ScanResult:
         hooks = Hooks(cancel=self.is_cancelled, log=self.emit_log, progress=self.emit_progress,
                       status=self.emit_status, map_parallel=self._pmap)
-        # L'inventaire ne connaît pas son total : une bande animée vaut mieux qu'une barre
-        # absente pendant le parcours de milliers de fichiers.
-        self.emit_progress(0, 0, PHASE_INVENTORY)
-        try:
-            result = scan(self.options, hooks)
-        except ScanCancelled:
-            raise CancelledError() from None
+        folders = [Path(self.options.folder_a)]
+        if self.options.folder_b is not None:
+            folders.append(Path(self.options.folder_b))
+        with ExitStack() as stack:
+            _enter_folder_locks(stack, folders)
+            # L'inventaire ne connaît pas son total : une bande animée vaut mieux qu'une barre
+            # absente pendant le parcours de milliers de fichiers.
+            self.emit_progress(0, 0, PHASE_INVENTORY)
+            try:
+                result = scan(self.options, hooks)
+            except ScanCancelled:
+                raise CancelledError() from None
         self.result = result
         self.ok_count = len(result.groups)
         self.error_count = result.stats.unreadable
-        self.summary = result.stats.summary()
+        self.set_summary_spec(result.stats.summary_spec())
         # Les phases optionnelles (similaires, Live Photos, dimensions) peuvent être
         # sautées : sans ce jalon final, la barre s'arrêtait sur la dernière tranche
         # exécutée alors que l'analyse était bien terminée.
@@ -112,11 +137,16 @@ class ApplyWorker(BaseWorker):
         hooks = Hooks(cancel=self.is_cancelled, log=self.emit_log,
                       progress=self.emit_progress, status=self.emit_status)
         self.emit_status(self.tr("Application des suppressions…"))
-        report = actions.apply_groups(self.groups, self.options, hooks)
+        roots = [Path(item.root) for group in self.groups for item in group.items
+                 if item.action == ACTION_DELETE and not item.protected]
+        with ExitStack() as stack:
+            _enter_folder_locks(stack, roots)
+            report = actions.apply_groups(self.groups, self.options, hooks)
         self.report = report
         self.ok_count = report.moved
         self.error_count = report.errors + len(report.skipped)
-        self.summary = self.tr("{moved} fichier(s) traité(s), {skipped} ignoré(s), {errors} erreur(s)").format(
+        self.set_summary(QT_TRANSLATE_NOOP(
+            "ApplyWorker", "{moved} fichier(s) traité(s), {skipped} ignoré(s), {errors} erreur(s)"),
             moved=report.moved, skipped=len(report.skipped), errors=report.errors)
         if report.cancelled:
             raise CancelledError()
@@ -139,12 +169,19 @@ class UndoWorker(BaseWorker):
         hooks = Hooks(cancel=self.is_cancelled, log=self.emit_log,
                       progress=self.emit_progress, status=self.emit_status)
         self.emit_status(self.tr("Restauration depuis le journal…"))
-        report = actions.undo_journal(self.journal, hooks, allow_foreign=self._allow_foreign)
+        folders = [self.journal.parent]
+        if not self._allow_foreign:
+            roots = actions.journal_roots(self.journal)
+            if roots:
+                folders.extend(roots)
+        with ExitStack() as stack:
+            _enter_folder_locks(stack, folders)
+            report = actions.undo_journal(self.journal, hooks, allow_foreign=self._allow_foreign)
         self.report = report
         self.ok_count = report.restored
         self.error_count = report.errors
-        self.summary = self.tr("{restored} fichier(s) restauré(s), {skipped} ignoré(s), "
-                               "{errors} erreur(s)").format(
+        self.set_summary(QT_TRANSLATE_NOOP(
+            "UndoWorker", "{restored} fichier(s) restauré(s), {skipped} ignoré(s), {errors} erreur(s)"),
             restored=report.restored, skipped=report.skipped, errors=report.errors)
         if report.cancelled:
             raise CancelledError()

@@ -50,6 +50,12 @@ pip install -r requirements-dev.txt  # outils de test (pytest)
 (corbeille système pour Dedup) et `psutil` (garde-fou mémoire de Convert) : l'installation depuis
 les sources a les mêmes fonctions que le paquet.
 
+L'accélérateur Rust optionnel `azimut._native` (hachage BLAKE2b par lots, regroupement et
+appariement des images similaires de Dedup/Scope, lecture par lot des dimensions d'images et de
+la durée des médias, inventaire Dedup) s'active avec `python native/build.py`
+(Rust stable requis) ; sans lui, Azimut utilise automatiquement son repli Python (Pillow,
+ffprobe, os.scandir). Les paquets officiels l'incluent (voir [BUILD.md](BUILD.md)).
+
 **FFmpeg, FFprobe et ExifTool** sont localisés automatiquement : dossier `bin/<plateforme>/`,
 puis chemin défini dans « Préférences… », puis `PATH` du système (voir `bin/README.md`).
 
@@ -141,6 +147,7 @@ azimut/
   modules/                 takeout, dedup, convert, scope, rename, tags
   resources/               ressources embarquées
 bin/                       binaires par plateforme (README.md seulement dans le dépôt)
+native/                    extension Rust optionnelle (PyO3) et son script de build
 packaging/                 spec PyInstaller, build, manifeste et signature des mises à jour
 tests/                     tests par composant (core, ui, launcher, modules)
 ```

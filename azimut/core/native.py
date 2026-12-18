@@ -1,0 +1,271 @@
+"""Accélérateur natif optionnel d'Azimut (extension Rust ``azimut._native``).
+
+L'extension est facultative : si elle est absente, ne se charge pas ou si
+``AZIMUT_SANS_NATIVE=1`` est défini, ``load()`` renvoie None et les modules
+(Dedup, Scope, Convert, Live Photos) utilisent leur repli
+Python, avec le même résultat pour les cas pris en charge.
+"""
+from __future__ import annotations
+
+import math
+import os
+from typing import Any
+
+# Fonctions que l'extension doit exposer pour être utilisée (garde-fou contre une
+# bibliothèque d'une autre version laissée dans azimut/).
+REQUIRED_FUNCTIONS = ("blake2b_file", "quick_digest", "similar_groups",
+                      "pair_visual_images", "digest_files", "image_probe",
+                      "media_duration", "dedup_inventory")
+
+RETRY_MARKER = "__azimut_lot_trop_gros__"
+# Constante pour tester le repli Windows sans remplacer os.name (Path dépend de os.name).
+_IS_POSIX = os.name == "posix"
+
+
+class BatchRetry(OSError):
+    """Fichier devenu trop gros pour un lot natif : à reprendre via le wrapper annulable."""
+
+
+_MODULE: Any = None
+_TRIED = False
+
+
+def load() -> Any:
+    """Renvoie le module ``azimut._native`` s'il est utilisable, sinon None.
+
+    L'échec est mémorisé (une seule tentative d'import) ; AZIMUT_SANS_NATIVE=1 reste
+    vérifié à chaque appel pour que les tests puissent forcer le repli Python.
+    """
+    if os.environ.get("AZIMUT_SANS_NATIVE", "").strip() == "1":
+        return None
+    global _MODULE, _TRIED
+    if _MODULE is not None:
+        return _MODULE
+    if _TRIED:
+        return None
+    _TRIED = True
+    try:
+        from azimut import _native
+    except ImportError:
+        return None
+    if not all(callable(getattr(_native, name, None)) for name in REQUIRED_FUNCTIONS):
+        return None
+    _MODULE = _native
+    return _MODULE
+
+
+def digest_batch(paths: list[os.PathLike[str] | str], mode: str,
+                 sizes: list[int] | tuple[int, ...] | None = None, *, limit: int = 0,
+                 sample: int = 0, workers: int = 1, max_full_bytes: int = 0
+                 ) -> list[tuple[str | None, bool, OSError | None]] | None:
+    """Hache un lot de fichiers en Rust ; None si l'extension ou un chemin non UTF-8 l'interdit.
+
+    Chaque résultat est ``(empreinte, complète, erreur)`` : ``erreur`` est un ``OSError``
+    (fichier absent, illisible, lien symbolique refusé, objet non régulier), sinon None.
+    Les calculs et les messages d'erreur sont identiques aux replis Python fichier par fichier.
+    """
+    module = load()
+    if module is None:
+        return None
+    paths = list(paths)
+    text_paths: list[str] = []
+    for raw in paths:
+        try:
+            path = os.fspath(raw)
+            if isinstance(path, bytes):
+                path = os.fsdecode(path)
+            path.encode("utf-8")              # les surrogates (noms non UTF-8) restent au repli
+            if "\x00" in path:                # nom impossible côté système : le repli Python garde son erreur
+                return None
+        except (TypeError, UnicodeEncodeError):
+            return None
+        text_paths.append(path)
+    raw_sizes = list(sizes) if sizes is not None else None
+    try:
+        wanted = max(1, int(workers))
+    except (TypeError, ValueError):
+        wanted = 1
+    wanted = min(wanted, max(1, len(text_paths)))    # au-delà, Rust plafonne déjà au nombre de fichiers
+    if not text_paths:
+        if mode not in ("quick", "full"):
+            raise ValueError(f"mode inconnu (attendu « quick » ou « full ») : {mode}")
+        return []
+    results = module.digest_files(text_paths, mode, raw_sizes, limit, sample, wanted,
+                                  max(0, int(max_full_bytes)))
+    if len(results) != len(paths):
+        raise RuntimeError("résultat de hachage par lot incomplet")
+    outcomes: list[tuple[str | None, bool, OSError | None]] = []
+    for raw, (digest, full, code, message) in zip(paths, results, strict=True):
+        error: OSError | None = None
+        if code:
+            try:
+                detail = os.strerror(code)
+            except (ValueError, OverflowError):
+                detail = message or f"erreur système {code}"
+            error = OSError(code, detail, os.fspath(raw))
+        elif message == RETRY_MARKER:
+            error = BatchRetry(f"fichier trop gros pour un lot natif : {os.fspath(raw)}")
+        elif message:
+            error = OSError(message)
+        elif digest is None:
+            error = OSError(f"lecture incomplète : {os.fspath(raw)}")
+        outcomes.append((digest, full, error))
+    return outcomes
+
+
+def _utf8_path(raw: os.PathLike[str] | str) -> str | None:
+    """Chemin texte UTF-8 sans octet nul, ou None pour laisser le repli Python agir."""
+    try:
+        path = os.fspath(raw)
+        if isinstance(path, bytes):
+            path = os.fsdecode(path)
+        path.encode("utf-8")
+    except (TypeError, UnicodeEncodeError):
+        return None
+    return None if "\x00" in path else path
+
+
+def _normalize_image_probe(result: Any) -> tuple[int, int, int, bool | None] | None:
+    """Valide le résultat brut des sondes d'image (même contrat pour l'unité et le lot)."""
+    if result is None:
+        return None
+    width, height, orientation, multiframe = result
+    if width <= 0 or height <= 0:
+        return None
+    return int(width), int(height), int(orientation), (
+        None if multiframe is None else bool(multiframe))
+
+
+def image_probe(path: os.PathLike[str] | str) -> tuple[int, int, int, bool | None] | None:
+    """(largeur, hauteur, orientation EXIF, multi-images) lus dans l'en-tête, ou None.
+
+    ``None`` couvre l'extension absente, un format non pris en charge, un fichier non
+    régulier ou un en-tête douteux : l'appelant garde alors Pillow comme référence.
+    """
+    module = load()
+    if module is None:
+        return None
+    text = _utf8_path(path)
+    if text is None:
+        return None
+    return _normalize_image_probe(module.image_probe(text))
+
+
+def _batch_paths(paths: Any) -> list[str] | None:
+    """Chemins texte UTF-8 d'un lot, ou None si un seul doit passer par le repli Python."""
+    try:
+        raw_paths = list(paths)
+    except TypeError:
+        return None
+    text_paths: list[str] = []
+    for raw in raw_paths:
+        text = _utf8_path(raw)
+        if text is None:
+            return None
+        text_paths.append(text)
+    return text_paths
+
+
+def _batch_workers(workers: Any) -> int:
+    try:
+        return max(0, int(workers))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _batch_call(name: str, paths: Any, workers: Any, label: str) -> list[Any] | None:
+    """Appelle une sonde par lot ; None si l'extension ou son API par lot manque."""
+    module = load()
+    function = getattr(module, name, None) if module is not None else None
+    if not callable(function):
+        return None
+    text_paths = _batch_paths(paths)
+    if text_paths is None:
+        return None
+    results = function(text_paths, _batch_workers(workers))
+    if len(results) != len(text_paths):
+        raise RuntimeError(f"résultat de sonde {label} par lot incomplet")
+    return list(results)
+
+
+def image_probe_many(paths: Any, workers: int = 0
+                     ) -> list[tuple[int, int, int, bool | None] | None] | None:
+    """Sonde un lot d'images en parallèle ; None si l'extension ou son API par lot manque.
+
+    Chaque élément vaut le même résultat que :func:`image_probe`, ou None pour laisser
+    l'appelant utiliser Pillow fichier par fichier. Un seul chemin non UTF-8 renvoie
+    None pour tout le lot : le repli Python garde alors la main sans mélange d'ordres.
+    """
+    results = _batch_call("image_probe_many", paths, workers, "d'images")
+    if results is None:
+        return None
+    return [_normalize_image_probe(result) for result in results]
+
+
+def _normalize_duration(value: Any) -> float | None:
+    if value is None:
+        return None
+    try:
+        seconds = float(value)
+    except (TypeError, ValueError):
+        return None
+    return seconds if math.isfinite(seconds) and seconds >= 0.0 else None
+
+
+def media_duration(path: os.PathLike[str] | str) -> float | None:
+    """Durée en secondes lue dans l'en-tête d'un média, ou None pour le repli ffprobe."""
+    module = load()
+    if module is None:
+        return None
+    text = _utf8_path(path)
+    if text is None:
+        return None
+    return _normalize_duration(module.media_duration(text))
+
+
+def media_duration_many(paths: Any, workers: int = 0) -> list[float | None] | None:
+    """Sonde la durée d'un lot de médias en parallèle ; None si l'API par lot manque.
+
+    Chaque élément vaut la durée en secondes, ou None pour laisser ffprobe trancher.
+    Un seul chemin non UTF-8 renvoie None pour tout le lot (repli fichier par fichier).
+    """
+    results = _batch_call("media_duration_many", paths, workers, "de durée")
+    if results is None:
+        return None
+    return [_normalize_duration(value) for value in results]
+
+
+def dedup_inventory(roots: list[os.PathLike[str] | str], recursive: bool,
+                    extensions: Any, skip_hidden: bool, min_size: int,
+                    cancel: Any = None
+                    ) -> tuple[list[tuple[int, str, int, float]],
+                               tuple[int, int, int, int, int, int],
+                               list[tuple[int, str, int]], bool] | None:
+    """Inventaire Dedup en Rust ; None si l'extension ou un cas limite impose le repli Python."""
+    module = load()
+    if module is None or not _IS_POSIX:
+        return None
+    text_roots: list[str] = []
+    for raw in roots:
+        text = _utf8_path(raw)
+        if text is None:
+            return None
+        text_roots.append(text)
+    if extensions is None:
+        text_extensions = None
+    else:
+        text_extensions = []
+        for extension in extensions:
+            if not isinstance(extension, str) or not extension.isascii():
+                return None
+            text_extensions.append(extension.lower())
+    try:
+        minimum = max(0, int(min_size))
+    except (TypeError, ValueError):
+        return None
+    result = module.dedup_inventory(text_roots, bool(recursive), text_extensions,
+                                    bool(skip_hidden), minimum, cancel)
+    if result is None:
+        return None
+    items, counts, errors, cancelled = result
+    return items, counts, errors, bool(cancelled)

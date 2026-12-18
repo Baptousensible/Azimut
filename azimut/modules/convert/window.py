@@ -3,15 +3,16 @@ from __future__ import annotations
 
 import os
 import shutil
+from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
 
 from dataclasses import replace
 
-from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QRect, QSize, Qt, QTimer
+from PySide6.QtCore import QCoreApplication, QEvent, QItemSelectionModel, QPoint, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import QAction, QCloseEvent, QColor, QKeySequence, QPainter, QShortcut
 from PySide6.QtWidgets import (
-    QAbstractButton, QApplication, QComboBox, QDockWidget, QHBoxLayout, QInputDialog, QLabel, QMenu,
+    QAbstractButton, QApplication, QDockWidget, QHBoxLayout, QInputDialog, QLabel, QMenu,
     QMessageBox, QPushButton, QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
 )
 
@@ -22,8 +23,8 @@ from azimut.core.module_spec import ModuleSpec
 from azimut.core.prefs import Preferences
 from azimut.modules.convert import MODULE, advanced, engine
 from azimut.modules.convert.engine import (
-    STATE_CANCELLED, STATE_COPIED, STATE_DONE, STATE_ERROR, STATE_KEPT, STATE_NO_ENCODER, STATE_PENDING,
-    STATE_RUNNING, STATE_SKIPPED, STATE_UNSUPPORTED, SourceItem, initial_state, path_key,
+    STATE_CANCELLED, STATE_COPIED, STATE_DONE, STATE_ERROR, STATE_JSON_OMITTED, STATE_KEPT, STATE_NO_ENCODER,
+    STATE_PENDING, STATE_RUNNING, STATE_SKIPPED, STATE_UNSUPPORTED, SourceItem, initial_state, path_key,
     profile_unavailable_reason, state_tag,
 )
 from azimut.modules.convert.codec_tree import CodecPanel
@@ -35,11 +36,11 @@ from azimut.modules.convert.workers import (
     ConvertOptions, ConvertWorker, EncoderProbe, ProbeWorker, ScanWorker, VerifyResult, VerifyWorker,
 )
 from azimut.ui import icons
-from azimut.ui.controls import SwitchRow, set_action_available
+from azimut.ui.controls import NoWheelComboBox, SwitchRow, set_action_available
 from azimut.ui.file_dialog import choose_directory, choose_files, media_filter
 from azimut.ui.module_window import ModuleWindow
-from azimut.ui.theme import ThemeManager, scaled, token
-from azimut.ui.widgets import Card, Column, DataTable, DropZone, SegmentLegend, plain_tooltip
+from azimut.ui.theme import connect_theme, scaled, token
+from azimut.ui.widgets import Card, Column, DataTable, DropZone, SegmentLegend, plain_message, plain_tooltip
 
 COLUMNS = [
     Column("file", QCoreApplication.translate("ConvertWindow", "Fichier"), width=250, stretch=True),
@@ -97,20 +98,65 @@ STATE_TEXT = {
     STATE_CANCELLED: QCoreApplication.translate("ConvertWindow", "Annulé"),
     STATE_KEPT: QCoreApplication.translate("ConvertWindow", "Source conservée"),
     STATE_COPIED: QCoreApplication.translate("ConvertWindow", "Copié"),
+    STATE_JSON_OMITTED: QCoreApplication.translate("ConvertWindow", "JSON non copié"),
 }
 
 
-def _format_text(profile: Profile) -> str:
+def _translate(text: str) -> str:
+    """Traduit les mots de réglage que ``advanced.describe`` transmet à l'affichage."""
+    texts = {
+        "Niveau": QCoreApplication.translate("ConvertWindow", "Niveau"),
+        "Effort": QCoreApplication.translate("ConvertWindow", "Effort"),
+        "Compression": QCoreApplication.translate("ConvertWindow", "Compression"),
+        "Profil": QCoreApplication.translate("ConvertWindow", "Profil"),
+        "Preset": QCoreApplication.translate("ConvertWindow", "Preset"),
+        "Distance": QCoreApplication.translate("ConvertWindow", "Distance"),
+        "Qualité": QCoreApplication.translate("ConvertWindow", "Qualité"),
+        "Threads": QCoreApplication.translate("ConvertWindow", "Threads"),
+    }
+    return texts.get(text, text)
+
+
+def _translate_detail(text: str) -> str:
+    """Traduit un mot de réglage ; en français seulement, le met en minuscule (preset 4)."""
+    word = _translate(text)
+    if not word:
+        return word
+    app = QCoreApplication.instance()
+    language = app.property("azimut.language") if app is not None else None
+    if language in (None, ""):
+        try:
+            from azimut.core.i18n import active_language
+            language = active_language()
+        except Exception:                                # application absente ou fermée
+            language = None
+    if language not in (None, "", "fr"):
+        return word
+    if word != text:
+        return word                                     # traducteur actif sans propriété de langue
+    return word[:1].lower() + word[1:]
+
+
+def _profile_label(label: str) -> str:
+    """Traduit un libellé de profil ; un profil vidéo composé garde « vidéo + audio »."""
+    return " + ".join(QCoreApplication.translate("Profiles", part) for part in label.split(" + "))
+
+
+def _format_text(profile: Profile, translate=None) -> str:
     """Colonne « Format et qualité » de la file : « AVIF — CRF 39 · preset 4 »."""
-    detail = advanced.describe(profile)
-    return f"{profile.label} — {detail}" if detail else profile.label
+    detail = advanced.describe(profile, translate=translate or _translate_detail)
+    label = _profile_label(profile.label)
+    return f"{label} — {detail}" if detail else label
 
 
 def _format_file_date(timestamp: float) -> str:
     """Date de modification locale de la source, telle que Takeout peut la réaligner."""
     if timestamp <= 0:
         return "—"
-    return datetime.fromtimestamp(timestamp).strftime("%Y-%m-%d %H:%M")
+    try:
+        return datetime.fromtimestamp(timestamp).strftime("%Y-%m-%d %H:%M")
+    except (ValueError, OverflowError, OSError):
+        return "—"
 
 
 class SettingsRail(QAbstractButton):
@@ -129,8 +175,8 @@ class SettingsRail(QAbstractButton):
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
         self.setMinimumHeight(1)
         self._sync_width()
-        ThemeManager.instance().changed.connect(self._sync_width)
-        ThemeManager.instance().changed.connect(self.update)
+        connect_theme(self, self._sync_width)
+        connect_theme(self, self.update)
 
     def _sync_width(self, *_args: object) -> None:
         self.setFixedWidth(scaled(30))
@@ -180,13 +226,38 @@ class ConvertWindow(ModuleWindow):
         # La détection est terminée (réussie ou non). Distinct de `_encoders_for` : celui-ci
         # reste None quand FFmpeg est introuvable, ce qui laisserait « détection en cours » à vie.
         self._probe_done = False
+        self._probe_worker: ProbeWorker | None = None
+        self._retired_probes: list[ProbeWorker] = []
+        self._close_waiting_probe = False
+        self._probe_result: EncoderProbe | None = None
+        self._probe_for: Path | None = None
+        self._probe_pending = False
+        self._probe_generation = 0
+        self._closing = False
         self._ffmpeg: Path | None = None
         self._ffprobe: Path | None = None
         self._bins_ok = False
         self._pending: list[list[str]] = []
         self._visible: list[int] = []
+        self._visible_rows: dict[int, int] = {}
         self._segment_bounds: list[float] = []
         self._sizes_out: dict[str, int] = {}
+        # Dernier état connu de chaque fichier (clé path_key), conservé à travers les
+        # changements de filtre ou de réglage : un fichier terminé reste terminé.
+        self._row_states: dict[str, str] = {}
+        self._row_progress: dict[str, int] = {}
+        # Sélection et ligne courante mémorisées par identité de fichier : un rendu
+        # (filtre, réglage, ajout, conversion) ne les perd pas, même si le filtre masque
+        # temporairement certaines lignes.
+        self._selection_keys: list[str] = []
+        self._current_key: str | None = None
+        self._restoring_view = False
+        self._pending_prefs: dict[str, object] = {}
+        self._pending_render = False
+        self._prefs_timer = QTimer(self)
+        self._prefs_timer.setSingleShot(True)
+        self._prefs_timer.setInterval(300)
+        self._prefs_timer.timeout.connect(self._on_prefs_timer)
         # Pendant une conversion, les réglages se replient dans un rail de 30 px ;
         # un clic sur le rail rouvre le panneau, un clic sur son chevron le replie.
         self._conversion_active = False
@@ -226,7 +297,7 @@ class ConvertWindow(ModuleWindow):
         # puis les deux actions qui agissent sur la liste.
         bar = QHBoxLayout()
         bar.addWidget(QLabel(self.tr("Afficher :")))
-        self.cmb_filter = QComboBox()
+        self.cmb_filter = NoWheelComboBox()
         self.cmb_filter.addItems(FILTERS)
         index = int(self.prefs.get("filter_index", 0) or 0)
         self.cmb_filter.setCurrentIndex(index if 0 <= index < len(FILTERS) else 0)
@@ -272,7 +343,8 @@ class ConvertWindow(ModuleWindow):
 
         self.table = DataTable(COLUMNS)
         self.table.set_empty_text(self.tr("La file est vide : déposez des fichiers ou un dossier ci-dessus."))
-        self.table.selectionRowsChanged.connect(lambda _rows: self._refresh_queue_actions())
+        self.table.selectionRowsChanged.connect(self._on_table_selection_changed)
+        self.table.selectionModel().currentChanged.connect(self._on_table_current_changed)
         lay.addWidget(self.table, 1)
         # Étape en cours et temps restant : sous le tableau, au-dessus de la barre de progression
         # globale qui reste unique pour tout le lot.
@@ -287,7 +359,7 @@ class ConvertWindow(ModuleWindow):
         lay.addWidget(self.progress_legend)
         self.progress_bar.valueChanged.connect(self._sync_legend_active)
         self._sync_progress_bar_height()
-        ThemeManager.instance().changed.connect(self._sync_progress_bar_height)
+        connect_theme(self, self._sync_progress_bar_height)
         lay.addWidget(self.action_bar)
         self.pause_button = self._make_button(self.tr("Pause"), self._toggle_pause, "secondary",
                                               tooltip=self.tr("Suspendre le lancement des prochains fichiers"))
@@ -332,7 +404,7 @@ class ConvertWindow(ModuleWindow):
             self.tr("Aperçu…"), self._on_preview, "secondary",
             tooltip=self.tr("Voir les sorties prévues, la taille des sources et l'espace libre, sans rien écrire."))
         self.action_layout.insertWidget(2, self.btn_preview)
-        ThemeManager.instance().changed.connect(self._refresh_out_button)
+        connect_theme(self, self._refresh_out_button)
         self.chk_deinterlace = SwitchRow(self.tr("Désentrelacer les vidéos entrelacées (VRO, DVD, DV)"))
         self.chk_deinterlace.setToolTip(self.tr(
             "Un camescope ou un DVD enregistre deux demi-images par image. AV1, VP9 et le WebM ne savent pas "
@@ -362,13 +434,12 @@ class ConvertWindow(ModuleWindow):
         self.chk_copy_others.setChecked(bool(self.prefs.get("copy_others", False)))
         self.chk_copy_others.toggled.connect(self._on_copy_others_toggled)
         self.chk_skip_json = SwitchRow(self.tr("Ne pas recopier les JSON Takeout déjà réinjectés"))
-        self.chk_skip_json.setToolTip(self.tr("Les JSON dont la date et la position sont écrites dans le fichier converti "
-                                      "ne sont pas copiés dans le dossier de sortie. Rien n'est supprimé : "
-                                      "les JSON restent dans le dossier source. Les autres JSON sont copiés."))
+        self.chk_skip_json.setToolTip(self._skip_json_base_tooltip())
         self.chk_skip_json.setChecked(bool(self.prefs.get("skip_takeout_json", False)))
         self.chk_skip_json.toggled.connect(lambda v: self.prefs.set("skip_takeout_json", bool(v)))
         self.chk_takeout.toggled.connect(self._sync_skip_json_enabled)
         self.chk_copy_others.toggled.connect(self._sync_skip_json_enabled)
+        self.chk_strip_metadata.toggled.connect(self._sync_skip_json_enabled)
         card_o.body_layout.addWidget(self.chk_takeout)
         card_o.body_layout.addWidget(self.chk_strip_metadata)
         card_o.body_layout.addWidget(self.chk_copy_others)
@@ -450,9 +521,9 @@ class ConvertWindow(ModuleWindow):
             title_bar = self.side_dock.titleBarWidget()
             if title_bar is not None and title_bar.layout() is not None:
                 title_bar.layout().addWidget(button)
-        ThemeManager.instance().changed.connect(self._refresh_collapse_icon)
+        connect_theme(self, self._refresh_collapse_icon)
         self._refresh_collapse_icon()
-        ThemeManager.instance().changed.connect(self._sync_settings_rail)
+        connect_theme(self, self._sync_settings_rail)
         self._sync_settings_rail()
 
     def _sync_settings_rail(self, *_args: object) -> None:
@@ -706,6 +777,7 @@ class ConvertWindow(ModuleWindow):
 
     def _profile(self, kind: str) -> Profile:
         """Profil effectif : codec choisi + curseurs de qualité + threads (vidéo : codec image + codec audio)."""
+        self._flush_pending_prefs()
         base = self._base_profile(kind)
         store = self._overrides_store()
         threads = advanced.clamp_threads(self.prefs.get("threads", 0))
@@ -739,17 +811,52 @@ class ConvertWindow(ModuleWindow):
         profiles[OTHER_KIND] = COPY_PROFILE
         return profiles
 
+    def _reason_text(self, reason: str) -> str:
+        """Traduit les raisons internes du moteur pour les messages visibles."""
+        texts = {
+            "pillow-heif manquant": self.tr("pillow-heif manquant"),
+            "périphérique VA-API absent": self.tr("périphérique VA-API absent"),
+            "pilote ou GPU ne répond pas": self.tr("pilote ou GPU ne répond pas"),
+            "encodeur manquant": self.tr("encodeur manquant"),
+        }
+        return texts.get(reason, reason)
+
     def _annotate_profiles(self) -> None:
         """Marque dans les listes les codecs impossibles avec ce ffmpeg."""
         for p in PROFILES:
             # L'audio a sa propre liste : ne pas le compter pour la disponibilité du codec vidéo.
             check = replace(p, audio_encoders=()) if p.kind == "video" else p
             reason = profile_unavailable_reason(check, self._encoders, self._hardware_failed)
-            self.codec_tree.set_codec_available(p.id, reason is None, reason or "encodeur manquant")
+            self.codec_tree.set_codec_available(p.id, reason is None,
+                                               reason or self.tr("encodeur manquant"))
 
     def _overrides_store(self) -> dict:
-        data = self.prefs.get("advanced", {})
+        # Un glissement de curseur pas encore écrit reste la source la plus récente.
+        data = self._pending_prefs.get("advanced", self.prefs.get("advanced", {}))
         return dict(data) if isinstance(data, dict) else {}
+
+    # ── Écriture groupée des préférences ────────────────────────────────────
+    def _queue_prefs(self, values: dict[str, object], *, render: bool = False) -> None:
+        """Reporte l'écriture disque : un glissement de curseur ne sauvegarde qu'une fois."""
+        self._pending_prefs.update(values)
+        if render:
+            self._pending_render = True
+        self._prefs_timer.start()
+
+    def _flush_pending_prefs(self) -> bool:
+        """Écrit les réglages en attente en une seule fois ; vrai si un rendu reste à faire."""
+        self._prefs_timer.stop()
+        values, render = self._pending_prefs, self._pending_render
+        self._pending_prefs = {}
+        self._pending_render = False
+        if values:
+            self.prefs.update(values)
+        return render
+
+    def _on_prefs_timer(self) -> None:
+        render = self._flush_pending_prefs()
+        if render and not self.is_busy():
+            self._refresh_states()
 
     def _base_profile(self, kind: str) -> Profile:
         try:
@@ -783,10 +890,10 @@ class ConvertWindow(ModuleWindow):
             store[profile_id] = diff
         else:
             store.pop(profile_id, None)
-        self.prefs.set("advanced", store)
-        self._refresh_states()
+        self._queue_prefs({"advanced": store}, render=True)
 
     def _reset_quality(self, profile_id: str) -> None:
+        self._flush_pending_prefs()
         store = self._overrides_store()
         store.pop(profile_id, None)
         self.prefs.set("advanced", store)
@@ -794,6 +901,7 @@ class ConvertWindow(ModuleWindow):
         self._refresh_states()
 
     def _on_codec_changed(self, kind: str, profile_id: str) -> None:
+        self._flush_pending_prefs()
         self.prefs.set(f"profile_{kind}", profile_id)
         if kind == "video":
             self.prefs.set("profile_video_audio", self.codec_tree.selected("video_audio"))
@@ -801,22 +909,26 @@ class ConvertWindow(ModuleWindow):
 
     def _on_video_audio_changed(self, profile_id: str) -> None:
         if profile_id:
+            self._flush_pending_prefs()
             self.prefs.set("profile_video_audio", profile_id)
             self._refresh_states()
 
     def _on_hdr_changed(self, mode: str) -> None:
+        self._flush_pending_prefs()
         self.prefs.set("hdr_mode", mode)
         self._refresh_states()
 
     def _on_perf_changed(self) -> None:
         tree = self.codec_tree
-        self.prefs.set("threads", int(tree.slider_threads.value()))
-        self.prefs.set("parallel_mode", tree.parallel_mode())
+        values: dict[str, object] = {
+            "threads": int(tree.slider_threads.value()),
+            "parallel_mode": tree.parallel_mode(),
+            "low_priority": bool(tree.chk_low_priority.isChecked()),
+            "memory_guard": bool(tree.chk_memory.isChecked()),
+        }
         for kind, value in tree.parallel_values().items():
-            self.prefs.set(f"parallel_{kind}", int(value))
-        self.prefs.set("low_priority", bool(tree.chk_low_priority.isChecked()))
-        self.prefs.set("memory_guard", bool(tree.chk_memory.isChecked()))
-        self._refresh_states()
+            values[f"parallel_{kind}"] = int(value)
+        self._queue_prefs(values, render=True)
 
     # ── Binaires et encodeurs ───────────────────────────────────────────────
     def _locate_binaries(self, *, log: bool) -> bool:
@@ -880,23 +992,79 @@ class ConvertWindow(ModuleWindow):
             tree.set_quality_hint_visible(self._has_gpu_hardware())
 
     def _probe_encoders(self) -> None:
-        if not self._bins_ok or self._ffmpeg is None:
+        if self._closing or not self._bins_ok or self._ffmpeg is None:
             return
         if self.is_busy():
-            self._probe_timer.start(100)
+            self._probe_timer.start(100)     # un autre traitement tourne : ne pas lancer FFmpeg en parallèle
+            return
+        if self._probe_worker is not None:
+            self._probe_pending = True
             return
         self._probe_done = False
-        self.run_worker(ProbeWorker(self._ffmpeg), on_completed=self._on_encoders,
-                        on_failed=self._on_probe_failed, on_cancelled=self._after_worker)
+        self._probe_result = None
+        self._probe_generation += 1
+        generation = self._probe_generation
+        worker = ProbeWorker(self._ffmpeg, self)
+        self._probe_worker = worker
+        self._probe_for = self._ffmpeg
+        worker.log.connect(self.log_panel.append_log)
+        worker.completed.connect(lambda result, g=generation: self._on_probe_completed(result, g))
+        worker.failed.connect(lambda message, g=generation: self._on_probe_failed(message, g))
+        worker.finished.connect(lambda g=generation: self._on_probe_finished(g))
+        worker.start()
 
-    def _on_probe_failed(self, _message: str) -> None:
+    def _on_probe_completed(self, result: object, generation: int | None = None) -> None:
+        if self._closing:
+            return
+        if generation is not None and generation != self._probe_generation:
+            return
+        if not isinstance(result, EncoderProbe):
+            return
+        self._probe_result = result
+        self._apply_deferred_probe()
+
+    def _apply_deferred_probe(self) -> None:
+        """Applique le résultat de la sonde dès qu'aucun autre traitement ne tourne."""
+        result = self._probe_result
+        if result is None or self._closing:
+            return
+        if self.is_busy():
+            return                                          # résultat différé : les réglages ne bougent pas en plein lot
+        self._probe_result = None
+        if self._probe_for != self._ffmpeg:
+            self._probe_timer.start(0)                      # sonde d'un ancien FFmpeg : relancer pour le nouveau
+            return
+        self._apply_encoders(result)
+
+    def _on_probe_finished(self, generation: int | None = None) -> None:
+        if generation is not None and generation != self._probe_generation:
+            return                                          # fin d'une sonde annulée ou remplacée
+        worker = self._probe_worker
+        if worker is not None:
+            self._probe_worker = None
+            worker.deleteLater()
+        if self._probe_pending and not self._closing:
+            self._probe_pending = False
+            self._probe_timer.start(0)
+        self._apply_deferred_probe()
+
+    def _on_probe_failed(self, _message: str = "", generation: int | None = None) -> None:
         """Détection impossible : le matériel reste indéterminé au lieu d'afficher « en cours » à vie."""
+        if self._closing:
+            return
+        if generation is not None and generation != self._probe_generation:
+            return
+        if self._probe_worker is not None and self._probe_for != self._ffmpeg:
+            return                                          # échec d'un ancien FFmpeg : résultat ignoré
+        self._encoders = None
+        self._hardware_failed = frozenset()
         self._encoders_for = self._ffmpeg
         self._probe_done = True
         self._refresh_hardware_status()
-        self._after_worker()
+        if not self.is_busy():
+            self._after_worker()
 
-    def _on_encoders(self, result: EncoderProbe) -> None:
+    def _apply_encoders(self, result: EncoderProbe) -> None:
         self._encoders, self._hardware_failed = result.encoders, result.hardware_failed
         self._encoders_for = self._ffmpeg
         self._probe_done = True
@@ -906,14 +1074,53 @@ class ConvertWindow(ModuleWindow):
         self._refresh_states()
         self._refresh_hardware_status()
         if self._encoders is not None:
-            bad = [p.label for p in PROFILES
+            bad = [_profile_label(p.label) for p in PROFILES
                    if self.codec_tree.profile_is_visible(p)
                    and profile_unavailable_reason(p, self._encoders, self._hardware_failed)]
             if bad:
                 self.log_panel.append_log("WARN", "Formats indisponibles avec ce FFmpeg : " + " ; ".join(bad) + ".")
             else:
                 self.log_panel.append_log("INFO", f"{len(self._encoders)} encodeurs détectés : tous les formats sont disponibles.")
-        self._after_worker()
+
+    def _on_encoders(self, result: EncoderProbe) -> None:
+        self._apply_encoders(result)
+        if not self.is_busy():
+            self._after_worker()
+
+    def _probe_alive(self) -> bool:
+        """Vrai si une sonde (active ou annulée) n'a pas encore signalé sa fin."""
+        return self._probe_worker is not None or bool(self._retired_probes)
+
+    def _on_retired_probe_finished(self, worker: ProbeWorker) -> None:
+        """Nettoie une sonde annulée quand son fil se termine, sans attente bloquante."""
+        if worker not in self._retired_probes:
+            return
+        self._retired_probes.remove(worker)
+        with suppress(RuntimeError):                     # objet déjà détruit
+            worker.deleteLater()
+        if self._close_waiting_probe and not self._probe_alive():
+            self._close_waiting_probe = False
+            QTimer.singleShot(0, self.close)
+
+    def _cancel_probe(self) -> None:
+        """Annule la sonde d'encodeurs sans jamais bloquer le fil graphique.
+
+        Le worker quitte la liste active tout de suite (une nouvelle sonde ou un lot
+        peut partir) ; son fil se termine en arrière-plan et sa référence est libérée
+        au signal ``finished``. La fermeture est reportée tant qu'un fil vit encore.
+        """
+        self._probe_pending = False
+        self._probe_result = None
+        self._probe_generation += 1
+        worker = self._probe_worker
+        if worker is None:
+            return
+        self._probe_worker = None
+        self._retired_probes.append(worker)
+        worker.finished.connect(lambda w=worker: self._on_retired_probe_finished(w))
+        worker.cancel()
+        if worker.isFinished():                          # fini entre-temps : le signal est déjà passé
+            self._on_retired_probe_finished(worker)
 
     # ── Gestion de la file ──────────────────────────────────────────────────
     def _matches_filter(self, item: SourceItem) -> bool:
@@ -922,15 +1129,121 @@ class ConvertWindow(ModuleWindow):
             return item.size >= self._large_mb * 1024 * 1024
         return item.kind == FILTER_KINDS.get(index, item.kind)
 
+    def _selected_visible_keys(self) -> list[str]:
+        """Clés path_key des lignes sélectionnées dans la vue, dans l'ordre d'affichage."""
+        keys: list[str] = []
+        for row in self.table.selected_rows():
+            if 0 <= row < len(self._visible):
+                key = path_key(self._items[self._visible[row]].path)
+                if key not in keys:
+                    keys.append(key)
+        return keys
+
+    def _current_item_key(self) -> str | None:
+        """Clé path_key de la ligne courante, ou None si elle est invalide."""
+        index = self.table.currentIndex()
+        if not index.isValid():
+            return None
+        proxy = getattr(self.table, "_proxy", None)
+        source_row = proxy.mapToSource(index).row() if proxy is not None else index.row()
+        if 0 <= source_row < len(self._visible):
+            return path_key(self._items[self._visible[source_row]].path)
+        return None
+
+    def _on_table_selection_changed(self, _rows: list[int]) -> None:
+        """Mémorise la sélection par fichier ; les lignes masquées gardent leur marque."""
+        if self._restoring_view:
+            return
+        self._selection_keys = self._selected_visible_keys()
+        if not self._selection_keys:
+            self._current_key = None
+        else:
+            current = self._current_item_key()
+            if current is not None:
+                self._current_key = current
+        self._refresh_queue_actions()
+
+    def _on_table_current_changed(self, _current: object, _previous: object) -> None:
+        """Suit la ligne courante quand le clavier la déplace sans changer la sélection."""
+        if self._restoring_view:
+            return
+        key = self._current_item_key()
+        if key is not None:
+            self._current_key = key
+
+    def _restore_table_view(self) -> None:
+        """Réapplique sélection et ligne courante après un set_rows, par identité de fichier."""
+        proxy = getattr(self.table, "_proxy", None)
+        if proxy is None:
+            return
+        model = self.table.data_model
+        by_key = {path_key(self._items[i].path): row for row, i in enumerate(self._visible)}
+        selection = self.table.selectionModel()
+        if selection is None:
+            return
+        flags = (QItemSelectionModel.SelectionFlag.Select
+                 | QItemSelectionModel.SelectionFlag.Rows)
+        selection.clearSelection()
+        for key in self._selection_keys:
+            row = by_key.get(key)
+            if row is None:
+                continue
+            proxy_index = proxy.mapFromSource(model.index(row, 0))
+            if proxy_index.isValid():
+                selection.select(proxy_index, flags)
+        current_row = by_key.get(self._current_key) if self._current_key else None
+        if current_row is None:
+            current_row = next((by_key[key] for key in self._selection_keys if key in by_key), None)
+        if current_row is not None:
+            proxy_index = proxy.mapFromSource(model.index(current_row, 0))
+            if proxy_index.isValid():
+                selection.setCurrentIndex(proxy_index, QItemSelectionModel.SelectionFlag.NoUpdate)
+        else:
+            selection.clearCurrentIndex()
+
+    def _apply_scroll(self, value: int) -> None:
+        """Replace le défilement vertical sans dépasser la nouvelle hauteur."""
+        with suppress(RuntimeError):                        # fenêtre détruite entre-temps
+            bar = self.table.verticalScrollBar()
+            bar.setValue(min(max(0, value), bar.maximum()))
+
+    def _prune_tracking(self) -> None:
+        """Oublie l'état, la progression et la sélection des fichiers retirés de la file."""
+        keys = {path_key(item.path) for item in self._items}
+        for mapping in (self._row_states, self._row_progress, self._sizes_out):
+            for key in list(mapping):
+                if key not in keys:
+                    mapping.pop(key, None)
+        self._selection_keys = [key for key in self._selection_keys if key in keys]
+        if self._current_key not in keys:
+            self._current_key = None
+
     def _render_queue(self) -> None:
-        """Applique le filtre d'affichage et reconstruit les lignes visibles."""
+        """Applique le filtre d'affichage et reconstruit les lignes sans perdre la vue."""
+        all_keys = {path_key(item.path) for item in self._items}
+        self._selection_keys = [key for key in self._selection_keys if key in all_keys]
+        if self._current_key not in all_keys:
+            self._current_key = None
         self._visible = [i for i, item in enumerate(self._items) if self._matches_filter(item)]
+        self._visible_rows = {item_index: row for row, item_index in enumerate(self._visible)}
         profiles = self._profiles()
-        self.table.data_model.set_rows([
-            self._row_for(self._items[i], profiles,
-                          initial_state(self._items[i], profiles[self._items[i].kind], self._encoders,
-                                        self._hardware_failed))
-            for i in self._visible])
+        rows = []
+        for i in self._visible:
+            item = self._items[i]
+            key = path_key(item.path)
+            state = self._row_states.get(key)
+            if state is None:
+                state = initial_state(item, profiles[item.kind], self._encoders, self._hardware_failed)
+            rows.append(self._row_for(item, profiles, state))
+        scroll = self.table.verticalScrollBar().value()
+        self._restoring_view = True
+        try:
+            self.table.data_model.set_rows(rows)
+            self._restore_table_view()
+        finally:
+            self._restoring_view = False
+        self._apply_scroll(scroll)
+        QTimer.singleShot(0, lambda value=scroll: self._apply_scroll(value))
         self._refresh_queue_actions()
 
     def _refresh_queue_actions(self) -> None:
@@ -953,10 +1266,7 @@ class ConvertWindow(ModuleWindow):
 
     def _view_row(self, item_index: int) -> int | None:
         """Ligne affichée pour un fichier de la file, ou None s'il est masqué par le filtre."""
-        try:
-            return self._visible.index(item_index)
-        except ValueError:
-            return None
+        return self._visible_rows.get(item_index)
 
     def _on_filter_changed(self, _index: int) -> None:
         self.prefs.set("filter_index", self.cmb_filter.currentIndex())
@@ -992,13 +1302,15 @@ class ConvertWindow(ModuleWindow):
 
     def _row_for(self, item: SourceItem, profiles: dict[str, Profile], state: str) -> dict:
         shown = item.path.name if item.root is None else f"{item.root.name}/{item.rel.as_posix()}"
-        size_out = self._sizes_out.get(path_key(item.path))
+        key = path_key(item.path)
+        size_out = self._sizes_out.get(key)
+        progress = self._row_progress.get(key)
         return {"file": shown, "kind": KIND_TEXT.get(item.kind, KIND_LABELS[item.kind]),
                 "date": _format_file_date(item.mtime), "_sort_date": item.mtime,
                 "size": format_size(item.size), "_sort_size": item.size,
                 "size_out": format_size(size_out) if size_out else "", "_sort_size_out": size_out or 0,
                 "profile": _format_text(profiles[item.kind]), "state": STATE_TEXT.get(state, state),
-                "progress": "", "_tag": state_tag(state)}
+                "progress": "" if progress is None else f"{progress} %", "_tag": state_tag(state)}
 
     def _refresh_states(self) -> None:
         if self.is_busy():
@@ -1043,11 +1355,35 @@ class ConvertWindow(ModuleWindow):
                                           + (f" ({dup} déjà présent(s))." if dup else "."))
         self._after_worker()
 
+    def _skip_json_base_tooltip(self) -> str:
+        return self.tr("Les JSON dont la date et la position sont écrites dans le fichier converti "
+                       "ne sont pas copiés dans le dossier de sortie. Rien n'est supprimé : "
+                       "les JSON restent dans le dossier source. Les autres JSON sont copiés.")
+
     def _sync_skip_json_enabled(self, *_args: object) -> None:
-        """La case « ne pas recopier les JSON » n'a de sens que si les JSON sont lus ET les autres fichiers copiés."""
+        """La case « ne pas recopier les JSON » n'a de sens que si les JSON sont lus et réinjectables."""
         if self.is_busy():
             return
-        self.chk_skip_json.setEnabled(self.chk_takeout.isChecked() and self.chk_copy_others.isChecked())
+        strip = self.chk_strip_metadata.isChecked()
+        if strip:
+            self.chk_skip_json.setToolTip(self.tr(
+                "Indisponible quand « Retirer les métadonnées » est coché : les JSON Takeout sont alors "
+                "toujours recopiés."))
+        elif not self.chk_takeout.isChecked():
+            self.chk_skip_json.setToolTip(self.tr(
+                "Indisponible quand « Réinjecter date et GPS des JSON Google Takeout » est décoché : "
+                "aucun JSON n'est réinjecté."))
+        elif not self.chk_copy_others.isChecked():
+            self.chk_skip_json.setToolTip(self.tr(
+                "Indisponible quand « Copier aussi les autres fichiers » est décoché : les JSON ne sont "
+                "pas copiés dans la sortie."))
+        else:
+            self.chk_skip_json.setToolTip(self._skip_json_base_tooltip())
+        enabled = self.chk_takeout.isChecked() and self.chk_copy_others.isChecked() and not strip
+        if strip and self.chk_skip_json.isChecked():
+            self.chk_skip_json.setChecked(False)      # conflit avec le retrait des métadonnées : ne s'applique pas
+        # Pour les autres dépendances, l'état coché est conservé : il revient dès que le prérequis est réactivé.
+        self.chk_skip_json.setEnabled(enabled)
 
     def _on_copy_others_toggled(self, checked: bool) -> None:
         """Décochée : retire de la file les fichiers « autres » ; cochée : les ajoute depuis les dossiers déjà ajoutés."""
@@ -1064,6 +1400,7 @@ class ConvertWindow(ModuleWindow):
             return
         self._items = [self._items[n] for n in keep]
         self._keys = {path_key(i.path) for i in self._items}
+        self._prune_tracking()
         self._render_queue()
 
     def _on_remove(self) -> None:
@@ -1073,10 +1410,9 @@ class ConvertWindow(ModuleWindow):
         if not sel:
             return
         drop = {self._visible[i] for i in sel if 0 <= i < len(self._visible)}
-        for i in drop:
-            self._sizes_out.pop(path_key(self._items[i].path), None)
         self._items = [it for i, it in enumerate(self._items) if i not in drop]
         self._keys = {path_key(i.path) for i in self._items}
+        self._prune_tracking()
         self._render_queue()
         if self._focus_mode and not self._items:
             self._set_focus_mode(False)
@@ -1089,7 +1425,12 @@ class ConvertWindow(ModuleWindow):
         self._items.clear()
         self._keys.clear()
         self._visible.clear()
+        self._visible_rows.clear()
         self._sizes_out.clear()
+        self._row_states.clear()
+        self._row_progress.clear()
+        self._selection_keys.clear()
+        self._current_key = None
         self.table.data_model.clear()
         self._refresh_queue_actions()
         if self._focus_mode:
@@ -1168,10 +1509,12 @@ class ConvertWindow(ModuleWindow):
     def _convert_options(self) -> ConvertOptions:
         """Options hors profil, construites depuis les réglages visibles."""
         tree = self.codec_tree
+        strip = self.chk_strip_metadata.isChecked()
         return ConvertOptions(name_ext=self.chk_name_ext.isChecked(), takeout=self.chk_takeout.isChecked(),
-                              skip_takeout_json=self.chk_skip_json.isChecked() and self.chk_skip_json.isEnabled(),
+                              skip_takeout_json=(self.chk_skip_json.isChecked() and self.chk_skip_json.isEnabled()
+                                                 and not strip),
                               deinterlace=self.chk_deinterlace.isChecked(),
-                              strip_metadata=self.chk_strip_metadata.isChecked(),
+                              strip_metadata=strip,
                               low_priority=tree.chk_low_priority.isChecked(),
                               memory_guard=tree.chk_memory.isChecked())
 
@@ -1214,11 +1557,12 @@ class ConvertWindow(ModuleWindow):
             lines.append(f"{job.item.path.name} → {job.dest.name}")
         if len(todo) > 40:
             lines.append(self.tr("… et {count} autre(s).").format(count=len(todo) - 40))
-        QMessageBox.information(self, self.tr("Aperçu"), "\n".join(lines))
+        plain_message(self, QMessageBox.Icon.Information, self.tr("Aperçu"), "\n".join(lines))
 
     def on_run(self) -> None:
         if self.is_busy():
             return
+        self._flush_pending_prefs()
         if not self._items:
             self.log_panel.append_log("WARN", "La file est vide : ajoutez des fichiers ou des dossiers.")
             return
@@ -1226,7 +1570,12 @@ class ConvertWindow(ModuleWindow):
             return
         # Une seule décision pour le contrôle et pour le worker : une liste de détection qui
         # appartient à un autre FFmpeg ne doit ni bloquer le départ ni filtrer les profils.
-        encoders = self._encoders if self._encoders_for == self._ffmpeg else None
+        self._probe_timer.stop()              # une sonde en attente ne doit pas partir pendant le lot
+        was_probing = self._probe_worker is not None
+        if was_probing:
+            self._cancel_probe()
+        # Si une sonde était en cours, le worker sonde lui-même : aucune liste partielle ou périmée.
+        encoders = self._encoders if not was_probing and self._encoders_for == self._ffmpeg else None
         hardware_failed = self._hardware_failed if encoders is not None else frozenset()
         profiles = self._profiles()
         present = {item.kind for item in self._items}
@@ -1238,7 +1587,10 @@ class ConvertWindow(ModuleWindow):
             if reason:
                 blocked.append((profiles[kind], reason))
         if blocked:
-            details = "\n".join(f"• {profile.label} — {reason}" for profile, reason in blocked)
+            details = "\n".join(f"• {_profile_label(profile.label)} — {self._reason_text(reason)}"
+                               for profile, reason in blocked)
+            # Contenu constant (libellés de profils et raisons internes, jamais de nom de fichier) :
+            # le message standard reste utilisé, comme avant, sans risque d'interprétation HTML.
             QMessageBox.warning(
                 self, self.tr("Codec indisponible"),
                 self.tr("Impossible de démarrer : le codec choisi ne peut pas fonctionner ici.\n\n"
@@ -1258,17 +1610,26 @@ class ConvertWindow(ModuleWindow):
             return
         inside = engine.output_inside_source(out_dir, self._items)
         if inside is not None:
+            answer = plain_message(
+                self, QMessageBox.Icon.Question, self.tr("Sortie dans le dossier source"),
+                self.tr("Le dossier de sortie est placé dans le dossier source :\n{source}\n\n"
+                        "Les fichiers produits seront ajoutés à la file lors d'un prochain scan et "
+                        "pourront être reconvertis.\n\nContinuer quand même ?").format(source=inside),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No)
+            if answer != QMessageBox.StandardButton.Yes:
+                return
             self.log_panel.append_log(
                 "WARN", f"Le dossier de sortie est dans le dossier source ({inside}) : les fichiers "
                         "produits seront ajoutés à la file lors d'un prochain scan.")
-        shortfalls = engine.disk_shortfalls(self._items, out_dir)
+        shortfalls = engine.disk_shortfalls(self._items, out_dir, profiles=profiles)
         if shortfalls:
             details = "\n".join(
                 self.tr("{base} : {needed} requis, {free} libres").format(
                     base=base, needed=format_size(needed), free=format_size(free))
                 for base, needed, free in shortfalls)
-            answer = QMessageBox.question(
-                self, self.tr("Espace disque faible"),
+            answer = plain_message(
+                self, QMessageBox.Icon.Question, self.tr("Espace disque faible"),
                 self.tr("L'espace libre du dossier de sortie semble insuffisant :\n\n{details}\n\n"
                         "La conversion peut échouer ou laisser des fichiers incomplets. Continuer ?")
                 .format(details=details),
@@ -1281,8 +1642,10 @@ class ConvertWindow(ModuleWindow):
         except BinaryNotFoundError:
             exiftool = None
         options = self._convert_options()
-        # Nouveau passage : aucune taille de la sortie précédente ne doit rester affichée.
+        # Nouveau passage : la sortie et l'état du passage précédent ne restent pas affichés.
         self._sizes_out.clear()
+        self._row_states.clear()
+        self._row_progress.clear()
         self._render_queue()
         worker = ConvertWorker(self._items, profiles, out_dir, self._ffmpeg, self._ffprobe, encoders,
                                parallel_by_kind=self.codec_tree.parallel_values(), options=options,
@@ -1304,29 +1667,43 @@ class ConvertWindow(ModuleWindow):
     def _on_job_updated(self, index: int, values: object) -> None:
         if not isinstance(values, dict) or not 0 <= index < len(self._items):
             return
+        key = path_key(self._items[index].path)
         upd: dict = {}
         if "size_out" in values:
             try:
                 size_out = max(0, int(values["size_out"]))
             except (TypeError, ValueError):
                 size_out = 0
-            key = path_key(self._items[index].path)
             if size_out:
                 self._sizes_out[key] = size_out
             else:
                 self._sizes_out.pop(key, None)
             upd["size_out"] = format_size(size_out) if size_out else ""
             upd["_sort_size_out"] = size_out
-        row = self._view_row(index)
-        if row is None:
-            return                                      # ligne masquée par le filtre : rien à peindre
         if "state" in values:
-            upd["state"] = STATE_TEXT.get(str(values["state"]), str(values["state"]))
-            upd["_tag"] = state_tag(values["state"])
+            # L'état est retenu même si la ligne est masquée par le filtre : un changement
+            # de filtre ou de réglage ne l'efface plus.
+            self._row_states[key] = str(values["state"])
         if "progress" in values:
             progress = values["progress"]
             # Le tableau garde l'avancement du fichier ; la barre de la barre d'actions, elle, suit
             # la progression globale du lot (0 à 100 % une seule fois) et n'est plus pilotée ici.
+            if progress is None:
+                self._row_progress.pop(key, None)
+            else:
+                try:
+                    self._row_progress[key] = max(0, min(100, int(progress)))
+                except (TypeError, ValueError):
+                    self._row_progress.pop(key, None)
+        row = self._view_row(index)
+        if row is None:
+            return                                      # ligne masquée par le filtre : rien à peindre
+        if "state" in values:
+            state = self._row_states.get(key, str(values["state"]))
+            upd["state"] = STATE_TEXT.get(state, state)
+            upd["_tag"] = state_tag(state)
+        if "progress" in values:
+            progress = self._row_progress.get(key)
             upd["progress"] = "" if progress is None else f"{progress} %"
         if upd:
             self.table.data_model.update_row(row, **upd)
@@ -1390,11 +1767,29 @@ class ConvertWindow(ModuleWindow):
         self.progress_bar.setStyleSheet(
             f"QProgressBar {{ min-height: {height}px; max-height: {height}px; }}")
 
+    def _normalize_running(self, replacement: str) -> None:
+        """Aucun fichier ne doit rester « en cours » une fois le lot arrêté."""
+        changed = False
+        for key, state in list(self._row_states.items()):
+            if state == STATE_RUNNING:
+                self._row_states[key] = replacement
+                self._row_progress.pop(key, None)
+                changed = True
+        if not changed:
+            return
+        rows = self.table.data_model.rows()
+        running_text = STATE_TEXT.get(STATE_RUNNING, STATE_RUNNING)
+        for row_index, item_index in enumerate(self._visible):
+            if not 0 <= item_index < len(self._items) or row_index >= len(rows):
+                continue
+            key = path_key(self._items[item_index].path)
+            if self._row_states.get(key) == replacement and rows[row_index].get("state") == running_text:
+                self.table.data_model.update_row(
+                    row_index, state=STATE_TEXT.get(replacement, replacement),
+                    _tag=state_tag(replacement), progress="")
+
     def _on_cancelled(self) -> None:
-        for i, row in enumerate(self.table.data_model.rows()):
-            if row.get("state") == STATE_RUNNING:
-                self.table.data_model.update_row(i, state=STATE_TEXT.get(STATE_CANCELLED, STATE_CANCELLED),
-                                                 _tag=state_tag(STATE_CANCELLED))
+        self._normalize_running(STATE_CANCELLED)
         self._after_worker()
 
     # ── Vérification de la sortie (arrêt forcé, plantage) ───────────────────
@@ -1422,8 +1817,9 @@ class ConvertWindow(ModuleWindow):
                 return
             bases = [Path(folder)]
         if self._ffprobe is None:
-            self.log_panel.append_log("WARN", "FFprobe introuvable : seule la recherche des fichiers "
-                                              "incomplets et des tailles anormales sera faite.")
+            self.log_panel.append_log("WARN", self.tr(
+                "FFprobe introuvable : les vidéos et les audios ne seront pas contrôlés ; les images le "
+                "seront toujours quand Pillow sait les ouvrir."))
         self.log_panel.append_log("INFO", self.tr("Vérification de la sortie : {paths}").format(
             paths=" ; ".join(str(b) for b in bases)))
         worker = VerifyWorker(bases, self._ffprobe)
@@ -1440,33 +1836,57 @@ class ConvertWindow(ModuleWindow):
         """Résume le contrôle, puis propose de supprimer les fichiers suspects (jamais les originaux)."""
         damaged = result.damaged
         paths = "\n".join(str(b) for b in result.bases)
+        if result.status in ("missing", "locked"):
+            message = (self.tr("Aucun dossier de sortie à vérifier.") if result.status == "missing"
+                       else self.tr("Aucun dossier de sortie vérifiable (déjà en cours de traitement)."))
+            plain_message(self, QMessageBox.Icon.Information, self.tr("Vérifier la sortie"), message)
+            return
+        unverified = (self.tr("\n\n{count} image(s) non contrôlée(s) : format non lisible par Pillow.")
+                      .format(count=result.unverified) if result.unverified else "")
         if not damaged:
+            if result.checked == 0 and result.unverified:
+                self.log_panel.append_log("WARN", self.tr(
+                    "Vérification : aucun fichier contrôlé ; {count} image(s) non contrôlée(s)."
+                ).format(count=result.unverified))
+                plain_message(
+                    self, QMessageBox.Icon.Warning, self.tr("Vérifier la sortie"),
+                    self.tr("Aucun fichier n'a pu être contrôlé.\n\n{count} image(s) non contrôlée(s) : "
+                            "format non lisible par Pillow.\n\nDossier(s) :\n{paths}")
+                    .format(count=result.unverified, paths=paths))
+                return
+            if result.checked == 0 and result.unverified == 0:
+                self.log_panel.append_log("INFO", self.tr(
+                    "Vérification : aucun fichier à contrôler dans : {paths}").format(paths=paths))
+                plain_message(
+                    self, QMessageBox.Icon.Information, self.tr("Vérifier la sortie"),
+                    self.tr("Aucun fichier à vérifier.\n\nDossier(s) :\n{paths}").format(paths=paths))
+                return
             self.log_panel.append_log("OK", self.tr(
                 "Vérification : {count} fichier(s) contrôlé(s), aucun fichier incomplet ou illisible."
             ).format(count=result.checked))
-            QMessageBox.information(
-                self, self.tr("Vérifier la sortie"),
+            plain_message(
+                self, QMessageBox.Icon.Information, self.tr("Vérifier la sortie"),
                 self.tr("Aucun fichier incomplet ou corrompu n'a été trouvé.\n\n"
                         "{count} fichier(s) contrôlé(s) dans :\n{paths}")
-                .format(count=result.checked, paths=paths))
+                .format(count=result.checked, paths=paths) + unverified)
             return
         self.log_panel.append_log("WARN", self.tr(
             "Vérification : {bad} fichier(s) suspect(s) sur {count} contrôlé(s) ; ne supprimez pas vos originaux."
         ).format(bad=len(damaged), count=result.checked))
         reasons = {"partiel": self.tr("conversion interrompue (fichier temporaire)"),
                    "taille": self.tr("taille inattendue : fichier tronqué ?"),
-                   "illisible": self.tr("illisible pour FFprobe")}
+                   "illisible": self.tr("illisible ou corrompu")}
         for item in damaged[:20]:
             self.log_panel.append_log("WARN", f"{item.path} — {reasons.get(item.reason, item.reason)}"
                                               + (f" ({item.detail})" if item.detail else ""))
         if len(damaged) > 20:
             self.log_panel.append_log("WARN", self.tr("… et {count} autre(s) fichier(s) suspect(s).")
                                       .format(count=len(damaged) - 20))
-        answer = QMessageBox.question(
-            self, self.tr("Fichiers à vérifier"),
+        answer = plain_message(
+            self, QMessageBox.Icon.Question, self.tr("Fichiers à vérifier"),
             self.tr("{bad} fichier(s) de la sortie peuvent être incomplets ou corrompus.\n\n"
                     "Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fichier "
-                    "n'est touché et les originaux ne sont jamais concernés.").format(bad=len(damaged)),
+                    "n'est touché et les originaux ne sont jamais concernés.").format(bad=len(damaged)) + unverified,
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No)
         if answer == QMessageBox.StandardButton.Yes:
@@ -1493,11 +1913,34 @@ class ConvertWindow(ModuleWindow):
 
     # ── Fin de traitement ───────────────────────────────────────────────────
     def closeEvent(self, event: QCloseEvent) -> None:
-        """Quitte le plein écran et annule la sonde en attente."""
-        if self._focus_mode:
+        """Écrit les réglages en attente, quitte le plein écran et arrête la sonde détachée."""
+        self._closing = True
+        if hasattr(self, "_pending_prefs"):
+            self._flush_pending_prefs()
+        if getattr(self, "_focus_mode", False):
             self._set_focus_mode(False)
-        self._probe_timer.stop()
+        probe_timer = getattr(self, "_probe_timer", None)
+        if probe_timer is not None:
+            probe_timer.stop()
+        self._cancel_probe()
+        if self._probe_alive():
+            self._close_waiting_probe = True
+            event.ignore()
+            return
         super().closeEvent(event)
+
+    def hideEvent(self, event) -> None:  # noqa: N802 - API Qt
+        """Change d'onglet ou fenêtre masquée : les réglages en attente partent sur le disque."""
+        if hasattr(self, "_pending_prefs"):
+            self._flush_pending_prefs()
+        super().hideEvent(event)
+
+    def event(self, event: QEvent) -> bool:  # noqa: N802 - API Qt
+        """La fenêtre perd le focus (autre application) : on enregistre les réglages en attente."""
+        if (event.type() in (QEvent.Type.WindowDeactivate, QEvent.Type.ApplicationDeactivate)
+                and hasattr(self, "_pending_prefs")):
+            self._flush_pending_prefs()
+        return super().event(event)
 
     def _toggle_pause(self) -> None:
         """Pause entre deux fichiers : ce qui encode déjà n'est pas interrompu."""
@@ -1518,6 +1961,8 @@ class ConvertWindow(ModuleWindow):
         # Seule la fin de la conversion rend le panneau complet ; une sonde ou une
         # vérification ne doit pas toucher à la mise en page choisie pour la conversion.
         if self._conversion_active:
+            # Filet de sécurité : un état « en cours » ne doit jamais survivre à la fin du lot.
+            self._normalize_running(STATE_ERROR)
             self._conversion_active = False
             if not self._focus_mode:
                 self._restore_settings_panel()
@@ -1536,6 +1981,7 @@ class ConvertWindow(ModuleWindow):
         if self.is_busy():
             QTimer.singleShot(100, self._drain_pending)
             return
+        self._apply_deferred_probe()
         self._refresh_run_state()
         self._sync_skip_json_enabled()               # le verrouillage a tout réactivé : on rétablit la dépendance
         if self._pending:

@@ -55,13 +55,26 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          choco install ffmpeg exiftool -y --no-progress
+          choco install ffmpeg exiftool innosetup -y --no-progress
           Get-Command ffmpeg, ffprobe, exiftool | Format-Table Name, Source
       - run: python -m pip install -U pip
       - run: pip install -r requirements.txt -r requirements-dev.txt pillow-heif rawpy psutil
+      - name: Accélérateur Rust (extension optionnelle)
+        shell: bash
+        run: python native/build.py
+      - name: Qualité Rust (format, clippy, tests)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          cargo fmt --manifest-path native/azimut_core/Cargo.toml --check
+          cargo clippy --locked --manifest-path native/azimut_core/Cargo.toml --all-targets -- -D warnings
+          cargo test --locked --manifest-path native/azimut_core/Cargo.toml
+      - name: Vérifications natives (macOS, Windows, Linux)
+        shell: bash
+        run: python -m pytest -q tests/core/test_native.py
       - name: Lint (ruff)
         shell: bash
-        run: python -m ruff check main.py azimut tests tools packaging
+        run: python -m ruff check main.py azimut tests tools packaging native
       - name: Versions des outils
         run: |
           python --version

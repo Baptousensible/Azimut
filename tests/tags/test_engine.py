@@ -309,7 +309,7 @@ def test_tags_window_navigation_layout_and_labels(qapp, monkeypatch):
     from azimut.core.binaries import BinaryInfo, BinaryNotFoundError
     from azimut.modules.tags import MODULE
     from azimut.modules.tags.window import TagsWindow
-    from azimut.ui.controls import SegmentedControl
+    from azimut.ui.controls import HoldConfirmButton, SegmentedControl
 
     monkeypatch.setattr(binaries, "resolve",
                         lambda name, prefs=None: BinaryInfo(name, None, "missing", ""))
@@ -329,6 +329,8 @@ def test_tags_window_navigation_layout_and_labels(qapp, monkeypatch):
         assert w._subtab_strip.currentIndex() == 0
         assert w._meta_title.isHidden() and w._meta_title.text() == ""
         assert not w._clear_btn.isEnabled() and w._clear_btn.property("kind") == "ghost"
+        assert isinstance(w._del_btn, HoldConfirmButton)
+        assert "Maintenez" in w._del_btn.toolTip()
         assert not w._edit_btn.isEnabled() and not w._del_btn.isEnabled()
         assert not w._pend_remove.isEnabled() and not w._pend_clear.isEnabled()
         assert dict(w._help_shortcuts()).get("F11") == "Plein écran"
@@ -416,6 +418,74 @@ def test_tags_keeps_its_two_tables_side_by_side_at_150(qapp, monkeypatch):
         assert w._split.orientation() == Qt.Orientation.Horizontal
     finally:
         theme.set_zoom(old_zoom)
+        w.close()
+
+
+def test_tags_filter_expands_and_collapses(qapp, monkeypatch):
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+
+    from azimut.ui.controls import SearchField
+
+    w = _tags_window_with_exiftool(monkeypatch)
+    try:
+        w._on_files_read([eng.FileTags(
+            Path("photo.jpg"), entries=[eng.TagEntry("EXIF", "Make", "Canon")])])
+        w.show()
+        qapp.processEvents()
+        field = w._filter
+        assert isinstance(field, SearchField)
+        w._files_table.setFocus()
+        field.collapse(animate=False)
+        qapp.processEvents()
+        assert not field.is_expanded()
+        field.setFocus()
+        qapp.processEvents()
+        assert field.is_expanded() and field.hasFocus()
+        QTest.qWait(SearchField.EXPAND_MS + 60)
+        qapp.processEvents()
+        assert field.collapsed_width() < field.width() <= field.expanded_width()
+        parent = field.parentWidget()
+        assert field.mapTo(parent, QPoint(field.width(), 0)).x() <= parent.width()
+        QTest.keyClicks(field, "Make")
+        assert field.text() == "Make"
+        QTest.keyClick(field, Qt.Key.Key_Escape)
+        qapp.processEvents()
+        QTest.qWait(SearchField.EXPAND_MS + 60)
+        assert field.text() == "" and not field.is_expanded()
+        assert field.width() == field.collapsed_width()
+    finally:
+        w.close()
+
+
+def test_tags_escape_leaves_fullscreen_with_collapsed_empty_filter(qapp, monkeypatch):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    w = _tags_window_with_exiftool(monkeypatch)
+    try:
+        w._on_files_read([eng.FileTags(
+            Path("photo.jpg"), entries=[eng.TagEntry("EXIF", "Make", "Canon")])])
+        w.resize(1200, 800)
+        w.show()
+        qapp.processEvents()
+        w.btn_focus.click()
+        qapp.processEvents()
+        QTest.qWait(30)
+        assert w._focus_mode
+        field = w._filter
+        field.setFocus()
+        qapp.processEvents()
+        assert field.is_expanded()
+        QTest.keyClick(field, Qt.Key.Key_Escape)
+        qapp.processEvents()
+        QTest.qWait(30)
+        assert not field.is_expanded() and w._focus_mode
+        QTest.keyClick(field, Qt.Key.Key_Escape)
+        qapp.processEvents()
+        QTest.qWait(30)
+        assert not w._focus_mode
+    finally:
         w.close()
 
 
@@ -563,7 +633,7 @@ def test_tags_apply_reserves_time_for_the_progress_animation(qapp, monkeypatch):
         w._files = [eng.FileTags(Path("/photos/a.jpg"))]
         monkeypatch.setattr(w, "_ensure_exiftool", lambda: Path("/usr/bin/exiftool"))
         monkeypatch.setattr(w._files_table, "selected_rows", lambda: [0])
-        monkeypatch.setattr(QMessageBox, "question",
+        monkeypatch.setattr("azimut.modules.tags.window.plain_message",
                             lambda *args, **kwargs: QMessageBox.StandardButton.Yes)
         monkeypatch.setattr(w, "run_worker", lambda *args, **kwargs: calls.update(kwargs))
         w.on_run()

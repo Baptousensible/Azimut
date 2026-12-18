@@ -6,13 +6,15 @@ from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QElapsedTimer, QTimer, Qt, Signal
 from PySide6.QtWidgets import (
-    QComboBox,
     QDialog,
+    QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -22,9 +24,9 @@ from azimut.core.binaries import BinaryInfo
 from azimut.core.logs import get_logger
 from azimut.core.prefs import Preferences
 from azimut.ui.appearance_preview import AppearancePreview
-from azimut.ui.controls import SegmentedControl, SwitchRow
-from azimut.ui.glass import GlassDialog
-from azimut.ui.theme import ZOOM_STEPS, ThemeManager, scaled
+from azimut.ui.controls import NoWheelComboBox, SegmentedControl, SwitchRow
+from azimut.ui.glass import GlassDialog, GlassTabBar
+from azimut.ui.theme import ZOOM_STEPS, ThemeManager, connect_weak, repolish, scaled
 from azimut.ui.widgets import Card, DialogHeader, PathField, StatusChip, plain_tooltip
 
 log = get_logger(__name__)
@@ -32,6 +34,7 @@ log = get_logger(__name__)
 # Crans partagés avec le calibrage du premier lancement (theme.ZOOM_STEPS).
 ZOOM_CHOICES: tuple[float, ...] = ZOOM_STEPS
 _DETECT_TIMEOUT_MS = 35_000        # 3 sondes de 10 s au pire, plus la vérification du chemin saisi
+
 
 # Clés stables des origines de binaires ; les libellés sont traduits à l'affichage.
 SOURCE_KEYS: tuple[str, ...] = ("bundled", "custom", "system", "missing")
@@ -77,6 +80,13 @@ class PreferencesPage(QWidget):
     # toute la largeur d'un grand écran quand leur contenu reste compact.
     CONTENT_MAX_WIDTH = 760
 
+    APPEARANCE = 0
+    ACCESSIBILITY = 1
+    NOTIFICATIONS = 2
+    UPDATES = 3
+    LANGUAGE = 4
+    TOOLS = 5
+
     saved = Signal()
     restartRequested = Signal()
     accepted = Signal()
@@ -101,13 +111,25 @@ class PreferencesPage(QWidget):
             self.tr("Apparence, langue et outils externes."),
             "gears")
         root.addWidget(self.header)
-        content = QWidget()
-        content.setMaximumWidth(self.CONTENT_MAX_WIDTH)
-        content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(0, 0, 0, 0)
-        content_layout.setSpacing(12)
+
+        # Même barre à capsule glissante que « Journaux et historique » et « Conseils ».
+        self.tab_switch = GlassTabBar(animate_icons=False)
+        self.tab_switch.setObjectName("PreferencesTabs")
+        self.tab_switch.setAccessibleName(self.tr("Sections des préférences"))
+        self.tab_switch.setDrawBase(False)
+        self.tab_switch.setExpanding(False)
+        self.tab_switch.setUsesScrollButtons(True)
+        self.tab_switch.setElideMode(Qt.TextElideMode.ElideNone)
+        root.addWidget(self.tab_switch)
+
+        self.content_stack = QStackedWidget()
+        self.content_stack.setObjectName("PreferencesStack")
+        self.content_stack.setFrameShape(QFrame.Shape.NoFrame)
+        self.content_stack.setMaximumWidth(self.CONTENT_MAX_WIDTH)
+        self.content_stack.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
 
         # ── Apparence ────────────────────────────────────────────────────────
+        appearance_page, appearance_layout = self._section_page()
         card = Card(self.tr("Apparence"))
         appearance = QGridLayout()
         appearance.setHorizontalSpacing(14)
@@ -117,7 +139,7 @@ class PreferencesPage(QWidget):
         self.theme_combo.addItem(self.tr("Sombre"), "dark")
         self.theme_combo.addItem(self.tr("Clair"), "light")
         self.theme_combo.setCurrentIndex(max(0, self.theme_combo.findData(self._theme.appearance())))
-        self.zoom_combo = QComboBox()
+        self.zoom_combo = NoWheelComboBox()
         for z in ZOOM_CHOICES:
             self.zoom_combo.addItem(f"{round(z * 100)} %", z)
         current = self._theme.zoom()
@@ -125,8 +147,21 @@ class PreferencesPage(QWidget):
             min(range(len(ZOOM_CHOICES)), key=lambda i: abs(ZOOM_CHOICES[i] - current)))
         appearance.addWidget(QLabel(self.tr("Thème")), 0, 0)
         appearance.addWidget(self.theme_combo, 0, 1)
-        appearance.addWidget(QLabel(self.tr("Taille du texte")), 1, 0)
-        appearance.addWidget(self.zoom_combo, 1, 1, Qt.AlignmentFlag.AlignLeft)
+        self.kit_combo = SegmentedControl()
+        self.kit_combo.addItem(self.tr("Azimut"), "azimut")
+        self.kit_combo.addItem(self.tr("Dune"), "dune")
+        self.kit_combo.addItem(self.tr("Boréale"), "boreale")
+        self.kit_combo.addItem(self.tr("Graphite"), "graphite")
+        self.kit_combo.setCurrentIndex(max(0, self.kit_combo.findData(self._theme.kit())))
+        self.kit_combo.setToolTip(self.tr(
+            "Kit de couleurs de l'interface. Le mode clair ou sombre reste réglé par « Thème »."))
+        kit_label = QLabel(self.tr("Kit de couleurs"))
+        kit_label.setBuddy(self.kit_combo)
+        self.kit_combo.setAccessibleName(kit_label.text())
+        appearance.addWidget(kit_label, 1, 0)
+        appearance.addWidget(self.kit_combo, 1, 1)
+        appearance.addWidget(QLabel(self.tr("Taille du texte")), 2, 0)
+        appearance.addWidget(self.zoom_combo, 2, 1, Qt.AlignmentFlag.AlignLeft)
         self.icon_combo = SegmentedControl()
         self.icon_combo.addItem(self.tr("Papicons"), "papicons")
         self.icon_combo.addItem(self.tr("Lucide Animées"), "animated")
@@ -134,8 +169,8 @@ class PreferencesPage(QWidget):
         self.icon_combo.setToolTip(self.tr(
             "Papicons : icônes pleines historiques. Lucide Animées : icônes au trait, animées au "
             "survol (sans animation si « Réduire les animations » est actif)."))
-        appearance.addWidget(QLabel(self.tr("Icônes")), 2, 0)
-        appearance.addWidget(self.icon_combo, 2, 1)
+        appearance.addWidget(QLabel(self.tr("Icônes")), 3, 0)
+        appearance.addWidget(self.icon_combo, 3, 1)
         self.selection_combo = SegmentedControl()
         self.selection_combo.addItem(self.tr("Barre"), "bar")
         self.selection_combo.addItem(self.tr("Encadré"), "outline")
@@ -144,8 +179,8 @@ class PreferencesPage(QWidget):
         self.selection_combo.setToolTip(self.tr(
             "Marque la ligne choisie dans les tableaux et les arbres : barre orange à gauche, "
             "ou fin encadrement orange."))
-        appearance.addWidget(QLabel(self.tr("Sélection de ligne")), 3, 0)
-        appearance.addWidget(self.selection_combo, 3, 1)
+        appearance.addWidget(QLabel(self.tr("Sélection de ligne")), 4, 0)
+        appearance.addWidget(self.selection_combo, 4, 1)
         # La troisième colonne absorbe la largeur restante : les contrôles restent
         # collés à leur libellé au lieu de flotter au milieu de la carte.
         appearance.setColumnStretch(2, 1)
@@ -157,9 +192,13 @@ class PreferencesPage(QWidget):
         card.body_layout.addWidget(preview_label)
         self.appearance_preview = AppearancePreview()
         card.body_layout.addWidget(self.appearance_preview)
-        content_layout.addWidget(card)
+        appearance_layout.addWidget(card)
+        appearance_layout.addStretch(1)
+        self.content_stack.addWidget(appearance_page)
+        self.tab_switch.addTab(self.tr("Apparence"))
 
         # Réglages d'accessibilité : ils pilotent le verre et les animations de toute l'app.
+        accessibility_page, accessibility_layout = self._section_page()
         accessibility_card = Card(self.tr("Accessibilité"))
         accessibility = QVBoxLayout()
         accessibility.setSpacing(4)
@@ -186,9 +225,13 @@ class PreferencesPage(QWidget):
         accessibility_hint.setProperty("role", "muted")
         accessibility.addWidget(accessibility_hint)
         accessibility_card.body_layout.addLayout(accessibility)
-        content_layout.addWidget(accessibility_card)
+        accessibility_layout.addWidget(accessibility_card)
+        accessibility_layout.addStretch(1)
+        self.content_stack.addWidget(accessibility_page)
+        self.tab_switch.addTab(self.tr("Accessibilité"))
 
         # ── Notifications ────────────────────────────────────────────────────
+        notifications_page, notifications_layout = self._section_page()
         notifications_card = Card(self.tr("Notifications"))
         self.notification_sound = SwitchRow(self.tr("Son des notifications"), align_right=True)
         self.notification_sound.setToolTip(self.tr(
@@ -196,11 +239,15 @@ class PreferencesPage(QWidget):
         self._initial_sound = bool(self._prefs.get("notification_sound", True))
         self.notification_sound.setChecked(self._initial_sound)
         notifications_card.body_layout.addWidget(self.notification_sound)
-        content_layout.addWidget(notifications_card)
+        notifications_layout.addWidget(notifications_card)
+        notifications_layout.addStretch(1)
+        self.content_stack.addWidget(notifications_page)
+        self.tab_switch.addTab(self.tr("Notifications"))
 
         # ── Mises à jour ─────────────────────────────────────────────────────
+        updates_page, updates_layout = self._section_page()
         updates_card = Card(self.tr("Mises à jour"))
-        self.updates_check = SwitchRow(self.tr("Rechercher les mises à jour au démarrage"),
+        self.updates_check = SwitchRow(self.tr("Rechercher les mises à jour automatiquement"),
                                        align_right=True)
         self.updates_check.setToolTip(self.tr(
             "Azimut vérifie au plus une fois par jour, sans envoyer de données personnelles."))
@@ -217,13 +264,17 @@ class PreferencesPage(QWidget):
         self.check_updates_button.setProperty("kind", "secondary")
         self.check_updates_button.clicked.connect(self._check_updates_now)
         updates_card.body_layout.addWidget(self.check_updates_button, 0, Qt.AlignmentFlag.AlignLeft)
-        content_layout.addWidget(updates_card)
+        updates_layout.addWidget(updates_card)
+        updates_layout.addStretch(1)
+        self.content_stack.addWidget(updates_page)
+        self.tab_switch.addTab(self.tr("Mises à jour"))
 
         # ── Langue ───────────────────────────────────────────────────────────
+        language_page, language_layout = self._section_page()
         language_card = Card(self.tr("Langue"))
         language_row = QHBoxLayout()
         language_row.setSpacing(10)
-        self.language_combo = QComboBox()
+        self.language_combo = NoWheelComboBox()
         self._fill_languages()
         self.language_combo.currentIndexChanged.connect(self._on_language_changed)
         language_row.addWidget(QLabel(self.tr("Langue de l'interface")))
@@ -238,9 +289,13 @@ class PreferencesPage(QWidget):
         language_hint.setWordWrap(True)
         language_hint.setProperty("role", "muted")
         language_card.body_layout.addWidget(language_hint)
-        content_layout.addWidget(language_card)
+        language_layout.addWidget(language_card)
+        language_layout.addStretch(1)
+        self.content_stack.addWidget(language_page)
+        self.tab_switch.addTab(self.tr("Langue"))
 
         # ── Outils externes ──────────────────────────────────────────────────
+        tools_page, tools_layout = self._section_page()
         tools = Card(self.tr("Outils externes"))
         hint = QLabel(self.tr(
             "Un exemplaire embarqué est utilisé en priorité ; sinon le chemin saisi, puis le PATH "
@@ -290,23 +345,41 @@ class PreferencesPage(QWidget):
             # Le texte tapé compte avant la validation du champ (Entrée ou perte de focus) :
             # sinon « Enregistrer » resterait inactif alors qu'un chemin vient d'être saisi.
             field.edit.textChanged.connect(lambda _text="": self._update_save_button())
-        content_layout.addWidget(tools)
-        content_layout.addStretch(1)               # les cartes gardent leur hauteur naturelle
+        tools_layout.addWidget(tools)
+        tools_layout.addStretch(1)                 # les cartes gardent leur hauteur naturelle
+        self.content_stack.addWidget(tools_page)
+        self.tab_switch.addTab(self.tr("Outils externes"))
 
         # Contenu défilant : à 150 % la page dépasse la hauteur d'un écran de portable.
+        self.scroll_content = QWidget()
+        self.scroll_content.setObjectName("PreferencesScrollContent")
+        self.scroll_content.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
+        scroll_layout = QHBoxLayout(self.scroll_content)
+        scroll_layout.setContentsMargins(0, 0, 0, 0)
+        scroll_layout.setSpacing(0)
+        scroll_layout.addWidget(self.content_stack, 1)
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setFrameShape(QScrollArea.Shape.NoFrame)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        self.scroll.setWidget(content)
+        self.scroll.setWidget(self.scroll_content)
         # Comme « Journaux et historique » : le fond de la fenêtre reste visible ;
         # seules les cartes portent la couleur de zone (surface).
-        for target in (self, self.scroll, self.scroll.viewport(), content):
+        for target in (self, self.scroll, self.scroll.viewport(), self.scroll_content,
+                       self.content_stack):
             target.setAutoFillBackground(False)
         root.addWidget(self.scroll, 1)
+        self.tab_switch.currentChanged.connect(self._show_section)
+        self._show_section(self.APPEARANCE)
+        self._refresh_tab_widths()
+        connect_weak(self._theme.changed, self, self._refresh_tab_widths)
 
         # Actions alignées à droite, validation en dernier (convention des boîtes de dialogue).
-        buttons = QHBoxLayout()
+        buttons_widget = QWidget()
+        buttons_widget.setMaximumWidth(self.CONTENT_MAX_WIDTH)
+        buttons_widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
+        buttons = QHBoxLayout(buttons_widget)
+        buttons.setContentsMargins(0, 0, 0, 0)
         buttons.setSpacing(8)
         self.saved_note = QLabel(self.tr("Préférences enregistrées."))
         self.saved_note.setProperty("role", "muted")
@@ -322,19 +395,22 @@ class PreferencesPage(QWidget):
         self.save_button.setDefault(True)
         self.save_button.clicked.connect(self._save_clicked)
         buttons.addWidget(self.save_button)
-        root.addLayout(buttons)
+        root.addWidget(buttons_widget)
 
         self._initial_theme = str(self.theme_combo.currentData())
+        self._initial_kit = str(self.kit_combo.currentData())
         self._initial_zoom = float(self.zoom_combo.currentData())
         self._initial_icon_theme = str(self.icon_combo.currentData())
         self._initial_selection_style = str(self.selection_combo.currentData())
         self._initial_paths = {name: field.path() for name, field in self.fields.items()}
         # Tout réglage modifié active « Enregistrer » ; revenir à l'état enregistré le désactive.
         self.theme_combo.currentIndexChanged.connect(lambda _index=0: self._update_save_button())
+        self.kit_combo.currentIndexChanged.connect(lambda _index=0: self._update_save_button())
         self.zoom_combo.currentIndexChanged.connect(lambda _index=0: self._update_save_button())
         self.icon_combo.currentIndexChanged.connect(lambda _index=0: self._update_save_button())
         self.selection_combo.currentIndexChanged.connect(lambda _index=0: self._update_save_button())
-        for combo in (self.theme_combo, self.zoom_combo, self.icon_combo, self.selection_combo):
+        for combo in (self.theme_combo, self.kit_combo, self.zoom_combo, self.icon_combo,
+                      self.selection_combo):
             combo.currentIndexChanged.connect(
                 lambda _index=0: self._refresh_appearance_preview())
         self.high_contrast.toggled.connect(
@@ -352,16 +428,93 @@ class PreferencesPage(QWidget):
         if binaries.refresh_in_progress():          # sonde lancée au démarrage : suivre ses versions
             self._detect_timer.start()
 
-    def resizeEvent(self, event) -> None:  # noqa: N802 - API Qt
-        """Garde une colonne de lecture centrée, même dans une page très large."""
-        super().resizeEvent(event)
-        layout = self.layout()
-        if layout is None:
+    @staticmethod
+    def _section_page() -> tuple[QWidget, QVBoxLayout]:
+        """Page transparente d'une section, dont la carte garde sa hauteur naturelle."""
+        page = QWidget()
+        page.setObjectName("PreferencesSection")
+        page.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
+        page.setAutoFillBackground(False)
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        return page, layout
+
+    def _show_section(self, index: int) -> None:
+        """Affiche la section choisie par les onglets et revient en haut de son contenu."""
+        if not 0 <= index < self.content_stack.count():
             return
-        side = max(16, (self.width() - self.CONTENT_MAX_WIDTH) // 2)
+        if self.tab_switch.currentIndex() != index:
+            self.tab_switch.setCurrentIndex(index)
+        self.content_stack.setCurrentIndex(index)
+        self.content_stack.setAccessibleName(self.tab_switch.tabText(index))
+        if hasattr(self, "scroll"):
+            self.scroll.verticalScrollBar().setValue(0)
+
+    def _tabs_width(self) -> int:
+        return sum(self.tab_switch.tabSizeHint(i).width()
+                   for i in range(self.tab_switch.count()))
+
+    def _set_tab_style(self, compact: bool, dense: bool) -> None:
+        bar = self.tab_switch
+        if bool(bar.property("compact")) == compact and bool(bar.property("dense")) == dense:
+            return
+        bar.setProperty("compact", compact)
+        bar.setProperty("dense", dense)
+        repolish(bar)
+        bar.updateGeometry()
+
+    def _refresh_tab_widths(self, *_args: object) -> None:
+        """Re-mesure les onglets après un changement de thème, de police ou de zoom."""
+        if not hasattr(self, "tab_switch"):
+            return
+        self._measuring_tabs = True
+        try:
+            self._set_tab_style(False, False)
+            self._tabs_full_width = self._tabs_width()
+            self._set_tab_style(True, False)
+            self._tabs_compact_width = self._tabs_width()
+            self._set_tab_style(False, True)
+            self._tabs_dense_width = self._tabs_width()
+            self._set_tab_style(False, False)
+        finally:
+            self._measuring_tabs = False
+        self._center_column()
+
+    def _tab_style_for_width(self, width: int) -> tuple[str, int]:
+        """Palier d'onglets et marge adaptés à la largeur disponible."""
+        available = max(0, width - 32)
+        if self._tabs_full_width <= available:
+            return "full", 16
+        if self._tabs_compact_width <= available:
+            return "compact", 16
+        if self._tabs_dense_width <= max(0, width - 16):
+            return "dense", 8
+        return "dense", 8
+
+    def _center_column(self, *_args: object) -> None:
+        """Garde une colonne de lecture centrée, assez large pour les onglets."""
+        layout = self.layout()
+        if layout is None or not hasattr(self, "_tabs_full_width"):
+            return
+        mode, edge = self._tab_style_for_width(self.width())
+        self._set_tab_style(mode in ("compact", "dense"), mode == "dense")
+        if mode == "full":
+            tabs_width = self._tabs_full_width
+        elif mode == "compact":
+            tabs_width = self._tabs_compact_width
+        else:
+            tabs_width = self._tabs_dense_width
+        width = max(self.CONTENT_MAX_WIDTH, tabs_width)
+        side = max(edge, (self.width() - width) // 2)
         margins = layout.contentsMargins()
         if margins.left() != side or margins.right() != side:
             layout.setContentsMargins(side, margins.top(), side, margins.bottom())
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - API Qt
+        super().resizeEvent(event)
+        if not getattr(self, "_measuring_tabs", False):
+            self._center_column()
 
     # ── Langue ───────────────────────────────────────────────────────────────
     def _fill_languages(self) -> None:
@@ -394,6 +547,8 @@ class PreferencesPage(QWidget):
     def _has_changes(self) -> bool:
         """Vrai si au moins un réglage diffère du dernier état enregistré."""
         if str(self.theme_combo.currentData()) != self._initial_theme:
+            return True
+        if str(self.kit_combo.currentData()) != self._initial_kit:
             return True
         if abs(float(self.zoom_combo.currentData()) - self._initial_zoom) > 1e-9:
             return True
@@ -597,6 +752,7 @@ class PreferencesPage(QWidget):
         """Rétablit les valeurs présentes à l'ouverture (ou au dernier enregistrement)."""
         theme = self.theme_combo.findData(self._initial_theme)
         self.theme_combo.setCurrentIndex(max(0, theme))
+        self.kit_combo.setCurrentIndex(max(0, self.kit_combo.findData(self._initial_kit)))
         self.zoom_combo.setCurrentIndex(
             min(range(self.zoom_combo.count()),
                 key=lambda i: abs(float(self.zoom_combo.itemData(i)) - self._initial_zoom)))
@@ -639,6 +795,7 @@ class PreferencesPage(QWidget):
             return                       # modifications non enregistrées : on les conserve
         self.theme_combo.setCurrentIndex(
             max(0, self.theme_combo.findData(self._theme.appearance())))
+        self.kit_combo.setCurrentIndex(max(0, self.kit_combo.findData(self._theme.kit())))
         zoom = float(self._theme.zoom())
         self.zoom_combo.setCurrentIndex(
             min(range(self.zoom_combo.count()),
@@ -664,11 +821,13 @@ class PreferencesPage(QWidget):
             float(self.zoom_combo.currentData()),
             str(self.icon_combo.currentData()),
             str(self.selection_combo.currentData()),
-            self.high_contrast.isChecked())
+            self.high_contrast.isChecked(),
+            str(self.kit_combo.currentData()))
 
     def _remember_current(self) -> None:
         """Fige les valeurs enregistrées : une annulation ultérieure revient à cet état."""
         self._initial_theme = str(self.theme_combo.currentData())
+        self._initial_kit = str(self.kit_combo.currentData())
         self._initial_zoom = float(self.zoom_combo.currentData())
         self._initial_icon_theme = str(self.icon_combo.currentData())
         self._initial_selection_style = str(self.selection_combo.currentData())
@@ -709,6 +868,7 @@ class PreferencesPage(QWidget):
         self.saved.emit()
 
     def _save(self) -> None:
+        self._theme.set_kit(str(self.kit_combo.currentData()))
         self._theme.set_theme(str(self.theme_combo.currentData()))
         self._theme.set_zoom(float(self.zoom_combo.currentData()))
         self._theme.set_icon_theme(str(self.icon_combo.currentData()))
@@ -760,7 +920,7 @@ class PreferencesDialog(GlassDialog):
         self.page.accepted.connect(self._on_page_accepted)
         self.page.cancelled.connect(self.reject)
         # Attributs historiques utilisés par les tests et les appelants existants.
-        for name in ("theme_combo", "zoom_combo", "icon_combo", "selection_combo",
+        for name in ("theme_combo", "kit_combo", "zoom_combo", "icon_combo", "selection_combo",
                      "appearance_preview", "language_combo", "save_button",
                      "fields", "chips", "detect_buttons", "reduce_motion",
                      "reduce_transparency", "high_contrast", "notification_sound",

@@ -11,7 +11,7 @@ from PySide6.QtCore import QObject, QPoint, QRect, QRectF, Qt
 from PySide6.QtGui import QBrush, QColor, QPainter, QPen
 from PySide6.QtWidgets import QAbstractItemView, QTableView
 
-from azimut.ui.theme import ThemeManager, scaled, token
+from azimut.ui.theme import ThemeManager, connect_weak, scaled, selection_color
 
 BAR_WIDTH = 4                 # largeur de la barre orange, en pixels logiques
 
@@ -66,9 +66,9 @@ def attach_row_marker(view: QAbstractItemView, *, use_current: bool = False) -> 
         view._row_marker_controller = controller
         manager = ThemeManager.instance()
         viewport = view.viewport()
-        manager.changed.connect(viewport.update)
-        manager.accessibility_changed.connect(viewport.update)
-        manager.selection_style_changed.connect(viewport.update)
+        connect_weak(manager.changed, viewport, viewport.update)
+        connect_weak(manager.accessibility_changed, viewport, viewport.update)
+        connect_weak(manager.selection_style_changed, viewport, viewport.update)
     controller.use_current = bool(use_current)
     controller.attach()
 
@@ -95,7 +95,6 @@ def paint_row_markers(view: QAbstractItemView, event, *, fill_indent: bool = Fal
     painter = QPainter(view.viewport())
     area = view.viewport().rect()
     width = scaled(BAR_WIDTH)
-    color = QColor(token("accent"))
     right_to_left = view.layoutDirection() == Qt.LayoutDirection.RightToLeft
     for index in rows:                         # seules les lignes visibles sont parcourues
         rect = view.visualRect(index)
@@ -104,9 +103,19 @@ def paint_row_markers(view: QAbstractItemView, event, *, fill_indent: bool = Fal
         if not marked and current_row is not None:
             marked = (index.parent(), index.row()) == current_row
         if row.intersects(updated) and marked:
+            color = QColor(selection_color(_row_background(index)))
             _draw_marker(painter, index, rect, area, right_to_left, style, width, color,
                          fill_indent)
     painter.end()
+
+
+def _row_background(index) -> QColor | None:
+    """Couleur de fond peinte par le modèle pour cette ligne, si elle est opaque."""
+    brush = index.data(Qt.ItemDataRole.BackgroundRole)
+    color = brush.color() if isinstance(brush, QBrush) else brush if isinstance(brush, QColor) else None
+    if color is None or not color.isValid() or color.alpha() == 0:
+        return None
+    return color
 
 
 def _visible_rows(view: QAbstractItemView, updated: QRect):

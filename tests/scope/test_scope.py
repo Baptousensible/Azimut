@@ -1468,9 +1468,9 @@ def test_unreadable_content_is_flagged_as_unverified(qapp, tmp_path):
     assert row.unverified and row.state == eng.STATE_DIFF
     assert "contenu vérifié" not in worker.summary
     assert "contenu non vérifié" in worker.summary
-    assert "mère 1 fichier / 0 dossiers" in worker.summary
-    assert "1 dossier différent" in worker.summary
-    assert "pour 1 fichier" in worker.summary
+    assert "mère 1 fichier(s) / 0 dossier(s)" in worker.summary
+    assert "1 dossier(s) différent(s)" in worker.summary
+    assert "pour 1 fichier(s)" in worker.summary
 
     text = eng.report_text(cmp)
     assert "NON VÉRIFIÉ" in text and "contenu non vérifié" in text
@@ -1840,12 +1840,14 @@ def test_default_tree_opens_the_path_to_differing_files(qapp, tmp_path):
         assert not w.kind_view.isExpanded(w.kind_view.folder_index("Identique"))
         assert not w.kind_view.isExpanded(
             model.category_items()[("Identique", eng.FILE_KIND_IMAGES)].index())
-        # La disposition parallèle prépare le même chemin des deux côtés.
+        # La disposition parallèle, construite à la demande, ouvre le même chemin des deux côtés.
+        w.set_tree_mode("folders")
         left = w.view.left_view
         assert left.isExpanded(left.folder_index("Dossier/Sous"))
         face = next(item for key, item in left.model().category_items().items()
                     if key.startswith("kind\x1fDossier/Sous\x1f"))
         assert left.isExpanded(face.index())
+        w.set_tree_mode("kinds")
 
         # Mêmes effectifs mais contenu modifié : l'audit ouvre aussi la famille.
         root_c, root_d = tmp_path / "c", tmp_path / "d"
@@ -2746,6 +2748,83 @@ def test_focus_picks_the_shortest_layout_that_fits_beside_the_summary(qapp):
         manager.set_zoom(previous_zoom)
 
 
+def test_scope_search_expands_and_collapses_empty(qapp):
+    from PySide6.QtTest import QTest
+    from azimut.modules.scope import MODULE
+    from azimut.modules.scope.window import ScopeWindow
+    from azimut.ui.controls import SearchField
+
+    cmp = eng.compare(eng.Structure(Path("/mere"), counts={".": 1, "a": 2}),
+                      eng.Structure(Path("/fille"), counts={".": 1, "a": 1}))
+    w = ScopeWindow(MODULE)
+    try:
+        w._cmp = cmp
+        w._render()
+        w.resize(1100, 760)
+        w.show()
+        qapp.processEvents()
+        search = w.search
+        assert isinstance(search, SearchField)
+        w.chk_diff.setFocus()
+        search.collapse(animate=False)
+        qapp.processEvents()
+        assert not search.is_expanded()
+        assert search.width() == search.collapsed_width()
+        w._focus_search()
+        qapp.processEvents()
+        assert search.hasFocus() and search.is_expanded()
+        QTest.qWait(SearchField.EXPAND_MS + 60)
+        qapp.processEvents()
+        assert search.width() == search.expanded_width()
+        QTest.keyClicks(search, "a")
+        assert search.text() == "a"
+        w._clear_search()
+        qapp.processEvents()
+        QTest.qWait(SearchField.EXPAND_MS + 60)
+        qapp.processEvents()
+        assert search.text() == "" and not search.is_expanded()
+        assert search.width() == search.collapsed_width()
+    finally:
+        w.close()
+
+
+def test_scope_search_expanded_fits_a_narrow_window(qapp):
+    from PySide6.QtTest import QTest
+    from azimut.modules.scope import MODULE
+    from azimut.modules.scope.window import ScopeWindow
+    from azimut.ui.controls import SearchField
+
+    cmp = eng.compare(eng.Structure(Path("/mere"), counts={".": 1, "a": 2}),
+                      eng.Structure(Path("/fille"), counts={".": 1, "a": 1}))
+    w = ScopeWindow(MODULE)
+    try:
+        w._cmp = cmp
+        w._render()
+        w.resize(780, 760)
+        w.show()
+        qapp.processEvents()
+        search = w.search
+        assert isinstance(search, SearchField)
+        w.chk_diff.setFocus()
+        search.collapse(animate=False)
+        qapp.processEvents()
+        search.expand(focus=True, animate=False)
+        qapp.processEvents()
+        assert search.is_expanded()
+        assert search.collapsed_width() < search.width() < search.expanded_width()
+        right = search.mapTo(w, search.rect().topRight()).x()
+        assert right <= w.width()
+        card_right = w._options_card.mapTo(w, w._options_card.rect().topRight()).x()
+        assert right <= card_right
+        # Agrandir la fenêtre rend la largeur complète au champ.
+        w.resize(1100, 760)
+        QTest.qWait(40)
+        qapp.processEvents()
+        assert search.width() == search.expanded_width()
+    finally:
+        w.close()
+
+
 def test_scope_swap_icon_follows_the_theme(qapp):
     """L'icône d'échange est régénérée avec l'encre du thème après une bascule."""
     from azimut.modules.scope import MODULE
@@ -2824,6 +2903,118 @@ def test_scope_embedded_leaves_the_host_background_visible(qapp, theme):
         qapp.processEvents()
         manager.set_theme(previous)
         manager.apply(qapp)
+
+
+def test_scope_tree_arrows_follow_reading_direction(qapp, tmp_path):
+    """Les flèches Scope se retournent à chaud en RTL, y compris la flèche mère → fille."""
+    from PySide6.QtCore import Qt
+    from azimut.modules.scope.treeview import ComparisonTree
+    from azimut.ui import icons
+
+    a, b = tree(tmp_path / "a", {".": 1}), tree(tmp_path / "b", {".": 2})
+    cmp = eng.compare(eng.scan_structure(a), eng.scan_structure(b))
+    panel = ComparisonTree()
+    try:
+        panel.set_comparison(cmp)
+        assert icons.icon_name(panel.btn_previous.icon()) == "arrow-left"
+        assert icons.icon_name(panel.btn_next.icon()) == "arrow-right"
+
+        def arrow_mass() -> float:
+            image = panel._arrow.pixmap().toImage()
+            points = [(x, y) for x in range(image.width()) for y in range(image.height())
+                      if image.pixelColor(x, y).alpha() > 40]
+            return sum(x for x, _y in points) / len(points)
+
+        right_arrow = arrow_mass()
+        panel.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        qapp.processEvents()
+        assert icons.icon_name(panel.btn_previous.icon()) == "arrow-right"
+        assert icons.icon_name(panel.btn_next.icon()) == "arrow-left"
+        left_arrow = arrow_mass()
+        assert left_arrow < right_arrow
+    finally:
+        panel.close()
+
+
+def test_parallel_tree_chevron_click_mirrors_in_rtl(qapp, tmp_path):
+    """En RTL, un clic sur le chevron peint à droite de la ligne la replie."""
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    from azimut.modules.scope.treeview import ComparisonTree
+
+    a = tree(tmp_path / "a", {".": 1, "sub": 1})
+    b = tree(tmp_path / "b", {".": 1, "sub": 2})
+    cmp = eng.compare(eng.scan_structure(a), eng.scan_structure(b))
+    panel = ComparisonTree()
+    try:
+        panel.set_comparison(cmp)
+        panel.set_tree_mode("folders")
+        panel.resize(700, 500)
+        panel.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        panel.show()
+        qapp.processEvents()
+        panel.expand_all()
+        qapp.processEvents()
+        view = panel.view.left_view
+        index = view.model().folder_index("sub")
+        assert index.isValid() and view.model().rowCount(index) > 0
+        view.scrollTo(index)
+        qapp.processEvents()
+        rect = view.visualRect(index)
+        assert view.isExpanded(index)
+        QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton,
+                         pos=QPoint(rect.right() - 8, rect.center().y()))
+        qapp.processEvents()
+        assert not view.isExpanded(index)
+    finally:
+        panel.close()
+
+
+def test_source_panel_text_aligns_to_the_reading_side(qapp):
+    """Le nom et les totaux restent collés au côté de lecture, même en texte arabe."""
+    from PySide6.QtCore import Qt
+    from azimut.modules.scope.treeview import _SourcePanel
+
+    panel = _SourcePanel("Titre", "muted")
+    try:
+        panel.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        panel.name.set_full_text("mere")
+        panel.totals.setText("2 sous-dossiers · 4 fichiers")
+        qapp.processEvents()
+        for label in (panel.name, panel.totals):
+            flags = label.alignment()
+            assert flags & Qt.AlignmentFlag.AlignRight and flags & Qt.AlignmentFlag.AlignAbsolute
+        panel.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+        qapp.processEvents()
+        for label in (panel.name, panel.totals):
+            flags = label.alignment()
+            assert flags & Qt.AlignmentFlag.AlignLeft and flags & Qt.AlignmentFlag.AlignAbsolute
+    finally:
+        panel.close()
+
+
+def test_empty_state_mirrors_its_content_in_rtl(qapp):
+    """L'état vide vide place son icône, son titre et son détail du côté de lecture."""
+    from PySide6.QtCore import Qt
+    from azimut.modules.scope.treeview import _EmptyState
+
+    state = _EmptyState()
+    try:
+        state.set_message("Aucune comparaison", "Choisissez deux dossiers à comparer.")
+        state.resize(700, 320)
+        state.show()
+        state.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        qapp.processEvents()
+        assert state.icon.geometry().center().x() > state.width() * 0.75
+        assert state.title.geometry().right() > state.width() - 30
+        assert state.detail.geometry().right() > state.width() - 30
+        state.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+        qapp.processEvents()
+        assert state.icon.geometry().center().x() < state.width() * 0.25
+        assert state.title.geometry().left() < 30
+        assert state.detail.geometry().left() < 30
+    finally:
+        state.close()
 
 
 def test_focus_timer_does_not_fire_after_the_tab_is_destroyed(qapp):

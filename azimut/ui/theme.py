@@ -1,8 +1,10 @@
 """Thème Azimut : palette claire/sombre, feuille de style QSS maison et gestionnaire de thème."""
 from __future__ import annotations
 
+import inspect
 import math
 import time
+import weakref
 from collections.abc import Callable
 from string import Template
 from typing import Any
@@ -14,7 +16,8 @@ from shiboken6 import isValid
 
 from azimut.core import system_accessibility
 from azimut.core.logs import get_logger
-from azimut.core.prefs import Preferences
+from azimut.core.prefs import KITS, Preferences, normalize_kit
+from azimut.ui.fonts import ui_base_font
 from azimut.ui.indicators import build_images
 
 log = get_logger(__name__)
@@ -163,28 +166,251 @@ _AURORA: dict[str, tuple[tuple[float, float, float, str, int], ...]] = {
     "light": ((0.28, -0.18, 0.95, "#2d8cc0", 18),),
 }
 
+# ─────────────────────────────────────────────────────────────────────────────
+# Kits de couleurs
+# ─────────────────────────────────────────────────────────────────────────────
+# Chaque kit est une palette complète en clair et en sombre ; le mode clair/sombre
+# reste choisi séparément (theme). Le kit « azimut » reprend les tables historiques
+# sans aucune modification : c'est la référence pixel pour pixel.
+_SEGMENTS: dict[str, dict[str, str]] = {
+    "light": {"seg_image": "#2f6f9f", "seg_audio": "#6b4c9a",
+              "seg_video": "#c2410c", "seg_copy": "#64748b"},
+    "dark": {"seg_image": "#4fa3e0", "seg_audio": "#a98bf0",
+             "seg_video": "#e8590c", "seg_copy": "#8ea3b8"},
+}
+_BASE_PALETTE_TOKENS: tuple[str, ...] = tuple(
+    name for name in _PALETTE
+    if name not in ("accent_bg", "seg_image", "seg_audio", "seg_video", "seg_copy"))
 
-def palette(theme: str, high_contrast: bool = False) -> dict[str, str]:
-    """Couleurs (hexadécimal) de tous les tokens pour le thème donné."""
-    if theme not in THEMES:
-        raise ValueError(f"Thème inconnu : {theme!r}")
-    idx = 1 if theme == "dark" else 0
-    out = {name: pair[idx] for name, pair in _PALETTE.items()}
-    if high_contrast:
-        out.update({name: pair[idx] for name, pair in _HIGH_CONTRAST.items()})
+# Données sources des kits ajoutés : les 26 jetons de base, plus action/action_hover
+# (réservés au verre, comme pour le thème d'origine).
+_KIT_SOURCE: dict[str, dict[str, dict[str, str]]] = {
+    "dune": {
+        "light": {
+            "bg": "#e6dccb", "surface": "#fbf7ef", "surface_alt": "#f0e7d9",
+            "surface_sunken": "#e8ddcb", "border": "#c4ad91", "text": "#3a2618",
+            "muted": "#6b5543", "primary": "#b45309", "primary_hover": "#9a3f0c",
+            "success": "#3f6b35", "success_hover": "#33592b", "danger": "#b03a2e",
+            "danger_hover": "#963026", "accent": "#b45309", "accent_hover": "#9a3f0c",
+            "focus": "#9a3f0c", "secondary": "#f0e4d3", "secondary_hover": "#e4d3bc",
+            "ok_txt": "#2f4f24", "warn_txt": "#7a4306", "err_txt": "#7d241b",
+            "info_txt": "#3c4b52", "ok_bg": "#cbd8b6", "warn_bg": "#e8c9a5",
+            "err_bg": "#e3b9ae", "info_bg": "#c9d3d2",
+            "action": "#9a3f0c", "action_hover": "#7d3007",
+        },
+        "dark": {
+            "bg": "#17120f", "surface": "#241c17", "surface_alt": "#241c17",
+            "surface_sunken": "#33271f", "border": "#49382c", "text": "#f7efe6",
+            "muted": "#bda892", "primary": "#e8863a", "primary_hover": "#f6a35c",
+            "success": "#6f9a4a", "success_hover": "#83ae5c", "danger": "#e07157",
+            "danger_hover": "#ec876f", "accent": "#e8863a", "accent_hover": "#f6a35c",
+            "focus": "#f6a35c", "secondary": "#2e231c", "secondary_hover": "#3d2f25",
+            "ok_txt": "#a8d48a", "warn_txt": "#ffbe7d", "err_txt": "#ff9b86",
+            "info_txt": "#b7c9cd", "ok_bg": "#24351a", "warn_bg": "#3b2915",
+            "err_bg": "#3d211b", "info_bg": "#1d3036",
+            "action": "#e8863a", "action_hover": "#f6a35c",
+        },
+    },
+    "boreale": {
+        "light": {
+            "bg": "#ccdbe0", "surface": "#f2f8f9", "surface_alt": "#e0ecf0",
+            "surface_sunken": "#d3e4e9", "border": "#93b3bc", "text": "#0b2b33",
+            "muted": "#44606b", "primary": "#0c7c8b", "primary_hover": "#0a6f7d",
+            "success": "#1f6f58", "success_hover": "#185b48", "danger": "#b83a48",
+            "danger_hover": "#9f2f3c", "accent": "#0c7c8b", "accent_hover": "#0a6f7d",
+            "focus": "#0a6f7d", "secondary": "#d8e7ea", "secondary_hover": "#c4d9df",
+            "ok_txt": "#14513f", "warn_txt": "#6e4308", "err_txt": "#7a1e28",
+            "info_txt": "#164a5e", "ok_bg": "#b7d9cc", "warn_bg": "#e6cfae",
+            "err_bg": "#e0b9bd", "info_bg": "#b6d4df",
+            "action": "#0a6f7d", "action_hover": "#075964",
+        },
+        "dark": {
+            "bg": "#07161c", "surface": "#0f252d", "surface_alt": "#0f252d",
+            "surface_sunken": "#193943", "border": "#1d4350", "text": "#eaf7f9",
+            "muted": "#8fb3ba", "primary": "#2ec4b6", "primary_hover": "#5eead4",
+            "success": "#34a17a", "success_hover": "#49b992", "danger": "#dc5f6b",
+            "danger_hover": "#ea7f8a", "accent": "#2ec4b6", "accent_hover": "#5eead4",
+            "focus": "#3dd6c8", "secondary": "#14343f", "secondary_hover": "#1c4755",
+            "ok_txt": "#7fd6b6", "warn_txt": "#ffc07a", "err_txt": "#ff8a95",
+            "info_txt": "#96d2e6", "ok_bg": "#123a30", "warn_bg": "#3b2a15",
+            "err_bg": "#3c1f26", "info_bg": "#153442",
+            "action": "#2ec4b6", "action_hover": "#5eead4",
+        },
+    },
+    "graphite": {
+        "light": {
+            "bg": "#d4d7db", "surface": "#f6f7f8", "surface_alt": "#e6e8eb",
+            "surface_sunken": "#dfe2e6", "border": "#a9b0b8", "text": "#1c2228",
+            "muted": "#545d67", "primary": "#2b63d9", "primary_hover": "#1f4fae",
+            "success": "#1f6f4c", "success_hover": "#195b3e", "danger": "#c0392b",
+            "danger_hover": "#a83225", "accent": "#2b63d9", "accent_hover": "#1f4fae",
+            "focus": "#1f4fae", "secondary": "#e4e7eb", "secondary_hover": "#d5d9df",
+            "ok_txt": "#1a4e36", "warn_txt": "#73440a", "err_txt": "#7c1d19",
+            "info_txt": "#274868", "ok_bg": "#b8d3c4", "warn_bg": "#e3caa8",
+            "err_bg": "#e0b8b4", "info_bg": "#bdcce0",
+            "action": "#1f4fae", "action_hover": "#173f8c",
+        },
+        "dark": {
+            "bg": "#0f1114", "surface": "#191c21", "surface_alt": "#191c21",
+            "surface_sunken": "#262b32", "border": "#333a44", "text": "#f0f2f5",
+            "muted": "#9aa3ae", "primary": "#5b9bf8", "primary_hover": "#8bbaff",
+            "success": "#2f9a6c", "success_hover": "#40ad7e", "danger": "#d95a4a",
+            "danger_hover": "#e87566", "accent": "#5b9bf8", "accent_hover": "#8bbaff",
+            "focus": "#7cb1ff", "secondary": "#21262e", "secondary_hover": "#2c333d",
+            "ok_txt": "#7fd0a8", "warn_txt": "#ffc078", "err_txt": "#ff8f83",
+            "info_txt": "#9ec5f0", "ok_bg": "#123a2b", "warn_bg": "#3b2914",
+            "err_bg": "#3d201d", "info_bg": "#16304d",
+            "action": "#5b9bf8", "action_hover": "#8bbaff",
+        },
+    },
+}
+
+
+def _mix_hex(first: str, second: str, ratio: float) -> str:
+    """Mélange deux couleurs opaques (#rrggbb) ; ratio 0 → premier, 1 → second."""
+    a, b = QColor(first), QColor(second)
+    return "#{:02x}{:02x}{:02x}".format(
+        round(a.red() + (b.red() - a.red()) * ratio),
+        round(a.green() + (b.green() - a.green()) * ratio),
+        round(a.blue() + (b.blue() - a.blue()) * ratio))
+
+
+def _assemble_kit_palette(mode: str, values: dict[str, str]) -> dict[str, str]:
+    """Palette complète d'un kit : jetons de base, accent_bg dérivé et segments."""
+    out = {name: values[name] for name in _BASE_PALETTE_TOKENS}
+    out["accent_bg"] = _mix_hex(out["surface"], out["accent"], 0.22 if mode == "light" else 0.18)
+    out.update(_SEGMENTS[mode])
     return out
 
 
-def glass_style(theme: str, reduce_transparency: bool = False) -> dict[str, str]:
-    """Jetons du verre (translucides, dégradés de boutons, fond) pour le thème donné.
+_KIT_PALETTES: dict[str, dict[str, dict[str, str]]] = {
+    "azimut": {
+        "light": {name: pair[0] for name, pair in _PALETTE.items()},
+        "dark": {name: pair[1] for name, pair in _PALETTE.items()},
+    },
+    **{
+        kit: {mode: _assemble_kit_palette(mode, values) for mode, values in modes.items()}
+        for kit, modes in _KIT_SOURCE.items()
+    },
+}
+# Variantes à contraste élevé propres aux kits : liserés et focus assez francs pour
+# garder 3:1 sur les surfaces, le fond et les creux de chaque mode.
+_KIT_HIGH_CONTRAST: dict[str, dict[str, tuple[str, str]]] = {
+    "azimut": _HIGH_CONTRAST,
+    "dune": {"border": ("#8d7761", "#8f8176"), "focus": ("#7d3007", "#ffb877")},
+    "boreale": {"border": ("#5d7d85", "#6f8b94"), "focus": ("#075964", "#8ff5e6")},
+    "graphite": {"border": ("#71777e", "#7f848b"), "focus": ("#173f8c", "#a9caff")},
+}
+
+
+def _glass_for(mode: str, p: dict[str, str]) -> dict[str, str]:
+    """Jetons de verre d'un kit, dérivés de sa palette claire ou sombre."""
+    pre = lambda alpha, hexa: "#" + alpha + hexa[1:]
+    if mode == "dark":
+        field_bottom = _mix_hex(p["surface"], p["bg"], 0.35)
+        return {
+            "bg_top": p["bg"], "bg_bottom": p["bg"],
+            "glass_panel": pre("f2", p["surface"]),
+            "glass_panel_alt": pre("ff", p["surface"]),
+            "glass_card": pre("b8", p["surface"]),
+            "glass_rail": pre("fa", p["bg"]),
+            "glass_stroke": pre("66", p["border"]),
+            "glass_stroke_soft": pre("33", p["border"]),
+            "glass_shine": "#66ffffff",
+            "glass_field": pre("ff", p["surface"]),
+            "glass_field_top": p["surface"],
+            "glass_field_bottom": field_bottom,
+            "glass_table": pre("ff", p["surface"]),
+            "glass_table_alt": pre("ff", p["surface"]),
+            "glass_menu": pre("fc", p["surface"]),
+            "glass_button_top": p["secondary"],
+            "glass_button_bottom": p["surface"],
+            "glass_button_hover_top": p["secondary_hover"],
+            "glass_button_hover_bottom": p["secondary"],
+            "glass_button_pressed_top": p["surface_sunken"],
+            "glass_button_pressed_bottom": p["bg"],
+            "page_hover": "#00000000",
+            "action": p["action"], "action_hover": p["action_hover"],
+        }
+    lifted = _mix_hex(p["surface"], "#ffffff", 0.35)
+    table_alt = _mix_hex(p["surface_alt"], "#ffffff", 0.35)
+    btn_top = _mix_hex(p["secondary"], "#ffffff", 0.30)
+    btn_bottom = _mix_hex(p["secondary"], p["surface_alt"], 0.45)
+    return {
+        "bg_top": p["bg"], "bg_bottom": p["bg"],
+        "glass_panel": pre("fb", lifted),
+        "glass_panel_alt": lifted,
+        "glass_card": pre("e2", lifted),
+        "glass_rail": pre("f4", p["surface"]),
+        "glass_stroke": pre("88", p["border"]),
+        "glass_stroke_soft": pre("44", p["border"]),
+        "glass_shine": pre("cc", lifted),
+        "glass_field": pre("fd", lifted),
+        "glass_field_top": lifted,
+        "glass_field_bottom": p["surface_alt"],
+        "glass_table": lifted,
+        "glass_table_alt": table_alt,
+        "glass_menu": pre("fd", lifted),
+        "glass_button_top": btn_top,
+        "glass_button_bottom": btn_bottom,
+        "glass_button_hover_top": lifted,
+        "glass_button_hover_bottom": p["surface_alt"],
+        "glass_button_pressed_top": p["secondary_hover"],
+        "glass_button_pressed_bottom": _mix_hex(p["secondary_hover"], p["border"], 0.30),
+        "page_hover": "#18" + p["focus"][1:],
+        "action": p["action"], "action_hover": p["action_hover"],
+    }
+
+
+_KIT_GLASS: dict[str, dict[str, dict[str, str]]] = {
+    "azimut": _GLASS,
+    **{
+        kit: {mode: _glass_for(mode, values) for mode, values in modes.items()}
+        for kit, modes in _KIT_SOURCE.items()
+    },
+}
+_KIT_AURORA: dict[str, dict[str, tuple[tuple[float, float, float, str, int], ...]]] = {
+    "azimut": _AURORA,
+    "dune": {
+        "light": ((0.25, -0.15, 0.95, "#d98a3c", 20),),
+        "dark": ((0.25, -0.15, 0.95, "#e8863a", 16),),
+    },
+    "boreale": {
+        "light": ((0.22, -0.18, 0.90, "#2aa7b5", 16), (0.85, -0.10, 0.65, "#8b6cf0", 12)),
+        "dark": ((0.22, -0.18, 0.90, "#1fb6a6", 26), (0.85, -0.10, 0.65, "#7c5cff", 16)),
+    },
+    "graphite": {
+        "light": ((0.30, -0.20, 1.0, "#5b8fd8", 12),),
+        "dark": ((0.30, -0.20, 1.0, "#5b9bf8", 12),),
+    },
+}
+
+
+def palette(theme: str, high_contrast: bool = False, kit: str = "azimut") -> dict[str, str]:
+    """Couleurs (hexadécimal) de tous les tokens pour un thème et un kit donnés."""
+    if theme not in THEMES:
+        raise ValueError(f"Thème inconnu : {theme!r}")
+    if kit not in KITS:
+        raise ValueError(f"Kit inconnu : {kit!r}")
+    idx = 1 if theme == "dark" else 0
+    out = dict(_KIT_PALETTES[kit][theme])
+    if high_contrast:
+        out.update({name: pair[idx] for name, pair in _KIT_HIGH_CONTRAST[kit].items()})
+    return out
+
+
+def glass_style(theme: str, reduce_transparency: bool = False, kit: str = "azimut") -> dict[str, str]:
+    """Jetons du verre (translucides, dégradés de boutons, fond) pour thème et kit donnés.
 
     ``reduce_transparency`` rend opaques les surfaces en verre et coupe le reflet :
     le réglage système « Réduire la transparence » retrouve alors des plaques nettes.
     """
     if theme not in THEMES:
         raise ValueError(f"Thème inconnu : {theme!r}")
-    style = dict(_GLASS[theme])
-    style["bg"] = palette(theme)["bg"]         # le fond de page, pour peindre l'environnement
+    if kit not in KITS:
+        raise ValueError(f"Kit inconnu : {kit!r}")
+    style = dict(_KIT_GLASS[kit][theme])
+    style["bg"] = palette(theme, kit=kit)["bg"]  # fond de page, pour peindre l'environnement
     if reduce_transparency:
         for key, value in style.items():
             if key.startswith("glass_") and key not in ("glass_stroke", "glass_stroke_soft") and len(value) == 9:
@@ -193,11 +419,13 @@ def glass_style(theme: str, reduce_transparency: bool = False) -> dict[str, str]
     return style
 
 
-def aurora_layers(theme: str) -> tuple[tuple[float, float, float, str, int], ...]:
+def aurora_layers(theme: str, kit: str = "azimut") -> tuple[tuple[float, float, float, str, int], ...]:
     """Halos colorés de l'arrière-plan : position et rayon relatifs, couleur, opacité."""
     if theme not in THEMES:
         raise ValueError(f"Thème inconnu : {theme!r}")
-    return _AURORA[theme]
+    if kit not in KITS:
+        raise ValueError(f"Kit inconnu : {kit!r}")
+    return _KIT_AURORA[kit][theme]
 
 
 def normalize_icon_theme(value: Any) -> str:
@@ -371,11 +599,12 @@ def install_focus_ring_filter(app: QApplication) -> None:
 # Feuille de style
 # ─────────────────────────────────────────────────────────────────────────────
 _QSS = Template(r"""
-QWidget { color: $text; selection-background-color: $action; selection-color: #ffffff; }
+QWidget { color: $text; selection-background-color: $action; selection-color: $selection_ink; }
 QMainWindow { background: $bg_top; }
 QDialog { background: $bg_top; }
 QMainWindow[embedded="true"] { background: transparent; }
 QLabel { background: transparent; }
+QLabel:disabled { color: $muted; }
 QLabel#AtlasTitle { color: $text; background: transparent; }
 QLabel[role="muted"] { color: $muted; }
 QLabel[role="title"] { font-weight: 600; }
@@ -494,7 +723,7 @@ QSpinBox::up-button:disabled, QSpinBox::down-button:disabled,
 QDoubleSpinBox::up-button:disabled, QDoubleSpinBox::down-button:disabled { background: $surface_alt; }
 QSpinBox::up-arrow, QDoubleSpinBox::up-arrow { image: $img_chevron_up; width: 12px; height: 12px; }
 QSpinBox::down-arrow, QDoubleSpinBox::down-arrow { image: $img_chevron_down; width: 12px; height: 12px; }
-QComboBox QAbstractItemView { background-color: $glass_menu; border: 1px solid $border; selection-background-color: $action; selection-color: #ffffff; outline: 0; }
+QComboBox QAbstractItemView { background-color: $glass_menu; border: 1px solid $border; selection-background-color: $action; selection-color: $selection_ink; outline: 0; }
 
 QCheckBox, QRadioButton { spacing: $p8; background: transparent; }
 QCheckBox:disabled, QRadioButton:disabled { color: $muted; }
@@ -519,6 +748,10 @@ QSlider::handle:horizontal:hover { background-color: $action; }
 QSlider::groove:horizontal:disabled { background-color: $surface_alt; }
 QSlider::sub-page:horizontal:disabled { background-color: $muted; }
 QSlider::handle:horizontal:disabled { border-color: $muted; background-color: $surface_alt; }
+/* Lecture droite-gauche : la poignée part de droite ; la portion remplie est celle de droite. */
+QSlider[rtlFill="true"]::sub-page:horizontal, QSlider[rtlFill="true"]::sub-page:horizontal:disabled { background-color: transparent; }
+QSlider[rtlFill="true"]::add-page:horizontal { background-color: $action; border-radius: 2px; }
+QSlider[rtlFill="true"]::add-page:horizontal:disabled { background-color: $muted; }
 QSlider::groove:vertical { width: 4px; background-color: $border; border-radius: 2px; }
 /* En vertical, « add-page » est la portion sous la poignée : c'est elle qui doit se remplir. */
 QSlider::add-page:vertical { background-color: $action; border-radius: 2px; }
@@ -547,7 +780,7 @@ QTableView:disabled, QTreeView:disabled, QListView:disabled { color: $muted; }
    les tableaux la reprennent du modèle dans leur délégué de ligne. */
 QTableView::item:selected, QTreeView::item:selected, QListView::item:selected { background-color: transparent; }
 /* Les listes déroulantes restent des contrôles : leur survol de menu garde le fond orange. */
-QComboBox QAbstractItemView::item:selected { background-color: $action; color: #ffffff; }
+QComboBox QAbstractItemView::item:selected { background-color: $action; color: $selection_ink; }
 /* Arborescence « Format et qualité » (Azimut Convert) : fond transparent dans la carte, chevrons dessinés */
 QTreeView#CodecTree { background-color: transparent; border: none; }
 QTreeView#CodecTree::item { padding: 0; }
@@ -576,8 +809,7 @@ QTreeView#ScopeKindTree::item { background: transparent; }
 QTreeView#ScopeKindTree::item:selected, QTreeView#ScopeKindTree::item:hover { background: transparent; }
 QTreeView#ScopeKindTree::branch, QTreeView#ScopeKindTree::branch:selected { background: transparent; }
 /* Chevron de dépliage : dossiers et catégories sont tous deux repliables. */
-QTreeView#ScopeKindTree::branch:has-children:closed { image: $img_chevron_right; }
-QTreeView#ScopeKindTree::branch:has-children:open { image: $img_chevron_down; }
+QTreeView#ScopeKindTree::branch:has-children:closed, QTreeView#ScopeKindTree::branch:has-children:open { image: none; }
 QTreeView#ScopeTree::branch:has-children:closed { image: none; }
 QTreeView#ScopeTree::branch:has-children:open { image: none; }
 QTreeView#ScopeTree QHeaderView::section { background-color: $secondary; color: $text; padding: $p6 $p8;
@@ -690,6 +922,33 @@ QTabBar#TipsTabs::tab:hover:!selected {
     border-color: transparent;
     color: $text;
 }
+/* Préférences : mêmes onglets à capsule que les modules et l'historique. */
+QTabBar#PreferencesTabs { background: transparent; }
+QTabBar#PreferencesTabs::tab {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    margin-top: $p8;
+    padding: $p6 $p10;
+    color: $muted;
+}
+QTabBar#PreferencesTabs::tab:selected {
+    background: transparent;
+    border-color: transparent;
+    color: $text;
+}
+QTabBar#PreferencesTabs::tab:hover:!selected {
+    background: transparent;
+    border-color: transparent;
+    color: $text;
+}
+/* Onglets resserrés quand la page est trop étroite pour les afficher en entier. */
+QTabBar#PreferencesTabs[compact="true"]::tab {
+    padding: $p6 $p4;
+}
+QTabBar#PreferencesTabs[dense="true"]::tab {
+    padding: $p6 $p2;
+}
 /* $p10 horizontal : la largeur des onglets est calculée avec la même valeur (voir _ToolsTabBar). */
 QTabBar::tab { background: transparent; color: $muted; padding: $p6 $p10; border: 1px solid transparent;
                border-radius: 6px; margin-right: 3px; }
@@ -698,7 +957,7 @@ QTabBar::tab:hover:!selected { color: $text; background-color: $secondary; borde
 
 QMenu { background-color: $glass_menu; border: 1px solid $glass_stroke_soft; border-radius: 8px; padding: $p4; }
 QMenu::item { padding: $p6 $p16 $p6 $p10; border-radius: 7px; }
-QMenu::item:selected { background-color: $action; color: #ffffff; }
+QMenu::item:selected { background-color: $action; color: $selection_ink; }
 QMenu::item:disabled { color: $muted; }
 QMenu::separator { height: 1px; background-color: $glass_stroke_soft; margin: $p4 $p6; }
 """)
@@ -709,6 +968,8 @@ _FILLED_KINDS = (
     ("danger", "danger", "danger_hover"),
     ("accent", "accent", "accent_hover"),
 )
+# Variantes pleines : même liste que la feuille de style, partagée avec les contrôles.
+FILLED_BUTTON_KINDS: tuple[str, ...] = tuple(kind for kind, _base, _hover in _FILLED_KINDS)
 
 # Encres portées par un bouton plein : le blanc franc et l'encre des surfaces.
 INK_LIGHT = "#ffffff"
@@ -744,18 +1005,27 @@ def ink_on(fill: str | QColor) -> str:
     return INK_LIGHT if light >= dark else INK_DARK
 
 
-def _kind_rules(p: dict[str, str], g: dict[str, str]) -> str:
-    """Variantes de boutons (propriété dynamique « kind »)."""
+def _kind_rules(p: dict[str, str], g: dict[str, str], *, legacy_ink: bool = False) -> str:
+    """Variantes de boutons (propriété dynamique « kind »).
+
+    Pour le kit d'origine (``legacy_ink``), la règle de survol reste exactement la
+    règle historique ; pour les kits ajoutés, l'encre de survol est recalculée si le
+    fond change de famille de contraste.
+    """
     out: list[str] = []
     colors = {**p, **g}
     for kind, base, hover in _FILLED_KINDS:
         base_color, hover_color = colors[base], colors[hover]
         ink = ink_on(base_color)
+        hover_ink = ink_on(hover_color)
         pressed = QColor(base_color).darker(112).name()
         out.append(f'QPushButton[kind="{kind}"] {{ background-color: {base_color}; color: {ink}; '
                    f'border-color: {base_color}; }}')
-        out.append(f'QPushButton[kind="{kind}"]:hover {{ background-color: {hover_color}; '
-                   f'border-color: {hover_color}; }}')
+        hover_rule = (f'QPushButton[kind="{kind}"]:hover {{ background-color: {hover_color}; '
+                      f'border-color: {hover_color};')
+        if not legacy_ink and hover_ink != ink:
+            hover_rule += f' color: {hover_ink};'
+        out.append(hover_rule + ' }')
         out.append(f'QPushButton[kind="{kind}"]:pressed {{ background-color: {pressed}; }}')
     out.append(f'QPushButton[kind="secondary"] {{ background-color: {p["surface"]}; '
                f'color: {p["text"]}; border-color: {p["border"]}; }}')
@@ -775,19 +1045,22 @@ def _kind_rules(p: dict[str, str], g: dict[str, str]) -> str:
 
 def build_qss(theme: str, zoom: float = 1.0, *,
               high_contrast: bool = False, reduce_transparency: bool = False,
-              base_point_size: float = BASE_POINT_SIZE) -> str:
-    """Feuille de style complète pour un thème, un zoom et les réglages d'accessibilité.
+              base_point_size: float = BASE_POINT_SIZE, kit: str = "azimut") -> str:
+    """Feuille de style complète pour un thème, un kit, un zoom et l'accessibilité.
 
     ``base_point_size`` est la taille de corps du système : 100 % la restitue telle
     quelle, sans l'agrandir artificiellement.
     """
-    p = palette(theme, high_contrast)
-    g = glass_style(theme, reduce_transparency)
+    p = palette(theme, high_contrast, kit=kit)
+    g = glass_style(theme, reduce_transparency, kit=kit)
     z = clamp_zoom(zoom)
     base = max(MIN_POINT_SIZE, float(base_point_size))
     floor = point_size_floor(base)
     mapping: dict[str, str] = dict(p)
     mapping.update(g)
+    # Encre des textes sélectionnés (menus, listes, champs) : blanche sur le kit
+    # d'origine ; pour les autres kits, calculée sur l'aplat d'action réel.
+    mapping["selection_ink"] = "#ffffff" if kit == "azimut" else ink_on(g["action"])
     for n in (2, 4, 6, 8, 10, 12, 14, 16, 24, 32):
         mapping[f"p{n}"] = f"{max(1, round(n * z))}px"
     indicator = max(12, round(16 * z))
@@ -803,11 +1076,12 @@ def build_qss(theme: str, zoom: float = 1.0, *,
     mapping["welcome_title_size"] = f"{max(floor, round(body * 1.55, 1)):g}pt"
     mapping["side_title_size"] = f"{body:g}pt"          # « Réglages » : rang du corps
     mapping["caption_size"] = f"{max(floor, round(body * CAPTION_SIZE_RATIO, 1)):g}pt"
-    images = build_images(theme, p)
+    check_ink = "#ffffff" if kit == "azimut" else ink_on(g["action"])
+    images = build_images(theme, p, kit=kit, check_color=check_ink)
     for name in ("check", "radio", "chevron_right", "chevron_down", "chevron_up"):
         mapping[f"img_{name}"] = f'url("{images[name]}")' if name in images else "none"
     qss = _QSS.substitute(mapping)
-    qss = qss.replace("__KINDS__", _kind_rules(p, g))
+    qss = qss.replace("__KINDS__", _kind_rules(p, g, legacy_ink=(kit == "azimut")))
     if theme == "light":
         # Accents ciblés du thème clair : l'orange reste absent du sombre.
         # Les CTA restent discrets, mais leur libellé et l'onglet actif portent
@@ -822,9 +1096,9 @@ QFrame#ContentCard[glass="true"] QPushButton:enabled:hover { color: $focus; }
 
 
 def _build_palette(theme: str, high_contrast: bool = False,
-                   reduce_transparency: bool = False) -> QPalette:
+                   reduce_transparency: bool = False, kit: str = "azimut") -> QPalette:
     """Palette Qt cohérente (pour les widgets non couverts par le QSS)."""
-    p = palette(theme, high_contrast)
+    p = palette(theme, high_contrast, kit=kit)
     pal = QPalette()
     roles = (
         (QPalette.ColorRole.Window, "bg_top"),
@@ -840,10 +1114,11 @@ def _build_palette(theme: str, high_contrast: bool = False,
         (QPalette.ColorRole.Highlight, "action"),
         (QPalette.ColorRole.Link, "action"),
     )
-    merged = {**p, **glass_style(theme, reduce_transparency)}
+    merged = {**p, **glass_style(theme, reduce_transparency, kit=kit)}
     for role, name in roles:
         pal.setColor(role, QColor(merged[name]))
-    pal.setColor(QPalette.ColorRole.HighlightedText, QColor("#ffffff"))
+    highlight_ink = "#ffffff" if kit == "azimut" else ink_on(merged["action"])
+    pal.setColor(QPalette.ColorRole.HighlightedText, QColor(highlight_ink))
     for role in (QPalette.ColorRole.WindowText, QPalette.ColorRole.Text, QPalette.ColorRole.ButtonText):
         pal.setColor(QPalette.ColorGroup.Disabled, role, QColor(p["muted"]))
     return pal
@@ -859,7 +1134,7 @@ class ThemeManager(QObject):
     « system » suit le bureau, « Sombre » et « Clair » sont repris au lancement suivant.
     """
 
-    changed = Signal(str)                     # "dark" | "light" (émis aussi quand le zoom change)
+    changed = Signal(str)                     # "dark" | "light" (émis aussi quand zoom, kit ou icônes changent)
     accessibility_changed = Signal()          # animation, transparence ou contraste modifiés
     selection_style_changed = Signal(str)     # "bar" | "outline"
 
@@ -870,6 +1145,7 @@ class ThemeManager(QObject):
         self._prefs = prefs if prefs is not None else Preferences.instance()
         self._appearance: str = self._stored_appearance()
         self._theme: str = self._resolve(self._appearance)
+        self._kit: str = normalize_kit(self._prefs.get("kit", "azimut"))
         self._icon_theme: str = normalize_icon_theme(self._prefs.get("icon_theme", "papicons"))
         stored_selection = self._prefs.get("selection_style", "bar")
         if not self._prefs.contains("selection_style"):
@@ -904,6 +1180,10 @@ class ThemeManager(QObject):
     # ── Accesseurs ──────────────────────────────────────────────────────────
     def theme(self) -> str:
         return self._theme
+
+    def kit(self) -> str:
+        """Kit de couleurs courant : « azimut », « dune », « boreale » ou « graphite »."""
+        return self._kit
 
     def resolved_theme(self, appearance: str | None = None) -> str:
         """Thème effectif d'un choix, sans l'appliquer : sert aux aperçus en direct."""
@@ -1062,6 +1342,26 @@ class ThemeManager(QObject):
         self._reapply()
         self.changed.emit(self._theme)
 
+    def set_kit(self, name: str) -> None:
+        """Choisit le kit de couleurs, le mémorise et rafraîchit toute l'interface.
+
+        Une valeur inconnue retombe sur le kit d'origine : une préférence abîmée ne doit
+        jamais empêcher l'application de démarrer. Le mode clair/sombre est indépendant
+        et conservé.
+        """
+        kit = normalize_kit(name)
+        changed = kit != self._kit
+        self._kit = kit
+        if self._prefs.get("kit", "azimut") != kit:
+            self._prefs.set("kit", kit)
+        if not changed:
+            return
+        from azimut.ui import icons               # import tardif : icons lit ThemeManager
+        icons.clear_cache()
+        self._reapply()
+        self.changed.emit(self._theme)
+        log.debug("Kit de couleurs : %s", kit)
+
     def set_reduce_motion(self, enabled: bool) -> None:
         self._explicit["reduce_motion"] = True
         self._flags["reduce_motion"] = bool(enabled)
@@ -1114,14 +1414,15 @@ class ThemeManager(QObject):
         self._app = app
         self._theme = self._resolve(self._appearance)
         if self._base_font is None:
-            self._base_font = QFont(app.font())      # police du système, mémorisée avant toute modification
+            # Taille en points du système conservée ; famille remplacée par la pile libre embarquée.
+            self._base_font = ui_base_font(app.font())
         base = self.base_point_size()
         font = QFont(self._base_font)
         # 100 % = taille du système ; le plancher suit cette taille (voir point_size_floor).
         font.setPointSizeF(max(point_size_floor(base), base * self._zoom))
         high_contrast = self.high_contrast()
         reduce_transparency = self.reduce_transparency()
-        app.setPalette(_build_palette(self._theme, high_contrast, reduce_transparency))
+        app.setPalette(_build_palette(self._theme, high_contrast, reduce_transparency, kit=self._kit))
         install_focus_ring_filter(app)
         # La police vient *avant* la feuille de style : le moteur de style de Qt fige la
         # police des widgets qu'il re-polit. Appliquée après, la nouvelle taille n'était
@@ -1130,7 +1431,7 @@ class ThemeManager(QObject):
         app.setFont(font)
         app.setStyleSheet(build_qss(self._theme, self._zoom, high_contrast=high_contrast,
                                     reduce_transparency=reduce_transparency,
-                                    base_point_size=base))
+                                    base_point_size=base, kit=self._kit))
         # La feuille de style fait repartir de la police *par défaut* les widgets créés
         # après elle (13 pt sous macOS, quel que soit le zoom). La police doit donc être
         # la dernière chose posée : sans ce rappel, une fenêtre construite au lancement —
@@ -1141,7 +1442,8 @@ class ThemeManager(QObject):
         if self._state_app is not app:
             app.applicationStateChanged.connect(self._on_app_state)
             self._state_app = app
-        log.debug("Thème appliqué : %s (choix : %s), zoom %.2f", self._theme, self._appearance, self._zoom)
+        log.debug("Thème appliqué : %s (choix : %s), kit %s, zoom %.2f",
+                  self._theme, self._appearance, self._kit, self._zoom)
 
     # ── Interne ─────────────────────────────────────────────────────────────
     def _initial_flag(self, key: str, detector: Callable[[], bool | None]) -> bool:
@@ -1231,6 +1533,8 @@ class ThemeManager(QObject):
         """Suit l'apparence, le zoom et l'accessibilité modifiés ailleurs dans les préférences."""
         if key == "theme":
             self.set_theme(str(value or "system"))
+        elif key == "kit":
+            self.set_kit(str(value or "azimut"))
         elif key == "zoom":
             z = clamp_zoom(value)
             if abs(z - self._zoom) >= 1e-9:
@@ -1256,10 +1560,98 @@ class ThemeManager(QObject):
             self.accessibility_changed.emit()
 
 
+def _slot_limit(slot: Callable) -> int | None:
+    """Nombre maximal d'arguments positionnels acceptés par la méthode liée."""
+    try:
+        parameters = inspect.signature(slot).parameters.values()
+    except (TypeError, ValueError):
+        # Méthode native Qt sans signature introspectable (QWidget.update, repaint…) :
+        # elle n'accepte aucun argument, comme une méthode Python sans paramètre.
+        return 0
+    if any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in parameters):
+        return None
+    return sum(1 for p in parameters
+               if p.kind in (inspect.Parameter.POSITIONAL_ONLY,
+                             inspect.Parameter.POSITIONAL_OR_KEYWORD))
+
+
+def connect_weak(signal: Any, receiver: QObject, slot: Callable) -> None:
+    """Connecte ``signal`` à une méthode de ``receiver`` sans retenir l'objet en vie.
+
+    Une connexion Qt vers une méthode liée garde une référence forte vers le widget :
+    sans cette précaution, chaque fenêtre ou dialogue restait vivant jusqu'à la fin de
+    l'application. La connexion est retirée quand le widget est détruit.
+    """
+    try:
+        weak = weakref.WeakMethod(slot)
+    except TypeError:                       # fonction, lambda ou objet appelable non lié
+        weak = None
+    limit = _slot_limit(slot)
+
+    def _forward(*args: object) -> None:
+        if weak is None:
+            target = slot
+        else:
+            target = weak()
+            if target is None:
+                return
+        try:
+            if limit is None:
+                target(*args)
+            else:
+                target(*args[:limit])
+        except RuntimeError as exc:         # objet Qt détruit entre le signal et l'appel
+            log.debug("Slot de thème ignoré (objet détruit) : %s", exc)
+
+    def _disconnect(*_args: object) -> None:
+        try:
+            signal.disconnect(_forward)
+        except (RuntimeError, TypeError) as exc:
+            log.debug("Déconnexion de thème ignorée : %s", exc)
+
+    try:
+        signal.connect(_forward)
+    except (RuntimeError, TypeError) as exc:
+        log.debug("Connexion de thème impossible : %s", exc)
+        return
+    try:
+        receiver.destroyed.connect(_disconnect)
+    except (AttributeError, RuntimeError, TypeError) as exc:
+        log.debug("Surveillance de destruction impossible : %s", exc)
+
+
+def connect_theme(receiver: QObject, slot: Callable, signal: str = "changed") -> None:
+    """Connecte un signal du ThemeManager à ``receiver`` sans prolonger sa vie."""
+    connect_weak(getattr(ThemeManager.instance(), signal), receiver, slot)
+
+
+def selection_color(background: str | QColor | None = None) -> str:
+    """Orange de sélection lisible (≥ 3:1) sur le fond de la ligne.
+
+    Sur une ligne colorée (erreur, avertissement…), l'orange vif du thème clair tombe
+    sous 3:1 : on prend alors l'orange d'action assombri, ou l'encre si besoin.
+    """
+    manager = ThemeManager.instance()
+    accent = token("accent")
+    if background is None:
+        return accent
+    bg = QColor(background) if isinstance(background, str) else background
+    if not bg.isValid() or bg.alpha() == 0:
+        return accent
+    if contrast_ratio(accent, bg) >= 3.0:
+        return accent
+    action = glass_style(manager.theme(), kit=manager.kit())["action_hover"]
+    candidates = (action, token("text"), "#ffffff", "#000000")
+    for candidate in candidates:
+        if contrast_ratio(candidate, bg) >= 3.0:
+            return candidate
+    return max(candidates, key=lambda color: contrast_ratio(color, bg))
+
+
 def token(name: str) -> str:
     """Couleur hexadécimale du token pour le thème courant (KeyError si le nom est inconnu)."""
     manager = ThemeManager.instance()
-    return palette(manager.theme(), manager.high_contrast())[name]
+    return palette(manager.theme(), manager.high_contrast(), kit=manager.kit())[name]
 
 
 def caption_point_size() -> float:
@@ -1272,7 +1664,21 @@ def caption_point_size() -> float:
 
 def action_color() -> str:
     """Encre des actions et sélections : jeton de verre, hors palette historique testée."""
-    return glass_style(ThemeManager.instance().theme())["action"]
+    manager = ThemeManager.instance()
+    return glass_style(manager.theme(), kit=manager.kit())["action"]
+
+
+def accent_ink() -> str:
+    """Encre lisible sur l'aplat d'accent du kit courant.
+
+    Le kit d'origine garde son texte blanc historique sur l'orange. Pour les kits
+    ajoutés, l'encre est choisie sur le contraste réel : blanc sur leurs accents
+    sombres en mode clair, encre foncée sur leurs accents vifs en mode sombre.
+    """
+    manager = ThemeManager.instance()
+    if manager.kit() == "azimut":
+        return INK_LIGHT
+    return ink_on(glass_style(manager.theme(), kit=manager.kit())["action"])
 
 
 def scaled(px: float) -> int:

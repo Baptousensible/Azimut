@@ -278,30 +278,57 @@ def lists() -> int:
     pending_languages = sum(1 for catalog in catalogs if _unfinished_messages(catalog))
     english = next((catalog for catalog in catalogs if catalog.name == "azimut_en.ts"), None)
     english_done = english is not None and not _unfinished_messages(english)
-    index = [
-        "# Traductions en attente",
-        "",
-        f"{pending_languages} langues à traduire, {total_entries} entrées.",
-        ("L'anglais est complet ; les autres langues affichent l'anglais pour les entrées "
-         "en attente." if english_done else
-         "L'anglais n'est pas complet : les entrées sans traduction s'affichent en français."),
-        "Chaque catalogue contient les mêmes entrées, marquées `unfinished` : celles qui",
-        "portent une proposition l'affichent déjà.",
-        "",
-        "Un tag de release lance `python tools/update_translations.py --missing --fallback` :",
-        "tant que l'anglais (repli) n'est pas complet, la CI refuse les paquets. Les autres",
-        "langues peuvent rester partielles : elles affichent l'anglais pour ces entrées.",
-        "",
-        "| Langue | Code | Entrées | Liste |",
-        "|---|---|---|---|",
-        *index_rows,
-        "",
-        "Régénérez ces listes avec `python tools/update_translations.py --lists` après une",
-        "mise à jour des catalogues.",
-        "",
-    ]
+    if total_entries == 0:
+        index = [
+            "# Traductions",
+            "",
+            f"Aucune traduction en attente : les {len(catalogs)} catalogues sont complets.",
+            "",
+            "Chaque catalogue contient les mêmes messages, traduits et validés. Les listes",
+            "par langue restent disponibles ci-dessous pour consultation.",
+            "",
+            "Un tag de release lance `python tools/update_translations.py --missing --fallback` :",
+            "il vérifie que chaque chaîne du code est présente et que l'anglais (repli) est",
+            "complet. `--missing --strict` exige en plus toutes les langues traduites et",
+            "validées.",
+            "",
+            "| Langue | Code | Entrées | Liste |",
+            "|---|---|---|---|",
+            *index_rows,
+            "",
+            "Régénérez ces listes avec `python tools/update_translations.py --lists` après une",
+            "mise à jour des catalogues.",
+            "",
+        ]
+    else:
+        index = [
+            "# Traductions en attente",
+            "",
+            f"{pending_languages} langues à traduire, {total_entries} entrées.",
+            ("L'anglais est complet ; les autres langues affichent l'anglais pour les entrées "
+             "en attente." if english_done else
+             "L'anglais n'est pas complet : les entrées sans traduction s'affichent en français."),
+            "Chaque catalogue contient les mêmes entrées, marquées `unfinished` : celles qui",
+            "portent une proposition l'affichent déjà.",
+            "",
+            "Un tag de release lance `python tools/update_translations.py --missing --fallback` :",
+            "tant que l'anglais (repli) n'est pas complet, la CI refuse les paquets. Les autres",
+            "langues peuvent rester partielles : elles affichent l'anglais pour ces entrées.",
+            "",
+            "| Langue | Code | Entrées | Liste |",
+            "|---|---|---|---|",
+            *index_rows,
+            "",
+            "Régénérez ces listes avec `python tools/update_translations.py --lists` après une",
+            "mise à jour des catalogues.",
+            "",
+        ]
     (DOCS / "README.md").write_text("\n".join(index), encoding="utf-8")
-    print(f"{len(catalogs)} listes, {total_entries} entrées : {DOCS.relative_to(ROOT)}")
+    try:
+        shown = DOCS.relative_to(ROOT)
+    except ValueError:
+        shown = DOCS
+    print(f"{len(catalogs)} listes, {total_entries} entrées : {shown}")
     return 0
 
 

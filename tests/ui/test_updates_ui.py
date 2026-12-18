@@ -18,7 +18,15 @@ from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from azimut.core.prefs import Preferences
-from azimut.core.updates import Asset, CheckResult, InstallKind, InstallTarget, Manifest, UpdateService
+from azimut.core.updates import (
+    Asset,
+    CheckResult,
+    InstallKind,
+    InstallTarget,
+    Manifest,
+    UpdateError,
+    UpdateService,
+)
 from azimut.ui.preferences_dialog import PreferencesPage
 from azimut.ui.updates_ui import (
     UpdateController,
@@ -460,3 +468,152 @@ def test_installer_handoff_gives_the_hash_to_the_cli(qapp, tmp_path, tmp_prefs, 
                              str(asset.size), asset.sha256]
     finally:
         dialog.deleteLater()
+
+
+def test_cancel_button_is_reenabled_after_cancel_and_failure(qapp, tmp_path, tmp_prefs,
+                                                            monkeypatch):
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), _result(tmp_path))
+    try:
+        dialog._cancel_download()
+        assert dialog.cancel_button.isEnabled() is False
+        dialog._on_download_cancelled()
+        monkeypatch.setattr(dialog, "_download_worker", lambda: None)
+        dialog._start_download()
+        assert dialog.cancel_button.isEnabled() is True
+        assert dialog.cancel_button.isHidden() is False
+        dialog._thread = None
+        dialog._on_download_failed("erreur")
+        dialog._start_download()
+        assert dialog.cancel_button.isEnabled() is True
+    finally:
+        dialog.deleteLater()
+
+
+def test_download_worker_marks_the_file_as_downloaded(tmp_path, tmp_prefs, monkeypatch):
+    import azimut.ui.updates_ui as updates_ui
+
+    marked: list[Path] = []
+    monkeypatch.setattr(updates_ui, "mark_downloaded", lambda path: marked.append(Path(path)))
+    service = _service(tmp_prefs, tmp_path)
+    path = tmp_path / "paquet.zip"
+    path.write_bytes(b"x")
+    monkeypatch.setattr(service, "download", lambda *_args, **_kwargs: path)
+    dialog = UpdateDialog(None, service, _result(tmp_path))
+    try:
+        dialog._download_worker()
+        assert marked == [path]
+    finally:
+        dialog.deleteLater()
+
+
+def test_rpm_handoff_opens_the_package_in_the_software_center(qapp, tmp_path, tmp_prefs,
+                                                              monkeypatch):
+    import azimut.ui.updates_ui as updates_ui
+
+    package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
+    package.write_bytes(b"rpm")
+    asset = Asset(name=package.name, size=3, sha256="0" * 64)
+    result = CheckResult(
+        manifest=MANIFEST,
+        target=InstallTarget(InstallKind.RPM, "linux-x64-rpm"),
+        asset=asset,
+        url="https://github.com/Baptousensible/Azimut/releases/download/v0.3.0/x.rpm",
+        current_version="0.2.1")
+    opened: list[str] = []
+    monkeypatch.setattr(updates_ui.QMessageBox, "question",
+                        lambda *_args, **_kwargs: QMessageBox.StandardButton.Yes)
+    monkeypatch.setattr(updates_ui.QDesktopServices, "openUrl",
+                        lambda url: opened.append(url.toLocalFile()) or True)
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    try:
+        dialog._downloaded = package
+        dialog._handoff()
+        assert len(opened) == 1
+        assert Path(opened[0]) == package
+    finally:
+        dialog.deleteLater()
+
+
+def test_rpm_handoff_does_nothing_when_the_user_declines(qapp, tmp_path, tmp_prefs, monkeypatch):
+    import azimut.ui.updates_ui as updates_ui
+
+    package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
+    package.write_bytes(b"rpm")
+    asset = Asset(name=package.name, size=3, sha256="0" * 64)
+    result = CheckResult(
+        manifest=MANIFEST,
+        target=InstallTarget(InstallKind.RPM, "linux-x64-rpm"),
+        asset=asset,
+        url="https://github.com/Baptousensible/Azimut/releases/download/v0.3.0/x.rpm",
+        current_version="0.2.1")
+    opened: list[str] = []
+    monkeypatch.setattr(updates_ui.QMessageBox, "question",
+                        lambda *_args, **_kwargs: QMessageBox.StandardButton.No)
+    monkeypatch.setattr(updates_ui.QDesktopServices, "openUrl",
+                        lambda url: opened.append(url.toLocalFile()) or True)
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    try:
+        dialog._downloaded = package
+        dialog._handoff()
+        assert opened == []
+    finally:
+        dialog.deleteLater()
+
+
+def test_already_skipped_version_does_not_offer_skip_again(tmp_path, tmp_prefs):
+    tmp_prefs.set("updates.skipped_version", "0.3.0")
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), _result(tmp_path))
+    try:
+        assert dialog.skip_button.isHidden() is True
+    finally:
+        dialog.deleteLater()
+
+
+def test_core_errors_are_shown_in_the_selected_language(qapp):
+    import azimut.ui.updates_ui as updates_ui
+    from azimut.core import i18n
+
+    error = UpdateError("message français", code="net_dns")
+    assert updates_ui._translated_error(error) == (
+        "Le nom du serveur de mises à jour n'a pas pu être trouvé (DNS).")
+    i18n.install(qapp, "en")
+    try:
+        assert updates_ui._translated_error(error) == (
+            "The update server name could not be found (DNS).")
+        http = UpdateError("x", code="download_http_status", params={"status": 503})
+        assert "503" in updates_ui._translated_error(http)
+    finally:
+        i18n.uninstall(qapp)
+
+
+def test_linux_package_button_offers_the_software_center(qapp):
+    import azimut.ui.updates_ui as updates_ui
+
+    assert updates_ui._install_label(InstallKind.DEB) == "Ouvrir dans le centre de logiciels"
+    assert updates_ui._install_label(InstallKind.RPM) == "Ouvrir dans le centre de logiciels"
+    assert updates_ui._install_label(InstallKind.TAR) == "Ouvrir le dossier"
+
+
+def test_controller_deletes_the_dialog_after_closing(qapp, tmp_path, tmp_prefs, monkeypatch):
+    import azimut.ui.updates_ui as updates_ui
+
+    events: list[str] = []
+
+    class FakeDialog:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def exec(self):
+            events.append("exec")
+            return 0
+
+        def deleteLater(self):
+            events.append("delete")
+
+    monkeypatch.setattr(updates_ui, "UpdateDialog", FakeDialog)
+    controller = UpdateController(None, service=_service(tmp_prefs, tmp_path))
+    try:
+        controller._on_checked(_result(tmp_path), True)
+        assert events == ["exec", "delete"]
+    finally:
+        controller.deleteLater()

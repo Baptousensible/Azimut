@@ -68,10 +68,17 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
    `key_id` / `public_key` à recopier dans `azimut/core/updates/keys.py`. **Sauvegardez la clé
    privée hors du dépôt et hors de la machine de build** (gestionnaire de secrets ou support
    chiffré) : sans elle, plus aucune release ne peut être signée ; les versions installées
-   refuseront un manifeste signé par une autre clé. Pour faire tourner la clé, ajoutez la
-   nouvelle clé publique dans `keys.py` **et** mettez à jour l'option `--key-id` de l'étape
-   « Signer le manifeste » dans `build.yml` avant de changer le secret, sinon les anciennes
-   versions ne verront plus les mises à jour et la signature sera refusée.
+   refuseront un manifeste signé par une autre clé. **Rotation de clé en deux temps** :
+   1. ajoutez la nouvelle clé publique dans `keys.py` et publiez une version intermédiaire
+      (les clients déjà installés ne connaissent encore que l'ancienne clé) ;
+   2. créez le secret d'environnement `AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY` avec l'ancienne
+      clé, remplacez `AZIMUT_UPDATE_SIGNING_KEY` par la nouvelle, puis alignez `--key-id`
+      dans `build.yml`. Le manifeste garde les champs historiques `key_id`/`signature` à la
+      racine (lus par les clients ≤ 0.3.3, qui ignorent les champs inconnus) et ajoute la
+      nouvelle signature dans `signatures` (4 au total) : les anciens clients valident
+      l'ancienne clé, les nouveaux la nouvelle ;
+   3. une fois la version intermédiaire adoptée, supprimez le secret précédent. Une clé
+      retirée de `keys.py` n'est plus acceptée par les nouvelles versions (révocation).
 
    Dans GitHub : *Settings → Environments → New environment* → `release`, ajoutez une règle
    d'approbation manuelle et, dans *Deployment branches and tags*, n'autorisez que la branche
@@ -237,7 +244,8 @@ Intel, effacez sa ligne dans la matrice de `build.yml`.
 | Forcer une version d'ExifTool | `python packaging/fetch_binaries.py --update-lock --exiftool-version 13.59`, relire le diff, committer le verrou |
 | Votre vrai logo | committez `azimut/resources/azimut.png` (1024×1024, fond transparent) : `packaging/azimut.png`, l'`.ico` Windows (15 crans cibles, 16 → 256 px), l'`.icns` macOS (10 emplacements : 16 et 32 px en ARGB, 128 → 1024 px et crans 2× en PNG, marge du gabarit Apple) et les 13 PNG hicolor Linux (16 → 512 px) en sont déduits. `build.py` les régénère à chaque build. Un `azimut/resources/azimut.svg` éventuel part en plus dans `hicolor/scalable`. Sans logo, une boussole de substitution est dessinée. |
 | Nom de l'éditeur dans l'installeur | `AppPublisher` dans `packaging/azimut.iss` |
-| Clé de signature des mises à jour | `python packaging/update_signing_key.py --check` ; clé publique dans `azimut/core/updates/keys.py`, clé privée dans `.secrets/`, secret d'environnement GitHub `release` : `AZIMUT_UPDATE_SIGNING_KEY` |
+| Clé de signature des mises à jour | `python packaging/update_signing_key.py --check` ; clé publique dans `azimut/core/updates/keys.py`, clé privée dans `.secrets/`, secret d'environnement GitHub `release` : `AZIMUT_UPDATE_SIGNING_KEY` (et `AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY` pendant une rotation) |
+| Version client minimale | variable de dépôt GitHub `AZIMUT_MIN_CLIENT` (ex. `0.3.3`) : le workflow la passe à `--min-client` ; les clients plus anciens reçoivent une demande de mise à jour manuelle. La CI refuse une valeur supérieure à la version publiée |
 | Protéger les tags de version | déjà actif : *Settings → Rules → Rulesets*, « Tags de version (v*) » couvre `refs/tags/v*` ; seule l'administration du dépôt peut créer, déplacer ou supprimer un tel tag |
 | Vérifier un manifeste local | voir « Vérifier un manifeste local » ci-dessous |
 
@@ -298,10 +306,9 @@ dist/Azimut/Azimut --selftest rapport.json && python packaging/check_selftest.py
 
 ## Traductions des nouvelles chaînes
 
-Les 186 chaînes ajoutées depuis la dernière campagne sont maintenant dans les 27 catalogues.
-L'anglais est complet : c'est le repli de toutes les langues. Dans les autres langues, les
-entrées restent `unfinished` et s'affichent en anglais jusqu'à leur traduction ; la liste par
-langue est dans `docs/traductions/` (régénérée par
+Les chaînes ajoutées depuis la dernière campagne sont dans les 27 catalogues.
+Toutes les langues sont traduites (`python tools/update_translations.py --missing --strict`).
+La liste par langue est dans `docs/traductions/` (régénérée par
 `python tools/update_translations.py --lists`). Traduisez dans Qt Linguist ou directement
 dans le `.ts`, puis recompilez avec `python tools/update_translations.py --release`. Les
 catalogues concurrents ne doivent pas être écrasés par un `lupdate` global.
@@ -321,10 +328,11 @@ Le build des paquets recompile aussi les `.qm` depuis les `.ts` du commit (`--re
 - Les paquets `.deb` et `.rpm` installent dans `/opt/azimut` et ne remplacent aucune bibliothèque système.
 - **Notifieur de mise à jour** (et non auto-update silencieux) : Azimut vérifie au plus une fois
   par 24 h, au démarrage puis périodiquement, vérifie une signature Ed25519, télécharge avec
-  reprise et SHA-256, puis ouvre l'installeur ou le dossier. L'installeur Windows met à jour sur
-  place (même `AppId`, `CloseApplications=yes`) ; Linux et macOS restent installés par le
-  gestionnaire de paquets ou par glisser-déposer. Rien n'est exécuté sans confirmation et
-  `sudo` n'est jamais lancé.
+  reprise et SHA-256, puis ouvre l'installeur ou le dossier. Sur Linux, un paquet `.deb` ou
+  `.rpm` vérifié est proposé au centre de logiciels après confirmation (repli : chemin affiché
+  et dossier ouvert). L'installeur Windows met à jour sur place (même `AppId`,
+  `CloseApplications=yes`) ; Linux et macOS restent installés par le gestionnaire de paquets
+  ou par glisser-déposer. Rien n'est exécuté sans confirmation et `sudo` n'est jamais lancé.
 - **MSIX / Microsoft Store** : non implémenté. Un paquet Store serait mis à jour par le Store,
   mais la virtualisation AppData peut gêner `Preferences` et `HistoryStore`, et `ERROR_PACKAGES_IN_USE`
   peut interrompre une conversion longue ; c'est un chantier séparé.

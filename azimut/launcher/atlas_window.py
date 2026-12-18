@@ -62,7 +62,7 @@ from azimut.ui.notification import PersistentNotification, SleepGuardNotificatio
 from azimut.ui.preferences_dialog import PreferencesPage
 from azimut.ui.updates_ui import UpdateController
 from azimut.ui.theme import (
-    ThemeManager, caption_point_size, repolish, scaled, system_text_scale, token,
+    ThemeManager, caption_point_size, connect_theme, repolish, scaled, system_text_scale, token,
 )
 from azimut.ui.widgets import GOLDEN_RATIO, Card, IconLabel, StatusChip, plain_tooltip
 
@@ -127,6 +127,7 @@ class ModuleCard(Card):
         self.tagline_label = QLabel(QCoreApplication.translate("Modules", spec.tagline))
         self.tagline_label.setWordWrap(True)
         self.body_layout.addWidget(self.tagline_label)
+        self._sync_header_alignment()
 
         self.chips_layout = QHBoxLayout()
         for name in spec.requires:
@@ -161,7 +162,20 @@ class ModuleCard(Card):
 
         self.refresh_binaries()
         self.restyle()
-        ThemeManager.instance().changed.connect(self.restyle)
+        connect_theme(self, self.restyle)
+
+    def _sync_header_alignment(self) -> None:
+        """Aligne le nom et la tagline du côté de l'icône, selon le sens de lecture."""
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        align = (Qt.AlignmentFlag.AlignRight if rtl else Qt.AlignmentFlag.AlignLeft) \
+            | Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignAbsolute
+        self.name_label.setAlignment(align)
+        self.tagline_label.setAlignment(align)
+
+    def changeEvent(self, event) -> None:  # noqa: N802 - API Qt
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.LayoutDirectionChange:
+            self._sync_header_alignment()
 
     # ── état ──
     def is_failed(self) -> bool:
@@ -373,7 +387,8 @@ class _ToolsTabBar(GlassTabBar):
     La largeur calculée par Qt ajoutait une centaine de pixels par onglet : « Tags »
     occupait 216 px pour 113 px de texte. On la calcule ici à partir du contenu réel, ce qui
     garde des onglets proportionnés à leur nom et à la croix. Le libellé est aligné sur le
-    padding gauche de l'onglet ; la croix réserve sa place à droite, au même retrait.
+    padding de départ de l'onglet ; la croix réserve sa place à l'opposé (à droite en
+    lecture gauche-droite, à gauche en lecture droite-gauche), au même retrait.
     """
 
     PAD = 14            # respiration du libellé quand l'onglet n'a pas de croix
@@ -440,6 +455,10 @@ class _ToolsTabBar(GlassTabBar):
         self._collapse_selection_on_release = False
         self._arranging_group = False
         self.tabMoved.connect(self._note_group_drag)
+
+    def _rtl(self) -> bool:
+        """Vrai quand la barre suit une lecture droite-gauche (arabe, hébreu)."""
+        return self.layoutDirection() == Qt.LayoutDirection.RightToLeft
 
     def _apply_native_style_workaround(self) -> None:
         """Rend la barre d'onglets indépendante du style natif de macOS.
@@ -748,18 +767,22 @@ class _ToolsTabBar(GlassTabBar):
     def _group_drop_slot(self, x: float, direction: int) -> int:
         """Nombre d'onglets non sélectionnés à laisser avant le groupe.
 
-        Vers la droite, un onglet dont le centre est dépassé passe avant le groupe ;
-        vers la gauche, il faut aller au-delà de son centre pour le laisser derrière.
-        Ce sens évite qu'un dépôt au centre du dernier onglet place le groupe avant lui.
+        En lecture gauche-droite, un onglet dont le centre est dépassé vers la droite
+        passe avant le groupe ; en lecture droite-gauche, c'est l'inverse. Ce sens évite
+        qu'un dépôt au centre du dernier onglet place le groupe avant lui.
         """
         group = set(self._group_order)
         slot = 0
+        rtl = self._rtl()
         for index in range(1, self.count()):
             tab_id = self._tab_id(index)
             if tab_id in group:
                 continue
             center = self.tabRect(index).center().x()
-            if center < x or (direction > 0 and center == x):
+            if rtl:
+                if center > x or (direction < 0 and center == x):
+                    slot += 1
+            elif center < x or (direction > 0 and center == x):
                 slot += 1
         return slot
 
@@ -822,8 +845,12 @@ class _ToolsTabBar(GlassTabBar):
                 and event.modifiers() & Qt.KeyboardModifier.ShiftModifier
                 and self.count() > 1):
             # Maj+flèches étend la sélection depuis l'onglet d'ancrage, comme
-            # Maj+clic, pour pouvoir fermer plusieurs onglets sans souris.
-            step = -1 if event.key() == Qt.Key.Key_Left else 1
+            # Maj+clic, pour pouvoir fermer plusieurs onglets sans souris. En RTL,
+            # l'ordre visuel est inversé : la flèche gauche avance dans les index.
+            if self._rtl():
+                step = 1 if event.key() == Qt.Key.Key_Left else -1
+            else:
+                step = -1 if event.key() == Qt.Key.Key_Left else 1
             target = max(1, min(self.count() - 1, self.currentIndex() + step))
             if target != self.currentIndex():
                 self._select_range_to(target)
@@ -905,13 +932,19 @@ class _ToolsTabBar(GlassTabBar):
             return
         if self._pressed_tab > 0 and event.buttons() & Qt.MouseButton.LeftButton:
             home = self.tabRect(0)
-            if home.isValid() and event.position().x() <= home.right() + scaled(3):
-                # On garde le curseur juste après l'onglet fixe : un module peut être
-                # réordonné après lui, mais jamais avant.
-                point = QPointF(home.right() + scaled(4), event.position().y())
-                event = QMouseEvent(
-                    event.type(), point, QPointF(self.mapToGlobal(point.toPoint())),
-                    event.button(), event.buttons(), event.modifiers())
+            if home.isValid():
+                # On garde le curseur juste après l'onglet fixe dans le sens de
+                # lecture : un module peut être réordonné après lui, jamais avant.
+                if self._rtl():
+                    clamped = event.position().x() >= home.left() - scaled(3)
+                    point = QPointF(home.left() - scaled(4), event.position().y())
+                else:
+                    clamped = event.position().x() <= home.right() + scaled(3)
+                    point = QPointF(home.right() + scaled(4), event.position().y())
+                if clamped:
+                    event = QMouseEvent(
+                        event.type(), point, QPointF(self.mapToGlobal(point.toPoint())),
+                        event.button(), event.buttons(), event.modifiers())
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802
@@ -1015,14 +1048,21 @@ class _ToolsTabBar(GlassTabBar):
 
     def _close_button_spot(self, index: int, button: QWidget,
                            cell: QRectF | None = None) -> QPoint | None:
-        """Position voulue d'une croix : même retrait que le libellé, axe de la capsule."""
+        """Position voulue d'une croix : même retrait que le libellé, axe de la capsule.
+
+        En lecture droite-gauche, la croix passe à gauche de l'onglet pour rester du
+        côté opposé au libellé.
+        """
         if cell is None:
             cell = QRectF(self.tabRect(index))
         capsule = self._capsule_rect(cell)
         if cell.isEmpty() or capsule.isNull():
             return None
-        return QPoint(round(cell.right()) - scaled(self.EDGE) - button.width(),
-                      round(capsule.center().y() - button.height() / 2))
+        if self._rtl():
+            x = round(cell.left()) + scaled(self.EDGE)
+        else:
+            x = round(cell.right()) - scaled(self.EDGE) - button.width()
+        return QPoint(x, round(capsule.center().y() - button.height() / 2))
 
     def place_close_buttons(self) -> None:
         """Aligne les croix sur le retrait du libellé et sur l'axe de la capsule.
@@ -1054,6 +1094,15 @@ class _ToolsTabBar(GlassTabBar):
         self.place_close_buttons()
         if not self._selection_animating:
             self._sync_selection_rect()
+
+    def changeEvent(self, event) -> None:  # noqa: N802
+        """Recale les croix et la sélection quand la lecture change (RTL ↔ LTR)."""
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.LayoutDirectionChange:
+            self.place_close_buttons()
+            if not self._selection_animating:
+                self._sync_selection_rect()
+            self.update()
 
     def minimumTabSizeHint(self, index: int) -> QSize:  # noqa: N802
         return self.tabSizeHint(index)
@@ -1418,11 +1467,13 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         self.setCentralWidget(central)
 
         self._restyle()
-        ThemeManager.instance().changed.connect(self._restyle)
-        ThemeManager.instance().accessibility_changed.connect(self._on_accessibility_changed)
+        connect_theme(self, self._restyle)
+        connect_theme(self, self._on_accessibility_changed, "accessibility_changed")
         self._update_banner()
         self._sync_header(animate=False)
         self._install_module_shortcuts()
+        self._fullscreen_shortcut = QShortcut(QKeySequence("F11"), self)
+        self._fullscreen_shortcut.activated.connect(self._toggle_fullscreen)
         self._build_menu()
         self._update_check_scheduled = False
         self._update_controller = UpdateController(self, busy_provider=lambda: bool(self._tab_busy))
@@ -1437,6 +1488,13 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         """Reprend le zoom mémorisé par l'écran où la fenêtre se trouve."""
         if screen is not None:
             ThemeManager.instance().activate_screen(screen)
+
+    def _toggle_fullscreen(self) -> None:
+        """Bascule le plein écran de la fenêtre d'Azimut (F11)."""
+        if self.isFullScreen():
+            self.showNormal()
+        else:
+            self.showFullScreen()
 
     def _build_pages(self, history_store: HistoryStore | None) -> None:
         """Prépare la page des outils et celle de l'activité."""
@@ -2517,13 +2575,30 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
             if current is not None:
                 self._remove_module_tab(current)
             self._forget_module_busy(module_id)
-        if not self._shutting_down:
-            self._sync_header()
-            if self._dashboard is not None:
-                try:
-                    self._dashboard.refresh_history()
-                except RuntimeError as exc:
-                    log.debug("Rafraîchissement de l'historique ignoré : %s", exc)
+        if self._shutting_down:
+            if not self._windows:
+                QTimer.singleShot(0, self._finish_shutdown)
+            return
+        self._refresh_after_module_close()
+
+    def _refresh_after_module_close(self) -> None:
+        """Met à jour l'en-tête et l'historique après la fermeture d'un onglet."""
+        if self._shutting_down:
+            return
+        self._sync_header()
+        if self._dashboard is not None:
+            try:
+                self._dashboard.refresh_history()
+            except RuntimeError as exc:
+                log.debug("Rafraîchissement de l'historique ignoré : %s", exc)
+
+    def _finish_shutdown(self) -> None:
+        """Dernier module fermé pendant l'arrêt : terminer la fermeture d'Azimut."""
+        try:
+            if self.isVisible():
+                self.close()
+        except RuntimeError as exc:
+            log.debug("Fermeture finale ignorée : %s", exc)
 
     def _remove_module_tab(self, window: QWidget) -> None:
         index = self._module_tab_index(window)
@@ -2549,24 +2624,23 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         if module_id and module_id in self._tab_busy:
             if not self._confirm_close_with_busy({module_id}, closing_tab=True):
                 return
-        self.tools_page.removeTab(index)
+        try:
+            closed = bool(window.close())
+        except RuntimeError as exc:
+            log.debug("Fermeture de fenêtre ignorée : %s", exc)
+            closed = True
+        if not closed:
+            # Traitement en cours : la fenêtre reste ouverte et se fermera elle-même à la
+            # fin du worker ; son signal destroyed retirera l'onglet (_on_module_closed).
+            return
+        self._remove_module_tab(window)
         self._set_hovered_tab(-1)
         if isinstance(bar, _ToolsTabBar):
             bar.prune_selection()
-        if module_id:
+        if module_id and self._windows.get(module_id) is window:
             self._windows.pop(module_id, None)
             self._forget_module_busy(module_id)
-        try:
-            window.close()
-        except RuntimeError as exc:
-            log.debug("Fermeture de fenêtre ignorée : %s", exc)
-        if not self._shutting_down:
-            self._sync_header()
-            if self._dashboard is not None:
-                try:
-                    self._dashboard.refresh_history()
-                except RuntimeError as exc:
-                    log.debug("Rafraîchissement de l'historique ignoré : %s", exc)
+        self._refresh_after_module_close()
 
     def _close_current_tab(self) -> None:
         """Ferme l'onglet actif depuis la barre avec la touche Suppr."""
@@ -2586,25 +2660,24 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
             return
         bar.clear_selection()
         for module_id in module_ids:
-            window = self._windows.pop(module_id, None)
+            window = self._windows.get(module_id)
             if window is None:
                 continue
-            index = self._module_tab_index(window)
-            if index > 0:
-                self.tools_page.removeTab(index)
-            self._forget_module_busy(module_id)
             try:
-                window.close()
+                closed = bool(window.close())
             except RuntimeError as exc:
                 log.debug("Fermeture de fenêtre ignorée : %s", exc)
+                closed = True
+            if not closed:
+                continue                # reste dans _windows et son onglet ; fermeture différée
+            if self._windows.get(module_id) is window:
+                self._windows.pop(module_id, None)
+                index = self._module_tab_index(window)
+                if index > 0:
+                    self.tools_page.removeTab(index)
+            self._forget_module_busy(module_id)
         self._set_hovered_tab(-1)
-        if not self._shutting_down:
-            self._sync_header()
-            if self._dashboard is not None:
-                try:
-                    self._dashboard.refresh_history()
-                except RuntimeError as exc:
-                    log.debug("Rafraîchissement de l'historique ignoré : %s", exc)
+        self._refresh_after_module_close()
 
     def restart(self) -> bool:
         """Relance Azimut dans une nouvelle instance (préférences déjà enregistrées)."""
@@ -2648,7 +2721,9 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         box.setDefaultButton(cancel_button)
         box.setEscapeButton(cancel_button)
         box.exec()
-        return box.clickedButton() is close_button
+        accepted = box.clickedButton() is close_button
+        box.deleteLater()
+        return accepted
 
     def closeEvent(self, event) -> None:  # noqa: N802
         # Ne pas interrompre un traitement sans accord (une fermeture programmée pendant
@@ -2660,11 +2735,18 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         self._shutting_down = True
         self._tab_icon_timer.stop()
         self._tab_busy.clear()
+        pending = False
         for window in list(self._windows.values()):
             try:
-                window.close()
+                if not window.close():
+                    pending = True
             except RuntimeError as exc:
                 log.debug("Fermeture de fenêtre ignorée à l'arrêt : %s", exc)
+        if pending:
+            # Un module occupé termine son annulation : on attend sa destruction réelle
+            # avant de détruire Azimut (sinon son QThread serait détruit en plein vol).
+            event.ignore()
+            return
         self._windows.clear()
         if self._dashboard is not None:
             self._dashboard.shutdown()

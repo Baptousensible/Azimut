@@ -97,14 +97,43 @@ def atomic_write_text(path: Path, text: str, encoding: str = "utf-8") -> None:
         raise
 
 
+MAX_NAME_BYTES = 255
+
+
+def numbered_name(dest: Path, index: int) -> str:
+    """« nom__index.ext » tenant en 255 octets UTF-8 (même schéma que Convert).
+
+    Un nom déjà proche de la limite est tronqué sans casser un caractère multi-octets, avec un
+    condensat déterministe : « photo__1.avif » reste lisible, un nom long reste unique.
+    """
+    dest = Path(dest)
+    suffix = dest.suffix
+    suffix_b = suffix.encode("utf-8")
+    if len(suffix_b) > MAX_NAME_BYTES:
+        suffix = suffix_b[:MAX_NAME_BYTES].decode("utf-8", errors="ignore")
+        suffix_b = suffix.encode("utf-8")
+    stem = f"{dest.stem}__{index}"
+    full = stem + suffix
+    if len(full.encode("utf-8")) <= MAX_NAME_BYTES:
+        return full
+    digest = hashlib.sha256(f"{dest.name}__{index}".encode("utf-8", errors="surrogatepass")).hexdigest()[:8]
+    marker = f"~{digest}"
+    budget = MAX_NAME_BYTES - len(suffix_b) - len(marker)
+    if budget < 1:
+        return marker[:max(1, MAX_NAME_BYTES - len(suffix_b))]
+    raw = stem.encode("utf-8")
+    head = raw[:budget].decode("utf-8", errors="ignore")
+    return f"{head}{marker}{suffix}"
+
+
 def unique_path(dest: Path) -> Path:
-    """``dest`` s'il est libre, sinon « nom__1.ext », « nom__2.ext »…"""
+    """``dest`` s'il est libre, sinon « nom__1.ext », « nom__2.ext »… (noms bornés en octets)."""
     dest = Path(dest)
     if not os.path.lexists(dest):
         return dest
     i = 1
     while True:
-        candidate = dest.with_name(f"{dest.stem}__{i}{dest.suffix}")
+        candidate = dest.with_name(numbered_name(dest, i))
         if not os.path.lexists(candidate):
             return candidate
         i += 1
@@ -213,7 +242,8 @@ def _is_junction(entry: os.DirEntry) -> bool:
 def iter_files(root: Path, *, recursive: bool = True, extensions: Iterable[str] | None = None,
                skip_hidden: bool = True, follow_symlinks: bool = False,
                cancel: Callable[[], bool] | None = None,
-               on_link: Callable[[Path], None] | None = None) -> Iterator[Path]:
+               on_link: Callable[[Path], None] | None = None,
+               on_error: Callable[[Path, OSError], None] | None = None) -> Iterator[Path]:
     """Parcourt ``root`` et produit les fichiers (ordre alphabétique par dossier).
 
     ``extensions`` : minuscules avec le point (« .jpg ») ; ``None`` = tous.
@@ -221,6 +251,8 @@ def iter_files(root: Path, *, recursive: bool = True, extensions: Iterable[str] 
     Sont « cachés » les noms commençant par un point (fichiers et dossiers).
     ``on_link(chemin)`` est appelé pour chaque lien symbolique écarté (sans ``follow_symlinks``) dont l'extension
     est demandée : le compteur « liens ignorés » d'un journal repose dessus (LOG-011).
+    ``on_error(dossier, exception)`` est appelé quand un dossier ne peut pas être parcouru :
+    l'appelant peut ainsi signaler les dossiers illisibles au lieu de les taire.
     """
     wanted = None if extensions is None else {_norm_ext(e) for e in extensions}
     stack: list[Path] = [Path(root)]
@@ -240,7 +272,9 @@ def iter_files(root: Path, *, recursive: bool = True, extensions: Iterable[str] 
         try:
             with os.scandir(folder) as it:
                 entries = sorted(it, key=lambda e: e.name)
-        except OSError:
+        except OSError as exc:
+            if on_error is not None:
+                on_error(folder, exc)
             continue
         subdirs: list[Path] = []
         for entry in entries:

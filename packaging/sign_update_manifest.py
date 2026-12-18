@@ -24,6 +24,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
 MAX_MANIFEST_BYTES = 64 * 1024
+MAX_SIGNATURES = 4
 DEFAULT_ENV = "AZIMUT_UPDATE_SIGNING_KEY"
 
 
@@ -75,15 +76,10 @@ def key_id(public: str) -> str:
     return hashlib.sha256(base64.b64decode(public)).hexdigest()[:16]
 
 
-def sign_manifest(manifest: bytes, key: Ed25519PrivateKey, *, expected_key_id: str | None = None) -> dict:
-    """Retourne la signature détachée, après avoir vérifié la clé et les limites."""
-    if not manifest or len(manifest) > MAX_MANIFEST_BYTES:
-        raise SigningError("Taille de manifeste invalide.")
+def _sign_one(manifest: bytes, key: Ed25519PrivateKey) -> dict:
+    """Signature d'une clé, vérifiée immédiatement avant d'être renvoyée."""
     public = public_b64(key)
     identifier = key_id(public)
-    if expected_key_id and expected_key_id != identifier:
-        raise SigningError(
-            f"La clé fournie a l'identifiant {identifier}, pas {expected_key_id}.")
     signature = key.sign(manifest)
     try:
         Ed25519PublicKey.from_public_bytes(base64.b64decode(public)).verify(signature, manifest)
@@ -95,23 +91,67 @@ def sign_manifest(manifest: bytes, key: Ed25519PrivateKey, *, expected_key_id: s
     }
 
 
+def sign_manifest_many(manifest: bytes, keys: list[Ed25519PrivateKey], *,
+                       expected_key_id: str | None = None) -> dict:
+    """Signe avec une ou plusieurs clés (rotation : ancienne et nouvelle ensemble).
+
+    La première clé produit toujours les champs historiques ``key_id`` et ``signature``
+    à la racine, seuls lus par les clients ≤ 0.3.3 : pendant une rotation, placez en
+    premier la clé déjà connue des anciens clients. Les clés suivantes sont ajoutées dans
+    ``signatures`` (4 signatures au total). ``expected_key_id`` doit désigner l'une des
+    clés fournies (garde-fou vers la clé primaire de ``keys.py``).
+    """
+    if not manifest or len(manifest) > MAX_MANIFEST_BYTES:
+        raise SigningError("Taille de manifeste invalide.")
+    keys = list(keys)
+    if not keys:
+        raise SigningError("Aucune clé de signature fournie.")
+    if len(keys) > MAX_SIGNATURES:
+        raise SigningError(f"{MAX_SIGNATURES} signatures au maximum.")
+    identifiers = [key_id(public_b64(key)) for key in keys]
+    if len(set(identifiers)) != len(identifiers):
+        raise SigningError("La même clé a été fournie deux fois.")
+    if expected_key_id and expected_key_id not in identifiers:
+        raise SigningError(
+            f"La clé attendue {expected_key_id} n'est pas parmi les clés fournies "
+            f"({', '.join(identifiers)}).")
+    entries = [_sign_one(manifest, key) for key in keys]
+    payload = dict(entries[0])
+    if len(entries) > 1:
+        payload["signatures"] = entries[1:]
+    return payload
+
+
+def sign_manifest(manifest: bytes, key: Ed25519PrivateKey, *,
+                  expected_key_id: str | None = None) -> dict:
+    """Retourne la signature détachée d'une seule clé (format historique)."""
+    return sign_manifest_many(manifest, [key], expected_key_id=expected_key_id)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=None,
                         help="signature (défaut : <manifest>.sig)")
-    parser.add_argument("--key", type=Path, default=None,
-                        help="fichier de clé privée (sinon variable d'environnement)")
-    parser.add_argument("--key-env", default=DEFAULT_ENV,
-                        help=f"nom du secret CI (défaut : {DEFAULT_ENV})")
+    parser.add_argument("--key", type=Path, action="append", default=None,
+                        help="fichier de clé privée (répétable pendant une rotation)")
+    parser.add_argument("--key-env", action="append", default=None,
+                        help=f"nom du secret CI (défaut : {DEFAULT_ENV}, répétable)")
     parser.add_argument("--key-id", default=None,
-                        help="identifiant attendu dans keys.py (garde-fou)")
+                        help="identifiant attendu de la clé primaire dans keys.py (garde-fou)")
     args = parser.parse_args(argv)
     try:
         manifest = args.manifest.read_bytes()
-        key = load_private_key(args.key) if args.key else load_private_from_env(args.key_env)
-        payload = sign_manifest(manifest, key, expected_key_id=args.key_id)
+        keys: list[Ed25519PrivateKey] = []
+        for path in args.key or []:
+            keys.append(load_private_key(path))
+        env_names = list(args.key_env or [])
+        if not args.key and not env_names:
+            env_names = [DEFAULT_ENV]
+        for env_name in env_names:
+            keys.append(load_private_from_env(env_name))
+        payload = sign_manifest_many(manifest, keys, expected_key_id=args.key_id)
     except (SigningError, OSError) as exc:
         print(f"Erreur : {exc}", file=sys.stderr)
         return 1
@@ -121,6 +161,8 @@ def main(argv: list[str] | None = None) -> int:
                       encoding="utf-8", newline="\n")
     print(f"Signature écrite dans {output}")
     print(f"key_id={payload['key_id']}")
+    for entry in payload.get("signatures", []):
+        print(f"key_id={entry['key_id']}")
     return 0
 
 

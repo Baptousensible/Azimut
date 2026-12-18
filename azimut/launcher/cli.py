@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -126,6 +127,32 @@ def _windows_message(message: str) -> None:
         log.debug("MessageBoxW indisponible", exc_info=True)
 
 
+def _record_outcome_status(version: str, status: str, message: str = "") -> None:
+    """Écrit le résultat d'une installation sans jamais bloquer le lanceur."""
+    try:
+        from azimut.core.paths import update_cache_dir
+        from azimut.core.updates import write_update_outcome
+
+        write_update_outcome(update_cache_dir(), version, status, message)
+    except Exception:                                # le diagnostic ne doit jamais bloquer
+        log.debug("Résultat d'installation non enregistré", exc_info=True)
+
+
+def _record_apply_failure(message: str) -> None:
+    """Marque comme échouée une installation qui venait de démarrer, sans jamais bloquer."""
+    try:
+        from azimut.core.paths import update_cache_dir
+        from azimut.core.updates import read_update_outcome, write_update_outcome
+
+        cache = update_cache_dir()
+        outcome = read_update_outcome(cache)
+        if (outcome and outcome.get("status") == "started"
+                and isinstance(outcome.get("version"), str)):
+            write_update_outcome(cache, outcome["version"], "failed", message)
+    except Exception:                                # le diagnostic ne doit jamais bloquer
+        log.debug("Résultat d'installation non mis à jour", exc_info=True)
+
+
 def _cmd_apply_update(args: list[str]) -> int:
     """Lance l'installeur vérifié après la fermeture d'Azimut (interne Windows)."""
     if len(args) != 4:
@@ -135,6 +162,8 @@ def _cmd_apply_update(args: list[str]) -> int:
         size = int(args[2])
         sha256 = args[3].lower()
     except ValueError:
+        return 2
+    if pid <= 0:
         return 2
     if size <= 0 or len(sha256) != 64 or any(char not in "0123456789abcdef"
                                              for char in sha256):
@@ -155,35 +184,122 @@ def _cmd_apply_update(args: list[str]) -> int:
     # juste avant de le confier au système.
     if not verify_file(installer, size, sha256):
         _write(sys.stderr, "Erreur : installeur de mise à jour corrompu.")
+        _record_apply_failure("Le fichier de mise à jour est incomplet ou a changé.")
         _windows_message("Le fichier de mise à jour est incomplet ou a changé. "
                          "Relancez Azimut et téléchargez à nouveau la mise à jour.")
         return 2
     starter = getattr(os, "startfile", None)
     if starter is None:
+        _record_apply_failure("L'installeur de mise à jour n'a pas pu être lancé.")
         return 2
     _wait_for_process_exit(pid)
     # L'attente peut durer 30 s : on revérifie l'empreinte une dernière fois pour fermer la
     # fenêtre entre le contrôle et le lancement.
     if not verify_file(installer, size, sha256):
         _write(sys.stderr, "Erreur : installeur de mise à jour modifié pendant la fermeture d'Azimut.")
+        _record_apply_failure("Le fichier de mise à jour a changé pendant la fermeture d'Azimut.")
         _windows_message("Le fichier de mise à jour a changé pendant la fermeture d'Azimut. "
                          "Relancez Azimut et téléchargez à nouveau la mise à jour.")
         return 2
     try:
         starter(str(installer))
     except OSError:
+        _record_apply_failure("L'installeur de mise à jour n'a pas pu être lancé.")
         _windows_message("L'installeur de mise à jour n'a pas pu être lancé. "
                          "Ouvrez le dossier de téléchargement et lancez-le manuellement.")
         return 1
     return 0
 
 
-def _run_atlas(*, force_welcome: bool = False) -> int:
+def _cmd_apply_portable_update(args: list[str]) -> int:
+    """Installe une archive portable Windows après la fermeture d'Azimut (interne)."""
+    if len(args) != 7:
+        return 2
     try:
+        pid = int(args[1])
+        size = int(args[2])
+        sha256 = args[3].lower()
+        version = args[4]
+        target_executable = Path(args[5]).resolve()
+        install_root = Path(args[6]).resolve()
+    except (ValueError, OSError):
+        return 2
+    if (pid <= 0 or size <= 0 or len(sha256) != 64
+            or any(char not in "0123456789abcdef" for char in sha256)
+            or re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?", version) is None):
+        return 2
+    if (target_executable.name.lower() != "azimut.exe"
+            or target_executable.parent != install_root
+            or not install_root.is_dir() or not target_executable.is_file()):
+        return 2
+    try:
+        from azimut.core.paths import update_cache_dir
+        from azimut.core.updates import UpdateError, apply_zip_update, verify_file
+
+        archive = Path(args[0]).resolve()
+        allowed = update_cache_dir().resolve()
+        if (not archive.is_file() or archive.suffix.lower() != ".zip"
+                or not archive.is_relative_to(allowed)):
+            _write(sys.stderr, "Erreur : archive portable de mise à jour refusée.")
+            return 2
+    except OSError:
+        return 2
+    if not verify_file(archive, size, sha256):
+        _write(sys.stderr, "Erreur : archive portable de mise à jour corrompue.")
+        _record_apply_failure("apply_source_invalid")
+        return 2
+    _wait_for_process_exit(pid)
+    if not verify_file(archive, size, sha256):
+        _write(sys.stderr, "Erreur : archive portable modifiée pendant la fermeture d'Azimut.")
+        _record_apply_failure("apply_source_invalid")
+        return 2
+    try:
+        new_executable = apply_zip_update(
+            archive, target_executable, install_root,
+            expected_size=size, expected_sha256=sha256, expected_version=version)
+    except UpdateError as exc:
+        _write(sys.stderr, f"Erreur : mise à jour portable impossible ({exc.code}).")
+        _record_apply_failure(exc.code)
+        _windows_message("La mise à jour portable n'a pas pu être installée. "
+                         "Ouvrez le dossier et remplacez-le manuellement.")
+        return 1
+    except Exception:
+        log.exception("Mise à jour portable impossible")
+        _record_apply_failure("apply_replace_failed")
+        return 1
+    _record_outcome_status(version, "done")
+    starter = getattr(os, "startfile", None)
+    try:
+        if starter is not None:
+            starter(str(new_executable))
+        else:
+            import subprocess
+
+            subprocess.Popen([str(new_executable)], close_fds=True)
+    except OSError:
+        log.exception("Nouvelle version portable non relancée")
+    return 0
+
+
+def _run_atlas(*, force_welcome: bool = False) -> int:
+    lock = None
+    try:
+        from azimut.core.paths import user_cache_dir
         from azimut.core.prefs import Preferences
-        from azimut.launcher.atlas_window import AtlasWindow
         from azimut.ui.app import create_app, shutdown_ui
 
+        # Une seule instance principale : deux fenêtres écrivent les mêmes préférences,
+        # l'historique et les journaux, et peuvent se détruire mutuellement leurs fichiers.
+        try:
+            from PySide6.QtCore import QLockFile
+            candidate = QLockFile(str(user_cache_dir() / "azimut.lock"))
+            if not candidate.tryLock(100):
+                log.info("Azimut est déjà ouvert : nouveau lancement ignoré")
+                return 0
+            lock = candidate
+        except Exception:
+            # Un dossier de cache en lecture seule ne doit pas empêcher l'application de démarrer.
+            log.exception("Verrou d'instance indisponible ; démarrage sans verrou")
         app = create_app([_PROG])
         # Avant la fenêtre principale : la langue et l'apparence choisies s'appliquent
         # déjà à l'Atlas, et un échec de l'accueil (même à l'import) ne bloque jamais
@@ -196,6 +312,9 @@ def _run_atlas(*, force_welcome: bool = False) -> int:
                 return 0
         except Exception:
             log.exception("Écran d'accueil impossible ; démarrage normal")
+        # Après create_app() et l'accueil : la langue définitive est installée avant
+        # d'importer l'Atlas et les modules (les constantes traduites à l'import en dépendent).
+        from azimut.launcher.atlas_window import AtlasWindow
         window = AtlasWindow()
         window.show()
         code = int(app.exec())
@@ -205,6 +324,9 @@ def _run_atlas(*, force_welcome: bool = False) -> int:
         log.exception("Échec du démarrage d'Azimut")
         _write(sys.stderr, "Erreur : Azimut n'a pas pu démarrer (voir le journal).")
         return 1
+    finally:
+        if lock is not None:
+            lock.unlock()
 
 
 def _run_module(module_id: str, paths: list[str]) -> int:
@@ -243,6 +365,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_check_updates()
     if first == "--apply-update":
         return _cmd_apply_update(args[1:])
+    if first == "--apply-portable-update":
+        return _cmd_apply_portable_update(args[1:])
     if first == "--selftest":
         from azimut.launcher import selftest
 

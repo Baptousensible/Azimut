@@ -300,8 +300,9 @@ def test_window_filter_remove_and_action_bar_position(tmp_path, qapp, monkeypatc
     try:
         layout = w._content_widget.layout()
         assert layout.indexOf(w.action_bar) > layout.indexOf(w.table)
-        assert w.cmb_filter.count() == 3
-        assert [w.cmb_filter.itemText(i) for i in range(3)] == ["Tout", "Fichiers sans JSON", "Fichiers retirés"]
+        assert w.cmb_filter.count() == 5
+        assert [w.cmb_filter.itemText(i) for i in range(5)] == [
+            "Tout", "Fichiers prêts", "Fichiers sans JSON", "Fichiers en erreur", "Fichiers retirés"]
         assert w.btn_clear.text() == "Vider la liste"
         assert not w.btn_clear.isEnabled() and w.btn_clear.property("kind") == "ghost"
         assert "Liste" not in [label.text() for label in w.findChildren(QLabel)]
@@ -313,7 +314,7 @@ def test_window_filter_remove_and_action_bar_position(tmp_path, qapp, monkeypatc
         assert w.table.data_model.rowCount() == 2
         assert w.btn_clear.isEnabled() and w.btn_clear.property("kind") == "secondary"
 
-        w.cmb_filter.setCurrentIndex(1)          # « Fichiers sans JSON »
+        w.cmb_filter.setCurrentIndex(2)          # « Fichiers sans JSON »
         assert w.table.data_model.rowCount() == 1
         assert not w.btn_remove.isEnabled()
 
@@ -322,7 +323,7 @@ def test_window_filter_remove_and_action_bar_position(tmp_path, qapp, monkeypatc
         w.btn_remove.click()
         assert len(w._items) == 1 and w._items[0].state == eng.STATE_READY
         assert len(w._removed) == 1
-        w.cmb_filter.setCurrentIndex(2)          # « Fichiers retirés »
+        w.cmb_filter.setCurrentIndex(4)          # « Fichiers retirés »
         assert w.table.data_model.rowCount() == 1
         assert not w.btn_remove.isEnabled()
         monkeypatch.setattr(w, "confirm_clear_list", lambda: False)
@@ -422,7 +423,7 @@ def test_sidecar_json_recursion_error_is_not_fatal(tmp_path, monkeypatch):
 
     monkeypatch.setattr(eng.json, "load", too_deep)
     item = eng.analyze(tmp_path).items[0]
-    assert item.state == eng.STATE_NO_JSON and "illisible" in item.message
+    assert item.state == eng.STATE_ILLEGIBLE and "illisible" in item.message
 
 
 @needs_tools

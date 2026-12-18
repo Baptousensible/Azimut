@@ -1,6 +1,7 @@
 """Moteur d'Azimut Dedup : inventaire, empreintes, dHash, regroupement (logique pure, sans Qt)."""
 from __future__ import annotations
 
+import errno
 import hashlib
 import os
 import stat
@@ -10,8 +11,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from PySide6.QtCore import QT_TRANSLATE_NOOP
+
+from azimut.core import native
 from azimut.core.fsutil import format_size, iter_files
-from azimut.core.imagehash import dhash_file, read_dimensions
+from azimut.core.history import render_summary_spec
+from azimut.core.imagehash import dhash_file, native_dimensions_many, read_dimensions
 from azimut.core.logs import get_logger
 from azimut.modules.dedup import livephoto
 from azimut.modules.dedup.model import (
@@ -30,6 +35,10 @@ from azimut.modules.dedup.model import (
 )
 
 _LOG = get_logger(__name__)
+# Originaux capturés à l'import : si un test ou un instrument remplace os.scandir/os.lstat,
+# l'inventaire natif laisse le repli Python produire exactement le comportement instrumenté.
+_OS_SCANDIR = os.scandir
+_OS_LSTAT = os.lstat
 
 IMAGE_EXTS = frozenset({".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp",
                         ".heic", ".heif", ".avif"})
@@ -47,6 +56,7 @@ QUICK_LIMIT = 128 * 1024           # au plus : fichier entier haché d'emblée
 SAMPLE = 64 * 1024                 # taille de chaque échantillon (début, milieu, fin)
 BLOCK = 1024 * 1024                # bloc de l'empreinte complète
 LARGE_BUCKET = 3000                # paquet signalé, mais plus jamais abandonné
+BKTREE_THRESHOLD = 256             # au-delà : index BK-tree pour éviter les comparaisons deux à deux
 MAX_TOLERANCE = 7                  # écart maximal ; l'index découpe 64 bits en tolérance + 1 tranches
 FULL64 = (1 << 64) - 1
 PARALLEL_MIN_BYTES = 256 * 1024    # en dessous : la série est plus rapide que les threads
@@ -59,8 +69,12 @@ PHASE_INVENTORY = "Inventaire"
 PHASE_QUICK = "Empreintes rapides"
 PHASE_FULL = "Empreintes complètes"
 PHASE_VISUAL = "Analyse visuelle"
+PHASE_DIGESTS = "Empreintes de vérification"
 PHASE_DURATIONS = "Durée des vidéos"
 PHASE_DIMENSIONS = "Dimensions"
+# Phases limitées par le processeur (dHash, empreintes, dimensions) : plusieurs threads y sont
+# utiles même pour de petits fichiers, contrairement aux lectures de gros médias.
+CPU_BOUND_PHASES = frozenset({PHASE_VISUAL, PHASE_DIGESTS, PHASE_DIMENSIONS})
 
 
 class ScanCancelled(Exception):
@@ -103,6 +117,13 @@ def worker_count(items: Sequence[Any]) -> int:
     return 4
 
 
+def phase_worker_count(items: Sequence[Any], label: str) -> int:
+    """Threads adaptés à la phase : CPU-bornée ou lectures de fichiers."""
+    if label in CPU_BOUND_PHASES:
+        return max(1, min(4, os.cpu_count() or 1, len(items)))
+    return worker_count(items)
+
+
 @dataclass
 class Hooks:
     """Liens avec l'extérieur. Un ScanWorker y branche cancel, emit_log, emit_progress, emit_status
@@ -141,7 +162,7 @@ class Hooks:
         results: list[Any] = [None] * total
         if total == 0:
             return results
-        pool = ThreadPoolExecutor(max_workers=max(1, self.workers or worker_count(items)))
+        pool = ThreadPoolExecutor(max_workers=max(1, self.workers or phase_worker_count(items, label)))
         try:
             futures = {pool.submit(self._run_one, fn, it): i for i, it in enumerate(items)}
             done = 0
@@ -196,32 +217,43 @@ class ScanStats:
     live_unknown_duration: int = 0
     grouped_files: int = 0
     reclaimable: int = 0
+    unreadable_dirs: int = 0
+    _unreadable_seen: set[int] = field(default_factory=set, repr=False, compare=False)
 
     @property
     def group_count(self) -> int:
         return self.exact_groups + self.similar_groups + self.live_groups + self.modified_groups
 
-    def summary(self) -> str:
-        """Résumé traduit de l'analyse (affiché dans l'historique et la notification de fin)."""
-        from PySide6.QtCore import QCoreApplication
-        parts = [
-            QCoreApplication.translate("DedupStats", "{count} identique(s)").format(count=self.exact_groups),
-            QCoreApplication.translate("DedupStats", "{count} similaire(s)").format(count=self.similar_groups),
+    def summary_spec(self) -> dict:
+        """Modèle du résumé traduisible (contexte DedupStats, compteurs et gain)."""
+        kinds = [
+            [QT_TRANSLATE_NOOP("DedupStats", "{count} identique(s)"), {"count": self.exact_groups}],
+            [QT_TRANSLATE_NOOP("DedupStats", "{count} similaire(s)"), {"count": self.similar_groups}],
         ]
         if self.small_skipped:
-            parts.append(QCoreApplication.translate("DedupStats", "{count} ignoré(s) (taille)")
-                         .format(count=self.small_skipped))
+            kinds.append([QT_TRANSLATE_NOOP("DedupStats", "{count} ignoré(s) (taille)"),
+                          {"count": self.small_skipped}])
         if self.live_groups:
-            parts.append(QCoreApplication.translate("DedupStats", "{count} Live Photo(s)")
-                         .format(count=self.live_groups))
+            kinds.append([QT_TRANSLATE_NOOP("DedupStats", "{count} Live Photo(s)"),
+                          {"count": self.live_groups}])
         if self.modified_groups:
-            parts.append(QCoreApplication.translate("DedupStats", "{count} modifié(s)")
-                         .format(count=self.modified_groups))
-        return QCoreApplication.translate(
-            "DedupStats",
-            "{scanned} fichier(s) analysé(s), {groups} groupe(s) ({kinds}), gain libérable : {gain}"
-        ).format(scanned=self.scanned, groups=self.group_count, kinds=", ".join(parts),
-                 gain=format_size(self.reclaimable))
+            kinds.append([QT_TRANSLATE_NOOP("DedupStats", "{count} modifié(s)"),
+                          {"count": self.modified_groups}])
+        if self.unreadable_dirs:
+            kinds.append([QT_TRANSLATE_NOOP("DedupStats", "{count} dossier(s) illisible(s)"),
+                          {"count": self.unreadable_dirs}])
+        return {"context": "DedupStats", "parts": [[
+            QT_TRANSLATE_NOOP(
+                "DedupStats",
+                "{scanned} fichier(s) analysé(s), {groups} groupe(s) ({kinds}), gain libérable : {gain}"),
+            {"scanned": self.scanned, "groups": self.group_count,
+             "kinds": {"context": "DedupStats", "join": ", ", "parts": kinds},
+             "gain": format_size(self.reclaimable)},
+        ]]}
+
+    def summary(self) -> str:
+        """Résumé traduit de l'analyse (affiché dans l'historique et la notification de fin)."""
+        return render_summary_spec(self.summary_spec())
 
 
 @dataclass
@@ -245,10 +277,52 @@ def build_inventory(options: ScanOptions, hooks: Hooks, stats: ScanStats) -> lis
     def count_link(_link: Path) -> None:
         stats.symlinks += 1                              # lien écarté par le parcours (jamais suivi)
 
+    unreadable_dirs: set[str] = set()
+
+    def count_dir_error(folder: Path, exc: OSError) -> None:
+        try:
+            key = os.path.normcase(os.path.realpath(folder))
+        except OSError:
+            key = os.path.normcase(os.path.abspath(str(folder)))
+        if key in unreadable_dirs:
+            return
+        unreadable_dirs.add(key)
+        stats.unreadable_dirs += 1
+        hooks.log("WARN", f"Dossier illisible, ignoré : {folder} ({exc})")
+
+    if os.scandir is _OS_SCANDIR and os.lstat is _OS_LSTAT:
+        native_result = native.dedup_inventory(
+            [str(root) for _side, root, _protected in roots], options.recursive,
+            extensions, options.skip_hidden, options.min_size, hooks.cancel)
+        if native_result is not None:
+            raw_items, counts, errors, cancelled = native_result
+            for side_idx, rel_folder, code in errors:
+                _side, root, _protected = roots[side_idx]
+                folder = root / rel_folder if rel_folder else root
+                try:
+                    detail = os.strerror(code)
+                except (ValueError, OverflowError):
+                    detail = f"erreur système {code}"
+                count_dir_error(folder, OSError(code, detail, str(folder)) if code else OSError(detail))
+            scanned, empty, small, repeated, symlinks, unreadable = counts
+            stats.scanned += scanned
+            stats.empty += empty
+            stats.small_skipped += small
+            stats.repeated += repeated
+            stats.symlinks += symlinks
+            stats.unreadable += unreadable
+            for side_idx, rel_path, size, mtime in raw_items:
+                side, root, protected = roots[side_idx]
+                items.append(FileItem(path=root / rel_path, side=side, root=root, size=size,
+                                      mtime=mtime, protected=protected))
+            if cancelled:
+                hooks.check()
+            return items
+
     for side, root, protected in roots:
         for path in iter_files(root, recursive=options.recursive, extensions=extensions,
                                skip_hidden=options.skip_hidden, follow_symlinks=False,
-                               cancel=hooks.cancel, on_link=count_link):
+                               cancel=hooks.cancel, on_link=count_link, on_error=count_dir_error):
             try:
                 st = os.lstat(path)
             except OSError:
@@ -288,9 +362,48 @@ def build_inventory(options: ScanOptions, hooks: Hooks, stats: ScanStats) -> lis
 
 # ── 2. Doublons exacts ────────────────────────────────────────────────
 
+def _open_regular(path: Path):
+    """Ouvre un fichier régulier sans suivre de lien symbolique ni bloquer sur un tube."""
+    try:
+        initial = os.lstat(path)
+    except OSError:
+        initial = None                   # laisse l'ouverture produire l'erreur système exacte
+    if initial is not None:
+        if stat.S_ISLNK(initial.st_mode):
+            raise OSError(f"lien symbolique refusé : {path}")
+        if not stat.S_ISREG(initial.st_mode):
+            raise OSError(f"n'est pas un fichier régulier : {path}")
+    elif os.path.islink(path):
+        raise OSError(f"lien symbolique refusé : {path}")
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    flags = (os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
+             | getattr(os, "O_BINARY", 0) | nofollow)
+    try:
+        fd = os.open(path, flags)
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:                # lien apparu entre le contrôle et l'ouverture
+            raise OSError(f"lien symbolique refusé : {path}") from exc
+        raise
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"n'est pas un fichier régulier : {path}")
+    except BaseException:
+        os.close(fd)
+        raise
+    return os.fdopen(fd, "rb")
+
+
 def quick_digest(path: Path, size: int) -> tuple[str, bool]:
-    """Empreinte rapide. (hex, True) si elle couvre tout le fichier (≤ 128 Ko), sinon (hex, False)."""
-    with open(path, "rb") as f:
+    """Empreinte rapide. (hex, True) si elle couvre tout le fichier (≤ 128 Ko), sinon (hex, False).
+
+    L'extension Rust calcule la même empreinte (BLAKE2b-256 ou condensat tronqué à 16 octets) ;
+    sans elle, le repli Python ci-dessous s'applique.
+    """
+    with _open_regular(path) as f:
+        accelerator = native.load()
+        if accelerator is not None:
+            digest, full = accelerator.quick_digest(f, size, QUICK_LIMIT, SAMPLE)
+            return digest, full
         if size <= QUICK_LIMIT:
             h = hashlib.blake2b(f.read(size), digest_size=32)   # pas de tampon de 128 Kio pour un petit fichier
             return h.hexdigest(), True
@@ -305,8 +418,11 @@ def quick_digest(path: Path, size: int) -> tuple[str, bool]:
 
 def full_digest(path: Path, cancel: Callable[[], bool] = _never) -> str | None:
     """Empreinte complète (BLAKE2b 32 octets, blocs de 1 Mio) ; None si annulé en cours de lecture."""
-    h = hashlib.blake2b(digest_size=32)
-    with open(path, "rb") as f:
+    with _open_regular(path) as f:
+        accelerator = native.load()
+        if accelerator is not None:
+            return accelerator.blake2b_file(f, cancel)
+        h = hashlib.blake2b(digest_size=32)
         while True:
             if cancel():
                 return None
@@ -314,7 +430,147 @@ def full_digest(path: Path, cancel: Callable[[], bool] = _never) -> str | None:
             if not block:
                 break
             h.update(block)
-    return h.hexdigest()
+        return h.hexdigest()
+
+
+_DEFAULT_QUICK_DIGEST = quick_digest        # un wrapper remplacé (test, personnalisation) impose le repli
+_DEFAULT_FULL_DIGEST = full_digest
+DIGEST_BATCH_FILES = 64                     # fichiers par lot natif
+DIGEST_BATCH_BYTES = 16 * 1024 * 1024       # volume par lot natif (et seuil des gros fichiers)
+
+
+def _batch_workers(items: list[FileItem], label: str, hooks: Hooks) -> int:
+    """Threads du lot natif, dans le même esprit que le pool Python de la phase."""
+    if hooks.workers:
+        return max(1, int(hooks.workers))
+    try:
+        chooser = globals().get("phase_worker_count")
+        if chooser is not None:
+            count = chooser(items, label)
+        else:
+            chooser = globals().get("worker_count")
+            count = chooser(items) if chooser is not None else 1
+    except Exception:                     # noqa: BLE001 - un compteur en échec ne bloque jamais
+        count = 1
+    return max(1, min(int(count or 1), len(items)))
+
+
+def _python_digest_outcome(item: FileItem, mode: str, hooks: Hooks
+                           ) -> tuple[str | None, bool, OSError | None]:
+    """Hache un fichier par le wrapper historique (gros fichiers annulables, repli)."""
+    try:
+        if mode == "full":
+            digest = full_digest(item.path, hooks.cancel)
+            if digest is None:
+                return None, False, OSError(f"lecture incomplète : {item.path}")
+            return digest, True, None
+        digest, full = quick_digest(item.path, item.size)
+        return digest, full, None
+    except OSError as exc:
+        return None, False, exc
+
+
+def _log_unreadable(hooks: Hooks, item: FileItem, error: OSError | None) -> None:
+    detail = str(error) if error is not None else "lecture incomplète"
+    hooks.log("WARN", f"Fichier illisible, ignoré : {item.path} ({detail})")
+
+
+def _native_digest_batch(jobs: list[tuple[FileItem, str]], hooks: Hooks, label: str
+                         ) -> list[tuple[str | None, bool, OSError | None]] | None:
+    """Hache des emplois (fichier, « quick » ou « full ») par lots Rust.
+
+    Retourne None si l'extension manque ou si un chemin n'est pas encodable en UTF-8 :
+    tout le lot repasse alors par le pmap Python d'origine. Les gros fichiers sont
+    isolés dans le wrapper historique pour que l'annulation réponde pendant la lecture.
+    """
+    if native.load() is None:
+        return None
+    if (quick_digest is not _DEFAULT_QUICK_DIGEST
+            or full_digest is not _DEFAULT_FULL_DIGEST):
+        return None
+    if not jobs:
+        return []
+    for item, _mode in jobs:
+        try:
+            raw_path = os.fspath(item.path)
+            raw_path.encode("utf-8")
+            if "\x00" in raw_path:
+                return None
+        except (TypeError, UnicodeEncodeError):
+            return None
+    outcomes: list[tuple[str | None, bool, OSError | None]] = [(None, False, None)] * len(jobs)
+    by_mode: dict[str, list[int]] = {}
+    for index, (_item, mode) in enumerate(jobs):
+        by_mode.setdefault(mode, []).append(index)
+    done = 0
+    total = len(jobs)
+    for mode, indices in by_mode.items():
+        if mode not in ("quick", "full"):
+            return None
+        batch_indices: list[int] = []
+        batch_bytes = 0
+
+        def flush(batch: list[int], mode: str = mode) -> None:
+            nonlocal done
+            if not batch:
+                return
+            hooks.check()
+            batch_items = [jobs[i][0] for i in batch]
+            paths = [item.path for item in batch_items]
+            try:
+                if mode == "quick":
+                    sizes = [max(0, int(item.size)) for item in batch_items]
+                    raw = native.digest_batch(
+                        paths, "quick", sizes, limit=QUICK_LIMIT, sample=SAMPLE,
+                        workers=_batch_workers(batch_items, label, hooks))
+                else:
+                    raw = native.digest_batch(
+                        paths, "full", workers=_batch_workers(batch_items, label, hooks),
+                        max_full_bytes=DIGEST_BATCH_BYTES)
+            except Exception:             # noqa: BLE001 - repli fichier par fichier si l'extension échoue
+                raw = None
+            if raw is None:
+                raw = [_python_digest_outcome(item, mode, hooks) for item in batch_items]
+            else:
+                # Fichier agrandi après l'inventaire : l'extension a refusé de le lire dans le
+                # lot ; le wrapper historique le lit par blocs et répond à l'annulation.
+                raw = [
+                    _python_digest_outcome(batch_items[pos], mode, hooks)
+                    if isinstance(outcome[2], native.BatchRetry) else outcome
+                    for pos, outcome in enumerate(raw)
+                ]
+            hooks.check()
+            for job_index, outcome in zip(batch, raw, strict=True):
+                outcomes[job_index] = outcome
+            done += len(batch)
+            hooks.progress(done, total, label)
+
+        for index in indices:
+            item = jobs[index][0]
+            try:
+                size = max(0, int(item.size))
+            except (TypeError, ValueError):
+                size = 0
+            if size > DIGEST_BATCH_BYTES:
+                if batch_indices:
+                    flush(batch_indices)
+                    batch_indices = []
+                    batch_bytes = 0
+                hooks.check()
+                outcomes[index] = _python_digest_outcome(item, mode, hooks)
+                hooks.check()
+                done += 1
+                hooks.progress(done, total, label)
+                continue
+            if batch_indices and (len(batch_indices) >= DIGEST_BATCH_FILES
+                                  or batch_bytes + size > DIGEST_BATCH_BYTES):
+                flush(batch_indices)
+                batch_indices = []
+                batch_bytes = 0
+            batch_indices.append(index)
+            batch_bytes += size
+        flush(batch_indices)
+    return outcomes
 
 
 def _guarded(hooks: Hooks, fn: Callable[[FileItem], Any]) -> Callable[[FileItem], Any]:
@@ -328,6 +584,39 @@ def _guarded(hooks: Hooks, fn: Callable[[FileItem], Any]) -> Callable[[FileItem]
     return run
 
 
+def _native_batch_cache(items: Sequence[FileItem],
+                        batch: Callable[[list[Path]], Sequence[Any] | None],
+                        hooks: Hooks, *, chunk_size: int) -> dict[int, Any]:
+    """Valeurs non None des sondes par lot ; un lot en échec laisse le repli fichier par fichier."""
+    known: dict[int, Any] = {}
+    for start in range(0, len(items), chunk_size):
+        hooks.check()
+        chunk = list(items[start:start + chunk_size])
+        try:
+            results = batch([it.path for it in chunk])
+            if results is None:
+                continue
+            if len(results) != len(chunk):
+                raise RuntimeError(f"résultat de lot incomplet ({len(results)}/{len(chunk)})")
+            for it, value in zip(chunk, results, strict=True):
+                if value is not None:
+                    known[id(it)] = value
+        except Exception as exc:  # noqa: BLE001 - le repli fichier par fichier garde la main
+            hooks.log("WARN", f"Sonde par lot ignorée, repli fichier par fichier : {exc}")
+            break
+        hooks.check()
+    return known
+
+
+def _mark_unreadable(stats: ScanStats, item: FileItem) -> None:
+    """Compte un fichier illisible une seule fois, même s'il traverse plusieurs phases."""
+    key = id(item)
+    if key in stats._unreadable_seen:
+        return
+    stats._unreadable_seen.add(key)
+    stats.unreadable += 1
+
+
 def find_exact_groups(items: list[FileItem], hooks: Hooks, stats: ScanStats) -> list[list[FileItem]]:
     """Taille, puis empreinte rapide, puis empreinte complète pour les candidats restants."""
     by_size: dict[int, list[FileItem]] = {}
@@ -338,16 +627,27 @@ def find_exact_groups(items: list[FileItem], hooks: Hooks, stats: ScanStats) -> 
         return []
 
     hooks.status("Empreintes rapides…")
-    quick = hooks.pmap(_guarded(hooks, lambda it: quick_digest(it.path, it.size)),
-                       candidates, PHASE_QUICK)
-    hooks.check()
     quick_groups: dict[tuple[int, str], list[FileItem]] = {}
-    for it, res in zip(candidates, quick, strict=False):
-        if res is None:
-            stats.unreadable += 1
-            continue
-        it.digest = res[0]
-        quick_groups.setdefault((it.size, res[0]), []).append(it)
+    outcomes = _native_digest_batch([(it, "quick") for it in candidates], hooks, PHASE_QUICK)
+    if outcomes is None:
+        quick = hooks.pmap(_guarded(hooks, lambda it: quick_digest(it.path, it.size)),
+                           candidates, PHASE_QUICK)
+        hooks.check()
+        for it, res in zip(candidates, quick, strict=False):
+            if res is None:
+                _mark_unreadable(stats, it)
+                continue
+            it.digest, it.digest_full = res[0], res[1]
+            quick_groups.setdefault((it.size, res[0]), []).append(it)
+    else:
+        hooks.check()
+        for it, (digest, full, error) in zip(candidates, outcomes, strict=True):
+            if error is not None or digest is None:
+                _log_unreadable(hooks, it, error)
+                _mark_unreadable(stats, it)
+                continue
+            it.digest, it.digest_full = digest, full
+            quick_groups.setdefault((it.size, digest), []).append(it)
 
     exact: list[list[FileItem]] = []
     need_full: list[FileItem] = []
@@ -361,16 +661,29 @@ def find_exact_groups(items: list[FileItem], hooks: Hooks, stats: ScanStats) -> 
 
     if need_full:
         hooks.status("Empreintes complètes…")
-        full = hooks.pmap(_guarded(hooks, lambda it: full_digest(it.path, hooks.cancel)),
-                          need_full, PHASE_FULL)
-        hooks.check()
         full_groups: dict[tuple[int, str], list[FileItem]] = {}
-        for it, digest in zip(need_full, full, strict=False):
-            if digest is None:
-                stats.unreadable += 1
-                continue
-            it.digest = digest
-            full_groups.setdefault((it.size, digest), []).append(it)
+        outcomes = _native_digest_batch([(it, "full") for it in need_full], hooks, PHASE_FULL)
+        if outcomes is None:
+            full = hooks.pmap(_guarded(hooks, lambda it: full_digest(it.path, hooks.cancel)),
+                              need_full, PHASE_FULL)
+            hooks.check()
+            for it, digest in zip(need_full, full, strict=False):
+                if digest is None:
+                    it.digest, it.digest_full = "", False   # empreinte partielle inutilisable comme preuve
+                    _mark_unreadable(stats, it)
+                    continue
+                it.digest, it.digest_full = digest, True
+                full_groups.setdefault((it.size, digest), []).append(it)
+        else:
+            hooks.check()
+            for it, (digest, _full, error) in zip(need_full, outcomes, strict=True):
+                if error is not None or digest is None:
+                    _log_unreadable(hooks, it, error)
+                    it.digest, it.digest_full = "", False
+                    _mark_unreadable(stats, it)
+                    continue
+                it.digest, it.digest_full = digest, True
+                full_groups.setdefault((it.size, digest), []).append(it)
         exact.extend(m for m in full_groups.values() if len(m) > 1)
     return exact
 
@@ -384,42 +697,72 @@ def _hash_image(item: FileItem) -> tuple[int, int, int] | None:
         raise OSError(str(exc)) from exc
 
 
-def find_similar_groups(exact: list[list[FileItem]], items: list[FileItem], options: ScanOptions,
-                        hooks: Hooks, stats: ScanStats) -> tuple[list[list[FileItem]], list[list[FileItem]]]:
-    """Regroupe les images proches par dHash. Un groupe de doublons exacts d'images est représenté
-    par un seul exemplaire et rejoint, avec tous ses membres, le groupe similaire qui l'accueille.
-    Retourne (groupes exacts restants, groupes similaires)."""
-    grouped = {id(i) for g in exact for i in g}
-    units: list[list[FileItem]] = [g for g in exact if g[0].path.suffix.lower() in SIMILAR_EXTS]
-    units += [[i] for i in items if id(i) not in grouped and i.path.suffix.lower() in SIMILAR_EXTS]
-    passthrough = [g for g in exact if g[0].path.suffix.lower() not in SIMILAR_EXTS]
-    if len(units) < 2:
-        return exact, []
+class _BKTree:
+    """Arbre BK sur la distance de Hamming de 64 bits : recherche des empreintes proches sans
+    comparer toutes les paires. Parcours itératif (pas de récursion sur de grands paquets)."""
 
-    hooks.status("Analyse visuelle…")
-    res = hooks.pmap(_guarded(hooks, _hash_image), [u[0] for u in units], PHASE_VISUAL)
-    hooks.check()
+    __slots__ = ("_root", "_children", "_values", "_check")
 
-    valid: list[tuple[list[FileItem], int]] = []
-    unhashed: list[list[FileItem]] = []
-    for unit, out in zip(units, res, strict=False):
-        if out is None:
-            stats.unreadable += 1
-            unhashed.append(unit)
-            continue
-        bits, width, height = out
-        for member in unit:
-            member.width, member.height = width, height
-            member.similar_hash = bits
-        if bits == 0 or bits == FULL64:
-            stats.uniform_skipped += 1
-            unhashed.append(unit)
-            continue
-        valid.append((unit, bits))
+    def __init__(self, check: Callable[[], None] | None = None) -> None:
+        self._root: int | None = None
+        self._children: dict[int, list[int]] = {}
+        self._values: dict[int, list[int]] = {}
+        self._check = check or (lambda: None)
 
-    n = len(valid)
-    hashes = [h for _, h in valid]
-    tol = max(0, min(int(options.tolerance), MAX_TOLERANCE))
+    def add(self, key: int, value: Any) -> None:
+        if self._root is None:
+            self._root = key
+            self._children[key] = []
+            self._values[key] = [value]
+            return
+        node = self._root
+        while True:
+            distance = (key ^ node).bit_count()
+            if distance == 0:
+                self._values[node].append(value)    # doublons : même nœud, valeurs multiples
+                return
+            for child in self._children[node]:
+                # L'arête porte la distance entre le nœud courant et son enfant.
+                if (node ^ child).bit_count() == distance:
+                    node = child
+                    break
+            else:
+                self._children[node].append(key)
+                self._children[key] = []
+                self._values[key] = [value]
+                return
+
+    def query(self, key: int, max_distance: int) -> list[Any]:
+        if self._root is None:
+            return []
+        found: list[Any] = []
+        stack = [self._root]
+        visited = 0
+        while stack:
+            node = stack.pop()
+            visited += 1
+            if visited % 256 == 0:
+                self._check()
+            distance = (key ^ node).bit_count()
+            if distance <= max_distance:
+                found.extend(self._values[node])
+            low, high = max(0, distance - max_distance), distance + max_distance
+            for child in self._children[node]:
+                edge = (node ^ child).bit_count()
+                if low <= edge <= high:
+                    stack.append(child)
+        return found
+
+
+def _similar_clusters_python(hashes: list[int], tolerance: int, order: list[int],
+                             hooks: Hooks) -> tuple[list[list[int]], list[int], int]:
+    """Repli Python : composantes connexes puis grappes en étoile (même résultat que l'extension).
+
+    Retourne (grappes d'indices croissants, ancres restées seules, plus grand paquet), avec
+    exactement la sémantique de ``similar_groups`` de l'extension Rust.
+    """
+    n = len(hashes)
+    tol = tolerance
     parent = list(range(n))
 
     def find(x: int) -> int:
@@ -467,6 +810,18 @@ def find_similar_groups(exact: list[list[FileItem]], items: list[FileItem], opti
         if len(members) < 2:
             continue
         hooks.check()
+        if len(members) > BKTREE_THRESHOLD:
+            # Gros paquet : l'arbre BK ne visite que les empreintes à distance ≤ tolérance.
+            tree = _BKTree(hooks.check)
+            for pos, ia in enumerate(members):
+                if pos % 128 == 0:
+                    hooks.check()
+                for ib in tree.query(hashes[ia], tol):
+                    ra, rb = find(ia), find(ib)
+                    if ra != rb:
+                        parent[rb] = ra
+                tree.add(hashes[ia], ia)
+            continue
         for a in range(len(members) - 1):
             ia = members[a]
             ha = hashes[ia]
@@ -489,24 +844,92 @@ def find_similar_groups(exact: list[list[FileItem]], items: list[FileItem], opti
     for idx in range(n):
         comps.setdefault(find(idx), []).append(idx)
 
+    rank = {idx: position for position, idx in enumerate(order)}
+    clusters: list[list[int]] = []
+    singles: list[int] = []
+    for comp in comps.values():
+        pending = set(comp)
+        tree = None
+        ordered = sorted(comp, key=rank.__getitem__)
+        if len(comp) > BKTREE_THRESHOLD:
+            tree = _BKTree(hooks.check)
+            for idx in comp:
+                tree.add(hashes[idx], idx)
+        for anchor in ordered:
+            if anchor not in pending:
+                continue
+            hooks.check()
+            ah = hashes[anchor]
+            if tree is not None:
+                cluster = [idx for idx in tree.query(ah, tol) if idx in pending]
+            else:
+                cluster = [idx for idx in pending if (hashes[idx] ^ ah).bit_count() <= tol]
+            if len(cluster) >= 2:
+                clusters.append(sorted(cluster))
+            elif cluster:
+                singles.append(cluster[0])
+            pending.difference_update(cluster)
+    return clusters, singles, largest
+
+
+def find_similar_groups(exact: list[list[FileItem]], items: list[FileItem], options: ScanOptions,
+                        hooks: Hooks, stats: ScanStats) -> tuple[list[list[FileItem]], list[list[FileItem]]]:
+    """Regroupe les images proches par dHash. Un groupe de doublons exacts d'images est représenté
+    par un seul exemplaire et rejoint, avec tous ses membres, le groupe similaire qui l'accueille.
+    Retourne (groupes exacts restants, groupes similaires)."""
+    grouped = {id(i) for g in exact for i in g}
+    units: list[list[FileItem]] = [g for g in exact if g[0].path.suffix.lower() in SIMILAR_EXTS]
+    units += [[i] for i in items if id(i) not in grouped and i.path.suffix.lower() in SIMILAR_EXTS]
+    passthrough = [g for g in exact if g[0].path.suffix.lower() not in SIMILAR_EXTS]
+    if len(units) < 2:
+        return exact, []
+
+    hooks.status("Analyse visuelle…")
+    res = hooks.pmap(_guarded(hooks, _hash_image), [u[0] for u in units], PHASE_VISUAL)
+    hooks.check()
+
+    valid: list[tuple[list[FileItem], int]] = []
+    unhashed: list[list[FileItem]] = []
+    for unit, out in zip(units, res, strict=False):
+        if out is None:
+            _mark_unreadable(stats, unit[0])
+            unhashed.append(unit)
+            continue
+        bits, width, height = out
+        for member in unit:
+            member.width, member.height = width, height
+            member.similar_hash = bits
+        if bits == 0 or bits == FULL64:
+            stats.uniform_skipped += 1
+            unhashed.append(unit)
+            continue
+        valid.append((unit, bits))
+
+    n = len(valid)
+    hashes = [h for _, h in valid]
+    tol = max(0, min(int(options.tolerance), MAX_TOLERANCE))
+    order = sorted(range(n), key=lambda idx: (
+        valid[idx][0][0].pixels, valid[idx][0][0].size,
+        str(valid[idx][0][0].path).lower()), reverse=True)
+    accelerator = native.load()
+    if accelerator is not None:
+        clusters, singles, largest = accelerator.similar_groups(hashes, tol, order, hooks.check)
+        if largest > LARGE_BUCKET:
+            hooks.log("INFO", f"Paquet de {largest} empreintes proches : comparaison complète, "
+                              "aucune image écartée.")
+    else:
+        clusters, singles, largest = _similar_clusters_python(hashes, tol, order, hooks)
+
     similar: list[list[FileItem]] = []
     remaining = list(passthrough)
     remaining += [u for u in unhashed if len(u) > 1]
     # Grappes « en étoile » autour du meilleur exemplaire de chaque composante : la transitivité du
     # union-find ne doit pas faire entrer un fichier visuellement éloigné du gardien dans le groupe.
-    for comp in comps.values():
-        pending = set(comp)
-        while pending:
-            hooks.check()
-            anchor = max(pending, key=lambda idx: (valid[idx][0][0].pixels, valid[idx][0][0].size,
-                                                   str(valid[idx][0][0].path).lower()))
-            ah = hashes[anchor]
-            cluster = [idx for idx in pending if (hashes[idx] ^ ah).bit_count() <= tol]
-            if len(cluster) >= 2:
-                similar.append([m for idx in cluster for m in valid[idx][0]])
-            elif valid[cluster[0]][0] and len(valid[cluster[0]][0]) > 1:
-                remaining.append(valid[cluster[0]][0])
-            pending.difference_update(cluster)
+    for cluster in clusters:
+        similar.append([m for idx in cluster for m in valid[idx][0]])
+    for idx in singles:
+        if len(valid[idx][0]) > 1:
+            remaining.append(valid[idx][0])
     return remaining, similar
 
 
@@ -539,9 +962,16 @@ def find_live_groups(items: list[FileItem], options: ScanOptions, hooks: Hooks,
     ffprobe = options.ffprobe
     if ffprobe is not None:
         hooks.status("Durée des vidéos…")
-        durations = hooks.pmap(_guarded(hooks, lambda it: livephoto.video_duration(ffprobe, it.path,
-                                                                                    cancel=hooks.cancel)),
-                               videos, PHASE_DURATIONS)
+        known_durations: dict[int, float] = _native_batch_cache(
+            videos, native.media_duration_many, hooks, chunk_size=64)
+
+        def duration(item: FileItem) -> float | None:
+            known = known_durations.get(id(item))
+            if known is not None:
+                return known
+            return livephoto.video_duration(ffprobe, item.path, cancel=hooks.cancel)
+
+        durations = hooks.pmap(_guarded(hooks, duration), videos, PHASE_DURATIONS)
         hooks.check()
     else:
         hooks.log("WARN", "ffprobe absent : durée des vidéos non vérifiée (jumelage par le nom seul).")
@@ -573,13 +1003,120 @@ def find_live_groups(items: list[FileItem], options: ScanOptions, hooks: Hooks,
     return groups, [it for it in items if id(it) not in taken]
 
 
-def find_modified_groups(items: list[FileItem]) -> list[list[FileItem]]:
-    """Fichiers de A et de B au même chemin relatif (hors groupes déjà constitués) : le contenu diffère,
-    puisque les doublons exacts ont déjà été retirés."""
+def _modified_pairs(items: list[FileItem]) -> list[tuple[FileItem, FileItem]]:
+    """Couples A/B au même chemin relatif, avant toute comparaison de contenu."""
     by_rel: dict[str, dict[str, FileItem]] = {}
     for it in items:
         by_rel.setdefault(os.path.normcase(str(it.relative_path)), {}).setdefault(it.side, it)
-    return [[sides[SIDE_A], sides[SIDE_B]] for sides in by_rel.values() if SIDE_A in sides and SIDE_B in sides]
+    return [(sides[SIDE_A], sides[SIDE_B]) for sides in by_rel.values()
+            if SIDE_A in sides and SIDE_B in sides]
+
+
+def _plan_digest_work(pairs: list[tuple[FileItem, FileItem]],
+                      extras: Sequence[FileItem] = ()) -> dict[int, tuple[FileItem, str]]:
+    """Empreintes manquantes des fichiers groupés ou comparés.
+
+    Tout fichier de plus de QUICK_LIMIT reçoit une empreinte **complète** : la vérification d'une
+    suppression définitive doit porter sur tout le contenu, pas seulement sur trois échantillons.
+    Un petit fichier est haché en entier par l'empreinte rapide."""
+    work: dict[int, tuple[FileItem, str]] = {}
+
+    def want(item: FileItem) -> None:
+        if item.size > QUICK_LIMIT:
+            if not (item.digest and item.digest_full):
+                work[id(item)] = (item, "full")
+        elif not item.digest:
+            work[id(item)] = (item, "quick")
+
+    for item in extras:
+        want(item)
+    for a, b in pairs:
+        want(a)
+        want(b)
+    return work
+
+
+def _run_digest_phase(work: dict[int, tuple[FileItem, str]], hooks: Hooks,
+                      stats: ScanStats) -> None:
+    """Calcule les empreintes manquantes en une phase parallèle annulable."""
+    if not work:
+        return
+    hooks.status("Empreintes de vérification…")
+    jobs = list(work.values())
+
+    def digest_job(entry: tuple[FileItem, str]) -> tuple | None:
+        item, mode = entry
+        try:
+            if mode == "full":
+                digest = full_digest(item.path, hooks.cancel)
+                return None if digest is None else ("full", digest)
+            hexdigest, full = quick_digest(item.path, item.size)
+            return ("quick", hexdigest, full)
+        except OSError as exc:
+            hooks.log("WARN", f"Fichier illisible, ignoré : {item.path} ({exc})")
+            return None
+
+    outcomes = _native_digest_batch(jobs, hooks, PHASE_DIGESTS)
+    if outcomes is None:
+        results = hooks.pmap(digest_job, jobs, PHASE_DIGESTS)
+        hooks.check()
+        for (item, mode), result in zip(jobs, results, strict=False):
+            if result is None:
+                _mark_unreadable(stats, item)
+                continue
+            if mode == "full":
+                item.digest, item.digest_full = result[1], True
+            else:
+                item.digest, item.digest_full = result[1], result[2]
+    else:
+        hooks.check()
+        for (item, mode), (digest, full, error) in zip(jobs, outcomes, strict=True):
+            if error is not None or digest is None:
+                _log_unreadable(hooks, item, error)
+                _mark_unreadable(stats, item)
+                continue
+            if mode == "full":
+                item.digest, item.digest_full = digest, True
+            else:
+                item.digest, item.digest_full = digest, full
+
+
+def _pair_content_state(a: FileItem, b: FileItem) -> str | None:
+    """« same », « different », ou None si le contenu n'a pas pu être vérifié."""
+    if a.size != b.size:
+        return "different"
+    if a.size > QUICK_LIMIT and not (a.digest_full and b.digest_full):
+        return None
+    if a.digest and b.digest:
+        return "same" if a.digest == b.digest else "different"
+    return None
+
+
+def _classify_modified(pairs: list[tuple[FileItem, FileItem]], hooks: Hooks) -> list[list[FileItem]]:
+    modified: list[list[FileItem]] = []
+    for a, b in pairs:
+        state = _pair_content_state(a, b)
+        if state == "different":
+            modified.append([a, b])
+        elif state is None:
+            hooks.log("WARN", f"Comparaison A/B impossible, paire ignorée : {a.relative_path}")
+    return modified
+
+
+def find_modified_groups(items: list[FileItem], hooks: Hooks | None = None,
+                         stats: ScanStats | None = None) -> list[list[FileItem]]:
+    """Fichiers de A et de B au même chemin relatif dont le contenu diffère réellement.
+
+    Une paire de même taille n'est jamais annoncée « modifiée » sans preuve : ses empreintes
+    complètes sont comparées (ou rapides pour un petit fichier). Un fichier illisible donne
+    une paire ignorée, jamais un faux « modifié »."""
+    pairs = _modified_pairs(items)
+    if not pairs:
+        return []
+    hooks = hooks or Hooks()
+    stats = stats or ScanStats()
+    _run_digest_phase(_plan_digest_work(pairs), hooks, stats)
+    return _classify_modified(pairs, hooks)
 
 
 # ── 4. Assemblage ─────────────────────────────────────────────────────
@@ -594,7 +1131,16 @@ def _fill_dimensions(groups: list[Group], hooks: Hooks) -> None:
     if not todo:
         return
     hooks.status("Lecture des dimensions…")
-    dims = hooks.pmap(_guarded(hooks, lambda it: read_dimensions(it.path)), todo, PHASE_DIMENSIONS)
+    known_dimensions: dict[int, tuple[int, int]] = _native_batch_cache(
+        todo, native_dimensions_many, hooks, chunk_size=256)
+
+    def dimensions(item: FileItem) -> tuple[int, int]:
+        known = known_dimensions.get(id(item))
+        if known is not None:
+            return known
+        return read_dimensions(item.path)
+
+    dims = hooks.pmap(_guarded(hooks, dimensions), todo, PHASE_DIMENSIONS)
     hooks.check()
     for it, wh in zip(todo, dims, strict=False):
         if wh is not None:
@@ -618,7 +1164,9 @@ def scan(options: ScanOptions, hooks: Hooks | None = None) -> ScanResult:
     live: list[list[FileItem]] = []
     if options.live:
         live, items = find_live_groups(items, options, hooks, stats)
-    if not (options.exact or options.similar or options.live):
+    detection = (options.exact or options.similar or options.live
+                 or (options.find_modified and options.folder_b is not None))
+    if not detection:
         hooks.log("WARN", "Aucune détection activée : rien à analyser.")
 
     exact = find_exact_groups(items, hooks, stats) if options.exact else []
@@ -627,10 +1175,16 @@ def scan(options: ScanOptions, hooks: Hooks | None = None) -> ScanResult:
         exact, similar = find_similar_groups(exact, items, options, hooks, stats)
         hooks.log("INFO", f"{stats.uniform_skipped} image(s) quasi unie(s) ignorée(s) pour la similarité.")
 
-    modified: list[list[FileItem]] = []
+    grouped = {id(i) for g in (*exact, *similar, *live) for i in g}
+    remaining = [i for i in items if id(i) not in grouped]
+    pairs: list[tuple[FileItem, FileItem]] = []
     if options.find_modified and options.folder_b is not None:
-        grouped = {id(i) for g in (*exact, *similar) for i in g}
-        modified = find_modified_groups([i for i in items if id(i) not in grouped])
+        pairs = _modified_pairs(remaining)
+    # Une seule phase d'empreintes : comparaison des paires « modifiées » et vérification
+    # ultérieure (suppression définitive) des groupes Live, similaires et exacts.
+    extras = [i for g in (*live, *exact, *similar) for i in g]
+    _run_digest_phase(_plan_digest_work(pairs, extras), hooks, stats)
+    modified = _classify_modified(pairs, hooks) if pairs else []
 
     groups = [Group(0, KIND_LIVE, _sorted_items(g)) for g in live]
     groups += [Group(0, KIND_EXACT, _sorted_items(g)) for g in exact]
@@ -652,5 +1206,7 @@ def scan(options: ScanOptions, hooks: Hooks | None = None) -> ScanResult:
     stats.grouped_files, stats.reclaimable = files, gain
     if stats.unreadable:
         hooks.log("WARN", f"{stats.unreadable} fichier(s) illisible(s) ignoré(s).")
+    if stats.unreadable_dirs:
+        hooks.log("WARN", f"{stats.unreadable_dirs} dossier(s) illisible(s) ignoré(s).")
     hooks.log("OK", stats.summary())
     return ScanResult(groups=groups, stats=stats, options=options)

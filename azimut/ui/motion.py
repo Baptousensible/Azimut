@@ -24,6 +24,8 @@ from PySide6.QtGui import (
     QPen,
 )
 
+from azimut.ui.fonts import ui_font
+
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -103,12 +105,7 @@ def mix_hex(a: str, b: str, k: float) -> str:
 
 @lru_cache(maxsize=96)
 def _font(size: int, weight: int) -> QFont:
-    font = QFont()
-    font.setFamilies(["Segoe UI Variable Display", "Segoe UI", "sans-serif"])
-    font.setStyleHint(QFont.StyleHint.SansSerif)
-    font.setPixelSize(max(1, int(size)))
-    font.setWeight(QFont.Weight(int(weight)))
-    return font
+    return ui_font(pixel_size=max(1, int(size)), weight=weight)
 
 
 @lru_cache(maxsize=512)

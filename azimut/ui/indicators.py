@@ -23,6 +23,7 @@ log = get_logger(__name__)
 
 BOX = 16            # côté (px logiques) des images de cases et de radios
 CHEVRON = 12        # côté des chevrons
+_FALLBACK_DIR: Path | None = None
 
 
 def _canvas(side: int, scale: int) -> tuple[QImage, QPainter]:
@@ -72,27 +73,50 @@ def chevron_image(name: str, color: str, scale: int = 1) -> QImage:
     return image
 
 
-def _target_dir(theme: str) -> Path:
+def _private_fallback_dir() -> Path:
+    """Dossier temporaire propre à cet utilisateur et à ce processus (jamais /tmp/azimut partagé)."""
+    global _FALLBACK_DIR
+    if _FALLBACK_DIR is None or not _FALLBACK_DIR.is_dir():
+        root = Path(tempfile.mkdtemp(prefix="azimut-"))
+        try:
+            root.chmod(0o700)
+        except OSError as exc:
+            log.debug("Droits du dossier temporaire non modifiés : %s", exc)
+        _FALLBACK_DIR = root
+    return _FALLBACK_DIR
+
+
+def _target_dir(theme: str, kit: str = "azimut") -> Path:
     try:
         base = user_cache_dir()
     except OSError:
-        base = Path(tempfile.gettempdir()) / "azimut"
-    folder = base / "indicators" / theme          # un dossier par thème : Qt met les images en cache par chemin
-    folder.mkdir(parents=True, exist_ok=True)
+        base = _private_fallback_dir()
+    # Un dossier par thème et par kit : Qt met les images en cache par chemin, et les
+    # couleurs d'un kit ne doivent jamais laisser les coches de l'ancien kit en place.
+    if kit == "azimut":
+        folder = base / "indicators" / theme
+    else:
+        folder = base / "indicators" / f"{kit}-{theme}"
+    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
     return folder
 
 
-def build_images(theme: str, colors: Mapping[str, str]) -> dict[str, str]:
+def build_images(theme: str, colors: Mapping[str, str], kit: str = "azimut", *,
+                 check_color: str = "#ffffff") -> dict[str, str]:
     """Dessine les images du thème et renvoie leurs chemins (séparateurs « / », prêts pour ``url()``).
 
-    ``colors`` : jetons de la palette (``primary``, ``muted``). Renvoie un dictionnaire vide si l'écriture
-    échoue : le QSS retombe alors sur ``image: none`` (les cases restent utilisables, sans coche).
+    ``colors`` : jetons de la palette (``primary``, ``muted``) ; ``kit`` isole le dossier de
+    cache ; ``check_color`` est l'encre de la coche, choisie selon le contraste du kit.
+    Renvoie un dictionnaire vide si l'écriture échoue : le QSS retombe alors sur
+    ``image: none`` (les cases restent utilisables, sans coche).
     """
     try:
-        folder = _target_dir(theme)
+        # Appel à un argument pour le kit d'origine : les tests et outils qui remplacent
+        # ``_target_dir`` par une fonction à un paramètre restent compatibles.
+        folder = _target_dir(theme) if kit == "azimut" else _target_dir(theme, kit)
         out: dict[str, str] = {}
         jobs = {
-            "check": lambda s: check_image("#ffffff", s),
+            "check": lambda s: check_image(check_color, s),
             "radio": lambda s: radio_image(colors["primary"], s),
             "chevron_right": lambda s: chevron_image("chevron-right", colors["muted"], s),
             "chevron_down": lambda s: chevron_image("chevron-down", colors["muted"], s),

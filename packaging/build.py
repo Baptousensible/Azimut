@@ -19,6 +19,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from azimut.core.font_manifest import FONT_LICENSES, validate_fonts  # noqa: E402 - ROOT doit être dans sys.path
+
 SPEC = Path("packaging") / "azimut.spec"
 
 _log = logging.getLogger("azimut.packaging.build")
@@ -28,7 +33,11 @@ REQUIRED_BINARIES = ("ffmpeg", "ffprobe", "exiftool")
 FETCH_BINARIES = Path("packaging") / "fetch_binaries.py"
 ANIMATED_SOURCE = ROOT / "azimut" / "resources" / "icons_animated"
 ANIMATED_LICENSE = "LICENSE-lucide-animated.txt"
+FONTS_SOURCE = ROOT / "azimut" / "resources" / "fonts"
 THIRD_PARTY_NOTICES = "THIRD_PARTY_NOTICES.md"
+NATIVE_BUILD = ROOT / "native" / "build.py"
+NATIVE_PATTERNS = ("_native*.so", "_native*.pyd")
+REQUIRE_NATIVE = os.environ.get("AZIMUT_REQUIRE_NATIVE", "").strip() == "1"
 
 
 
@@ -194,7 +203,7 @@ def publish_notice(output: Path) -> bool:
 
 
 def check_packaged_assets(output: Path) -> bool:
-    """Vérifie que les icônes animées, leur licence et les mentions tierces sont dans le produit.
+    """Vérifie que les icônes animées, les polices, leurs licences et les mentions sont dans le produit.
 
     PyInstaller embarque tout `azimut/resources`, mais ce contrôle empêche qu'un build
     silencieusement incomplet (dossier déplacé, fichier oublié) parte en distribution.
@@ -204,8 +213,15 @@ def check_packaged_assets(output: Path) -> bool:
     if not expected or not (ANIMATED_SOURCE / ANIMATED_LICENSE).is_file():
         print(f"ERREUR : icônes animées ou licence MIT absentes de {ANIMATED_SOURCE}.")
         return False
+    font_errors = validate_fonts(FONTS_SOURCE)
+    if font_errors:
+        print("ERREUR : polices embarquées sources incomplètes ou invalides :")
+        for error in font_errors:
+            print(f"  - {error}")
+        return False
     if output.is_file():
         print(f"Icônes animées : {len(expected)} SVG et licence dans l'archive fichier unique.")
+        print(f"Polices embarquées : {len(FONT_LICENSES)} TTF et licences OFL dans l'archive fichier unique.")
         return True
 
     candidates = [folder for folder in output.rglob("icons_animated") if folder.is_dir()]
@@ -223,8 +239,72 @@ def check_packaged_assets(output: Path) -> bool:
     if not any(path.name == THIRD_PARTY_NOTICES for path in output.rglob(THIRD_PARTY_NOTICES)):
         print(f"ERREUR : {THIRD_PARTY_NOTICES} n'est pas livré dans le produit.")
         return False
+    font_folders = [folder for folder in output.rglob("fonts") if folder.is_dir()]
+    fonts_complete = next(
+        (folder for folder in font_folders if not validate_fonts(folder)),
+        None,
+    )
+    if fonts_complete is None:
+        found = ", ".join(str(folder.relative_to(output)) for folder in font_folders) or "aucun dossier"
+        print("ERREUR : les polices embarquées ou leurs licences OFL ne sont pas dans le produit "
+              f"({found}).")
+        return False
     print(f"Icônes animées : {len(expected)} SVG + licence MIT dans "
           f"{complete.relative_to(output).as_posix()}/.")
+    print(f"Polices embarquées : {len(FONT_LICENSES)} TTF + licences OFL dans "
+          f"{fonts_complete.relative_to(output).as_posix()}/.")
+    return True
+
+
+def native_extension_source() -> Path | None:
+    """Extension Rust compilée présente dans azimut/ (``_native.abi3.so`` ou ``_native.pyd``)."""
+    for pattern in NATIVE_PATTERNS:
+        found = sorted((ROOT / "azimut").glob(pattern))
+        if found:
+            return found[0]
+    return None
+
+
+def ensure_native() -> bool:
+    """Construit l'extension Rust avant PyInstaller ; échoue si elle est exigée et manque."""
+    skip = os.environ.get("AZIMUT_SKIP_NATIVE", "").strip() == "1"
+    if skip and not REQUIRE_NATIVE:
+        print("AZIMUT_SKIP_NATIVE=1 : build sans accélérateur Rust (repli Python).")
+        return True
+    if not NATIVE_BUILD.is_file():
+        if REQUIRE_NATIVE:
+            print("ERREUR : native/build.py absent alors que AZIMUT_REQUIRE_NATIVE=1.")
+            return False
+        print("Accélérateur Rust : native/build.py absent, ignoré.")
+        return True
+    result = subprocess.run([sys.executable, str(NATIVE_BUILD)], cwd=ROOT, check=False)
+    if result.returncode != 0:
+        if REQUIRE_NATIVE:
+            print("ERREUR : construction de l'extension Rust impossible ; paquet refusé.")
+            return False
+        print("ATTENTION : extension Rust non construite ; le paquet utilisera le repli Python.")
+        return True
+    return True
+
+
+def check_packaged_native(output: Path) -> bool:
+    """Vérifie que l'extension compilée est dans le produit ; en fichier unique, non inspecté."""
+    source = native_extension_source()
+    if source is None:
+        if REQUIRE_NATIVE:
+            print("ERREUR : extension Rust absente de azimut/ alors que AZIMUT_REQUIRE_NATIVE=1.")
+            return False
+        print("Accélérateur Rust : absent (repli Python dans le paquet).")
+        return True
+    if output.is_file():
+        print(f"Accélérateur Rust : {source.name} compilé ; contenu en fichier unique non inspecté ici.")
+        return True
+    found = [path for path in output.rglob(source.name)
+             if path.is_file() and path.parent.name == "azimut"]
+    if not found:
+        print(f"ERREUR : {source.name} est compilé mais absent du produit {output.name}.")
+        return False
+    print(f"Accélérateur Rust : {found[0].relative_to(output).as_posix()} dans le produit.")
     return True
 
 
@@ -252,6 +332,8 @@ def main() -> int:
         return 1
     if not ensure_icons():
         return 1
+    if not ensure_native():
+        return 1
 
     cmd = [sys.executable, "-m", "PyInstaller", SPEC.as_posix(), "--noconfirm", "--clean"]
     print("Commande :", " ".join(cmd))
@@ -265,6 +347,8 @@ def main() -> int:
         print("ERREUR : aucun produit trouvé dans dist/.")
         return 1
     if not publish_notice(output) or not check_packaged_assets(output):
+        return 1
+    if not check_packaged_native(output):
         return 1
     total = path_size(output)
     bins, where = embedded_binaries_size(output, tag)

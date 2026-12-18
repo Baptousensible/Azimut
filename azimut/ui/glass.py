@@ -54,7 +54,7 @@ from PySide6.QtWidgets import (
 from azimut.core.logs import get_logger
 from azimut.core.screenfit import fit_to_screen
 from azimut.ui.icon_motion import HoverIcon, HoverTabIcons
-from azimut.ui.theme import ThemeManager, aurora_layers, glass_style, scaled, token
+from azimut.ui.theme import ThemeManager, aurora_layers, connect_theme, glass_style, scaled, token
 
 log = get_logger(__name__)
 
@@ -71,15 +71,19 @@ def _theme() -> str:
     return ThemeManager.instance().theme()
 
 
-@lru_cache(maxsize=4)
-def _style_for(theme: str, reduce_transparency: bool) -> dict[str, str]:
-    """Jetons du verre immuables pour un thème : évite de reconstruire le dictionnaire à chaque frame."""
-    return glass_style(theme, reduce_transparency)
+def _kit() -> str:
+    return ThemeManager.instance().kit()
+
+
+@lru_cache(maxsize=32)
+def _style_for(theme: str, kit: str, reduce_transparency: bool) -> dict[str, str]:
+    """Jetons du verre immuables pour un thème et un kit : reconstruits au plus une fois."""
+    return glass_style(theme, reduce_transparency, kit=kit)
 
 
 def _style() -> dict[str, str]:
     manager = ThemeManager.instance()
-    return _style_for(manager.theme(), manager.reduce_transparency())
+    return _style_for(manager.theme(), manager.kit(), manager.reduce_transparency())
 
 
 def _hover_tint() -> QColor:
@@ -180,9 +184,9 @@ class _BackdropCache:
     def __init__(self, window: QWidget) -> None:
         self.window = window
         self._image: QImage | None = None
-        self._image_key: tuple[str, int, int] | None = None
+        self._image_key: tuple[str, str, int, int] | None = None
         self._surface: QPixmap | None = None
-        self._surface_key: tuple[str, int, int] | None = None
+        self._surface_key: tuple[str, str, int, int] | None = None
 
     def invalidate(self, *_args: object) -> None:
         self._image = None
@@ -201,7 +205,7 @@ class _BackdropCache:
         width, height = self.window.width(), self.window.height()
         if width < 16 or height < 16:
             return None
-        key = (_theme(), width, height)
+        key = (_theme(), _kit(), width, height)
         if self._surface is not None and self._surface_key == key:
             return self._surface
         surface = QPixmap(width, height)
@@ -216,7 +220,7 @@ class _BackdropCache:
         return surface
 
     def image(self) -> tuple[QImage, float] | None:
-        key = (_theme(), self.window.width(), self.window.height())
+        key = (_theme(), _kit(), self.window.width(), self.window.height())
         if self._image is None or self._image_key != key:
             image = _environment_image(self.window)
             if image is None:
@@ -371,7 +375,7 @@ def paint_aurora(widget: QWidget, painter: QPainter | None = None) -> None:
     target.setRenderHint(QPainter.RenderHint.Antialiasing)
     target.setPen(Qt.PenStyle.NoPen)
     target.setClipRect(widget.rect())
-    for fx, fy, fr, color, alpha in aurora_layers(_theme()):
+    for fx, fy, fr, color, alpha in aurora_layers(_theme(), _kit()):
         center = QPointF(origin.x() + fx * width, origin.y() + fy * height)
         gradient = QRadialGradient(center, max(1.0, fr * max(width, height)))
         core = QColor(color)
@@ -531,7 +535,7 @@ class GlassFrame(QFrame):
         self._hover_check = QTimer(self)
         self._hover_check.setSingleShot(True)
         self._hover_check.timeout.connect(self._sync_hover)
-        ThemeManager.instance().accessibility_changed.connect(self.update)
+        connect_theme(self, self.update, "accessibility_changed")
         if interactive:
             self.setMouseTracking(True)
 
@@ -742,13 +746,6 @@ class GlassDialog(QDialog):
         super().__init__(parent)
         self.setProperty("glass", True)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
-        self._sheet: QImage | None = None
-        self._offset = QPoint(0, 0)
-        # Nom du thème dont la feuille a été capturée. Préfixé pour ne pas entrer en
-        # collision avec `_theme` chez les sous-classes (gestionnaire de thème).
-        self._sheet_theme = ""
-        ThemeManager.instance().changed.connect(self._on_theme)
-        ThemeManager.instance().accessibility_changed.connect(self._on_accessibility)
 
     def _available_screen(self) -> tuple[int, int] | None:
         """Zone utile de l'écran de la boîte, ou None quand elle est inconnue."""
@@ -782,48 +779,6 @@ class GlassDialog(QDialog):
         self.setMinimumWidth(fit_to_screen(int(min_width), 0, available)[0])
         self.resize(*fit_to_screen(viewport_w + chrome_w, content_h + chrome_h, available))
 
-    def _source(self) -> QWidget | None:
-        parent = self.parentWidget()
-        return parent.window() if parent is not None else None
-
-    def _refresh_sheet(self) -> None:
-        source = self._source()
-        if source is None or not source.isVisible():
-            self._sheet = None
-            return
-        self._sheet = capture_content(source)
-        self._sheet_theme = _theme()
-        self._offset = self.mapToGlobal(QPoint(0, 0)) - source.mapToGlobal(QPoint(0, 0))
-        self.update()
-
-    def _refresh_offset(self) -> None:
-        """La fenêtre parente ne change pas quand la boîte se déplace : seul le décalage suit."""
-        source = self._source()
-        if source is None:
-            return
-        self._offset = self.mapToGlobal(QPoint(0, 0)) - source.mapToGlobal(QPoint(0, 0))
-        self.update()
-
-    def _on_theme(self, _name: str) -> None:
-        self._sheet = None
-        self._refresh_sheet()
-
-    def _on_accessibility(self) -> None:
-        self._sheet = None
-        self.update()
-
-    def showEvent(self, event) -> None:  # noqa: N802
-        super().showEvent(event)
-        self._refresh_sheet()
-
-    def moveEvent(self, event) -> None:  # noqa: N802
-        super().moveEvent(event)
-        self._refresh_offset()
-
-    def resizeEvent(self, event) -> None:  # noqa: N802
-        super().resizeEvent(event)
-        self._refresh_offset()
-
     def paintEvent(self, event) -> None:  # noqa: N802
         del event                                   # fond de fenêtre uniforme : les cartes (surface) s'y détachent
         painter = QPainter(self)
@@ -849,7 +804,7 @@ class LiquidButton(QPushButton):
         self._pointer_set = False
         self._hover = _HoverAnimator(self, 200)
         self._icon_hover = HoverIcon(self, self.icon, self.setIcon)
-        ThemeManager.instance().accessibility_changed.connect(self.update)
+        connect_theme(self, self.update, "accessibility_changed")
         self.setMouseTracking(True)
 
     def enterEvent(self, event) -> None:  # noqa: N802
@@ -923,8 +878,8 @@ class GlassSegmentedBar(QWidget):
         self._animation.setEndValue(1.0)
         self._animation.valueChanged.connect(self._on_frame)
         self._animation.finished.connect(self._on_finished)
-        ThemeManager.instance().changed.connect(self._on_theme)
-        ThemeManager.instance().accessibility_changed.connect(self._on_theme)
+        connect_theme(self, self._on_theme)
+        connect_theme(self, self._on_theme, "accessibility_changed")
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
 
     def add_button(self, button: QPushButton) -> None:
@@ -1085,8 +1040,8 @@ class GlassTabBar(QTabBar):
         self._start_timer.timeout.connect(self._start_animation)
         self.currentChanged.connect(self._on_current_changed)
         self.tabMoved.connect(self._on_tab_moved)
-        ThemeManager.instance().changed.connect(self._on_theme)
-        ThemeManager.instance().accessibility_changed.connect(self._on_theme)
+        connect_theme(self, self._on_theme)
+        connect_theme(self, self._on_theme, "accessibility_changed")
 
     def _capsule_rect(self, cell: QRectF) -> QRectF:
         """Capsule d'un onglet pour une cellule donnée (cas d'une position animée)."""

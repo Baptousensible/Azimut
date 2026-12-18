@@ -4,12 +4,13 @@
 <context>
     <name>AnalyzeWorker</name>
     <message>
-        <location filename="../../modules/takeout/workers.py" line="45"/>
+        <location filename="../../modules/takeout/workers.py" line="92"/>
         <source>Recherche des médias et des JSON…</source>
         <translation>Etsitään medioita ja JSON-tiedostoja…</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/workers.py" line="59"/>
+        <location filename="../../core/history.py" line="93"/>
+        <location filename="../../modules/takeout/workers.py" line="121"/>
         <source>{media} média(s) : {ready} prêt(s), {no_json} sans JSON, {no_data} sans données ; {orphans} JSON sans média</source>
         <translation>{media} mediaa: {ready} valmiina, {no_json} ilman JSONia, {no_data} ilman tietoja; {orphans} JSONia ilman mediaa</translation>
     </message>
@@ -17,30 +18,34 @@
 <context>
     <name>AppearancePreview</name>
     <message>
-        <location filename="../../ui/appearance_preview.py" line="41"/>
+        <location filename="../../ui/appearance_preview.py" line="43"/>
         <source>Aperçu en direct des réglages d&apos;apparence</source>
-        <translation type="unfinished"></translation>
+        <translation>Ulkoasuasetusten live-esikatselu</translation>
     </message>
 </context>
 <context>
     <name>ApplyWorker</name>
     <message>
-        <location filename="../../modules/dedup/workers.py" line="114"/>
+        <location filename="../../modules/dedup/workers.py" line="139"/>
         <source>Application des suppressions…</source>
         <translation>Sovelletaan poistoja…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/workers.py" line="119"/>
+        <location filename="../../core/history.py" line="70"/>
+        <location filename="../../modules/dedup/workers.py" line="148"/>
         <source>{moved} fichier(s) traité(s), {skipped} ignoré(s), {errors} erreur(s)</source>
         <translation>{moved} tiedosto(a) käsitelty, {skipped} ohitettu, {errors} virhettä</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/workers.py" line="131"/>
+        <location filename="../../core/history.py" line="72"/>
+        <location filename="../../modules/rename/workers.py" line="254"/>
+        <location filename="../../modules/rename/workers.py" line="258"/>
         <source>{ok} fichier(s) renommé(s), {errors} erreur(s)</source>
         <translation>{ok} tiedosto(a) nimetty uudelleen, {errors} virhettä</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/workers.py" line="121"/>
+        <location filename="../../core/history.py" line="73"/>
+        <location filename="../../modules/takeout/workers.py" line="218"/>
         <source>{ok} fichier(s) mis à jour, {errors} erreur(s)</source>
         <translation>{ok} tiedosto(a) päivitetty, {errors} virhettä</translation>
     </message>
@@ -48,144 +53,144 @@
 <context>
     <name>AtlasWindow</name>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1371"/>
-        <location filename="../../launcher/atlas_window.py" line="1573"/>
-        <location filename="../../launcher/atlas_window.py" line="1628"/>
+        <location filename="../../launcher/atlas_window.py" line="1420"/>
+        <location filename="../../launcher/atlas_window.py" line="1631"/>
+        <location filename="../../launcher/atlas_window.py" line="1686"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1451"/>
+        <location filename="../../launcher/atlas_window.py" line="1509"/>
         <source>Ouvrez un module, ou déposez-y des fichiers ou des dossiers.</source>
         <translation>Avaa moduuli tai pudota siihen tiedostoja tai kansioita.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1508"/>
-        <location filename="../../launcher/atlas_window.py" line="1648"/>
+        <location filename="../../launcher/atlas_window.py" line="1566"/>
+        <location filename="../../launcher/atlas_window.py" line="1706"/>
         <source>Tous les outils</source>
         <translation>Kaikki työkalut</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1584"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1337"/>
+        <location filename="../../launcher/atlas_window.py" line="1642"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1378"/>
         <source>Version {version}</source>
         <translation>Versio {version}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1825"/>
+        <location filename="../../launcher/atlas_window.py" line="1883"/>
         <source>Conseils</source>
         <translation>vinkkejä</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1632"/>
-        <location filename="../../launcher/atlas_window.py" line="1820"/>
+        <location filename="../../launcher/atlas_window.py" line="1690"/>
+        <location filename="../../launcher/atlas_window.py" line="1878"/>
         <source>Préférences…</source>
         <translation>Asetukset…</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1822"/>
+        <location filename="../../launcher/atlas_window.py" line="1880"/>
         <source>Outils</source>
         <translation>Työkalut</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1822"/>
+        <location filename="../../launcher/atlas_window.py" line="1880"/>
         <source>Afficher les outils Azimut</source>
         <translation>Näytä Azimut-työkalut</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1650"/>
-        <location filename="../../launcher/atlas_window.py" line="1823"/>
+        <location filename="../../launcher/atlas_window.py" line="1708"/>
+        <location filename="../../launcher/atlas_window.py" line="1881"/>
         <source>Journaux et historique</source>
         <translation>Lokit ja historia</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1108"/>
+        <location filename="../../launcher/atlas_window.py" line="1157"/>
         <source>Ce module n&apos;a pas pu être chargé.</source>
         <translation>Tätä moduulia ei voitu ladata.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1504"/>
+        <location filename="../../launcher/atlas_window.py" line="1562"/>
         <source>Maj+clic ou Maj+flèches : sélectionner plusieurs onglets. Suppr : fermer l&apos;onglet actif ou la sélection. Glissez un onglet sélectionné pour déplacer le groupe.</source>
         <translation>Vaihto+napsautus tai Vaihto+nuolet: valitse useita välilehtiä. Poista: sulje aktiivinen välilehti tai valinta. Siirrä ryhmä vetämällä valittua välilehteä.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1582"/>
+        <location filename="../../launcher/atlas_window.py" line="1640"/>
         <source>Le couteau suisse pour convertir, dédoublonner et ranger vos médias</source>
         <translation>Sveitsin armeijan veitsi median muuntamiseen, kopioiden poistamiseen ja tallentamiseen</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1629"/>
-        <location filename="../../launcher/atlas_window.py" line="1692"/>
+        <location filename="../../launcher/atlas_window.py" line="1687"/>
+        <location filename="../../launcher/atlas_window.py" line="1750"/>
         <source>À propos d&apos;Azimut</source>
         <translation>Tietoja Azimutista</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1637"/>
+        <location filename="../../launcher/atlas_window.py" line="1695"/>
         <source>Quitter</source>
         <translation>lähteä</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1642"/>
+        <location filename="../../launcher/atlas_window.py" line="1700"/>
         <source>Fichier</source>
         <translation>Tiedosto</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1643"/>
+        <location filename="../../launcher/atlas_window.py" line="1701"/>
         <source>Fermer la fenêtre</source>
         <translation>Sulje ikkuna</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1647"/>
+        <location filename="../../launcher/atlas_window.py" line="1705"/>
         <source>Présentation</source>
         <translation>Esittely</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1653"/>
+        <location filename="../../launcher/atlas_window.py" line="1711"/>
         <source>Conseils de démarrage…</source>
         <translation>Aloitusvinkkejä…</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1655"/>
+        <location filename="../../launcher/atlas_window.py" line="1713"/>
         <source>Basculer entre thème sombre et clair</source>
         <translation>Vaihda tumman ja vaalean teeman välillä</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1659"/>
+        <location filename="../../launcher/atlas_window.py" line="1717"/>
         <source>Agrandir le texte</source>
         <translation>Suurenna tekstiä</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1662"/>
+        <location filename="../../launcher/atlas_window.py" line="1720"/>
         <source>Réduire le texte</source>
         <translation>Pienennä tekstiä</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1666"/>
+        <location filename="../../launcher/atlas_window.py" line="1724"/>
         <source>Fenêtre</source>
         <translation>Ikkuna</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1667"/>
+        <location filename="../../launcher/atlas_window.py" line="1725"/>
         <source>Réduire</source>
         <translation>Vähentää</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1670"/>
+        <location filename="../../launcher/atlas_window.py" line="1728"/>
         <source>Zoom</source>
         <translation>Zoomaa</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1674"/>
+        <location filename="../../launcher/atlas_window.py" line="1732"/>
         <source>Aide</source>
         <translation>Auttaa</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1675"/>
+        <location filename="../../launcher/atlas_window.py" line="1733"/>
         <source>Vérifier les mises à jour…</source>
-        <translation type="unfinished"></translation>
+        <translation>Tarkista päivitykset…</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1678"/>
+        <location filename="../../launcher/atlas_window.py" line="1736"/>
         <source>Conseils de démarrage</source>
         <translation>Aloitusvinkkejä</translation>
     </message>
@@ -195,57 +200,57 @@
         <translation>Sveitsin armeijan veitsi medialle</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1811"/>
+        <location filename="../../launcher/atlas_window.py" line="1869"/>
         <source>Navigation d&apos;Azimut</source>
         <translation>Atsimuutti-navigointi</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1824"/>
+        <location filename="../../launcher/atlas_window.py" line="1882"/>
         <source>Afficher l&apos;historique, le journal et les binaires</source>
         <translation>Näytä historia, loki ja binaarit</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1826"/>
+        <location filename="../../launcher/atlas_window.py" line="1884"/>
         <source>Afficher l&apos;ordre conseillé pour traiter un export Google Photos</source>
         <translation>Näytä suositeltu tilaus Google Kuvien viennin käsittelyä varten</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1828"/>
+        <location filename="../../launcher/atlas_window.py" line="1886"/>
         <source>Apparence, langue et outils externes</source>
         <translation>Ulkonäkö, kieli ja ulkoiset työkalut</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1876"/>
+        <location filename="../../launcher/atlas_window.py" line="1934"/>
         <source>Aucun module disponible.</source>
         <translation>Moduuleja ei ole saatavilla.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="2123"/>
+        <location filename="../../launcher/atlas_window.py" line="2181"/>
         <source>Binaire(s) requis introuvable(s) : {list}. Indiquez leur chemin dans « Préférences… » ou déposez-les dans le dossier bin/.</source>
         <translation>Vaadittuja binääriä ei löydy: {list}. Ilmoita heidän polkunsa &quot;Asetukset...&quot;-kohdassa tai pudota ne roskakoriin/kansioon.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="2170"/>
+        <location filename="../../launcher/atlas_window.py" line="2228"/>
         <source>Merci !</source>
         <translation>KIITOS!</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="2359"/>
+        <location filename="../../launcher/atlas_window.py" line="2417"/>
         <source>Fermer les {count} onglets sélectionnés</source>
         <translation>Sulje valitut {count} välilehteä</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="2361"/>
+        <location filename="../../launcher/atlas_window.py" line="2419"/>
         <source>Fermer l&apos;onglet</source>
         <translation>Sulje välilehti</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="2371"/>
+        <location filename="../../launcher/atlas_window.py" line="2429"/>
         <source>{count} onglets sélectionnés — glissez pour les déplacer, Suppr pour les fermer.</source>
         <translation>{count} valittua välilehteä – siirrä ne vetämällä ja sulje ne poistamalla.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="2474"/>
+        <location filename="../../launcher/atlas_window.py" line="2532"/>
         <source>Impossible d&apos;ouvrir {name}.
 
 {message}</source>
@@ -254,54 +259,54 @@
 {message}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="2509"/>
+        <location filename="../../launcher/atlas_window.py" line="2567"/>
         <source>Les fichiers n&apos;ont pas pu être transmis au module.</source>
         <translation>Tiedostoja ei voitu siirtää moduuliin.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="2615"/>
+        <location filename="../../launcher/atlas_window.py" line="2688"/>
         <source>Relance impossible</source>
         <translation>Uudelleenkäynnistys epäonnistui</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="2616"/>
+        <location filename="../../launcher/atlas_window.py" line="2689"/>
         <source>Azimut n&apos;a pas pu être relancé automatiquement. Fermez puis rouvrez l&apos;application.</source>
         <translation>Azimutia ei voitu käynnistää uudelleen automaattisesti. Sulje ja avaa sovellus uudelleen.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="2636"/>
+        <location filename="../../launcher/atlas_window.py" line="2709"/>
         <source>Traitements en cours</source>
         <translation>Tehtävät kesken</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="2637"/>
+        <location filename="../../launcher/atlas_window.py" line="2710"/>
         <source>Traitement en cours dans :
 {modules}</source>
         <translation>Käynnissä:
 {modules}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="2640"/>
+        <location filename="../../launcher/atlas_window.py" line="2713"/>
         <source>Fermer ces onglets interrompra les traitements en cours.</source>
         <translation>Näiden välilehtien sulkeminen keskeyttää nykyisen käsittelyn.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="2642"/>
+        <location filename="../../launcher/atlas_window.py" line="2715"/>
         <source>Fermer cet onglet interrompra le traitement en cours.</source>
         <translation>Tämän välilehden sulkeminen pysäyttää käynnissä olevan tehtävän.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="2644"/>
+        <location filename="../../launcher/atlas_window.py" line="2717"/>
         <source>Fermer Azimut interrompra les traitements en cours.</source>
         <translation>Azimut:n sulkeminen pysäyttää käynnissä olevat tehtävät.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="2646"/>
+        <location filename="../../launcher/atlas_window.py" line="2719"/>
         <source>Fermer quand même</source>
         <translation>Sulje joka tapauksessa</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="2647"/>
+        <location filename="../../launcher/atlas_window.py" line="2720"/>
         <source>Annuler</source>
         <translation>Peruuta</translation>
     </message>
@@ -309,7 +314,7 @@
 <context>
     <name>BaseWorker</name>
     <message>
-        <location filename="../../core/workers.py" line="426"/>
+        <location filename="../../core/workers.py" line="485"/>
         <source>En attente de mémoire disponible…</source>
         <translation>Odotetaan vapautuvaa muistia…</translation>
     </message>
@@ -317,42 +322,42 @@
 <context>
     <name>BinariesTab</name>
     <message>
-        <location filename="../../launcher/dashboard.py" line="251"/>
+        <location filename="../../launcher/dashboard.py" line="268"/>
         <source>Binaire</source>
         <translation>Binaari</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="252"/>
+        <location filename="../../launcher/dashboard.py" line="269"/>
         <source>Source</source>
         <translation>Lähde</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="253"/>
+        <location filename="../../launcher/dashboard.py" line="270"/>
         <source>Version</source>
         <translation>versio</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="254"/>
+        <location filename="../../launcher/dashboard.py" line="271"/>
         <source>Chemin</source>
         <translation>polku</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="256"/>
+        <location filename="../../launcher/dashboard.py" line="273"/>
         <source>Détecter</source>
         <translation>Tunnista</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="285"/>
+        <location filename="../../launcher/dashboard.py" line="302"/>
         <source>Détection en cours…</source>
         <translation>Havaitaan…</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="296"/>
+        <location filename="../../launcher/dashboard.py" line="317"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>Tunnistus epäonnistui (katso loki).</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="298"/>
+        <location filename="../../launcher/dashboard.py" line="319"/>
         <source>Détection terminée.</source>
         <translation>Havainto valmis.</translation>
     </message>
@@ -360,77 +365,286 @@
 <context>
     <name>CodecPanel</name>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="264"/>
+        <location filename="../../modules/convert/codec_tree.py" line="245"/>
+        <location filename="../../modules/convert/codec_tree.py" line="417"/>
+        <source>Images</source>
+        <translation>Kuvat</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="248"/>
+        <location filename="../../modules/convert/codec_tree.py" line="289"/>
+        <source>Codec</source>
+        <translation>Codec</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="254"/>
+        <location filename="../../modules/convert/codec_tree.py" line="423"/>
+        <source>Vidéos</source>
+        <translation>Videot</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="262"/>
         <source>GPU : plus rapide et libère le processeur, mais à qualité égale le fichier est souvent plus gros. CPU : plus lent, fichiers plus compacts.</source>
         <translation>GPU: nopeampi ja vapauttaa suorittimen, mutta samalla laadulla tiedosto on usein suurempi. CPU: hitaampi, pienemmät tiedostot.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="311"/>
+        <location filename="../../modules/convert/codec_tree.py" line="270"/>
+        <source>Vidéo</source>
+        <translation>Video</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="273"/>
+        <location filename="../../modules/convert/codec_tree.py" line="286"/>
+        <source>Audio</source>
+        <translation>Audio</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="309"/>
         <source>Rétablir</source>
         <translation>Palauttaa</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="313"/>
+        <location filename="../../modules/convert/codec_tree.py" line="311"/>
         <source>Remet les curseurs de ce codec à leurs valeurs de départ.</source>
         <translation>Palauttaa tämän koodekin liukusäätimet alkuarvoihinsa.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="396"/>
+        <location filename="../../modules/convert/codec_tree.py" line="328"/>
+        <source>Niveau</source>
+        <translation>Taso</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="330"/>
+        <source>Effort</source>
+        <translation>Vaiva</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="332"/>
+        <source>Compression</source>
+        <translation>Puristus</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="334"/>
+        <source>Profil</source>
+        <translation>Profiili</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="335"/>
+        <source>Preset</source>
+        <translation>Esiasetukset</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="338"/>
+        <source>Distance</source>
+        <translation>Etäisyys</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="338"/>
+        <source>Qualité</source>
+        <translation>Laatu</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="346"/>
+        <source>Qualité de compression. Vers la droite : meilleure qualité et fichier plus gros ; le nombre CRF diminue.</source>
+        <translation>Kompression laatu. Oikealla: parempi laatu ja suurempi tiedosto; numero CRF pienenee.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="353"/>
+        <source>Débit</source>
+        <translation>Bittinopeus</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="354"/>
+        <source>Débit de l&apos;audio en kbit/s. Vers la droite : meilleure qualité, fichier plus gros.</source>
+        <translation>Äänen bittinopeus kbps. Oikealla: parempi laatu, suurempi tiedosto.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="363"/>
+        <source>Niveau de compression FLAC. Sans perte : la qualité ne change pas. Vers la droite : fichier plus petit, encodage plus lent.</source>
+        <translation>Puristustaso FLAC. Häviötön: laatu ei muutu. Oikealla: pienempi tiedosto, hitaampi koodaus.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="366"/>
+        <source>Niveau de compression PNG (0–9). Vers la droite : fichier plus petit, écriture plus lente.</source>
+        <translation>Puristustaso PNG (0–9). Oikealla: pienempi tiedosto, hitaampi kirjoitus.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="369"/>
+        <source>Effort JPEG XL (1–9). Vers la droite : encodage plus lent, fichier plus petit.</source>
+        <translation>Pyrkimys JPEG XL (1–9). Oikealla: hitaampi koodaus, pienempi tiedosto.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="371"/>
+        <source>Compression TIFF : PackBits (rapide), LZW (équilibré), Deflate (fichier plus petit).</source>
+        <translation>Pakkaus TIFF: PackBits (nopea), LZW (tasapainotettu), Deflate (pienempi tiedosto).</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="373"/>
+        <source>Profil ProRes : proxy (léger) … 4444 (qualité maximale).</source>
+        <translation>Profiili ProRes: välityspalvelin (kevyt) … 4444 (maksimilaatu).</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="376"/>
+        <source>Preset NVENC : p1 (plus rapide) … p7 (plus lent et plus efficace).</source>
+        <translation>Esiasetus NVENC: p1 (nopeampi) … p7 (hitaampi ja tehokkaampi).</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="378"/>
+        <source>Preset Quick Sync : veryfast (rapide) … veryslow (plus lent et plus efficace).</source>
+        <translation>Esiasetus Quick Sync: erittäin nopea … erittäin hidas (hitaampi ja tehokkaampi).</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="380"/>
+        <source>Vitesse d&apos;encodage VP9 (cpu-used). Vers la droite : plus lent, compression plus efficace.</source>
+        <translation>Koodausnopeus VP9 (suorittimen käytössä). Oikealle: hitaampi, tehokkaampi pakkaus.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="381"/>
+        <source>Vitesse d&apos;encodage. Vers la droite : plus lent, mais compression plus efficace (fichier plus petit à qualité égale).</source>
+        <translation>Koodausnopeus. Oikealle: hitaampi, mutta tehokkaampi pakkaus (pienempi tiedosto sama laatu).</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="387"/>
+        <source>Distance JPEG XL : 0 = sans perte ; plus la valeur est basse, meilleure est la qualité.</source>
+        <translation>Etäisyys JPEG XL: 0 = häviötön; mitä pienempi arvo, sitä parempi laatu.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="389"/>
+        <source>Qualité JPEG (-q:v) : l&apos;échelle est inversée pour que la droite donne la meilleure qualité.</source>
+        <translation>Laatu JPEG (-q:v): asteikko on käännetty niin, että oikea antaa parhaan laadun.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="392"/>
+        <source>Qualité MPEG (-q:v) : l&apos;échelle est inversée pour que la droite donne la meilleure qualité et le fichier le plus gros.</source>
+        <translation>MPEG-laatu (-q:v): asteikko on käännetty niin, että oikea antaa parhaan laadun ja suurimman tiedoston.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="395"/>
+        <source>Qualité Theora (-q:v, 0–10). Vers la droite : meilleure qualité, fichier plus gros.</source>
+        <translation>Laatu Theora (-q:v, 0–10). Oikealla: parempi laatu, suurempi tiedosto.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="397"/>
+        <source>Qualité WebP, de 0 à 100. Vers la droite : meilleure qualité, fichier plus gros.</source>
+        <translation>Laatu WebP, 0 - 100. Oikealla: parempi laatu, suurempi tiedosto.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="399"/>
+        <source>Qualité HEIC, de 0 à 100. Vers la droite : meilleure qualité, fichier plus gros.</source>
+        <translation>Laatu HEIC, 0 - 100. Oikealla: parempi laatu, suurempi tiedosto.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="400"/>
+        <source>Qualité de l&apos;encodeur. Vers la droite : meilleure qualité, fichier plus gros.</source>
+        <translation>Enkooderin laatu. Oikealla: parempi laatu, suurempi tiedosto.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="403"/>
+        <source>Performances</source>
+        <translation>Suorituskyky</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="404"/>
+        <source>Threads</source>
+        <translation>Säikeet</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="405"/>
+        <source>Threads par encodage (images et vidéos). « Auto » : bornés pour limiter la mémoire (vidéo). En parallélisme automatique, cette valeur sert aussi à calculer combien de fichiers peuvent avancer ensemble.</source>
+        <translation>Säikeet koodauksen mukaan (kuvat ja videot). &quot;Auto&quot;: rajoitettu muistin rajoittamiseen (video). Automaattisessa rinnakkaisuudessa tätä arvoa käytetään myös laskemaan, kuinka monta tiedostoa voi edetä yhdessä.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="409"/>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="410"/>
         <source>Parallélisme automatique (recommandé)</source>
         <translation>Automaattinen rinnakkaisuus (suositus)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="398"/>
+        <location filename="../../modules/convert/codec_tree.py" line="412"/>
         <source>Répartit les fichiers selon les cœurs disponibles et le réglage Threads : les copies et les images avancent ensemble ; deux vidéos peuvent avancer si le codec choisi est accéléré par le GPU (NVENC, QSV, VA-API), une seule avec un encodeur processeur, qui utilise déjà tous les cœurs et beaucoup de mémoire. Décochez pour régler chaque famille à la main.</source>
         <translation>Jakaa tiedostot käytettävissä oleville ytimille ja Säikeet-asetuksen mukaan: kopiot ja kuvat etenevät yhdessä; kaksi videota voi edetä, jos valittu koodekki on GPU-kiihdytetty (NVENC, QSV, VA-API), vain yksi CPU-koodaimella, joka käyttää jo kaikkia ytimiä ja paljon muistia. Poista valinta säätääksesi jokaisen ryhmän käsin.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="403"/>
+        <location filename="../../modules/convert/codec_tree.py" line="418"/>
         <source>Fichiers image convertis en même temps. Chaque encodage utilise le nombre de threads choisi ci-dessus.</source>
         <translation>Samanaikaisesti muunnettavat kuvatiedostot. Jokainen koodaus käyttää yllä valittua säikeiden määrää.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="405"/>
+        <location filename="../../modules/convert/codec_tree.py" line="420"/>
+        <source>Audios</source>
+        <translation>Äänet</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="421"/>
         <source>Fichiers audio convertis en même temps : les encodeurs audio sont presque mono-thread, un peu de parallélisme aide.</source>
         <translation>Samanaikaisesti muunnettavat äänitiedostot: äänikoodaimet ovat lähes yksisäikeisiä, pieni rinnakkaisuus auttaa.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="407"/>
+        <location filename="../../modules/convert/codec_tree.py" line="424"/>
         <source>Vidéos encodées en même temps. Au-delà de 1, chaque encodeur doit partager les threads et la mémoire : à réserver aux machines puissantes.</source>
         <translation>Samanaikaisesti koodattavat videot. Yli 1:ssä jokaisen koodaimen on jaettava säikeet ja muisti: tarkoitettu tehokkaille koneille.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="410"/>
+        <location filename="../../modules/convert/codec_tree.py" line="426"/>
+        <source>Copies</source>
+        <translation>Kopiot</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="427"/>
         <source>Fichiers copiés en même temps (déjà au bon format, documents, JSON…). Cette étape est limitée par le disque, pas par le processeur.</source>
         <translation>Samanaikaisesti kopioitavat tiedostot (jo oikeassa muodossa, asiakirjat, JSON…). Tätä vaihetta rajoittaa levy, ei suoritin.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="414"/>
+        <location filename="../../modules/convert/codec_tree.py" line="431"/>
         <source>Priorité basse (garde l&apos;ordinateur réactif)</source>
         <translation>Matala prioriteetti (pitää tietokoneen responsiivisena)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="416"/>
+        <location filename="../../modules/convert/codec_tree.py" line="433"/>
         <source>Les processus FFmpeg sont alors lancés avec une priorité réduite : la conversion peut être un peu plus lente, mais les autres applications restent réactives.</source>
         <translation>FFmpeg-prosessit käynnistetään sitten pienemmällä prioriteetilla: muunnos voi olla hieman hitaampi, mutta muut sovellukset reagoivat edelleen.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="418"/>
+        <location filename="../../modules/convert/codec_tree.py" line="435"/>
         <source>Attendre si la mémoire est saturée</source>
         <translation>Odota, jos muisti on täynnä</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="420"/>
+        <location filename="../../modules/convert/codec_tree.py" line="437"/>
         <source>Avant chaque fichier, la conversion attend si la RAM utilisée atteint 75 % ou si la mémoire disponible tombe sous 20 %. Elle réessaie toutes les 2 secondes et s&apos;interrompt si vous annulez. Sans cette case, les fichiers s&apos;enchaînent même sous pression : ralentissement général, swap et risque d&apos;échec par manque de mémoire.</source>
         <translation>Ennen jokaista tiedostoa muunnos odottaa, jos käytetty RAM saavuttaa 75 % tai käytettävissä oleva muisti laskee alle 20 %. Se yrittää uudelleen 2 sekunnin välein ja pysähtyy, jos peruutat. Ilman tätä laatikkoa tiedostot seuraavat toisiaan jopa paineen alaisena: yleinen hidastuminen, vaihto ja epäonnistumisriski muistin puutteen vuoksi.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="436"/>
+        <location filename="../../modules/convert/codec_tree.py" line="453"/>
         <source>Chaque fichier utilise le réglage Threads ci-dessus : en manuel, gardez « fichiers simultanés × threads » dans la limite des cœurs de la machine.</source>
         <translation>Jokainen tiedosto käyttää yllä olevaa Säikeet-asetusta: pidä manuaalisessa tilassa &quot;samanaikaiset tiedostot × säikeet&quot; koneen ytimien määrän rajoissa.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="526"/>
+        <location filename="../../modules/convert/codec_tree.py" line="535"/>
+        <source>pillow-heif manquant</source>
+        <translation>pillow-heif puuttuu</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="536"/>
+        <source>périphérique VA-API absent</source>
+        <translation>VA-API-laite puuttuu</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="537"/>
+        <source>pilote ou GPU ne répond pas</source>
+        <translation>ohjain tai GPU ei vastaa</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="538"/>
+        <source>encodeur manquant</source>
+        <translation>enkooderi puuttuu</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/codec_tree.py" line="554"/>
         <source>Conversion GPU : plus rapide, mais à qualité visuelle égale le fichier est souvent plus gros qu&apos;avec un encodeur CPU.</source>
         <translation>GPU-muunnos: nopeampi, mutta samalla visuaalisella laadulla tiedosto on usein suurempi kuin CPU-koodaimella.</translation>
     </message>
@@ -438,81 +652,97 @@
 <context>
     <name>CompareWorker</name>
     <message>
-        <location filename="../../modules/scope/workers.py" line="39"/>
+        <location filename="../../modules/scope/workers.py" line="47"/>
         <source>Analyse de la mère…</source>
         <translation>Analysoidaan ylätason kansiota…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="43"/>
+        <location filename="../../modules/scope/workers.py" line="51"/>
         <source>Analyse de la fille…</source>
         <translation>Analysoidaan alatason kansiota…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="58"/>
+        <location filename="../../core/history.py" line="88"/>
+        <location filename="../../modules/scope/workers.py" line="69"/>
         <source> · contenu vérifié (hors vidéos)</source>
         <translation> · sisältö vahvistettu (ilman videoita)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="120"/>
+        <location filename="../../modules/scope/workers.py" line="228"/>
         <source>Analyse visuelle (images, plus lente)</source>
         <translation>Visuaalinen analyysi (kuvat, hitaampi)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="165"/>
+        <location filename="../../modules/scope/workers.py" line="284"/>
         <source>Analyse visuelle des images…</source>
         <translation>Kuvien visuaalinen analyysi…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="118"/>
+        <location filename="../../modules/scope/workers.py" line="226"/>
         <source>Empreintes (fichiers, rapide)</source>
         <translation>Sormenjäljet (tiedostot, nopea)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="177"/>
+        <location filename="../../modules/scope/workers.py" line="296"/>
         <source>Empreintes BLAKE2b : {count} · images analysées : {images}.</source>
         <translation>BLAKE2b-sormenjäljet: {count} · analysoidut kuvat: {images}.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="157"/>
+        <location filename="../../modules/scope/workers.py" line="276"/>
         <source>Empreintes BLAKE2b : {count} · images à comparer visuellement : 0.</source>
         <translation>BLAKE2b-sormenjäljet: {count} · visuaalisesti vertailtavat kuvat: 0.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="93"/>
-        <location filename="../../modules/scope/workers.py" line="106"/>
+        <location filename="../../core/history.py" line="85"/>
+        <location filename="../../modules/scope/workers.py" line="65"/>
+        <source> · contenu non vérifié pour {count} fichier(s)</source>
+        <translation> · vahvistamaton sisältö {count}-tiedostoille</translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="81"/>
+        <location filename="../../modules/scope/workers.py" line="74"/>
+        <source>mère {a_files} fichier(s) / {a_folders} dossier(s) · fille {b_files} fichier(s) / {b_folders} dossier(s) · {diffs} dossier(s) différent(s){audit}</source>
+        <translation>Ylätason kansio: {a_files} tiedosto(a) / {a_folders} kansiota · Alitason kansio: {b_files} tiedosto(a) / {b_folders} kansiota · {diffs} eriävää kansiota{audit}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="108"/>
+        <location filename="../../modules/scope/workers.py" line="121"/>
+        <location filename="../../modules/scope/workers.py" line="155"/>
         <source>Empreintes</source>
         <translation>Sormenjäljet</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="155"/>
-        <location filename="../../modules/scope/workers.py" line="164"/>
-        <location filename="../../modules/scope/workers.py" line="167"/>
-        <location filename="../../modules/scope/workers.py" line="184"/>
+        <location filename="../../modules/scope/workers.py" line="274"/>
+        <location filename="../../modules/scope/workers.py" line="283"/>
+        <location filename="../../modules/scope/workers.py" line="286"/>
+        <location filename="../../modules/scope/workers.py" line="303"/>
         <source>Analyse visuelle</source>
         <translation>Visuaalinen analyysi</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="59"/>
+        <location filename="../../core/history.py" line="89"/>
+        <location filename="../../modules/scope/workers.py" line="72"/>
         <source> · contenu vérifié</source>
         <translation> · sisältö vahvistettu</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="55"/>
+        <location filename="../../core/history.py" line="87"/>
         <source> · contenu non vérifié pour {count}</source>
         <translation> · sisältöä ei vahvistettu: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="74"/>
+        <location filename="../../modules/scope/workers.py" line="85"/>
         <source>Calcul des empreintes (lecture seule)…</source>
         <translation>Lasketaan sormenjälkiä (vain luku)…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="193"/>
+        <location filename="../../modules/scope/workers.py" line="208"/>
+        <location filename="../../modules/scope/workers.py" line="312"/>
         <source>Fichier illisible, contenu non vérifié : {path} ({error})</source>
         <translation>Lukukelvoton tiedosto, sisältöä ei vahvistettu: {path} ({error})</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="61"/>
+        <location filename="../../core/history.py" line="79"/>
         <source>mère {a_files} / {a_folders} · fille {b_files} / {b_folders} · {diffs}{audit}</source>
         <translation>ylätaso {a_files} / {a_folders} · alataso {b_files} / {b_folders} · {diffs}{audit}</translation>
     </message>
@@ -520,27 +750,27 @@
 <context>
     <name>ConvertNotification</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="66"/>
+        <location filename="../../modules/convert/workers.py" line="67"/>
         <source>{count} fichier(s) traité(s)</source>
         <translation>{count} tiedosto(a) käsitelty</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="67"/>
+        <location filename="../../modules/convert/workers.py" line="68"/>
         <source>{count} erreur(s)</source>
         <translation>{count} virhettä</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="71"/>
+        <location filename="../../modules/convert/workers.py" line="72"/>
         <source>{count} ignoré(s)</source>
         <translation>{count} ohitettu</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="74"/>
+        <location filename="../../modules/convert/workers.py" line="75"/>
         <source>{count} sortie(s) manquante(s)</source>
         <translation>{count} puuttuvaa tulosta</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="77"/>
+        <location filename="../../modules/convert/workers.py" line="78"/>
         <source>gain {size}</source>
         <translation>hyöty {size}</translation>
     </message>
@@ -548,457 +778,581 @@
 <context>
     <name>ConvertWindow</name>
     <message>
-        <location filename="../../modules/convert/window.py" line="45"/>
+        <location filename="../../modules/convert/window.py" line="46"/>
         <source>Fichier</source>
         <translation>Tiedosto</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="46"/>
+        <location filename="../../modules/convert/window.py" line="47"/>
         <source>Type</source>
         <translation>Ystävällinen</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="50"/>
+        <location filename="../../modules/convert/window.py" line="51"/>
         <source>Format et qualité</source>
         <translation>Muoto ja laatu</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="51"/>
+        <location filename="../../modules/convert/window.py" line="52"/>
         <source>État</source>
         <translation>Osavaltio</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="52"/>
+        <location filename="../../modules/convert/window.py" line="53"/>
         <source>Progression</source>
         <translation>Edistyminen</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="56"/>
+        <location filename="../../modules/convert/window.py" line="57"/>
         <source>Tous</source>
         <translation>Kaikki</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="57"/>
+        <location filename="../../modules/convert/window.py" line="58"/>
         <source>Images</source>
         <translation>Kuvat</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="58"/>
+        <location filename="../../modules/convert/window.py" line="59"/>
         <source>Vidéos</source>
         <translation>Videot</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="59"/>
+        <location filename="../../modules/convert/window.py" line="60"/>
         <source>Audios</source>
         <translation>Äänet</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="60"/>
+        <location filename="../../modules/convert/window.py" line="61"/>
         <source>Fichiers volumineux</source>
         <translation>Suuret tiedostot</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="65"/>
-        <source>gris</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../../modules/convert/window.py" line="66"/>
-        <source>bleu</source>
-        <translation type="unfinished"></translation>
+        <source>gris</source>
+        <translation>harmaa</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="67"/>
-        <source>violet</source>
-        <translation type="unfinished"></translation>
+        <source>bleu</source>
+        <translation>sininen</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="68"/>
-        <source>orange</source>
-        <translation type="unfinished"></translation>
+        <source>violet</source>
+        <translation>violetti</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="84"/>
+        <location filename="../../modules/convert/window.py" line="69"/>
+        <source>orange</source>
+        <translation>oranssi</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="85"/>
         <source>Image</source>
         <translation>Kuva</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="85"/>
+        <location filename="../../modules/convert/window.py" line="86"/>
         <source>Vidéo</source>
         <translation>Video</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="86"/>
+        <location filename="../../modules/convert/window.py" line="87"/>
         <source>Audio</source>
         <translation>Audio</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="87"/>
+        <location filename="../../modules/convert/window.py" line="88"/>
         <source>Autre</source>
         <translation>muu</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="90"/>
+        <location filename="../../modules/convert/window.py" line="91"/>
         <source>En attente</source>
         <translation>Odotustilassa</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="91"/>
+        <location filename="../../modules/convert/window.py" line="92"/>
         <source>En cours</source>
         <translation>Käynnissä</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="92"/>
+        <location filename="../../modules/convert/window.py" line="93"/>
         <source>Terminé</source>
         <translation>Valmis</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="93"/>
+        <location filename="../../modules/convert/window.py" line="94"/>
         <source>Déjà converti</source>
         <translation>Jo muunnettu</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="94"/>
+        <location filename="../../modules/convert/window.py" line="95"/>
         <source>Encodeur manquant</source>
         <translation>Enkooderi puuttuu</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="95"/>
+        <location filename="../../modules/convert/window.py" line="96"/>
         <source>Non pris en charge</source>
         <translation>Ei tuettu</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="96"/>
+        <location filename="../../modules/convert/window.py" line="97"/>
         <source>Erreur</source>
         <translation>Virhe</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="97"/>
+        <location filename="../../modules/convert/window.py" line="98"/>
         <source>Annulé</source>
         <translation>Peruutettu</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="98"/>
+        <location filename="../../modules/convert/window.py" line="99"/>
         <source>Source conservée</source>
         <translation>Lähde säilynyt</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="99"/>
+        <location filename="../../modules/convert/window.py" line="100"/>
         <source>Copié</source>
         <translation>Kopioida</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="201"/>
+        <location filename="../../modules/convert/window.py" line="101"/>
+        <source>JSON non copié</source>
+        <translation>JSON ei kopioitu</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="108"/>
+        <source>Niveau</source>
+        <translation>Taso</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="109"/>
+        <source>Effort</source>
+        <translation>Vaiva</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="110"/>
+        <source>Compression</source>
+        <translation>Puristus</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="111"/>
+        <source>Profil</source>
+        <translation>Profiili</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="112"/>
+        <source>Preset</source>
+        <translation>Esiasetukset</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="113"/>
+        <source>Distance</source>
+        <translation>Etäisyys</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="114"/>
+        <source>Qualité</source>
+        <translation>Laatu</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="115"/>
+        <source>Threads</source>
+        <translation>Säikeet</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="272"/>
         <source>Démarrer la conversion</source>
         <translation>Aloita muuntaminen</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="221"/>
+        <location filename="../../modules/convert/window.py" line="292"/>
         <source>Glissez ici des fichiers ou des dossiers à convertir
 (ou cliquez pour parcourir)</source>
         <translation>Vedä tiedostot tai kansiot muuntaaksesi tähän
 (tai napsauta selataksesi)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="228"/>
+        <location filename="../../modules/convert/window.py" line="299"/>
         <source>Afficher :</source>
         <translation>Näyttö:</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="244"/>
+        <location filename="../../modules/convert/window.py" line="315"/>
         <source>Taille minimale des fichiers affichés</source>
         <translation>Näytettävien tiedostojen vähimmäiskoko</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="253"/>
+        <location filename="../../modules/convert/window.py" line="324"/>
         <source>Taille personnalisée…</source>
         <translation>Mukautettu koko…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="258"/>
+        <location filename="../../modules/convert/window.py" line="329"/>
         <source>Retirer la sélection</source>
         <translation>Poista valinta</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="259"/>
+        <location filename="../../modules/convert/window.py" line="330"/>
         <source>Vider la liste</source>
         <translation>Tyhjennä lista</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="265"/>
-        <location filename="../../modules/convert/window.py" line="267"/>
-        <location filename="../../modules/convert/window.py" line="598"/>
-        <location filename="../../modules/convert/window.py" line="635"/>
+        <location filename="../../modules/convert/window.py" line="336"/>
+        <location filename="../../modules/convert/window.py" line="338"/>
+        <location filename="../../modules/convert/window.py" line="669"/>
+        <location filename="../../modules/convert/window.py" line="706"/>
         <source>Plein écran</source>
-        <translation type="unfinished">Koko näyttö</translation>
+        <translation>Koko näyttö</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="274"/>
+        <location filename="../../modules/convert/window.py" line="345"/>
         <source>La file est vide : déposez des fichiers ou un dossier ci-dessus.</source>
         <translation>Jono on tyhjä: pudota tiedostot tai kansio yllä.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="292"/>
-        <location filename="../../modules/convert/window.py" line="1301"/>
-        <location filename="../../modules/convert/window.py" line="1509"/>
-        <location filename="../../modules/convert/window.py" line="1525"/>
+        <location filename="../../modules/convert/window.py" line="364"/>
+        <location filename="../../modules/convert/window.py" line="1664"/>
+        <location filename="../../modules/convert/window.py" line="1952"/>
+        <location filename="../../modules/convert/window.py" line="1970"/>
         <source>Pause</source>
-        <translation type="unfinished"></translation>
+        <translation>Tauko</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="293"/>
+        <location filename="../../modules/convert/window.py" line="365"/>
         <source>Suspendre le lancement des prochains fichiers</source>
-        <translation type="unfinished"></translation>
+        <translation>Keskeytä seuraavien tiedostojen käynnistäminen</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="311"/>
+        <location filename="../../modules/convert/window.py" line="383"/>
         <source>Sortie</source>
         <translation>Poistu</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="312"/>
+        <location filename="../../modules/convert/window.py" line="384"/>
         <source>Sous-dossiers</source>
         <translation>Alikansiot</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="316"/>
-        <location filename="../../modules/convert/window.py" line="1130"/>
+        <location filename="../../modules/convert/window.py" line="388"/>
+        <location filename="../../modules/convert/window.py" line="1471"/>
         <source>Sortie…</source>
         <translation>Poistu…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="320"/>
+        <location filename="../../modules/convert/window.py" line="392"/>
         <source>Dossier de sortie</source>
         <translation>Tulostuskansio</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="327"/>
+        <location filename="../../modules/convert/window.py" line="399"/>
         <source>Vérifier la sortie…</source>
         <translation>Tarkistetaan tuloste…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="328"/>
+        <location filename="../../modules/convert/window.py" line="400"/>
         <source>Après un arrêt forcé ou un plantage : cherche les fichiers incomplets ou corrompus du dossier de sortie et propose de les supprimer pour les reconvertir.</source>
         <translation>Pakotetun pysäytyksen tai kaatumisen jälkeen: etsii keskeneräiset tai vioittuneet tiedostot tulostekansiosta ja tarjoaa niiden poistamista uudelleenmuuntoa varten.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="332"/>
+        <location filename="../../modules/convert/window.py" line="404"/>
         <source>Aperçu…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esikatselu…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="333"/>
+        <location filename="../../modules/convert/window.py" line="405"/>
         <source>Voir les sorties prévues, la taille des sources et l&apos;espace libre, sans rien écrire.</source>
-        <translation type="unfinished"></translation>
+        <translation>Katso odotetut lähdöt, lähdekoot ja vapaa tila kirjoittamatta mitään.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="350"/>
+        <location filename="../../modules/convert/window.py" line="422"/>
         <source>Retirer les métadonnées (date, GPS, appareil)</source>
-        <translation type="unfinished"></translation>
+        <translation>Poista metatiedot (päivämäärä, GPS, laite)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="352"/>
+        <location filename="../../modules/convert/window.py" line="424"/>
         <source>Les fichiers produits ne gardent ni date de prise de vue, ni position GPS, ni modèle d&apos;appareil. Utile avant de partager des photos. Une sortie déjà convertie est refaite pour les retirer.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tuotetut tiedostot eivät säilytä kuvauspäivämäärää, GPS-sijaintia tai kameran mallia. Hyödyllinen ennen kuvien jakamista. Jo muunnettu tuloste tehdään uudelleen niiden poistamiseksi.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1197"/>
+        <location filename="../../modules/convert/window.py" line="817"/>
+        <source>pillow-heif manquant</source>
+        <translation>pillow-heif puuttuu</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="818"/>
+        <source>périphérique VA-API absent</source>
+        <translation>VA-API-laite puuttuu</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="819"/>
+        <source>pilote ou GPU ne répond pas</source>
+        <translation>ohjain tai GPU ei vastaa</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="820"/>
+        <location filename="../../modules/convert/window.py" line="831"/>
+        <source>encodeur manquant</source>
+        <translation>enkooderi puuttuu</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1370"/>
+        <source>Indisponible quand « Retirer les métadonnées » est coché : les JSON Takeout sont alors toujours recopiés.</source>
+        <translation>Ei käytettävissä, kun &quot;Poista metatiedot&quot; on valittuna: JSON Takeout kopioidaan aina.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1374"/>
+        <source>Indisponible quand « Réinjecter date et GPS des JSON Google Takeout » est décoché : aucun JSON n&apos;est réinjecté.</source>
+        <translation>Ei käytettävissä, kun &quot;Reinject date and GPS of JSON Google Takeout&quot; ei ole valittuna: JSON:tä ei syötetä uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1378"/>
+        <source>Indisponible quand « Copier aussi les autres fichiers » est décoché : les JSON ne sont pas copiés dans la sortie.</source>
+        <translation>Ei käytettävissä, kun &quot;Kopioi myös muut tiedostot&quot; ei ole valittuna: JSON ei kopioida tulosteeseen.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1540"/>
         <source>{count} fichier(s) à convertir, {size} de sources.</source>
-        <translation type="unfinished"></translation>
+        <translation>Muunnettavat {count}-tiedostot, {size}-lähteet.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1201"/>
+        <location filename="../../modules/convert/window.py" line="1544"/>
         <source>{count} fichier(s) ignoré(s) : déjà convertis, sans encodeur ou non pris en charge.</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} ohitetut tiedostot: jo muunnettu, ei kooderia tai sitä ei tueta.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1208"/>
+        <location filename="../../modules/convert/window.py" line="1551"/>
         <source>Espace libre : {size}.</source>
-        <translation type="unfinished"></translation>
+        <translation>Vapaa tila: {size}.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1211"/>
+        <location filename="../../modules/convert/window.py" line="1554"/>
         <source>Espace libre : inconnu.</source>
-        <translation type="unfinished"></translation>
+        <translation>Vapaa tila: tuntematon.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1216"/>
+        <location filename="../../modules/convert/window.py" line="1559"/>
         <source>… et {count} autre(s).</source>
-        <translation type="unfinished"></translation>
+        <translation>…ja {count} muut.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1217"/>
+        <location filename="../../modules/convert/window.py" line="1560"/>
         <source>Aperçu</source>
-        <translation type="unfinished"></translation>
+        <translation>Esikatselu</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1365"/>
+        <location filename="../../modules/convert/window.py" line="1614"/>
+        <source>Sortie dans le dossier source</source>
+        <translation>Tulostus lähdekansioon</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1742"/>
         <source>Légende des couleurs :
 {lines}
 
 Chaque segment est proportionnel au nombre de fichiers à traiter.</source>
-        <translation type="unfinished"></translation>
+        <translation>Väri legenda:
+{lines}
+
+Jokainen segmentti on verrannollinen käsiteltävien tiedostojen määrään.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1510"/>
+        <location filename="../../modules/convert/window.py" line="1821"/>
+        <source>FFprobe introuvable : les vidéos et les audios ne seront pas contrôlés ; les images le seront toujours quand Pillow sait les ouvrir.</source>
+        <translation>FFprobe ei löydy: videoita ja ääniä ei tarkisteta; kuvat ovat aina siellä, kun Pillow osaa avata ne.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1841"/>
+        <source>Aucun dossier de sortie vérifiable (déjà en cours de traitement).</source>
+        <translation>Ei todennettavissa olevia tulostietueita (jo käsitellään).</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1849"/>
+        <source>Vérification : aucun fichier contrôlé ; {count} image(s) non contrôlée(s).</source>
+        <translation>Vahvistus: ei tiedostoja tarkistettu; {count} hallitsemattomat kuvat.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1853"/>
+        <source>Aucun fichier n&apos;a pu être contrôlé.
+
+{count} image(s) non contrôlée(s) : format non lisible par Pillow.
+
+Dossier(s) :
+{paths}</source>
+        <translation>Tiedostoja ei voitu tarkistaa.
+
+{count} hallitsematon kuva(t): muotoa ei voi lukea Pillow:lla.
+
+Tiedosto(t):
+{paths}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1878"/>
+        <source>illisible ou corrompu</source>
+        <translation>lukukelvoton tai vioittunut</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1953"/>
         <source>Reprise de la conversion.</source>
-        <translation type="unfinished"></translation>
+        <translation>Muuntamisen jatkaminen.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1513"/>
+        <location filename="../../modules/convert/window.py" line="1956"/>
         <source>Reprendre</source>
-        <translation type="unfinished"></translation>
+        <translation>Jatkamaan</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1515"/>
+        <location filename="../../modules/convert/window.py" line="1958"/>
         <source>Pause demandée : les fichiers en cours se terminent, puis le lot attend.</source>
-        <translation type="unfinished"></translation>
+        <translation>Taukoa pyydetty: Nykyiset tiedostot loppuvat, sitten erä odottaa.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="302"/>
+        <location filename="../../modules/convert/window.py" line="374"/>
         <source>Garder l&apos;extension d&apos;origine dans le nom</source>
         <translation>Säilytä alkuperäinen pääte nimessä</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="303"/>
+        <location filename="../../modules/convert/window.py" line="375"/>
         <source>« photo_jpg.avif » au lieu de « photo.avif » : évite les collisions photo.jpg / photo.png et permet de retrouver le JSON Takeout.</source>
         <translation>&quot;photo_jpg.avif&quot; sanan &quot;photo.avif&quot; sijaan: välttää photo.jpg / photo.png törmäykset ja antaa sinun löytää JSON Takeout.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="345"/>
+        <location filename="../../modules/convert/window.py" line="417"/>
         <source>Réinjecter date et GPS des JSON Google Takeout</source>
         <translation>Lisää päivämäärä ja GPS uudelleen JSON Google Takeoutista</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="346"/>
+        <location filename="../../modules/convert/window.py" line="418"/>
         <source>Si un JSON compagnon est trouvé à côté du fichier, sa date de prise de vue et sa position sont écrites dans le fichier converti (ExifTool).</source>
         <translation>Jos tiedoston vierestä löytyy täydentävä JSON, sen kuvauspäivämäärä ja -sijainti kirjoitetaan muunnetuun tiedostoon (ExifTool).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="358"/>
+        <location filename="../../modules/convert/window.py" line="430"/>
         <source>Copier aussi les autres fichiers (PDF, documents…)</source>
         <translation>Kopioi myös muita tiedostoja (PDF, asiakirjat jne.)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="359"/>
+        <location filename="../../modules/convert/window.py" line="431"/>
         <source>Les fichiers qui ne sont ni des images, ni des audios, ni des vidéos sont copiés tels quels dans le dossier de sortie, à la même place que dans la source. Sans cette case, ils sont ignorés.</source>
         <translation>Tiedostot, jotka eivät ole kuvia, ääntä tai videoita, kopioidaan sellaisenaan lähtökansioon, samaan paikkaan kuin lähteessä. Ilman tätä laatikkoa ne jätetään huomiotta.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="364"/>
+        <location filename="../../modules/convert/window.py" line="436"/>
         <source>Ne pas recopier les JSON Takeout déjà réinjectés</source>
         <translation>Älä kopioi jo uudelleen syötettyä JSON Takeoutia</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="365"/>
+        <location filename="../../modules/convert/window.py" line="1359"/>
         <source>Les JSON dont la date et la position sont écrites dans le fichier converti ne sont pas copiés dans le dossier de sortie. Rien n&apos;est supprimé : les JSON restent dans le dossier source. Les autres JSON sont copiés.</source>
         <translation>JSON-tiedostoja, joiden päivämäärä ja sijainti on kirjoitettu muunnetuun tiedostoon, ei kopioida tuloskansioon. Mitään ei poisteta: JSON pysyy lähdekansiossa. Toinen JSON kopioidaan.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="122"/>
-        <location filename="../../modules/convert/window.py" line="384"/>
-        <location filename="../../modules/convert/window.py" line="445"/>
-        <location filename="../../modules/convert/window.py" line="446"/>
+        <location filename="../../modules/convert/window.py" line="168"/>
+        <location filename="../../modules/convert/window.py" line="455"/>
+        <location filename="../../modules/convert/window.py" line="516"/>
+        <location filename="../../modules/convert/window.py" line="517"/>
         <source>Réglages</source>
         <translation>Asetukset</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="48"/>
-        <source>Taille avant</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../../modules/convert/window.py" line="49"/>
+        <source>Taille avant</source>
+        <translation>Etuosan koko</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="50"/>
         <source>Taille après</source>
-        <translation type="unfinished"></translation>
+        <translation>Koko jälkeen</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="336"/>
+        <location filename="../../modules/convert/window.py" line="408"/>
         <source>Désentrelacer les vidéos entrelacées (VRO, DVD, DV)</source>
-        <translation type="unfinished"></translation>
+        <translation>Deinterlace lomitetut videot (VRO, DVD, DV)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="338"/>
+        <location filename="../../modules/convert/window.py" line="410"/>
         <source>Un camescope ou un DVD enregistre deux demi-images par image. AV1, VP9 et le WebM ne savent pas transporter l&apos;entrelacement : sans désentrelacement, les mouvements rapides montrent des hachures horizontales. Azimut reconstruit une image par demi-image (bwdif) et double le rythme (25 → 50 images/s) pour garder un mouvement fluide ; les vidéos progressives ne sont pas modifiées. Décochez pour conserver l&apos;entrelacement d&apos;origine.</source>
-        <translation type="unfinished"></translation>
+        <translation>Videokamera tai DVD tallentaa kaksi puolikehystä kehystä kohti. AV1, VP9 ja WebM eivät voi kuljettaa lomitusta: ilman lomituksen purkamista nopeat liikkeet näyttävät vaakasuoran viivotuksen. Azimut rekonstruoi yksi kehys puolikkaalta (bwdif) ja kaksinkertaistaa tahdin (25 → 50 kuvaa/s) nesteen liikkeen ylläpitämiseksi; progressiivisia videoita ei muokata. Poista valinta, jos haluat säilyttää alkuperäisen lomituksen.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="597"/>
+        <location filename="../../modules/convert/window.py" line="668"/>
         <source>Quitter le plein écran</source>
-        <translation type="unfinished">Poistu koko näytöstä</translation>
+        <translation>Poistu koko näytöstä</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="840"/>
+        <location filename="../../modules/convert/window.py" line="952"/>
         <source>FFmpeg introuvable : matériel GPU indéterminable.</source>
         <translation>FFmpegiä ei löytynyt: GPU-laitteistoa ei voi määrittää.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="853"/>
+        <location filename="../../modules/convert/window.py" line="965"/>
         <source>Matériel : détection en cours…</source>
         <translation>Laitteisto: tunnistetaan…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="854"/>
+        <location filename="../../modules/convert/window.py" line="966"/>
         <source>Matériel : indéterminé (FFmpeg n&apos;a pas listé ses encodeurs).</source>
         <translation>Laitteisto: tuntematon (FFmpeg ei luetellut koodaimiaan).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="864"/>
+        <location filename="../../modules/convert/window.py" line="976"/>
         <source>GPU : {backends} · pilote ou GPU ne répond pas : {failed}</source>
         <translation>GPU: {backends} · ajuri tai GPU ei vastaa: {failed}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="866"/>
+        <location filename="../../modules/convert/window.py" line="978"/>
         <source>GPU détecté mais le pilote ou le GPU ne répond pas : {failed} ; les profils marqués GPU resteront indisponibles.</source>
         <translation>GPU havaittiin, mutta ajuri tai GPU ei vastaa: {failed}; GPU-merkityt profiilit pysyvät poissa käytöstä.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="869"/>
+        <location filename="../../modules/convert/window.py" line="981"/>
         <source>Aucune accélération GPU détectée : les profils marqués GPU resteront indisponibles, la conversion se fait par le processeur.</source>
         <translation>GPU-kiihdytystä ei havaittu: GPU-merkityt profiilit pysyvät poissa käytöstä; muunnos tehdään suorittimella.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="871"/>
+        <location filename="../../modules/convert/window.py" line="983"/>
         <source>GPU : {backends}</source>
         <translation>GPU: {backends}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="973"/>
+        <location filename="../../modules/convert/window.py" line="1283"/>
         <source>≥ {size}</source>
         <translation>≥ {size}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="975"/>
+        <location filename="../../modules/convert/window.py" line="1285"/>
         <source>Afficher les fichiers d&apos;au moins {size}. Cliquez pour choisir un autre seuil.</source>
         <translation>Näytä tiedostot vähintään {size}. Valitse toinen kynnys napsauttamalla.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="988"/>
+        <location filename="../../modules/convert/window.py" line="1298"/>
         <source>Taille minimale</source>
         <translation>Minimikoko</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="988"/>
+        <location filename="../../modules/convert/window.py" line="1298"/>
         <source>Afficher les fichiers d&apos;au moins (en Mo) :</source>
         <translation>Näytä vähintään (Mt:na) tiedostot:</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1103"/>
+        <location filename="../../modules/convert/window.py" line="1444"/>
         <source>Choisir le dossier de sortie</source>
         <translation>Valitse tulostuskansio</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1114"/>
+        <location filename="../../modules/convert/window.py" line="1455"/>
         <source>Laisser vide : « &lt;source&gt;_Converted » à côté de chaque dossier ajouté. Obligatoire pour les fichiers ajoutés isolément.</source>
         <translation>Jätä tyhjäksi: &quot;&lt;source&gt;_Converted&quot; jokaisen lisätyn kansion vieressä. Vaaditaan erikseen lisätyille tiedostoille.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1116"/>
+        <location filename="../../modules/convert/window.py" line="1457"/>
         <source>dossier par défaut</source>
         <translation>oletuskansio</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1117"/>
+        <location filename="../../modules/convert/window.py" line="1458"/>
         <source>{hint}
 
 Dossier de sortie : {path}
@@ -1011,95 +1365,151 @@ Tulostuskansio: {path}
 Napsauta valitaksesi kansio; Napsauta hiiren kakkospainikkeella palataksesi oletuskansioon.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1121"/>
+        <location filename="../../modules/convert/window.py" line="1462"/>
         <source>Dossier de sortie : {path}</source>
         <translation>Tuloskansio: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1128"/>
+        <location filename="../../modules/convert/window.py" line="1469"/>
         <source>Sortie : {folder}</source>
         <translation>Tulostus: {folder}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1141"/>
+        <location filename="../../modules/convert/window.py" line="1482"/>
         <source>Choisir un dossier…</source>
         <translation>Valitse kansio…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1143"/>
+        <location filename="../../modules/convert/window.py" line="1484"/>
         <source>Utiliser le dossier par défaut</source>
         <translation>Käytä oletuskansiota</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1153"/>
+        <location filename="../../modules/convert/window.py" line="1494"/>
         <source>Importer des fichiers</source>
         <translation>Tuo tiedostoja</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1162"/>
+        <location filename="../../modules/convert/window.py" line="1503"/>
         <source>Importer un dossier</source>
         <translation>Tuo kansio</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1243"/>
+        <location filename="../../modules/convert/window.py" line="1595"/>
         <source>Codec indisponible</source>
-        <translation type="unfinished"></translation>
+        <translation>Codec ei ole käytettävissä</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1244"/>
+        <location filename="../../modules/convert/window.py" line="1596"/>
         <source>Impossible de démarrer : le codec choisi ne peut pas fonctionner ici.
 
 {details}
 
 Choisissez un autre codec, ou vérifiez FFmpeg dans les Préférences.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ei voida käynnistää: Valittu koodekki ei voi toimia täällä.
+
+{details}
+
+Valitse toinen koodekki tai valitse FFmpeg asetuksista.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1267"/>
+        <location filename="../../modules/convert/window.py" line="1615"/>
+        <source>Le dossier de sortie est placé dans le dossier source :
+{source}
+
+Les fichiers produits seront ajoutés à la file lors d&apos;un prochain scan et pourront être reconvertis.
+
+Continuer quand même ?</source>
+        <translation>Tuloskansio sijoitetaan lähdekansioon:
+{source}
+
+Tuotetut tiedostot lisätään jonoon seuraavan tarkistuksen aikana ja ne voidaan muuntaa uudelleen.
+
+Jatketaanko silti?</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1628"/>
         <source>{base} : {needed} requis, {free} libres</source>
-        <translation type="unfinished"></translation>
+        <translation>{base}: vaaditaan {needed}, {free} ilmainen</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1271"/>
+        <location filename="../../modules/convert/window.py" line="1632"/>
         <source>Espace disque faible</source>
-        <translation type="unfinished"></translation>
+        <translation>Vähän levytilaa</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1272"/>
+        <location filename="../../modules/convert/window.py" line="1633"/>
         <source>L&apos;espace libre du dossier de sortie semble insuffisant :
 
 {details}
 
 La conversion peut échouer ou laisser des fichiers incomplets. Continuer ?</source>
-        <translation type="unfinished"></translation>
+        <translation>Tuloskansion vapaa tila näyttää riittämättömältä:
+
+{details}
+
+Muuntaminen voi epäonnistua tai jättää keskeneräisiä tiedostoja. Jatka ?</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1294"/>
+        <location filename="../../modules/convert/window.py" line="1657"/>
         <source>Préparation de la conversion…</source>
         <translation>Valmistellaan muuntoa…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1419"/>
+        <location filename="../../modules/convert/window.py" line="1814"/>
         <source>Dossier de sortie à vérifier</source>
         <translation>Tarkistettava tulostekansio</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1427"/>
+        <location filename="../../modules/convert/window.py" line="1823"/>
         <source>Vérification de la sortie : {paths}</source>
         <translation>Tarkistetaan tuloste: {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1445"/>
+        <location filename="../../modules/convert/window.py" line="1840"/>
+        <source>Aucun dossier de sortie à vérifier.</source>
+        <translation>Ei tarkistettavaa tulostekansiota.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1844"/>
+        <source>
+
+{count} image(s) non contrôlée(s) : format non lisible par Pillow.</source>
+        <translation>
+
+{count} hallitsematon kuva(t): muotoa ei voi lukea Pillow:lla.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1859"/>
+        <source>Vérification : aucun fichier à contrôler dans : {paths}</source>
+        <translation>Vahvistus: ei sisäänkirjattavia tiedostoja: {paths}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1862"/>
+        <source>Aucun fichier à vérifier.
+
+Dossier(s) :
+{paths}</source>
+        <translation>Ei tarkistettavia tiedostoja.
+
+Tiedosto(t):
+{paths}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="1865"/>
         <source>Vérification : {count} fichier(s) contrôlé(s), aucun fichier incomplet ou illisible.</source>
         <translation>Tarkistus: {count} tiedostoa tarkistettu, ei keskeneräisiä tai lukukelvottomia tiedostoja.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1448"/>
+        <location filename="../../modules/convert/window.py" line="1842"/>
+        <location filename="../../modules/convert/window.py" line="1852"/>
+        <location filename="../../modules/convert/window.py" line="1861"/>
+        <location filename="../../modules/convert/window.py" line="1868"/>
         <source>Vérifier la sortie</source>
         <translation>Tarkista tuloste</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1449"/>
+        <location filename="../../modules/convert/window.py" line="1869"/>
         <source>Aucun fichier incomplet ou corrompu n&apos;a été trouvé.
 
 {count} fichier(s) contrôlé(s) dans :
@@ -1110,37 +1520,32 @@ La conversion peut échouer ou laisser des fichiers incomplets. Continuer ?</sou
 {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1454"/>
+        <location filename="../../modules/convert/window.py" line="1874"/>
         <source>Vérification : {bad} fichier(s) suspect(s) sur {count} contrôlé(s) ; ne supprimez pas vos originaux.</source>
         <translation>Tarkistus: {bad} epäilyttävää tiedostoa {count} tarkistetusta; älä poista alkuperäisiä.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1456"/>
+        <location filename="../../modules/convert/window.py" line="1876"/>
         <source>conversion interrompue (fichier temporaire)</source>
         <translation>keskeytynyt muunnos (väliaikaistiedosto)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1457"/>
+        <location filename="../../modules/convert/window.py" line="1877"/>
         <source>taille inattendue : fichier tronqué ?</source>
         <translation>odottamaton koko: katkaistu tiedosto?</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1458"/>
-        <source>illisible pour FFprobe</source>
-        <translation>FFproben lukukelvoton</translation>
-    </message>
-    <message>
-        <location filename="../../modules/convert/window.py" line="1463"/>
+        <location filename="../../modules/convert/window.py" line="1883"/>
         <source>… et {count} autre(s) fichier(s) suspect(s).</source>
         <translation>… ja {count} muuta epäilyttävää tiedostoa.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1466"/>
+        <location filename="../../modules/convert/window.py" line="1886"/>
         <source>Fichiers à vérifier</source>
         <translation>Tarkistettavat tiedostot</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1467"/>
+        <location filename="../../modules/convert/window.py" line="1887"/>
         <source>{bad} fichier(s) de la sortie peuvent être incomplets ou corrompus.
 
 Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fichier n&apos;est touché et les originaux ne sont jamais concernés.</source>
@@ -1149,12 +1554,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 Poistetaanko ne? Ne luodaan uudelleen seuraavassa muunnossa; muita tiedostoja ei kosketa, eikä alkuperäisiin kosketa koskaan.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1489"/>
+        <location filename="../../modules/convert/window.py" line="1909"/>
         <source>{path} : suppression impossible ({error}).</source>
         <translation>{path}: poisto ei onnistu ({error}).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1492"/>
+        <location filename="../../modules/convert/window.py" line="1912"/>
         <source>{count} fichier(s) supprimé(s) ; relancez la conversion pour les recréer.</source>
         <translation>{count} tiedostoa poistettu; käynnistä muunto uudelleen luodaksesi ne.</translation>
     </message>
@@ -1162,100 +1567,124 @@ Poistetaanko ne? Ne luodaan uudelleen seuraavassa muunnossa; muita tiedostoja ei
 <context>
     <name>ConvertWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="414"/>
+        <location filename="../../modules/convert/workers.py" line="460"/>
         <source>Copies</source>
         <translation>Kopiot</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="414"/>
+        <location filename="../../modules/convert/workers.py" line="460"/>
         <source>Images</source>
         <translation>Kuvat</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="415"/>
+        <location filename="../../modules/convert/workers.py" line="461"/>
         <source>Audios</source>
         <translation>Äänet</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="415"/>
+        <location filename="../../modules/convert/workers.py" line="461"/>
         <source>Vidéos</source>
         <translation>Videot</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="466"/>
+        <location filename="../../modules/convert/workers.py" line="512"/>
         <source>Étape {number}/{steps} · {label}</source>
         <translation>Vaihe {number}/{steps} · {label}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="471"/>
+        <location filename="../../modules/convert/workers.py" line="517"/>
         <source>reste ~{time}</source>
         <translation>~{time} jäljellä</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="568"/>
+        <location filename="../../core/history.py" line="48"/>
+        <location filename="../../modules/convert/workers.py" line="548"/>
+        <source>Conversion impossible : {reason}</source>
+        <translation>Ei voida muuntaa: {reason}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/workers.py" line="653"/>
         <source>Parallélisme : copies {copy} · images {image} · audios {audio} · vidéos {video} fichier(s) à la fois.</source>
         <translation>Rinnakkaisuus: kopiot {copy} · kuvat {image} · äänet {audio} · videot {video} tiedostoa kerrallaan.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="571"/>
+        <location filename="../../modules/convert/workers.py" line="656"/>
         <source>vidéo</source>
         <translation>video</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="571"/>
+        <location filename="../../modules/convert/workers.py" line="656"/>
         <source>image</source>
         <translation>kuva</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="576"/>
+        <location filename="../../modules/convert/workers.py" line="661"/>
         <source>Parallélisme {kind} : {count} × {threads} threads pour {cpus} cœur(s) ; réduisez le nombre de fichiers simultanés ou le réglage Threads pour éviter la surcharge.</source>
         <translation>Rinnakkaisuus {kind}: {count} × {threads} säiettä {cpus} ytimelle; vähennä samanaikaisten tiedostojen määrää tai Säikeet-asetusta ylikuormituksen välttämiseksi.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="587"/>
+        <location filename="../../modules/convert/workers.py" line="672"/>
         <source>Étape {number}/{steps} : {label} ({count} fichier(s), {parallel} en parallèle).</source>
         <translation>Vaihe {number}/{steps}: {label} ({count} tiedostoa, {parallel} rinnakkain).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="606"/>
+        <location filename="../../core/history.py" line="49"/>
+        <location filename="../../modules/convert/workers.py" line="698"/>
         <source>{ok} converti(s), {copied} copié(s), {kept} source(s) conservée(s), {skipped} déjà converti(s), {unsupported} non pris en charge, {errors} erreur(s) ; gain : {gain}</source>
         <translation>{ok} muunnettu, {copied} kopioitu, {kept} lähde(ttä) säilytetty, {skipped} jo muunnettu, {unsupported} ei tuettu, {errors} virhettä; hyöty: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="612"/>
+        <location filename="../../core/history.py" line="53"/>
+        <location filename="../../modules/convert/workers.py" line="706"/>
         <source> ; métadonnées Takeout : {ok}, sans JSON : {missing}</source>
         <translation> ; Takeout-metatiedot: {ok}, ilman JSONia: {missing}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="615"/>
+        <location filename="../../core/history.py" line="55"/>
+        <location filename="../../modules/convert/workers.py" line="710"/>
         <source> ; JSON Takeout non recopiés : {count}</source>
         <translation> ; kopioimattomat Takeout-JSONit: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="617"/>
+        <location filename="../../core/history.py" line="56"/>
+        <location filename="../../modules/convert/workers.py" line="713"/>
         <source> ; métadonnées d&apos;origine recopiées : {count}</source>
         <translation> ; alkuperäiset metatiedot kopioitu: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="620"/>
+        <location filename="../../core/history.py" line="57"/>
+        <location filename="../../modules/convert/workers.py" line="717"/>
         <source> ; métadonnées non recopiées : {count}</source>
         <translation> ; metatietoja ei kopioitu: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="623"/>
+        <location filename="../../core/history.py" line="58"/>
+        <location filename="../../modules/convert/workers.py" line="721"/>
         <source> ; pistes audio ignorées : {count}</source>
-        <translation type="unfinished"></translation>
+        <translation> ; ohitetut ääniraidat: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="626"/>
+        <location filename="../../core/history.py" line="59"/>
+        <location filename="../../modules/convert/workers.py" line="725"/>
+        <source> ; sous-titres ignorés : {count}</source>
+        <translation> ; tekstitykset ohitettu: {count}</translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="60"/>
+        <location filename="../../modules/convert/workers.py" line="729"/>
         <source> ; champs Takeout non inscriptibles : {count}</source>
         <translation> ; Takeout-kentät, joita ei voi kirjoittaa: {count}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/workers.py" line="847"/>
+        <source>JSON Takeout</source>
+        <translation>JSON Takeout</translation>
     </message>
 </context>
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1176"/>
+        <location filename="../../ui/controls.py" line="1670"/>
         <source>Copié</source>
         <translation>Kopioida</translation>
     </message>
@@ -1265,81 +1694,121 @@ Poistetaanko ne? Ne luodaan uudelleen seuraavassa muunnossa; muita tiedostoja ei
     <message>
         <location filename="../../core/crash.py" line="27"/>
         <source>Erreur inattendue</source>
-        <translation type="unfinished"></translation>
+        <translation>Odottamaton virhe</translation>
     </message>
     <message>
         <location filename="../../core/crash.py" line="28"/>
         <source>Azimut a rencontré une erreur inattendue. Le détail a été écrit dans le journal ; vous pouvez l&apos;envoyer avec « Exporter un diagnostic ».</source>
-        <translation type="unfinished"></translation>
+        <translation>Azimut havaitsi odottamattoman virheen. Yksityiskohta kirjoitettiin sanomalehdessä; voit lähettää sen &quot;Vie diagnostiikka&quot; -toiminnolla.</translation>
     </message>
 </context>
 <context>
     <name>Dashboard</name>
     <message>
-        <location filename="../../launcher/dashboard.py" line="45"/>
+        <location filename="../../launcher/dashboard.py" line="46"/>
         <source>Embarqué</source>
         <translation>Upotettu</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="45"/>
+        <location filename="../../launcher/dashboard.py" line="46"/>
         <source>Personnalisé</source>
         <translation>Mukautettu</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="46"/>
+        <location filename="../../launcher/dashboard.py" line="47"/>
         <source>Système</source>
         <translation>Järjestelmä</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="46"/>
+        <location filename="../../launcher/dashboard.py" line="47"/>
         <source>Introuvable</source>
         <translation>Ei löytynyt</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="328"/>
+        <location filename="../../launcher/dashboard.py" line="349"/>
         <source>Historique des traitements</source>
         <translation>Työhistoria</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="329"/>
+        <location filename="../../launcher/dashboard.py" line="350"/>
         <source>Journal</source>
         <translation>loki</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="330"/>
+        <location filename="../../launcher/dashboard.py" line="351"/>
         <source>Binaires</source>
         <translation>Binaarit</translation>
     </message>
 </context>
 <context>
+    <name>DedupModel</name>
+    <message>
+        <location filename="../../modules/dedup/model.py" line="244"/>
+        <source>Aucun fichier à modifier.</source>
+        <translation>Ei muokattavia tiedostoja.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/model.py" line="248"/>
+        <source>Refusé : « {name} » est dans un dossier protégé.</source>
+        <translation>Hylätty: &quot;{name}&quot; on suojatussa kansiossa.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/model.py" line="252"/>
+        <source>Action inconnue : {action}</source>
+        <translation>Tuntematon toiminto: {action}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/model.py" line="264"/>
+        <source>Fichier absent du groupe.</source>
+        <translation>Tiedosto puuttuu ryhmästä.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/model.py" line="271"/>
+        <source>« {name} » gardé ; {count} autre(s) proposé(s) à la suppression.</source>
+        <translation>&quot;{name}&quot; säilytetty; {count} muuta(t) ehdotettu poistettavaksi.</translation>
+    </message>
+</context>
+<context>
     <name>DedupStats</name>
     <message>
-        <location filename="../../modules/dedup/engine.py" line="208"/>
+        <location filename="../../core/history.py" line="61"/>
+        <location filename="../../modules/dedup/engine.py" line="230"/>
         <source>{count} identique(s)</source>
         <translation>{count} identtistä</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/engine.py" line="209"/>
+        <location filename="../../core/history.py" line="62"/>
+        <location filename="../../modules/dedup/engine.py" line="231"/>
         <source>{count} similaire(s)</source>
         <translation>{count} samankaltaista</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/engine.py" line="212"/>
+        <location filename="../../core/history.py" line="63"/>
+        <location filename="../../modules/dedup/engine.py" line="234"/>
         <source>{count} ignoré(s) (taille)</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} ohitettu(t) (koko)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/engine.py" line="215"/>
+        <location filename="../../core/history.py" line="64"/>
+        <location filename="../../modules/dedup/engine.py" line="237"/>
         <source>{count} Live Photo(s)</source>
         <translation>{count} Live Photo(a)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/engine.py" line="218"/>
+        <location filename="../../core/history.py" line="65"/>
+        <location filename="../../modules/dedup/engine.py" line="240"/>
         <source>{count} modifié(s)</source>
         <translation>{count} muutettu</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/engine.py" line="220"/>
+        <location filename="../../core/history.py" line="66"/>
+        <location filename="../../modules/dedup/engine.py" line="243"/>
+        <source>{count} dossier(s) illisible(s)</source>
+        <translation>{count} lukukelvoton kansio/kansiot</translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="67"/>
+        <location filename="../../modules/dedup/engine.py" line="246"/>
         <source>{scanned} fichier(s) analysé(s), {groups} groupe(s) ({kinds}), gain libérable : {gain}</source>
         <translation>{scanned} tiedosto(a) analysoitu, {groups} ryhmää ({kinds}), vapautettava hyöty: {gain}</translation>
     </message>
@@ -1347,254 +1816,264 @@ Poistetaanko ne? Ne luodaan uudelleen seuraavassa muunnossa; muita tiedostoja ei
 <context>
     <name>DedupWindow</name>
     <message>
-        <location filename="../../modules/dedup/window.py" line="2059"/>
+        <location filename="../../modules/dedup/window.py" line="2276"/>
         <source>Choisir le journal d&apos;une quarantaine</source>
         <translation>Karanteenin päiväkirjan valinta</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="2060"/>
+        <location filename="../../modules/dedup/window.py" line="2277"/>
         <source>Journal (journal.csv);;Fichiers CSV (*.csv)</source>
         <translation>Loki (journal.csv);;CSV-tiedostot (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1214"/>
+        <location filename="../../modules/dedup/window.py" line="1284"/>
         <source>Importer un dossier</source>
         <translation>Tuo kansio</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="124"/>
+        <location filename="../../modules/dedup/window.py" line="122"/>
         <source>Chemin</source>
         <translation>Polku</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="124"/>
+        <location filename="../../modules/dedup/window.py" line="122"/>
         <source>Côté</source>
         <translation>Sivu</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="124"/>
+        <location filename="../../modules/dedup/window.py" line="122"/>
         <source>Taille</source>
         <translation>Koko</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="124"/>
+        <location filename="../../modules/dedup/window.py" line="122"/>
         <source>Date</source>
         <translation>Päivämäärä</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="124"/>
+        <location filename="../../modules/dedup/window.py" line="122"/>
         <source>Dimensions</source>
         <translation>Mitat</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="124"/>
+        <location filename="../../modules/dedup/window.py" line="122"/>
         <source>Action</source>
         <translation>Toiminta</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="126"/>
+        <location filename="../../modules/dedup/window.py" line="124"/>
         <source>Strict (1)</source>
         <translation>Tiukka (1)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="126"/>
+        <location filename="../../modules/dedup/window.py" line="124"/>
         <source>Équilibré (3)</source>
         <translation>Tasapainoinen (3)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="127"/>
+        <location filename="../../modules/dedup/window.py" line="125"/>
         <source>Large (5)</source>
         <translation>Suuri (5)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="127"/>
+        <location filename="../../modules/dedup/window.py" line="125"/>
         <source>Très large (7)</source>
         <translation>Erittäin leveä (7)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="128"/>
-        <location filename="../../modules/dedup/window.py" line="681"/>
+        <location filename="../../modules/dedup/window.py" line="126"/>
+        <location filename="../../modules/dedup/window.py" line="744"/>
         <source>Tous</source>
         <translation>Kaikki</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="128"/>
-        <location filename="../../modules/dedup/window.py" line="688"/>
+        <location filename="../../modules/dedup/window.py" line="126"/>
+        <location filename="../../modules/dedup/window.py" line="752"/>
         <source>Doublons exacts</source>
         <translation>Tarkat kaksoiskappaleet</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="128"/>
+        <location filename="../../modules/dedup/window.py" line="126"/>
         <source>Images similaires</source>
         <translation>Samanlaisia ​​kuvia</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="129"/>
-        <location filename="../../modules/dedup/window.py" line="710"/>
+        <location filename="../../modules/dedup/window.py" line="127"/>
+        <location filename="../../modules/dedup/window.py" line="775"/>
         <source>Live Photos</source>
         <translation>Live-kuvat</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="129"/>
+        <location filename="../../modules/dedup/window.py" line="127"/>
         <source>Même chemin, contenu différent</source>
         <translation>Sama polku, eri sisältö</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="130"/>
+        <location filename="../../modules/dedup/window.py" line="128"/>
         <source>Proposés à la suppression</source>
         <translation>Ehdotettu poistettavaksi</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="133"/>
+        <location filename="../../modules/dedup/window.py" line="131"/>
         <source>doublons exacts</source>
         <translation>tarkat kaksoiskappaleet</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="134"/>
+        <location filename="../../modules/dedup/window.py" line="132"/>
         <source>images similaires</source>
         <translation>samanlaisia ​​kuvia</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="135"/>
+        <location filename="../../modules/dedup/window.py" line="133"/>
         <source>même chemin, contenu différent</source>
         <translation>sama polku, eri sisältö</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="136"/>
+        <location filename="../../modules/dedup/window.py" line="134"/>
         <source>Live Photo (photo + vidéo)</source>
         <translation>Live Photo (valokuva + video)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="139"/>
-        <location filename="../../modules/dedup/window.py" line="1307"/>
+        <location filename="../../modules/dedup/window.py" line="137"/>
+        <location filename="../../modules/dedup/window.py" line="1408"/>
         <source>Garder</source>
         <translation>Pitää</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="140"/>
-        <location filename="../../modules/dedup/window.py" line="1309"/>
+        <location filename="../../modules/dedup/window.py" line="138"/>
+        <location filename="../../modules/dedup/window.py" line="1410"/>
         <source>Supprimer</source>
         <translation>POISTAA</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="143"/>
+        <location filename="../../modules/dedup/window.py" line="141"/>
         <source>A prioritaire</source>
         <translation>Prioriteetti</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="144"/>
+        <location filename="../../modules/dedup/window.py" line="142"/>
         <source>B prioritaire</source>
         <translation>Prioriteetti B</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="145"/>
+        <location filename="../../modules/dedup/window.py" line="143"/>
         <source>Le plus ancien</source>
         <translation>Vanhin</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="146"/>
+        <location filename="../../modules/dedup/window.py" line="144"/>
         <source>Le plus récent</source>
         <translation>Viimeisin</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="147"/>
+        <location filename="../../modules/dedup/window.py" line="145"/>
         <source>Meilleure qualité (résolution, taille)</source>
         <translation>Paras laatu (resoluutio, koko)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="148"/>
+        <location filename="../../modules/dedup/window.py" line="146"/>
         <source>Nom le plus propre (sans « copie », « (1) »)</source>
         <translation>Selkein nimi (ilman &quot;kopiota&quot;, &quot;(1)&quot;)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="149"/>
+        <location filename="../../modules/dedup/window.py" line="147"/>
         <source>Chemin le plus court</source>
         <translation>Lyhin polku</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="151"/>
+        <location filename="../../modules/dedup/window.py" line="149"/>
         <source>3 s (strict)</source>
         <translation>3 s (tiukka)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="151"/>
+        <location filename="../../modules/dedup/window.py" line="149"/>
         <source>5 s (équilibré)</source>
         <translation>5 s (tasapainotettu)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="152"/>
+        <location filename="../../modules/dedup/window.py" line="150"/>
         <source>10 s (large)</source>
         <translation>10 s (leveä)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="154"/>
+        <location filename="../../modules/dedup/window.py" line="152"/>
         <source>Quarantaine (réversible, par défaut)</source>
         <translation>Karanteeni (palautettava, oletus)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="155"/>
+        <location filename="../../modules/dedup/window.py" line="153"/>
         <source>Corbeille système</source>
         <translation>Järjestelmän roskakori</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="573"/>
+        <location filename="../../modules/dedup/window.py" line="154"/>
+        <source>Suppression définitive</source>
+        <translation>Pysyvä poisto</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="156"/>
+        <source>A est la référence et reste protégé par défaut : seuls les fichiers de B sont proposés à la suppression. Cliquez sur le cadenas de A pour changer cela.</source>
+        <translation>A on viite ja pysyy oletuksena suojattuna: vain B:n tiedostot tarjotaan poistettavaksi. Napsauta A:n riippulukkoa muuttaaksesi tätä.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="635"/>
         <source>Démarrer l&apos;analyse</source>
         <extracomment>Raccourcis de la main gauche des corrections manuelles ; les flèches restent à la main droite pour naviguer. Ces lettres tombent sous les mêmes doigts en QWERTY, AZERTY et QWERTZ : elles ne changent pas de camp quand la disposition latine change. Caractères que produisent ces mêmes touches sur les claviers non latins des langues d&apos;Azimut : ЙЦУКЕН (ru, uk), grec, hébreu (israélien), arabe (101) et devanagari (InScript). Sans cette table, G cesserait de répondre dès que le clavier passe en cyrillique. Les caractères sont en échappement Unicode : « с » cyrillique et « c » latin sont identiques à l&apos;œil.</extracomment>
         <translation>Aloita analyysi</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="584"/>
-        <location filename="../../modules/dedup/window.py" line="2006"/>
+        <location filename="../../modules/dedup/window.py" line="646"/>
+        <location filename="../../modules/dedup/window.py" line="2211"/>
         <source>Appliquer les modifications</source>
         <translation>Ota muutokset käyttöön</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="585"/>
+        <location filename="../../modules/dedup/window.py" line="647"/>
         <source>Retire les fichiers marqués « Supprimer » selon le mode choisi</source>
         <translation>Poistaa tiedostot, jotka on merkitty &quot;Poista&quot; valitun tilan mukaan</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="587"/>
+        <location filename="../../modules/dedup/window.py" line="649"/>
         <source>Annuler une application…</source>
         <translation>Peruuta hakemus…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="588"/>
+        <location filename="../../modules/dedup/window.py" line="650"/>
         <source>Remet en place les fichiers d&apos;une quarantaine à partir de son journal.csv</source>
         <translation>Korvaa karanteenitiedostot log.csv-tiedostostaan</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="590"/>
+        <location filename="../../modules/dedup/window.py" line="652"/>
         <source>Exporter le rapport…</source>
         <translation>Vie raportti…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="591"/>
+        <location filename="../../modules/dedup/window.py" line="653"/>
         <source>Enregistre le rapport complet des groupes en CSV</source>
         <translation>Tallentaa koko ryhmäraportin CSV-muodossa</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="609"/>
+        <location filename="../../modules/dedup/window.py" line="671"/>
         <source>Dossiers</source>
         <translation>Kansiot</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="610"/>
+        <location filename="../../modules/dedup/window.py" line="672"/>
         <source>Dossier A :</source>
         <translation>Kansio A:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="611"/>
+        <location filename="../../modules/dedup/window.py" line="673"/>
         <source>Dossier B (facultatif) :</source>
         <translation>Kansio B (valinnainen):</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="613"/>
+        <location filename="../../modules/dedup/window.py" line="675"/>
         <source>Protéger A (référence)</source>
         <translation>Suojaa A (viite)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="614"/>
+        <location filename="../../modules/dedup/window.py" line="676"/>
         <source>Protéger A (référence)
 Fermé, les fichiers de A ne sont jamais proposés à la suppression.
 Cliquez pour ouvrir ou fermer le cadenas.</source>
@@ -1603,12 +2082,12 @@ Suljettu, A:n tiedostoja ei koskaan tarjota poistettavaksi.
 Napsauta avataksesi tai sulkeaksesi riippulukon.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="617"/>
+        <location filename="../../modules/dedup/window.py" line="679"/>
         <source>Protéger B (comparaison)</source>
         <translation>Suojaa B (vertailu)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="618"/>
+        <location filename="../../modules/dedup/window.py" line="680"/>
         <source>Protéger B (comparaison)
 Fermé, les fichiers de B ne sont jamais proposés à la suppression.
 Cliquez pour ouvrir ou fermer le cadenas.</source>
@@ -1617,281 +2096,396 @@ Suljettu, B:n tiedostoja ei koskaan tarjota poistettavaksi.
 Napsauta avataksesi tai sulkeaksesi riippulukon.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="634"/>
+        <location filename="../../modules/dedup/window.py" line="696"/>
         <source>Échange les dossiers A et B</source>
         <translation>Vaihda kansiot A ja B</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="635"/>
+        <location filename="../../modules/dedup/window.py" line="697"/>
         <source>Inverser les dossiers A et B</source>
         <translation>Käänteiset kansiot A ja B</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="657"/>
-        <location filename="../../modules/dedup/window.py" line="665"/>
+        <location filename="../../modules/dedup/window.py" line="719"/>
+        <location filename="../../modules/dedup/window.py" line="727"/>
         <source>Options</source>
         <translation>Vaihtoehdot</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="657"/>
+        <location filename="../../modules/dedup/window.py" line="719"/>
         <source>Résultats</source>
         <translation>Tulokset</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="670"/>
+        <location filename="../../modules/dedup/window.py" line="732"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Sisällytä alikansiot</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="672"/>
+        <location filename="../../modules/dedup/window.py" line="734"/>
         <source>Photos, vidéos et audios uniquement</source>
         <translation>Vain kuvat, videot ja audiot</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="673"/>
+        <location filename="../../modules/dedup/window.py" line="735"/>
         <source>Ignorer les fichiers cachés</source>
         <translation>Ohita piilotetut tiedostot</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="680"/>
+        <location filename="../../modules/dedup/window.py" line="743"/>
         <source> Ko</source>
-        <translation type="unfinished"></translation>
+        <translation> KB</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="683"/>
+        <location filename="../../modules/dedup/window.py" line="746"/>
         <source>Ignorer les fichiers plus petits que cette taille ; 0 analyse tout.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ohita tätä kokoa pienemmät tiedostot; 0 analysoi kaiken.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="684"/>
+        <location filename="../../modules/dedup/window.py" line="748"/>
         <source>Taille minimale :</source>
-        <translation type="unfinished"></translation>
+        <translation>Minimikoko:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="685"/>
+        <location filename="../../modules/dedup/window.py" line="749"/>
         <source>Portée de l&apos;analyse</source>
         <translation>Analyysin laajuus</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="690"/>
+        <location filename="../../modules/dedup/window.py" line="754"/>
         <source>Contenu identique, quel que soit le nom (empreinte BLAKE2b).</source>
         <translation>Sama sisältö nimestä riippumatta (BLAKE2b-jälki).</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="691"/>
+        <location filename="../../modules/dedup/window.py" line="755"/>
         <source>Fichiers modifiés</source>
         <translation>Muokatut tiedostot</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="693"/>
+        <location filename="../../modules/dedup/window.py" line="757"/>
         <source>Même chemin relatif dans A et B, mais contenu différent. Jamais proposés à la suppression.</source>
         <translation>Sama suhteellinen polku A:ssa ja B:ssä, mutta eri sisältö. Ei koskaan ehdotettu poistettavaksi.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="695"/>
+        <location filename="../../modules/dedup/window.py" line="759"/>
         <source>Similaires</source>
         <translation>Samanlainen</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="696"/>
+        <location filename="../../modules/dedup/window.py" line="760"/>
         <source>Détecter les images visuellement proches (dHash) ; la tolérance règle l&apos;écart accepté.</source>
         <translation>Tunnista visuaalisesti läheiset kuvat (dHash); toleranssi säätelee hyväksyttyä poikkeamaa.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="706"/>
+        <location filename="../../modules/dedup/window.py" line="771"/>
         <source>Tolérance :</source>
         <translation>Toleranssi:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="711"/>
+        <location filename="../../modules/dedup/window.py" line="776"/>
         <source>Repère les paires IMG_1234.HEIC + IMG_1234.MOV (ou les noms convertis IMG_1234_heic.avif + IMG_1234_mov.webm). Elles sont seulement signalées, sauf si vous demandez d&apos;écarter la vidéo.</source>
         <translation>Etsii parit IMG_1234.HEIC + IMG_1234.MOV (tai muunnetut nimet IMG_1234_heic.avif + IMG_1234_mov.webm). Ne merkitään vain, jos et pyydä videon hylkäämistä.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="720"/>
+        <location filename="../../modules/dedup/window.py" line="785"/>
         <source>Écarter la vidéo</source>
         <translation>Hylkää video</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="722"/>
+        <location filename="../../modules/dedup/window.py" line="787"/>
         <source>Proposer la vidéo à la suppression ; la photo est conservée.</source>
         <translation>Ehdota videon poistamista; valokuva säilyy.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="728"/>
+        <location filename="../../modules/dedup/window.py" line="795"/>
         <source>Durée max :</source>
         <translation>Enimmäiskesto:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="734"/>
+        <location filename="../../modules/dedup/window.py" line="801"/>
         <source>Détection</source>
         <translation>Havaitseminen</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="741"/>
+        <location filename="../../modules/dedup/window.py" line="808"/>
         <source>Proposition automatique :</source>
         <translation>Automaattinen ehdotus:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="753"/>
+        <location filename="../../modules/dedup/window.py" line="820"/>
         <source>Mode de suppression :</source>
         <translation>Poistotila:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="754"/>
+        <location filename="../../modules/dedup/window.py" line="821"/>
         <source>Dossiers vides</source>
         <translation>Tyhjät kansiot</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="755"/>
+        <location filename="../../modules/dedup/window.py" line="822"/>
         <source>Supprimer les dossiers devenus vides après les suppressions.</source>
         <translation>Poista kansiot, jotka ovat tyhjentyneet poistamisen jälkeen.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="758"/>
+        <location filename="../../modules/dedup/window.py" line="825"/>
         <source>Dossier de quarantaine :</source>
         <translation>Karanteenikansio:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="761"/>
+        <location filename="../../modules/dedup/window.py" line="828"/>
         <source>Traitement</source>
         <translation>Hoito</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="785"/>
+        <location filename="../../modules/dedup/window.py" line="852"/>
         <source>Afficher :</source>
         <translation>Näyttö:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="791"/>
+        <location filename="../../modules/dedup/window.py" line="858"/>
         <source>Rechercher un nom ou un dossier…</source>
-        <translation type="unfinished"></translation>
+        <translation>Etsi nimi tai kansio…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="793"/>
+        <location filename="../../modules/dedup/window.py" line="860"/>
         <source>Filtrer les groupes par nom de fichier ou par dossier (Ctrl+F).</source>
-        <translation type="unfinished"></translation>
+        <translation>Suodata ryhmät tiedostonimen tai kansion mukaan (Ctrl+F).</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="817"/>
+        <location filename="../../modules/dedup/window.py" line="884"/>
         <source>Tout déplier</source>
-        <translation type="unfinished">Laajenna kaikki</translation>
+        <translation>Laajenna kaikki</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="822"/>
+        <location filename="../../modules/dedup/window.py" line="889"/>
         <source>Tout replier</source>
-        <translation type="unfinished">romahtaa kaikki</translation>
+        <translation>romahtaa kaikki</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="827"/>
-        <location filename="../../modules/dedup/window.py" line="829"/>
-        <location filename="../../modules/dedup/window.py" line="984"/>
+        <location filename="../../modules/dedup/window.py" line="894"/>
+        <location filename="../../modules/dedup/window.py" line="896"/>
+        <location filename="../../modules/dedup/window.py" line="1048"/>
         <source>Plein écran</source>
-        <translation type="unfinished">Koko näyttö</translation>
+        <translation>Koko näyttö</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="831"/>
+        <location filename="../../modules/dedup/window.py" line="898"/>
         <source>Afficher les résultats en plein écran, ou revenir à la fenêtre normale (F11)</source>
-        <translation type="unfinished"></translation>
+        <translation>Näytä tulokset koko näytössä tai palaa normaaliin ikkunaan (F11)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="983"/>
+        <location filename="../../modules/dedup/window.py" line="1047"/>
         <source>Quitter le plein écran</source>
-        <translation type="unfinished">Poistu koko näytöstä</translation>
+        <translation>Poistu koko näytöstä</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1120"/>
+        <location filename="../../modules/dedup/window.py" line="1190"/>
         <source>Corrections manuelles</source>
         <translation>Manuaaliset korjaukset</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1307"/>
+        <location filename="../../modules/dedup/window.py" line="1408"/>
         <source>Garder la sélection</source>
         <translation>Säilytä valinta</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1309"/>
+        <location filename="../../modules/dedup/window.py" line="1410"/>
         <source>Proposer la sélection à la suppression (Suppr)</source>
         <translation>Ehdota valintaa poistettavaksi (Poista)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1311"/>
+        <location filename="../../modules/dedup/window.py" line="1412"/>
         <source>Tout supprimer</source>
         <translation>Poista kaikki</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1312"/>
+        <location filename="../../modules/dedup/window.py" line="1413"/>
         <source>Proposer tous les fichiers du groupe sélectionné à la suppression (les fichiers protégés sont conservés)</source>
         <translation>Ehdota kaikki valitun ryhmän tiedostot poistettavaksi (suojatut tiedostot säilytetään)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1315"/>
+        <location filename="../../modules/dedup/window.py" line="1416"/>
         <source>Garder uniquement celui-ci</source>
         <translation>Säilytä vain tämä</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1316"/>
+        <location filename="../../modules/dedup/window.py" line="1417"/>
         <source>Garder ce fichier, proposer les autres du groupe</source>
         <translation>Säilytä tämä tiedosto, ehdota muita ryhmästä</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1318"/>
+        <location filename="../../modules/dedup/window.py" line="1419"/>
         <source>Proposition auto pour la sélection</source>
         <translation>Automaattinen valintaehdotus</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1319"/>
+        <location filename="../../modules/dedup/window.py" line="1420"/>
         <source>Appliquer la stratégie choisie à la sélection</source>
         <translation>Käytä valittua strategiaa valintaan</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1133"/>
+        <location filename="../../modules/dedup/window.py" line="2323"/>
+        <source>Export impossible : {error}</source>
+        <translation>Vienti mahdotonta: {error}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2325"/>
+        <source>Rapport exporté ({rows} ligne(s)) : {path}</source>
+        <translation>Viety raportti ({rows} rivi(t)): {path}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1203"/>
         <source>Espace : bascule Garder / Supprimer · Suppr : Supprimer · Double-clic : lire (audio, vidéo) ou ouvrir le fichier</source>
         <translation>Välilyönti: Säilytä / Poista -kytkin · Poista: Poista · Kaksoisnapsauta: toista (ääni, video) tai avaa tiedosto</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1145"/>
+        <location filename="../../modules/dedup/window.py" line="1215"/>
         <source>Aperçu et corrections</source>
         <translation>Yleiskatsaus ja korjaukset</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1667"/>
+        <location filename="../../modules/dedup/window.py" line="1780"/>
         <source>Groupe {id} · {kind} · {count} fichiers · gain : {gain}</source>
         <translation>Ryhmä {id} · {kind} · {count} tiedostoa · vahvistus: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1549"/>
-        <location filename="../../modules/dedup/window.py" line="1676"/>
+        <location filename="../../modules/dedup/window.py" line="1657"/>
+        <location filename="../../modules/dedup/window.py" line="1789"/>
         <source> · protégé</source>
-        <translation>· suojattu</translation>
+        <translation> · suojattu</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1696"/>
+        <location filename="../../modules/dedup/window.py" line="1474"/>
+        <source>Choisissez le dossier A.</source>
+        <translation>Valitse kansio A.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1478"/>
+        <source>Dossier A introuvable : {path}</source>
+        <translation>Kansiota A ei löydy: {path}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1484"/>
+        <source>Dossier B introuvable : {path}</source>
+        <translation>Kansiota B ei löydy: {path}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1487"/>
+        <source>A et B sont le même dossier : recherche dans A seulement.</source>
+        <translation>A ja B ovat sama kansio: hae vain A:sta.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1492"/>
+        <source>A est protégé et B est vide : aucun fichier ne sera proposé à la suppression.</source>
+        <translation>A on suojattu ja B tyhjä: tiedostoa ei tarjota poistettavaksi.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1494"/>
+        <source>A et B sont protégés : aucun fichier ne sera proposé à la suppression.</source>
+        <translation>A ja B ovat suojattuja: tiedostoa ei tarjota poistettavaksi.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1500"/>
+        <source>Cochez au moins une détection : doublons exacts, images similaires, Live Photos ou fichiers modifiés (avec un dossier B).</source>
+        <translation>Tarkista vähintään yksi tunnistus: tarkat kaksoiskappaleet, samankaltaiset kuvat, Live Photos tai muokatut tiedostot (B-kansiolla).</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1530"/>
+        <source>Analyse en cours…</source>
+        <translation>Analyysi käynnissä…</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1538"/>
+        <source>Échec de l&apos;analyse : {message}</source>
+        <translation>Jäsennys epäonnistui: {message}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1539"/>
+        <source>Analyse annulée.</source>
+        <translation>Analyysi peruutettu.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1560"/>
+        <source>Aucun doublon trouvé.</source>
+        <translation>Kopioita ei löytynyt.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1813"/>
         <source>Aucune analyse effectuée.</source>
         <translation>Analyyseja ei tehty.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1699"/>
+        <location filename="../../modules/dedup/window.py" line="1816"/>
         <source>{scanned} fichier(s) analysé(s) · {count} groupe(s) · {files} fichier(s) concerné(s) · gain libérable : {gain}</source>
         <translation>{scanned}-tiedosto(t) analysoitu · {count}-ryhmä(t) · Asianomaiset {files}-tiedostot · vapautettava vahvistus: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1703"/>
+        <location filename="../../modules/dedup/window.py" line="1820"/>
         <source> · {count} fichier(s) ignoré(s) (taille)</source>
-        <translation type="unfinished"></translation>
+        <translation> · {count} ohitetut tiedostot (koko)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1708"/>
+        <location filename="../../modules/dedup/window.py" line="1823"/>
+        <source> · résultats obsolètes : relancez l&apos;analyse</source>
+        <translation> · vanhentuneet tulokset: suorita analyysi uudelleen</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1827"/>
         <source> · {visible} groupe(s) affiché(s)</source>
-        <translation type="unfinished"></translation>
+        <translation> · {visible} näytetyt ryhmät</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1831"/>
+        <location filename="../../modules/dedup/window.py" line="1911"/>
+        <source>Côté {side}</source>
+        <translation>{side} puoli</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1913"/>
+        <source> (protégé)</source>
+        <translation> (suojattu)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1915"/>
+        <source>Taille : {size}</source>
+        <translation>Koko: {size}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1916"/>
+        <source>Modifié : {date}</source>
+        <translation>Muokattu: {date}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1918"/>
+        <source>Dimensions : {dimensions}</source>
+        <translation>Mitat: {dimensions}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1920"/>
+        <source>Durée : {seconds} s</source>
+        <translation>Kesto: {seconds} s</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1922"/>
+        <source>Empreinte : {digest}…</source>
+        <translation>Sormenjälki: {digest}…</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1923"/>
+        <source>Action : {action}</source>
+        <translation>Toimi: {action}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1926"/>
+        <source>Groupe {id} ({kind})</source>
+        <translation>Ryhmä {id} ({kind})</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1955"/>
         <source>Groupe {id}</source>
         <translation>Ryhmä {id}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1832"/>
+        <location filename="../../modules/dedup/window.py" line="1956"/>
         <source>{count} fichiers · {kind}
 Taille totale : {size}
 Gain libérable : {gain}</source>
@@ -1900,27 +2494,67 @@ Kokonaiskoko: {size}
 Vapautettava vahvistus: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1838"/>
+        <location filename="../../modules/dedup/window.py" line="1962"/>
         <source>Sélectionnez un fichier, ou deux fichiers du même groupe pour les comparer.</source>
         <translation>Valitse tiedosto tai kaksi tiedostoa samasta ryhmästä vertaillaksesi niitä.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1839"/>
+        <location filename="../../modules/dedup/window.py" line="1963"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>{count} valittua tiedostoa</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1917"/>
+        <location filename="../../modules/dedup/window.py" line="2025"/>
+        <source>Impossible d&apos;ouvrir : {path}</source>
+        <translation>Ei voi avata: {path}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2065"/>
+        <source>Sélectionnez un groupe (ou un fichier de ce groupe) pour tout y supprimer.</source>
+        <translation>Valitse ryhmä (tai tiedosto kyseisessä ryhmässä), jos haluat poistaa kaiken sen sisältämän.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2070"/>
+        <source>Aucun fichier à supprimer : les fichiers de ce groupe sont protégés.</source>
+        <translation>Ei poistettavia tiedostoja: tämän ryhmän tiedostot ovat suojattuja.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2078"/>
         <source>{count} fichier(s) proposé(s) à la suppression dans {groups} groupe(s).</source>
         <translation>{count} tiedostoa ehdotettiin poistettavaksi {groups} ryhmässä.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1921"/>
+        <location filename="../../modules/dedup/window.py" line="2082"/>
         <source>{count} fichier(s) protégé(s) conservé(s).</source>
         <translation>{count} suojattua tiedostoa säilytettiin.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1985"/>
+        <location filename="../../modules/dedup/window.py" line="2104"/>
+        <source>Sélectionnez un seul fichier pour « Garder uniquement celui-ci ».</source>
+        <translation>Valitse yksi tiedosto &quot;Säilytä vain tämä&quot;.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2140"/>
+        <source>Dossier de quarantaine invalide : {path} ({error})</source>
+        <translation>Virheellinen karanteenitietue: {path} ({error})</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2146"/>
+        <source>Le dossier de quarantaine n&apos;est pas un dossier : {path}</source>
+        <translation>Karanteenikansio ei ole kansio: {path}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2148"/>
+        <source>Le dossier de quarantaine n&apos;est pas accessible en écriture : {path}</source>
+        <translation>Karanteenikansioon ei voi kirjoittaa: {path}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2158"/>
+        <source>Aucun fichier proposé à la suppression.</source>
+        <translation>Poistettavia tiedostoja ei ole tarjottu.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2166"/>
         <source>Aucun fichier ne sera conservé dans {groups} groupe(s) ({files} fichier(s)).
 Tous les fichiers de ces groupes seront supprimés.
 
@@ -1931,17 +2565,113 @@ Kaikki näiden ryhmien tiedostot poistetaan.
 </translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="2006"/>
+        <location filename="../../modules/dedup/window.py" line="2173"/>
+        <source>Les options ou dossiers ont changé depuis l&apos;analyse : relancez l&apos;analyse pour des résultats à jour.
+
+</source>
+        <translation>Asetukset tai kansiot ovat muuttuneet tarkistuksen jälkeen: suorita tarkistus uudelleen saadaksesi ajantasaiset tulokset.
+
+</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2182"/>
+        <source>Choisissez le dossier de quarantaine.</source>
+        <translation>Valitse karanteenikansio.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2190"/>
+        <source>{count} fichier(s) ({size}) vont être déplacés dans un dossier « Quarantaine_… » créé dans :
+{folder}
+
+L&apos;opération est réversible grâce au journal.csv.</source>
+        <translation>{count}-tiedosto(t) ({size}) siirretään &quot;Quarantine_…&quot;-kansioon, joka on luotu:
+{folder}
+
+Toiminto on palautuva journal.csv:n ansiosta.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2200"/>
+        <source>
+
+Attention : la quarantaine sera créée à l&apos;intérieur du dossier analysé « {path} ».</source>
+        <translation>
+
+Varoitus: karanteeni luodaan analysoituun kansioon “{path}”.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2205"/>
+        <source>{count} fichier(s) ({size}) vont être envoyés à la corbeille du système.</source>
+        <translation>{count}-tiedosto(t) ({size}) lähetetään järjestelmän roskakoriin.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2209"/>
+        <source>{count} fichier(s) ({size}) vont être supprimés DÉFINITIVEMENT.
+Cette opération est irréversible.</source>
+        <translation>{count}-tiedosto(t) ({size}) poistetaan PYSYVÄSTI.
+Tämä toimenpide on peruuttamaton.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2211"/>
         <source>Aucun fichier conservé</source>
         <translation>Ei tiedostoja säilytetty</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="2069"/>
+        <location filename="../../modules/dedup/window.py" line="2212"/>
+        <source>Continuer ?</source>
+        <translation>Jatka ?</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2216"/>
+        <source>Dernière confirmation</source>
+        <translation>Viimeinen vahvistus</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2217"/>
+        <source>Supprimer définitivement {count} fichier(s) sans passer par la corbeille ?</source>
+        <translation>Poistetaanko {count}-tiedosto(t) pysyvästi menemättä roskakoriin?</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2230"/>
+        <source>Échec de l&apos;application : {message}</source>
+        <translation>Sovellus epäonnistui: {message}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2245"/>
+        <source>Journal de quarantaine : {path}</source>
+        <translation>Karanteeniloki: {path}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2247"/>
+        <source>{count} dossier(s) vidé(s) supprimé(s).</source>
+        <translation>{count} tyhjennetyt kansiot poistettu.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2251"/>
+        <source>{skipped} fichier(s) ignoré(s) par sécurité, {errors} erreur(s) : consultez le journal.</source>
+        <translation>{skipped}-tiedosto(t) ohitettu turvallisuuden vuoksi, {errors}-virhe(t): katso loki.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2255"/>
+        <source>Libéré : {size}. Relancez une analyse pour actualiser les résultats.</source>
+        <translation>Julkaistu: {size}. Päivitä tulokset suorittamalla tarkistus uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2259"/>
+        <source>Envoyé à la corbeille : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
+        <translation>Lähetetty roskakoriin: {size} (ei vielä julkaistu). Päivitä tulokset suorittamalla tarkistus uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2264"/>
+        <source>Déplacé en quarantaine : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
+        <translation>Siirretty karanteeniin: {size} (ei vielä julkaistu). Päivitä tulokset suorittamalla tarkistus uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2287"/>
         <source>Journal non vérifiable</source>
         <translation>Vahvistamaton loki</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="2070"/>
+        <location filename="../../modules/dedup/window.py" line="2288"/>
         <source>Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).
 
 La restauration déplacera des fichiers vers les emplacements qu&apos;il indique. Ne continuez que si vous faites entièrement confiance à ce journal.
@@ -1954,12 +2684,37 @@ Palautus siirtää tiedostot lokin osoittamiin paikkoihin. Jatka vain, jos luota
 Palautetaanko?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="2098"/>
+        <location filename="../../modules/dedup/window.py" line="2292"/>
+        <source>Restauration annulée : journal non vérifiable.</source>
+        <translation>Palautus peruutettu: lokia ei voi tarkistaa.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2300"/>
+        <source>Restauration terminée. Relancez une analyse pour actualiser les résultats.</source>
+        <translation>Restaurointi valmis. Päivitä tulokset suorittamalla tarkistus uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2302"/>
+        <source>Échec de la restauration : {message}</source>
+        <translation>Palautus epäonnistui: {message}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2303"/>
+        <source>Restauration interrompue.</source>
+        <translation>Kunnostus keskeytetty.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2313"/>
+        <source>Aucun résultat à exporter : lancez d&apos;abord une analyse.</source>
+        <translation>Ei tuloksia viedä: suorita ensin analyysi.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="2316"/>
         <source>Exporter le rapport</source>
         <translation>Vie raportti</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="2099"/>
+        <location filename="../../modules/dedup/window.py" line="2317"/>
         <source>Fichiers CSV (*.csv)</source>
         <translation>CSV-tiedostot (*.csv)</translation>
     </message>
@@ -1967,32 +2722,32 @@ Palautetaanko?</translation>
 <context>
     <name>DropZone</name>
     <message>
-        <location filename="../../ui/widgets.py" line="1595"/>
+        <location filename="../../ui/widgets.py" line="1602"/>
         <source>Choisir des fichiers…</source>
         <translation>Valitse tiedostot…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1596"/>
+        <location filename="../../ui/widgets.py" line="1603"/>
         <source>Choisir un dossier…</source>
         <translation>Valitse kansio…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1612"/>
+        <location filename="../../ui/widgets.py" line="1619"/>
         <source>Fichiers acceptés ({masks});;Tous les fichiers (*)</source>
         <translation>Hyväksytyt tiedostot ({masks});;Kaikki tiedostot (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1614"/>
+        <location filename="../../ui/widgets.py" line="1621"/>
         <source>Tous les fichiers (*)</source>
         <translation>Kaikki tiedostot (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1615"/>
+        <location filename="../../ui/widgets.py" line="1622"/>
         <source>Choisir des fichiers</source>
         <translation>Valitse tiedostot</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1623"/>
+        <location filename="../../ui/widgets.py" line="1630"/>
         <source>Choisir un dossier</source>
         <translation>Valitse kansio</translation>
     </message>
@@ -2055,7 +2810,7 @@ Palautetaanko?</translation>
         <translation>Media ({patterns});;Kaikki tiedostot (*)</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1251"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1282"/>
         <location filename="../../ui/file_dialog.py" line="75"/>
         <source>Retour</source>
         <translation>Takaisin</translation>
@@ -2087,93 +2842,163 @@ Palautetaanko?</translation>
     </message>
 </context>
 <context>
+    <name>History</name>
+    <message>
+        <location filename="../../core/history.py" line="25"/>
+        <source>Conversion</source>
+        <translation>Muunnos</translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="26"/>
+        <source>Vérification</source>
+        <translation>Vahvistus</translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="27"/>
+        <source>Analyse</source>
+        <translation>Analyysi</translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="28"/>
+        <source>Application</source>
+        <translation>Soveltaminen</translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="29"/>
+        <source>Annulation</source>
+        <translation>Peruutus</translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="30"/>
+        <source>Réinjection Takeout</source>
+        <translation>Takeout-tietojen kirjoitus</translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="31"/>
+        <source>Annulation Takeout</source>
+        <translation>Takeout-peruutus</translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="32"/>
+        <source>Modification des métadonnées</source>
+        <translation>Metatietojen muutos</translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="33"/>
+        <source>Annulation des métadonnées</source>
+        <translation>Metatietojen peruutus</translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="34"/>
+        <source>Comparaison de dossiers</source>
+        <translation>Kansioiden vertailu</translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="35"/>
+        <source>Renommage par date</source>
+        <translation>Nimeäminen päivämäärän mukaan</translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="36"/>
+        <source>Annulation du renommage</source>
+        <translation>Nimeämisen peruutus</translation>
+    </message>
+</context>
+<context>
     <name>HistoryTab</name>
     <message>
-        <location filename="../../launcher/dashboard.py" line="81"/>
+        <location filename="../../launcher/dashboard.py" line="82"/>
         <source>Tous les modules</source>
         <translation>Kaikki moduulit</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="85"/>
+        <location filename="../../launcher/dashboard.py" line="86"/>
         <source>Actualiser</source>
         <translation>Päivitä</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="87"/>
-        <location filename="../../launcher/dashboard.py" line="157"/>
+        <location filename="../../launcher/dashboard.py" line="88"/>
         <source>Effacer l&apos;historique</source>
         <translation>Tyhjennä historia</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="93"/>
+        <location filename="../../launcher/dashboard.py" line="94"/>
         <source>Date</source>
         <translation>päivämäärä</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="94"/>
+        <location filename="../../launcher/dashboard.py" line="95"/>
         <source>Module</source>
         <translation>moduuli</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="95"/>
+        <location filename="../../launcher/dashboard.py" line="96"/>
         <source>Action</source>
         <translation>Toiminta</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="96"/>
+        <location filename="../../launcher/dashboard.py" line="97"/>
         <source>Résumé</source>
         <translation>Yhteenveto</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="97"/>
+        <location filename="../../launcher/dashboard.py" line="98"/>
         <source>Réussis</source>
         <translation>Onnistui</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="98"/>
+        <location filename="../../launcher/dashboard.py" line="99"/>
         <source>Erreurs</source>
         <translation>Virheet</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="100"/>
+        <location filename="../../launcher/dashboard.py" line="101"/>
         <source>Aucun traitement enregistré pour l&apos;instant.</source>
         <translation>Hoitoja ei ole vielä kirjattu.</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="103"/>
+        <location filename="../../launcher/dashboard.py" line="104"/>
         <source>Module :</source>
         <translation>moduuli:</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="148"/>
+        <location filename="../../launcher/dashboard.py" line="150"/>
+        <source>du module « {name} »</source>
+        <translation>&quot;{name}&quot;-moduulin</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/dashboard.py" line="151"/>
+        <source>de tous les modules</source>
+        <translation>kaikkien moduulien</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/dashboard.py" line="153"/>
+        <source>Maintenez le bouton appuyé pour effacer définitivement l&apos;historique {scope}.</source>
+        <translation>Paina ja pidä painiketta painettuna tyhjentääksesi {scope} historian pysyvästi.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/dashboard.py" line="158"/>
         <source>{count} entrée</source>
         <translation>{count} merkintä</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="149"/>
+        <location filename="../../launcher/dashboard.py" line="159"/>
         <source>{count} entrées</source>
         <translation>{count} merkintää</translation>
     </message>
+</context>
+<context>
+    <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../launcher/dashboard.py" line="153"/>
-        <source>du module « {name} »</source>
-        <translation>moduulista &quot;{name}&quot;</translation>
-    </message>
-    <message>
-        <location filename="../../launcher/dashboard.py" line="154"/>
-        <source>de tous les modules</source>
-        <translation>kaikille moduuleille</translation>
-    </message>
-    <message>
-        <location filename="../../launcher/dashboard.py" line="158"/>
-        <source>Effacer définitivement l&apos;historique {scope} ?</source>
-        <translation>Tyhjennä {scope}-historia pysyvästi?</translation>
+        <location filename="../../ui/controls.py" line="1764"/>
+        <source>Maintenez le bouton appuyé pour confirmer.</source>
+        <translation>Paina ja pidä painiketta painettuna vahvistaaksesi.</translation>
     </message>
 </context>
 <context>
     <name>ImagePreview</name>
     <message>
-        <location filename="../../ui/widgets.py" line="3313"/>
+        <location filename="../../ui/widgets.py" line="3341"/>
         <source>Chargement…</source>
         <translation>Ladataan…</translation>
     </message>
@@ -2181,7 +3006,7 @@ Palautetaanko?</translation>
 <context>
     <name>ImportProgress</name>
     <message>
-        <location filename="../../ui/widgets.py" line="943"/>
+        <location filename="../../ui/widgets.py" line="950"/>
         <source>Importation terminée !</source>
         <translation>Tuonti valmis!</translation>
     </message>
@@ -2189,80 +3014,80 @@ Palautetaanko?</translation>
 <context>
     <name>LogTab</name>
     <message>
-        <location filename="../../launcher/dashboard.py" line="179"/>
+        <location filename="../../launcher/dashboard.py" line="181"/>
         <source>Actualiser</source>
         <translation>Päivitä</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="181"/>
+        <location filename="../../launcher/dashboard.py" line="183"/>
         <source>Ouvrir le dossier des journaux</source>
         <translation>Avaa lokikansio</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="183"/>
-        <source>Exporter un diagnostic…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../../launcher/dashboard.py" line="185"/>
-        <source>Archive ZIP avec versions, binaires, journaux et préférences expurgées des chemins personnels.</source>
-        <translation type="unfinished"></translation>
+        <source>Exporter un diagnostic…</source>
+        <translation>Vie diagnoosi…</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="205"/>
+        <location filename="../../launcher/dashboard.py" line="187"/>
+        <source>Archive ZIP avec versions, binaires, journaux et préférences expurgées des chemins personnels.</source>
+        <translation>ZIP-arkisto, jossa on versiot, binaarit, lokit ja asetukset, jotka on poistettu henkilökohtaisista poluista.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/dashboard.py" line="207"/>
         <source>{count} dernière ligne</source>
         <translation>{count} viimeinen rivi</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="206"/>
+        <location filename="../../launcher/dashboard.py" line="208"/>
         <source>{count} dernières lignes</source>
         <translation>{count} viimeistä riviä</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="208"/>
+        <location filename="../../launcher/dashboard.py" line="210"/>
         <source>(Le journal est vide ou introuvable.)</source>
         <translation>(Loki on tyhjä tai puuttuu.)</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="215"/>
+        <location filename="../../launcher/dashboard.py" line="217"/>
         <source>Exporter un diagnostic</source>
-        <translation type="unfinished"></translation>
+        <translation>Vie diagnoosi</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="216"/>
+        <location filename="../../launcher/dashboard.py" line="218"/>
         <source>Archive ZIP (*.zip)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../launcher/dashboard.py" line="222"/>
-        <source>Erreur</source>
-        <translation type="unfinished">Virhe</translation>
+        <translation>Arkisto ZIP (*.zip)</translation>
     </message>
     <message>
         <location filename="../../launcher/dashboard.py" line="224"/>
+        <source>Erreur</source>
+        <translation>Virhe</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/dashboard.py" line="226"/>
         <source>Diagnostic exporté : {name}</source>
-        <translation type="unfinished"></translation>
+        <translation>Viety diagnoosi: {name}</translation>
     </message>
 </context>
 <context>
     <name>ModuleCard</name>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="146"/>
+        <location filename="../../launcher/atlas_window.py" line="147"/>
         <source>Ouvrir</source>
         <translation>Avoinna</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="172"/>
+        <location filename="../../launcher/atlas_window.py" line="186"/>
         <source>erreur inconnue</source>
         <translation>tuntematon virhe</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="178"/>
+        <location filename="../../launcher/atlas_window.py" line="192"/>
         <source>✖ indisponible</source>
         <translation>✖ ei saatavilla</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="197"/>
+        <location filename="../../launcher/atlas_window.py" line="211"/>
         <source>Introuvable : voir « Préférences… » ou le dossier bin/.</source>
         <translation>Ei löydy: katso “Asetukset…” tai bin/-kansio.</translation>
     </message>
@@ -2270,228 +3095,228 @@ Palautetaanko?</translation>
 <context>
     <name>ModuleWindow</name>
     <message>
-        <location filename="../../ui/module_window.py" line="232"/>
-        <location filename="../../ui/module_window.py" line="518"/>
-        <location filename="../../ui/module_window.py" line="525"/>
+        <location filename="../../ui/module_window.py" line="233"/>
+        <location filename="../../ui/module_window.py" line="527"/>
+        <location filename="../../ui/module_window.py" line="534"/>
         <source>Journal</source>
         <translation>loki</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="233"/>
+        <location filename="../../ui/module_window.py" line="234"/>
         <source>Afficher ou masquer le journal</source>
         <translation>Näytä tai piilota loki</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="66"/>
-        <location filename="../../ui/module_window.py" line="237"/>
-        <location filename="../../ui/module_window.py" line="431"/>
+        <location filename="../../ui/module_window.py" line="65"/>
+        <location filename="../../ui/module_window.py" line="238"/>
+        <location filename="../../ui/module_window.py" line="432"/>
         <source>Aide</source>
         <translation>Apua</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="63"/>
-        <location filename="../../ui/module_window.py" line="404"/>
+        <location filename="../../ui/module_window.py" line="62"/>
+        <location filename="../../ui/module_window.py" line="405"/>
         <source>Afficher / masquer le journal</source>
         <translation>Näytä/piilota loki</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="64"/>
-        <location filename="../../ui/module_window.py" line="406"/>
+        <location filename="../../ui/module_window.py" line="63"/>
+        <location filename="../../ui/module_window.py" line="407"/>
         <source>Basculer entre thème sombre et clair</source>
         <translation>Vaihda tumman ja vaalean teeman välillä</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="238"/>
+        <location filename="../../ui/module_window.py" line="239"/>
         <source>Aide et raccourcis</source>
         <translation>Ohjeet ja pikakuvakkeet</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="330"/>
-        <location filename="../../ui/module_window.py" line="418"/>
+        <location filename="../../ui/module_window.py" line="331"/>
+        <location filename="../../ui/module_window.py" line="419"/>
         <source>Démarrer</source>
         <translation>Aloitus</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="61"/>
-        <location filename="../../ui/module_window.py" line="331"/>
+        <location filename="../../ui/module_window.py" line="60"/>
+        <location filename="../../ui/module_window.py" line="332"/>
         <source>Démarrer le traitement</source>
         <translation>Aloita käsittely</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="333"/>
-        <location filename="../../ui/module_window.py" line="392"/>
-        <location filename="../../ui/module_window.py" line="420"/>
+        <location filename="../../ui/module_window.py" line="334"/>
+        <location filename="../../ui/module_window.py" line="393"/>
+        <location filename="../../ui/module_window.py" line="421"/>
         <source>Annuler</source>
         <translation>Peruuta</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="62"/>
-        <location filename="../../ui/module_window.py" line="334"/>
+        <location filename="../../ui/module_window.py" line="61"/>
+        <location filename="../../ui/module_window.py" line="335"/>
         <source>Annuler le traitement en cours</source>
         <translation>Peruuta nykyinen työ</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="340"/>
+        <location filename="../../ui/module_window.py" line="341"/>
         <source>Principale</source>
         <translation>Pää</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="65"/>
-        <location filename="../../ui/module_window.py" line="351"/>
-        <location filename="../../ui/module_window.py" line="364"/>
+        <location filename="../../ui/module_window.py" line="64"/>
+        <location filename="../../ui/module_window.py" line="352"/>
+        <location filename="../../ui/module_window.py" line="365"/>
         <source>Préférences…</source>
         <translation>Asetukset…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="47"/>
-        <location filename="../../ui/module_window.py" line="73"/>
+        <location filename="../../modules/convert/window.py" line="48"/>
+        <location filename="../../ui/module_window.py" line="72"/>
         <source>Date</source>
         <translation>Päivämäärä</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="74"/>
+        <location filename="../../ui/module_window.py" line="73"/>
         <source>Action</source>
         <translation>Toiminta</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="75"/>
+        <location filename="../../ui/module_window.py" line="74"/>
         <source>Résumé</source>
         <translation>Yhteenveto</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="76"/>
+        <location filename="../../ui/module_window.py" line="75"/>
         <source>Réussis</source>
         <translation>Onnistua</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="77"/>
+        <location filename="../../ui/module_window.py" line="76"/>
         <source>Erreurs</source>
         <translation>Virheet</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="352"/>
+        <location filename="../../ui/module_window.py" line="353"/>
         <source>Langue, thème, taille du texte, outils externes</source>
         <translation>Kieli, teema, tekstin koko, ulkoiset työkalut</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="360"/>
+        <location filename="../../ui/module_window.py" line="361"/>
         <source>Azimut</source>
         <translation>Atsimuutti</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="361"/>
-        <location filename="../../ui/module_window.py" line="467"/>
+        <location filename="../../ui/module_window.py" line="362"/>
+        <location filename="../../ui/module_window.py" line="468"/>
         <source>À propos d&apos;Azimut</source>
         <translation>Tietoja Azimutista</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="367"/>
+        <location filename="../../ui/module_window.py" line="368"/>
         <source>Vérifier les mises à jour…</source>
-        <translation type="unfinished"></translation>
+        <translation>Tarkista päivitykset…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="370"/>
+        <location filename="../../ui/module_window.py" line="371"/>
         <source>Quitter</source>
         <translation>lähteä</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="375"/>
+        <location filename="../../ui/module_window.py" line="376"/>
         <source>Fichier</source>
         <translation>Tiedosto</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="376"/>
+        <location filename="../../ui/module_window.py" line="377"/>
         <source>Ajouter des fichiers…</source>
         <translation>Lisää tiedostoja…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="378"/>
+        <location filename="../../ui/module_window.py" line="379"/>
         <source>Ajouter un dossier…</source>
         <translation>Lisää kansio…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="385"/>
+        <location filename="../../ui/module_window.py" line="386"/>
         <source>Édition</source>
         <translation>Painos</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="386"/>
-        <location filename="../../ui/module_window.py" line="451"/>
+        <location filename="../../ui/module_window.py" line="387"/>
+        <location filename="../../ui/module_window.py" line="452"/>
         <source>Annuler le dernier renommage</source>
         <translation>Kumoa viimeinen uudelleennimeäminen</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="393"/>
+        <location filename="../../ui/module_window.py" line="394"/>
         <source>Rétablir</source>
         <translation>Palauttaa</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="394"/>
+        <location filename="../../ui/module_window.py" line="395"/>
         <source>Couper</source>
         <translation>Leikata</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="395"/>
+        <location filename="../../ui/module_window.py" line="396"/>
         <source>Copier</source>
         <translation>Kopioida</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="396"/>
+        <location filename="../../ui/module_window.py" line="397"/>
         <source>Coller</source>
         <translation>Tikku</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="397"/>
+        <location filename="../../ui/module_window.py" line="398"/>
         <source>Tout sélectionner</source>
         <translation>Valitse kaikki</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="403"/>
+        <location filename="../../ui/module_window.py" line="404"/>
         <source>Présentation</source>
         <translation>Esittely</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="410"/>
+        <location filename="../../ui/module_window.py" line="411"/>
         <source>Agrandir le texte</source>
         <translation>Suurenna tekstiä</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="413"/>
+        <location filename="../../ui/module_window.py" line="414"/>
         <source>Réduire le texte</source>
         <translation>Pienennä tekstiä</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="417"/>
+        <location filename="../../ui/module_window.py" line="418"/>
         <source>Traitement</source>
         <translation>Hoito</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="423"/>
+        <location filename="../../ui/module_window.py" line="424"/>
         <source>Fenêtre</source>
         <translation>Ikkuna</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="424"/>
+        <location filename="../../ui/module_window.py" line="425"/>
         <source>Réduire</source>
         <translation>Vähentää</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="427"/>
+        <location filename="../../ui/module_window.py" line="428"/>
         <source>Zoom</source>
         <translation>Zoomaa</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="432"/>
+        <location filename="../../ui/module_window.py" line="433"/>
         <source>Raccourcis clavier</source>
         <translation>Pikanäppäimet</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="460"/>
+        <location filename="../../ui/module_window.py" line="461"/>
         <source>Vider la liste</source>
         <translation>Tyhjennä lista</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="461"/>
+        <location filename="../../ui/module_window.py" line="462"/>
         <source>Voulez-vous vraiment vider la liste ?
 
 Les fichiers ne seront pas modifiés.</source>
@@ -2500,83 +3325,98 @@ Les fichiers ne seront pas modifiés.</source>
 Tiedostoja ei muokata.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="519"/>
+        <location filename="../../ui/module_window.py" line="528"/>
         <source>Historique</source>
         <translation>Historia</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="521"/>
+        <location filename="../../ui/module_window.py" line="530"/>
         <source>Effacer le journal</source>
         <translation>Tyhjennä loki</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="702"/>
+        <location filename="../../ui/module_window.py" line="711"/>
         <source>{name} est introuvable.
 Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>{name}:tä ei löytynyt.
 IAsenna se tai määritä sen polku asetuksissa.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="751"/>
+        <location filename="../../ui/module_window.py" line="760"/>
         <source>Un traitement est déjà en cours : nouvelle demande ignorée.</source>
         <translation>Työ on jo käynnissä: uusi pyyntö ohitettu.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="817"/>
+        <location filename="../../ui/module_window.py" line="826"/>
         <source>Annulation demandée…</source>
         <translation>Peruutuspyyntö…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="854"/>
-        <location filename="../../ui/module_window.py" line="971"/>
+        <location filename="../../ui/module_window.py" line="864"/>
+        <location filename="../../ui/module_window.py" line="982"/>
         <source>Traitement terminé.</source>
         <translation>Käsittely valmis.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="859"/>
-        <location filename="../../ui/module_window.py" line="980"/>
+        <location filename="../../core/history.py" line="42"/>
+        <location filename="../../ui/module_window.py" line="869"/>
         <source>Traitement annulé.</source>
         <translation>Käsittely peruutettu.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="864"/>
+        <location filename="../../ui/module_window.py" line="874"/>
         <source>Échec du traitement : {message}</source>
         <translation>Käsittely epäonnistui: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="964"/>
+        <location filename="../../ui/module_window.py" line="975"/>
         <source>Erreur interne : {error}</source>
         <translation>Sisäinen virhe: {error}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="975"/>
-        <location filename="../../ui/module_window.py" line="981"/>
+        <location filename="../../core/history.py" line="43"/>
+        <location filename="../../ui/module_window.py" line="986"/>
         <source>Échec : {reason}</source>
         <translation>Epäonnistui: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1133"/>
+        <location filename="../../ui/module_window.py" line="1153"/>
+        <source>Entrée</source>
+        <translation>Sisäänkäynti</translation>
+    </message>
+    <message>
+        <location filename="../../ui/module_window.py" line="1154"/>
+        <source>Échap</source>
+        <translation>Paeta</translation>
+    </message>
+    <message>
+        <location filename="../../ui/module_window.py" line="1162"/>
+        <source>Plein écran</source>
+        <translation>Koko näyttö</translation>
+    </message>
+    <message>
+        <location filename="../../ui/module_window.py" line="1167"/>
         <source>Aide — {name}</source>
         <translation>Ohje — {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1154"/>
+        <location filename="../../ui/module_window.py" line="1188"/>
         <source>{app} · version {version}</source>
         <translation>{app} · versio {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="381"/>
-        <location filename="../../ui/module_window.py" line="1164"/>
+        <location filename="../../ui/module_window.py" line="382"/>
+        <location filename="../../ui/module_window.py" line="1198"/>
         <source>Fermer</source>
         <translation>Sulje</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1181"/>
+        <location filename="../../ui/module_window.py" line="1255"/>
         <source>Un traitement est en cours : dépôt ignoré.</source>
         <translation>Työ on käynnissä: pudotus ohitettu.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1210"/>
+        <location filename="../../ui/module_window.py" line="1287"/>
         <source>Fermeture reportée : le traitement doit s&apos;arrêter.</source>
         <translation>Sulkemista lykätty: käsittely on lopetettava.</translation>
     </message>
@@ -2617,32 +3457,32 @@ IAsenna se tai määritä sen polku asetuksissa.</translation>
 <context>
     <name>OpenFileButton</name>
     <message>
-        <location filename="../../ui/widgets.py" line="3232"/>
+        <location filename="../../ui/widgets.py" line="3260"/>
         <source>Ouvre le fichier sélectionné dans l&apos;application associée du système (lecteur vidéo, visionneuse d&apos;images, lecteur PDF…).</source>
         <translation>Avaa valitun tiedoston siihen liittyvässä järjestelmäsovelluksessa (videosoitin, kuvankatseluohjelma, PDF-lukija jne.).</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="3248"/>
+        <location filename="../../ui/widgets.py" line="3276"/>
         <source>Ouvrir dans une application</source>
         <translation>Avaa sovelluksessa</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="3246"/>
+        <location filename="../../ui/widgets.py" line="3274"/>
         <source>Afficher le dossier</source>
         <translation>Näytä kansio</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="3262"/>
+        <location filename="../../ui/widgets.py" line="3290"/>
         <source>Impossible d&apos;ouvrir : {target}</source>
         <translation>Ei voida avata: {target}</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="3264"/>
+        <location filename="../../ui/widgets.py" line="3292"/>
         <source>Ouverture impossible</source>
         <translation>Ei voi avata</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="3265"/>
+        <location filename="../../ui/widgets.py" line="3293"/>
         <source>Aucune application n&apos;est associée à ce fichier :
 {name}</source>
         <translation>Tähän tiedostoon ei ole liitetty sovellusta:
@@ -2652,13 +3492,19 @@ IAsenna se tai määritä sen polku asetuksissa.</translation>
 <context>
     <name>PathDropZone</name>
     <message>
-        <location filename="../../ui/widgets.py" line="1663"/>
-        <location filename="../../ui/widgets.py" line="1664"/>
+        <location filename="../../ui/widgets.py" line="1657"/>
+        <location filename="../../ui/widgets.py" line="1872"/>
+        <source>Glissez un dossier ici…</source>
+        <translation>Vedä kansio tähän…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets.py" line="1671"/>
+        <location filename="../../ui/widgets.py" line="1672"/>
         <source>Effacer le dossier</source>
         <translation>Tyhjennä kansio</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1866"/>
+        <location filename="../../ui/widgets.py" line="1875"/>
         <source>Glissez un dossier ici ou cliquez pour parcourir</source>
         <translation>Vedä kansio tähän tai selaa napsauttamalla</translation>
     </message>
@@ -2666,37 +3512,37 @@ IAsenna se tai määritä sen polku asetuksissa.</translation>
 <context>
     <name>PathField</name>
     <message>
-        <location filename="../../ui/widgets.py" line="463"/>
+        <location filename="../../ui/widgets.py" line="470"/>
         <source>Glissez un dossier ici…</source>
         <translation>Vedä kansio tähän…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="463"/>
+        <location filename="../../ui/widgets.py" line="470"/>
         <source>Glissez un fichier ici…</source>
         <translation>Vedä tiedosto tähän…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="465"/>
+        <location filename="../../ui/widgets.py" line="472"/>
         <source>Glissez un dossier ici ou cliquez sur « Parcourir… »</source>
         <translation>Vedä kansio tähän tai napsauta &quot;Selaa…&quot;</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="466"/>
+        <location filename="../../ui/widgets.py" line="473"/>
         <source>Glissez un fichier ici ou cliquez sur « Parcourir… »</source>
         <translation>Vedä tiedosto tähän tai napsauta &quot;Selaa…&quot;</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="467"/>
+        <location filename="../../ui/widgets.py" line="474"/>
         <source>Parcourir…</source>
         <translation>Selaa…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="494"/>
+        <location filename="../../ui/widgets.py" line="501"/>
         <source>Choisir : {label}</source>
         <translation>Valitse: {label}</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="495"/>
+        <location filename="../../ui/widgets.py" line="502"/>
         <source>Tous les fichiers (*)</source>
         <translation>Kaikki tiedostot (*)</translation>
     </message>
@@ -2704,12 +3550,12 @@ IAsenna se tai määritä sen polku asetuksissa.</translation>
 <context>
     <name>PersistentNotification</name>
     <message>
-        <location filename="../../ui/notification.py" line="554"/>
+        <location filename="../../ui/notification.py" line="561"/>
         <source>Fermer</source>
         <translation>Lähellä</translation>
     </message>
     <message>
-        <location filename="../../ui/notification.py" line="555"/>
+        <location filename="../../ui/notification.py" line="562"/>
         <source>Fermer la notification</source>
         <translation>Sulje ilmoitus</translation>
     </message>
@@ -2717,57 +3563,57 @@ IAsenna se tai määritä sen polku asetuksissa.</translation>
 <context>
     <name>PreferencesDialog</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="42"/>
+        <location filename="../../ui/preferences_dialog.py" line="45"/>
         <source> — traduction à venir</source>
-        <translation>- käännös tulossa</translation>
+        <translation> - käännös tulossa</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="48"/>
+        <location filename="../../ui/preferences_dialog.py" line="51"/>
         <source>embarqué</source>
         <translation>laivalla</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="49"/>
+        <location filename="../../ui/preferences_dialog.py" line="52"/>
         <source>personnalisé</source>
         <translation>henkilökohtainen</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="50"/>
+        <location filename="../../ui/preferences_dialog.py" line="53"/>
         <source>système</source>
         <translation>järjestelmä</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="51"/>
+        <location filename="../../ui/preferences_dialog.py" line="54"/>
         <source>introuvable</source>
         <translation>ei löytynyt</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="58"/>
+        <location filename="../../ui/preferences_dialog.py" line="61"/>
         <source>✖ introuvable</source>
         <translation>✖ ei löydy</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="59"/>
+        <location filename="../../ui/preferences_dialog.py" line="62"/>
         <source>{name} est introuvable : indiquez son chemin ou installez-le.</source>
         <translation>{name} ei löydy: anna sen polku tai asenna se.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="63"/>
+        <location filename="../../ui/preferences_dialog.py" line="66"/>
         <source>⚠ {source} · {version}</source>
         <translation>⚠ {source} · {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="64"/>
+        <location filename="../../ui/preferences_dialog.py" line="67"/>
         <source>Version {version} antérieure au minimum recommandé ({minimum}) ; mettez-le à jour. Chemin : {path}</source>
         <translation>Versio {version} aikaisempi kuin suositeltu minimi ({minimum}); päivitä se. Polku: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="69"/>
+        <location filename="../../ui/preferences_dialog.py" line="72"/>
         <source>✔ {source}</source>
         <translation>✔ {source}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="750"/>
+        <location filename="../../ui/preferences_dialog.py" line="910"/>
         <source>Préférences</source>
         <translation>Asetukset</translation>
     </message>
@@ -2775,314 +3621,361 @@ IAsenna se tai määritä sen polku asetuksissa.</translation>
 <context>
     <name>PreferencesPage</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="100"/>
+        <location filename="../../ui/preferences_dialog.py" line="110"/>
         <source>Préférences</source>
         <translation>Asetukset</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="101"/>
+        <location filename="../../ui/preferences_dialog.py" line="111"/>
         <source>Apparence, langue et outils externes.</source>
         <translation>Ulkonäkö, kieli ja ulkoiset työkalut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="111"/>
+        <location filename="../../ui/preferences_dialog.py" line="133"/>
+        <location filename="../../ui/preferences_dialog.py" line="198"/>
         <source>Apparence</source>
         <translation>Ulkonäkö</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1289"/>
-        <location filename="../../ui/preferences_dialog.py" line="116"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1320"/>
+        <location filename="../../ui/preferences_dialog.py" line="138"/>
         <source>Système</source>
         <translation>Järjestelmä</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1290"/>
-        <location filename="../../ui/preferences_dialog.py" line="117"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1321"/>
+        <location filename="../../ui/preferences_dialog.py" line="139"/>
         <source>Sombre</source>
         <translation>Tumma</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1291"/>
-        <location filename="../../ui/preferences_dialog.py" line="118"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1322"/>
+        <location filename="../../ui/preferences_dialog.py" line="140"/>
         <source>Clair</source>
         <translation>Selkeä</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1293"/>
-        <location filename="../../ui/preferences_dialog.py" line="147"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1324"/>
+        <location filename="../../ui/preferences_dialog.py" line="158"/>
+        <source>Kit de couleurs</source>
+        <translation>Värisarja</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1326"/>
+        <location filename="../../ui/preferences_dialog.py" line="151"/>
+        <source>Azimut</source>
+        <translation>Azimut</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1327"/>
+        <location filename="../../ui/preferences_dialog.py" line="152"/>
+        <source>Dune</source>
+        <translation>Dune</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1328"/>
+        <location filename="../../ui/preferences_dialog.py" line="153"/>
+        <source>Boréale</source>
+        <translation>Boréale</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1329"/>
+        <location filename="../../ui/preferences_dialog.py" line="154"/>
+        <source>Graphite</source>
+        <translation>Graphite</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1330"/>
+        <location filename="../../ui/preferences_dialog.py" line="157"/>
+        <source>Kit de couleurs de l&apos;interface. Le mode clair ou sombre reste réglé par « Thème ».</source>
+        <translation>Käyttöliittymän värisarja. Vaalea tai tumma tila pysyy &quot;Theme&quot; -asetuksena.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1334"/>
+        <location filename="../../ui/preferences_dialog.py" line="182"/>
         <source>Sélection de ligne</source>
-        <translation type="unfinished"></translation>
+        <translation>Rivin korostus</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1296"/>
-        <location filename="../../ui/preferences_dialog.py" line="140"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1337"/>
+        <location filename="../../ui/preferences_dialog.py" line="175"/>
         <source>Barre</source>
-        <translation type="unfinished"></translation>
+        <translation>Palkki</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1298"/>
-        <location filename="../../ui/preferences_dialog.py" line="141"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1339"/>
+        <location filename="../../ui/preferences_dialog.py" line="176"/>
         <source>Encadré</source>
-        <translation type="unfinished"></translation>
+        <translation>Kehys</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1299"/>
-        <location filename="../../ui/preferences_dialog.py" line="145"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1340"/>
+        <location filename="../../ui/preferences_dialog.py" line="180"/>
         <source>Marque la ligne choisie dans les tableaux et les arbres : barre orange à gauche, ou fin encadrement orange.</source>
-        <translation type="unfinished"></translation>
+        <translation>Merkitsee valitun rivin taulukoissa ja puissa: oranssi palkki vasemmalla tai ohut oranssi kehys.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="899"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1287"/>
-        <location filename="../../ui/preferences_dialog.py" line="126"/>
+        <location filename="../../launcher/welcome_dialog.py" line="912"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1318"/>
+        <location filename="../../ui/preferences_dialog.py" line="148"/>
         <source>Thème</source>
         <translation>Teema</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="128"/>
+        <location filename="../../ui/preferences_dialog.py" line="163"/>
         <source>Taille du texte</source>
         <translation>Tekstin koko</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1311"/>
-        <location filename="../../ui/preferences_dialog.py" line="131"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1352"/>
+        <location filename="../../ui/preferences_dialog.py" line="166"/>
         <source>Papicons</source>
         <translation>Papicons</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1313"/>
-        <location filename="../../ui/preferences_dialog.py" line="132"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1354"/>
+        <location filename="../../ui/preferences_dialog.py" line="167"/>
         <source>Lucide Animées</source>
         <translation>Lucide Animoidut</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="135"/>
+        <location filename="../../ui/preferences_dialog.py" line="170"/>
         <source>Papicons : icônes pleines historiques. Lucide Animées : icônes au trait, animées au survol (sans animation si « Réduire les animations » est actif).</source>
         <translation>Papicons: perinteiset täytetyt kuvakkeet. Lucide Animoidut: viivakuvakkeet, animoitu osoittaessa (ei animaatiota, jos animaatiot on vähennetty).</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="950"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1308"/>
-        <location filename="../../ui/preferences_dialog.py" line="137"/>
+        <location filename="../../launcher/welcome_dialog.py" line="978"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1349"/>
+        <location filename="../../ui/preferences_dialog.py" line="172"/>
         <source>Icônes</source>
         <translation>Kuvakkeet</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="163"/>
+        <location filename="../../ui/preferences_dialog.py" line="202"/>
+        <location filename="../../ui/preferences_dialog.py" line="231"/>
         <source>Accessibilité</source>
         <translation>Esteettömyys</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1315"/>
-        <location filename="../../ui/preferences_dialog.py" line="166"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1356"/>
+        <location filename="../../ui/preferences_dialog.py" line="205"/>
         <source>Réduire les animations</source>
         <translation>Vähennä animaatioita</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1316"/>
-        <location filename="../../ui/preferences_dialog.py" line="168"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1357"/>
+        <location filename="../../ui/preferences_dialog.py" line="207"/>
         <source>Coupe les animations de capsule, d&apos;en-tête et les icônes d&apos;onglet animées.</source>
         <translation>Leikkaa kapselianimaatioita, otsikkoanimaatioita ja animoituja välilehtikuvakkeita.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="169"/>
+        <location filename="../../ui/preferences_dialog.py" line="208"/>
         <source>Réduire la transparence</source>
         <translation>Vähennä läpinäkyvyyttä</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="171"/>
+        <location filename="../../ui/preferences_dialog.py" line="210"/>
         <source>Rend opaques les surfaces en verre : barres, cartes et dialogues restent nets.</source>
         <translation>Tekee lasipinnat läpinäkymättömiksi: palkit, kortit ja dialogit pysyvät kirkkaina.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="172"/>
+        <location filename="../../ui/preferences_dialog.py" line="211"/>
         <source>Contraste élevé</source>
         <translation>Korkea kontrasti</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="174"/>
+        <location filename="../../ui/preferences_dialog.py" line="213"/>
         <source>Renforce les liserés et l&apos;anneau de focus pour les personnes à basse vision.</source>
         <translation>Vahvistaa reunuksia ja tarkennusrengasta heikkonäköisille.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="183"/>
+        <location filename="../../ui/preferences_dialog.py" line="222"/>
         <source>Tant qu&apos;une option n&apos;est pas modifiée ici, elle suit le réglage d&apos;accessibilité du système lorsqu&apos;il est disponible.</source>
         <translation>Kunnes vaihtoehtoa muutetaan tässä, se noudattaa järjestelmän esteettömyysasetuksia, jos se on saatavilla.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="223"/>
+        <location filename="../../ui/preferences_dialog.py" line="274"/>
+        <location filename="../../ui/preferences_dialog.py" line="295"/>
         <source>Langue</source>
         <translation>Kieli</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1279"/>
-        <location filename="../../ui/preferences_dialog.py" line="229"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1310"/>
+        <location filename="../../ui/preferences_dialog.py" line="280"/>
         <source>Langue de l&apos;interface</source>
         <translation>Käyttöliittymän kieli</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="235"/>
+        <location filename="../../ui/preferences_dialog.py" line="286"/>
         <source>« Automatique » suit la langue du système. Les langues marquées « traduction à venir » n&apos;ont pas encore de catalogue : l&apos;anglais, puis le français, sont utilisés. Le changement prend effet au prochain démarrage d&apos;Azimut.</source>
         <translation>&quot;Automaattinen&quot; seuraa järjestelmän kieltä. Tulevaisuuden käännöksillä merkityillä kielillä ei vielä ole luetteloa: käytetään englantia, sitten ranskaa. Muutos tulee voimaan, kun seuraavan kerran käynnistät Azimutin.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="244"/>
+        <location filename="../../ui/preferences_dialog.py" line="299"/>
+        <location filename="../../ui/preferences_dialog.py" line="351"/>
         <source>Outils externes</source>
         <translation>Ulkoiset työkalut</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="246"/>
+        <location filename="../../ui/preferences_dialog.py" line="301"/>
         <source>Un exemplaire embarqué est utilisé en priorité ; sinon le chemin saisi, puis le PATH du système. Les changements sont enregistrés avec « Enregistrer ».</source>
         <translation>Laitteessa olevaa kopiota käytetään ensisijaisesti; muussa tapauksessa syötetty polku, sitten järjestelmän PATH. Muutokset tallennetaan &quot;Tallenna&quot;-painikkeella.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="255"/>
+        <location filename="../../ui/preferences_dialog.py" line="310"/>
         <source>Tous les fichiers (*)</source>
         <translation>Kaikki tiedostot (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="260"/>
+        <location filename="../../ui/preferences_dialog.py" line="315"/>
         <source>Détecter</source>
         <translation>Havaita</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="311"/>
+        <location filename="../../ui/preferences_dialog.py" line="384"/>
         <source>Préférences enregistrées.</source>
         <translation>Tallennetut asetukset.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="316"/>
+        <location filename="../../ui/preferences_dialog.py" line="389"/>
         <source>Annuler</source>
         <translation>Peruuttaa</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="320"/>
-        <location filename="../../ui/preferences_dialog.py" line="422"/>
+        <location filename="../../ui/preferences_dialog.py" line="393"/>
+        <location filename="../../ui/preferences_dialog.py" line="577"/>
         <source>Enregistrer</source>
         <translation>Tallentaa</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1352"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1381"/>
-        <location filename="../../ui/preferences_dialog.py" line="369"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1393"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1422"/>
+        <location filename="../../ui/preferences_dialog.py" line="522"/>
         <source>Automatique (système)</source>
         <translation>Automaattinen (järjestelmä)</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1384"/>
-        <location filename="../../ui/preferences_dialog.py" line="370"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1425"/>
+        <location filename="../../ui/preferences_dialog.py" line="523"/>
         <source>Suit la langue de l&apos;interface du système.</source>
         <translation>Noudattaa järjestelmän käyttöliittymän kieltä.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="378"/>
+        <location filename="../../ui/preferences_dialog.py" line="531"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: luettelo tulossa, palataan englanniksi ja sitten ranskaksi.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="422"/>
+        <location filename="../../ui/preferences_dialog.py" line="577"/>
         <source>Enregistrer et relancer</source>
         <translation>Tallenna ja käynnistä uudelleen</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="155"/>
+        <location filename="../../ui/preferences_dialog.py" line="190"/>
         <source>Aperçu en direct</source>
-        <translation type="unfinished">Live-esikatselu</translation>
+        <translation>Live-esikatselu</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="192"/>
+        <location filename="../../ui/preferences_dialog.py" line="118"/>
+        <source>Sections des préférences</source>
+        <translation>Asetukset-osiot</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="235"/>
+        <location filename="../../ui/preferences_dialog.py" line="245"/>
         <source>Notifications</source>
-        <translation type="unfinished"></translation>
+        <translation>Ilmoitukset</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="193"/>
+        <location filename="../../ui/preferences_dialog.py" line="236"/>
         <source>Son des notifications</source>
-        <translation type="unfinished"></translation>
+        <translation>Ilmoitusääni</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="195"/>
+        <location filename="../../ui/preferences_dialog.py" line="238"/>
         <source>Joue un son court lorsqu&apos;un traitement se termine.</source>
-        <translation type="unfinished"></translation>
+        <translation>Toistaa lyhyen äänen hoidon päättyessä.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="202"/>
+        <location filename="../../ui/preferences_dialog.py" line="249"/>
+        <location filename="../../ui/preferences_dialog.py" line="270"/>
         <source>Mises à jour</source>
-        <translation type="unfinished"></translation>
+        <translation>Päivitykset</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="203"/>
-        <source>Rechercher les mises à jour au démarrage</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../ui/preferences_dialog.py" line="250"/>
+        <source>Rechercher les mises à jour automatiquement</source>
+        <translation>Tarkista päivitykset automaattisesti</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="206"/>
+        <location filename="../../ui/preferences_dialog.py" line="253"/>
         <source>Azimut vérifie au plus une fois par jour, sans envoyer de données personnelles.</source>
-        <translation type="unfinished"></translation>
+        <translation>Azimut tarkistaa enintään kerran päivässä lähettämättä henkilötietoja.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="211"/>
+        <location filename="../../ui/preferences_dialog.py" line="258"/>
         <source>La vérification contacte GitHub et ne télécharge rien sans votre accord. Aucune donnée d&apos;utilisation n&apos;est envoyée.</source>
-        <translation type="unfinished"></translation>
+        <translation>Vahvistus ottaa yhteyttä GitHubiin eikä lataa mitään ilman lupaasi. Käyttötietoja ei lähetetä.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="216"/>
+        <location filename="../../ui/preferences_dialog.py" line="263"/>
         <source>Vérifier maintenant</source>
-        <translation type="unfinished"></translation>
+        <translation>Tarkista nyt</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="425"/>
+        <location filename="../../ui/preferences_dialog.py" line="580"/>
         <source>Enregistre les préférences et redémarre Azimut pour les appliquer.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tallentaa asetukset ja käynnistää Azimut uudelleen niiden soveltamiseksi.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="464"/>
-        <location filename="../../ui/preferences_dialog.py" line="533"/>
+        <location filename="../../ui/preferences_dialog.py" line="619"/>
+        <location filename="../../ui/preferences_dialog.py" line="688"/>
         <source>… non vérifié</source>
         <translation>…ei vahvistettu</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="465"/>
-        <location filename="../../ui/preferences_dialog.py" line="534"/>
+        <location filename="../../ui/preferences_dialog.py" line="620"/>
+        <location filename="../../ui/preferences_dialog.py" line="689"/>
         <source>Cliquez sur « Détecter » pour vérifier le chemin saisi.</source>
         <translation>Napsauta &quot;Tunnista&quot; tarkistaaksesi syötetyn polun.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="504"/>
+        <location filename="../../ui/preferences_dialog.py" line="659"/>
         <source>… vérification</source>
         <translation>… varmistus</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="505"/>
+        <location filename="../../ui/preferences_dialog.py" line="660"/>
         <source>Exécution du binaire saisi pour lire sa version.</source>
         <translation>Suoritetaan syötetty binaari sen version lukemiseksi.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="536"/>
+        <location filename="../../ui/preferences_dialog.py" line="691"/>
         <source>✔ saisi</source>
         <translation>✔ sisään</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="537"/>
+        <location filename="../../ui/preferences_dialog.py" line="692"/>
         <source>Chemin saisi, pas encore enregistré.</source>
         <translation>Polku syötetty, ei vielä tallennettu.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="539"/>
+        <location filename="../../ui/preferences_dialog.py" line="694"/>
         <source>✖ chemin saisi inutilisable</source>
         <translation>✖ syötetty polku käyttökelvoton</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="540"/>
+        <location filename="../../ui/preferences_dialog.py" line="695"/>
         <source>Le fichier saisi n&apos;a pas pu être exécuté.</source>
         <translation>Syötettyä tiedostoa ei voitu suorittaa.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="585"/>
+        <location filename="../../ui/preferences_dialog.py" line="740"/>
         <source>✖ détection impossible</source>
         <translation>✖ havaitseminen mahdotonta</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="586"/>
+        <location filename="../../ui/preferences_dialog.py" line="741"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>Tunnistus epäonnistui (katso loki).</translation>
     </message>
@@ -3091,217 +3984,247 @@ IAsenna se tai määritä sen polku asetuksissa.</translation>
     <name>Profiles</name>
     <message>
         <location filename="../../modules/convert/profiles.py" line="88"/>
-        <source>Fichier ni image, ni vidéo, ni audio : copié sans modification dans le dossier de sortie.</source>
+        <source>Copie telle quelle</source>
         <extracomment>Formats de camescope, de DVD et de télévision, où l&apos;entrelacement est la règle plutôt que l&apos;exception (le .avi y figure pour les captures DV). Leurs sorties déjà converties doivent être refaites pour perdre les hachures (voir ``engine.fingerprint_for``). Les conteneurs modernes (.mp4, .mkv, .mov) en sont exclus : un appareil photo ou un téléphone y écrit du progressif, et refaire ces vidéos ne corrigerait rien. Un .avi progressif déjà converti sera simplement refait une fois, sans dommage.</extracomment>
+        <translation>Kopio sellaisenaan</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/profiles.py" line="89"/>
+        <source>Fichier ni image, ni vidéo, ni audio : copié sans modification dans le dossier de sortie.</source>
         <translation>Ei kuva, video eikä ääni: kopioidaan muuttamattomana tulostekansioon.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="98"/>
+        <location filename="../../modules/convert/profiles.py" line="99"/>
         <source>AVIF (AV1) : très compact, excellente qualité visuelle ; encodage assez lent.</source>
         <translation>AVIF (AV1): erittäin kompakti, erinomainen kuvanlaatu; melko hidas koodaus.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="101"/>
+        <location filename="../../modules/convert/profiles.py" line="102"/>
         <source>HEIC : format Apple compact ; nécessite pillow-heif. La qualité se règle de 0 à 100.</source>
         <translation>HEIC: kompakti Applen formaatti; vaatii pillow-heifin. Laatu säädetään välillä 0–100.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="104"/>
+        <location filename="../../modules/convert/profiles.py" line="105"/>
         <source>WebP : bon compromis taille / qualité, largement pris en charge.</source>
         <translation>WebP: hyvä koon ja laadun suhde, laajalti tuettu.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="107"/>
+        <location filename="../../modules/convert/profiles.py" line="108"/>
         <source>JPEG : lisible partout, compression avec perte.</source>
         <translation>JPEG: luettavissa kaikkialla, häviöllinen pakkaus.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="110"/>
+        <location filename="../../modules/convert/profiles.py" line="111"/>
         <source>PNG : sans perte, idéal pour les captures et les aplats ; le niveau règle la compression.</source>
         <translation>PNG: häviötön, ihanteellinen kuvakaappauksiin ja tasaisiin alueisiin; taso säätää pakkausta.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="113"/>
+        <location filename="../../modules/convert/profiles.py" line="114"/>
         <source>JPEG XL : très bonne qualité à taille réduite, sans perte possible (distance 0).</source>
         <translation>JPEG XL: erittäin hyvä laatu pienellä koolla, häviötön mahdollinen (etäisyys 0).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="116"/>
+        <location filename="../../modules/convert/profiles.py" line="117"/>
         <source>JPEG 2000 : sans perte, apprécié en archivage et en imagerie professionnelle.</source>
         <translation>JPEG 2000: häviötön, arvostettu arkistoinnissa ja ammattimaisessa kuvankäsittelyssä.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="119"/>
+        <location filename="../../modules/convert/profiles.py" line="120"/>
         <source>TIFF : sans perte, pour l&apos;impression et l&apos;archivage ; la compression se choisit.</source>
         <translation>TIFF: häviötön, tulostukseen ja arkistointiin; pakkaus on valittavissa.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="122"/>
+        <location filename="../../modules/convert/profiles.py" line="123"/>
         <source>BMP : sans compression, universel sous Windows ; fichiers volumineux.</source>
         <translation>BMP: pakkaamaton, universaali Windowsissa; suuria tiedostoja.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="125"/>
+        <location filename="../../modules/convert/profiles.py" line="126"/>
         <source>QOI : sans perte, très rapide à lire et à écrire ; format récent, peu répandu.</source>
         <translation>QOI: häviötön, erittäin nopea lukea ja kirjoittaa; uusi, vähän levinnyt formaatti.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="131"/>
+        <location filename="../../modules/convert/profiles.py" line="132"/>
         <source>Vidéo AV1 dans un WebM : très compact, encodage lent.</source>
         <translation>AV1-video WebM:ssä: erittäin kompakti, hidas koodaus.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="136"/>
+        <location filename="../../modules/convert/profiles.py" line="137"/>
         <source>Vidéo AV1 dans un MP4 : très compact, plus compatible que l&apos;AV1 en WebM sur certains lecteurs.</source>
         <translation>AV1-video MP4:ssä: erittäin kompakti, joillakin soittimilla yhteensopivampi kuin AV1 WebM:ssä.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="141"/>
+        <location filename="../../modules/convert/profiles.py" line="142"/>
         <source>Vidéo H.264 dans un MKV : conteneur souple, sous-titres texte copiés et audio varié.</source>
         <translation>H.264-video MKV:ssä: joustava säiliö, tekstitykset kopioidaan ja ääni voi vaihdella.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="145"/>
+        <location filename="../../modules/convert/profiles.py" line="146"/>
         <source>Vidéo H.264 dans un MP4 : lisible partout.</source>
         <translation>H.264-video MP4:ssä: luettavissa kaikkialla.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="150"/>
+        <location filename="../../modules/convert/profiles.py" line="151"/>
         <source>Vidéo H.265 dans un MP4 : meilleure compression que H.264, un peu moins universel.</source>
         <translation>H.265-video MP4:ssä: parempi pakkaus kuin H.264, hieman vähemmän universaali.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="155"/>
+        <location filename="../../modules/convert/profiles.py" line="156"/>
         <source>H.264 accéléré par Apple VideoToolbox (Mac). La qualité se règle de 0 à 100 ; elle devient un débit adapté à la taille de la vidéo. Si le matériel refuse la vidéo, l&apos;encodage bascule en logiciel.</source>
-        <translation type="unfinished"></translation>
+        <translation>H.264 kiihdytetty Apple VideoToolbox (Mac). Laatua säädetään välillä 0 - 100; siitä tulee videon koon mukaan sovitettu bittinopeus. Jos laitteisto hylkää videon, koodaus vaihtuu ohjelmistoon.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="162"/>
+        <location filename="../../modules/convert/profiles.py" line="163"/>
         <source>H.265 accéléré par Apple VideoToolbox (Mac). La qualité se règle de 0 à 100 ; elle devient un débit adapté à la taille de la vidéo. Si le matériel refuse la vidéo, l&apos;encodage bascule en logiciel.</source>
-        <translation type="unfinished"></translation>
+        <translation>H.265 kiihdytetty Apple VideoToolbox (Mac). Laatua säädetään välillä 0 - 100; siitä tulee videon koon mukaan sovitettu bittinopeus. Jos laitteisto hylkää videon, koodaus vaihtuu ohjelmistoon.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="170"/>
+        <location filename="../../modules/convert/profiles.py" line="171"/>
         <source>H.264 accéléré par NVIDIA NVENC. Nécessite un GPU et le pilote NVIDIA compatibles.</source>
         <translation>H.264 NVIDIA NVENC -kiihdytyksellä. Vaatii yhteensopivan GPU:n ja NVIDIA-ajurin.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="175"/>
+        <location filename="../../modules/convert/profiles.py" line="176"/>
         <source>H.265 accéléré par NVIDIA NVENC. Nécessite un GPU et le pilote NVIDIA compatibles.</source>
         <translation>H.265 NVIDIA NVENC -kiihdytyksellä. Vaatii yhteensopivan GPU:n ja NVIDIA-ajurin.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="180"/>
+        <location filename="../../modules/convert/profiles.py" line="181"/>
         <source>AV1 accéléré par NVIDIA NVENC (RTX 40 et plus). Proposé seulement si FFmpeg expose av1_nvenc ; nécessite un GPU et le pilote NVIDIA compatibles.</source>
         <translation>NVIDIA NVENCin kiihdyttämä AV1 (RTX 40 ja uudemmat). Tarjotaan vain, jos FFmpeg tarjoaa av1_nvenc:n; vaatii yhteensopivan NVIDIA-näytönohjaimen ja ajurin.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="187"/>
+        <location filename="../../modules/convert/profiles.py" line="188"/>
         <source>H.264 accéléré par Intel Quick Sync Video. Nécessite un processeur et un pilote compatibles.</source>
         <translation>H.264 Intel Quick Sync Video -kiihdytyksellä. Vaatii yhteensopivan suorittimen ja ajurin.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="192"/>
+        <location filename="../../modules/convert/profiles.py" line="193"/>
         <source>H.265 accéléré par Intel Quick Sync Video. Nécessite un processeur et un pilote compatibles.</source>
         <translation>H.265 Intel Quick Sync Video -kiihdytyksellä. Vaatii yhteensopivan suorittimen ja ajurin.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="197"/>
+        <location filename="../../modules/convert/profiles.py" line="198"/>
         <source>AV1 accéléré par Intel Quick Sync Video (GPU Intel Arc et suivants). Proposé seulement si FFmpeg expose av1_qsv ; nécessite un pilote compatible.</source>
         <translation>Intel Quick Sync Videon kiihdyttämä AV1 (Intel Arc -näytönohjaimet ja uudemmat). Tarjotaan vain, jos FFmpeg tarjoaa av1_qsv:n; vaatii yhteensopivan ajurin.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="204"/>
+        <location filename="../../modules/convert/profiles.py" line="205"/>
         <source>H.264 accéléré par VA-API (Linux). Nécessite un périphérique /dev/dri/renderD* compatible.</source>
         <translation>H.264 VA-API-kiihdytyksellä (Linux). Vaatii yhteensopivan /dev/dri/renderD*-laitteen.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="209"/>
+        <location filename="../../modules/convert/profiles.py" line="210"/>
         <source>H.265 accéléré par VA-API (Linux). Nécessite un périphérique /dev/dri/renderD* compatible.</source>
         <translation>H.265 VA-API-kiihdytyksellä (Linux). Vaatii yhteensopivan /dev/dri/renderD*-laitteen.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="214"/>
+        <location filename="../../modules/convert/profiles.py" line="215"/>
         <source>AV1 accéléré par VA-API (Linux, Mesa récent). Proposé seulement si FFmpeg expose av1_vaapi ; nécessite un périphérique /dev/dri/renderD* qui sait encoder l&apos;AV1.</source>
         <translation>VA-APIn kiihdyttämä AV1 (Linux, tuore Mesa). Tarjotaan vain, jos FFmpeg tarjoaa av1_vaapi:n; vaatii /dev/dri/renderD*-laitteen, joka osaa koodata AV1:tä.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="221"/>
+        <location filename="../../modules/convert/profiles.py" line="222"/>
         <source>Vidéo VP9 dans un WebM : bon compromis, bien pris en charge par les navigateurs.</source>
         <translation>VP9-video WebM:ssä: hyvä kompromissi, selaimet tukevat hyvin.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="226"/>
+        <location filename="../../modules/convert/profiles.py" line="227"/>
         <source>Vidéo MPEG-4 partie 2 dans un MP4 : ancien format, très compatible avec les lecteurs logiciels.</source>
         <translation>MPEG-4 osa 2 -video MP4:ssä: vanha formaatti, erittäin yhteensopiva ohjelmasoittimien kanssa.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="231"/>
+        <location filename="../../modules/convert/profiles.py" line="232"/>
         <source>Vidéo MPEG-2 et audio MP2 : pour la télévision, les DVD et les appareils anciens.</source>
         <translation>MPEG-2-video ja MP2-ääni: televisioon, DVD-levyille ja vanhoihin laitteisiin.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="235"/>
+        <location filename="../../modules/convert/profiles.py" line="236"/>
         <source>Vidéo Theora et audio Vorbis dans un OGV : libre, lisible par les lecteurs Ogg.</source>
         <translation>Theora-video ja Vorbis-ääni OGV:ssä: vapaa, Ogg-soittimien luettavissa.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="239"/>
+        <location filename="../../modules/convert/profiles.py" line="240"/>
         <source>ProRes dans un MOV : montage vidéo, audio PCM 24 bits par défaut ; fichiers volumineux mais faciles à décoder.</source>
         <translation>ProRes MOV:ssä: videoleikkaukseen, oletuksena 24-bittinen PCM-ääni; suuria mutta helposti purettavia tiedostoja.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="248"/>
+        <location filename="../../modules/convert/profiles.py" line="249"/>
         <source>MP3 : compatible avec tous les lecteurs.</source>
         <translation>MP3: yhteensopiva kaikkien soittimien kanssa.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="251"/>
+        <location filename="../../modules/convert/profiles.py" line="252"/>
         <source>AAC dans un conteneur M4A.</source>
         <translation>AAC M4A-säiliössä.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="254"/>
+        <location filename="../../modules/convert/profiles.py" line="255"/>
         <source>Opus : excellent rapport qualité / taille.</source>
         <translation>Opus: erinomainen laadun ja koon suhde.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/profiles.py" line="258"/>
+        <source>FLAC (sans perte)</source>
+        <translation>FLAC (häviötön)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/profiles.py" line="259"/>
         <source>FLAC : compression sans perte (le curseur ne change que la taille et la vitesse).</source>
         <translation>FLAC: häviötön pakkaus (liukusäädin muuttaa vain kokoa ja nopeutta).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="261"/>
+        <location filename="../../modules/convert/profiles.py" line="262"/>
         <source>Vorbis dans un OGG : libre, bon rapport qualité / taille.</source>
         <translation>Vorbis OGG:ssä: vapaa, hyvä laadun ja koon suhde.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/profiles.py" line="264"/>
+        <source>ALAC (sans perte)</source>
+        <translation>ALAC (häviötön)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/profiles.py" line="265"/>
         <source>ALAC : compression sans perte Apple, dans un conteneur M4A.</source>
         <translation>ALAC: Applen häviötön pakkaus M4A-säiliössä.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/profiles.py" line="267"/>
+        <source>WAV (PCM 16 bits)</source>
+        <translation>WAV (16-bittinen PCM)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/profiles.py" line="268"/>
         <source>WAV : audio non compressé, fichier volumineux.</source>
         <translation>WAV: pakkaamaton ääni, suuri tiedosto.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="270"/>
+        <location filename="../../modules/convert/profiles.py" line="271"/>
         <source>AC-3 : utilisé par les DVD et la télévision.</source>
         <translation>AC-3: DVD-levyjen ja television käytössä.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="273"/>
+        <location filename="../../modules/convert/profiles.py" line="274"/>
         <source>MP2 : audio des flux MPEG-2 (télévision, DVD).</source>
         <translation>MP2: MPEG-2-virtojen ääni (televisio, DVD).</translation>
     </message>
     <message>
         <location filename="../../modules/convert/profiles.py" line="276"/>
+        <source>AIFF (PCM 16 bits)</source>
+        <translation>AIFF (16-bittinen PCM)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/profiles.py" line="277"/>
         <source>AIFF : PCM 16 bits non compressé, pour le montage et l&apos;archivage sur macOS.</source>
         <translation>AIFF: pakkaamaton 16-bittinen PCM leikkaukseen ja arkistointiin macOS:ssä.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/profiles.py" line="279"/>
+        <source>WAV (PCM 24 bits)</source>
+        <translation>WAV (24-bittinen PCM)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/profiles.py" line="280"/>
         <source>WAV : PCM 24 bits non compressé, pour le montage et l&apos;archivage audio.</source>
         <translation>WAV: pakkaamaton 24-bittinen PCM äänileikkaukseen ja arkistointiin.</translation>
     </message>
@@ -3309,12 +4232,13 @@ IAsenna se tai määritä sen polku asetuksissa.</translation>
 <context>
     <name>ReadWorker</name>
     <message>
-        <location filename="../../modules/tags/workers.py" line="130"/>
+        <location filename="../../modules/tags/workers.py" line="336"/>
         <source>Recherche des fichiers…</source>
         <translation>Etsitään tiedostoja…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/workers.py" line="181"/>
+        <location filename="../../core/history.py" line="90"/>
+        <location filename="../../modules/tags/workers.py" line="394"/>
         <source>{ok} fichier(s) lu(s), {errors} erreur(s)</source>
         <translation>{ok} tiedosto(a) luettu, {errors} virhettä</translation>
     </message>
@@ -3322,316 +4246,341 @@ IAsenna se tai määritä sen polku asetuksissa.</translation>
 <context>
     <name>RenameWindow</name>
     <message>
-        <location filename="../../modules/rename/window.py" line="32"/>
+        <location filename="../../modules/rename/window.py" line="36"/>
         <source>Sél.</source>
         <translation>Suolaa.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="33"/>
+        <location filename="../../modules/rename/window.py" line="37"/>
         <source>Dossier avant</source>
         <translation>Edessä takaosa</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="34"/>
+        <location filename="../../modules/rename/window.py" line="38"/>
         <source>Nom avant</source>
         <translation>Nimi ennen</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="35"/>
+        <location filename="../../modules/rename/window.py" line="39"/>
         <source>Dossier après</source>
         <translation>Tiedoston jälkeen</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="36"/>
+        <location filename="../../modules/rename/window.py" line="40"/>
         <source>Nom après</source>
         <translation>Nimi perään</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="37"/>
+        <location filename="../../modules/rename/window.py" line="41"/>
         <source>Date retenue</source>
         <translation>Päivämäärä säilytetty</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="38"/>
+        <location filename="../../modules/rename/window.py" line="42"/>
         <source>Statut</source>
         <translation>Status</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="40"/>
         <location filename="../../modules/rename/window.py" line="44"/>
+        <location filename="../../modules/rename/window.py" line="47"/>
         <source>À renommer</source>
         <translation>Nimeä uudelleen</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="40"/>
+        <location filename="../../modules/rename/window.py" line="44"/>
         <source>Tout</source>
         <translation>Kaikki</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="40"/>
+        <location filename="../../modules/rename/window.py" line="44"/>
         <source>Déjà conformes</source>
         <translation>Jo yhteensopiva</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="40"/>
+        <location filename="../../modules/rename/window.py" line="44"/>
         <source>Ignorés (décochés)</source>
         <translation>Ohitettu (ei valittuna)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="40"/>
+        <location filename="../../modules/rename/window.py" line="44"/>
         <source>Sans date</source>
         <translation>Päiväämätön</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="40"/>
+        <location filename="../../modules/rename/window.py" line="44"/>
         <source>Date de modification (à vérifier)</source>
         <translation>Muutospäivä (vahvistettava)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="45"/>
+        <location filename="../../modules/rename/window.py" line="44"/>
+        <source>Nom invalide</source>
+        <translation>Virheellinen nimi</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rename/window.py" line="48"/>
         <source>Déjà conforme</source>
         <translation>Jo yhteensopiva</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="46"/>
+        <location filename="../../modules/rename/window.py" line="49"/>
         <source>Ignoré (décoché)</source>
         <translation>Ohitettu (ei valittuna)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="47"/>
+        <location filename="../../modules/rename/window.py" line="50"/>
         <source>Sans date — ignoré</source>
         <translation>Päiväämätön – huomioimatta</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="50"/>
+        <location filename="../../modules/rename/window.py" line="51"/>
+        <source>Nom invalide — ignoré</source>
+        <translation>Virheellinen nimi – ohitettu</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rename/window.py" line="54"/>
         <source>métadonnées</source>
         <translation>metatiedot</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="51"/>
+        <location filename="../../modules/rename/window.py" line="55"/>
         <source>date de modification (à vérifier)</source>
         <translation>muutoksen päivämäärä (tarkistettava)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="73"/>
+        <location filename="../../modules/rename/window.py" line="82"/>
+        <source>Avant</source>
+        <translation>Ennen</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rename/window.py" line="83"/>
+        <source>Après</source>
+        <translation>Jälkeen</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rename/window.py" line="118"/>
         <source>Démarrer le renommage</source>
         <translation>Aloita nimeäminen uudelleen</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="76"/>
-        <location filename="../../modules/rename/window.py" line="585"/>
-        <location filename="../../modules/rename/window.py" line="609"/>
+        <location filename="../../modules/rename/window.py" line="121"/>
+        <location filename="../../modules/rename/window.py" line="845"/>
+        <location filename="../../modules/rename/window.py" line="926"/>
         <source>Annuler le dernier renommage</source>
         <translation>Kumoa viimeinen uudelleennimeäminen</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="77"/>
+        <location filename="../../modules/rename/window.py" line="122"/>
         <source>Rend leur ancien nom aux fichiers du dernier renommage</source>
         <translation>Palauta tiedostot viimeisestä uudelleennimeämisestä vanhoihin nimiinsä</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="78"/>
+        <location filename="../../modules/rename/window.py" line="123"/>
         <source>Exporter le plan (CSV)…</source>
         <translation>Vie suunnitelma (CSV)…</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="89"/>
-        <source>Glissez ici le dossier de photos, vidéos ou fichiers audio à renommer</source>
-        <translation>Vedä valokuvien, videoiden tai äänitiedostojen kansio, jonka haluat nimetä uudelleen tähän</translation>
-    </message>
-    <message>
-        <location filename="../../modules/rename/window.py" line="97"/>
+        <location filename="../../modules/rename/window.py" line="145"/>
         <source>Afficher :</source>
         <translation>Näyttö:</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="102"/>
+        <location filename="../../modules/rename/window.py" line="150"/>
         <source>Cocher la sélection</source>
         <translation>Valitse valinta</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="103"/>
+        <location filename="../../modules/rename/window.py" line="151"/>
         <source>Décocher la sélection</source>
         <translation>Poista valinta</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="107"/>
+        <location filename="../../modules/rename/window.py" line="155"/>
         <source>Vider la liste</source>
         <translation>Tyhjennä lista</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="115"/>
+        <location filename="../../modules/rename/window.py" line="163"/>
         <source>Aucun fichier : ouvrez des photos, vidéos ou fichiers audio.</source>
         <translation>Ei tiedostoja: Avaa valokuvia, videoita tai äänitiedostoja.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="120"/>
-        <location filename="../../modules/rename/window.py" line="417"/>
+        <location filename="../../modules/rename/window.py" line="168"/>
+        <location filename="../../modules/rename/window.py" line="610"/>
         <source>Aucun dossier analysé.</source>
         <translation>Ei tiedostoja analysoitu.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="130"/>
+        <location filename="../../modules/rename/window.py" line="178"/>
         <source>Nom proposé</source>
         <translation>Ehdotettu nimi</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="131"/>
+        <location filename="../../modules/rename/window.py" line="179"/>
         <source>Format de la date</source>
         <translation>Päivämäärän muoto</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="134"/>
+        <location filename="../../modules/rename/window.py" line="182"/>
         <source>AAAA-MM-JJ_HH-MM-SS   (2008-06-15_14-30-00)</source>
         <translation>VVVV-KK-PP_HH-MM-SS (2008-06-15_14-30-00)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="135"/>
+        <location filename="../../modules/rename/window.py" line="183"/>
         <source>AAAAMMJJ_HHMMSS   (20080615_143000)</source>
         <translation>VVVVKKPP_HHMMSS (20080615_143000)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="136"/>
+        <location filename="../../modules/rename/window.py" line="184"/>
         <source>AAAA-MM-JJ   (jour seul, 2008-06-15)</source>
         <translation>VVVV-KK-PP (vain päivä, 2008-06-15)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="151"/>
+        <location filename="../../modules/rename/window.py" line="199"/>
         <source>Personnalisé (ex. 2008.06.15)</source>
-        <translation type="unfinished"></translation>
+        <translation>Muokattu (esim. 2008.06.15)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="153"/>
+        <location filename="../../modules/rename/window.py" line="201"/>
         <source>Format personnalisé : écrivez les jetons dans le champ ci-dessous.</source>
-        <translation type="unfinished"></translation>
+        <translation>Mukautettu muoto: kirjoita tunnukset alla olevaan kenttään.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="166"/>
+        <location filename="../../modules/rename/window.py" line="214"/>
         <source>Format personnalisé (jetons : %Y, %m, %d, %H, %M, %S)</source>
-        <translation type="unfinished"></translation>
+        <translation>Mukautettu muoto (tunnukset: %Y, %m, %d, %H, %M, %S)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="170"/>
+        <location filename="../../modules/rename/window.py" line="218"/>
         <source>%d.%m.%Y</source>
-        <translation type="unfinished"></translation>
+        <translation>%d.%m.%Y</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="173"/>
+        <location filename="../../modules/rename/window.py" line="221"/>
         <source>Jetons : %Y année, %m mois, %d jour, %H heure, %M minute, %S seconde. Exemple : %d.%m.%Y. Les caractères interdits dans un nom de fichier deviennent « _ ».</source>
-        <translation type="unfinished"></translation>
+        <translation>Tokenit: %Y vuosi, %m kuukausi, %d päivä, %H tunti, %M minuutti, %S sekunti. Esimerkki: %d.%m.%Y. Tiedostonimen kielletyistä merkeistä tulee &quot;_&quot;.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="179"/>
+        <location filename="../../modules/rename/window.py" line="227"/>
         <source>Modèle personnalisé (facultatif)</source>
-        <translation type="unfinished"></translation>
+        <translation>Muokattu malli (valinnainen)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="181"/>
+        <location filename="../../modules/rename/window.py" line="229"/>
         <source>{type}_{prefix}_{date}_{index}</source>
-        <translation type="unfinished"></translation>
+        <translation>{type}_{prefix}_{date}_{index}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="183"/>
+        <location filename="../../modules/rename/window.py" line="231"/>
         <source>Remplace le format de date. Jetons : {date}, {prefix}, {type}, {index}. L&apos;index est numéroté par dossier, dans l&apos;ordre des dates.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ohittaa päivämäärämuodon. Tokenit: {date}, {prefix}, {type}, {index}. Hakemisto on numeroitu tiedostokohtaisesti päivämääräjärjestyksessä.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="194"/>
+        <location filename="../../modules/rename/window.py" line="242"/>
         <source>Conserver le préfixe personnalisé</source>
         <translation>Säilytä mukautettu etuliite</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="195"/>
+        <location filename="../../modules/rename/window.py" line="243"/>
         <source>Ajouter IMG / VID / AUD au début</source>
         <translation>Lisää IMG/VID/AUD alkuun</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="196"/>
+        <location filename="../../modules/rename/window.py" line="244"/>
         <source>Sans métadonnées : utiliser la date de modification</source>
         <translation>Ilman metatietoja: käytä muokkauspäivää</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="197"/>
+        <location filename="../../modules/rename/window.py" line="245"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Sisällytä alikansiot</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="205"/>
+        <location filename="../../modules/rename/window.py" line="253"/>
         <source>Préfixe personnalisé</source>
         <translation>Mukautettu etuliite</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="207"/>
+        <location filename="../../modules/rename/window.py" line="255"/>
         <source>(aucun) — ex. Vacances Corse</source>
         <translation>(ei mitään) - esim. Korsikan lomat</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="209"/>
+        <location filename="../../modules/rename/window.py" line="257"/>
         <source>Appliquer à la sélection</source>
         <translation>Käytä valintaan</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="211"/>
+        <location filename="../../modules/rename/window.py" line="259"/>
         <source>Rétablir le préfixe automatique</source>
         <translation>Palauta automaattinen etuliite</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="217"/>
+        <location filename="../../modules/rename/window.py" line="265"/>
         <source>Sélection</source>
         <translation>Valinta</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="228"/>
+        <location filename="../../modules/rename/window.py" line="276"/>
         <source>Entrée ou double-clic : cocher / décocher la ligne. Le contenu, les métadonnées et la date de modification ne sont jamais touchés.</source>
         <translation>Syötä tai kaksoisnapsauta: tarkista rivi tai poista valinta. Sisältöä, metatietoja ja muokkauspäivää ei koskaan kosketa.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="238"/>
+        <location filename="../../modules/rename/window.py" line="286"/>
         <source>Réglages</source>
         <translation>Asetukset</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="264"/>
+        <location filename="../../modules/rename/window.py" line="312"/>
         <source>Non valide — repli sur le format complet : {example}</source>
-        <translation type="unfinished"></translation>
+        <translation>Virheellinen — palautus täyteen muotoon: {example}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="292"/>
+        <location filename="../../modules/rename/window.py" line="366"/>
         <source>Facultatif : {type}_{prefix}_{date}_{index} ; sans modèle, le format choisi s&apos;applique.</source>
-        <translation type="unfinished"></translation>
+        <translation>Valinnainen: {type}_{prefix}_{date}_{index}; ilman mallia valittu muoto pätee.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="298"/>
+        <location filename="../../modules/rename/window.py" line="372"/>
         <source>Exemple : {name}.jpg</source>
-        <translation type="unfinished"></translation>
+        <translation>Esimerkki: {name}.jpg</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="327"/>
+        <location filename="../../modules/rename/window.py" line="402"/>
         <source>Importer des fichiers</source>
         <translation>Tuo tiedostoja</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="335"/>
+        <location filename="../../modules/rename/window.py" line="411"/>
         <source>Importer un dossier</source>
         <translation>Tuo kansio</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="421"/>
+        <location filename="../../modules/rename/window.py" line="609"/>
+        <source>Aucun fichier à afficher.</source>
+        <translation>Ei näytettäviä tiedostoja.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rename/window.py" line="614"/>
         <source>{shown} affiché(s) / {total} fichiers · à renommer {rename} · conformes {ok} · décochés {skipped} · sans date {nodate}</source>
         <translation>{shown} näytetään / {total}-tiedostot · nimetään uudelleen {rename} · yhteensopiva {ok} · valitsematon {skipped} · ilman päivämäärää {nodate}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="434"/>
+        <location filename="../../modules/rename/window.py" line="620"/>
+        <source> · noms invalides {invalid}</source>
+        <translation> · virheelliset nimet {invalid}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rename/window.py" line="652"/>
         <source>{count} fichiers sélectionnés</source>
         <translation>{count} valittua tiedostoa</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="438"/>
+        <location filename="../../modules/rename/window.py" line="656"/>
         <source>(inchangé)</source>
         <translation>(muuttumaton)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="439"/>
+        <location filename="../../modules/rename/window.py" line="657"/>
         <source>Avant : {before}
 Après : {after}
 Date : {date}
@@ -3644,57 +4593,99 @@ Lähde: {source}
 Tila: {status}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="524"/>
+        <location filename="../../modules/rename/window.py" line="664"/>
+        <source>Problème : {issue}</source>
+        <translation>Ongelma: {issue}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rename/window.py" line="749"/>
         <source>Rien à renommer</source>
         <translation>Ei mitään nimeämistä</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="524"/>
+        <location filename="../../modules/rename/window.py" line="750"/>
         <source>Aucun fichier coché à renommer.</source>
         <translation>Ei tarkistettuja tiedostoja uudelleennimettäväksi.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="538"/>
+        <location filename="../../modules/rename/window.py" line="766"/>
         <source>Confirmer le renommage</source>
         <translation>Vahvista uudelleennimeäminen</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="604"/>
+        <location filename="../../modules/rename/window.py" line="771"/>
+        <source>{count} fichier(s) vont être renommés ({prefixed} avec préfixe conservé).
+Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier renommage reste possible.</source>
+        <translation>{count}-tiedosto(t) nimetään uudelleen ({prefixed} ja etuliite säilytetään).
+Sisältöä tai metatietoja ei muokata; viimeisen uudelleennimeämisen peruuttaminen on edelleen mahdollista.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rename/window.py" line="775"/>
+        <source>Attention : {count} nom(s) basé(s) sur la date de modification (pas sur les métadonnées).</source>
+        <translation>Varoitus: {count}-nimet perustuvat muokkauspäivään (ei metatietoihin).</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rename/window.py" line="795"/>
+        <source>Annuler</source>
+        <translation>Peruuta</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rename/window.py" line="798"/>
+        <source>Renommer {count} fichier(s)</source>
+        <translation>Nimeä {count}-tiedosto(t) uudelleen</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rename/window.py" line="914"/>
+        <source>Aucun fichier à restaurer : les fichiers du dernier renommage sont introuvables.</source>
+        <translation>Ei palautettavia tiedostoja: viimeisimmän uudelleennimeämisen tiedostoja ei löytynyt.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rename/window.py" line="916"/>
         <source>Rien à annuler</source>
         <translation>Ei mitään peruutettavaa</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="604"/>
+        <location filename="../../modules/rename/window.py" line="915"/>
         <source>Aucun renommage à annuler.</source>
         <translation>Ei peruttavaa uudelleennimeämistä.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="610"/>
+        <location filename="../../modules/rename/window.py" line="137"/>
+        <source>Glissez ici des fichiers ou un dossier de photos, vidéos ou fichiers audio à renommer</source>
+        <translation>Vedä tiedostot tai valokuvien, videoiden tai äänitiedostojen kansio tähän nimetäksesi uudelleen</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rename/window.py" line="920"/>
         <source>Rendre leur ancien nom aux {count} fichier(s) renommés le {date} ?</source>
         <translation>Palautetaanko {count} tiedostoa, jotka nimettiin uudelleen {date} vanhaan nimeensä?</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="624"/>
+        <location filename="../../modules/rename/window.py" line="923"/>
+        <source>{count} fichier(s) introuvable(s) seront ignorés et conservés pour plus tard.</source>
+        <translation>{count}-tiedostoja, joita ei löydy, ohitetaan ja säilytetään myöhempää käyttöä varten.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rename/window.py" line="957"/>
         <source>Rien à exporter</source>
         <translation>Ei mitään vietävää</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="624"/>
+        <location filename="../../modules/rename/window.py" line="958"/>
         <source>Aucun résultat d&apos;analyse.</source>
         <translation>Ei analyysituloksia.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="627"/>
+        <location filename="../../modules/rename/window.py" line="961"/>
         <source>Exporter le plan</source>
         <translation>Vie suunnitelma</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="627"/>
+        <location filename="../../modules/rename/window.py" line="961"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="634"/>
+        <location filename="../../modules/rename/window.py" line="969"/>
         <source>Erreur</source>
         <translation>Virhe</translation>
     </message>
@@ -3702,22 +4693,23 @@ Tila: {status}</translation>
 <context>
     <name>ScanWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="157"/>
+        <location filename="../../modules/convert/workers.py" line="158"/>
         <source>Analyse des fichiers…</source>
         <translation>Analysoidaan tiedostoja…</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/workers.py" line="63"/>
+        <location filename="../../modules/rename/workers.py" line="158"/>
         <source>Recherche des fichiers…</source>
         <translation>Etsitään tiedostoja…</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/workers.py" line="83"/>
+        <location filename="../../modules/rename/workers.py" line="196"/>
         <source>Lecture des dates de prise de vue…</source>
         <translation>Luetaan kuvauspäivämääriä…</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/workers.py" line="92"/>
+        <location filename="../../core/history.py" line="78"/>
+        <location filename="../../modules/rename/workers.py" line="205"/>
         <source>{dated} avec date de métadonnées, {undated} sans</source>
         <translation>{dated} metatietopäivämäärällä, {undated} ilman</translation>
     </message>
@@ -3725,160 +4717,157 @@ Tila: {status}</translation>
 <context>
     <name>ScopeTree</name>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="113"/>
+        <location filename="../../modules/scope/treeview.py" line="116"/>
         <source>Ce dossier existe dans la mère, mais pas dans la fille.</source>
         <translation>Tämä kansio on ylätason kansiossa mutta ei alitason kansiossa.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="114"/>
+        <location filename="../../modules/scope/treeview.py" line="117"/>
         <source>Ce dossier existe dans la fille, mais pas dans la mère.</source>
         <translation>Tämä kansio on alitason kansiossa mutta ei ylätason kansiossa.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="117"/>
+        <location filename="../../modules/scope/treeview.py" line="122"/>
         <source>Identique</source>
         <translation>Identtinen</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="118"/>
+        <location filename="../../modules/scope/treeview.py" line="123"/>
         <source>Différent</source>
         <translation>Eri</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="119"/>
+        <location filename="../../modules/scope/treeview.py" line="124"/>
         <source>Absent de la fille</source>
         <translation>Puuttuu alitason kansiosta</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="120"/>
+        <location filename="../../modules/scope/treeview.py" line="125"/>
         <source>Absent de la mère</source>
         <translation>Puuttuu ylätason kansiosta</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="163"/>
+        <location filename="../../modules/scope/treeview.py" line="169"/>
         <source>sous-dossier</source>
         <translation>alikansio</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="163"/>
+        <location filename="../../modules/scope/treeview.py" line="169"/>
         <source>sous-dossiers</source>
         <translation>alikansioita</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="167"/>
-        <location filename="../../modules/scope/treeview.py" line="2346"/>
+        <location filename="../../core/history.py" line="204"/>
+        <location filename="../../modules/scope/treeview.py" line="173"/>
+        <location filename="../../modules/scope/treeview.py" line="2723"/>
         <source>fichier</source>
         <translation>tiedosto</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="167"/>
-        <location filename="../../modules/scope/treeview.py" line="2347"/>
+        <location filename="../../modules/scope/treeview.py" line="173"/>
+        <location filename="../../modules/scope/treeview.py" line="2724"/>
         <source>fichiers</source>
         <translation>tiedostot</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="434"/>
+        <location filename="../../modules/scope/treeview.py" line="501"/>
         <source>Dossier</source>
         <translation>Kansio</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="435"/>
+        <location filename="../../modules/scope/treeview.py" line="502"/>
         <source>Mère</source>
         <translation>Ylätason kansio</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="436"/>
+        <location filename="../../modules/scope/treeview.py" line="503"/>
         <source>Fille</source>
         <translation>Alitason kansio</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="437"/>
+        <location filename="../../modules/scope/treeview.py" line="504"/>
         <source>Écart</source>
         <translation>aukko</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="438"/>
+        <location filename="../../modules/scope/treeview.py" line="505"/>
         <source>État</source>
         <translation>Osavaltio</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="492"/>
+        <location filename="../../modules/scope/treeview.py" line="559"/>
         <source>Dossier et effectif du dossier lui-même (hors sous-dossiers).</source>
         <translation>Itse kansion kansio ja koko (pois lukien alikansiot).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="493"/>
+        <location filename="../../modules/scope/treeview.py" line="560"/>
         <source>Fichiers valides dans la mère, pour ce dossier.</source>
         <translation>Kelvolliset tiedostot ylätason kansiossa tässä kansiossa.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="494"/>
+        <location filename="../../modules/scope/treeview.py" line="561"/>
         <source>Fichiers valides dans la fille, pour ce dossier.</source>
         <translation>Kelvolliset tiedostot alitason kansiossa tässä kansiossa.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="495"/>
+        <location filename="../../modules/scope/treeview.py" line="562"/>
         <source>Fille − mère : nombre de fichiers manquants (négatif) ou en plus (positif).</source>
         <translation>Alitason kansio − ylätason kansio: puuttuvien (negatiivinen) tai ylimääräisten tiedostojen määrä (positiivinen).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="496"/>
+        <location filename="../../modules/scope/treeview.py" line="563"/>
         <source>Identique, différent, ou présent d&apos;un seul côté.</source>
         <translation>Sama, erilainen tai vain toisella puolella.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="513"/>
-        <location filename="../../modules/scope/treeview.py" line="621"/>
-        <location filename="../../modules/scope/treeview.py" line="1144"/>
+        <location filename="../../modules/scope/treeview.py" line="580"/>
+        <location filename="../../modules/scope/treeview.py" line="685"/>
+        <location filename="../../modules/scope/treeview.py" line="1313"/>
         <source>Racine</source>
         <translation>Juuri</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="178"/>
-        <location filename="../../modules/scope/treeview.py" line="578"/>
-        <location filename="../../modules/scope/treeview.py" line="580"/>
-        <location filename="../../modules/scope/treeview.py" line="645"/>
-        <location filename="../../modules/scope/treeview.py" line="647"/>
+        <location filename="../../modules/scope/treeview.py" line="185"/>
         <source>{path}
 Dossier absent</source>
         <translation>{path}
 Kansio puuttuu</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="111"/>
+        <location filename="../../modules/scope/treeview.py" line="114"/>
         <source>Aucun écart d&apos;effectif, de type ou de contenu détecté.</source>
-        <translation type="unfinished"></translation>
+        <translation>Numerossa, tyypissä tai sisällössä ei havaittu poikkeamia.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="112"/>
+        <location filename="../../modules/scope/treeview.py" line="115"/>
         <source>Les effectifs, la répartition par type ou le contenu diffèrent.</source>
-        <translation type="unfinished"></translation>
+        <translation>Numerot, jakautuminen tyypin tai sisällön mukaan vaihtelevat.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="175"/>
-        <location filename="../../modules/scope/treeview.py" line="582"/>
-        <location filename="../../modules/scope/treeview.py" line="648"/>
-        <location filename="../../modules/scope/treeview.py" line="682"/>
+        <location filename="../../modules/scope/treeview.py" line="202"/>
+        <location filename="../../modules/scope/treeview.py" line="643"/>
+        <location filename="../../modules/scope/treeview.py" line="705"/>
+        <location filename="../../modules/scope/treeview.py" line="747"/>
         <source>MÈRE : {details}</source>
         <translation>YLÄTASON KANSIO: {details}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="176"/>
-        <location filename="../../modules/scope/treeview.py" line="584"/>
-        <location filename="../../modules/scope/treeview.py" line="649"/>
-        <location filename="../../modules/scope/treeview.py" line="683"/>
+        <location filename="../../modules/scope/treeview.py" line="203"/>
+        <location filename="../../modules/scope/treeview.py" line="646"/>
+        <location filename="../../modules/scope/treeview.py" line="706"/>
+        <location filename="../../modules/scope/treeview.py" line="748"/>
         <source>FILLE : {details}</source>
         <translation>ALITASON KANSIO: {details}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="588"/>
+        <location filename="../../modules/scope/treeview.py" line="651"/>
         <source>Écart (fille − mère) : {delta} fichier(s)
 {state}</source>
         <translation>Ero (alitason kansio − ylätason kansio): {delta} tiedosto(a)
 {state}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="595"/>
+        <location filename="../../modules/scope/treeview.py" line="659"/>
         <source>MÈRE : {a}
 
 FILLE : {b}
@@ -3891,373 +4880,409 @@ ALITASON KANSIO: {b}
 {state} — {hint}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="680"/>
-        <location filename="../../modules/scope/treeview.py" line="681"/>
-        <location filename="../../modules/scope/treeview.py" line="1188"/>
-        <location filename="../../modules/scope/treeview.py" line="1189"/>
+        <location filename="../../modules/scope/treeview.py" line="195"/>
         <source>Dossier absent</source>
-        <translation type="unfinished"></translation>
+        <translation>Tiedosto puuttuu</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="713"/>
-        <location filename="../../modules/scope/treeview.py" line="714"/>
-        <location filename="../../modules/scope/treeview.py" line="731"/>
-        <location filename="../../modules/scope/treeview.py" line="733"/>
+        <location filename="../../modules/scope/treeview.py" line="118"/>
+        <source>Ce dossier existe mais n&apos;a pas pu être lu : son contenu n&apos;est pas vérifié.</source>
+        <translation>Tämä kansio on olemassa, mutta sitä ei voitu lukea: sen sisältöä ei ole vahvistettu.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="126"/>
+        <source>Inaccessible</source>
+        <translation>Ei saavutettavissa</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="183"/>
+        <source>{path}
+Dossier inaccessible ({error})</source>
+        <translation>{path}
+Kansio ei ole käytettävissä ({error})</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="194"/>
+        <source>Dossier inaccessible</source>
+        <translation>Kansio ei ole käytettävissä</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="778"/>
+        <location filename="../../modules/scope/treeview.py" line="779"/>
+        <location filename="../../modules/scope/treeview.py" line="796"/>
+        <location filename="../../modules/scope/treeview.py" line="798"/>
         <source>Absent</source>
-        <translation type="unfinished"></translation>
+        <translation>Poissa</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="715"/>
+        <location filename="../../modules/scope/treeview.py" line="780"/>
         <source>MÈRE : {name}
 FILLE : {name2}</source>
-        <translation type="unfinished"></translation>
+        <translation>YLÄTASON KANSIO: {name}
+ALITASON KANSIO: {name2}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="718"/>
-        <location filename="../../modules/scope/treeview.py" line="1228"/>
+        <location filename="../../modules/scope/treeview.py" line="783"/>
+        <location filename="../../modules/scope/treeview.py" line="1397"/>
         <source>Contenu non vérifié (fichier illisible).</source>
-        <translation type="unfinished"></translation>
+        <translation>Vahvistamaton sisältö (lukematon tiedosto).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="725"/>
-        <location filename="../../modules/scope/treeview.py" line="1236"/>
+        <location filename="../../modules/scope/treeview.py" line="790"/>
+        <location filename="../../modules/scope/treeview.py" line="1405"/>
         <source>Empreinte perceptuelle identique (média réencodé).</source>
-        <translation type="unfinished"></translation>
+        <translation>Identtinen havaintojälki (uudelleenkoodattu media).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="728"/>
-        <location filename="../../modules/scope/treeview.py" line="1239"/>
+        <location filename="../../modules/scope/treeview.py" line="793"/>
+        <location filename="../../modules/scope/treeview.py" line="1408"/>
         <source>Contenu différent.</source>
-        <translation type="unfinished"></translation>
+        <translation>Erilaista sisältöä.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="730"/>
-        <location filename="../../modules/scope/treeview.py" line="732"/>
-        <location filename="../../modules/scope/treeview.py" line="1241"/>
+        <location filename="../../modules/scope/treeview.py" line="795"/>
+        <location filename="../../modules/scope/treeview.py" line="797"/>
+        <location filename="../../modules/scope/treeview.py" line="1410"/>
         <source>Présent</source>
-        <translation type="unfinished"></translation>
+        <translation>Tässä</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="734"/>
+        <location filename="../../modules/scope/treeview.py" line="799"/>
         <source>MÈRE : {state}
 FILLE : {state2}</source>
-        <translation type="unfinished"></translation>
+        <translation>YLÄTASON KANSIO: {state}
+ALITASON KANSIO: {state2}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1190"/>
+        <location filename="../../modules/scope/treeview.py" line="1359"/>
         <source>MÈRE : {details}
 FILLE : {details2}</source>
-        <translation type="unfinished"></translation>
+        <translation>YLÄTASON KANSIO: {details}
+ALITASON KANSIO: {details2}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1248"/>
+        <location filename="../../modules/scope/treeview.py" line="1417"/>
         <source>Absent de ce côté</source>
-        <translation type="unfinished"></translation>
+        <translation>Poissa tällä puolella</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1943"/>
+        <location filename="../../modules/scope/treeview.py" line="2193"/>
         <source>Mère · référence</source>
         <translation>Ylätason kansio · viite</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1944"/>
+        <location filename="../../modules/scope/treeview.py" line="2194"/>
         <source>Fille · copie</source>
         <translation>Alitason kansio · kopio</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1986"/>
+        <location filename="../../modules/scope/treeview.py" line="2236"/>
         <source>Dossiers présents dans un seul des deux dossiers.</source>
         <translation>Kansiot, jotka ovat vain toisessa kahdesta kansiosta.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1987"/>
-        <location filename="../../modules/scope/treeview.py" line="2446"/>
+        <location filename="../../modules/scope/treeview.py" line="2237"/>
+        <location filename="../../modules/scope/treeview.py" line="2833"/>
         <source>Fichiers dont le contenu manque, diffère ou n&apos;a pas pu être vérifié. Les fichiers identiques renommés ne sont pas comptés.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tiedostot, joiden sisältö puuttuu, eroaa toisistaan ​​tai joita ei voitu vahvistaa. Uudelleennimettyjä identtisiä tiedostoja ei lasketa.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1994"/>
+        <location filename="../../modules/scope/treeview.py" line="2244"/>
         <source>Différence précédente (Maj+F7)</source>
         <translation>Edellinen ero (Vaihto+F7)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1996"/>
+        <location filename="../../modules/scope/treeview.py" line="2246"/>
         <source>Différence suivante (F7)</source>
         <translation>Seuraava ero (F7)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2001"/>
+        <location filename="../../modules/scope/treeview.py" line="2251"/>
         <source>Tout déplier</source>
         <translation>Laajenna kaikki</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2003"/>
+        <location filename="../../modules/scope/treeview.py" line="2253"/>
         <source>Déplier tous les dossiers de l&apos;arbre.</source>
         <translation>Laajenna kaikki kansiot puussa.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2005"/>
+        <location filename="../../modules/scope/treeview.py" line="2255"/>
         <source>Tout replier</source>
         <translation>romahtaa kaikki</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2007"/>
+        <location filename="../../modules/scope/treeview.py" line="2257"/>
         <source>Replier tous les dossiers : seules les racines restent visibles.</source>
         <translation>Taita kaikki kansiot: vain juuret jäävät näkyviin.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2344"/>
+        <location filename="../../core/history.py" line="205"/>
+        <location filename="../../modules/scope/treeview.py" line="2721"/>
         <source>dossier</source>
-        <translation type="unfinished">kansio</translation>
+        <translation>tapaus</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2345"/>
+        <location filename="../../modules/scope/treeview.py" line="2722"/>
         <source>dossiers</source>
-        <translation type="unfinished">kansiota</translation>
+        <translation>tiedostot</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2362"/>
-        <location filename="../../modules/scope/treeview.py" line="2420"/>
-        <location filename="../../modules/scope/treeview.py" line="2455"/>
+        <location filename="../../modules/scope/treeview.py" line="2737"/>
+        <source>dossier inaccessible</source>
+        <translation>kansio, johon ei ole pääsyä</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2739"/>
+        <source>dossiers inaccessibles</source>
+        <translation>kansiot, joihin ei ole pääsyä</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="2749"/>
+        <location filename="../../modules/scope/treeview.py" line="2807"/>
+        <location filename="../../modules/scope/treeview.py" line="2842"/>
         <source>fichier non vérifié</source>
-        <translation type="unfinished"></translation>
+        <translation>vahvistamaton tiedosto</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2364"/>
-        <location filename="../../modules/scope/treeview.py" line="2421"/>
-        <location filename="../../modules/scope/treeview.py" line="2456"/>
+        <location filename="../../modules/scope/treeview.py" line="2751"/>
+        <location filename="../../modules/scope/treeview.py" line="2808"/>
+        <location filename="../../modules/scope/treeview.py" line="2843"/>
         <source>fichiers non vérifiés</source>
-        <translation type="unfinished"></translation>
+        <translation>vahvistamattomia tiedostoja</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2365"/>
-        <location filename="../../modules/scope/treeview.py" line="2371"/>
+        <location filename="../../modules/scope/treeview.py" line="2740"/>
+        <location filename="../../modules/scope/treeview.py" line="2752"/>
+        <location filename="../../modules/scope/treeview.py" line="2758"/>
         <source>Écart : {count} {noun}</source>
-        <translation type="unfinished"></translation>
+        <translation>Poikkeama: {count} {noun}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2368"/>
-        <location filename="../../modules/scope/treeview.py" line="2424"/>
+        <location filename="../../modules/scope/treeview.py" line="2755"/>
+        <location filename="../../modules/scope/treeview.py" line="2811"/>
         <source>fichier différent</source>
-        <translation type="unfinished"></translation>
+        <translation>eri tiedosto</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2370"/>
-        <location filename="../../modules/scope/treeview.py" line="2425"/>
+        <location filename="../../modules/scope/treeview.py" line="2757"/>
+        <location filename="../../modules/scope/treeview.py" line="2812"/>
         <source>fichiers différents</source>
-        <translation type="unfinished"></translation>
+        <translation>erilaisia ​​tiedostoja</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2375"/>
-        <location filename="../../modules/scope/treeview.py" line="2387"/>
+        <location filename="../../modules/scope/treeview.py" line="2744"/>
+        <location filename="../../modules/scope/treeview.py" line="2762"/>
+        <location filename="../../modules/scope/treeview.py" line="2774"/>
         <source>non vérifié</source>
-        <translation type="unfinished"></translation>
+        <translation>ei vahvistettu</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2376"/>
-        <location filename="../../modules/scope/treeview.py" line="2388"/>
+        <location filename="../../modules/scope/treeview.py" line="2745"/>
+        <location filename="../../modules/scope/treeview.py" line="2763"/>
+        <location filename="../../modules/scope/treeview.py" line="2775"/>
         <source>non vérifiés</source>
-        <translation type="unfinished"></translation>
+        <translation>ei vahvistettu</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2382"/>
+        <location filename="../../modules/scope/treeview.py" line="2769"/>
         <source>Écart : {folders} {dossiers} · {files} {fichiers}</source>
-        <translation type="unfinished">Poikkeama: {folders} {dossiers} · {files} {fichiers}</translation>
+        <translation>Poikkeama: {folders} {dossiers} · {files} {fichiers}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2403"/>
+        <location filename="../../modules/scope/treeview.py" line="2790"/>
         <source>contenu identique</source>
-        <translation type="unfinished"></translation>
+        <translation>identtinen sisältö</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2404"/>
+        <location filename="../../modules/scope/treeview.py" line="2791"/>
         <source>contenus identiques</source>
-        <translation type="unfinished"></translation>
+        <translation>identtiset sisällöt</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2406"/>
+        <location filename="../../modules/scope/treeview.py" line="2793"/>
         <source>effectif identique</source>
-        <translation type="unfinished"></translation>
+        <translation>identtistä työvoimaa</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2407"/>
+        <location filename="../../modules/scope/treeview.py" line="2794"/>
         <source>effectifs identiques</source>
-        <translation type="unfinished"></translation>
+        <translation>identtistä työvoimaa</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2409"/>
+        <location filename="../../modules/scope/treeview.py" line="2796"/>
         <source>identique</source>
         <translation>identtinen</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2410"/>
+        <location filename="../../modules/scope/treeview.py" line="2797"/>
         <source>identiques</source>
         <translation>identtinen</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2412"/>
+        <location filename="../../modules/scope/treeview.py" line="2799"/>
         <source>différent</source>
         <translation>eri</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2412"/>
+        <location filename="../../modules/scope/treeview.py" line="2799"/>
         <source>différents</source>
         <translation>eri</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2414"/>
+        <location filename="../../modules/scope/treeview.py" line="2801"/>
         <source>absent</source>
         <translation>poissa</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2414"/>
+        <location filename="../../modules/scope/treeview.py" line="2801"/>
         <source>absents</source>
         <translation>poissa</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2433"/>
+        <location filename="../../modules/scope/treeview.py" line="2820"/>
         <source>Dossiers présents des deux côtés avec les mêmes effectifs par type.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tiedostot ovat molemmilla puolilla samoilla numeroilla tyypin mukaan.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2441"/>
+        <location filename="../../modules/scope/treeview.py" line="2828"/>
         <source>Dossiers présents des deux côtés, mais avec une répartition par type différente.</source>
-        <translation type="unfinished"></translation>
+        <translation>Kansiot ovat molemmilla puolilla, mutta niiden jakautuminen tyypin mukaan on erilainen.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2472"/>
+        <location filename="../../modules/scope/treeview.py" line="2859"/>
         <source>Aucune comparaison</source>
         <translation>Ei vertailua</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2473"/>
+        <location filename="../../modules/scope/treeview.py" line="2860"/>
         <source>Choisissez le dossier mère et le dossier fille, puis lancez la comparaison. Les dossiers apparaîtront ici, avec l&apos;effectif de chaque côté et une couleur par état.</source>
         <translation>Valitse ylätason kansio ja alitason kansio ja aloita vertailu. Kansiot näkyvät tässä, kummankin puolen määrä ja tila värikooodattuna.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2494"/>
+        <location filename="../../modules/scope/treeview.py" line="2881"/>
         <source>Aucune différence</source>
         <translation>Ei eroa</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2496"/>
+        <location filename="../../modules/scope/treeview.py" line="2883"/>
         <source>Arborescence vide</source>
         <translation>Tyhjä puu</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2496"/>
+        <location filename="../../modules/scope/treeview.py" line="2883"/>
         <source>Les dossiers analysés ne contiennent aucun dossier.</source>
         <translation>Skannatut kansiot eivät sisällä kansioita.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="739"/>
-        <location filename="../../modules/scope/treeview.py" line="1245"/>
+        <location filename="../../modules/scope/treeview.py" line="804"/>
+        <location filename="../../modules/scope/treeview.py" line="1414"/>
         <source>Double-cliquez pour ouvrir le fichier ; un type non lançable affiche son dossier.</source>
         <translation>Kaksoisnapsauta tiedoston avaamiseksi; tiedostotyyppi, jota ei voi käynnistää, näyttää kansion.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="737"/>
-        <location filename="../../modules/scope/treeview.py" line="1243"/>
+        <location filename="../../modules/scope/treeview.py" line="802"/>
+        <location filename="../../modules/scope/treeview.py" line="1412"/>
         <source>Contenu vidéo non vérifié : comparez les fichiers à la main.</source>
         <translation>Videon sisältöä ei tarkistettu: vertaa tiedostoja manuaalisesti.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1952"/>
+        <location filename="../../modules/scope/treeview.py" line="2202"/>
         <source>Écart global calculé comme fille − mère.
 Un nombre négatif signale des éléments manquants dans la fille.</source>
-        <translation type="unfinished">Kokonaisero laskettuna alitason kansio − ylätason kansio.
-Negatiivinen luku tarkoittaa alitason kansiosta puuttuvia kohteita.</translation>
+        <translation>Kokonaisero lasketaan alitason kansio − ylätason kansio.
+Negatiivinen luku osoittaa puuttuvia kohteita alitason kansiosta.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1984"/>
+        <location filename="../../modules/scope/treeview.py" line="2234"/>
         <source>Dossiers présents des deux côtés, sans écart détecté.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tiedostot ovat molemmilla puolilla, eikä aukkoja ole havaittu.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1985"/>
+        <location filename="../../modules/scope/treeview.py" line="2235"/>
         <source>Dossiers présents des deux côtés, mais différents.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tiedostot ovat molemmilla puolilla, mutta erilaisia.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2353"/>
+        <location filename="../../modules/scope/treeview.py" line="2730"/>
         <source>Écart : 0 — aucun écart vérifié (vidéos non comparées)</source>
         <translation>Ero: 0 — ei vahvistettua eroa (videoita ei verrata)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2399"/>
+        <location filename="../../modules/scope/treeview.py" line="2786"/>
         <source>contenu vérifié identique</source>
         <translation>vahvistettu identtinen sisältö</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2401"/>
+        <location filename="../../modules/scope/treeview.py" line="2788"/>
         <source>contenus vérifiés identiques</source>
         <translation>vahvistetut identtiset sisällöt</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="593"/>
-        <location filename="../../modules/scope/treeview.py" line="2436"/>
-        <location filename="../../modules/scope/treeview.py" line="2444"/>
+        <location filename="../../modules/scope/treeview.py" line="656"/>
+        <location filename="../../modules/scope/treeview.py" line="2823"/>
+        <location filename="../../modules/scope/treeview.py" line="2831"/>
         <source>Les vidéos ne sont pas comparées.</source>
         <translation>Videoita ei verrata.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2451"/>
+        <location filename="../../modules/scope/treeview.py" line="2838"/>
         <source>Les vidéos ne sont pas vérifiées : leur contenu n&apos;entre pas dans ce total.</source>
         <translation>Videoita ei tarkisteta: niiden sisältö ei sisälly tähän summaan.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2484"/>
+        <location filename="../../modules/scope/treeview.py" line="2871"/>
         <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus vérifiés (vidéos non comparées).</source>
         <translation>Molemmat puut sisältävät samat kansiot ja saman vahvistetun sisällön (videoita ei verrata).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2429"/>
+        <location filename="../../modules/scope/treeview.py" line="2816"/>
         <source>Dossiers présents des deux côtés dont les fichiers vérifiés ont le même contenu ; les noms peuvent différer.</source>
         <translation>Kansiot, jotka ovat molemmilla puolilla ja joiden vahvistetuilla tiedostoilla on sama sisältö; nimet voivat poiketa.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2438"/>
+        <location filename="../../modules/scope/treeview.py" line="2825"/>
         <source>Dossiers présents des deux côtés, mais dont le contenu vérifié ou la répartition par type diffèrent, ou dont un fichier n&apos;a pas pu être vérifié.</source>
         <translation>Kansiot, jotka ovat molemmilla puolilla, mutta joiden vahvistettu sisältö tai tyyppijakauma poikkeaa, tai joissa tiedostoa ei voitu tarkistaa.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2378"/>
-        <location filename="../../modules/scope/treeview.py" line="2380"/>
+        <location filename="../../modules/scope/treeview.py" line="2765"/>
+        <location filename="../../modules/scope/treeview.py" line="2767"/>
         <source>Écart : répartition par type différente</source>
         <translation>Ero: erilainen tyyppijakauma</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2356"/>
+        <location filename="../../modules/scope/treeview.py" line="2733"/>
         <source>Écart : 0 — contenus identiques</source>
         <translation>Ero: 0 — identtiset sisällöt</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2358"/>
+        <location filename="../../modules/scope/treeview.py" line="2735"/>
         <source>Écart : 0 — mêmes effectifs</source>
         <translation>Ero: 0 — samat määrät</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2476"/>
+        <location filename="../../modules/scope/treeview.py" line="2863"/>
         <source>Aucun dossier ni fichier ne correspond à « {query} ». </source>
-        <translation type="unfinished"></translation>
+        <translation>Mikään kansio tai tiedosto ei vastaa hakua &quot;{query}&quot;. </translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2479"/>
+        <location filename="../../modules/scope/treeview.py" line="2866"/>
         <source>Aucun résultat</source>
-        <translation type="unfinished">Ei tuloksia</translation>
+        <translation>Ei tuloksia</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2480"/>
+        <location filename="../../modules/scope/treeview.py" line="2867"/>
         <source>Effacez la recherche (Échap) ou essayez un autre terme.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tyhjennä haku (Esc) tai kokeile toista termiä.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2488"/>
+        <location filename="../../modules/scope/treeview.py" line="2875"/>
         <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus.</source>
         <translation>Molemmat puut sisältävät samat kansiot ja samat sisällöt.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="2491"/>
+        <location filename="../../modules/scope/treeview.py" line="2878"/>
         <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes effectifs par type.</source>
         <translation>Molemmat puut sisältävät samat kansiot ja samat tyyppikohtaiset määrät.</translation>
     </message>
@@ -4317,7 +5342,7 @@ Negatiivinen luku tarkoittaa alitason kansiosta puuttuvia kohteita.</translation
     <message>
         <location filename="../../modules/scope/window.py" line="146"/>
         <source>Filtres et affichage</source>
-        <translation type="unfinished"></translation>
+        <translation>Suodattimet ja näyttö</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="150"/>
@@ -4325,193 +5350,221 @@ Negatiivinen luku tarkoittaa alitason kansiosta puuttuvia kohteita.</translation
         <translation>Näytä vain erot</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="774"/>
+        <location filename="../../modules/scope/window.py" line="800"/>
         <source>Types de fichiers comparés</source>
         <translation>Tiedostotyyppien vertailu</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="810"/>
+        <location filename="../../modules/scope/window.py" line="836"/>
         <source>Tous les types</source>
         <translation>Kaikki tyypit</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="812"/>
+        <location filename="../../modules/scope/window.py" line="838"/>
         <source>Aucun type</source>
         <translation>Ei tyyppiä</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="815"/>
+        <location filename="../../modules/scope/window.py" line="841"/>
         <source>{label} + {count}</source>
         <translation>{label} + {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="866"/>
+        <location filename="../../modules/scope/window.py" line="892"/>
         <source>Importer des fichiers</source>
         <translation>Tuo tiedostoja</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="873"/>
+        <location filename="../../modules/scope/window.py" line="899"/>
         <source>Importer un dossier</source>
         <translation>Tuo kansio</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="904"/>
+        <location filename="../../modules/scope/window.py" line="930"/>
         <source>Champs vides</source>
         <translation>Tyhjät kentät</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="904"/>
+        <location filename="../../modules/scope/window.py" line="930"/>
         <source>Renseignez les deux dossiers.</source>
         <translation>Täytä molemmat kansiot.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="908"/>
+        <location filename="../../modules/scope/window.py" line="934"/>
         <source>Même dossier</source>
         <translation>Sama kansio</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="908"/>
+        <location filename="../../modules/scope/window.py" line="934"/>
         <source>Les deux chemins sont identiques.</source>
         <translation>Molemmat polut ovat identtisiä.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1157"/>
+        <location filename="../../modules/scope/window.py" line="1200"/>
         <source>{count} dossier</source>
         <translation>{count} kansio</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1157"/>
+        <location filename="../../modules/scope/window.py" line="1200"/>
         <source>{count} dossiers</source>
         <translation>{count} kansiota</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1164"/>
+        <location filename="../../modules/scope/window.py" line="1207"/>
         <source>Aucun résultat</source>
         <translation>Ei tuloksia</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1217"/>
+        <location filename="../../modules/scope/window.py" line="1261"/>
         <source>Exporter les résultats</source>
         <translation>Vie tulokset</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1214"/>
+        <location filename="../../modules/scope/window.py" line="1258"/>
         <source>Texte (*.txt)</source>
         <translation>Teksti (*.txt)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1126"/>
+        <location filename="../../modules/scope/window.py" line="1168"/>
         <source>Rechercher un dossier ou un fichier…</source>
-        <translation type="unfinished"></translation>
+        <translation>Hae kansiota tai tiedostoa…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1127"/>
+        <location filename="../../modules/scope/window.py" line="1169"/>
         <source>Rechercher un dossier ou un fichier</source>
-        <translation type="unfinished"></translation>
+        <translation>Etsi kansio tai tiedosto</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1129"/>
+        <location filename="../../modules/scope/window.py" line="1171"/>
         <source>Ne garde que les dossiers et fichiers concernés et ouvre le chemin jusqu&apos;aux résultats, sans tenir compte des accents ni de la casse.
 La recherche porte sur toute la comparaison, même avec « Seulement les différences ».
 Ctrl+F pour y accéder, Échap pour effacer.</source>
-        <translation type="unfinished"></translation>
+        <translation>Säilyttää vain kyseiset kansiot ja tiedostot ja avaa polun tuloksiin ottamatta huomioon aksenttimerkkejä tai kirjainkokoa.
+Haku kattaa koko vertailun, jopa &quot;Vain erot&quot;.
+Ctrl+F päästäksesi siihen, Esc poistaaksesi.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1166"/>
+        <location filename="../../modules/scope/window.py" line="1209"/>
         <source>Aucun dossier ni fichier ne correspond à la recherche.</source>
-        <translation type="unfinished"></translation>
+        <translation>Mikään kansio tai tiedosto ei vastaa hakua.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1214"/>
+        <location filename="../../modules/scope/window.py" line="1258"/>
         <source>CSV (*.csv)</source>
-        <translation type="unfinished">CSV (*.csv)</translation>
+        <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1215"/>
+        <location filename="../../modules/scope/window.py" line="1259"/>
         <source>HTML (*.html)</source>
-        <translation type="unfinished"></translation>
+        <translation>HTML (*.html)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1228"/>
+        <location filename="../../modules/scope/window.py" line="1272"/>
         <source>Erreur</source>
         <translation>Virhe</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="266"/>
-        <location filename="../../modules/scope/window.py" line="268"/>
-        <location filename="../../modules/scope/window.py" line="669"/>
+        <location filename="../../modules/scope/window.py" line="263"/>
+        <location filename="../../modules/scope/window.py" line="265"/>
+        <location filename="../../modules/scope/window.py" line="695"/>
         <source>Plein écran</source>
         <translation>Koko näyttö</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="176"/>
-        <location filename="../../modules/scope/window.py" line="1134"/>
-        <source>Dossiers dont le nom ou un fichier correspond à la recherche, même hors du filtre « Seulement les différences ».</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../modules/scope/window.py" line="34"/>
+        <source>Images</source>
+        <translation>Kuvat</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="186"/>
+        <location filename="../../modules/scope/window.py" line="35"/>
+        <source>Vidéos</source>
+        <translation>Videot</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="36"/>
+        <source>Audio</source>
+        <translation>Audio</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="37"/>
+        <source>Documents et code</source>
+        <translation>Asiakirjat ja koodi</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="38"/>
+        <source>Autres fichiers</source>
+        <translation>Muut tiedostot</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="173"/>
+        <location filename="../../modules/scope/window.py" line="1176"/>
+        <source>Dossiers dont le nom ou un fichier correspond à la recherche, même hors du filtre « Seulement les différences ».</source>
+        <translation>Kansiot, joiden nimi tai tiedosto vastaa hakua, myös &quot;Vain erot&quot; -suodattimen ulkopuolella.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="183"/>
         <source>Disposition</source>
-        <translation type="unfinished"></translation>
+        <translation>Asettelu</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="187"/>
+        <source>Mélangée</source>
+        <translation>Sekoitettu</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="188"/>
+        <source>Parallèle</source>
+        <translation>Rinnakkainen</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="189"/>
+        <source>Disposition de la comparaison</source>
+        <translation>Vertailuasettelu</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="190"/>
-        <source>Mélangée</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/window.py" line="191"/>
-        <source>Parallèle</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/window.py" line="192"/>
-        <source>Disposition de la comparaison</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/window.py" line="193"/>
         <source>Parallèle : mère à gauche, fille à droite. Mélangée : une seule série de dossiers.</source>
-        <translation type="unfinished"></translation>
+        <translation>Rinnakkainen: ylätason kansio vasemmalla, alitason kansio oikealla. Sekoitettu: yksi kansiosarja.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="270"/>
+        <location filename="../../modules/scope/window.py" line="267"/>
         <source>Afficher l&apos;arborescence et les options en plein écran, ou revenir à la fenêtre normale (F11)</source>
         <translation>Näytä puu ja asetukset koko näytöllä tai palaa tavalliseen ikkunaan (F11)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="668"/>
+        <location filename="../../modules/scope/window.py" line="694"/>
         <source>Quitter le plein écran</source>
         <translation>Poistu koko näytöstä</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="756"/>
+        <location filename="../../modules/scope/window.py" line="782"/>
         <source>Valider</source>
-        <translation type="unfinished"></translation>
+        <translation>Käytä</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="758"/>
+        <location filename="../../modules/scope/window.py" line="784"/>
         <source>Valider les types de fichiers</source>
-        <translation type="unfinished"></translation>
+        <translation>Käytä tiedostotyyppejä</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="760"/>
+        <location filename="../../modules/scope/window.py" line="786"/>
         <source>Applique les familles cochées et relance la comparaison si elle est déjà affichée.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ottaa valitut perheet käyttöön ja aloittaa vertailun uudelleen, jos se on jo näkyvissä.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="775"/>
+        <location filename="../../modules/scope/window.py" line="801"/>
         <source>Choisit les familles de fichiers comptées dans chaque dossier.
 Toutes les cases sont cochées par défaut ; les fichiers cachés et système sont toujours ignorés. Les changements s&apos;appliquent avec « Valider ».</source>
-        <translation type="unfinished"></translation>
+        <translation>Valitsee kussakin kansiossa lasketut tiedostoperheet.
+Kaikki ruudut on valittu oletusarvoisesti; piilotetut ja järjestelmätiedostot ohitetaan aina. Muutokset otetaan käyttöön valitsemalla &quot;Vahvista&quot;.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="823"/>
+        <location filename="../../modules/scope/window.py" line="849"/>
         <source>Familles en attente : ouvrez le menu et cliquez sur « Valider » pour les appliquer.</source>
-        <translation type="unfinished"></translation>
+        <translation>Odottavat tiedostotyypit: avaa valikko ja napsauta &quot;Käytä&quot;.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1007"/>
+        <location filename="../../modules/scope/window.py" line="1034"/>
         <source>Impossible d&apos;ouvrir : {path}</source>
         <translation>Ei voi avata: {path}</translation>
     </message>
@@ -4521,12 +5574,12 @@ Toutes les cases sont cochées par défaut ; les fichiers cachés et système so
         <translation>Vertaa kuva-, ääni-, asiakirja- ja muiden tiedostojen tarkat tavut BLAKE2b-sormenjäljellä, vain luku. Pillow&apos;n luettavissa kuvissa dHash täydentää sormenjälkeä: JPEG ja sen AVIF tai WebP samassa kansiossa ja samassa perheessä tunnistetaan samaksi kuvaksi. Videoita ei analysoida: niiden nimet pysyvät luettelossa, ja kaksoisnapsautus avaa ne manuaalista tarkistusta varten. Takeout-JSON on edelleen asiakirja, ja se lasketaan, jos Asiakirjat-perhe on käytössä. Uudelleennimeäminen ei muuta sisältöä.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1097"/>
+        <location filename="../../modules/scope/window.py" line="1139"/>
         <source>Images lisibles par Pillow : octets exacts puis empreinte visuelle (dHash), pour reconnaître une conversion. Fichiers audio, documents et autres fichiers : octets exacts. Les vidéos ne sont pas vérifiées : leurs noms restent listés et un double-clic les ouvre pour une comparaison manuelle. Un JSON Takeout reste un document à part, pas un média.</source>
         <translation>Pillow&apos;n luettavat kuvat: tarkat tavut ja sitten visuaalinen sormenjälki (dHash) muunnoksen tunnistamiseksi. Ääni-, asiakirja- ja muut tiedostot: tarkat tavut. Videoita ei tarkisteta: niiden nimet pysyvät luettelossa, ja kaksoisnapsautus avaa ne manuaalista vertailua varten. Takeout-JSON on edelleen erillinen asiakirja, ei media.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="967"/>
+        <location filename="../../modules/scope/window.py" line="994"/>
         <source>Progression de l&apos;analyse :
 {lines}
 
@@ -4541,7 +5594,7 @@ Visuaalinen analyysi: kuvat (hitaampi).
 Määrät koskevat molempia kansioita. Videoita ei tarkisteta; kuvat lasketaan jo sormenjäljissä ja lasketaan toisen kerran visuaalisena työnä.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1104"/>
+        <location filename="../../modules/scope/window.py" line="1146"/>
         <source>Sans vérification du contenu, Scope compare la structure et les effectifs — pas l&apos;identité des fichiers.</source>
         <translation>Ilman sisällön tarkistusta Scope vertaa rakennetta ja määriä — ei tiedostojen identiteettiä.</translation>
     </message>
@@ -4559,345 +5612,389 @@ Määrät koskevat molempia kansioita. Videoita ei tarkisteta; kuvat lasketaan j
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="135"/>
+        <location filename="../../ui/controls.py" line="517"/>
         <source>Aperçu de la ligne sélectionnée</source>
-        <translation type="unfinished"></translation>
+        <translation>Esikatsele valittu rivi</translation>
     </message>
 </context>
 <context>
     <name>SleepGuardNotification</name>
     <message>
-        <location filename="../../ui/notification.py" line="912"/>
+        <location filename="../../ui/notification.py" line="923"/>
         <source>Veille automatique suspendue</source>
-        <translation type="unfinished"></translation>
+        <translation>Automaattinen uni keskeytetty</translation>
     </message>
     <message>
-        <location filename="../../ui/notification.py" line="913"/>
+        <location filename="../../ui/notification.py" line="924"/>
         <source>Les traitements en cours empêchent la mise en veille.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nykyinen käsittely estää siirtymisen valmiustilaan.</translation>
     </message>
 </context>
 <context>
     <name>TagsWindow</name>
     <message>
-        <location filename="../../modules/tags/window.py" line="32"/>
+        <location filename="../../modules/tags/window.py" line="33"/>
         <source>Définir</source>
         <translation>Määritellä</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="32"/>
+        <location filename="../../modules/tags/window.py" line="33"/>
         <source>Supprimer</source>
         <translation>POISTAA</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="80"/>
+        <location filename="../../modules/tags/window.py" line="82"/>
         <source>Appliquer les modifications</source>
         <translation>Ota muutokset käyttöön</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="103"/>
         <location filename="../../modules/tags/window.py" line="106"/>
-        <location filename="../../modules/tags/window.py" line="420"/>
-        <location filename="../../modules/tags/window.py" line="426"/>
+        <location filename="../../modules/tags/window.py" line="109"/>
+        <location filename="../../modules/tags/window.py" line="441"/>
+        <location filename="../../modules/tags/window.py" line="447"/>
         <source>Plein écran</source>
-        <translation type="unfinished">Koko näyttö</translation>
+        <translation>Koko näyttö</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="104"/>
+        <location filename="../../modules/tags/window.py" line="107"/>
         <source>Afficher les fichiers et les métadonnées en plein écran, ou revenir à la fenêtre normale (F11)</source>
-        <translation type="unfinished"></translation>
+        <translation>Tarkastele tiedostoja ja metatietoja koko näytöllä tai palaa normaaliin ikkunaan (F11)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="113"/>
-        <location filename="../../modules/tags/window.py" line="905"/>
+        <location filename="../../modules/tags/window.py" line="116"/>
+        <location filename="../../modules/tags/window.py" line="1106"/>
         <source>Annuler la dernière application</source>
         <translation>Kumoa viimeinen sovellus</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="114"/>
+        <location filename="../../modules/tags/window.py" line="117"/>
         <source>Rétablit les valeurs d&apos;avant la dernière application</source>
         <translation>Palauttaa arvot ennen viimeistä sovellusta</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="125"/>
+        <location filename="../../modules/tags/window.py" line="128"/>
         <source>Glissez des fichiers ou des dossiers ici (ou cliquez pour parcourir)</source>
         <translation>Vedä tiedostoja tai kansioita tähän (tai selaa napsauttamalla)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="134"/>
+        <location filename="../../modules/tags/window.py" line="137"/>
         <source>Fichiers</source>
         <translation>Tiedostot</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="136"/>
+        <location filename="../../modules/tags/window.py" line="139"/>
         <source>Nom</source>
         <translation>Nimi</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="136"/>
+        <location filename="../../modules/tags/window.py" line="139"/>
         <source>Type</source>
         <translation>Ystävällinen</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="137"/>
+        <location filename="../../modules/tags/window.py" line="140"/>
         <source>Taille</source>
         <translation>Koko</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="137"/>
+        <location filename="../../modules/tags/window.py" line="140"/>
         <source>Tags</source>
         <translation>Tunnisteet</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="138"/>
-        <location filename="../../modules/tags/window.py" line="159"/>
+        <location filename="../../modules/tags/window.py" line="141"/>
+        <location filename="../../modules/tags/window.py" line="172"/>
         <source>État</source>
         <translation>Osavaltio</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="139"/>
+        <location filename="../../modules/tags/window.py" line="142"/>
         <source>Aucun fichier : ouvrez des fichiers pour lire leurs métadonnées.</source>
         <translation>Ei tiedostoja: Avaa tiedostot lukeaksesi niiden metatiedot.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="141"/>
-        <location filename="../../modules/tags/window.py" line="544"/>
+        <location filename="../../modules/tags/window.py" line="144"/>
+        <location filename="../../modules/tags/window.py" line="575"/>
         <source>Aucun fichier.</source>
         <translation>Ei tiedostoja.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="146"/>
+        <location filename="../../modules/tags/window.py" line="149"/>
         <source>Métadonnées</source>
         <translation>Metatiedot</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="151"/>
+        <location filename="../../modules/tags/window.py" line="156"/>
         <source>Filtrer les tags (groupe, nom ou valeur)…</source>
         <translation>Suodata tunnisteet (ryhmä, nimi tai arvo)…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="158"/>
+        <location filename="../../modules/tags/window.py" line="170"/>
         <source>Groupe</source>
         <translation>Bändi</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="158"/>
-        <location filename="../../modules/tags/window.py" line="185"/>
+        <location filename="../../modules/tags/window.py" line="170"/>
+        <location filename="../../modules/tags/window.py" line="201"/>
         <source>Tag</source>
         <translation>Tag</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="159"/>
-        <location filename="../../modules/tags/window.py" line="186"/>
+        <location filename="../../modules/tags/window.py" line="171"/>
+        <location filename="../../modules/tags/window.py" line="202"/>
         <source>Valeur</source>
         <translation>Arvo</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="164"/>
+        <location filename="../../modules/tags/window.py" line="177"/>
         <source>Modifier la valeur…</source>
         <translation>Muuta arvoa…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="165"/>
+        <location filename="../../modules/tags/window.py" line="178"/>
         <source>Supprimer le tag</source>
         <translation>Poista tunniste</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="183"/>
+        <location filename="../../modules/tags/window.py" line="181"/>
+        <source>Maintenez le bouton appuyé pour supprimer le tag sélectionné.</source>
+        <translation>Pidä painiketta painettuna poistaaksesi valitun tunnisteen.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="199"/>
         <source>Modifications en attente (rien n&apos;est écrit avant « Appliquer les modifications »)</source>
         <translation>Odottavat muutokset (mitään ei kirjoiteta ennen &quot;Ota muutokset käyttöön&quot;)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="185"/>
+        <location filename="../../modules/tags/window.py" line="201"/>
         <source>Opération</source>
         <translation>Toiminta</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="189"/>
+        <location filename="../../modules/tags/window.py" line="210"/>
         <source>Retirer la sélection</source>
         <translation>Poista valinta</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="190"/>
+        <location filename="../../modules/tags/window.py" line="211"/>
         <source>Tout retirer</source>
         <translation>Poista kaikki</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="218"/>
+        <location filename="../../modules/tags/window.py" line="239"/>
         <source>Fichiers et métadonnées</source>
         <translation>Tiedostot ja metatiedot</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="218"/>
-        <location filename="../../modules/tags/window.py" line="767"/>
+        <location filename="../../modules/tags/window.py" line="239"/>
+        <location filename="../../modules/tags/window.py" line="704"/>
+        <location filename="../../modules/tags/window.py" line="873"/>
         <source>Modifications en attente</source>
         <translation>Odottavat muutokset</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="221"/>
+        <location filename="../../modules/tags/window.py" line="242"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Sisällytä alikansiot</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="224"/>
+        <location filename="../../modules/tags/window.py" line="245"/>
+        <location filename="../../modules/tags/window.py" line="557"/>
         <source>Vider la liste</source>
         <translation>Tyhjennä lista</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="244"/>
+        <location filename="../../modules/tags/window.py" line="265"/>
         <source>Préréglages</source>
         <translation>Esiasetukset</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="246"/>
+        <location filename="../../modules/tags/window.py" line="267"/>
         <source>Supprimer le GPS</source>
         <translation>Poista GPS</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="247"/>
+        <location filename="../../modules/tags/window.py" line="268"/>
         <source>Supprimer toutes les métadonnées…</source>
         <translation>Poista kaikki metatiedot…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="248"/>
+        <location filename="../../modules/tags/window.py" line="269"/>
         <source>Définir la date de prise de vue…</source>
         <translation>Aseta kuvauspäivä...</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="249"/>
+        <location filename="../../modules/tags/window.py" line="270"/>
         <source>Définir la position GPS…</source>
         <translation>Aseta GPS-sijainti…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="255"/>
+        <location filename="../../modules/tags/window.py" line="276"/>
         <source>Options</source>
         <translation>Vaihtoehdot</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="256"/>
+        <location filename="../../modules/tags/window.py" line="277"/>
         <source>Aligner la date de modification du fichier</source>
         <translation>Tasaa tiedoston muokkauspäivämäärä</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="257"/>
+        <location filename="../../modules/tags/window.py" line="278"/>
         <source>Après écriture de la date de prise de vue, la date de modification du fichier est alignée dessus.</source>
         <translation>Kuvauspäivämäärän kirjoittamisen jälkeen tiedoston muokkauspäivämäärä kohdistetaan sen kanssa.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="261"/>
+        <location filename="../../modules/tags/window.py" line="282"/>
         <source>Conserver une copie de l&apos;original</source>
-        <translation type="unfinished"></translation>
+        <translation>Säilytä kopio alkuperäisestä</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="263"/>
+        <location filename="../../modules/tags/window.py" line="284"/>
         <source>ExifTool laisse une copie « fichier.ext_original » à côté de chaque fichier modifié. Elle double temporairement l&apos;espace occupé et n&apos;est pas supprimée automatiquement.</source>
-        <translation type="unfinished"></translation>
+        <translation>ExifTool jättää kopion &quot;Tiedosto.ext_original&quot; jokaisen muokatun tiedoston viereen. Se kaksinkertaistaa varatun tilan väliaikaisesti, eikä sitä poisteta automaattisesti.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="279"/>
+        <location filename="../../modules/tags/window.py" line="300"/>
         <source>Aperçu et préréglages</source>
         <translation>Esikatselu ja esiasetukset</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="419"/>
+        <location filename="../../modules/tags/window.py" line="440"/>
         <source>Quitter le plein écran</source>
-        <translation type="unfinished">Poistu koko näytöstä</translation>
+        <translation>Poistu koko näytöstä</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="506"/>
-        <location filename="../../modules/tags/window.py" line="819"/>
-        <location filename="../../modules/tags/window.py" line="893"/>
+        <location filename="../../modules/tags/window.py" line="527"/>
+        <location filename="../../modules/tags/window.py" line="962"/>
+        <location filename="../../modules/tags/window.py" line="1071"/>
         <source>ExifTool introuvable</source>
         <translation>ExifTool ei löydy</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="507"/>
+        <location filename="../../modules/tags/window.py" line="528"/>
         <source>ExifTool est nécessaire pour lire les métadonnées. Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>Metatietojen lukemiseen tarvitaan ExifTool. Asenna se tai määritä sen polku Asetukset-kohdassa.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="518"/>
+        <location filename="../../modules/tags/window.py" line="539"/>
         <source>Importer des fichiers</source>
         <translation>Tuo tiedostoja</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="525"/>
+        <location filename="../../modules/tags/window.py" line="546"/>
         <source>Importer un dossier</source>
         <translation>Tuo kansio</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="554"/>
+        <location filename="../../modules/tags/window.py" line="558"/>
+        <source>Voulez-vous vraiment vider la liste ?
+
+Les fichiers ne seront pas modifiés. {count} modification(s) en attente seront également abandonnées.</source>
+        <translation>Haluatko varmasti tyhjentää luettelon?
+
+Tiedostoja ei muokata. Myös {count} odottavat muutokset hylätään.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="585"/>
         <source>Non modifiable ici</source>
         <translation>Ei muokattavissa täällä</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="586"/>
+        <location filename="../../modules/tags/window.py" line="617"/>
         <source>{count} fichier(s) dans la liste, aucun sélectionné.</source>
         <translation>{count} tiedostoa luettelossa, ei yhtään valittua.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="595"/>
+        <location filename="../../modules/tags/window.py" line="626"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>{count} valittua tiedostoa</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="596"/>
+        <location filename="../../modules/tags/window.py" line="627"/>
         <source> : édition par lot.</source>
-        <translation>: erä editointi.</translation>
+        <translation> : erä editointi.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="626"/>
+        <location filename="../../modules/tags/window.py" line="163"/>
+        <location filename="../../modules/tags/window.py" line="659"/>
         <source>En attente</source>
         <translation>Odotustilassa</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="626"/>
+        <location filename="../../modules/tags/window.py" line="659"/>
         <source>Lecture seule</source>
         <translation>Vain luku</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="634"/>
+        <location filename="../../modules/tags/window.py" line="667"/>
         <source>{name} — {count} tag(s)</source>
         <translation>{name} – {count} tagia</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="702"/>
+        <location filename="../../modules/tags/window.py" line="701"/>
+        <source>Des modifications sont en attente pour {count} fichier(s) cible(s). Appliquez-les ou retirez-les avant de modifier une autre sélection.</source>
+        <translation>{count}-kohdetiedostojen muutokset odottavat. Ota ne käyttöön tai poista ne ennen toisen valinnan muokkaamista.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="766"/>
         <source>Aucun fichier sélectionné.</source>
         <translation>Ei valittuja tiedostoja.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="717"/>
+        <location filename="../../modules/tags/window.py" line="792"/>
         <source>Modification refusée</source>
         <translation>Muutos kieltäytyi</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="720"/>
+        <location filename="../../modules/tags/window.py" line="797"/>
         <source>Modifier la valeur</source>
         <translation>Muuta arvoa</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="737"/>
-        <location filename="../../modules/tags/window.py" line="750"/>
+        <location filename="../../modules/tags/window.py" line="814"/>
+        <location filename="../../modules/tags/window.py" line="829"/>
         <source>Suppression refusée</source>
         <translation>Poistaminen evätty</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="751"/>
+        <location filename="../../modules/tags/window.py" line="830"/>
         <source>{count} tag(s) en lecture seule ou binaires n&apos;ont pas été retenus : seuls les tags EXIF, IPTC et XMP sont modifiables.</source>
         <translation>{count} vain luku - tai binääritunnisteita ei ole säilytetty: vain EXIF-, IPTC- ja XMP-tunnisteita voidaan muokata.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="766"/>
+        <location filename="../../modules/tags/window.py" line="844"/>
+        <location filename="../../modules/tags/window.py" line="981"/>
+        <source>Aucun fichier modifiable sélectionné pour ces modifications.</source>
+        <translation>Näille muokkauksille ei ole valittu muokattavia tiedostoja.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="845"/>
+        <source>Aucun fichier cible</source>
+        <translation>Ei kohdetiedostoa</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="863"/>
+        <location filename="../../modules/tags/window.py" line="989"/>
+        <source>… et {count} autre(s)</source>
+        <translation>…ja {count} muut</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="865"/>
+        <source>Fichiers cibles ({count}) : {names}</source>
+        <translation>Kohdetiedostot ({count}): {names}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="872"/>
         <source>Modifications en attente ({count})</source>
         <translation>Odottavat muutokset ({count})</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="789"/>
+        <location filename="../../modules/tags/window.py" line="902"/>
         <source>Supprimer toutes les métadonnées</source>
         <translation>Poista kaikki metatiedot</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="790"/>
+        <location filename="../../modules/tags/window.py" line="903"/>
         <source>Cette modification supprimera TOUTES les métadonnées modifiables (EXIF, IPTC, XMP) des fichiers sélectionnés au moment de « Appliquer les modifications ».
 
 Elle reste annulable avec « Annuler la dernière application » (hors valeurs binaires).
@@ -4910,77 +6007,114 @@ Se voidaan silti peruuttaa &quot;Peruuta viimeinen sovellus&quot; -toiminnolla (
 Lisätäänkö tämä odottava muutos?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="799"/>
+        <location filename="../../modules/tags/window.py" line="914"/>
         <source>Définir la date de prise de vue</source>
         <translation>Aseta kuvauspäivämäärä</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="799"/>
+        <location filename="../../modules/tags/window.py" line="914"/>
         <source>Date (AAAA-MM-JJ HH:MM:SS) :</source>
         <translation>Päivämäärä (VVVV-KK-PP HH:MM:SS):</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="806"/>
+        <location filename="../../modules/tags/window.py" line="921"/>
         <source>Date invalide</source>
         <translation>Virheellinen päivämäärä</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="819"/>
+        <location filename="../../modules/tags/window.py" line="962"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>Ei voi hakea ilman ExifToolia.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="822"/>
+        <location filename="../../modules/tags/window.py" line="965"/>
         <source>Rien à appliquer</source>
         <translation>Ei mitään sovellettavaa</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="822"/>
+        <location filename="../../modules/tags/window.py" line="965"/>
         <source>Aucune modification en attente.</source>
         <translation>Ei odottavia muutoksia.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="826"/>
+        <location filename="../../modules/tags/window.py" line="983"/>
+        <source>Sélectionnez au moins un fichier modifiable dans la liste.</source>
+        <translation>Valitse luettelosta vähintään yksi muokattava tiedosto.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="984"/>
         <source>Aucun fichier</source>
         <translation>Ei tiedostoja</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="826"/>
-        <source>Sélectionnez au moins un fichier dans la liste.</source>
-        <translation>Valitse luettelosta vähintään yksi tiedosto.</translation>
+        <location filename="../../modules/tags/window.py" line="990"/>
+        <source>{changes} modification(s) vont être écrites dans {files} fichier(s) :
+{names}</source>
+        <translation>{changes}-muutokset kirjoitetaan {files}-tiedostoihin:
+{names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="830"/>
+        <location filename="../../modules/tags/window.py" line="993"/>
+        <source>Attention : TOUTES les métadonnées modifiables seront supprimées.</source>
+        <translation>Varoitus: KAIKKI muokattavissa olevat metatiedot poistetaan.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="995"/>
+        <source>{count} fichier(s) non modifiable(s) seront ignorés.</source>
+        <translation>{count} ei-muokattavissa olevat tiedostot ohitetaan.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="996"/>
+        <source>L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
+        <translation>Edellinen tila tallennetaan kumoamista varten.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="998"/>
+        <source>Une copie « _original » de chaque fichier sera conservée.</source>
+        <translation>Jokaisesta tiedostosta säilytetään &quot;_alkuperäinen&quot; kopio.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="999"/>
+        <source>Continuer ?</source>
+        <translation>Jatka ?</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="1122"/>
+        <source>{count} fichier(s) non restauré(s) : voir le journal.</source>
+        <translation>{count} palauttamattomat tiedostot: katso loki.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="969"/>
         <source>Modifications refusées</source>
         <translation>Muutokset kieltäytyivät</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="835"/>
-        <source>Format non modifiable</source>
-        <translation>Ei-muokattava muoto</translation>
-    </message>
-    <message>
-        <location filename="../../modules/tags/window.py" line="847"/>
+        <location filename="../../modules/tags/window.py" line="1000"/>
         <source>Confirmer l&apos;application</source>
         <translation>Vahvista hakemus</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="893"/>
+        <location filename="../../modules/tags/window.py" line="1031"/>
+        <source>Lot partiel : {done} / {total} fichier(s) modifié(s). Les modifications en attente restent liées aux {left} fichier(s) restant(s).</source>
+        <translation>Osittainen erä: {done} / {total} muokattu tiedosto(t). Odottavat muutokset pysyvät linkitetyinä jäljellä oleviin {left}-tiedostoihin.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="1071"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>Ei voi kumota ilman ExifToolia.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="899"/>
+        <location filename="../../modules/tags/window.py" line="1100"/>
         <source>Rien à annuler</source>
         <translation>Ei mitään peruutettavaa</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="899"/>
+        <location filename="../../modules/tags/window.py" line="1100"/>
         <source>Aucune application à annuler.</source>
         <translation>Ei peruutettavia sovelluksia.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="906"/>
+        <location filename="../../modules/tags/window.py" line="1107"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>Palautetaanko tila ennen {date}:n käyttämistä {count}-tiedostoihin?</translation>
     </message>
@@ -4988,284 +6122,368 @@ Lisätäänkö tämä odottava muutos?</translation>
 <context>
     <name>TakeoutWindow</name>
     <message>
-        <location filename="../../modules/takeout/window.py" line="24"/>
+        <location filename="../../modules/takeout/window.py" line="195"/>
         <source>Fichier</source>
         <translation>Tiedosto</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="25"/>
+        <location filename="../../modules/takeout/window.py" line="196"/>
         <source>JSON</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="26"/>
-        <location filename="../../modules/takeout/window.py" line="112"/>
+        <location filename="../../modules/takeout/window.py" line="123"/>
+        <location filename="../../modules/takeout/window.py" line="197"/>
         <source>Date de prise de vue</source>
         <translation>Kuvauspäivämäärä</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="27"/>
+        <location filename="../../modules/takeout/window.py" line="198"/>
         <source>Position</source>
         <translation>asema</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="28"/>
+        <location filename="../../modules/takeout/window.py" line="199"/>
         <source>État</source>
         <translation>Osavaltio</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="32"/>
+        <location filename="../../modules/takeout/window.py" line="200"/>
+        <source>Détail</source>
+        <translation>Yksityiskohta</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="27"/>
         <source>Prêt</source>
         <translation>Valmis</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="33"/>
+        <location filename="../../modules/takeout/window.py" line="28"/>
         <source>Sans JSON</source>
         <translation>Ilman JSONia</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="34"/>
+        <location filename="../../modules/takeout/window.py" line="29"/>
         <source>JSON sans date ni GPS</source>
         <translation>JSON ilman päivämäärää tai GPS:ää</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="35"/>
+        <location filename="../../modules/takeout/window.py" line="30"/>
+        <source>JSON illisible</source>
+        <translation>JSON lukukelvoton</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="31"/>
         <source>Mis à jour</source>
         <translation>Päivitetty</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="36"/>
+        <location filename="../../modules/takeout/window.py" line="32"/>
         <source>Déjà renseigné</source>
         <translation>Ilmoitettu jo</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="37"/>
+        <location filename="../../modules/takeout/window.py" line="33"/>
         <source>Date du fichier seule</source>
         <translation>Vain tiedostopäivämäärä</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="38"/>
+        <location filename="../../modules/takeout/window.py" line="34"/>
         <source>Erreur</source>
         <translation>Virhe</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="57"/>
-        <location filename="../../modules/takeout/window.py" line="355"/>
+        <location filename="../../modules/takeout/window.py" line="65"/>
+        <location filename="../../modules/takeout/window.py" line="630"/>
         <source>Annuler la dernière application</source>
         <translation>Kumoa viimeinen sovellus</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="58"/>
+        <location filename="../../modules/takeout/window.py" line="66"/>
         <source>Rétablit les valeurs d&apos;avant la dernière application de Takeout</source>
         <translation>Palauttaa arvot ennen viimeistä Takeout-sovellusta</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="70"/>
+        <location filename="../../modules/takeout/window.py" line="79"/>
         <source>Glissez ici le dossier de l&apos;export Google Photos
 (les médias et leurs fichiers .json)</source>
         <translation>Vedä Google Kuvien vientikansio tähän
 (media ja niiden .json-tiedostot)</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="76"/>
+        <location filename="../../modules/takeout/window.py" line="85"/>
         <source>Afficher :</source>
         <translation>Näyttö:</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="78"/>
+        <location filename="../../modules/takeout/window.py" line="87"/>
         <source>Tout</source>
         <translation>Kaikki</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="79"/>
+        <location filename="../../modules/takeout/window.py" line="88"/>
+        <source>Fichiers prêts</source>
+        <translation>Valmiit tiedostot</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="89"/>
         <source>Fichiers sans JSON</source>
         <translation>Tiedostot ilman JSONia</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="80"/>
+        <location filename="../../modules/takeout/window.py" line="90"/>
+        <source>Fichiers en erreur</source>
+        <translation>Virhetiedostot</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="91"/>
         <source>Fichiers retirés</source>
         <translation>Tiedostot poistettu</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="83"/>
+        <location filename="../../modules/takeout/window.py" line="95"/>
         <source>Retirer la sélection</source>
         <translation>Poista valinta</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="84"/>
+        <location filename="../../modules/takeout/window.py" line="96"/>
         <source>Retire les lignes sélectionnées de la liste, sans modifier les fichiers.</source>
         <translation>Poistaa valitut rivit luettelosta muuttamatta tiedostoja.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="88"/>
+        <location filename="../../modules/takeout/window.py" line="100"/>
         <source>Vider la liste</source>
         <translation>Tyhjennä lista</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="89"/>
+        <location filename="../../modules/takeout/window.py" line="101"/>
         <source>Vide la liste et les dossiers analysés, sans modifier les fichiers.</source>
         <translation>Tyhjentää luettelon ja skannatut kansiot muuttamatta tiedostoja.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="96"/>
-        <location filename="../../modules/takeout/window.py" line="244"/>
+        <location filename="../../modules/takeout/window.py" line="107"/>
+        <location filename="../../modules/takeout/window.py" line="449"/>
         <source>Aucun fichier : déposez un export Google Photos.</source>
         <translation>Ei tiedostoja: pudota Google Kuvien vienti.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="100"/>
-        <location filename="../../modules/takeout/window.py" line="250"/>
+        <location filename="../../modules/takeout/window.py" line="111"/>
+        <location filename="../../modules/takeout/window.py" line="455"/>
         <source>Aucun dossier analysé.</source>
         <translation>Ei tiedostoja analysoitu.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="109"/>
+        <location filename="../../modules/takeout/window.py" line="120"/>
         <source>Réglages</source>
         <translation>Asetukset</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="110"/>
+        <location filename="../../modules/takeout/window.py" line="121"/>
         <source>Écrire dans les fichiers</source>
         <translation>Kirjoita tiedostoihin</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="113"/>
+        <location filename="../../modules/takeout/window.py" line="124"/>
         <source>Position GPS</source>
         <translation>GPS-sijainti</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="114"/>
+        <location filename="../../modules/takeout/window.py" line="125"/>
         <source>Écraser les valeurs déjà présentes</source>
         <translation>Korvaa jo olemassa olevat arvot</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="115"/>
+        <location filename="../../modules/takeout/window.py" line="126"/>
         <source>Décoché : un fichier qui a déjà une date (ou une position) la garde.</source>
         <translation>Ei valittu: tiedosto, jolla on jo päivämäärä (tai sijainti), säilyttää sen.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="116"/>
+        <location filename="../../modules/takeout/window.py" line="127"/>
         <source>Aligner la date de modification du fichier</source>
         <translation>Tasaa tiedoston muokkauspäivämäärä</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="117"/>
+        <location filename="../../modules/takeout/window.py" line="128"/>
         <source>Conserver une copie binaire de l&apos;original</source>
         <translation>Säilytä binäärikopio alkuperäisestä</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="118"/>
-        <source>ExifTool conserve le fichier tel quel sous « nom.ext_original » avant modification. Cette copie n&apos;est pas supprimée par l&apos;annulation.</source>
-        <translation>ExifTool säilyttää tiedoston sellaisena kuin se on kohdassa &quot;name.ext_original&quot; ennen muokkausta. Tätä kopiota ei poisteta peruutuksella.</translation>
+        <location filename="../../modules/takeout/window.py" line="129"/>
+        <source>ExifTool conserve le fichier tel quel sous « nom.ext_original » avant modification. Une copie déjà présente n&apos;est pas remplacée. Cette copie n&apos;est pas supprimée par l&apos;annulation.</source>
+        <translation>ExifTool säilyttää tiedoston sellaisena kuin se on kohdassa &quot;Nimi.ext_original&quot; ennen muokkausta. Jo olemassa olevaa kopiota ei korvata. Tätä kopiota ei poisteta peruutuksella.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="120"/>
+        <location filename="../../modules/takeout/window.py" line="265"/>
+        <source>ExifTool est introuvable : « Démarrer » est désactivé. Indiquez son chemin dans les Préférences.</source>
+        <translation>ExifTool ei löydy: &quot;Käynnistä&quot; ei ole käytössä. Ilmoita sen polku asetuksissa.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="459"/>
+        <source>{total} média(s) · {ready} prêt(s) · {done} mis à jour · {unchanged} déjà renseigné(s) · {mtime} date du fichier seule · {nodata} sans date ni position · {nojson} sans JSON · {illisible} JSON illisible · {errors} erreur(s) · {orphans} JSON sans média.</source>
+        <translation>{total} media(t) · {ready} valmis(t) · {done} päivitetty · {unchanged} jo syötetty · {mtime} vain tiedostopäivämäärä · {nodata} ilman päivämäärää tai sijaintia · {nojson} ilman JSON · {illisible} JSON lukukelvoton · {errors} virhettä · {orphans} JSONia ilman mediaa.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="132"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Sisällytä alikansiot</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="127"/>
+        <location filename="../../modules/takeout/window.py" line="139"/>
         <source>Fuseau des dates des images</source>
         <translation>Kuvan päivämäärävyöhyke</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="129"/>
+        <location filename="../../modules/takeout/window.py" line="141"/>
         <source>UTC (recommandé, identique à Google)</source>
         <translation>UTC (suositus, sama kuin Google)</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="130"/>
+        <location filename="../../modules/takeout/window.py" line="142"/>
         <source>Heure locale de cet ordinateur</source>
         <translation>Tämän tietokoneen paikallinen aika</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="131"/>
+        <location filename="../../modules/takeout/window.py" line="143"/>
         <source>Google enregistre l&apos;heure en UTC. Le fuseau est aussi écrit dans le fichier (OffsetTime), donc la date reste exacte pour les logiciels qui le lisent. Les vidéos QuickTime sont toujours écrites en UTC.</source>
         <translation>Google kirjaa ajan UTC:ssä. Aikavyöhyke kirjoitetaan myös tiedostoon (OffsetTime), joten päivämäärä pysyy tarkana sitä lukevalle ohjelmistolle. QuickTime-videot kirjoitetaan aina UTC:ssä.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="183"/>
+        <location filename="../../modules/takeout/window.py" line="275"/>
         <source>Importer des fichiers</source>
         <translation>Tuo tiedostoja</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="191"/>
+        <location filename="../../modules/takeout/window.py" line="283"/>
         <source>Importer le dossier de l&apos;export Google Photos</source>
         <translation>Tuo kansio Google Kuvien viennistä</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="240"/>
+        <location filename="../../modules/takeout/window.py" line="311"/>
+        <source>Un traitement est en cours : réessayez dans un instant.</source>
+        <translation>Käsittely on käynnissä: yritä hetken kuluttua uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="326"/>
+        <source>Fichier ignoré (format non pris en charge) : {name}</source>
+        <translation>Tiedosto ohitettu (muotoa ei tueta): {name}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="441"/>
         <source>Aucun fichier retiré.</source>
         <translation>Ei tiedostoja poistettu.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="242"/>
+        <location filename="../../modules/takeout/window.py" line="443"/>
         <source>Aucun fichier sans JSON.</source>
         <translation>Ei tiedostoja ilman JSONia.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="248"/>
+        <location filename="../../modules/takeout/window.py" line="445"/>
+        <source>Aucun fichier prêt.</source>
+        <translation>Ei valmiita tiedostoja.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="447"/>
+        <source>Aucun fichier en erreur.</source>
+        <translation>Ei tiedostoa virheessä.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="453"/>
         <source>{n} fichier(s) retiré(s) de la liste.</source>
         <translation>{n} tiedostoa poistettiin luettelosta.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="254"/>
-        <source>{total} média(s) · {ready} prêt(s) · {nojson} sans JSON · {nodata} sans date ni position · {orphans} JSON sans média.</source>
-        <translation>{total}-media(t) · {ready}-valmis(t) · {nojson} ilman JSONia · {nodata} ilman päivämäärää tai sijaintia · {orphans} JSON ilman tietovälinettä.</translation>
+        <location filename="../../modules/takeout/window.py" line="472"/>
+        <source>Aucun JSON compagnon trouvé.</source>
+        <translation>JSON-paria ei löytynyt.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="302"/>
-        <location filename="../../modules/takeout/window.py" line="344"/>
+        <location filename="../../modules/takeout/window.py" line="474"/>
+        <source>Le JSON ne contient ni date ni position.</source>
+        <translation>JSON ei sisällä päivämäärää tai sijaintia.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="477"/>
+        <source>JSON illisible : {name}</source>
+        <translation>JSON lukukelvoton: {name}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="555"/>
+        <location filename="../../modules/takeout/window.py" line="617"/>
         <source>ExifTool introuvable</source>
         <translation>ExifTool ei löydy</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="302"/>
+        <location filename="../../modules/takeout/window.py" line="556"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>Ei voi hakea ilman ExifToolia.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="306"/>
+        <location filename="../../modules/takeout/window.py" line="560"/>
         <source>Rien à écrire</source>
         <translation>Ei mitään kirjoitettavaa</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="306"/>
+        <location filename="../../modules/takeout/window.py" line="561"/>
         <source>Cochez au moins une option d&apos;écriture.</source>
         <translation>Tarkista ainakin yksi kirjoitusvaihtoehto.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="310"/>
+        <location filename="../../modules/takeout/window.py" line="565"/>
         <source>Rien à appliquer</source>
         <translation>Ei mitään sovellettavaa</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="310"/>
+        <location filename="../../modules/takeout/window.py" line="566"/>
         <source>Aucun média prêt : ajoutez un dossier d&apos;export.</source>
         <translation>Ei mediaa valmiina: lisää vientikansio.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="316"/>
+        <location filename="../../modules/takeout/window.py" line="569"/>
+        <source>Les dates et positions de {count} fichier(s) vont être écrites dans les fichiers eux-mêmes.
+
+L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
+        <translation>{count}-tiedoston (tiedostojen) päivämäärät ja sijainnit kirjoitetaan itse tiedostoihin.
+
+Edellinen tila tallennetaan kumoamista varten.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="573"/>
+        <source>Une copie binaire de chaque original sera conservée à côté du fichier.</source>
+        <translation>Jokaisesta alkuperäisestä säilytetään binäärikopio tiedoston rinnalla.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="577"/>
+        <source>Attention : {count} fichier(s) RAW seront modifiés sur place sans copie binaire. Cochez « Conserver une copie binaire de l&apos;original » pour garder l&apos;original.</source>
+        <translation>Varoitus: {count} RAW-tiedosto(t) muutetaan paikoilleen ilman binaarikopiota. Valitse &quot;Säilytä alkuperäisen binäärikopio&quot; säilyttääksesi alkuperäisen.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="580"/>
+        <source>Continuer ?</source>
+        <translation>Jatka ?</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="581"/>
         <source>Confirmer l&apos;application</source>
         <translation>Vahvista hakemus</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="344"/>
+        <location filename="../../modules/takeout/window.py" line="618"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>Ei voi kumota ilman ExifToolia.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="350"/>
+        <location filename="../../modules/takeout/window.py" line="624"/>
         <source>Rien à annuler</source>
         <translation>Ei mitään peruutettavaa</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="350"/>
+        <location filename="../../modules/takeout/window.py" line="625"/>
         <source>Aucune application à annuler.</source>
         <translation>Ei peruutettavia sovelluksia.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="356"/>
+        <location filename="../../modules/takeout/window.py" line="631"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>Palautetaanko tila ennen {date}:n käyttämistä {count}-tiedostoihin?</translation>
     </message>
@@ -5339,7 +6557,7 @@ Lisätäänkö tämä odottava muutos?</translation>
     <message>
         <location filename="../../launcher/tips_dialog.py" line="151"/>
         <source>Comparez les effectifs des dossiers. « Vérifier le contenu » compare les octets et peut reconnaître les images réencodées ; les vidéos se comparent à la main.</source>
-        <translation type="unfinished"></translation>
+        <translation>Vertaa tiedostojen määrää. &quot;Tarkista sisältö&quot; vertaa tavuja ja tunnistaa uudelleen koodatut kuvat; videoita verrataan käsin.</translation>
     </message>
     <message>
         <location filename="../../launcher/tips_dialog.py" line="154"/>
@@ -5347,9 +6565,39 @@ Lisätäänkö tämä odottava muutos?</translation>
         <translation>Kirjoita kuvauspäivämäärä nimiin, jotta tiedostot järjestyvät kronologisesti.</translation>
     </message>
     <message>
+        <location filename="../../launcher/tips_dialog.py" line="182"/>
+        <source>Toujours garder une copie</source>
+        <translation>Säilytä aina kopio</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="186"/>
+        <source>Vérifier l&apos;espace disque</source>
+        <translation>Tarkista levytila</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="190"/>
+        <source>Tester sur un petit lot</source>
+        <translation>Testaa pienellä erällä</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="194"/>
+        <source>Laisser la synchronisation tranquille</source>
+        <translation>Jätä synkronointi rauhaan</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="198"/>
+        <source>Ne pas interrompre brutalement</source>
+        <translation>Älä keskeytä äkillisesti</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="202"/>
+        <source>Comparer source et destination</source>
+        <translation>Vertaa lähdettä ja kohdetta</translation>
+    </message>
+    <message>
         <location filename="../../launcher/tips_dialog.py" line="203"/>
         <source>Après une copie, comparez le contenu. Pour une conversion d&apos;image, activez « Vérifier le contenu » : le dHash reconnaît le JPEG et son AVIF ou WebP. Pour les vidéos, comparez la structure et les effectifs. Gardez le rapport jusqu&apos;à validation.</source>
-        <translation type="unfinished"></translation>
+        <translation>Vertaa sisältöä kopioinnin jälkeen. Kuvan muuntamista varten aktivoi &quot;Tarkista sisältö&quot;: dHash tunnistaa JPEG:n ja sen AVIF tai WebP. Vertaa videoiden rakennetta ja henkilöstömääriä. Säilytä raportti vahvistukseen asti.</translation>
     </message>
     <message>
         <location filename="../../launcher/tips_dialog.py" line="155"/>
@@ -5390,23 +6638,30 @@ Lisätäänkö tämä odottava muutos?</translation>
 <context>
     <name>UndoWorker</name>
     <message>
-        <location filename="../../modules/dedup/workers.py" line="141"/>
+        <location filename="../../modules/dedup/workers.py" line="171"/>
         <source>Restauration depuis le journal…</source>
         <translation>Palautetaan päiväkirjasta…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/workers.py" line="146"/>
+        <location filename="../../core/history.py" line="74"/>
+        <location filename="../../modules/dedup/workers.py" line="183"/>
         <source>{restored} fichier(s) restauré(s), {skipped} ignoré(s), {errors} erreur(s)</source>
         <translation>{restored} tiedosto(a) palautettu, {skipped} ohitettu, {errors} virhettä</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/workers.py" line="175"/>
-        <location filename="../../modules/tags/workers.py" line="350"/>
+        <location filename="../../core/history.py" line="76"/>
+        <location filename="../../modules/rename/workers.py" line="316"/>
+        <location filename="../../modules/rename/workers.py" line="330"/>
+        <location filename="../../modules/rename/workers.py" line="337"/>
+        <location filename="../../modules/tags/workers.py" line="784"/>
         <source>{ok} fichier(s) restauré(s), {errors} erreur(s)</source>
         <translation>{ok} tiedosto(a) palautettu, {errors} virhettä</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/workers.py" line="316"/>
+        <location filename="../../core/history.py" line="77"/>
+        <location filename="../../modules/tags/workers.py" line="710"/>
+        <location filename="../../modules/tags/workers.py" line="716"/>
+        <location filename="../../modules/tags/workers.py" line="728"/>
         <source>Aucune sauvegarde d&apos;annulation exploitable</source>
         <translation>Ei käyttökelpoista kumoamisvarmuuskopiota</translation>
     </message>
@@ -5442,232 +6697,713 @@ Lisätäänkö tämä odottava muutos?</translation>
 <context>
     <name>UpdateController</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="74"/>
-        <location filename="../../ui/updates_ui.py" line="663"/>
+        <location filename="../../ui/updates_ui.py" line="94"/>
+        <location filename="../../ui/updates_ui.py" line="1102"/>
+        <location filename="../../ui/updates_ui.py" line="1113"/>
+        <location filename="../../ui/updates_ui.py" line="1118"/>
+        <location filename="../../ui/updates_ui.py" line="1195"/>
         <source>Mises à jour</source>
-        <translation type="unfinished"></translation>
+        <translation>Päivitykset</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="664"/>
+        <location filename="../../ui/updates_ui.py" line="1103"/>
+        <source>Azimut a été mis à jour vers la version {version}.</source>
+        <translation>Azimut on päivitetty versioon {version}.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="1114"/>
+        <source>La mise à jour vers la version {version} a échoué : {message}</source>
+        <translation>Päivitys versioon {version} epäonnistui: {message}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="1119"/>
+        <source>La mise à jour vers la version {version} a été lancée.</source>
+        <translation>Päivitys versioon {version} on julkaistu.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="1196"/>
         <source>Azimut est à jour.</source>
-        <translation type="unfinished"></translation>
+        <translation>Azimut on ajan tasalla.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="696"/>
+        <location filename="../../ui/updates_ui.py" line="111"/>
+        <location filename="../../ui/updates_ui.py" line="1111"/>
+        <location filename="../../ui/updates_ui.py" line="1233"/>
         <source>Erreur inconnue.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tuntematon virhe.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="76"/>
+        <location filename="../../ui/updates_ui.py" line="96"/>
         <source>Impossible de vérifier les mises à jour.
 {message}</source>
-        <translation type="unfinished"></translation>
+        <translation>Päivityksiä ei voi tarkistaa.
+{message}</translation>
     </message>
 </context>
 <context>
     <name>UpdateDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="59"/>
+        <location filename="../../ui/updates_ui.py" line="76"/>
         <source>Ouvrir l&apos;installeur</source>
-        <translation type="unfinished"></translation>
+        <translation>Avaa asennusohjelma</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="61"/>
+        <location filename="../../ui/updates_ui.py" line="78"/>
         <source>Ouvrir le DMG</source>
-        <translation type="unfinished"></translation>
+        <translation>Avaa DMG</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="62"/>
+        <location filename="../../ui/updates_ui.py" line="82"/>
         <source>Ouvrir le dossier</source>
-        <translation type="unfinished"></translation>
+        <translation>Avaa kansio</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="166"/>
-        <location filename="../../ui/updates_ui.py" line="175"/>
-        <location filename="../../ui/updates_ui.py" line="418"/>
-        <location filename="../../ui/updates_ui.py" line="427"/>
-        <location filename="../../ui/updates_ui.py" line="466"/>
-        <location filename="../../ui/updates_ui.py" line="482"/>
-        <location filename="../../ui/updates_ui.py" line="494"/>
-        <location filename="../../ui/updates_ui.py" line="515"/>
-        <location filename="../../ui/updates_ui.py" line="524"/>
-        <location filename="../../ui/updates_ui.py" line="532"/>
-        <location filename="../../ui/updates_ui.py" line="536"/>
+        <location filename="../../ui/updates_ui.py" line="441"/>
+        <location filename="../../ui/updates_ui.py" line="450"/>
+        <location filename="../../ui/updates_ui.py" line="712"/>
+        <location filename="../../ui/updates_ui.py" line="722"/>
+        <location filename="../../ui/updates_ui.py" line="761"/>
+        <location filename="../../ui/updates_ui.py" line="783"/>
+        <location filename="../../ui/updates_ui.py" line="799"/>
+        <location filename="../../ui/updates_ui.py" line="821"/>
+        <location filename="../../ui/updates_ui.py" line="830"/>
+        <location filename="../../ui/updates_ui.py" line="841"/>
+        <location filename="../../ui/updates_ui.py" line="865"/>
+        <location filename="../../ui/updates_ui.py" line="880"/>
+        <location filename="../../ui/updates_ui.py" line="886"/>
+        <location filename="../../ui/updates_ui.py" line="899"/>
+        <location filename="../../ui/updates_ui.py" line="908"/>
+        <location filename="../../ui/updates_ui.py" line="995"/>
+        <location filename="../../ui/updates_ui.py" line="1008"/>
         <source>Mise à jour d&apos;Azimut</source>
-        <translation type="unfinished"></translation>
+        <translation>Azimut päivitys</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="448"/>
+        <source>La version {version} est disponible.</source>
+        <translation>Versio {version} on saatavilla.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="454"/>
+        <source>Version installée : {version}</source>
+        <translation>Asennettu versio: {version}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="466"/>
+        <source>Cette version doit être installée manuellement.</source>
+        <translation>Tämä versio on asennettava manuaalisesti.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="471"/>
+        <source>Aucun paquet n&apos;est proposé pour cette installation. Ouvrez la page de téléchargement.</source>
+        <translation>Tälle asennukselle ei tarjota paketteja. Avaa lataussivu.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="475"/>
+        <source>Voir les nouveautés</source>
+        <translation>Katso mitä uutta</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="488"/>
+        <source>Progression du téléchargement</source>
+        <translation>Latauksen edistyminen</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="506"/>
+        <source>Ignorer cette version</source>
+        <translation>Ohita tämä versio</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="509"/>
+        <source>Plus tard</source>
+        <translation>Myöhemmin</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="512"/>
+        <source>Télécharger la mise à jour</source>
+        <translation>Lataa päivitys</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="515"/>
+        <source>Annuler</source>
+        <translation>Peruuta</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="523"/>
+        <source>Fermer</source>
+        <translation>Lähellä</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="103"/>
+        <location filename="../../ui/updates_ui.py" line="544"/>
+        <source>Ouvrir la page de téléchargement</source>
+        <translation>Avaa lataussivu</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="74"/>
+        <source>Installer et redémarrer</source>
+        <translation>Asenna ja käynnistä uudelleen</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="80"/>
+        <source>Ouvrir dans le centre de logiciels</source>
+        <translation>Avaa Ohjelmistokeskuksessa</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="571"/>
+        <source>{size} · publiée le {date}</source>
+        <translation>{size} · julkaistu {date}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="575"/>
+        <source>Publiée le {date}</source>
+        <translation>Julkaistu {date}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="595"/>
+        <source>Terminez le traitement en cours avant d&apos;installer la mise à jour.</source>
+        <translation>Suorita nykyinen käsittely loppuun ennen päivityksen asentamista.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="614"/>
+        <source>Téléchargement en cours…</source>
+        <translation>Lataus käynnissä…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="667"/>
+        <source>Téléchargement terminé et vérifié.</source>
+        <translation>Lataus valmis ja vahvistettu.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="685"/>
+        <location filename="../../ui/updates_ui.py" line="1006"/>
+        <source>Erreur inconnue.</source>
+        <translation>Tuntematon virhe.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="686"/>
+        <source>Téléchargement impossible : {message}</source>
+        <translation>Ei voi ladata: {message}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="697"/>
+        <source>Téléchargement annulé ; il reprendra à cet endroit.</source>
+        <translation>Lataus peruutettu; se jatkuu tässä paikassa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="713"/>
+        <source>Le dossier de téléchargement n&apos;a pas pu être ouvert.</source>
+        <translation>Latauskansiota ei voitu avata.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="723"/>
+        <location filename="../../ui/updates_ui.py" line="784"/>
+        <source>Un traitement est en cours. Terminez-le avant d&apos;installer la mise à jour.</source>
+        <translation>Hoito on meneillään. Suorita se ennen päivityksen asentamista.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="733"/>
+        <source>Vérification du fichier…</source>
+        <translation>Tarkistetaan tiedostoa…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="762"/>
+        <source>Le fichier téléchargé est incomplet ou a changé. Téléchargez à nouveau la mise à jour.</source>
+        <translation>Ladattu tiedosto on epätäydellinen tai muuttunut. Lataa päivitys uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="800"/>
+        <location filename="../../ui/updates_ui.py" line="831"/>
+        <source>La mise à jour va remplacer Azimut et le redémarrer. Continuer ?</source>
+        <translation>Päivitys korvaa Azimutin ja käynnistää sen uudelleen. Jatketaanko?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="842"/>
+        <source>L&apos;installeur va s&apos;ouvrir et fermer Azimut. Continuer ?</source>
+        <translation>Asennusohjelma avaa ja sulkee Azimut. Jatka ?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="918"/>
+        <source>Installation de la mise à jour…</source>
+        <translation>Asennetaan päivitystä…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="981"/>
+        <source>Mise à jour installée. Redémarrage…</source>
+        <translation>Päivitys asennettu. Käynnistä uudelleen…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="996"/>
+        <source>Mise à jour installée. Redémarrez Azimut.</source>
+        <translation>Päivitys asennettu. Käynnistä Azimut uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="1009"/>
+        <source>La mise à jour n&apos;a pas pu être installée : {message}</source>
+        <translation>Päivitystä ei voitu asentaa: {message}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="819"/>
+        <location filename="../../ui/updates_ui.py" line="822"/>
+        <location filename="../../ui/updates_ui.py" line="863"/>
+        <location filename="../../ui/updates_ui.py" line="866"/>
+        <source>L&apos;installeur n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
+        <translation>Asennusohjelmaa ei voitu avata. Avaa kansio ja käynnistä se manuaalisesti.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="878"/>
+        <location filename="../../ui/updates_ui.py" line="881"/>
+        <source>Le DMG n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
+        <translation>DMG ei voitu avata. Avaa kansio ja käynnistä se manuaalisesti.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="909"/>
+        <source>Fermez Azimut avant de remplacer l&apos;ancienne version.</source>
+        <translation>Sulje Azimut ennen vanhan version vaihtamista.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="897"/>
+        <location filename="../../ui/updates_ui.py" line="900"/>
+        <source>Le paquet a été téléchargé. Installez-le avec le centre de logiciels de votre système.</source>
+        <translation>Paketti on ladattu. Asenna se järjestelmäsi ohjelmistokeskuksen avulla.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="887"/>
+        <source>Le paquet va s&apos;ouvrir dans le centre de logiciels. Continuer ?</source>
+        <translation>Paketti avautuu Ohjelmistokeskuksessa. Jatka ?</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateErrors</name>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="116"/>
+        <source>Signature de mise à jour invalide.</source>
+        <translation>Virheellinen päivityksen allekirjoitus.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="118"/>
+        <source>Taille de manifeste invalide.</source>
+        <translation>Virheellinen luettelon koko.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="120"/>
+        <source>Taille de signature invalide.</source>
+        <translation>Virheellinen allekirjoituksen koko.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="122"/>
+        <source>Signature de mise à jour illisible.</source>
+        <translation>Lukematon päivityksen allekirjoitus.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="124"/>
+        <source>Identifiant de clé invalide.</source>
+        <translation>Virheellinen avaintunnus.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="126"/>
+        <source>Cette mise à jour a été signée par une clé inconnue.</source>
+        <translation>Tämä päivitys allekirjoitettiin tuntemattomalla avaimella.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="129"/>
+        <source>La signature de la mise à jour ne correspond pas au manifeste.</source>
+        <translation>Päivityksen allekirjoitus ei vastaa luetteloa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="132"/>
+        <source>Manifeste de mise à jour illisible.</source>
+        <translation>Lukematon päivitysluettelo.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="134"/>
+        <source>Version de manifeste non prise en charge.</source>
+        <translation>Luetteloversiota ei tueta.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="136"/>
+        <source>Champ « {field} » invalide.</source>
+        <translation>Virheellinen &quot;{field}&quot; -kenttä.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="138"/>
+        <source>Version invalide dans « {field} ».</source>
+        <translation>Virheellinen versio kohdassa &quot;{field}&quot;.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="140"/>
+        <source>Date de publication invalide.</source>
+        <translation>Virheellinen julkaisupäivämäärä.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="142"/>
+        <source>Adresse des notes de version invalide.</source>
+        <translation>Virheellinen julkaisutietojen osoite.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="144"/>
+        <source>Adresse des notes de version hors du dépôt officiel.</source>
+        <translation>Julkaisutietojen osoite virallisen arkiston ulkopuolella.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="147"/>
+        <source>Aucun fichier publié dans le manifeste.</source>
+        <translation>Luettelossa ei ole julkaistu tiedostoja.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="149"/>
+        <source>Identifiant de fichier invalide.</source>
+        <translation>Virheellinen tiedostotunniste.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="151"/>
+        <source>Description du fichier « {key} » invalide.</source>
+        <translation>Virheellinen tiedoston kuvaus &quot;{key}&quot;.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="153"/>
+        <source>Nom de fichier invalide pour « {key} ».</source>
+        <translation>Virheellinen tiedostonimi &apos;{key}&apos;.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="155"/>
+        <source>Nom de fichier invalide.</source>
+        <translation>Virheellinen tiedostonimi.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="157"/>
+        <source>Le nom du fichier ne correspond pas à la version publiée.</source>
+        <translation>Tiedoston nimi ei vastaa julkaistua versiota.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="160"/>
+        <source>Deux fichiers publiés portent le même nom.</source>
+        <translation>Kahdella julkaistulla tiedostolla on sama nimi.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="163"/>
+        <source>Taille de fichier invalide pour « {key} ».</source>
+        <translation>Virheellinen tiedostokoko &apos;{key}&apos;.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="165"/>
+        <source>Empreinte SHA-256 invalide pour « {key} ».</source>
+        <translation>Virheellinen SHA-256-sormenjälki kohteelle &quot;{key}&quot;.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="168"/>
+        <source>Version client minimale invalide.</source>
+        <translation>Virheellinen vähimmäisasiakasversio.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="170"/>
+        <source>Le tag de release ne correspond pas à la version.</source>
+        <translation>Julkaisutunniste ei vastaa versiota.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="173"/>
-        <source>La version {version} est disponible.</source>
-        <translation type="unfinished"></translation>
+        <source>Tag de release invalide.</source>
+        <translation>Virheellinen julkaisutunniste.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="179"/>
-        <source>Version installée : {version}</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../ui/updates_ui.py" line="175"/>
+        <source>Une mise à jour manuelle est nécessaire.</source>
+        <translation>Manuaalinen päivitys vaaditaan.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="190"/>
-        <source>Cette version doit être installée manuellement.</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../ui/updates_ui.py" line="178"/>
+        <source>Le certificat HTTPS du serveur n&apos;a pas pu être vérifié. Vérifiez la date de l&apos;ordinateur, puis réessayez.</source>
+        <translation>Palvelimen HTTPS-varmennetta ei voitu vahvistaa. Tarkista tietokoneen päivämäärä ja yritä sitten uudelleen.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="195"/>
-        <source>Aucun paquet n&apos;est proposé pour cette installation. Ouvrez la page de téléchargement.</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../ui/updates_ui.py" line="182"/>
+        <source>La connexion sécurisée avec le serveur de mises à jour a échoué.</source>
+        <translation>Suojattu yhteys päivityspalvelimeen epäonnistui.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="199"/>
-        <source>Voir les nouveautés</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../ui/updates_ui.py" line="185"/>
+        <source>Le nom du serveur de mises à jour n&apos;a pas pu être trouvé (DNS).</source>
+        <translation>Päivityspalvelimen nimeä ei löydy (DNS).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="212"/>
-        <source>Progression du téléchargement</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../ui/updates_ui.py" line="188"/>
+        <source>Le serveur de mises à jour ne répond pas (délai dépassé).</source>
+        <translation>Päivityspalvelin ei vastaa (aikakatkaisu).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="229"/>
-        <source>Ignorer cette version</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../ui/updates_ui.py" line="191"/>
+        <source>La connexion au serveur de mises à jour a été refusée.</source>
+        <translation>Yhteys päivityspalvelimeen evättiin.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="232"/>
-        <source>Plus tard</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../ui/updates_ui.py" line="194"/>
+        <source>Le serveur de mises à jour est injoignable ({detail}).</source>
+        <translation>Päivityspalvelimeen ei saada yhteyttä ({detail}).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="197"/>
+        <source>Le serveur de mises à jour est injoignable.</source>
+        <translation>Päivityspalvelimeen ei saada yhteyttä.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="200"/>
+        <source>La redirection de mise à jour a été refusée.</source>
+        <translation>Päivityksen uudelleenohjaus hylättiin.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="203"/>
+        <source>GitHub a refusé la requête de mise à jour (HTTP 403).</source>
+        <translation>GitHub hylkäsi päivityspyynnön (HTTP 403).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="206"/>
+        <source>Le serveur de mises à jour ne trouve pas le fichier demandé (HTTP 404).</source>
+        <translation>Päivityspalvelin ei löydä pyydettyä tiedostoa (HTTP 404).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="209"/>
+        <source>Trop de demandes au serveur de mises à jour (HTTP 429). Réessayez plus tard.</source>
+        <translation>Liian monta pyyntöä päivityspalvelimelle (HTTP 429). Yritä myöhemmin uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="213"/>
+        <source>Le serveur de mises à jour a renvoyé une erreur (HTTP {status}).</source>
+        <translation>Päivityspalvelin palautti virheen (HTTP {status}).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="216"/>
+        <source>Réponse HTTP {status}.</source>
+        <translation>HTTP-vastaus {status}.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="218"/>
+        <source>Réponse de mise à jour incomplète.</source>
+        <translation>Epätäydellinen päivityksen vastaus.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="222"/>
+        <source>Réponse de mise à jour illisible.</source>
+        <translation>Lukematon päivitysvastaus.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="224"/>
+        <source>Réponse de mise à jour trop volumineuse.</source>
+        <translation>Päivitysvastaus liian suuri.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="226"/>
+        <source>Adresse de mise à jour refusée.</source>
+        <translation>Osoitteen päivitys hylätty.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="228"/>
+        <source>Aucun paquet à télécharger pour cette installation.</source>
+        <translation>Ei ladattavia paketteja tälle asennukselle.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="231"/>
+        <source>Taille de paquet invalide.</source>
+        <translation>Virheellinen paketin koko.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="233"/>
+        <source>Nom de paquet invalide.</source>
+        <translation>Virheellinen paketin nimi.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="235"/>
-        <source>Télécharger la mise à jour</source>
-        <translation type="unfinished"></translation>
+        <source>Le paquet ne correspond pas à cette installation.</source>
+        <translation>Paketti ei vastaa tätä asennusta.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="238"/>
-        <source>Annuler</source>
-        <translation type="unfinished"></translation>
+        <source>L&apos;adresse de téléchargement ne correspond pas au manifeste.</source>
+        <translation>Latausosoite ei vastaa luetteloa.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="245"/>
-        <source>Fermer</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../ui/updates_ui.py" line="241"/>
+        <source>Téléchargement en pause après plusieurs échecs réseau. Réessayez plus tard ; la reprise continuera.</source>
+        <translation>Lataus keskeytetty useiden verkkovikojen jälkeen. Yritä myöhemmin uudelleen; lataus jatkuu.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="83"/>
-        <location filename="../../ui/updates_ui.py" line="266"/>
-        <source>Ouvrir la page de téléchargement</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../ui/updates_ui.py" line="246"/>
+        <source>Version de cache invalide.</source>
+        <translation>Virheellinen välimuistiversio.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="289"/>
-        <source>{size} · publiée le {date}</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../ui/updates_ui.py" line="248"/>
+        <source>Le dossier de téléchargement est inaccessible.</source>
+        <translation>Latauskansioon ei pääse.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="250"/>
+        <source>L&apos;ancien téléchargement ne peut pas être remplacé.</source>
+        <translation>Vanhaa latausta ei voi korvata.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="253"/>
+        <source>Le paquet vérifié ne peut pas être installé dans le cache.</source>
+        <translation>Vahvistettua pakettia ei voi asentaa välimuistiin.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="256"/>
+        <source>Espace disque insuffisant pour télécharger la mise à jour.</source>
+        <translation>Levytila ​​ei riitä päivityksen lataamiseen.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="259"/>
+        <source>L&apos;empreinte SHA-256 du paquet ne correspond pas.</source>
+        <translation>Paketin SHA-256-sormenjälki ei täsmää.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="262"/>
+        <source>Téléchargement impossible.</source>
+        <translation>Ei voi ladata.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="264"/>
+        <source>Réponse HTTP {status} pendant le téléchargement.</source>
+        <translation>HTTP-vastaus {status} latauksen aikana.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="267"/>
+        <source>Téléchargement interrompu par le réseau.</source>
+        <translation>Lataus keskeytti verkon.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="270"/>
+        <source>Le fichier de mise à jour ne peut pas être écrit.</source>
+        <translation>Päivitystiedostoa ei voi kirjoittaa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="307"/>
+        <source>Le catalogue de mise à jour est trop ancien.</source>
+        <translation>Päivitysluettelo on liian vanha.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="310"/>
+        <source>Le catalogue de mise à jour est daté dans le futur.</source>
+        <translation>Päivitysluettelo on päivätty tulevaisuuteen.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="313"/>
+        <source>Le manifeste ne correspond pas au catalogue signé.</source>
+        <translation>Luettelo ei vastaa allekirjoitettua luetteloa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="316"/>
+        <source>Catalogue de mise à jour invalide.</source>
+        <translation>Virheellinen päivitysluettelo.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="319"/>
+        <source>Le dossier d&apos;installation n&apos;est pas accessible en écriture.</source>
+        <translation>Asennuskansioon ei voi kirjoittaa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="322"/>
+        <source>La mise à jour n&apos;a pas pu être installée.</source>
+        <translation>Päivitystä ei voitu asentaa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="220"/>
+        <location filename="../../ui/updates_ui.py" line="273"/>
+        <source>Contenu de mise à jour illisible.</source>
+        <translation>Lukematon päivityssisältö.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="275"/>
+        <source>Le paquet reçu dépasse la taille annoncée.</source>
+        <translation>Vastaanotettu paketti ylittää ilmoitetun koon.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="278"/>
+        <source>Le fichier de mise à jour n&apos;a pas pu être finalisé.</source>
+        <translation>Päivitystiedostoa ei voitu viimeistellä.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="281"/>
+        <source>Le fichier de mise à jour est introuvable.</source>
+        <translation>Päivitystiedostoa ei löytynyt.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="284"/>
+        <source>Téléchargement incomplet ; reprise en cours.</source>
+        <translation>Epätäydellinen lataus; toipuminen käynnissä.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="287"/>
+        <source>Le paquet téléchargé n&apos;a pas la taille annoncée.</source>
+        <translation>Ladattu paketti ei ole ilmoitetun kokoinen.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="290"/>
+        <source>Le paquet téléchargé ne peut pas être relu.</source>
+        <translation>Ladattua pakettia ei voi toistaa uudelleen.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="293"/>
-        <source>Publiée le {date}</source>
-        <translation type="unfinished"></translation>
+        <source>Le téléchargement n&apos;a pas pu reprendre.</source>
+        <translation>Lataamista ei voitu jatkaa.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="309"/>
-        <source>Terminez le traitement en cours avant d&apos;installer la mise à jour.</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../ui/updates_ui.py" line="296"/>
+        <source>Téléchargement annulé.</source>
+        <translation>Lataus peruutettu.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="327"/>
-        <source>Téléchargement en cours…</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../ui/updates_ui.py" line="298"/>
+        <source>Le verrou du cache de mise à jour est inaccessible.</source>
+        <translation>Päivitysvälimuistin lukitus ei ole käytettävissä.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="375"/>
-        <source>Téléchargement terminé et vérifié.</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../ui/updates_ui.py" line="301"/>
+        <source>Le verrou du cache de mise à jour est indisponible.</source>
+        <translation>Päivitysvälimuistin lukitus ei ole käytettävissä.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="392"/>
-        <source>Erreur inconnue.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="393"/>
-        <source>Téléchargement impossible : {message}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="403"/>
-        <source>Téléchargement annulé ; il reprendra à cet endroit.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="419"/>
-        <source>Le dossier de téléchargement n&apos;a pas pu être ouvert.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="428"/>
-        <location filename="../../ui/updates_ui.py" line="483"/>
-        <source>Un traitement est en cours. Terminez-le avant d&apos;installer la mise à jour.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="438"/>
-        <source>Vérification du fichier…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="467"/>
-        <source>Le fichier téléchargé est incomplet ou a changé. Téléchargez à nouveau la mise à jour.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="495"/>
-        <source>L&apos;installeur va s&apos;ouvrir et fermer Azimut. Continuer ?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="516"/>
-        <source>L&apos;installeur n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="525"/>
-        <source>Le DMG n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="533"/>
-        <source>Fermez Azimut avant de remplacer l&apos;ancienne version.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="537"/>
-        <source>Le paquet a été téléchargé. Installez-le avec le centre de logiciels de votre système.</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../ui/updates_ui.py" line="304"/>
+        <source>Un autre téléchargement de cette version est déjà en cours.</source>
+        <translation>Tämän version toinen lataus on jo käynnissä.</translation>
     </message>
 </context>
 <context>
     <name>VerifyWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="204"/>
+        <location filename="../../modules/convert/workers.py" line="209"/>
         <source>Dossier de sortie introuvable : {path}</source>
         <translation>Tulostekansiota ei löytynyt: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="207"/>
+        <location filename="../../core/history.py" line="44"/>
+        <location filename="../../modules/convert/workers.py" line="212"/>
         <source>Aucun dossier de sortie à vérifier.</source>
         <translation>Ei tarkistettavaa tulostekansiota.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="210"/>
+        <location filename="../../core/history.py" line="45"/>
+        <location filename="../../modules/convert/workers.py" line="225"/>
+        <source>Aucun dossier de sortie vérifiable (déjà en cours de traitement).</source>
+        <translation>Ei todennettavissa olevia tulostietueita (jo käsitellään).</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/workers.py" line="231"/>
         <source>Recherche des conversions interrompues…</source>
         <translation>Etsitään keskeytyneitä muunnoksia…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="222"/>
+        <location filename="../../modules/convert/workers.py" line="243"/>
         <source>FFprobe introuvable : le contenu des vidéos et des audios n&apos;est pas contrôlé.</source>
         <translation>FFprobea ei löytynyt: videoiden ja äänitiedostojen sisältöä ei tarkisteta.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="245"/>
+        <location filename="../../modules/convert/workers.py" line="261"/>
+        <source>{count} image(s) dans un format non contrôlable par Pillow : non vérifiée(s).</source>
+        <translation>{count}-kuva(t) muodossa, jota Pillow ei voi hallita: ei valittu.</translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="47"/>
+        <location filename="../../modules/convert/workers.py" line="289"/>
         <source>{checked} fichier(s) contrôlé(s), {bad} suspect(s).</source>
         <translation>{checked} tiedostoa tarkistettu, {bad} epäilyttävää.</translation>
     </message>
@@ -5675,57 +7411,57 @@ Lisätäänkö tämä odottava muutos?</translation>
 <context>
     <name>VideoPreview</name>
     <message>
-        <location filename="../../ui/widgets.py" line="2883"/>
+        <location filename="../../ui/widgets.py" line="2911"/>
         <source>Lire ou mettre en pause</source>
         <translation>Toista tai keskeytä</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="2886"/>
+        <location filename="../../ui/widgets.py" line="2914"/>
         <source>Position dans le média</source>
         <translation>Sijainti mediassa</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="2911"/>
+        <location filename="../../ui/widgets.py" line="2939"/>
         <source>Couper ou rétablir le son</source>
         <translation>Mykistä tai poista mykistys</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="2914"/>
-        <location filename="../../ui/widgets.py" line="2921"/>
+        <location filename="../../ui/widgets.py" line="2942"/>
+        <location filename="../../ui/widgets.py" line="2949"/>
         <source>Volume</source>
         <translation>Äänenvoimakkuus</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="2967"/>
+        <location filename="../../ui/widgets.py" line="2995"/>
         <source>Lecture vidéo indisponible
 (installez PySide6-Addons)</source>
         <translation>Videon toisto ei ole käytettävissä
 (asenna PySide6-Addons)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="3008"/>
+        <location filename="../../ui/widgets.py" line="3036"/>
         <source>Chargement…</source>
         <translation>Ladataan…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="3193"/>
+        <location filename="../../ui/widgets.py" line="3221"/>
         <source>Mettre en pause</source>
         <translation>Tauko</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="3193"/>
+        <location filename="../../ui/widgets.py" line="3221"/>
         <source>Lire</source>
         <translation>Lukea</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="3203"/>
+        <location filename="../../ui/widgets.py" line="3231"/>
         <source>Lecture impossible
 {reason}</source>
         <translation>Ei osaa lukea
 {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="3174"/>
+        <location filename="../../ui/widgets.py" line="3202"/>
         <source>Aperçu vidéo limité (codec non pris en charge)</source>
         <translation>Rajoitettu videon esikatselu (kodekkia ei tueta)</translation>
     </message>
@@ -5733,121 +7469,121 @@ Lisätäänkö tämä odottava muutos?</translation>
 <context>
     <name>WelcomeDialog</name>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="723"/>
-        <location filename="../../launcher/welcome_dialog.py" line="752"/>
-        <location filename="../../launcher/welcome_dialog.py" line="873"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1264"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1265"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1282"/>
+        <location filename="../../launcher/welcome_dialog.py" line="736"/>
+        <location filename="../../launcher/welcome_dialog.py" line="765"/>
+        <location filename="../../launcher/welcome_dialog.py" line="886"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1295"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1296"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1313"/>
         <source>Bienvenue dans Azimut</source>
         <translation>Tervetuloa Azimutiin</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="753"/>
-        <location filename="../../launcher/welcome_dialog.py" line="875"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1267"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1283"/>
+        <location filename="../../launcher/welcome_dialog.py" line="766"/>
+        <location filename="../../launcher/welcome_dialog.py" line="888"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1298"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1314"/>
         <source>Quelques réglages, puis vous êtes prêt.</source>
         <translation>Muutama asetus, niin olet valmis.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1016"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1271"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1326"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1044"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1302"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1367"/>
         <source>Vos outils</source>
         <translation>Työkalusi</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1017"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1276"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1328"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1045"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1307"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1369"/>
         <source>Six modules pour préparer, convertir, vérifier et ranger vos médias.</source>
         <translation>Kuusi moduulia mediasi valmisteluun, muuntamiseen, tarkistamiseen ja järjestämiseen.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="870"/>
-        <location filename="../../launcher/welcome_dialog.py" line="930"/>
-        <location filename="../../launcher/welcome_dialog.py" line="983"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1281"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1304"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1320"/>
+        <location filename="../../launcher/welcome_dialog.py" line="883"/>
+        <location filename="../../launcher/welcome_dialog.py" line="958"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1011"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1312"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1345"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1361"/>
         <source>Aperçu en direct</source>
         <translation>Live-esikatselu</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="844"/>
-        <location filename="../../launcher/welcome_dialog.py" line="879"/>
-        <location filename="../../launcher/welcome_dialog.py" line="896"/>
-        <location filename="../../launcher/welcome_dialog.py" line="947"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1272"/>
+        <location filename="../../launcher/welcome_dialog.py" line="857"/>
+        <location filename="../../launcher/welcome_dialog.py" line="892"/>
+        <location filename="../../launcher/welcome_dialog.py" line="909"/>
+        <location filename="../../launcher/welcome_dialog.py" line="975"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1303"/>
         <source>Chaque choix s&apos;applique immédiatement ; l&apos;aperçu en tient compte.</source>
         <translation>Jokainen valinta otetaan käyttöön heti; esikatselu seuraa sitä.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1339"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1380"/>
         <source>Ignorer</source>
         <translation>Ohita</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1341"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1382"/>
         <source>Fermer l&apos;accueil ; les réglages choisis sont conservés.</source>
         <translation>Sulje tervetuloruutu; valitut asetukset säilyvät.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1246"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1277"/>
         <source>Commencer</source>
         <translation>Aloita</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="895"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1269"/>
+        <location filename="../../launcher/welcome_dialog.py" line="908"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1300"/>
         <source>Apparence</source>
-        <translation type="unfinished">Ulkonäkö</translation>
+        <translation>Ulkonäkö</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="946"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1270"/>
+        <location filename="../../launcher/welcome_dialog.py" line="974"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1301"/>
         <source>Icônes</source>
-        <translation type="unfinished">Kuvakkeet</translation>
+        <translation>Kuvakkeet</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1248"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1279"/>
         <source>Ouvrir Azimut avec ces réglages. Vous pourrez les modifier dans Préférences.</source>
         <translation>Avaa Azimut näillä asetuksilla. Voit muuttaa niitä myöhemmin Asetuksissa.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1303"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1344"/>
         <source>Aperçu de la sélection de ligne</source>
-        <translation type="unfinished"></translation>
+        <translation>Rivin korostuksen esikatselu</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1362"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1403"/>
         <source>Les icônes Papicons restent fixes ; choisissez Lucide Animées pour les voir s&apos;animer.</source>
         <translation>Papicons-kuvakkeet pysyvät paikallaan; valitse Lucide Animoidut nähdäksesi ne liikkeessä.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1366"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1407"/>
         <source>Les animations sont réduites : l&apos;icône reste fixe. Désactivez « Réduire les animations » pour la voir bouger.</source>
         <translation>Animaatiot on vähennetty: kuvake pysyy paikallaan. Poista «Vähennä animaatioita» käytöstä nähdäksesi sen liikkuvan.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1370"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1411"/>
         <source>Survolez l&apos;icône : elle s&apos;anime lorsque les animations sont actives.</source>
         <translation>Vie kursori kuvakkeen päälle: se animoituu, kun animaatiot ovat käytössä.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1394"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1435"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: luettelo tulossa pian, varalla englanti ja sitten ranska.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="843"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1268"/>
+        <location filename="../../launcher/welcome_dialog.py" line="856"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1299"/>
         <source>Choisissez votre langue</source>
         <translation>Valitse kieli</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1246"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1277"/>
         <source>Suivant</source>
         <translation>Seuraava</translation>
     </message>
@@ -5855,42 +7591,42 @@ Lisätäänkö tämä odottava muutos?</translation>
 <context>
     <name>Widgets</name>
     <message>
-        <location filename="../../ui/widgets.py" line="119"/>
+        <location filename="../../ui/widgets.py" line="120"/>
         <source>Aperçu indisponible</source>
         <translation>Esikatselu ei ole käytettävissä</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="383"/>
+        <location filename="../../ui/widgets.py" line="390"/>
         <source>disponible</source>
         <translation>saatavilla</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="383"/>
+        <location filename="../../ui/widgets.py" line="390"/>
         <source>facultatif ou incomplet</source>
         <translation>valinnainen tai epätäydellinen</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="384"/>
+        <location filename="../../ui/widgets.py" line="391"/>
         <source>introuvable ou en erreur</source>
         <translation>ei löydy tai se on virheellinen</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="384"/>
+        <location filename="../../ui/widgets.py" line="391"/>
         <source>information</source>
         <translation>tiedot</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="385"/>
+        <location filename="../../ui/widgets.py" line="392"/>
         <source>état inconnu</source>
         <translation>tuntematon tila</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="2207"/>
+        <location filename="../../ui/widgets.py" line="2217"/>
         <source>Aucun élément</source>
         <translation>Ei kohteita</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="2499"/>
+        <location filename="../../ui/widgets.py" line="2521"/>
         <source>{label}
 {name}
 (ffmpeg requis pour l&apos;aperçu)</source>
@@ -5899,7 +7635,7 @@ Lisätäänkö tämä odottava muutos?</translation>
 (esikatseluun vaaditaan ffmpeg)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="2612"/>
+        <location filename="../../ui/widgets.py" line="2634"/>
         <source>PDF
 {name}
 (aperçu indisponible : installez poppler ou Ghostscript)</source>
@@ -5908,14 +7644,14 @@ Lisätäänkö tämä odottava muutos?</translation>
 (esikatselu ei ole käytettävissä: asenna poppler tai Ghostscript)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="2629"/>
+        <location filename="../../ui/widgets.py" line="2651"/>
         <source>Audio
 {name}</source>
         <translation>Ääni
 {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="2659"/>
+        <location filename="../../ui/widgets.py" line="2681"/>
         <source>Vidéo
 {name}
 (ffmpeg requis pour l&apos;aperçu)</source>
@@ -5924,7 +7660,7 @@ Lisätäänkö tämä odottava muutos?</translation>
 (esikatseluun vaaditaan ffmpeg)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="2681"/>
+        <location filename="../../ui/widgets.py" line="2703"/>
         <source>Vidéo
 {name}
 ({reason})</source>
@@ -5933,7 +7669,7 @@ Lisätäänkö tämä odottava muutos?</translation>
 ({reason})</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="2707"/>
+        <location filename="../../ui/widgets.py" line="2729"/>
         <source>Image</source>
         <translation>Kuva</translation>
     </message>
@@ -5941,12 +7677,14 @@ Lisätäänkö tämä odottava muutos?</translation>
 <context>
     <name>WriteWorker</name>
     <message>
-        <location filename="../../modules/tags/workers.py" line="209"/>
+        <location filename="../../core/history.py" line="91"/>
+        <location filename="../../modules/tags/workers.py" line="487"/>
         <source>Modifications refusées : {reason}</source>
         <translation>Muutokset hylätty: {reason}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/workers.py" line="224"/>
+        <location filename="../../core/history.py" line="92"/>
+        <location filename="../../modules/tags/workers.py" line="528"/>
         <source>{ok} fichier(s) modifié(s), {errors} erreur(s)</source>
         <translation>{ok} tiedosto(a) muutettu, {errors} virhettä</translation>
     </message>
@@ -5954,47 +7692,47 @@ Lisätäänkö tämä odottava muutos?</translation>
 <context>
     <name>_GpsDialog</name>
     <message>
-        <location filename="../../modules/tags/window.py" line="41"/>
+        <location filename="../../modules/tags/window.py" line="42"/>
         <source>Définir la position GPS</source>
         <translation>Aseta GPS-sijainti</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="45"/>
+        <location filename="../../modules/tags/window.py" line="46"/>
         <source>ex. 48.8584 (entre -90 et 90)</source>
         <translation>esim. 48,8584 (välillä -90 ja 90)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="46"/>
+        <location filename="../../modules/tags/window.py" line="47"/>
         <source>ex. 2.2945 (entre -180 et 180)</source>
         <translation>esim. 2,2945 (välillä -180 ja 180)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="47"/>
+        <location filename="../../modules/tags/window.py" line="48"/>
         <source>facultative, en mètres</source>
         <translation>valinnainen, metreinä</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="48"/>
+        <location filename="../../modules/tags/window.py" line="49"/>
         <source>Latitude :</source>
         <translation>Leveysaste:</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="49"/>
+        <location filename="../../modules/tags/window.py" line="50"/>
         <source>Longitude :</source>
         <translation>Pituusaste:</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="50"/>
+        <location filename="../../modules/tags/window.py" line="51"/>
         <source>Altitude :</source>
         <translation>Korkeus:</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="56"/>
+        <location filename="../../modules/tags/window.py" line="58"/>
         <source>Ajouter</source>
         <translation>Lisätä</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="57"/>
+        <location filename="../../modules/tags/window.py" line="59"/>
         <source>Annuler</source>
         <translation>Peruuttaa</translation>
     </message>
@@ -6002,36 +7740,35 @@ Lisätäänkö tämä odottava muutos?</translation>
 <context>
     <name>_HdrRow</name>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="136"/>
+        <location filename="../../modules/convert/codec_tree.py" line="134"/>
         <source>HDR</source>
         <translation>HDR</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="140"/>
+        <location filename="../../modules/convert/codec_tree.py" line="138"/>
         <source>Tone-mapping vers SDR</source>
         <translation>Sävykartoitus SDR:ään</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="141"/>
+        <location filename="../../modules/convert/codec_tree.py" line="139"/>
         <source>HDR natif (AV1 10 bits)</source>
         <translation>Natiivi HDR (10-bittinen AV1)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="142"/>
+        <location filename="../../modules/convert/codec_tree.py" line="140"/>
         <source>Vidéos HDR : conversion vers le SDR (compatible partout) ou conservation du HDR (codec AV1 uniquement ; les autres codecs passent toujours en SDR).</source>
         <translation>HDR-videot: muuntaminen SDR:ksi (yhteensopiva kaikkialla) tai HDR:n säilyttäminen (vain AV1-koodekki; muut koodekit siirtyvät aina SDR:ään).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="145"/>
+        <location filename="../../modules/convert/codec_tree.py" line="143"/>
         <source>Le HDR natif n&apos;est possible qu&apos;avec l&apos;AV1 logiciel (SVT-AV1 ou libaom) : avec le codec choisi, les vidéos HDR sont converties en SDR (tone-mapping).</source>
-        <translation>Natiivi HDR on mahdollinen vain ohjelmisto-AV1:llä (SVT-AV1 tai libaom): valitulla koodekilla HDR-videot muunnetaan SDR:ään (tone mapping).
-</translation>
+        <translation>Natiivi HDR on mahdollinen vain ohjelmisto-AV1:llä (SVT-AV1 tai libaom): valitulla koodekilla HDR-videot muunnetaan SDR:ään (tone mapping).</translation>
     </message>
 </context>
 <context>
     <name>_TabCloseButton</name>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1079"/>
+        <location filename="../../launcher/atlas_window.py" line="1128"/>
         <source>Fermer l&apos;onglet</source>
         <translation>Sulje välilehti</translation>
     </message>

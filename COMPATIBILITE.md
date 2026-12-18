@@ -416,65 +416,102 @@ plafonne de la même façon.
 
 ### Inventaire
 
-| Police | Rôle | Emplacement | Licence | État |
+Toutes les polices de l'application sont **libres (SIL OFL 1.1), embarquées** dans
+`azimut/resources/fonts/` et enregistrées pour le processus seulement
+(`QFontDatabase.addApplicationFont`) : rien n'est installé sur le système, aucun droit
+administrateur n'est demandé, et aucune famille propriétaire n'est nommée dans le code.
+`azimut/ui/fonts.py` est le seul module qui décide des familles ; le manifeste
+`azimut/core/font_manifest.py` (stdlib) est partagé par le runtime, les tests, le spec PyInstaller
+et `packaging/build.py`. Seul le rapport HTML exporté par Scope garde `system-ui, sans-serif`
+(tableau ci-dessous), résolu par le navigateur.
+
+| Police | Rôle | Fichier(s) | Licence | Taille |
 |---|---|---|---|---|
-| Montserrat ExtraBold 9.000 | Lettrage « Azimut » de l'en-tête | `azimut/resources/fonts/Montserrat-ExtraBold.ttf` (445 Kio) | SIL OFL 1.1, `OFL.txt` voisin | TTF et licence **identiques à l'amont** |
-| Police d'interface du système | Tout le reste de l'interface | aucune : `QGuiApplication.font()` | celle du système | Taille en points, zoom par `ThemeManager` |
-| Police à chasse fixe du système | Journaux et diagnostics | aucune : `QFontDatabase.systemFont(FixedFont)` | celle du système | Police du système, jamais embarquée |
-| `system-ui` | Rapport HTML exporté par Scope | aucune | — | Résolue par le navigateur, hors Qt |
+| Azimut Brand (Montserrat ExtraBold 9.000 renommée) | Lettrage « Azimut » de l'en-tête | `AzimutBrand-ExtraBold.ttf` | SIL OFL 1.1 (`OFL.txt`) | 445 Kio |
+| Azimut Sans (Noto Sans 2.008 renommée : Regular, Medium, SemiBold, Bold) | Police d'interface par défaut (tout le texte Qt) | `AzimutSans-Regular.ttf`, `-Medium.ttf`, `-SemiBold.ttf`, `-Bold.ttf` | SIL OFL 1.1 (`OFL-NotoSans.txt`) | 1 537 Kio |
+| Azimut Mono (Noto Sans Mono 2.007 renommée, Regular) | Journaux, diagnostics, aperçus texte et blocs de code | `AzimutMono-Regular.ttf` | SIL OFL 1.1 (`OFL-NotoSansMono.txt`) | 335 Kio |
+| Azimut Sans Arabic (Noto Sans Arabic 2.009), Azimut Sans Hebrew (Noto Sans Hebrew 3.000), Azimut Sans Devanagari (Noto Sans Devanagari 2.002) | Repli des écritures absentes de Noto Sans | `AzimutSansArabic-Regular.ttf`, `AzimutSansHebrew-Regular.ttf`, `AzimutSansDevanagari-Regular.ttf` | SIL OFL 1.1 (un `OFL-*.txt` par famille) | 336 Kio |
+| Polices CJK du système | Repli pour le chinois, le japonais et le coréen (non embarqués) | aucune | celle du système | 0 |
+| `system-ui` | Rapport HTML exporté par Scope | aucune | — | 0 |
 
-La police de marque est enregistrée pour le processus seulement
-(`QFontDatabase.addApplicationFont`) : elle n'est pas installée, ne demande aucun droit
-administrateur et n'apparaît pas dans les autres applications. Le fichier est un TrueType
-statique (2 747 glyphes, 1 312 points de code, `fsType = 0` : incorporation permise, aucune
-restriction d'installation).
-
-Aucune autre famille **Qt** n'est fixée dans le code ; seul le rapport HTML exporté nomme
-`system-ui` (tableau ci-dessus). Une exception : `azimut/ui/motion.py` nomme « Segoe UI
-Variable Display / Segoe UI » pour un utilitaire de mesure (`text_width`, `draw_text`) sans
-appelant. Aucun texte de l'interface n'est dessiné avec cette liste ; si elle resservait, elle
-devrait prendre la police d'interface.
-
-Vérification du 8 décembre 2026 : le TTF et `OFL.txt` ont le même SHA-256 que les fichiers
-actuels du dépôt Montserrat (version 9.000 dans la table de noms) ; la police se charge et se
-dessine sur macOS 14.8.7 avec Qt 6.12.
+Les TTF sont des **dérivés renommés** des fichiers amont : la table `name` change (IDs 1, 2, 3,
+4, 6, 16, 17) pour donner des familles uniques « Azimut … ». Pour les quatre Azimut Sans, la
+table `STAT` de Noto Sans (prévue pour la police variable) est en plus retirée : DirectWrite sur
+Windows en déduisait sinon une famille « Azimut Sans Thin Condensed » et un poids 100 au lieu
+des quatre graisses. Les noms typographiques (IDs 16/17) et hérités (IDs 1/2) suffisent à Qt sur
+Windows, macOS et Linux. Les glyphes, les métriques, les autres tables OpenType, `fsType = 0`
+(incorporation permise) et les versions amont (ID 5) sont inchangés ; les sommes de contrôle et
+l'horodatage `head` sont recalculés à l'enregistrement. Le renommage est autorisé par la SIL OFL 1.1
+(aucun copyright amont ne déclare de *Reserved Font Name*) et les fichiers `OFL*.txt` sont
+conservés à l'identique. Il garantit que Qt rend toujours le fichier embarqué : une Noto Sans ou
+une Montserrat installée sur le système ne peut plus être choisie à la place. Total embarqué :
+**≈ 2,6 Mio pour neuf fichiers TTF** (dont ≈ 2,2 Mio de Noto). Les fichiers amont viennent de
+`notofonts/noto-fonts` (`unhinted/ttf/…`) et du dépôt Montserrat ; les licences de `google/fonts`
+(`ofl/<famille>/OFL.txt`). Vérification du 8 décembre 2026 pour Montserrat (version 9.000, glyphes
+dessinés sur macOS 14.8.7 avec Qt 6.12) ; les familles renommées sont vérifiées sur Linux, Windows
+(DirectWrite natif) et macOS (CoreText natif) par `QRawFont`, `tests/ui/test_fonts.py`,
+`tests/ui/test_fonts_platform.py` et le workflow `fonts-platform` (version rendue lue dans la
+table `name`).
 
 ```
-TTF  d3ac6a843d3ba6d5cafd44cf39e437055c8aed7e261010f595f57d3c7b3e2c1b
-OFL  8b7141c03fa4f8d44e6345d5d4931709290f0f67875e452e95ac1fd3a027802e
+AzimutBrand-ExtraBold.ttf      6c4f87a6ae8e7feec1d5670ebea4074a799e086a58bc811bd7d1ee2b023b36f4
+AzimutSans-Regular.ttf         d45036522d6b0697d438a9792c8c1ddca588362f2be8aaf9fd74fcd1bad8e2a6
+AzimutSans-Medium.ttf          f04fa2bc3e7032904ec7822196a9580a9d3dc49e8ec5f9e409dfa098a3cfe829
+AzimutSans-SemiBold.ttf        6772abb1d3d717e4e31396db87dab2b4feaf98628d69bf508bbedf68de22f6a9
+AzimutSans-Bold.ttf            222e16fd784a87b29779d6efe5d0b8cb6141f31456bb017503818d96a78f0279
+AzimutMono-Regular.ttf         cc8497a6003dd5f037e70d4d6fe774db9c7da3f2f635a95540f42189284e21ba
+AzimutSansArabic-Regular.ttf   b6d6c91930797d68261c319cf263471b024ee5759701232f6e5d6e41001f05dd
+AzimutSansHebrew-Regular.ttf   275a2e3a8f254e3dc1a882f4c045ca6e27bbc7ba9792056ea75e1a085e8252cf
+AzimutSansDevanagari-Regular.ttf 231205b2a5b08c6a711cd3c16117c5189126599523919241d2177ea0e6551ac0
+OFL.txt                        8b7141c03fa4f8d44e6345d5d4931709290f0f67875e452e95ac1fd3a027802e
+OFL-NotoSans.txt               cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a
+OFL-NotoSansMono.txt           cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a
+OFL-NotoSansArabic.txt         07fc70bfeb985cc1a87a8587d0a0c80bab11c86c9dc3fd95b6f0cb332f983e96
+OFL-NotoSansHebrew.txt         9b9fe028b5ba74d231659a1bbaf0ed09b11e759d1ca6a070999e16d151616b47
+OFL-NotoSansDevanagari.txt     a216f6f8d85c7228093e0ee5e258d9d377e6671f68acb4db1930b29583d0f331
 ```
 
 ### Couverture réelle
 
-Mesurée sur le fichier avec `QRawFont.glyphIndexesForString()` (index 0 = glyphe absent) :
+Mesurée sur chaque fichier avec `QRawFont.glyphIndexesForString()` (index 0 = glyphe absent) :
 
-| Écriture | Couverture | Exemples |
-|---|---|---|
-| Latin de base, chiffres, ponctuation | Complète | `Azimut`, `AZIMUT 0123456789` |
-| Français | Complète | é è ê ë à â ç ù û ü î ï ô ö œ æ € ’ « » … |
-| Latin étendu (tr, pl, cs, ro, hu, vi) | Complète | ș ț ą ł ř ế ộ đ |
-| Cyrillique (ru, uk) | Complète | Азимут, І ї є ґ |
-| Grec | 8 points de code sur 144 : Δ, Λ, Χ, Ω, λ, μ, π, χ | pas de couverture grecque ; Α, ζ, ι manquent |
-| Arabe, hébreu, devanagari, CJK, emoji | Absente | aucun glyphe |
+| Police | Couverture |
+|---|---|
+| Azimut Brand (2 747 glyphes, 1 312 points de code) | Latin de base, français, latin étendu, cyrillique **complets** ; grec : 8 points de code sur 144 (Δ Λ Χ Ω λ μ π χ) ; arabe, hébreu, devanagari, CJK, emoji absents |
+| Azimut Sans (3 748 glyphes ; les 4 graisses) | Latin de base, français, latin étendu (tr, pl, cs, ro, hu, vi), grec complet (accents et polytonique), cyrillique (ru, uk) **complets** |
+| Azimut Mono (3 787 glyphes) | Même couverture européenne qu'Azimut Sans |
+| Azimut Sans Arabic (1 661 glyphes) | Arabe |
+| Azimut Sans Hebrew (149 glyphes) | Hébreu |
+| Azimut Sans Devanagari (954 glyphes) | Devanagari (hindi) |
+| Polices système | CJK (ja, ko, zh_Hans, zh_Hant) et emojis ; les icônes de l'interface sont des SVG, jamais des emojis |
 
-La couverture limitée ne crée pas de « tofu » sur la marque, parce que **le lettrage reste
-`Azimut` en ASCII dans les 27 catalogues** (contexte `AtlasWindow` des fichiers `.ts`). Les
-entrées `Azimut` traduites (« السمت », « 方位角 », « Αζιμούθιο ») appartiennent au contexte
-`ModuleWindow` : c'est le libellé du menu, dessiné avec la police d'interface, où Qt applique
-son repli par glyphe. Aucune surface de marque n'emploie le grec, l'arabe, l'hébreu ou le CJK.
+La couverture limitée d'Azimut Brand ne crée pas de « tofu » sur la marque, parce que **le
+lettrage reste `Azimut` en ASCII dans les 27 catalogues** (contexte `AtlasWindow` des fichiers
+`.ts`). Les entrées `Azimut` traduites (« السمت », « 方位角 », « Αζιμούθιο ») appartiennent au
+contexte `ModuleWindow` : c'est le libellé du menu, dessiné avec Azimut Sans ou la police
+d'écriture embarquée, où Qt applique son repli par glyphe. Aucune surface de marque n'emploie
+le grec, l'arabe, l'hébreu ou le CJK.
 
 ### Compatibilité par système
 
 | Système | Moteur de rendu | Comportement | Statut |
 |---|---|---|---|
-| Windows 10 1809–22H2, 11 x64 et ARM64 émulé | DirectWrite | TrueType statique avec hints `ttfautohint` ; même dessin sans Montserrat installé ; `fsType = 0` accepté | Attendu (code + documentation Qt) |
-| macOS 14.4+ (Apple Silicon, Intel) | CoreText | Enregistrement privé sans droit ; hints ignorés ; net à 18–22 px | **Vérifié** (macOS 14.8.7) |
-| Linux x86_64, glibc ≥ 2.35 | FreeType | Hints utilisés ; l'enregistrement privé ne dépend pas de l'installation de Montserrat ; fontconfig sert à l'énumération et au repli ; Wayland et X11 identiques | Attendu ; chargement et glyphes vérifiés en CI |
-| Linux ARM64 | FreeType | Même fichier, aucune dépendance d'architecture | Attendu (aucun paquet ARM64, cf. § 6) |
+| Windows 10 1809–22H2, 11 x64 et ARM64 émulé | DirectWrite | Familles uniques Azimut Brand / Azimut Sans / Azimut Mono / écritures : Qt rend toujours le fichier embarqué, aucune police système ne peut le remplacer ; `STAT` retirée des Azimut Sans (sinon DirectWrite dérive « Thin Condensed » et le poids 100) ; `fsType = 0` accepté ; CJK servi par les polices système (YaHei, SimSun, Yu Gothic, Malgun Gothic…) | **Vérifié** (workflow `fonts-platform`, Qt 6.12.1 natif/DirectWrite sur `windows-latest` — Windows Server 2025 x64 : 4 graisses 400/500/600/700, versions 2.008/2.007/9.000, replis embarqués et CJK MS UI Gothic/Gulim rendus en pixels ; Windows 10/11 et ARM64 émulé attendus, même moteur DirectWrite) |
+| macOS 14.4+ (Apple Silicon, Intel) | CoreText | Enregistrement privé sans droit ; familles uniques ; `STAT` retirée des Azimut Sans ; CJK servi par PingFang / Hiragino / Apple SD Gothic Neo | **Vérifié** (workflow `fonts-platform`, Qt 6.12.1 natif/CoreText sur `macos-15` arm64 : 4 graisses 400/500/600/700, versions 2.008/2.007/9.000, replis embarqués et CJK PingFang SC/Apple SD Gothic Neo rendus en pixels ; glyphes Montserrat aussi vérifiés sur macOS 14.8.7 ; macOS 14.x et Intel attendus, même moteur CoreText) |
+| Linux x86_64, glibc ≥ 2.35 | FreeType | Polices embarquées indépendantes de fontconfig ; fontconfig sert à l'énumération et au repli CJK ; Wayland et X11 identiques. Mesuré avec Noto Sans 2.015 système installée : les rendus 400/500/600/700, la chasse fixe et les trois écritures viennent tous des fichiers embarqués (versions 2.008, 2.007, 2.009, 3.000, 2.002 lues dans la table `name` rendue) | **Vérifié** (workflow `fonts-platform` et suites locales : fichiers, glyphes, graisses, versions rendues, rendu pixel et replis ; Qt hors écran ; CJK système non requis sur Linux) |
+| Linux ARM64 | FreeType | Mêmes fichiers, aucune dépendance d'architecture | Attendu (aucun paquet ARM64, cf. § 6) |
 
-Les lignes Windows et Linux sont déduites du moteur de rendu ; `tests/ui/test_fonts.py` vérifie
-le chargement de la face et la présence des glyphes sur la matrice CI (Ubuntu 22.04, Windows,
-macOS 15) au prochain passage.
+Les lignes Windows et macOS sont **vérifiées en CI** par le workflow dédié `fonts-platform`
+(`.github/workflows/fonts-platform.yml`) sur `windows-latest` (Windows Server 2025 x64, Qt
+natif DirectWrite) et `macos-15` (arm64, Qt natif CoreText), avec
+`tests/ui/test_fonts_platform.py` : familles, styles, poids et versions embarqués réellement
+rendus, rendu pixel de chaque face, replis embarqués arabe/hébreu/devanagari avec leur version,
+repli CJK système obligatoire sur Windows et macOS natifs, et repli sur les polices système
+quand les fichiers embarqués manquent. Le workflow rejoue aussi ces tests en mode hors écran
+sous Windows et macOS (celui de `build.yml` et `tests-branches.yml`) : le repli CJK y est ignoré
+quand le plugin n'énumère pas les polices système. Chaque job publie un rapport JSON. La
+matrice complète `build.yml` exécute aussi `tests/ui/test_fonts.py` et
+`tests/ui/test_fonts_platform.py` sur les trois systèmes.
 
 Points de mise à l'échelle :
 
@@ -482,34 +519,53 @@ Points de mise à l'échelle :
   entre la taille de texte du système et le corps de référence (`system_text_scale()`) ; il suit
   donc le zoom et les tailles système supérieures à 13 pt. En dessous, le facteur est plancher à
   1 (`max(1.0, …)`) : le logotype n'est jamais rapetissé sous sa taille de dessin ;
-- le reste de l'interface est en points et suit `QGuiApplication.font()` : Segoe UI (Windows),
-  SF Pro (macOS), Cantarell / Noto Sans / DejaVu (Linux) ;
+- le reste de l'interface est en points : `ThemeManager.apply()` garde la **taille en points du
+  système** (`QGuiApplication.font()`) et remplace la famille par Azimut Sans embarquée ; le zoom
+  s'applique ensuite comme avant ;
+- la chasse fixe (journaux, diagnostics, aperçus texte) suit la même taille applicative avec
+  Azimut Mono embarquée ;
 - aucune police n'est installée ni mise en cache sur le système.
 
 ### Limites
 
-1. **Une seule graisse.** Le fichier est ExtraBold (poids 800) : une demande de graisse plus
-   légère reçoit la même face, sans version allégée. Ajouter un fichier pour une autre graisse,
-   plutôt que de compter sur `setWeight()`.
-2. **Collision de nom.** Une autre version de Montserrat installée par l'utilisateur porte le
-   même nom de famille ; Qt peut résoudre vers elle. Non mesuré, sans effet sur le dessin aux
-   tailles utilisées, mais les métriques peuvent varier de quelques pixels.
-3. **Repli de l'interface.** Les textes arabes, hébreux, indiens et CJK dépendent des polices du
-   système. Une installation Linux minimale sans Noto affiche des carrés vides ; Azimut
-   n'embarque pas ces écritures, dont le logotype n'a pas besoin. L'annexe B le vérifie.
-4. **Poids.** 445 Kio pour un seul mot ; un sous-ensemble latin serait plus léger, mais créerait
-   un dérivé à documenter. Garder le fichier amont et sa licence est plus simple.
-5. **OFL.** La licence accompagne le fichier dans le wheel (`resources/fonts/*.txt`), dans le
-   paquet PyInstaller, donc dans l'AppImage, le `.deb`, le `.rpm` et le DMG. Le copyright ne
-   déclare pas de *Reserved Font Name* : aucune contrainte de renommage.
-6. **Fichier absent en développement.** `brand_family()` renvoie alors « Montserrat » et Qt
-   substitue une autre police sans erreur visible ; `tests/ui/test_fonts.py` échoue. Le
-   garde-fou couvre les paquets, pas un dossier de travail incomplet.
+1. **Une seule graisse pour la marque.** Azimut Brand est ExtraBold (poids 800) : une demande de
+   graisse plus légère reçoit la même face. Azimut Sans fournit Regular, Medium, SemiBold et Bold.
+2. **Renommage et mises à jour.** Les noms uniques éliminent la collision avec une Noto Sans ou
+   une Montserrat système. Pour mettre à jour une police, repartir du TTF amont, réappliquer le
+   renommage de la table `name` (IDs 1, 2, 3, 4, 6, 16, 17) et retirer `STAT` des Azimut Sans
+   (sinon DirectWrite dérive « Thin Condensed » et le poids 100), puis actualiser l'empreinte et
+   la version dans `azimut/core/font_manifest.py` ; les tests échouent si la version rendue ne
+   correspond plus. Les noms système « Noto Sans CJK … » restent volontairement dans la pile de
+   repli CJK. Le workflow `fonts-platform.yml` rejoue la validation sur Linux, Windows (Qt
+   natif/DirectWrite) et macOS (Qt natif/CoreText), avec un rapport JSON par système.
+3. **CJK non embarqué.** Le chinois, le japonais et le coréen dépendent des polices du système.
+   Windows et macOS en fournissent ; une installation Linux minimale sans Noto CJK affiche des
+   carrés vides pour ces langues. Le `.deb` recommande `fonts-noto-cjk` et le `.rpm`
+   `google-noto-sans-cjk-fonts` ; les 23 catalogues non CJK (anglais, européens, arabe,
+   hébreu et hindi) sont couverts par les polices embarquées.
+4. **Poids.** 2,6 Mio pour neuf fichiers TTF ; le CJK complet (≈ 16–30 Mo) est volontairement
+   exclu. Les dérivés renommés sont documentés dans `THIRD_PARTY_NOTICES.md`, avec leurs licences.
+5. **OFL.** Chaque licence accompagne ses polices dans le wheel (`resources/fonts/*.txt`), dans
+   le paquet PyInstaller, donc dans l'AppImage, le `.deb`, le `.rpm` et le DMG. Aucun copyright
+   ne déclare de *Reserved Font Name* ; les fichiers `OFL*.txt` restent à l'identique.
+6. **Fichier absent ou illisible.** `azimut/ui/fonts.py` journalise un avertissement et se
+   replie sur la police du système (interface et chasse fixe) ou « Azimut Brand » (marque, que Qt
+   substitue) sans bloquer le démarrage. Le manifeste `azimut/core/font_manifest.py` et sa
+   fonction `validate_fonts()` sont partagés par le spec PyInstaller et `packaging/build.py` :
+   tous deux refusent un paquet si un TTF manque, est tronqué, n'a pas sa licence OFL, ou si un
+   TTF non déclaré est ajouté au dossier.
 
-`tests/ui/test_fonts.py` vérifie la face réellement rendue (`QRawFont`), la couverture du
-lettrage, des accents français et du cyrillique, et la présence d'`OFL.txt` dans chaque
-distribution. `packaging/azimut.spec` refuse désormais de construire un paquet sans la police
-ni sa licence.
+`tests/ui/test_fonts.py` vérifie les faces réellement rendues (`QRawFont`) et leur version
+embarquée lue dans la table `name` (preuve qu'une Noto système ne les remplace pas), les quatre
+graisses, la couverture européenne, arabe, hébraïque et devanagari, le repli réel de `QTextLayout`
+vers les polices d'écriture embarquées, la chasse fixe, les replis en cas de fichier manquant, la
+présence et la validation des licences OFL, l'absence de toute famille propriétaire dans le code,
+l'unicité de `azimut/ui/fonts.py` comme gestionnaire des familles, le manifeste partagé et les
+garde-fous de `packaging/azimut.spec` et `packaging/build.py`. `tests/ui/test_fonts_platform.py`
+vérifie en plus, sur les trois systèmes, le rendu pixel réel de chaque face, les replis
+d'écriture embarqués avec leur version, le repli CJK système (obligatoire sous Windows et macOS)
+et le repli sur les polices système quand les fichiers embarqués manquent ; il écrit le rapport
+JSON de la CI.
 
 ---
 
@@ -548,8 +604,8 @@ ni sa licence.
   protocoles FFmpeg (`-protocol_whitelist file` + préfixe `file:`).
 - Icônes SVG embarquées : aucun « tofu » si la police d'emoji manque, cas fréquent sous
   Fedora/KDE.
-- Police de marque embarquée : Montserrat ExtraBold 9.000 (OFL 1.1, fichier identique à
-  l'amont), enregistrée pour l'application seule.
+- Police de marque embarquée : Azimut Brand, dérivé renommé de Montserrat ExtraBold 9.000
+  (OFL 1.1, glyphes et version inchangés), enregistrée pour l'application seule.
 - Corbeille optionnelle (`send2trash`), avec repli explicite ; le mode est masqué si le module
   est absent.
 - Aucune icône de zone de notification, aucun raccourci global : les deux plus gros pièges

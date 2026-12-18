@@ -107,7 +107,9 @@ _ANIMATED_DRAW_SCALE = 0.9
 
 # Respiration appliquée aux rares pictogrammes sans mouvement propre.
 _BREATHE_SCALE = 0.06
+_AVAILABLE_CACHE: dict[tuple[str, str], bool] = {}
 _ICON_NAMES: dict[int, str] = {}
+_ICON_NAMES_LIMIT = 256
 
 # Couches d'un pictogramme animé, mémorisées par nom, taille et couleur du tracé.
 # La clé interne d'un QPixmap ne convient pas : QIcon.pixmap() renvoie un pixmap
@@ -153,7 +155,15 @@ def _source_path(name: str):
 
 def available(name: str) -> bool:
     """Vrai si une icône SVG porte ce nom dans le thème courant (emoji ou texte : False)."""
-    return bool(name) and name.replace("-", "").isalnum() and _source_path(name) is not None
+    if not name or not name.replace("-", "").isalnum():
+        return False
+    theme = _current_theme()
+    key = (theme, name)
+    known = _AVAILABLE_CACHE.get(key)
+    if known is None:
+        known = _source_path_for(name, theme) is not None
+        _AVAILABLE_CACHE[key] = known
+    return known
 
 
 def motion_enabled() -> bool:
@@ -183,7 +193,8 @@ def _resolve_color(color: str | QColor | None) -> str:
     if isinstance(color, QColor):
         return color.name()
     from azimut.ui.theme import palette, ThemeManager   # import tardif : theme n'importe pas icons
-    pal = palette(ThemeManager.instance().theme())
+    manager = ThemeManager.instance()
+    pal = palette(manager.theme(), kit=manager.kit())
     if not color:
         return pal["text"]
     return pal.get(color, color)
@@ -584,6 +595,8 @@ def icon(name: str, color: str | QColor | None = None, size: int = 24,
     result.addPixmap(pixmap(name, size, color, scale), QIcon.Mode.Normal)
     result.addPixmap(pixmap(name, size, disabled_color, scale), QIcon.Mode.Disabled)
     _ICON_NAMES[result.cacheKey()] = name
+    while len(_ICON_NAMES) > _ICON_NAMES_LIMIT:
+        _ICON_NAMES.pop(next(iter(_ICON_NAMES)))
     return result
 
 
@@ -744,6 +757,8 @@ def split_glyph(text: str) -> tuple[str, str]:
 
 def clear_cache() -> None:
     """Vide les rendus mémorisés après un changement de thème d'icônes ou de couleurs."""
+    _AVAILABLE_CACHE.clear()
+    _ICON_NAMES.clear()
     _svg_source.cache_clear()
     _render.cache_clear()
     _LAYER_CACHE.clear()

@@ -1,0 +1,100 @@
+# Validation ciblée de la pile de polices sur Linux, Windows et macOS.
+# Vérifie les familles renommées « Azimut … », les versions des fichiers embarqués
+# réellement rendus, le rendu pixel de chaque face, les replis arabes/hébreu/devanagari
+# et le repli CJK système (obligatoire sous Windows et macOS natifs). Sur Windows et
+# macOS, le job utilise la plateforme Qt native (DirectWrite/CoreText) pour que les
+# polices système soient disponibles, puis rejoue les tests en mode hors écran comme
+# build.yml. Linux reste hors écran. Un rapport JSON est attaché à chaque exécution.
+name: fonts-platform
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/fonts-platform.yml"
+      - "azimut/core/font_manifest.py"
+      - "azimut/core/paths.py"
+      - "azimut/resources/fonts/**"
+      - "azimut/ui/fonts.py"
+      - "tests/conftest.py"
+      - "tests/ui/test_fonts.py"
+      - "tests/ui/test_fonts_platform.py"
+  pull_request:
+    paths:
+      - ".github/workflows/fonts-platform.yml"
+      - "azimut/core/font_manifest.py"
+      - "azimut/core/paths.py"
+      - "azimut/resources/fonts/**"
+      - "azimut/ui/fonts.py"
+      - "tests/conftest.py"
+      - "tests/ui/test_fonts.py"
+      - "tests/ui/test_fonts_platform.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fonts-platform-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  fonts:
+    name: Polices (${{ matrix.os }}, Python ${{ matrix.python }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04,   python: "3.12" }
+          - { os: windows-latest, python: "3.12" }
+          - { os: macos-15,       python: "3.12" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803   # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Bibliothèques système (Qt sous Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libglib2.0-0 libfontconfig1 libdbus-1-3 \
+            libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xfixes0 \
+            libxcb-xkb1 libxcb-util1
+      - run: python -m pip install -U pip
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Plateforme Qt (native sur Windows et macOS, hors écran sur Linux)
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Windows) echo "QT_QPA_PLATFORM=windows" >> "$GITHUB_ENV" ;;
+            macOS)   echo "QT_QPA_PLATFORM=cocoa" >> "$GITHUB_ENV" ;;
+            *)       echo "QT_QPA_PLATFORM=offscreen" >> "$GITHUB_ENV" ;;
+          esac
+      - name: Validation native des polices (rendu, replis, rapport JSON)
+        env:
+          AZIMUT_FONT_REPORT: fonts-report-${{ matrix.os }}.json
+        run: pytest tests/ui/test_fonts_platform.py tests/ui/test_fonts.py -q --junitxml=fonts-junit-${{ matrix.os }}.xml
+      - name: Validation hors écran (mode des workflows build.yml et tests-branches.yml)
+        if: runner.os != 'Linux'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: pytest tests/ui/test_fonts_platform.py tests/ui/test_fonts.py -q
+      - name: Publier le rapport de validation
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: fonts-report-${{ matrix.os }}
+          path: |
+            fonts-report-${{ matrix.os }}.json
+            fonts-junit-${{ matrix.os }}.xml
+          if-no-files-found: ignore
+          retention-days: 30

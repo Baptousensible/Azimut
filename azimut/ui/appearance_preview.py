@@ -6,13 +6,14 @@ préférences restent appliquées par « Enregistrer ».
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt
+from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QPainter, QPen
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from azimut.core.logs import get_logger
 from azimut.ui import icons
-from azimut.ui.theme import ThemeManager, palette, point_size_floor, scaled
+from azimut.ui.theme import (ThemeManager, connect_weak, normalize_kit, palette,
+                             point_size_floor, scaled)
 
 log = get_logger(__name__)
 
@@ -30,10 +31,11 @@ class AppearancePreview(QWidget):
         self._icon_theme = manager.icon_theme()
         self._selection_style = manager.selection_style()
         self._high_contrast = manager.high_contrast()
+        self._kit = normalize_kit(manager.kit())
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._refresh_metrics()
-        manager.changed.connect(self._on_manager_changed)
-        manager.accessibility_changed.connect(self._on_manager_changed)
+        connect_weak(manager.changed, self, self._on_manager_changed)
+        connect_weak(manager.accessibility_changed, self, self._on_manager_changed)
         try:                       # le bureau peut changer avant l'application du choix « Système »
             QGuiApplication.styleHints().colorSchemeChanged.connect(self._on_system_scheme)
         except (AttributeError, RuntimeError) as exc:
@@ -46,15 +48,26 @@ class AppearancePreview(QWidget):
         return (self._appearance, self._zoom, self._icon_theme,
                 self._selection_style, self._high_contrast)
 
+    def kit(self) -> str:
+        """Kit de couleurs montré par l'aperçu (séparé de ``state`` pour compatibilité)."""
+        return self._kit
+
     def set_state(self, appearance: str, zoom: float, icon_theme: str,
-                  selection_style: str, high_contrast: bool = False) -> None:
-        """Montre ces choix sans les appliquer à l'application."""
+                  selection_style: str, high_contrast: bool = False,
+                  kit: str | None = None) -> None:
+        """Montre ces choix sans les appliquer à l'application.
+
+        ``kit`` vaut le kit courant quand il est omis : les appelants historiques à
+        quatre ou cinq arguments continuent de fonctionner sans changement.
+        """
+        resolved_kit = self._kit if kit is None else normalize_kit(kit)
         state = (str(appearance), float(zoom), str(icon_theme),
                  str(selection_style), bool(high_contrast))
-        if state == self.state():
+        if state == self.state() and resolved_kit == self._kit:
             return
         (self._appearance, self._zoom, self._icon_theme,
          self._selection_style, self._high_contrast) = state
+        self._kit = resolved_kit
         self._refresh_metrics()
 
     # ── Mesures et peinture ──────────────────────────────────────────────────
@@ -80,6 +93,11 @@ class AppearancePreview(QWidget):
         self.updateGeometry()
         self.update()
 
+    def changeEvent(self, event) -> None:  # noqa: N802 - API Qt
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.LayoutDirectionChange:
+            self.update()
+
     def sizeHint(self) -> QSize:  # noqa: N802 - API Qt
         return QSize(round(self._u(420)), self.height())
 
@@ -90,7 +108,7 @@ class AppearancePreview(QWidget):
         del event
         manager = ThemeManager.instance()
         theme = manager.resolved_theme(self._appearance)
-        colors = palette(theme, self._high_contrast)
+        colors = palette(theme, self._high_contrast, kit=self._kit)
         u = self._u
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -101,6 +119,12 @@ class AppearancePreview(QWidget):
         painter.setPen(QPen(QColor(colors["border"]), max(1.0, u(1))))
         painter.drawRoundedRect(frame, u(10), u(10))
 
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        total_width = float(self.width())
+
+        def mirror_rect(rect: QRectF) -> QRectF:
+            return QRectF(total_width - rect.right(), rect.top(), rect.width(), rect.height())
+
         margin = u(12)
         bar = QRectF(frame.left() + margin, frame.top() + margin,
                      frame.width() - 2 * margin, u(28))
@@ -110,8 +134,10 @@ class AppearancePreview(QWidget):
         for index, color_name in enumerate(("primary", "success", "border")):
             dot = u(5)
             painter.setBrush(QColor(colors[color_name]))
-            painter.drawEllipse(QPointF(bar.left() + u(10) + index * u(12),
-                                        bar.center().y()), dot / 2, dot / 2)
+            dot_x = bar.left() + u(10) + index * u(12)
+            if rtl:
+                dot_x = total_width - dot_x
+            painter.drawEllipse(QPointF(dot_x, bar.center().y()), dot / 2, dot / 2)
 
         base = manager.base_point_size()
         title_font = QFont(self.font())
@@ -119,8 +145,12 @@ class AppearancePreview(QWidget):
         title_font.setBold(True)
         painter.setFont(title_font)
         painter.setPen(QColor(colors["text"]))
-        painter.drawText(QRectF(bar.left() + u(48), bar.top(), bar.width() - u(56), bar.height()),
-                         int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
+        title_rect = QRectF(bar.left() + u(48), bar.top(), bar.width() - u(56), bar.height())
+        if rtl:
+            title_rect = mirror_rect(title_rect)
+        title_align = Qt.AlignmentFlag.AlignRight if rtl else Qt.AlignmentFlag.AlignLeft
+        painter.drawText(title_rect,
+                         int(title_align | Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignAbsolute),
                          "Azimut")
 
         body = QRectF(frame.left() + margin, bar.bottom() + u(8),
@@ -135,18 +165,24 @@ class AppearancePreview(QWidget):
         y = body.top() + u(11)
         muted = QColor(colors["muted"])
         accent = QColor(colors["accent"])
-        for name in ("folder", "images"):
+        for name in ("folder", "gallery"):
             pixmap = icons.preview_pixmap(name, icon_side, accent, self._icon_theme)
             if not pixmap.isNull():
-                painter.drawPixmap(QPointF(left, y + (u(20) - icon_side) / 2), pixmap)
+                icon_x = total_width - left - icon_side if rtl else left
+                painter.drawPixmap(QPointF(icon_x, y + (u(20) - icon_side) / 2), pixmap)
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(muted)
-            painter.drawRoundedRect(QRectF(left + u(26), y + u(8), u(58), u(5)), u(2), u(2))
+            label_rect = QRectF(left + u(26), y + u(8), u(58), u(5))
+            if rtl:
+                label_rect = mirror_rect(label_rect)
+            painter.drawRoundedRect(label_rect, u(2), u(2))
             y += u(27)
 
         # Liste : trois lignes, la deuxième sélectionnée avec le marquage choisi.
         list_rect = QRectF(body.left() + body.width() * 0.42, body.top() + u(10),
                            body.width() * 0.52, body.height() - u(20))
+        if rtl:
+            list_rect = mirror_rect(list_rect)
         row_height = list_rect.height() / 3
         for index in range(3):
             row = QRectF(list_rect.left(), list_rect.top() + index * row_height,
@@ -158,9 +194,10 @@ class AppearancePreview(QWidget):
                                         u(3), u(3))
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(QColor(colors["text"] if index == 1 else colors["muted"]))
+            line_width = row.width() * 0.42
+            line_x = row.right() - u(9) - line_width if rtl else row.left() + u(9)
             painter.drawRoundedRect(
-                QRectF(row.left() + u(9), row.center().y() - u(2),
-                       row.width() * 0.42, u(4)), u(2), u(2))
+                QRectF(line_x, row.center().y() - u(2), line_width, u(4)), u(2), u(2))
 
         selected = QRectF(list_rect.left(), list_rect.top() + row_height,
                           list_rect.width(), row_height)
@@ -173,6 +210,7 @@ class AppearancePreview(QWidget):
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(accent)
             bar_width = max(2.0, u(3))
-            painter.fillRect(QRectF(selected.left(), selected.top(), bar_width,
+            bar_x = selected.right() - bar_width if rtl else selected.left()
+            painter.fillRect(QRectF(bar_x, selected.top(), bar_width,
                                     selected.height()), accent)
         painter.end()

@@ -18,6 +18,7 @@ from typing import Callable, Sequence, TypeVar
 
 from PySide6.QtCore import QObject, QThread, Signal
 
+from azimut.core.history import render_summary_spec
 from azimut.core.logs import get_logger
 from azimut.core.power import keep_awake
 
@@ -193,6 +194,35 @@ class BaseWorker(QThread):
         self.ok_count = 0
         self.error_count = 0
         self.summary = ""
+        self._summary_spec: dict | None = None
+
+    # ── Résumé traduisible (historique) ────────────────────────────────────
+    _summary_context = ""              # contexte Qt à utiliser pour un héritage (ex. UndoWorker)
+
+    def _summary_ctx(self) -> str:
+        return self._summary_context or type(self).__name__
+
+    def set_summary(self, template: str, **params: object) -> None:
+        """Définit ``summary`` dans la langue active et garde son modèle pour l'affichage."""
+        self._summary_spec = {"context": self._summary_ctx(),
+                              "parts": [[template, dict(params)]]}
+        self.summary = render_summary_spec(self._summary_spec)
+
+    def add_summary(self, template: str, **params: object) -> None:
+        """Ajoute un fragment au résumé courant, retraduit avec son ensemble à l'affichage."""
+        if self._summary_spec is None:
+            self._summary_spec = {"context": self._summary_ctx(), "parts": []}
+        self._summary_spec["parts"].append([template, dict(params)])
+        self.summary = render_summary_spec(self._summary_spec)
+
+    def set_summary_spec(self, spec: dict) -> None:
+        """Résumé déjà structuré (contexte et paramètres fournis par le worker)."""
+        self._summary_spec = spec
+        self.summary = render_summary_spec(spec)
+
+    def history_summary(self) -> dict | None:
+        """Modèle du résumé à enregistrer dans l'historique (``None`` si aucun)."""
+        return self._summary_spec
 
     # ── À surcharger ─────────────────────────────────────────────────────
     def do_work(self) -> object:
@@ -207,11 +237,40 @@ class BaseWorker(QThread):
         except CancelledError:
             self.cancelled.emit()
         except Exception as e:
-            self.emit_log("ERR", traceback.format_exc())
             message = (str(e) or type(e).__name__)[:300]
+            if getattr(e, "expected", False):          # refus attendu : pas de traceback dans le journal
+                self.emit_log("ERR", message)
+            else:
+                self.emit_log("ERR", traceback.format_exc())
             self.failed.emit(message)
         else:
             self.completed.emit(result)
+        finally:
+            try:
+                self._cleanup()
+            except Exception:                            # noqa: BLE001 - ne masque pas le résultat du worker
+                _log.exception("Nettoyage du worker impossible")
+
+    def _cleanup(self) -> None:
+        """Libère les ressources propres au worker (processus persistant, par exemple)."""
+
+    def track_process(self, proc: subprocess.Popen) -> None:
+        """Ajoute un processus au registre partagé pour que ``cancel()`` puisse l'arrêter."""
+        with self._procs_lock:
+            self._procs.add(proc)
+
+    def untrack_process(self, proc: subprocess.Popen) -> None:
+        """Retire un processus terminé du registre."""
+        with self._procs_lock:
+            self._procs.discard(proc)
+
+    def stop_process(self, proc: subprocess.Popen) -> None:
+        """Arrête un processus et son sous-arbre, puis le retire du registre."""
+        try:
+            if proc.poll() is None:
+                _stop_and_reap(proc)
+        finally:
+            self.untrack_process(proc)
 
     # ── Annulation ───────────────────────────────────────────────────────
     def cancel(self) -> None:
