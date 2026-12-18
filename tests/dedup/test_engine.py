@@ -6,10 +6,12 @@ from pathlib import Path
 
 import pytest
 
+import azimut.modules.dedup.engine as dedup_engine
 from azimut.modules.dedup.engine import (
     Hooks,
     ScanOptions,
     ScanStats,
+    _BKTree,
     find_similar_groups,
     scan,
     worker_count,
@@ -103,3 +105,35 @@ def test_a_symlinked_root_does_not_recount_the_same_files(tmp_path):
     res = scan(ScanOptions(folder_a=a.parent, folder_b=link))
     assert res.groups == []
     assert res.stats.repeated == 1
+
+
+def test_bk_tree_finds_a_key_after_a_misleading_edge():
+    """Régression : l'arête d'un enfant est la distance entre le nœud parent et lui, pas
+    entre la clé insérée et l'enfant (l'ancien critère perdait la clé 1 sous le nœud 3)."""
+    tree = _BKTree()
+    for index, key in enumerate([0, 3, 1]):
+        tree.add(key, index)
+    assert tree.query(1, 0) == [2]
+
+
+def test_bk_tree_query_handles_duplicates_and_tolerance():
+    tree = _BKTree()
+    far = (1 << 64) - 1
+    keys = [0, 0, 1, 3, far, far ^ 8]
+    for index, key in enumerate(keys):
+        tree.add(key, index)
+    assert sorted(tree.query(0, 1)) == [0, 1, 2]
+    assert tree.query(0, 0) == [0, 1]
+    assert sorted(tree.query(far, 1)) == [4, 5]
+    assert tree.query(far, 0) == [4]
+
+
+def test_bk_tree_query_propagates_cancellation():
+    def check() -> None:
+        raise dedup_engine.ScanCancelled()
+
+    tree = _BKTree(check)
+    for index in range(600):
+        tree.add((index * 0x9E3779B97F4A7C15) & ((1 << 64) - 1), index)
+    with pytest.raises(dedup_engine.ScanCancelled):
+        tree.query(0, 64)

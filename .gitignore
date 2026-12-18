@@ -43,6 +43,10 @@ azimut.zip
 # Roues Python déposées par erreur à la racine (AZ-H03)
 *.whl
 
+# Extension Rust compilée par native/build.py (jamais versionnée)
+azimut/_native*.so
+azimut/_native*.pyd
+
 # Clé privée de signature des mises à jour : jamais versionnée, jamais publiée
 .secrets/
 

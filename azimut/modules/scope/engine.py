@@ -30,6 +30,7 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from azimut.core import native
 from azimut.core.csvutil import csv_safe
 from azimut.core.fsutil import file_suffix
 from azimut.core.imagehash import dhash_file
@@ -330,8 +331,11 @@ def full_digest(path: Path | str, cancel: Callable[[], bool] | None = None) -> s
     except BaseException:
         os.close(fd)
         raise
-    h = hashlib.blake2b(digest_size=32)
     with os.fdopen(fd, "rb") as f:
+        accelerator = native.load()
+        if accelerator is not None:
+            return accelerator.blake2b_file(f, cancel)
+        h = hashlib.blake2b(digest_size=32)
         while True:
             if cancel is not None and cancel():
                 return None

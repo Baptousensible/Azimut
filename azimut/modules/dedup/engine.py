@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from azimut.core import native
 from azimut.core.fsutil import format_size, iter_files
 from azimut.core.imagehash import dhash_file, read_dimensions
 from azimut.core.logs import get_logger
@@ -48,6 +49,7 @@ SAMPLE = 64 * 1024                 # taille de chaque échantillon (début, mili
 BLOCK = 1024 * 1024                # bloc de l'empreinte complète
 LARGE_BUCKET = 3000                # paquet signalé, mais plus jamais abandonné
 MAX_TOLERANCE = 7                  # écart maximal ; l'index découpe 64 bits en tolérance + 1 tranches
+BKTREE_THRESHOLD = 256             # au-delà : index BK-tree pour éviter les comparaisons deux à deux
 FULL64 = (1 << 64) - 1
 PARALLEL_MIN_BYTES = 256 * 1024    # en dessous : la série est plus rapide que les threads
 PARALLEL_FULL_BYTES = 4 * 1024 * 1024   # au-delà : quatre threads
@@ -289,8 +291,16 @@ def build_inventory(options: ScanOptions, hooks: Hooks, stats: ScanStats) -> lis
 # ── 2. Doublons exacts ────────────────────────────────────────────────
 
 def quick_digest(path: Path, size: int) -> tuple[str, bool]:
-    """Empreinte rapide. (hex, True) si elle couvre tout le fichier (≤ 128 Ko), sinon (hex, False)."""
+    """Empreinte rapide. (hex, True) si elle couvre tout le fichier (≤ 128 Ko), sinon (hex, False).
+
+    L'extension Rust calcule la même empreinte (BLAKE2b-256 ou condensat tronqué à 16 octets) ;
+    sans elle, le repli Python ci-dessous s'applique.
+    """
     with open(path, "rb") as f:
+        accelerator = native.load()
+        if accelerator is not None:
+            digest, full = accelerator.quick_digest(f, size, QUICK_LIMIT, SAMPLE)
+            return digest, full
         if size <= QUICK_LIMIT:
             h = hashlib.blake2b(f.read(size), digest_size=32)   # pas de tampon de 128 Kio pour un petit fichier
             return h.hexdigest(), True
@@ -305,8 +315,11 @@ def quick_digest(path: Path, size: int) -> tuple[str, bool]:
 
 def full_digest(path: Path, cancel: Callable[[], bool] = _never) -> str | None:
     """Empreinte complète (BLAKE2b 32 octets, blocs de 1 Mio) ; None si annulé en cours de lecture."""
-    h = hashlib.blake2b(digest_size=32)
     with open(path, "rb") as f:
+        accelerator = native.load()
+        if accelerator is not None:
+            return accelerator.blake2b_file(f, cancel)
+        h = hashlib.blake2b(digest_size=32)
         while True:
             if cancel():
                 return None
@@ -314,7 +327,7 @@ def full_digest(path: Path, cancel: Callable[[], bool] = _never) -> str | None:
             if not block:
                 break
             h.update(block)
-    return h.hexdigest()
+        return h.hexdigest()
 
 
 def _guarded(hooks: Hooks, fn: Callable[[FileItem], Any]) -> Callable[[FileItem], Any]:
@@ -384,42 +397,72 @@ def _hash_image(item: FileItem) -> tuple[int, int, int] | None:
         raise OSError(str(exc)) from exc
 
 
-def find_similar_groups(exact: list[list[FileItem]], items: list[FileItem], options: ScanOptions,
-                        hooks: Hooks, stats: ScanStats) -> tuple[list[list[FileItem]], list[list[FileItem]]]:
-    """Regroupe les images proches par dHash. Un groupe de doublons exacts d'images est représenté
-    par un seul exemplaire et rejoint, avec tous ses membres, le groupe similaire qui l'accueille.
-    Retourne (groupes exacts restants, groupes similaires)."""
-    grouped = {id(i) for g in exact for i in g}
-    units: list[list[FileItem]] = [g for g in exact if g[0].path.suffix.lower() in SIMILAR_EXTS]
-    units += [[i] for i in items if id(i) not in grouped and i.path.suffix.lower() in SIMILAR_EXTS]
-    passthrough = [g for g in exact if g[0].path.suffix.lower() not in SIMILAR_EXTS]
-    if len(units) < 2:
-        return exact, []
+class _BKTree:
+    """Arbre BK sur la distance de Hamming de 64 bits : recherche des empreintes proches sans
+    comparer toutes les paires. Parcours itératif (pas de récursion sur de grands paquets)."""
 
-    hooks.status("Analyse visuelle…")
-    res = hooks.pmap(_guarded(hooks, _hash_image), [u[0] for u in units], PHASE_VISUAL)
-    hooks.check()
+    __slots__ = ("_root", "_children", "_values", "_check")
 
-    valid: list[tuple[list[FileItem], int]] = []
-    unhashed: list[list[FileItem]] = []
-    for unit, out in zip(units, res, strict=False):
-        if out is None:
-            stats.unreadable += 1
-            unhashed.append(unit)
-            continue
-        bits, width, height = out
-        for member in unit:
-            member.width, member.height = width, height
-            member.similar_hash = bits
-        if bits == 0 or bits == FULL64:
-            stats.uniform_skipped += 1
-            unhashed.append(unit)
-            continue
-        valid.append((unit, bits))
+    def __init__(self, check: Callable[[], None] | None = None) -> None:
+        self._root: int | None = None
+        self._children: dict[int, list[int]] = {}
+        self._values: dict[int, list[int]] = {}
+        self._check = check or (lambda: None)
 
-    n = len(valid)
-    hashes = [h for _, h in valid]
-    tol = max(0, min(int(options.tolerance), MAX_TOLERANCE))
+    def add(self, key: int, value: Any) -> None:
+        if self._root is None:
+            self._root = key
+            self._children[key] = []
+            self._values[key] = [value]
+            return
+        node = self._root
+        while True:
+            distance = (key ^ node).bit_count()
+            if distance == 0:
+                self._values[node].append(value)    # doublons : même nœud, valeurs multiples
+                return
+            for child in self._children[node]:
+                # L'arête porte la distance entre le nœud courant et son enfant.
+                if (node ^ child).bit_count() == distance:
+                    node = child
+                    break
+            else:
+                self._children[node].append(key)
+                self._children[key] = []
+                self._values[key] = [value]
+                return
+
+    def query(self, key: int, max_distance: int) -> list[Any]:
+        if self._root is None:
+            return []
+        found: list[Any] = []
+        stack = [self._root]
+        visited = 0
+        while stack:
+            node = stack.pop()
+            visited += 1
+            if visited % 256 == 0:
+                self._check()
+            distance = (key ^ node).bit_count()
+            if distance <= max_distance:
+                found.extend(self._values[node])
+            low, high = max(0, distance - max_distance), distance + max_distance
+            for child in self._children[node]:
+                edge = (node ^ child).bit_count()
+                if low <= edge <= high:
+                    stack.append(child)
+        return found
+
+
+def _similar_clusters_python(hashes: list[int], tolerance: int, order: list[int],
+                             hooks: Hooks) -> tuple[list[list[int]], list[int], int]:
+    """Repli Python : composantes connexes puis grappes en étoile (même résultat que l'extension).
+
+    Retourne (grappes d'indices croissants, ancres restées seules, plus grand paquet), avec
+    exactement la sémantique de ``similar_groups`` de l'extension Rust.
+    """
+    n = len(hashes)
+    tol = tolerance
     parent = list(range(n))
 
     def find(x: int) -> int:
@@ -467,6 +510,18 @@ def find_similar_groups(exact: list[list[FileItem]], items: list[FileItem], opti
         if len(members) < 2:
             continue
         hooks.check()
+        if len(members) > BKTREE_THRESHOLD:
+            # Gros paquet : l'arbre BK ne visite que les empreintes à distance ≤ tolérance.
+            tree = _BKTree(hooks.check)
+            for pos, ia in enumerate(members):
+                if pos % 128 == 0:
+                    hooks.check()
+                for ib in tree.query(hashes[ia], tol):
+                    ra, rb = find(ia), find(ib)
+                    if ra != rb:
+                        parent[rb] = ra
+                tree.add(hashes[ia], ia)
+            continue
         for a in range(len(members) - 1):
             ia = members[a]
             ha = hashes[ia]
@@ -489,24 +544,91 @@ def find_similar_groups(exact: list[list[FileItem]], items: list[FileItem], opti
     for idx in range(n):
         comps.setdefault(find(idx), []).append(idx)
 
+    rank = {idx: position for position, idx in enumerate(order)}
+    clusters: list[list[int]] = []
+    singles: list[int] = []
+    for comp in comps.values():
+        pending = set(comp)
+        tree = None
+        ordered = sorted(comp, key=rank.__getitem__)
+        if len(comp) > BKTREE_THRESHOLD:
+            tree = _BKTree(hooks.check)
+            for idx in comp:
+                tree.add(hashes[idx], idx)
+        for anchor in ordered:
+            if anchor not in pending:
+                continue
+            hooks.check()
+            ah = hashes[anchor]
+            if tree is not None:
+                cluster = [idx for idx in tree.query(ah, tol) if idx in pending]
+            else:
+                cluster = [idx for idx in pending if (hashes[idx] ^ ah).bit_count() <= tol]
+            if len(cluster) >= 2:
+                clusters.append(sorted(cluster))
+            elif cluster:
+                singles.append(cluster[0])
+            pending.difference_update(cluster)
+    return clusters, singles, largest
+
+
+def find_similar_groups(exact: list[list[FileItem]], items: list[FileItem], options: ScanOptions,
+                        hooks: Hooks, stats: ScanStats) -> tuple[list[list[FileItem]], list[list[FileItem]]]:
+    """Regroupe les images proches par dHash. Un groupe de doublons exacts d'images est représenté
+    par un seul exemplaire et rejoint, avec tous ses membres, le groupe similaire qui l'accueille.
+    Retourne (groupes exacts restants, groupes similaires)."""
+    grouped = {id(i) for g in exact for i in g}
+    units: list[list[FileItem]] = [g for g in exact if g[0].path.suffix.lower() in SIMILAR_EXTS]
+    units += [[i] for i in items if id(i) not in grouped and i.path.suffix.lower() in SIMILAR_EXTS]
+    passthrough = [g for g in exact if g[0].path.suffix.lower() not in SIMILAR_EXTS]
+    if len(units) < 2:
+        return exact, []
+
+    hooks.status("Analyse visuelle…")
+    res = hooks.pmap(_guarded(hooks, _hash_image), [u[0] for u in units], PHASE_VISUAL)
+    hooks.check()
+
+    valid: list[tuple[list[FileItem], int]] = []
+    unhashed: list[list[FileItem]] = []
+    for unit, out in zip(units, res, strict=False):
+        if out is None:
+            stats.unreadable += 1
+            unhashed.append(unit)
+            continue
+        bits, width, height = out
+        for member in unit:
+            member.width, member.height = width, height
+            member.similar_hash = bits
+        if bits == 0 or bits == FULL64:
+            stats.uniform_skipped += 1
+            unhashed.append(unit)
+            continue
+        valid.append((unit, bits))
+
+    hashes = [h for _, h in valid]
+    tol = max(0, min(int(options.tolerance), MAX_TOLERANCE))
+    order = sorted(range(len(valid)), key=lambda idx: (
+        valid[idx][0][0].pixels, valid[idx][0][0].size,
+        str(valid[idx][0][0].path).lower()), reverse=True)
+    accelerator = native.load()
+    if accelerator is not None:
+        clusters, singles, largest = accelerator.similar_groups(hashes, tol, order, hooks.check)
+        if largest > LARGE_BUCKET:
+            hooks.log("INFO", f"Paquet de {largest} empreintes proches : comparaison complète, "
+                              "aucune image écartée.")
+    else:
+        clusters, singles, largest = _similar_clusters_python(hashes, tol, order, hooks)
+
     similar: list[list[FileItem]] = []
     remaining = list(passthrough)
     remaining += [u for u in unhashed if len(u) > 1]
     # Grappes « en étoile » autour du meilleur exemplaire de chaque composante : la transitivité du
     # union-find ne doit pas faire entrer un fichier visuellement éloigné du gardien dans le groupe.
-    for comp in comps.values():
-        pending = set(comp)
-        while pending:
-            hooks.check()
-            anchor = max(pending, key=lambda idx: (valid[idx][0][0].pixels, valid[idx][0][0].size,
-                                                   str(valid[idx][0][0].path).lower()))
-            ah = hashes[anchor]
-            cluster = [idx for idx in pending if (hashes[idx] ^ ah).bit_count() <= tol]
-            if len(cluster) >= 2:
-                similar.append([m for idx in cluster for m in valid[idx][0]])
-            elif valid[cluster[0]][0] and len(valid[cluster[0]][0]) > 1:
-                remaining.append(valid[cluster[0]][0])
-            pending.difference_update(cluster)
+    for cluster in clusters:
+        similar.append([m for idx in cluster for m in valid[idx][0]])
+    for idx in singles:
+        if len(valid[idx][0]) > 1:
+            remaining.append(valid[idx][0])
     return remaining, similar
 
 

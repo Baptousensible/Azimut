@@ -6,8 +6,8 @@ Usage : python packaging/check_selftest.py selftest.json
 Échec (code 1) si :
   - l'auto-test signale un problème ou n'a pas été lancé depuis un paquet figé ;
   - FFmpeg, FFprobe ou ExifTool ne viennent pas du paquet (source ≠ « bundled ») ou ne s'exécutent pas ;
-  - HEIC (pillow-heif), AVIF (écriture), RAW (rawpy), le garde-fou mémoire (psutil)
-    ou la corbeille (send2trash) manquent ;
+  - HEIC (pillow-heif), AVIF (écriture), RAW (rawpy), le garde-fou mémoire (psutil),
+    la corbeille (send2trash) ou l'accélérateur Rust (azimut._native) manquent ;
   - un encodeur FFmpeg utilisé par les profils de Convert manque.
 
 Un encodeur absent n'est plus une simple annotation : le paquet n'est pas « clé en main », donc le
@@ -83,6 +83,11 @@ def main(argv: list[str]) -> int:
         errors.append("rawpy absent du paquet (lecture RAW)")
     if not extras.get("psutil"):
         errors.append("psutil absent du paquet (garde-fou mémoire)")
+    native = report.get("native", {})
+    if not native.get("available"):
+        errors.append("accélérateur Rust absent du paquet (azimut._native)")
+    else:
+        print(f"OK  accélérateur Rust ({native.get('file') or 'chargé'})")
     for module_id, entry in report.get("modules", {}).get("modules", {}).items():
         print(f"{'OK ' if entry.get('ok') else 'KO '} module {module_id}")
 

@@ -77,6 +77,14 @@ def _check_extras() -> dict[str, bool]:
     return result
 
 
+def _check_native() -> dict[str, Any]:
+    """Extension Rust optionnelle : disponible ou repli Python."""
+    from azimut.core import native
+    module = native.load()
+    return {"available": module is not None,
+            "file": getattr(module, "__file__", None) if module is not None else None}
+
+
 def _ffmpeg_encoders(path: Path) -> list[str] | None:
     """Encodeurs listés par FFmpeg, gardés dans le rapport pour le contrôle hors du paquet monté."""
     try:
@@ -140,7 +148,7 @@ def collect() -> tuple[dict[str, Any], list[str]]:
         "platform": platform.platform(), "machine": platform.machine(),
         "frozen": is_frozen(), "app_root": str(app_root()),
         "qt": _check_qt(), "pillow": _check_pillow(), "send2trash": _check_send2trash(),
-        "extras": _check_extras(),
+        "extras": _check_extras(), "native": _check_native(),
     }
     problems: list[str] = []
     if not report["qt"].get("ok"):

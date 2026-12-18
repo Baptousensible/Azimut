@@ -1,0 +1,22 @@
+[package]
+name = "azimut-core"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Accélérateur natif optionnel d'Azimut : BLAKE2b et regroupement d'empreintes perceptuelles."
+license = "MIT"
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+# ABI stable Python 3.11+ : la même bibliothèque tourne sur toutes les versions de Python
+# prises en charge. Les versions sont figées pour que Cargo.lock soit reproductible.
+pyo3 = { version = "=0.30.1", features = ["extension-module", "abi3-py311"] }
+blake2b_simd = "=1.0.5"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
