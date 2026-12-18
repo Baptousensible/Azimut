@@ -714,6 +714,11 @@ fn open_regular(path: &str) -> Result<(File, u64), FileOutcome> {
     if metadata.file_type().is_symlink() {
         return Err(FileOutcome::error(0, Some(format!("lien symbolique refusé : {path}"))));
     }
+    // Contrôle avant ouverture : sous Windows, ouvrir un dossier échoue avec un accès refusé
+    // au lieu de laisser le contrôle de type produire le même message qu'ailleurs.
+    if !metadata.file_type().is_file() {
+        return Err(FileOutcome::error(0, Some(format!("n'est pas un fichier régulier : {path}"))));
+    }
     #[cfg(unix)]
     let opened = {
         use std::os::unix::fs::OpenOptionsExt;

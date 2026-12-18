@@ -325,9 +325,16 @@ def full_digest(path: Path | str, cancel: Callable[[], bool] | None = None) -> s
     d'être ouvert : ``open()`` sur un tube nommé bloque tant qu'aucun écrivain n'écrit, ce qui
     figerait l'audit sans annulation possible.
     """
-    if os.path.islink(path):
-        # Refus explicite : message clair pour l'utilisateur, et protections identiques
-        # sur les plateformes sans O_NOFOLLOW (Windows).
+    try:
+        initial = os.lstat(path)
+    except OSError:
+        initial = None                   # laisse l'ouverture produire l'erreur système exacte
+    if initial is not None:
+        if stat.S_ISLNK(initial.st_mode):
+            raise OSError(f"lien symbolique refusé : {path}")
+        if not stat.S_ISREG(initial.st_mode):
+            raise OSError(f"n'est pas un fichier régulier : {path}")
+    elif os.path.islink(path):
         raise OSError(f"lien symbolique refusé : {path}")
     nofollow = getattr(os, "O_NOFOLLOW", 0)
     try:

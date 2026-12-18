@@ -293,7 +293,16 @@ def build_inventory(options: ScanOptions, hooks: Hooks, stats: ScanStats) -> lis
 
 def _open_regular(path: Path):
     """Ouvre un fichier régulier sans suivre de lien symbolique ni bloquer sur un tube."""
-    if os.path.islink(path):
+    try:
+        initial = os.lstat(path)
+    except OSError:
+        initial = None                   # laisse l'ouverture produire l'erreur système exacte
+    if initial is not None:
+        if stat.S_ISLNK(initial.st_mode):
+            raise OSError(f"lien symbolique refusé : {path}")
+        if not stat.S_ISREG(initial.st_mode):
+            raise OSError(f"n'est pas un fichier régulier : {path}")
+    elif os.path.islink(path):
         raise OSError(f"lien symbolique refusé : {path}")
     nofollow = getattr(os, "O_NOFOLLOW", 0)
     flags = (os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
