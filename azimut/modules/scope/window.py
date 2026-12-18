@@ -1085,20 +1085,25 @@ class ScopeWindow(ModuleWindow):
             return
         content = self.scroll.widget()
         viewport = self.scroll.viewport().height()
+        floor = scaled(300)
         if content is not None and viewport > 0:
             views_y = self.tree.mapTo(content, QPoint(0, 0)).y()
             if self._focus_mode:
                 # Aucun chrome au-dessus des filtres : la mesure part du haut du
                 # contenu, pour que le plein écran n'ajoute aucune barre extérieure.
+                # La hauteur minimale peut descendre un peu sous 300 px logiques quand
+                # la police ou le zoom agrandit les filtres : mieux vaut un arbre un
+                # peu plus court qu'une barre de défilement extérieure.
                 margin = content.layout().contentsMargins().bottom() if content.layout() else 0
-                cap = max(scaled(300), viewport - views_y - margin)
+                cap = max(0, viewport - views_y - margin)
+                floor = scaled(240)
                 self._focus_viewport_height = viewport
             else:
                 filter_y = self.chk_diff.mapTo(content, QPoint(0, 0)).y()
                 cap = max(scaled(300), viewport - (views_y - filter_y) + scaled(8))
         else:
             cap = scaled(520)
-        self.tree.setMinimumHeight(max(scaled(300), min(cap, desired)))
+        self.tree.setMinimumHeight(max(floor, min(cap, desired)))
 
     def _reveal_results(self) -> None:
         """Après l'analyse, place la barre de filtres en haut du défilement.

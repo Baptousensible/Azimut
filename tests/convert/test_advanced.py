@@ -457,6 +457,11 @@ def test_on_run_applies_the_name_ext_option(qapp, tmp_path, monkeypatch, keep_ex
         win._ffmpeg = Path(ffmpeg)
         win._ffprobe = Path(ffprobe)
         win._locate_binaries = lambda log=True: True
+        # La fenêtre réelle reçoit la liste d'encodeurs de sa sonde de démarrage ; sans
+        # elle, le worker teste tous les pilotes matériels (lent et inutile sous Windows CI).
+        win._encoders = frozenset({"png"})
+        win._encoders_for = Path(ffmpeg)
+        win._hardware_failed = frozenset()
         monkeypatch.setattr(engine, "disk_shortfalls", lambda *args, **kwargs: [])
         if keep_ext:
             assert win.chk_name_ext.isChecked()

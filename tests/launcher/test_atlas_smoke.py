@@ -683,7 +683,7 @@ def test_golden_cards_follow_the_zoom(make_atlas, themed_app, zoom):
     card = next(iter(win.cards.values()))
     assert card.width() / card.height() == pytest.approx(
         atlas_window.ModuleCard.ASPECT, abs=0.03)
-    assert card.height() > scaled(atlas_window.ModuleCard.CARD_MIN_HEIGHT)
+    assert card.height() >= scaled(atlas_window.ModuleCard.CARD_MIN_HEIGHT)
 
 
 def test_cards_follow_the_zoom_below_100(make_atlas, themed_app):

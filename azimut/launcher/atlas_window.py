@@ -2138,6 +2138,16 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
             cell_width = (cap - gap * (columns - 1)) // columns
             width = min(cell_width, max_width, round(cell_height * GOLDEN_RATIO))
             height = min(cell_height, max_height, round(width / GOLDEN_RATIO))
+            if height < min_height:
+                # La carte ne descend jamais sous sa hauteur minimale : quitte à
+                # déborder un peu la page (qui défile), le format doré est conservé.
+                # Si la largeur disponible ne permet pas ce format à cette hauteur,
+                # cette disposition est écartée au profit d'une autre.
+                golden_width = round(min_height * GOLDEN_RATIO)
+                if golden_width > min(cell_width, max_width):
+                    continue
+                height = min_height
+                width = golden_width
             # Hauteur réellement réclamée par le contenu à cette largeur (les taglines
             # se replient) : elle grandit avec le zoom, contrairement à un seuil figé.
             needed = max((card.content_height(width) for card in self._card_order), default=0)

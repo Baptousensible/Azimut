@@ -263,10 +263,16 @@ def test_hostile_newline_filename_fails_alone(tmp_path, qapp, monkeypatch):
 def test_non_utf8_filename_fails_alone(tmp_path, qapp, monkeypatch):
     if sys.platform == "win32":
         pytest.skip("nom non UTF-8 impossible sous Windows")
+    import errno
     raw_name = b"bad\xff.jpg"
     raw_path = os.path.join(os.fsencode(tmp_path), raw_name)
-    with open(raw_path, "wb") as fh:
-        fh.write(b"x")
+    try:
+        with open(raw_path, "wb") as fh:
+            fh.write(b"x")
+    except OSError as exc:
+        if exc.errno in (errno.EILSEQ, errno.EINVAL):
+            pytest.skip("système de fichiers refusant les noms non UTF-8")
+        raise
     with open(raw_path + b".json", "wb") as fh:
         fh.write(_json_payload(os.fsdecode(raw_name)).encode("utf-8"))
     good = tmp_path / "good.jpg"
@@ -379,7 +385,8 @@ def test_apply_worker_uses_one_persistent_exiftool_session(tmp_path, qapp, monke
     real_popen = subprocess.Popen
 
     def counting_popen(args, *a, **kw):
-        if isinstance(args, (list, tuple)) and args and str(args[0]).endswith("exiftool"):
+        if (isinstance(args, (list, tuple)) and args
+                and Path(str(args[0])).stem.lower() == "exiftool"):
             launches.append([str(x) for x in args])
         return real_popen(args, *a, **kw)
 

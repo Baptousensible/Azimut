@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -201,14 +202,13 @@ def test_heif_magic_distinguishes_heic_from_avif(tmp_path):
     assert not imaging.looks_like_heif(makes(b"isom", b"mp41"))
 
 
-@pytest.mark.skipif(not (subprocess.run(["which", "ffmpeg"], capture_output=True).returncode == 0
-                        and subprocess.run(["which", "ffprobe"], capture_output=True).returncode == 0),
-                    reason="ffmpeg et ffprobe requis")
 def test_webm_passthrough_vp9_is_reencoded_to_av1_opus(tmp_path, qapp):
     from azimut.modules.convert.workers import ConvertOptions, ConvertWorker
 
-    ffmpeg, ffprobe = Path(subprocess.check_output(["which", "ffmpeg"], text=True).strip()), \
-        Path(subprocess.check_output(["which", "ffprobe"], text=True).strip())
+    ffmpeg_bin, ffprobe_bin = shutil.which("ffmpeg"), shutil.which("ffprobe")
+    if not ffmpeg_bin or not ffprobe_bin:
+        pytest.skip("ffmpeg et ffprobe requis")
+    ffmpeg, ffprobe = Path(ffmpeg_bin), Path(ffprobe_bin)
     encoders = engine.parse_encoders(subprocess.run([str(ffmpeg), "-hide_banner", "-encoders"],
                                                      capture_output=True, text=True).stdout) or frozenset()
     if not {"libsvtav1", "libaom-av1", "libopus"} <= set(encoders):

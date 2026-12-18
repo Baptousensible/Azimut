@@ -505,6 +505,10 @@ class PreferencesPage(QWidget):
             tabs_width = self._tabs_compact_width
         else:
             tabs_width = self._tabs_dense_width
+            # Les métriques de police peuvent rendre les onglets resserrés un peu plus
+            # larges que la marge habituelle : on réduit la marge extérieure plutôt
+            # que de laisser déborder le dernier onglet.
+            edge = min(edge, max(0, (self.width() - tabs_width) // 2))
         width = max(self.CONTENT_MAX_WIDTH, tabs_width)
         side = max(edge, (self.width() - width) // 2)
         margins = layout.contentsMargins()

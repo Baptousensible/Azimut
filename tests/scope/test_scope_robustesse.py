@@ -46,8 +46,8 @@ def _photo(path: Path, fmt: str) -> None:
 
 def test_an_inaccessible_folder_is_never_reported_equal(tmp_path):
     """Un dossier présent mais illisible ne doit jamais passer pour identique ou absent."""
-    if os.geteuid() == 0:
-        pytest.skip("un root lit les dossiers en mode 000")
+    if not hasattr(os, "geteuid") or os.geteuid() == 0:
+        pytest.skip("droits POSIX requis pour simuler un dossier illisible")
     a, b = tmp_path / "a", tmp_path / "b"
     (a / "secret").mkdir(parents=True)
     (a / "secret" / "x.jpg").write_bytes(b"x")
@@ -111,7 +111,10 @@ def test_colliding_unicode_folders_stay_distinct(tmp_path):
     nfd = unicodedata.normalize("NFD", nfc)
     a, b = tmp_path / "a", tmp_path / "b"
     (a / nfc).mkdir(parents=True)
-    (a / nfd).mkdir(parents=True)
+    try:
+        (a / nfd).mkdir(parents=True)
+    except FileExistsError:
+        pytest.skip("système de fichiers qui fusionne les formes Unicode NFC/NFD")
     (a / nfc / "un.jpg").write_bytes(b"1")
     (a / nfd / "un.jpg").write_bytes(b"1")
     (a / nfd / "deux.jpg").write_bytes(b"2")
@@ -134,6 +137,10 @@ def test_child_of_colliding_unicode_folder_keeps_its_parent(tmp_path):
     nfd = unicodedata.normalize("NFD", nfc)
     a, b = tmp_path / "a", tmp_path / "b"
     (a / nfc).mkdir(parents=True)
+    try:
+        (a / nfd).mkdir()
+    except FileExistsError:
+        pytest.skip("système de fichiers qui fusionne les formes Unicode NFC/NFD")
     (a / nfd / "sub").mkdir(parents=True)
     (a / nfd / "sub" / "x.jpg").write_bytes(b"x")
     (b / nfc / "sub").mkdir(parents=True)
@@ -526,8 +533,12 @@ def test_tooltips_escape_html_from_folder_and_file_names(qapp, tmp_path):
 
     from azimut.modules.scope.treeview import ComparisonTree
 
-    html_folder = "<b>gras"
-    html_file = "<i>photo.jpg"
+    if os.name == "nt":                 # '<', '>' et ':' sont interdits dans un nom Windows
+        html_folder, folder_escaped, folder_raw = "a&b gras", "a&amp;b gras", "a&b"
+        html_file, file_escaped, file_raw = "x&y.jpg", "x&amp;y.jpg", "x&y"
+    else:
+        html_folder, folder_escaped, folder_raw = "<b>gras", "&lt;b&gt;gras", "<b>"
+        html_file, file_escaped, file_raw = "<i>photo.jpg", "&lt;i&gt;photo.jpg", "<i>"
     root_a, root_b = tmp_path / "mere", tmp_path / "fille"
     for root in (root_a, root_b):
         (root / html_folder).mkdir(parents=True)
@@ -540,18 +551,18 @@ def test_tooltips_escape_html_from_folder_and_file_names(qapp, tmp_path):
         folder_index = tree.kind_view.folder_index(html_folder)
         folder_tip = model.itemFromIndex(folder_index).toolTip()
         assert folder_tip.startswith("<qt>")
-        assert "&lt;b&gt;gras" in folder_tip and "<b>" not in folder_tip
+        assert folder_escaped in folder_tip and folder_raw not in folder_tip
 
         tree.kind_view.expand(folder_index)
         category = model.category_items()[(html_folder, eng.FILE_KIND_IMAGES)]
         tree.kind_view.expand(category.index())
         file_tip = model.itemFromIndex(model.index(0, 0, category.index())).toolTip()
-        assert file_tip.startswith("<qt>") and "<i>" not in file_tip
+        assert file_tip.startswith("<qt>") and file_raw not in file_tip
 
         compare_tip = tree._model.data(tree._model.folder_index(html_folder),
                                        Qt.ItemDataRole.ToolTipRole)
-        assert compare_tip.startswith("<qt>") and "&lt;b&gt;gras" in compare_tip
-        assert "<b>" not in compare_tip
+        assert compare_tip.startswith("<qt>") and folder_escaped in compare_tip
+        assert folder_raw not in compare_tip
 
         tree.set_tree_mode("folders")
         left = tree.view.left_view
@@ -559,7 +570,7 @@ def test_tooltips_escape_html_from_folder_and_file_names(qapp, tmp_path):
         side_folder = side_model.folder_index(html_folder)
         side_tip = side_model.itemFromIndex(side_folder).toolTip()
         assert side_tip.startswith("<qt>")
-        assert "&lt;b&gt;gras" in side_tip and "<b>" not in side_tip
+        assert folder_escaped in side_tip and folder_raw not in side_tip
         header_tip = side_model.headerData(0, Qt.Orientation.Horizontal,
                                            Qt.ItemDataRole.ToolTipRole)
         assert isinstance(header_tip, str) and header_tip.startswith("<qt>")
@@ -571,6 +582,6 @@ def test_tooltips_escape_html_from_folder_and_file_names(qapp, tmp_path):
         side_file_tip = side_model.itemFromIndex(
             side_model.index(0, 0, side_category.index())).toolTip()
         assert side_file_tip.startswith("<qt>")
-        assert "&lt;i&gt;photo.jpg" in side_file_tip and "<i>" not in side_file_tip
+        assert file_escaped in side_file_tip and file_raw not in side_file_tip
     finally:
         tree.close()

@@ -105,8 +105,7 @@ def test_scan_worker_isolates_unusable_filename_from_batch(tmp_path, qapp, monke
     from azimut.modules.rename.workers import ScanWorker
     good = tmp_path / "ok.jpg"
     good.write_bytes(b"x")
-    bad = tmp_path / "a\nb.jpg"
-    bad.write_bytes(b"x")
+    bad = tmp_path / "a\nb.jpg"              # nom invalide même sans fichier créé (Windows)
     worker = ScanWorker(tmp_path, False, Path("/fake/exiftool"))
     calls: list[tuple[list[str], float]] = []
 
@@ -221,8 +220,8 @@ def test_plan_undo_and_remaining_entries_tolerate_malformed_records():
     assert eng.plan_undo({"pairs": "pas une liste"}) == ([], [])
     assert eng.plan_undo({"pairs": [None, {}, {"old": 1, "new": 2}, {"old": "", "new": "x"}]}) == ([], [])
     record = eng.undo_record([(Path("/a"), Path("/b")), (Path("/c"), Path("/d"))], "2026-01-01T00:00:00")
-    assert [e["old"] for e in eng.undo_remaining_entries(record, {0})] == ["/a"]
-    assert [e["old"] for e in eng.undo_remaining_entries(record, set())] == ["/a", "/c"]
+    assert [e["old"] for e in eng.undo_remaining_entries(record, {0})] == [str(Path("/a"))]
+    assert [e["old"] for e in eng.undo_remaining_entries(record, set())] == [str(Path("/a")), str(Path("/c"))]
 
 
 def test_plan_undo_refuses_directory_or_cross_folder_target(tmp_path):

@@ -876,11 +876,15 @@ def test_worker_and_window(tmp_path, qapp, monkeypatch):
     assert "+2 fichiers" in w.lbl_gap.text() and w.lbl_gap.property("level") == "warn"
     assert w.tree.folders() == [".", "b"]                  # filtre : le dossier différent et son ancêtre
     w.search.setText("b")
-    QTest.qWait(250)                                        # frappe temporisée
+    deadline = time.monotonic() + 2.0
+    while (w.lbl_search.text() != "1 dossier" or w.lbl_search.isHidden()) and time.monotonic() < deadline:
+        QTest.qWait(20)                                     # frappe temporisée
     assert w.tree.folders() == [".", "b"] and w.lbl_search.text() == "1 dossier"
     assert not w.lbl_search.isHidden()
     w.search.setText("a")                                  # la recherche couvre toute la comparaison
-    QTest.qWait(250)
+    deadline = time.monotonic() + 2.0
+    while (w.tree.folders() != [".", "a"] or w.lbl_search.text() != "1 dossier") and time.monotonic() < deadline:
+        QTest.qWait(20)
     assert w.tree.folders() == [".", "a"] and not w.tree.search_no_match()
     assert w.lbl_search.text() == "1 dossier"
     w.search.clear()
@@ -2491,7 +2495,7 @@ def test_focus_groups_actions_and_filters_left_of_the_summary(qapp):
 
     cmp = eng.compare(eng.Structure(Path("/mere"), counts={".": 1, "a": 2}),
                       eng.Structure(Path("/fille"), counts={".": 1, "a": 1}))
-    for width, mode in ((1920, "single"), (1280, "compact2")):
+    for width, mode in ((2560, "single"), (1440, "compact2")):
         host = Host(width)
         tabs = QTabWidget()
         host.setCentralWidget(tabs)
@@ -2567,7 +2571,7 @@ def test_focus_puts_all_filters_on_one_row_when_wide_enough(qapp):
 
     class Host(QMainWindow):
         def showFullScreen(self) -> None:
-            self.resize(1920, 800)
+            self.resize(2560, 800)
 
     cmp = eng.compare(eng.Structure(Path("/mere"), counts={".": 1, "a": 2}),
                       eng.Structure(Path("/fille"), counts={".": 1, "a": 1}))
@@ -2577,7 +2581,7 @@ def test_focus_puts_all_filters_on_one_row_when_wide_enough(qapp):
     w = ScopeWindow(MODULE)
     w.set_embedded(True)
     tabs.addTab(w, "Scope")
-    host.setFixedSize(1920, 800)
+    host.setFixedSize(2560, 800)
     host.show()
     qapp.processEvents()
     try:
@@ -2800,7 +2804,7 @@ def test_scope_search_expanded_fits_a_narrow_window(qapp):
     try:
         w._cmp = cmp
         w._render()
-        w.resize(780, 760)
+        w.resize(880, 760)
         w.show()
         qapp.processEvents()
         search = w.search

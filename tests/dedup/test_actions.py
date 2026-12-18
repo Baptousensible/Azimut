@@ -634,10 +634,17 @@ def test_safe_relative_rejects_escapes():
 
 @pytest.mark.skipif(os.name == "nt", reason="noms de fichiers POSIX bruts")
 def test_quarantine_journal_roundtrip_with_non_utf8_names(tmp_path):
+    import errno
+
     raw_a = os.path.join(os.fsencode(tmp_path), b"A_\xff")
     raw_b = os.path.join(os.fsencode(tmp_path), b"B_\xfe")
-    os.mkdir(raw_a)
-    os.mkdir(raw_b)
+    try:
+        os.mkdir(raw_a)
+        os.mkdir(raw_b)
+    except OSError as exc:
+        if exc.errno in (errno.EILSEQ, errno.EINVAL):
+            pytest.skip("système de fichiers refusant les noms non UTF-8")
+        raise
     for base in (raw_a, raw_b):
         with open(os.path.join(base, b"x.bin"), "wb") as fh:
             fh.write(b"Z" * 500)
@@ -714,9 +721,16 @@ def test_apply_delete_similar_rewritten_same_size_is_skipped(tmp_path):
 
 @pytest.mark.skipif(os.name == "nt", reason="noms de fichiers POSIX bruts")
 def test_export_report_handles_undecodable_name_and_absurd_date(tmp_path):
+    import errno
+
     raw_path = os.path.join(os.fsencode(tmp_path), b"photo_\xff.bin")
-    with open(raw_path, "wb") as fh:
-        fh.write(b"data")
+    try:
+        with open(raw_path, "wb") as fh:
+            fh.write(b"data")
+    except OSError as exc:
+        if exc.errno in (errno.EILSEQ, errno.EINVAL):
+            pytest.skip("système de fichiers refusant les noms non UTF-8")
+        raise
     item = FileItem(Path(os.fsdecode(raw_path)), "B", tmp_path, 4, float("inf"))
     group = Group(1, KIND_SIMILAR, [item])
     out = tmp_path / "rapport.csv"

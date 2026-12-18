@@ -440,7 +440,9 @@ def test_copy_button_confirms_then_restores(qapp) -> None:
 
 
 def test_hold_confirm_button_requires_a_full_hold(qapp) -> None:
-    button = HoldConfirmButton("Effacer", hold_ms=120)
+    import time
+
+    button = HoldConfirmButton("Effacer", hold_ms=240)
     hits: list[bool] = []
     button.clicked.connect(lambda _checked=False: hits.append(True))
     button.show()
@@ -449,24 +451,28 @@ def test_hold_confirm_button_requires_a_full_hold(qapp) -> None:
     assert button.accessibleDescription() == button.toolTip()
     centre = button.rect().center()
 
+    def wait_until(condition, timeout: float = 2.0) -> bool:
+        deadline = time.monotonic() + timeout
+        while not condition() and time.monotonic() < deadline:
+            QTest.qWait(10)
+        qapp.processEvents()
+        return condition()
+
     QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=centre)
-    QTest.qWait(45)
-    qapp.processEvents()
+    assert wait_until(lambda: button._hold_progress > 0.0)
     assert not hits and 0.0 < button._hold_progress < 1.0
     assert not button.grab().isNull()
     QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=centre)
-    QTest.qWait(140)
+    assert wait_until(lambda: button._hold_progress == 0.0)
     assert not hits
-    assert button._hold_progress == 0.0
 
     QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=centre)
-    QTest.qWait(160)
+    assert wait_until(lambda: bool(hits), 3.0)
     assert hits == [True]
     assert button._hold_progress == 1.0
     QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=centre)
-    QTest.qWait(60)
+    assert wait_until(lambda: button._hold_progress == 0.0)
     assert hits == [True]
-    assert button._hold_progress == 0.0
     button.close()
 
 

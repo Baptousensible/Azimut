@@ -531,7 +531,7 @@ def test_partial_undo_of_incomplete_batch_keeps_remaining_backup(tmp_path, store
     records = []
     for index, path, old in ((1, first, "avant A"), (2, second, "avant B")):
         st = path.stat()
-        subprocess.run([EXIFTOOL, "-overwrite_original", "-XMP-dc:Title=après", str(path)],
+        subprocess.run([EXIFTOOL, "-overwrite_original", "-XMP-dc:Title=apres", str(path)],
                        check=True, capture_output=True)
         item = eng.snapshot_record(path, st.st_mtime, {"XMP-dc:Title": old}, [],
                                    atime=st.st_atime, post=eng.file_fingerprint(path))
@@ -545,7 +545,7 @@ def test_partial_undo_of_incomplete_batch_keeps_remaining_backup(tmp_path, store
     undo1 = run_sync(wk.UndoWorker(exiftool, key))
     assert undo1["restored"] == [first] and undo1["failed"] == 1 and undo1["remaining"] == 1
     assert exif(first)["XMP-dc:Title"] == "avant A"
-    assert exif(second)["XMP-dc:Title"] == "après"
+    assert exif(second)["XMP-dc:Title"] == "apres"
     rec = eng.load_undo_record(store, eng.UNDO_COLLECTION, key)
     assert rec and rec.get("complete") is True
     assert [f["path"] for f in rec["files"]] == [str(second)]

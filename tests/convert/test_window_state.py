@@ -297,7 +297,8 @@ def test_profile_test_helpers_keep_persisted_values_visible(window):
 
 # ── Messages dynamiques en texte brut ────────────────────────────────────────
 def test_preview_message_is_plain_text_with_hostile_names(window, tmp_path, monkeypatch):
-    hostile = tmp_path / "<b>evil.jpg"
+    hostile_name = "a&b.jpg" if os.name == "nt" else "<b>evil.jpg"
+    hostile = tmp_path / hostile_name
     hostile.write_bytes(b"x")
     _set_items(window, [SourceItem(hostile, None, "image", 1)])
     window._out_dir = str(tmp_path)
@@ -311,4 +312,4 @@ def test_preview_message_is_plain_text_with_hostile_names(window, tmp_path, monk
     window._on_preview()
 
     assert seen and seen[0][0] == Qt.TextFormat.PlainText
-    assert "<b>evil.jpg" in seen[0][1]
+    assert hostile_name in seen[0][1]
