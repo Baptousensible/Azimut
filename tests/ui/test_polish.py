@@ -1,6 +1,7 @@
 """Corrections d'interface : aperçus, HDR, copie des autres fichiers, sous-onglets Tags."""
 from __future__ import annotations
 
+import gc
 import json
 import shutil
 import tempfile
@@ -48,14 +49,12 @@ def _qtpdf_renders() -> bool:
     except Exception:                                    # PySide6-Essentials : pas de QtPdf
         return False
     QApplication.instance() or QApplication([])           # QPdfWriter exige une application
-    with tempfile.TemporaryDirectory() as folder:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         probe = Path(folder) / "sonde.pdf"
+        document = None
         try:
             _write_pdf(probe)
             document = QPdfDocument()
-        except Exception:
-            return False
-        try:
             if document.load(str(probe)) != QPdfDocument.Error.None_ or document.pageCount() < 1:
                 return False
             image = document.render(0, QSize(64, 64))
@@ -63,7 +62,12 @@ def _qtpdf_renders() -> bool:
         except Exception:
             return False
         finally:
-            document.close()
+            # Sous Windows, QtPdf garde le PDF ouvert tant que l'objet C++ vit : le
+            # libérer avant la sortie du dossier temporaire, sinon le nettoyage échoue.
+            if document is not None:
+                document.close()
+                del document
+                gc.collect()
 
 
 def _pdf_engine_available() -> bool:
