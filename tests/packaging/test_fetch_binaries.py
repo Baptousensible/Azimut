@@ -84,19 +84,26 @@ def test_extract_zip_extracts_files_and_keeps_permissions(tmp_path):
                                   "CON.txt", "dossier/NUL", "a/com1", "a/b.",
                                   "a/espace "])
 def test_extract_zip_rejects_unsafe_paths(tmp_path, name):
+    if "\\" in name and os.name == "nt":
+        # zipfile remplace « \ » par « / » à l'écriture et à la lecture sous Windows :
+        # l'entrée devient un chemin sûr (a/b.txt) ou un chemin déjà couvert (../evade.txt).
+        pytest.skip("zipfile normalise les antislashs sous Windows")
     module = load_fetch_binaries()
     archive = tmp_path / "bad.zip"
     with zipfile.ZipFile(archive, "w") as zf:
-        info = zipfile.ZipInfo("entree")
-        # Nom brut : ZipInfo remplace « \ » par « / » sous Windows, ce qui rendrait
-        # l'entrée sûre et masquerait le cas testé.
-        info.filename = name
-        zf.writestr(info, b"x")
+        zf.writestr(name, b"x")
     with pytest.raises(module.IntegrityError):
         module.extract_zip(archive, tmp_path / "out")
     assert not (tmp_path / "evade.txt").exists()
     assert not (tmp_path / "abs.txt").exists()
     assert not (tmp_path / "out").exists()
+
+
+def test_zip_entry_target_rejects_backslash_on_every_platform(tmp_path):
+    """Le garde sur « \ » reste vérifié partout, même si zipfile l'efface sous Windows."""
+    module = load_fetch_binaries()
+    with pytest.raises(module.IntegrityError):
+        module._zip_entry_target("a\\b.txt", tmp_path.resolve())
 
 
 def test_extract_zip_rejects_symlink(tmp_path):
