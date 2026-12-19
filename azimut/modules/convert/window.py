@@ -9,7 +9,8 @@ from pathlib import Path
 
 from dataclasses import replace
 
-from PySide6.QtCore import QCoreApplication, QEvent, QItemSelectionModel, QPoint, QRect, QSize, Qt, QTimer
+from PySide6.QtCore import (QCoreApplication, QEvent, QItemSelectionModel, QPoint, QRect, QSize, QT_TRANSLATE_NOOP,
+                            Qt, QTimer)
 from PySide6.QtGui import QAction, QCloseEvent, QColor, QKeySequence, QPainter, QShortcut
 from PySide6.QtWidgets import (
     QAbstractButton, QApplication, QDockWidget, QHBoxLayout, QInputDialog, QLabel, QMenu,
@@ -43,30 +44,30 @@ from azimut.ui.theme import connect_theme, scaled, token
 from azimut.ui.widgets import Card, Column, DataTable, DropZone, SegmentLegend, plain_message, plain_tooltip
 
 COLUMNS = [
-    Column("file", QCoreApplication.translate("ConvertWindow", "Fichier"), width=250, stretch=True),
-    Column("kind", QCoreApplication.translate("ConvertWindow", "Type"), width=70),
-    Column("date", QCoreApplication.translate("ModuleWindow", "Date"), width=150),
-    Column("size", QCoreApplication.translate("ConvertWindow", "Taille avant"), width=90, align="right"),
-    Column("size_out", QCoreApplication.translate("ConvertWindow", "Taille après"), width=90, align="right"),
-    Column("profile", QCoreApplication.translate("ConvertWindow", "Format et qualité"), width=210),
-    Column("state", QCoreApplication.translate("ConvertWindow", "État"), width=120),
-    Column("progress", QCoreApplication.translate("ConvertWindow", "Progression"), width=80, align="center"),
+    Column("file", QT_TRANSLATE_NOOP("ConvertWindow", "Fichier"), width=250, stretch=True),
+    Column("kind", QT_TRANSLATE_NOOP("ConvertWindow", "Type"), width=70),
+    Column("date", QT_TRANSLATE_NOOP("ModuleWindow", "Date"), width=150),
+    Column("size", QT_TRANSLATE_NOOP("ConvertWindow", "Taille avant"), width=90, align="right"),
+    Column("size_out", QT_TRANSLATE_NOOP("ConvertWindow", "Taille après"), width=90, align="right"),
+    Column("profile", QT_TRANSLATE_NOOP("ConvertWindow", "Format et qualité"), width=210),
+    Column("state", QT_TRANSLATE_NOOP("ConvertWindow", "État"), width=120),
+    Column("progress", QT_TRANSLATE_NOOP("ConvertWindow", "Progression"), width=80, align="center"),
 ]
 
 FILTERS = (
-    QCoreApplication.translate("ConvertWindow", "Tous"),
-    QCoreApplication.translate("ConvertWindow", "Images"),
-    QCoreApplication.translate("ConvertWindow", "Vidéos"),
-    QCoreApplication.translate("ConvertWindow", "Audios"),
-    QCoreApplication.translate("ConvertWindow", "Fichiers volumineux"),
+    QT_TRANSLATE_NOOP("ConvertWindow", "Tous"),
+    QT_TRANSLATE_NOOP("ConvertWindow", "Images"),
+    QT_TRANSLATE_NOOP("ConvertWindow", "Vidéos"),
+    QT_TRANSLATE_NOOP("ConvertWindow", "Audios"),
+    QT_TRANSLATE_NOOP("ConvertWindow", "Fichiers volumineux"),
 )
 FILTER_LARGE = 4
 FILTER_KINDS = {1: "image", 2: "video", 3: "audio"}
 STEP_LEGEND = {
-    "copy": ("seg_copy", QCoreApplication.translate("ConvertWindow", "gris")),
-    "image": ("seg_image", QCoreApplication.translate("ConvertWindow", "bleu")),
-    "audio": ("seg_audio", QCoreApplication.translate("ConvertWindow", "violet")),
-    "video": ("seg_video", QCoreApplication.translate("ConvertWindow", "orange")),
+    "copy": ("seg_copy", QT_TRANSLATE_NOOP("ConvertWindow", "gris")),
+    "image": ("seg_image", QT_TRANSLATE_NOOP("ConvertWindow", "bleu")),
+    "audio": ("seg_audio", QT_TRANSLATE_NOOP("ConvertWindow", "violet")),
+    "video": ("seg_video", QT_TRANSLATE_NOOP("ConvertWindow", "orange")),
 }
 LARGE_MB_DEFAULT = 50
 HARDWARE_NAMES = {"nvenc": "NVIDIA NVENC", "qsv": "Intel Quick Sync", "vaapi": "VA-API",
@@ -82,24 +83,36 @@ def _threshold_label(mb: int) -> str:
 
 
 KIND_TEXT = {
-    "image": QCoreApplication.translate("ConvertWindow", "Image"),
-    "video": QCoreApplication.translate("ConvertWindow", "Vidéo"),
-    "audio": QCoreApplication.translate("ConvertWindow", "Audio"),
-    OTHER_KIND: QCoreApplication.translate("ConvertWindow", "Autre"),
+    "image": QT_TRANSLATE_NOOP("ConvertWindow", "Image"),
+    "video": QT_TRANSLATE_NOOP("ConvertWindow", "Vidéo"),
+    "audio": QT_TRANSLATE_NOOP("ConvertWindow", "Audio"),
+    OTHER_KIND: QT_TRANSLATE_NOOP("ConvertWindow", "Autre"),
 }
 STATE_TEXT = {
-    STATE_PENDING: QCoreApplication.translate("ConvertWindow", "En attente"),
-    STATE_RUNNING: QCoreApplication.translate("ConvertWindow", "En cours"),
-    STATE_DONE: QCoreApplication.translate("ConvertWindow", "Terminé"),
-    STATE_SKIPPED: QCoreApplication.translate("ConvertWindow", "Déjà converti"),
-    STATE_NO_ENCODER: QCoreApplication.translate("ConvertWindow", "Encodeur manquant"),
-    STATE_UNSUPPORTED: QCoreApplication.translate("ConvertWindow", "Non pris en charge"),
-    STATE_ERROR: QCoreApplication.translate("ConvertWindow", "Erreur"),
-    STATE_CANCELLED: QCoreApplication.translate("ConvertWindow", "Annulé"),
-    STATE_KEPT: QCoreApplication.translate("ConvertWindow", "Source conservée"),
-    STATE_COPIED: QCoreApplication.translate("ConvertWindow", "Copié"),
-    STATE_JSON_OMITTED: QCoreApplication.translate("ConvertWindow", "JSON non copié"),
+    STATE_PENDING: QT_TRANSLATE_NOOP("ConvertWindow", "En attente"),
+    STATE_RUNNING: QT_TRANSLATE_NOOP("ConvertWindow", "En cours"),
+    STATE_DONE: QT_TRANSLATE_NOOP("ConvertWindow", "Terminé"),
+    STATE_SKIPPED: QT_TRANSLATE_NOOP("ConvertWindow", "Déjà converti"),
+    STATE_NO_ENCODER: QT_TRANSLATE_NOOP("ConvertWindow", "Encodeur manquant"),
+    STATE_UNSUPPORTED: QT_TRANSLATE_NOOP("ConvertWindow", "Non pris en charge"),
+    STATE_ERROR: QT_TRANSLATE_NOOP("ConvertWindow", "Erreur"),
+    STATE_CANCELLED: QT_TRANSLATE_NOOP("ConvertWindow", "Annulé"),
+    STATE_KEPT: QT_TRANSLATE_NOOP("ConvertWindow", "Source conservée"),
+    STATE_COPIED: QT_TRANSLATE_NOOP("ConvertWindow", "Copié"),
+    STATE_JSON_OMITTED: QT_TRANSLATE_NOOP("ConvertWindow", "JSON non copié"),
 }
+
+
+def _translate_in(context: str, text: str) -> str:
+    """Traduit un libellé extrait par ``QT_TRANSLATE_NOOP`` au moment de l'affichage."""
+    return QCoreApplication.translate(context, text)
+
+
+def _columns() -> list[Column]:
+    """Colonnes traduites dans la langue active ; ``COLUMNS`` garde les libellés sources."""
+    return [replace(column, title=_translate_in(
+        "ModuleWindow" if column.key == "date" else "ConvertWindow", column.title))
+        for column in COLUMNS]
 
 
 def _translate(text: str) -> str:
@@ -298,7 +311,7 @@ class ConvertWindow(ModuleWindow):
         bar = QHBoxLayout()
         bar.addWidget(QLabel(self.tr("Afficher :")))
         self.cmb_filter = NoWheelComboBox()
-        self.cmb_filter.addItems(FILTERS)
+        self.cmb_filter.addItems([_translate_in("ConvertWindow", label) for label in FILTERS])
         index = int(self.prefs.get("filter_index", 0) or 0)
         self.cmb_filter.setCurrentIndex(index if 0 <= index < len(FILTERS) else 0)
         self.cmb_filter.currentIndexChanged.connect(self._on_filter_changed)
@@ -341,7 +354,7 @@ class ConvertWindow(ModuleWindow):
         bar.addWidget(self.btn_focus)
         lay.addLayout(bar)
 
-        self.table = DataTable(COLUMNS)
+        self.table = DataTable(_columns())
         self.table.set_empty_text(self.tr("La file est vide : déposez des fichiers ou un dossier ci-dessus."))
         self.table.selectionRowsChanged.connect(self._on_table_selection_changed)
         self.table.selectionModel().currentChanged.connect(self._on_table_current_changed)
@@ -1305,11 +1318,12 @@ class ConvertWindow(ModuleWindow):
         key = path_key(item.path)
         size_out = self._sizes_out.get(key)
         progress = self._row_progress.get(key)
-        return {"file": shown, "kind": KIND_TEXT.get(item.kind, KIND_LABELS[item.kind]),
+        return {"file": shown, "kind": _translate_in("ConvertWindow", KIND_TEXT.get(item.kind, KIND_LABELS[item.kind])),
                 "date": _format_file_date(item.mtime), "_sort_date": item.mtime,
                 "size": format_size(item.size), "_sort_size": item.size,
                 "size_out": format_size(size_out) if size_out else "", "_sort_size_out": size_out or 0,
-                "profile": _format_text(profiles[item.kind]), "state": STATE_TEXT.get(state, state),
+                "profile": _format_text(profiles[item.kind]),
+                "state": _translate_in("ConvertWindow", STATE_TEXT.get(state, state)),
                 "progress": "" if progress is None else f"{progress} %", "_tag": state_tag(state)}
 
     def _refresh_states(self) -> None:
@@ -1700,7 +1714,7 @@ class ConvertWindow(ModuleWindow):
             return                                      # ligne masquée par le filtre : rien à peindre
         if "state" in values:
             state = self._row_states.get(key, str(values["state"]))
-            upd["state"] = STATE_TEXT.get(state, state)
+            upd["state"] = _translate_in("ConvertWindow", STATE_TEXT.get(state, state))
             upd["_tag"] = state_tag(state)
         if "progress" in values:
             progress = self._row_progress.get(key)
@@ -1737,7 +1751,9 @@ class ConvertWindow(ModuleWindow):
         for _key, _label, count in segments:
             running += count
             self._segment_bounds.append(running / total)
-        lines = "\n".join(f"{label} ({STEP_LEGEND[key][1]}) : {count}" for key, label, count in segments)
+        lines = "\n".join(
+            f"{label} ({_translate_in('ConvertWindow', STEP_LEGEND[key][1])}) : {count}"
+            for key, label, count in segments)
         self.progress_bar.setToolTip(self.tr(
             "Légende des couleurs :\n{lines}\n\n"
             "Chaque segment est proportionnel au nombre de fichiers à traiter.").format(lines=lines))
@@ -1778,14 +1794,14 @@ class ConvertWindow(ModuleWindow):
         if not changed:
             return
         rows = self.table.data_model.rows()
-        running_text = STATE_TEXT.get(STATE_RUNNING, STATE_RUNNING)
+        running_text = _translate_in("ConvertWindow", STATE_TEXT.get(STATE_RUNNING, STATE_RUNNING))
         for row_index, item_index in enumerate(self._visible):
             if not 0 <= item_index < len(self._items) or row_index >= len(rows):
                 continue
             key = path_key(self._items[item_index].path)
             if self._row_states.get(key) == replacement and rows[row_index].get("state") == running_text:
                 self.table.data_model.update_row(
-                    row_index, state=STATE_TEXT.get(replacement, replacement),
+                    row_index, state=_translate_in("ConvertWindow", STATE_TEXT.get(replacement, replacement)),
                     _tag=state_tag(replacement), progress="")
 
     def _on_cancelled(self) -> None:

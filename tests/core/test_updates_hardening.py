@@ -367,6 +367,74 @@ def test_service_does_not_request_catalog_when_not_configured(tmp_path, signing_
         LATEST_MANIFEST_URL, LATEST_MANIFEST_URL + ".sig"]
 
 
+def test_service_uses_catalog_configured_by_environment(tmp_path, signing_key, monkeypatch):
+    manifest_bytes, signature = _signed_manifest(signing_key)
+    catalog_raw, catalog_sig = _signed_catalog(signing_key, manifest_bytes)
+    routes = Routes({
+        LATEST_MANIFEST_URL: manifest_bytes,
+        LATEST_MANIFEST_URL + ".sig": signature,
+        CATALOG_URL: catalog_raw,
+        CATALOG_URL + ".sig": catalog_sig,
+    })
+    monkeypatch.setenv(service_mod.CATALOG_URL_ENV, CATALOG_URL)
+    service = _service(tmp_path, routes, catalog_url=None)
+    result = service.check(manual=True)
+    assert result is not None and result.manifest.version_text == "0.3.0"
+    assert [url for url, _headers in routes.requests] == [
+        CATALOG_URL, CATALOG_URL + ".sig", LATEST_MANIFEST_URL, LATEST_MANIFEST_URL + ".sig"]
+
+
+def test_service_does_not_request_catalog_by_default_without_env(tmp_path, signing_key,
+                                                                  monkeypatch):
+    monkeypatch.delenv(service_mod.CATALOG_URL_ENV, raising=False)
+    manifest_bytes, signature = _signed_manifest(signing_key)
+    routes = Routes({
+        LATEST_MANIFEST_URL: manifest_bytes,
+        LATEST_MANIFEST_URL + ".sig": signature,
+    })
+    service = _service(tmp_path, routes, catalog_url=None)
+    assert service.catalog_url is None
+    assert service.check(manual=True) is not None
+    assert [url for url, _headers in routes.requests] == [
+        LATEST_MANIFEST_URL, LATEST_MANIFEST_URL + ".sig"]
+
+
+def test_service_fails_closed_when_the_configured_catalog_is_missing(tmp_path, signing_key):
+    manifest_bytes, signature = _signed_manifest(signing_key)
+    routes = Routes({
+        LATEST_MANIFEST_URL: manifest_bytes,
+        LATEST_MANIFEST_URL + ".sig": signature,
+    })
+    service = _service(tmp_path, routes, catalog_url=CATALOG_URL)
+    with pytest.raises(UpdateError) as error:
+        service.check(manual=True)
+    assert error.value.code == "catalog_missing"
+    assert not any(url.startswith(LATEST_MANIFEST_URL) for url, _headers in routes.requests)
+
+
+def test_check_refuses_an_asset_key_of_another_install_kind(tmp_path, signing_key):
+    manifest_bytes, signature = _signed_manifest(signing_key)
+    routes = Routes({
+        LATEST_MANIFEST_URL: manifest_bytes,
+        LATEST_MANIFEST_URL + ".sig": signature,
+    })
+    service = _service(tmp_path, routes,
+                       target=InstallTarget(InstallKind.RPM, "linux-x64-appimage"))
+    result = service.check(manual=True)
+    assert result is not None and result.asset is None and result.url is None
+
+
+def test_download_refuses_a_target_kind_incompatible_with_the_asset(tmp_path, signing_key):
+    result, asset = _result(tmp_path, signing_key)
+    target = InstallTarget(InstallKind.RPM, "linux-x64-appimage")
+    wrong = CheckResult(manifest=result.manifest, target=target, asset=asset,
+                        url=result.url, current_version="0.2.1")
+    service = _service(tmp_path, Routes({}))
+    with pytest.raises(DownloadError) as error:
+        service.download(wrong)
+    assert error.value.code == "download_asset_mismatch"
+
+
 # ── Résultat et cache privé ────────────────────────────────────────────────
 def test_outcome_roundtrip_private_permissions_and_clear(tmp_path):
     cache = tmp_path / "cache"
@@ -551,6 +619,31 @@ def test_download_pauses_after_repeated_network_failures(tmp_path, signing_key):
         service.download(result)
     assert error.value.code == "download_paused"
     assert attempts == 8
+
+
+def test_download_pauses_when_the_server_only_adds_tiny_progress(tmp_path, signing_key):
+    body = b"x" * 64
+    raw, signature = _signed_manifest(signing_key, body=body)
+    manifest = parse_manifest(raw, signature)
+    asset = manifest.assets["linux-x64-appimage"]
+    result = CheckResult(
+        manifest=manifest,
+        target=InstallTarget(InstallKind.APPIMAGE, "linux-x64-appimage"),
+        asset=asset, url=build_asset_url(manifest.tag, asset.name), current_version="0.2.1")
+    calls = 0
+
+    def handler(_headers):
+        nonlocal calls
+        calls += 1
+        # Une réponse 200 sans Content-Length : le serveur ignore Range et livre un octet
+        # de plus à chaque tentative, sans jamais terminer.
+        return FakeResponse(body[:min(calls, len(body))], result.url, status=200)
+
+    service = _service(tmp_path, Routes({result.url: handler}), retry_delays=(0.0,) * 100)
+    with pytest.raises(DownloadError) as error:
+        service.download(result)
+    assert error.value.code == "download_paused"
+    assert calls == 8
 
 
 def test_download_cancel_during_retry_wait(tmp_path, signing_key):
@@ -938,3 +1031,13 @@ def test_catalog_build_is_deterministic_and_normalizes_date():
     assert data["generated_at"] == "2026-12-06T12:00:00Z"
     assert data["manifest_sha256"] == hashlib.sha256(manifest_bytes).hexdigest()
     assert data["repository"] == REPOSITORY
+
+
+@POSIX_ONLY
+def test_safe_extract_tar_rejects_case_collision(tmp_path):
+    archive = tmp_path / "case.tar.gz"
+    _make_tar(archive, [("root", None, None), ("root/File.txt", b"a", None),
+                        ("root/file.txt", b"b", None)])
+    with pytest.raises(UpdateApplyError) as error:
+        safe_extract_tar(archive, tmp_path / "out")
+    assert error.value.code == "apply_archive_invalid"

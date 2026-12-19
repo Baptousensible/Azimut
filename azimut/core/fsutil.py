@@ -1,17 +1,21 @@
 """Utilitaires fichiers : formats d'affichage, écriture atomique, parcours."""
 from __future__ import annotations
 
+import errno
 import hashlib
 import os
+import shutil
 import stat
 import sys
 import tempfile
+import threading
+import time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Callable, Iterable, Iterator
 
 from azimut.core.logs import get_logger
-from azimut.core.paths import user_cache_dir
+from azimut.core.paths import user_cache_dir, user_config_dir
 
 _log = get_logger("fsutil")
 
@@ -139,12 +143,21 @@ def unique_path(dest: Path) -> Path:
         i += 1
 
 
+def _claim_exclusive(path: Path) -> int:
+    """Réserve ``path`` par création exclusive ; ``FileExistsError`` si le nom est déjà pris."""
+    flags = (os.O_CREAT | os.O_EXCL | os.O_WRONLY
+             | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0))
+    return os.open(path, flags, 0o600)
+
+
 def publish_no_replace(part: Path, target: Path, attempts: int = 100) -> Path:
     """Publie ``part`` sous ``target`` **sans jamais écraser** (création exclusive).
 
     ``os.replace`` écrase silencieusement : un fichier apparu entre la vérification et l'appel serait perdu.
     ``os.link`` échoue si la destination existe (atomique) ; on réessaie alors avec un nom suffixé. Les systèmes
-    de fichiers sans liens physiques (FAT/exFAT, partages réseau) retombent sur un ``os.replace`` vérifié.
+    de fichiers sans liens physiques (FAT/exFAT, partages réseau) réservent d'abord le nom par création
+    exclusive (``O_CREAT | O_EXCL``), puis remplacent ce marqueur qui nous appartient : une course ne peut
+    jamais écraser le fichier d'un autre (REV-S4).
     """
     part, target = Path(part), Path(target)
     for _ in range(attempts):
@@ -153,10 +166,24 @@ def publish_no_replace(part: Path, target: Path, attempts: int = 100) -> Path:
             os.link(part, candidate)
         except FileExistsError:
             continue                                  # apparu entre-temps : nom suivant
-        except OSError:
-            if os.path.lexists(candidate):
-                continue
-            os.replace(part, candidate)
+        except OSError as link_error:
+            try:
+                fd = _claim_exclusive(candidate)
+            except FileExistsError:
+                continue                              # apparu entre-temps : nom suivant
+            except OSError:
+                if os.path.lexists(candidate):
+                    continue
+                raise link_error from None
+            os.close(fd)
+            try:
+                os.replace(part, candidate)
+            except OSError:
+                try:
+                    os.unlink(candidate)             # retirer notre marqueur vide
+                except OSError as exc:
+                    _log.debug("Marqueur de publication non retiré (%s) : %s", candidate, exc)
+                raise
             return candidate
         os.unlink(part)
         return candidate
@@ -183,18 +210,45 @@ def publish_replacing(part: Path, target: Path, replace_size: int | None = None)
 def move_no_replace(src: Path, dst: Path) -> None:
     """Déplace ``src`` vers ``dst`` en refusant d'écraser (``FileExistsError``).
 
-    Sous POSIX, ``os.rename`` écrase silencieusement : on crée d'abord un lien physique exclusif. Repli
-    ``os.rename`` uniquement si le système de fichiers n'a pas de liens physiques.
+    Sous POSIX, ``os.rename`` écrase silencieusement : on crée d'abord un lien physique exclusif. Sans liens
+    physiques (FAT/exFAT, partages réseau) ou entre deux volumes, le nom de destination est d'abord réservé
+    par création exclusive ; une copie y est écrite avant de retirer la source (REV-S4).
     """
     src, dst = Path(src), Path(dst)
     try:
         os.link(src, dst)
     except FileExistsError:
         raise
-    except OSError:
-        if os.path.lexists(dst):
+    except OSError as link_error:
+        try:
+            fd = _claim_exclusive(dst)
+        except FileExistsError:
             raise FileExistsError(f"« {dst} » existe déjà.") from None
-        os.rename(src, dst)
+        except OSError:
+            if os.path.lexists(dst):
+                raise FileExistsError(f"« {dst} » existe déjà.") from None
+            raise link_error from None
+        os.close(fd)
+        try:
+            os.replace(src, dst)
+        except OSError as replace_error:
+            if getattr(replace_error, "errno", None) == errno.EXDEV:
+                try:
+                    shutil.copyfile(src, dst)
+                    shutil.copystat(src, dst)
+                    os.unlink(src)
+                except OSError:
+                    try:
+                        os.unlink(dst)               # retirer notre marqueur/copie partielle
+                    except OSError as exc:
+                        _log.debug("Destination partielle non retirée (%s) : %s", dst, exc)
+                    raise
+                return
+            try:
+                os.unlink(dst)
+            except OSError as exc:
+                _log.debug("Marqueur de déplacement non retiré (%s) : %s", dst, exc)
+            raise
         return
     os.unlink(src)
 
@@ -224,18 +278,49 @@ def _norm_ext(ext: str) -> str:
     return ext if ext.startswith(".") else "." + ext
 
 
+_FILE_ATTRIBUTE_REPARSE_POINT = 0x400
+_INVALID_FILE_ATTRIBUTES = 0xFFFFFFFF
+
+
+def _win_is_reparse_point(path: str | os.PathLike[str]) -> bool:
+    """Point d'analyse Windows (jonction NTFS, lien) via l'API native, sans suivre le lien.
+
+    Utilisé quand ``DirEntry.is_junction`` manque (Python 3.11) : sans cela, une jonction
+    comme « Application Data » faisait boucler le parcours (REV-R4).
+    """
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        get_attrs = kernel32.GetFileAttributesW
+        get_attrs.argtypes = [ctypes.c_wchar_p]
+        get_attrs.restype = ctypes.c_uint32
+        attrs = int(get_attrs(os.fspath(path)))
+    except (AttributeError, OSError, TypeError, ValueError):
+        return False
+    if attrs == _INVALID_FILE_ATTRIBUTES:
+        return False
+    return bool(attrs & _FILE_ATTRIBUTE_REPARSE_POINT)
+
+
 def _is_junction(entry: os.DirEntry) -> bool:
     """Jonction NTFS (Windows) : un dossier qui en cache un autre, parfois en boucle (« Application Data »).
 
     `DirEntry.is_dir(follow_symlinks=False)` la présente comme un dossier ordinaire et le parcours la suivrait
-    sans fin. `is_junction` n'existe que depuis Python 3.12 ; avant, la protection est simplement absente.
+    sans fin. ``is_junction`` n'existe que depuis Python 3.12 : avant, on interroge les attributs
+    Windows (``FILE_ATTRIBUTE_REPARSE_POINT``) pour conserver la protection (REV-R4).
     """
     if sys.platform != "win32":
         return False
     check = getattr(entry, "is_junction", None)
     try:
-        return bool(check()) if check is not None else False
-    except OSError:
+        if callable(check):
+            return bool(check())
+        path = getattr(entry, "path", None)
+        return bool(path) and _win_is_reparse_point(path)
+    except (OSError, TypeError, ValueError):
         return False
 
 
@@ -310,7 +395,7 @@ def _lock_dir() -> Path:
     return user_cache_dir() / "locks"
 
 
-def _lock_path(folder: Path) -> Path:
+def _lock_path(folder: Path, directory: Path | None = None) -> Path:
     """Fichier de verrou stable pour un dossier, hors de l'export et hors de ``/tmp``.
 
     Le dossier temporaire système est partagé entre utilisateurs (``/tmp`` sous Linux) : un
@@ -323,50 +408,73 @@ def _lock_path(folder: Path) -> Path:
         real = os.path.abspath(str(folder))
     # SHA-1 sert d'identifiant stable, pas de garantie de sécurité : aucune donnée secrète.
     digest = hashlib.sha1(os.fsencode(real)).hexdigest()
-    return _lock_dir() / f"{digest}.lock"
+    return (directory if directory is not None else _lock_dir()) / f"{digest}.lock"
 
 
 def _prepare_lock_dir(directory: Path) -> None:
     """Crée le dossier des verrous et le réserve au propriétaire (0700)."""
+    if directory.is_symlink():
+        raise OSError(f"dossier de verrous qui est un lien symbolique : {directory}")
     directory.mkdir(parents=True, exist_ok=True)
     if os.name == "posix":
         os.chmod(directory, 0o700)
 
 
 def _open_lock_file(path: Path):
-    """Ouvre un verrou sans suivre un lien symbolique ni accepter un fichier spécial."""
-    flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
-    fd = os.open(path, flags, 0o600)
-    try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
-            raise OSError(f"verrou qui n'est pas un fichier régulier : {path}")
-        return os.fdopen(fd, "a+b")
-    except BaseException:
-        os.close(fd)
-        raise
+    """Ouvre un verrou sans suivre un lien symbolique ni accepter un fichier spécial.
 
-
-@contextmanager
-def folder_lock(folder: Path) -> Iterator[None]:
-    """Verrou exclusif inter-processus sur un dossier, libéré par le noyau.
-
-    ``flock`` (POSIX) et ``msvcrt.locking`` (Windows) sont rendus à la fermeture du fichier ou à la
-    mort du processus : un plantage ne laisse donc jamais de verrou définitif. Le fichier vit dans
-    le cache privé de l'utilisateur — aucun fichier n'est déposé dans l'export, qui peut être en
-    lecture seule, et aucun autre compte ne peut s'y substituer à un verrou.
+    Un lien symbolique ou un fichier spécial planté dans notre dossier privé (même compte
+    ou dossier hérité) est retiré — jamais suivi ni écrit — puis remplacé par un fichier
+    de verrou régulier. Sans cela, un verrou impossible à ouvrir faisait poursuivre le
+    traitement sans aucune protection.
     """
-    try:
-        path = _lock_path(Path(folder))
-        _prepare_lock_dir(path.parent)
-        handle = _open_lock_file(path)
-    except OSError as exc:
-        _log.debug("Verrou de dossier indisponible (%s) : %s", folder, exc)
-        yield
-        return
+    flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
+    for attempt in range(2):
+        try:
+            fd = os.open(path, flags, 0o600)
+        except OSError:
+            if attempt == 0:
+                try:
+                    info = os.lstat(path)
+                except OSError:
+                    raise
+                if not stat.S_ISREG(info.st_mode):
+                    os.unlink(path)                   # lien ou fichier spécial : on le remplace
+                    continue
+            raise
+        try:
+            if stat.S_ISREG(os.fstat(fd).st_mode):
+                return os.fdopen(fd, "a+b")
+        except BaseException:
+            os.close(fd)
+            raise
+        os.close(fd)
+        if attempt == 0:
+            try:
+                info = os.lstat(path)
+            except OSError:
+                raise
+            if not stat.S_ISREG(info.st_mode):
+                os.unlink(path)
+                continue
+        raise OSError(f"verrou qui n'est pas un fichier régulier : {path}")
+    raise OSError(f"verrou inutilisable : {path}")            # pragma: no cover - boucle ci-dessus
+
+
+def _write_lock_byte(handle) -> None:
+    """Windows réserve un octet : un verrou vide ne peut pas être posé."""
     try:
         if os.fstat(handle.fileno()).st_size == 0:
             handle.write(b"\0")
             handle.flush()
+    except OSError as exc:
+        _log.debug("Initialisation du verrou ignorée : %s", exc)
+
+
+def _acquire_os_lock(handle, *, timeout: float) -> bool:
+    """Pose ``flock``/``msvcrt.locking`` exclusif non bloquant, avec attente bornée."""
+    deadline = time.monotonic() + max(0.0, timeout)
+    while True:
         try:
             if sys.platform == "win32":
                 import msvcrt
@@ -375,21 +483,158 @@ def folder_lock(folder: Path) -> Iterator[None]:
             else:
                 import fcntl
                 fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except OSError as exc:
+            busy = (sys.platform != "win32"
+                    and getattr(exc, "errno", None) in (errno.EAGAIN, errno.EACCES, errno.EWOULDBLOCK))
+            if not busy and sys.platform != "win32":
+                raise
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.05)
+
+
+def _release_os_lock(handle) -> None:
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+    except OSError as exc:
+        _log.debug("Verrou non libéré explicitement : %s", exc)
+
+
+_THREAD_LOCKS: dict[str, threading.RLock] = {}
+_THREAD_LOCKS_GUARD = threading.Lock()
+_HELD_LOCKS = threading.local()
+
+
+def _lock_bases() -> tuple[Path, ...]:
+    """Dossiers candidats des verrous : cache privé puis configuration privée."""
+    return (user_cache_dir() / "locks", user_config_dir() / "locks")
+
+
+def _thread_lock_for(key: str) -> threading.RLock:
+    with _THREAD_LOCKS_GUARD:
+        lock = _THREAD_LOCKS.get(key)
+        if lock is None:
+            lock = _THREAD_LOCKS[key] = threading.RLock()
+        return lock
+
+
+def _io_lock_path(path: Path, directory: Path) -> Path:
+    """Fichier de verrou stable pour un document, hors du dossier du document."""
+    key = os.path.normcase(os.path.abspath(str(Path(path)))).encode("utf-8", "surrogatepass")
+    return directory / f"io-{hashlib.sha256(key).hexdigest()}.lock"
+
+
+def _open_in_any_lock_dir(make_path: Callable[[Path], Path]):
+    """Ouvre un verrou dans le premier dossier utilisable ; renvoie ``(chemin, fichier)``."""
+    errors: list[str] = []
+    for base in _lock_bases():
+        try:
+            path = make_path(base)
+            _prepare_lock_dir(path.parent)
+            return path, _open_lock_file(path)
+        except OSError as exc:
+            errors.append(str(exc))
+    raise OSError("; ".join(errors) or "aucun dossier de verrous disponible")
+
+
+@contextmanager
+def document_lock(path: Path, *, timeout: float = 10.0) -> Iterator[None]:
+    """Verrou exclusif inter-processus sur un document (JSON, préférences…).
+
+    Le vrai verrou système (``flock`` ou ``msvcrt.locking``) protège la lecture-modification-
+    écriture entre deux instances d'Azimut ; un verrou de thread évite en plus les courses
+    internes. Le verrou est réentrant dans un même thread. Si aucun dossier de verrous
+    n'est utilisable, l'accès reste sérialisé entre threads et un avertissement est écrit.
+    """
+    key = os.path.normcase(os.path.abspath(str(Path(path))))
+    held = getattr(_HELD_LOCKS, "paths", None)
+    if held is None:
+        held = _HELD_LOCKS.paths = {}
+    depth = held.get(key, 0)
+    if depth:
+        held[key] = depth + 1
+        try:
+            yield
+        finally:
+            held[key] -= 1
+        return
+    with _thread_lock_for(key):
+        handle = None
+        locked = False
+        try:
+            try:
+                _lock_file, handle = _open_in_any_lock_dir(lambda base: _io_lock_path(path, base))
+            except OSError as exc:
+                _log.warning("Verrou inter-processus indisponible pour « %s » (%s) : accès sérialisé "
+                             "entre threads seulement.", path, exc)
+                held[key] = 1
+                try:
+                    yield
+                finally:
+                    held.pop(key, None)
+                return
+            _write_lock_byte(handle)
+            try:
+                locked = _acquire_os_lock(handle, timeout=timeout)
+            except OSError as exc:
+                _log.warning("Verrou inter-processus impossible pour « %s » (%s) : accès sans verrou.",
+                             path, exc)
+            if not locked and handle is not None:
+                _log.warning("Verrou inter-processus non obtenu pour « %s » après %.1f s : accès sans "
+                             "verrou.", path, timeout)
+            held[key] = 1
+            try:
+                yield
+            finally:
+                held.pop(key, None)
+        finally:
+            if handle is not None:
+                if locked:
+                    _release_os_lock(handle)
+                try:
+                    handle.close()
+                except OSError as exc:
+                    _log.debug("Fermeture du verrou ignorée : %s", exc)
+
+
+@contextmanager
+def folder_lock(folder: Path) -> Iterator[None]:
+    """Verrou exclusif inter-processus sur un dossier, libéré par le noyau.
+
+    ``flock`` (POSIX) et ``msvcrt.locking`` (Windows) sont rendus à la fermeture du fichier ou à la
+    mort du processus : un plantage ne laisse donc jamais de verrou définitif. Le fichier vit dans le
+    cache privé de l'utilisateur — aucun fichier n'est déposé dans l'export, qui peut être en
+    lecture seule, et aucun autre compte ne peut s'y substituer à un verrou. Si aucun verrou ne peut
+    être posé, l'opération est refusée (``FolderLockError``) au lieu de continuer sans protection.
+    """
+    try:
+        path, handle = _open_in_any_lock_dir(lambda base: _lock_path(Path(folder), base))
+    except OSError as exc:
+        _log.warning("Verrou de dossier indisponible (%s) : %s", folder, exc)
+        raise FolderLockError(
+            f"Impossible de sécuriser le verrou du dossier « {folder} » : {exc}"
+        ) from exc
+    try:
+        _write_lock_byte(handle)
+        try:
+            locked = _acquire_os_lock(handle, timeout=0.0)
         except OSError as exc:
             raise FolderLockError(
-                f"Le dossier « {folder} » est déjà en cours de traitement par une autre instance d'Azimut."
+                f"Impossible de sécuriser le verrou du dossier « {folder} » : {exc}"
             ) from exc
+        if not locked:
+            raise FolderLockError(
+                f"Le dossier « {folder} » est déjà en cours de traitement par une autre instance d'Azimut."
+            )
         yield
     finally:
-        try:
-            if sys.platform == "win32":
-                import msvcrt
-                handle.seek(0)
-                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-            else:
-                import fcntl
-                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
-        except OSError as exc:
-            _log.debug("Verrou non libéré explicitement (%s) : %s", path, exc)
-        finally:
+        if not handle.closed:
+            _release_os_lock(handle)
             handle.close()

@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
-from azimut.core.csvutil import csv_safe
+from azimut.core.csvutil import csv_safe, csv_unescape
 from azimut.core.fsutil import atomic_write_text, move_no_replace, unique_path
 from azimut.core.logs import get_logger
 from azimut.core.paths import user_data_dir
@@ -558,7 +558,8 @@ def apply_groups(groups: Iterable[Group], options: ApplyOptions, hooks: Hooks | 
                             dest = unique_path(qdir / side / item.name)
                             relative = dest.relative_to(qdir).as_posix()
                         dest.parent.mkdir(parents=True, exist_ok=True)
-                        writer.writerow([str(item.path), str(dest), side, item.size, digest, relative])
+                        writer.writerow([csv_safe(str(item.path)), csv_safe(str(dest)), side,
+                                         item.size, digest, csv_safe(relative)])
                         _fsync(fh)   # le journal est sur disque AVANT le déplacement
                         try:
                             move_no_replace(item.path, dest)
@@ -646,7 +647,7 @@ def _row_text(row: dict, key: str) -> str | None:
     value = row.get(key)
     if not isinstance(value, str) or not value or "\x00" in value:
         return None
-    return value
+    return csv_unescape(value)
 
 
 def undo_journal(journal: Path, hooks: Hooks | None = None, *, roots: Iterable[Path] | None = None,
@@ -723,7 +724,7 @@ def undo_journal(journal: Path, hooks: Hooks | None = None, *, roots: Iterable[P
                 dest = Path(os.path.abspath(str(original)))
                 label = dest.name or label
                 relative_raw = row.get("chemin_relatif")
-                relative = (relative_raw if isinstance(relative_raw, str)
+                relative = (csv_unescape(relative_raw) if isinstance(relative_raw, str)
                             and "\x00" not in relative_raw else None)
                 side_raw = row.get("cote")
                 side = side_raw if isinstance(side_raw, str) and side_raw in ("A", "B") else None
@@ -828,6 +829,10 @@ def export_report(groups: Iterable[Group], path: Path) -> int:
                     rows += 1
             fh.flush()
             os.fsync(fh.fileno())
+        try:                       # export choisi par l'utilisateur : droits d'un fichier ordinaire
+            os.chmod(tmp_name, 0o644)
+        except OSError as exc:
+            _log.debug("Droits du rapport exporté non modifiés (%s) : %s", tmp_name, exc)
         os.replace(tmp_name, target)
     except BaseException:
         try:

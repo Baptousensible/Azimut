@@ -11,6 +11,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -21,9 +22,100 @@ log = get_logger(__name__)
 
 _GSETTINGS_TIMEOUT = 0.8
 # La même lecture sert souvent au thème, au contraste et aux animations dans la même seconde :
-# un cache très court évite de relancer quatre processus gsettings au retour dans Azimut.
-_GSETTINGS_TTL = 2.0
+# un cacheévite de relancer quatre processus gsettings au retour dans Azimut. Sa durée couvre
+# aussi le préchargement asynchrone fait au démarrage (voir ``prefetch_async``).
+_GSETTINGS_TTL = 15.0
 _GSETTINGS_CACHE: dict[tuple[str, str], tuple[float, str | None]] = {}
+_GSETTINGS_CACHE_LOCK = threading.Lock()
+_GSETTINGS_PENDING: dict[tuple[str, str], threading.Event] = {}
+_PREFETCH_STARTED = False
+_LINUX_KEYS: tuple[tuple[str, str], ...] = (
+    ("org.gnome.desktop.interface", "enable-animations"),
+    ("org.gnome.desktop.interface", "color-scheme"),
+    ("org.gnome.desktop.interface", "gtk-theme"),
+    ("org.gnome.desktop.a11y.interface", "high-contrast"),
+)
+
+
+def _cached_gsettings(key: tuple[str, str]) -> tuple[bool, str | None]:
+    """(valide, valeur) d'une clé en cache ; ``valide`` est faux une fois le délai écoulé."""
+    now = time.monotonic()
+    with _GSETTINGS_CACHE_LOCK:
+        cached = _GSETTINGS_CACHE.get(key)
+    if cached is not None and now - cached[0] < _GSETTINGS_TTL:
+        return True, cached[1]
+    return False, None
+
+
+def _store_gsettings(key: tuple[str, str], value: str | None) -> None:
+    with _GSETTINGS_CACHE_LOCK:
+        _GSETTINGS_CACHE[key] = (time.monotonic(), value)
+
+
+def _run_gsettings(schema: str, key: str) -> str | None:
+    """Lance ``gsettings get`` une fois ; la valeur brute ou None s'il est indisponible."""
+    value: str | None = None
+    executable = shutil.which("gsettings")
+    if executable is not None:
+        try:
+            result = subprocess.run(
+                [executable, "get", schema, key],
+                capture_output=True, text=True, timeout=_GSETTINGS_TIMEOUT, check=False,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            log.debug("gsettings %s %s indisponible : %s", schema, key, exc)
+        else:
+            if result.returncode == 0:
+                value = result.stdout.strip().strip("'\"")
+    return value
+
+
+def prefetch_async() -> None:
+    """Préchauffe en arrière-plan les lectures système coûteuses (gsettings, defaults).
+
+    Le premier thème, contraste ou réglage d'animations ne bloque plus l'interface : les
+    processus externes (jusqu'à 0,8 s chacun) tournent en parallèle pendant l'initialisation
+    de Qt. L'appel est idempotent et sans effet hors Linux/macOS.
+    """
+    global _PREFETCH_STARTED
+    if sys.platform == "darwin":
+        _prefetch_macos()
+        return
+    if not sys.platform.startswith("linux"):
+        return
+    with _GSETTINGS_CACHE_LOCK:
+        if _PREFETCH_STARTED:
+            return
+        _PREFETCH_STARTED = True
+        pending: list[tuple[tuple[str, str], threading.Event]] = []
+        for schema, key in _LINUX_KEYS:
+            cache_key = (schema, key)
+            cached = _GSETTINGS_CACHE.get(cache_key)
+            if cached is not None and time.monotonic() - cached[0] < _GSETTINGS_TTL:
+                continue
+            event = threading.Event()
+            _GSETTINGS_PENDING[cache_key] = event
+            pending.append((cache_key, event))
+
+    def worker(cache_key: tuple[str, str], event: threading.Event) -> None:
+        try:
+            value = _run_gsettings(*cache_key)
+            _store_gsettings(cache_key, value)
+        finally:
+            with _GSETTINGS_CACHE_LOCK:
+                _GSETTINGS_PENDING.pop(cache_key, None)
+            event.set()
+
+    for cache_key, event in pending:
+        threading.Thread(target=worker, args=(cache_key, event), name="azimut-gsettings",
+                         daemon=True).start()
+
+
+def clear_cache() -> None:
+    """Oublie les valeurs mémorisées (au retour dans l'application, pour relire le système)."""
+    with _GSETTINGS_CACHE_LOCK:
+        _GSETTINGS_CACHE.clear()
+    _MACOS_CACHE.clear()
 
 
 def _parse_bool(value: Any) -> bool | None:
@@ -45,24 +137,21 @@ def _parse_bool(value: Any) -> bool | None:
 
 def _gsettings_text(schema: str, key: str) -> str | None:
     """Lit la valeur brute d'une clé GSettings ; None si indisponible."""
-    now = time.monotonic()
-    cached = _GSETTINGS_CACHE.get((schema, key))
-    if cached is not None and now - cached[0] < _GSETTINGS_TTL:
-        return cached[1]
-    value: str | None = None
-    executable = shutil.which("gsettings")
-    if executable is not None:
-        try:
-            result = subprocess.run(
-                [executable, "get", schema, key],
-                capture_output=True, text=True, timeout=_GSETTINGS_TIMEOUT, check=False,
-            )
-        except (OSError, subprocess.SubprocessError) as exc:
-            log.debug("gsettings %s %s indisponible : %s", schema, key, exc)
-        else:
-            if result.returncode == 0:
-                value = result.stdout.strip().strip("'\"")
-    _GSETTINGS_CACHE[(schema, key)] = (now, value)
+    cache_key = (schema, key)
+    valid, cached = _cached_gsettings(cache_key)
+    if valid:
+        return cached
+    with _GSETTINGS_CACHE_LOCK:
+        event = _GSETTINGS_PENDING.get(cache_key)
+    if event is not None:
+        # Un préchargement est déjà en route : on attend sa valeur au lieu de lancer un
+        # second processus. Le délai est borné pour ne jamais figer l'interface indéfiniment.
+        event.wait(timeout=_GSETTINGS_TIMEOUT + 0.2)
+        valid, cached = _cached_gsettings(cache_key)
+        if valid:
+            return cached
+    value = _run_gsettings(schema, key)
+    _store_gsettings(cache_key, value)
     return value
 
 
@@ -162,22 +251,53 @@ def _macos_value(key: str) -> bool | None:
     return _macos_defaults(key)
 
 
+_MACOS_CACHE: dict[str, tuple[float, str | None]] = {}
+
+
+def _macos_read(key: str) -> str | None:
+    """Valeur brute de ``defaults`` (domaine universalAccess, ou ``-g`` pour l'apparence)."""
+    cache_key = key
+    now = time.monotonic()
+    cached = _MACOS_CACHE.get(cache_key)
+    if cached is not None and now - cached[0] < _GSETTINGS_TTL:
+        return cached[1]
+    executable = shutil.which("defaults")
+    value: str | None = None
+    if executable is not None:
+        args = ([executable, "read", "-g", "AppleInterfaceStyle"] if key == "__appearance__"
+                else [executable, "read", "com.apple.universalAccess", key])
+        try:
+            result = subprocess.run(args, capture_output=True, text=True,
+                                    timeout=_GSETTINGS_TIMEOUT, check=False)
+        except (OSError, subprocess.SubprocessError) as exc:
+            log.debug("defaults macOS %s indisponible : %s", key, exc)
+        else:
+            if result.returncode == 0:
+                value = result.stdout.strip()
+            elif key == "__appearance__" and "does not exist" in result.stderr.lower():
+                value = "Light"                       # clé absente = apparence claire
+    _MACOS_CACHE[cache_key] = (now, value)
+    return value
+
+
+_MACOS_PREFETCHED = False
+
+
+def _prefetch_macos() -> None:
+    """Préchauffe les lectures ``defaults`` de macOS en parallèle."""
+    global _MACOS_PREFETCHED
+    if _MACOS_PREFETCHED:
+        return
+    _MACOS_PREFETCHED = True
+    for key in ("reduceMotion", "reduceTransparency", "increaseContrast", "__appearance__"):
+        threading.Thread(target=_macos_read, args=(key,), name="azimut-defaults",
+                         daemon=True).start()
+
+
 def _macos_defaults(key: str) -> bool | None:
     """Repli sur « defaults read » quand QSettings ne voit pas le domaine global."""
-    executable = shutil.which("defaults")
-    if executable is None:
-        return None
-    try:
-        result = subprocess.run(
-            [executable, "read", "com.apple.universalAccess", key],
-            capture_output=True, text=True, timeout=_GSETTINGS_TIMEOUT, check=False,
-        )
-    except (OSError, subprocess.SubprocessError) as exc:
-        log.debug("defaults macOS %s indisponible : %s", key, exc)
-        return None
-    if result.returncode != 0:
-        return None
-    return _parse_bool(result.stdout)
+    raw = _macos_read(key)
+    return None if raw is None else _parse_bool(raw)
 
 
 def _windows_reduce_motion() -> bool | None:
@@ -233,19 +353,10 @@ def _windows_reduce_transparency() -> bool | None:
 def color_scheme() -> str | None:
     """Thème clair/sombre du système, quand le bureau l'expose."""
     if sys.platform == "darwin":
-        executable = shutil.which("defaults")
-        if executable is None:
+        raw = _macos_read("__appearance__")
+        if raw is None:
             return None
-        try:
-            result = subprocess.run(
-                [executable, "read", "-g", "AppleInterfaceStyle"],
-                capture_output=True, text=True, timeout=_GSETTINGS_TIMEOUT, check=False,
-            )
-        except (OSError, subprocess.SubprocessError):
-            return None
-        if result.returncode == 0:
-            return "dark" if "dark" in result.stdout.lower() else "light"
-        return "light" if "does not exist" in result.stderr.lower() else None
+        return "dark" if "dark" in raw.lower() else "light"
     if sys.platform == "win32":
         try:
             import winreg

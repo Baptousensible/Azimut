@@ -1,8 +1,15 @@
-# Composants tiers (ébauche à valider par le propriétaire)
+# Composants tiers et licences
 
-> Ce fichier est une **ébauche** rédigée pendant l'audit (constat H-04). Les licences ci-dessous sont celles que ces
-> projets annoncent publiquement ; elles n'ont pas pu être revérifiées hors ligne et ne constituent pas un avis
-> juridique. Le choix de la licence d'Azimut lui-même reste à faire (aucun fichier `LICENSE` n'existe).
+Azimut est distribué sous licence **GNU General Public License v3.0 ou ultérieure** (GPL-3.0-or-later).
+Le texte intégral est dans `LICENSE`, à la racine du dépôt. Chaque paquet le joint (racine du produit
+PyInstaller, `/usr/share/doc/azimut/LICENSE` pour Debian et RPM, page de licence de l'installeur
+Windows, `Contents/Resources/LICENSE` du bundle macOS).
+
+Le tableau ci-dessous récapitule les composants tiers embarqués ou utilisés par Azimut, d'après les
+licences annoncées publiquement par leurs projets amont. Les sources exactes et les empreintes des
+binaires tiers (FFmpeg, FFprobe, ExifTool, Perl) figurent dans `BINARIES-SOURCES.txt`, généré par
+`packaging/fetch_binaries.py` et joint aux paquets. Ce document n'est pas un avis juridique : pour une
+diffusion particulière, vérifiez les textes de licence amont.
 
 | Composant | Rôle | Licence annoncée | Remarque |
 |---|---|---|---|
@@ -14,8 +21,9 @@
 | rawpy | RAW | MIT | inclus par défaut ; embarque LibRaw (LGPL v2.1 ou CDDL v1.0) |
 | send2trash | Corbeille système | BSD-3-Clause | inclus par défaut |
 | psutil | Garde-fou mémoire | BSD-3-Clause | inclus par défaut |
+| Extension native `azimut._native` (Rust) | Accélérateur optionnel (hachage, sondes, inventaire) | GPL-3.0-or-later (code Azimut, `native/azimut_core/Cargo.toml`) | Dépendances Rust : `pyo3`, `pyo3-build-config`, `pyo3-ffi`, `pyo3-macros`, `pyo3-macros-backend` (MIT ou Apache-2.0), `blake2b_simd` (MIT), `libc` (MIT ou Apache-2.0) et crates transitives listées dans `native/azimut_core/Cargo.lock` (MIT/Apache-2.0, `target-lexicon` sous Apache-2.0 WITH LLVM-exception). |
 | PyInstaller (construction) | Paquets | GPL v2+ avec exception de distribution | L'exception autorise la redistribution du paquet sous une autre licence. |
-| FFmpeg (binaire embarqué) | Conversion audio/vidéo/image | **GPL** (variante GPL des builds BtbN ; builds macOS Martin Riedl à vérifier) | `BUILD.md` écrit « LGPL ou GPL » : le binaire réellement embarqué est en variante GPL. |
+| FFmpeg (binaire embarqué) | Conversion audio/vidéo/image | **GPL** (variante GPL des builds BtbN ; builds macOS Martin Riedl de même nature) | Les builds embarqués sont GPL (x264, x265, etc.) ; leurs sources sont indiquées dans `BINARIES-SOURCES.txt`. |
 | ExifTool | Métadonnées | Licence Perl (Artistic ou GPL) | |
 | Perl portable (relocatable-perl) | Exécute ExifTool sous Linux/macOS | Licence Perl (Artistic ou GPL) | |
 | Papicons | Icônes de l'interface (thème historique) | MIT (Association Papillon) | Voir `azimut/resources/icons/`. |
@@ -31,5 +39,5 @@ Les sources et empreintes des binaires embarqués sont listées dans `BINARIES-S
 Le texte intégral de la licence MIT de lucide-animated est livré dans
 `azimut/resources/icons_animated/LICENSE-lucide-animated.txt` ; ce fichier est embarqué par
 PyInstaller et repris dans les données du paquet Python. Les builds PyInstaller copient également
-ce présent fichier à la racine du produit, et les paquets Debian/RPM l'installent dans
-`/usr/share/doc/azimut`.
+`LICENSE` et le présent fichier à la racine du produit (ou dans `Contents/Resources` pour le bundle
+macOS), et les paquets Debian/RPM les installent dans `/usr/share/doc/azimut`.

@@ -857,16 +857,6 @@ def disk_shortfalls(items: list[SourceItem], out_dir: Path | None,
     return shortfalls
 
 
-def _claim(dest: Path, taken: set[str]) -> Path:
-    """Premier nom libre dans le lot (même schéma que unique_path : nom__1.ext)."""
-    cand, i = dest, 0
-    while path_key(cand) in taken:
-        i += 1
-        cand = numbered_path(dest, i)
-    taken.add(path_key(cand))
-    return cand
-
-
 def _regular_size(path: Path) -> int | None:
     """Taille d'un fichier régulier existant (sans suivre un lien), ou None s'il n'existe pas."""
     try:
@@ -919,36 +909,6 @@ def _classify_existing(job: Job, base: Path | None, manifest: dict | None, path:
     if verdict is not None:
         return verdict, size
     return "blocked", None
-
-
-def _already_done(job: Job, base: Path | None = None, manifest: dict | None = None, *,
-                  deinterlace: bool = True, strip_metadata: bool = False) -> tuple[bool, bool]:
-    """(déjà fait, remplacer la sortie existante) pour ``job.dest`` ou la copie conservée.
-
-    Une sortie sans manifeste, ou dont le manifeste ne décrit pas exactement la taille, n'est
-    jamais considérée comme « Déjà converti ». Seule une sortie décrite par le manifeste avec la
-    même taille est reprise ; elle n'est remplacée que si l'ancienne entrée est bien la nôtre.
-    """
-    try:
-        if job.dest is not None:
-            status, size = _classify_existing(job, base, manifest, job.dest,
-                                              deinterlace=deinterlace, strip_metadata=strip_metadata)
-            if status == "done":
-                return True, False
-            if status == "replace" and size:
-                job.replace_size = size
-                return False, True
-        cp = job.copy_dest
-        if (job.profile.guard_growth and cp is not None and path_key(cp) != path_key(job.item.path)):
-            size = _regular_size(cp)
-            if size is not None and size > 0 and size == job.item.size:
-                if _manifest_verdict(job, base, manifest, cp, size,
-                                     deinterlace=deinterlace,
-                                     strip_metadata=strip_metadata) == "done":
-                    return True, False
-    except OSError as exc:
-        _log.debug("Vérification de la copie impossible (%s) : %s", job.item.path, exc)
-    return False, False
 
 
 def output_name(item: SourceItem, profile: Profile, *, name_ext: bool, passthrough: bool) -> Path:
@@ -1331,12 +1291,13 @@ def build_media_probe_command(ffprobe: str | Path, source: str | Path) -> list[s
 # ── Lecture des sorties ──────────────────────────────────────────────────────
 def parse_duration(text: str) -> float | None:
     """Durée en secondes depuis la sortie de ffprobe, ou None."""
+    from math import isfinite
     for line in (text or "").splitlines():
         try:
             d = float(line.strip())
-        except ValueError:
+        except (TypeError, ValueError, OverflowError):
             continue
-        return d if d > 0 else None
+        return d if isfinite(d) and d > 0 else None
     return None
 
 
@@ -1384,11 +1345,6 @@ def classify_failure(stderr: str, ext: str) -> str:
     return STATE_ERROR
 
 
-def stderr_tail(text: str, n: int = 400) -> str:
-    s = (text or "").strip()
-    return s[-n:]
-
-
 _ADDR_RE = re.compile(r"0x[0-9a-fA-F]+")
 
 
@@ -1396,8 +1352,7 @@ def stderr_digest(text: str, limit: int = 700) -> str:
     """Résumé lisible d'une sortie d'erreur FFmpeg : début ET fin, lignes répétées regroupées.
 
     FFmpeg écrit la cause réelle d'un échec dans les premières lignes (décodeur, démuxeur) et sa conclusion
-    dans les dernières. Ne garder que la queue, comme `stderr_tail`, cachait la cause : on garde donc les deux
-    extrémités. Les adresses mémoire (« 0x55a47b2aa700 ») varient d'un appel à l'autre et rendaient les
+    dans les dernières. Ne garder que la fin cachait la cause : on garde donc les deux extrémités. Les adresses mémoire (« 0x55a47b2aa700 ») varient d'un appel à l'autre et rendaient les
     répétitions invisibles : elles sont neutralisées avant le regroupement.
     """
     lines: list[str] = []

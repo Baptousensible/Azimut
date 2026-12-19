@@ -41,8 +41,16 @@ python main.py --selftest [rapport]        # vérifie l'installation
 Azimut cherche une nouvelle version au plus une fois par 24 h : au démarrage, puis
 périodiquement tant que l'application reste ouverte. La recherche se désactive dans
 *Préférences → Mises à jour* ; le bouton « Vérifier maintenant » reste utilisable à tout
-moment. Aucune donnée d'utilisation n'est transmise : la requête se limite au manifeste public
-`update.json` de GitHub.
+moment. Le bouton « Choisir une ancienne version… » permet de revenir à une version
+antérieure publiée : Azimut lit la liste publique des releases, vérifie la signature Ed25519
+du manifeste de la version choisie, puis propose le paquet correspondant au type
+d'installation. Un retour arrière utilise le même téléchargement vérifié et la même
+installation que la mise à jour (dans le gestionnaire de paquets, un downgrade explicite est
+demandé pour `.rpm` et `.deb`). Aucune donnée d'utilisation n'est transmise : la requête se
+limite au manifeste public `update.json` et à la liste des releases (et, si
+`AZIMUT_UPDATE_CATALOG_URL` est défini, à son catalogue signé de fraîcheur). Le paquet
+proposé est toujours celui du type d'installation détecté : un paquet RPM pour une
+installation RPM, un `.deb` pour Debian/Ubuntu, l'AppImage pour une AppImage, etc.
 
 Lorsqu'une version est disponible, une boîte indique la version, la taille et la date, avec un
 lien vers les notes. « Télécharger la mise à jour » affiche la progression ; le fichier est
@@ -62,21 +70,28 @@ page *Releases* : elle charge automatiquement `/etc/ssl/cert.pem`, puis les mise
 suivantes fonctionnent normalement. Pour débloquer une 0.2.2 ou une 0.3.0 sans réinstallation,
 lancez-la depuis le Terminal avec `SSL_CERT_FILE=/etc/ssl/cert.pem` en préfixe.
 
-L'installation reste toujours sous votre contrôle :
+L'installation se lance après votre confirmation et remplace l'ancienne version :
 
+- **Linux — `.deb` / `.rpm`** : après confirmation, Azimut se ferme et le paquet vérifié est
+  installé par le gestionnaire de la distribution (`apt-get` pour `.deb` ; `dnf`, `zypper` ou
+  `rpm` pour `.rpm`). Une fenêtre d'autorisation administrateur (polkit) peut demander votre
+  mot de passe ; Azimut ne le lit ni ne le stocke, et n'utilise jamais `sudo`. Le gestionnaire
+  remplace l'ancienne version installée, puis Azimut redémarre. Si l'autorisation manque ou
+  si le gestionnaire n'est pas disponible, le paquet reste téléchargé et le centre de
+  logiciels ou son dossier est proposé.
 - **Windows** : l'installeur Inno s'ouvre après confirmation, puis Azimut se ferme pour le
   laisser travailler. Windows peut afficher SmartScreen car l'application n'a pas de certificat
   commercial ; la signature Ed25519 du manifeste et le SHA-256 protègent le fichier téléchargé.
-- **macOS** : le DMG vérifié s'ouvre ; faites glisser Azimut dans *Applications*. Gatekeeper peut
-  demander une confirmation, l'application étant signée localement (ad hoc), pas notariée.
-- **Linux — `.deb` / `.rpm`** : après confirmation, Azimut ouvre le paquet vérifié dans le
-  centre de logiciels (Discover sur KDE, Logiciels sur GNOME…). Si l'ouverture échoue, il
-  affiche le chemin du fichier et ouvre son dossier. Il n'exécute jamais `sudo` et ne remplace
-  pas le paquet système lui-même.
-- **Linux — AppImage / `.tar.gz`** : Azimut ouvre le dossier ; remplacez l'ancien fichier ou le
-  dossier par la nouvelle version, puis relancez Azimut. L'AppImage téléchargée est rendue
-  exécutable automatiquement.
-- **Windows portable** : Azimut ouvre le dossier ; remplacez le dossier portable par le nouveau.
+- **macOS** : le DMG vérifié est monté et le bundle remplace l'ancienne application dans
+  *Applications* s'il est accessible en écriture, puis Azimut redémarre ; sinon le DMG s'ouvre
+  et vous faites glisser Azimut dans *Applications*. Gatekeeper peut demander une confirmation,
+  l'application étant signée localement (ad hoc), pas notariée.
+- **Linux — AppImage / `.tar.gz`** : si le dossier est accessible en écriture, Azimut remplace
+  l'ancien fichier ou dossier (avec sauvegarde et retour arrière en cas d'échec) puis redémarre.
+  Sinon il ouvre le dossier : remplacez l'ancienne version, puis relancez Azimut. L'AppImage
+  téléchargée est rendue exécutable automatiquement.
+- **Windows portable** : Azimut remplace le dossier portable après fermeture et le relance ; en
+  cas d'échec, le dossier est ouvert pour un remplacement manuel.
 
 Les versions installées depuis le Microsoft Store sont mises à jour par le Store : Azimut ne
 propose pas de téléchargement dans ce cas.

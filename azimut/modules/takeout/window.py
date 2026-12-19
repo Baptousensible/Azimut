@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from PySide6.QtCore import QCoreApplication, QItemSelectionModel, QTimer
+from PySide6.QtCore import QCoreApplication, QItemSelectionModel, QT_TRANSLATE_NOOP, QTimer
 from PySide6.QtWidgets import (QComboBox, QFrame, QGridLayout, QLabel, QMessageBox,
                                QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
@@ -13,7 +13,7 @@ from azimut.core.binaries import BinaryNotFoundError
 from azimut.core.module_spec import ModuleSpec
 from azimut.core.prefs import Preferences
 from azimut.core.storage import get_storage
-from azimut.modules.tags import engine as tags
+from azimut.modules.tags import api as tags
 from azimut.modules.takeout import MODULE, engine as eng
 from azimut.modules.takeout.workers import AnalyzeWorker, ApplyWorker, TakeoutUndoWorker
 from azimut.ui.controls import (CheckBox, HoldConfirmButton, NoWheelComboBox, fit_combo_to_panel,
@@ -25,15 +25,20 @@ from azimut.ui.theme import ThemeManager, scaled
 from azimut.ui.widgets import Card, Column, DataTable, DropZone, plain_message
 
 STATE_TEXT = {
-    eng.STATE_READY: QCoreApplication.translate("TakeoutWindow", "Prêt"),
-    eng.STATE_NO_JSON: QCoreApplication.translate("TakeoutWindow", "Sans JSON"),
-    eng.STATE_NO_DATA: QCoreApplication.translate("TakeoutWindow", "JSON sans date ni GPS"),
-    eng.STATE_ILLEGIBLE: QCoreApplication.translate("TakeoutWindow", "JSON illisible"),
-    eng.STATE_DONE: QCoreApplication.translate("TakeoutWindow", "Mis à jour"),
-    eng.STATE_UNCHANGED: QCoreApplication.translate("TakeoutWindow", "Déjà renseigné"),
-    eng.STATE_MTIME_ONLY: QCoreApplication.translate("TakeoutWindow", "Date du fichier seule"),
-    eng.STATE_ERROR: QCoreApplication.translate("TakeoutWindow", "Erreur"),
+    eng.STATE_READY: QT_TRANSLATE_NOOP("TakeoutWindow", "Prêt"),
+    eng.STATE_NO_JSON: QT_TRANSLATE_NOOP("TakeoutWindow", "Sans JSON"),
+    eng.STATE_NO_DATA: QT_TRANSLATE_NOOP("TakeoutWindow", "JSON sans date ni GPS"),
+    eng.STATE_ILLEGIBLE: QT_TRANSLATE_NOOP("TakeoutWindow", "JSON illisible"),
+    eng.STATE_DONE: QT_TRANSLATE_NOOP("TakeoutWindow", "Mis à jour"),
+    eng.STATE_UNCHANGED: QT_TRANSLATE_NOOP("TakeoutWindow", "Déjà renseigné"),
+    eng.STATE_MTIME_ONLY: QT_TRANSLATE_NOOP("TakeoutWindow", "Date du fichier seule"),
+    eng.STATE_ERROR: QT_TRANSLATE_NOOP("TakeoutWindow", "Erreur"),
 }
+
+
+def _translate_state(text: str) -> str:
+    """Traduit un état extrait par ``QT_TRANSLATE_NOOP`` au moment de l'affichage."""
+    return QCoreApplication.translate("TakeoutWindow", text)
 _Yes, _No = QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No
 FILTER_ALL = "all"
 FILTER_READY = "ready"
@@ -425,7 +430,7 @@ class TakeoutWindow(ModuleWindow):
         for i in self._visible:
             it = source[i]
             date, gps = eng.describe(it.sidecar, opts)
-            state_text = STATE_TEXT.get(it.state, it.state)
+            state_text = _translate_state(STATE_TEXT.get(it.state, it.state))
             message = self._detail_text(it)
             keys.append(self._path_key(it.path))
             rows.append({"file": self._display_name(it.path),

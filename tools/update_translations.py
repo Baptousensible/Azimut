@@ -85,6 +85,14 @@ def release() -> None:
     subprocess.run([_tool("pyside6-lrelease"), *map(str, catalogs)], cwd=ROOT, check=True)
     for qm in sorted(TRANSLATIONS.glob("*.qm")):
         print(f"  {qm.relative_to(ROOT)} ({qm.stat().st_size} octets)")
+    # Les résumés d'historique anciens sont retraduits depuis ce bundle compact : il doit
+    # suivre les catalogues pour rester juste même dans un paquet sans fichiers .ts.
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from azimut.core.history import write_legacy_templates
+
+    bundle = write_legacy_templates(TRANSLATIONS)
+    print(f"  {bundle.relative_to(ROOT)} ({bundle.stat().st_size} octets)")
 
 
 def _counts(catalog: Path) -> tuple[int, int]:
@@ -286,6 +294,8 @@ def lists() -> int:
             "",
             "Chaque catalogue contient les mêmes messages, traduits et validés. Les listes",
             "par langue restent disponibles ci-dessous pour consultation.",
+            "La colonne « Entrées » compte les chaînes encore à traduire ; 0 signifie que le",
+            "catalogue est complet.",
             "",
             "Un tag de release lance `python tools/update_translations.py --missing --fallback` :",
             "il vérifie que chaque chaîne du code est présente et que l'anglais (repli) est",

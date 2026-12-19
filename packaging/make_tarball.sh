@@ -22,7 +22,7 @@ cp -a "$DIST" "$STAGE/Azimut"
 write_icons "$STAGE"
 write_icon "$STAGE/azimut.png"
 write_desktop "$STAGE/azimut.desktop"
-install -m 0644 THIRD_PARTY_NOTICES.md "$STAGE/THIRD_PARTY_NOTICES.md"
+install -m 0644 LICENSE THIRD_PARTY_NOTICES.md "$STAGE/"
 
 cat > "$STAGE/LISEZMOI.txt" <<EOF
 Azimut $VERSION — paquet portable Linux ($ARCH)

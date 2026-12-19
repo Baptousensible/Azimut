@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QCoreApplication, QEvent, Qt, QTimer
+from PySide6.QtCore import QCoreApplication, QEvent, QT_TRANSLATE_NOOP, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFormLayout, QFrame,
                                QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton,
@@ -30,7 +30,13 @@ from azimut.ui.widgets import Card, Column, DataTable, DropZone, MediaPreview, p
 
 log = get_logger(__name__)
 
-OP_LABELS = {"set": QCoreApplication.translate("TagsWindow", "Définir"), "delete": QCoreApplication.translate("TagsWindow", "Supprimer")}
+OP_LABELS = {"set": QT_TRANSLATE_NOOP("TagsWindow", "Définir"),
+             "delete": QT_TRANSLATE_NOOP("TagsWindow", "Supprimer")}
+
+
+def _translate_op(text: str) -> str:
+    """Traduit un libellé d'opération extrait par ``QT_TRANSLATE_NOOP`` à l'affichage."""
+    return QCoreApplication.translate("TagsWindow", text)
 _Yes, _No = QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No
 
 
@@ -854,7 +860,7 @@ class TagsWindow(ModuleWindow):
     def _refresh_pending(self) -> None:
         if not self._pending:
             self._pending_targets = ()
-        rows = [{"op": OP_LABELS.get(c.op, c.op), "tag": c.tag,
+        rows = [{"op": _translate_op(OP_LABELS.get(c.op, c.op)), "tag": c.tag,
                  "value": (c.value[:200] if c.op == "set" else "—")} for c in self._pending]
         self._pending_table.data_model.set_rows(rows)
         if self._pending_targets:

@@ -561,3 +561,28 @@ def test_module_is_registered_and_runnable():
     assert "rename" in [s.id for s in specs] and not errors
     spec = next(s for s in specs if s.id == "rename")
     assert spec.name == "Rename" and spec.optional == ("exiftool", "ffmpeg") and spec.requires == ()
+
+
+def test_csv_escape_roundtrip_including_apostrophe():
+    from azimut.core.csvutil import csv_safe, csv_unescape
+    for value in ("=1+1", "+x", "-y", "@z", "\tx", "\rx", "'deja", "''double", "'",
+                  "photo.jpg", ""):
+        assert csv_unescape(csv_safe(value)) == value
+    assert csv_safe("'deja") == "''deja"
+    assert csv_unescape("'=1+1") == "=1+1"
+
+
+def test_execute_rejects_invalid_name_and_other_folder(tmp_path):
+    folder, other = tmp_path / "in", tmp_path / "out"
+    folder.mkdir()
+    other.mkdir()
+    source = make(folder / "a.txt", "A")
+    res = eng.execute_renames([
+        (0, source, folder / ".hidden.txt"),
+        (1, source, folder / "nom."),
+        (2, source, other / "x.txt"),
+        (3, source, folder / "CON"),
+    ])
+    assert all(not ok for ok, _msg in res.values())
+    assert sorted(p.name for p in folder.iterdir()) == ["a.txt"]
+    assert list(other.iterdir()) == []

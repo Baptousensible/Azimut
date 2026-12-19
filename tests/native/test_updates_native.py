@@ -425,6 +425,7 @@ def test_native_windows_inno_builds_real_script_unsigned_and_signed(tmp_path):
     payload_dir.mkdir(parents=True)
     shutil.copy2(REPO_ROOT / "packaging" / "azimut.iss", project_dir / "azimut.iss")
     shutil.copy2(REPO_ROOT / "packaging" / "azimut.ico", project_dir / "azimut.ico")
+    shutil.copy2(REPO_ROOT / "LICENSE", tmp_path / "LICENSE")     # page de licence (..\LICENSE)
     (payload_dir / "Azimut.exe").write_bytes(b"MZ" + b"\x00" * 1024)
     project = project_dir / "azimut.iss"
     output = tmp_path / "release" / "Azimut-0.3.0-windows-x64-setup.exe"

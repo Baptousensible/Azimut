@@ -15,21 +15,24 @@ from pathlib import Path
 from packaging.version import Version
 
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
+from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QWidget
 
 from azimut.core.prefs import Preferences
 from azimut.core.updates import (
     Asset,
+    AvailableVersion,
     CheckResult,
     InstallKind,
     InstallTarget,
     Manifest,
     UpdateError,
     UpdateService,
+    read_update_outcome,
 )
 from azimut.ui.controls import HoldConfirmButton
 from azimut.ui.preferences_dialog import PreferencesPage
 from azimut.ui.updates_ui import (
+    OlderVersionsDialog,
     UpdateController,
     UpdateDialog,
     ensure_update_controller,
@@ -620,7 +623,151 @@ def test_linux_package_button_offers_the_software_center(qapp):
 
     assert updates_ui._install_label(InstallKind.DEB) == "Ouvrir dans le centre de logiciels"
     assert updates_ui._install_label(InstallKind.RPM) == "Ouvrir dans le centre de logiciels"
+    assert updates_ui._install_label(InstallKind.RPM, auto_apply=True) == "Installer et redémarrer"
+    assert updates_ui._install_label(InstallKind.DEB, auto_apply=True) == "Installer et redémarrer"
     assert updates_ui._install_label(InstallKind.TAR) == "Ouvrir le dossier"
+
+
+def _rpm_result(tmp_path: Path, package: Path, *, install_path: Path | None) -> CheckResult:
+    asset = Asset(name=package.name, size=3, sha256="0" * 64)
+    return CheckResult(
+        manifest=MANIFEST,
+        target=InstallTarget(InstallKind.RPM, "linux-x64-rpm",
+                             install_path=install_path),
+        asset=asset,
+        url="https://github.com/Baptousensible/Azimut/releases/download/v0.3.0/x.rpm",
+        current_version="0.2.1")
+
+
+def test_rpm_auto_handoff_starts_the_package_helper(qapp, tmp_path, tmp_prefs, monkeypatch):
+    import azimut.ui.updates_ui as updates_ui
+
+    package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
+    package.write_bytes(b"rpm")
+    executable = Path("/opt/azimut/Azimut")
+    result = _rpm_result(tmp_path, package, install_path=executable)
+    monkeypatch.setattr(updates_ui, "can_install_package", lambda kind: kind is InstallKind.RPM)
+    monkeypatch.setattr(updates_ui.QMessageBox, "question",
+                        lambda *_args, **_kwargs: QMessageBox.StandardButton.Yes)
+    calls: dict[str, object] = {}
+
+    def fake_start(program, args):
+        calls["argv"] = [program, *args]
+        return (True, 1)
+
+    monkeypatch.setattr(updates_ui.QProcess, "startDetached", fake_start)
+    monkeypatch.setattr(updates_ui.QApplication, "quit", lambda: calls.setdefault("quit", True))
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    try:
+        assert dialog._auto_apply is True
+        assert "redémarrer" in dialog.install_button.text()
+        dialog._downloaded = package
+        dialog._handoff()
+        assert calls.get("quit")
+        assert calls["argv"][-8:] == [
+            "--apply-package-update", str(package), str(os.getpid()), "3", "0" * 64,
+            "0.3.0", "rpm", str(executable)]
+        outcome = read_update_outcome(tmp_path / "cache")
+        assert outcome is not None and outcome["status"] == "started"
+    finally:
+        dialog.deleteLater()
+
+
+def test_rpm_auto_handoff_does_nothing_when_the_user_declines(qapp, tmp_path, tmp_prefs,
+                                                              monkeypatch):
+    import azimut.ui.updates_ui as updates_ui
+
+    package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
+    package.write_bytes(b"rpm")
+    result = _rpm_result(tmp_path, package, install_path=Path("/opt/azimut/Azimut"))
+    monkeypatch.setattr(updates_ui, "can_install_package", lambda _kind: True)
+    monkeypatch.setattr(updates_ui.QMessageBox, "question",
+                        lambda *_args, **_kwargs: QMessageBox.StandardButton.No)
+    launched: list[object] = []
+    monkeypatch.setattr(updates_ui.QProcess, "startDetached",
+                        lambda *_args: launched.append(True))
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    try:
+        dialog._downloaded = package
+        dialog._handoff()
+        assert launched == []
+        assert read_update_outcome(tmp_path / "cache") is None
+    finally:
+        dialog.deleteLater()
+
+
+def test_rpm_auto_handoff_falls_back_to_software_center_without_install_path(
+        qapp, tmp_path, tmp_prefs, monkeypatch):
+    import azimut.ui.updates_ui as updates_ui
+
+    package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
+    package.write_bytes(b"rpm")
+    result = _rpm_result(tmp_path, package, install_path=None)
+    monkeypatch.setattr(updates_ui.QMessageBox, "question",
+                        lambda *_args, **_kwargs: QMessageBox.StandardButton.Yes)
+    opened: list[str] = []
+    monkeypatch.setattr(updates_ui.QDesktopServices, "openUrl",
+                        lambda url: opened.append(url.toLocalFile()) or True)
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    try:
+        dialog._auto_apply = True
+        dialog._downloaded = package
+        dialog._handoff()
+        assert opened == [str(package)]
+        outcome = read_update_outcome(tmp_path / "cache")
+        assert outcome is not None and outcome["status"] == "started"
+    finally:
+        dialog.deleteLater()
+
+
+def test_rpm_download_automatically_starts_the_install_prompt(
+        qapp, tmp_path, tmp_prefs, monkeypatch):
+    import azimut.ui.updates_ui as updates_ui
+
+    package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
+    package.write_bytes(b"rpm")
+    result = _rpm_result(tmp_path, package, install_path=Path("/opt/azimut/Azimut"))
+    monkeypatch.setattr(updates_ui, "can_install_package", lambda _kind: True)
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    try:
+        started: list[bool] = []
+        monkeypatch.setattr(dialog, "_install", lambda: started.append(True))
+        dialog._on_download_finished(str(package))
+        for _ in range(3):
+            QApplication.processEvents()
+        assert started == [True]
+    finally:
+        dialog.deleteLater()
+
+
+def test_rpm_without_package_manager_stays_manual(qapp, tmp_path, tmp_prefs, monkeypatch):
+    import azimut.ui.updates_ui as updates_ui
+
+    package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
+    package.write_bytes(b"rpm")
+    result = _rpm_result(tmp_path, package, install_path=Path("/opt/azimut/Azimut"))
+    monkeypatch.setattr(updates_ui, "can_install_package", lambda _kind: False)
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    try:
+        assert dialog._auto_apply is False
+        assert dialog.install_button.text() == "Ouvrir dans le centre de logiciels"
+    finally:
+        dialog.deleteLater()
+
+
+def test_manual_check_does_not_say_up_to_date_when_a_release_was_ignored(
+        qapp, tmp_path, tmp_prefs, monkeypatch):
+    shown: list[str] = []
+    monkeypatch.setattr(QMessageBox, "information",
+                        lambda _parent, _title, text: shown.append(text))
+    service = _service(tmp_prefs, tmp_path)
+    service._last_check_status = "ignored_replay"
+    controller = UpdateController(None, service=service)
+    try:
+        controller._on_checked(None, True)
+        assert shown and "ignorée" in shown[0] and "est à jour" not in shown[0]
+    finally:
+        controller.deleteLater()
 
 
 def test_controller_deletes_the_dialog_after_closing(qapp, tmp_path, tmp_prefs, monkeypatch):
@@ -646,3 +793,260 @@ def test_controller_deletes_the_dialog_after_closing(qapp, tmp_path, tmp_prefs, 
         assert events == ["exec", "delete"]
     finally:
         controller.deleteLater()
+
+
+# ── Choix d'une ancienne version ──────────────────────────────────────────
+class _OldVersionsService:
+    def __init__(self) -> None:
+        self.versions: list[AvailableVersion] = []
+        self.list_error: Exception | None = None
+        self.result: CheckResult | None = None
+        self.check_error: Exception | None = None
+        self.checked: list[str] = []
+
+    def list_older_versions(self) -> list[AvailableVersion]:
+        if self.list_error is not None:
+            raise self.list_error
+        return list(self.versions)
+
+    def check_older_version(self, version_text: str) -> CheckResult | None:
+        self.checked.append(version_text)
+        if self.check_error is not None:
+            raise self.check_error
+        return self.result
+
+
+def test_older_versions_dialog_lists_and_selects_a_version(qapp, tmp_path):
+    service = _OldVersionsService()
+    service.versions = [AvailableVersion(Version("0.3.0"), "0.3.0", "v0.3.0",
+                                         "2026-12-06T12:00:00Z")]
+    result = _result(tmp_path)
+    service.result = result
+    dialog = OlderVersionsDialog(None, service)
+    try:
+        assert _wait_for(lambda: dialog.version_combo.count() == 1)
+        assert dialog.version_combo.isEnabled()
+        assert "0.3.0" in dialog.version_combo.itemText(0)
+        assert not dialog.install_button.isHidden()
+        assert dialog.install_button.isEnabled()
+        dialog._install_selected()
+        assert _wait_for(lambda: dialog.selected_result is result)
+        assert service.checked == ["0.3.0"]
+        assert dialog.result() == QDialog.DialogCode.Accepted
+    finally:
+        dialog.deleteLater()
+
+
+def test_older_versions_dialog_handles_network_failure_and_retry(qapp):
+    service = _OldVersionsService()
+    service.list_error = UpdateError("injoignable", code="net_dns")
+    dialog = OlderVersionsDialog(None, service)
+    try:
+        assert _wait_for(lambda: not dialog.retry_button.isHidden())
+        assert "Impossible de charger" in dialog.status_label.text()
+        assert "DNS" in dialog.status_label.text()
+        assert dialog.install_button.isHidden()
+        assert dialog.version_combo.isEnabled() is False
+        service.list_error = None
+        service.versions = [AvailableVersion(Version("0.3.0"), "0.3.0", "v0.3.0")]
+        dialog.retry_button.click()
+        assert _wait_for(lambda: dialog.version_combo.count() == 1)
+        assert dialog.retry_button.isHidden()
+        assert dialog.version_combo.isEnabled()
+    finally:
+        dialog.deleteLater()
+
+
+def test_older_versions_dialog_reports_an_empty_list(qapp):
+    dialog = OlderVersionsDialog(None, _OldVersionsService())
+    try:
+        assert _wait_for(lambda: "Aucune version plus ancienne" in dialog.status_label.text())
+        assert dialog.install_button.isHidden()
+        assert dialog.version_combo.isEnabled() is False
+    finally:
+        dialog.deleteLater()
+
+
+def test_older_versions_dialog_reports_a_verification_failure(qapp):
+    service = _OldVersionsService()
+    service.versions = [AvailableVersion(Version("0.3.0"), "0.3.0", "v0.3.0")]
+    service.check_error = UpdateError("aucun paquet", code="release_asset_unavailable")
+    dialog = OlderVersionsDialog(None, service)
+    try:
+        assert _wait_for(lambda: dialog.version_combo.count() == 1)
+        dialog._install_selected()
+        assert _wait_for(lambda: "Impossible de vérifier" in dialog.status_label.text())
+        assert "Aucun paquet" in dialog.status_label.text()
+        assert dialog.selected_result is None
+        assert dialog.version_combo.isEnabled()
+        assert dialog.install_button.isEnabled()
+    finally:
+        dialog.deleteLater()
+
+
+def test_preferences_offers_the_old_version_chooser(qapp, tmp_prefs, monkeypatch):
+    import azimut.ui.updates_ui as updates_ui
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(Preferences, "instance", classmethod(lambda cls: tmp_prefs))
+    events: list[object] = []
+    service = SimpleNamespace(target=SimpleNamespace(is_store=False,
+                                                     asset_key="windows-x64-portable"))
+    sentinel = object()
+
+    class FakeController:
+        def __init__(self) -> None:
+            self.service = service
+            self._busy_provider = lambda: False
+
+    class FakeChooser:
+        def __init__(self, _parent, svc):
+            events.append(("chooser", svc))
+            self.selected_result = sentinel
+
+        def exec(self):
+            events.append("chooser-exec")
+            return QDialog.DialogCode.Accepted
+
+        def deleteLater(self):
+            events.append("chooser-delete")
+
+    class FakeDialog:
+        def __init__(self, _parent, svc, result, *, busy_provider=None):
+            events.append(("update", svc, result, busy_provider))
+
+        def exec(self):
+            events.append("update-exec")
+            return 0
+
+        def deleteLater(self):
+            events.append("update-delete")
+
+    controller = FakeController()
+    monkeypatch.setattr(updates_ui, "ensure_update_controller", lambda _widget: controller)
+    monkeypatch.setattr(updates_ui, "OlderVersionsDialog", FakeChooser)
+    monkeypatch.setattr(updates_ui, "UpdateDialog", FakeDialog)
+    owner = QWidget()
+    page = PreferencesPage(owner)
+    try:
+        assert page.old_version_button.text() == "Choisir une ancienne version…"
+        page._choose_old_version()
+        assert events[0] == ("chooser", service)
+        assert ("update", service, sentinel, controller._busy_provider) in events
+        assert events[-1] == "update-delete"
+    finally:
+        page.deleteLater()
+        owner.deleteLater()
+
+
+def test_preferences_explains_when_old_versions_are_unsupported(qapp, tmp_prefs, monkeypatch):
+    import azimut.ui.updates_ui as updates_ui
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(Preferences, "instance", classmethod(lambda cls: tmp_prefs))
+    events: list[object] = []
+    messages: list[str] = []
+    service = SimpleNamespace(target=SimpleNamespace(is_store=True, asset_key=None))
+
+    class FakeController:
+        def __init__(self) -> None:
+            self.service = service
+            self._busy_provider = None
+
+    class FakeChooser:
+        def __init__(self, *_args, **_kwargs):
+            events.append("chooser")
+
+    monkeypatch.setattr(updates_ui, "ensure_update_controller", lambda _widget: FakeController())
+    monkeypatch.setattr(updates_ui, "OlderVersionsDialog", FakeChooser)
+    monkeypatch.setattr(QMessageBox, "information",
+                        lambda _parent, _title, text: messages.append(text))
+    owner = QWidget()
+    page = PreferencesPage(owner)
+    try:
+        page._choose_old_version()
+        assert messages == ["Les anciennes versions ne sont pas proposées pour cette installation."]
+        assert events == []
+    finally:
+        page.deleteLater()
+        owner.deleteLater()
+
+
+def test_downgrade_dialog_explains_it_installs_an_older_version(tmp_path, tmp_prefs):
+    old_asset = Asset(name="Azimut-0.2.0-windows-x64-portable.zip", size=ASSET.size,
+                      sha256=ASSET.sha256)
+    manifest = Manifest(
+        schema=1, version=Version("0.2.0"), version_text="0.2.0", tag="v0.2.0",
+        published_at="2026-12-01T12:00:00Z",
+        notes_url="https://github.com/Baptousensible/Azimut/releases/tag/v0.2.0",
+        assets={"windows-x64-portable": old_asset})
+    result = CheckResult(
+        manifest=manifest,
+        target=InstallTarget(InstallKind.PORTABLE, "windows-x64-portable"),
+        asset=old_asset,
+        url="https://github.com/Baptousensible/Azimut/releases/download/v0.2.0/x.zip",
+        current_version="0.4.1")
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    try:
+        assert dialog.is_downgrade is True
+        assert "ancienne version" in dialog.windowTitle()
+        assert "antérieure" in dialog.header.subtitle_label.text()
+        assert dialog.skip_button.isHidden() is True
+    finally:
+        dialog.deleteLater()
+
+
+def test_rpm_downgrade_handoff_asks_the_package_manager_to_downgrade(
+        qapp, tmp_path, tmp_prefs, monkeypatch):
+    import azimut.ui.updates_ui as updates_ui
+
+    package = tmp_path / "Azimut-0.2.0-linux-x86_64.rpm"
+    package.write_bytes(b"rpm")
+    asset = Asset(name=package.name, size=3, sha256="0" * 64)
+    manifest = Manifest(
+        schema=1, version=Version("0.2.0"), version_text="0.2.0", tag="v0.2.0",
+        published_at="2026-12-01T12:00:00Z",
+        notes_url="https://github.com/Baptousensible/Azimut/releases/tag/v0.2.0",
+        assets={"linux-x64-rpm": asset})
+    executable = Path("/opt/azimut/Azimut")
+    result = CheckResult(
+        manifest=manifest,
+        target=InstallTarget(InstallKind.RPM, "linux-x64-rpm", install_path=executable),
+        asset=asset,
+        url="https://github.com/Baptousensible/Azimut/releases/download/v0.2.0/x.rpm",
+        current_version="0.4.1")
+    monkeypatch.setattr(updates_ui, "can_install_package", lambda _kind: True)
+    monkeypatch.setattr(updates_ui.QMessageBox, "question",
+                        lambda *_args, **_kwargs: QMessageBox.StandardButton.Yes)
+    calls: dict[str, object] = {}
+
+    def fake_start(program, args):
+        calls["argv"] = [program, *args]
+        return (True, 1)
+
+    monkeypatch.setattr(updates_ui.QProcess, "startDetached", fake_start)
+    monkeypatch.setattr(updates_ui.QApplication, "quit", lambda: calls.setdefault("quit", True))
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    try:
+        assert dialog.is_downgrade is True
+        dialog._downloaded = package
+        dialog._handoff()
+        assert calls.get("quit")
+        assert calls["argv"][-9:] == [
+            "--apply-package-update", str(package), str(os.getpid()), "3", "0" * 64,
+            "0.2.0", "rpm", str(executable), "downgrade"]
+        outcome = read_update_outcome(tmp_path / "cache")
+        assert outcome is not None and outcome["status"] == "started"
+    finally:
+        dialog.deleteLater()
+
+
+def test_new_old_version_error_codes_are_translated(qapp):
+    import azimut.ui.updates_ui as updates_ui
+
+    feed = UpdateError("", code="releases_feed_invalid")
+    assert updates_ui._translated_error(feed) == "La liste des anciennes versions est illisible."
+    asset = UpdateError("", code="release_asset_unavailable")
+    assert "Aucun paquet" in updates_ui._translated_error(asset)
+    older = UpdateError("", code="release_not_older")
+    assert "plus ancienne" in updates_ui._translated_error(older)

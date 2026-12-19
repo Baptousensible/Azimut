@@ -4,19 +4,19 @@ Qt ne connaît ni ``backdrop-filter`` ni ``feDisplacementMap``. L'effet est donc
 avec QPainter, à partir des mêmes ingrédients que le composant React de référence
 (rdev/liquid-glass-react) :
 
-* un arrière-plan capturé, réduit et flouté (le « gel » du verre) ;
+* un arrière-plan peint (dégradé et halos « aurore »), réduit et flouté : le « gel » du verre ;
 * un voile de couleur translucide qui préserve la lisibilité du texte ;
 * un anneau de bord qui rééchantillonne le fond à une autre échelle (la réfraction) ;
 * deux liserés de lumière, une ombre interne et un reflet qui suit le curseur ;
-* des dialogues qui laissent voir la fenêtre parente, floutée, derrière leur feuille.
+* des dialogues à fond opaque, dont les cartes se détachent nettement (la capture de la fenêtre
+  parente, ``capture_content``, reste disponible pour un aperçu flouté hors peinture).
 
-Aucune capture n'est lancée pendant une capture (garde ``_CAPTURE_DEPTH``) : sans cela,
-le rendu de l'arrière-plan se rappellerait lui-même à l'infini. Les widgets en verre
-peignent alors un aplat, ce qui suffit à l'image floutée.
+L'environnement des widgets en verre est peint, jamais capturé avec ``window.render()`` :
+une capture déclenchée depuis un ``paintEvent`` réentrerait dans le rendu. ``capture_content``
+garde ``_CAPTURE_DEPTH`` pour la même raison lorsqu'une capture réelle est demandée.
 """
 from __future__ import annotations
 
-import math
 from functools import lru_cache
 
 from PySide6.QtCore import (
@@ -53,6 +53,7 @@ from PySide6.QtWidgets import (
 
 from azimut.core.logs import get_logger
 from azimut.core.screenfit import fit_to_screen
+from azimut.ui.capsule import lerp_rect, stretch_capsule
 from azimut.ui.icon_motion import HoverIcon, HoverTabIcons
 from azimut.ui.theme import ThemeManager, aurora_layers, connect_theme, glass_style, scaled, token
 
@@ -932,12 +933,7 @@ class GlassSegmentedBar(QWidget):
         # puis revient se poser. On garde ce dépassement pour la géométrie.
         progress = float(value)
         self._progress = max(0.0, min(1.0, progress))
-        self._indicator = QRectF(
-            self._from.x() + (self._to.x() - self._from.x()) * progress,
-            self._from.y() + (self._to.y() - self._from.y()) * progress,
-            self._from.width() + (self._to.width() - self._from.width()) * progress,
-            self._from.height() + (self._to.height() - self._from.height()) * progress,
-        )
+        self._indicator = lerp_rect(self._from, self._to, progress)
         self._phase = 0.18 + 0.64 * self._progress
         self.update()
 
@@ -971,8 +967,7 @@ class GlassSegmentedBar(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         rect = QRectF(self._indicator)
         if self._animating:
-            stretch = math.sin(math.pi * self._progress) * min(9.0, rect.width() * 0.10)
-            rect = rect.adjusted(-stretch / 2.0, 0.0, stretch / 2.0, 0.0)
+            rect = stretch_capsule(rect, self._progress, max_stretch=9.0)
         # Onglets segmentés : le pouce ressorti passe derrière le libellé actif.
         dark = ThemeManager.instance().theme() == "dark"
         painter.setPen(QPen(QColor(token("border")), 1.0))
@@ -1110,12 +1105,7 @@ class GlassTabBar(QTabBar):
         # puis revient se poser. On garde ce dépassement pour la géométrie.
         progress = float(value)
         self._progress = max(0.0, min(1.0, progress))
-        self._indicator = QRectF(
-            self._from.x() + (self._to.x() - self._from.x()) * progress,
-            self._from.y() + (self._to.y() - self._from.y()) * progress,
-            self._from.width() + (self._to.width() - self._from.width()) * progress,
-            self._from.height() + (self._to.height() - self._from.height()) * progress,
-        )
+        self._indicator = lerp_rect(self._from, self._to, progress)
         self._phase = 0.18 + 0.64 * self._progress
         self.update()
 
@@ -1144,9 +1134,8 @@ class GlassTabBar(QTabBar):
             energy = 1.0 - abs(2.0 * self._progress - 1.0) if self._animating else 0.0
             rect = QRectF(self._indicator)
             if self._animating:
-                stretch = math.sin(math.pi * self._progress) * min(10.0, rect.width() * 0.10)
-                rect = rect.adjusted(-stretch / 2.0, 0.8 * energy,
-                                     stretch / 2.0, -0.8 * energy)
+                rect = stretch_capsule(rect, self._progress, max_stretch=10.0,
+                                       vertical=0.8 * energy)
             painter = QPainter(self)
             painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
             painter.setClipRect(self.rect())

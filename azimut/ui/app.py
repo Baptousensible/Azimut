@@ -9,7 +9,7 @@ from PySide6.QtCore import QCoreApplication, QEvent, QProcess
 from PySide6.QtWidgets import QApplication, QWidget
 
 from azimut import APP_NAME, __version__
-from azimut.core import binaries, i18n
+from azimut.core import binaries, i18n, system_accessibility
 from azimut.core.logs import get_logger, setup_logging
 from azimut.core.module_spec import ModuleSpec, load_window_class
 from azimut.core.prefs import Preferences
@@ -23,6 +23,9 @@ _READY_PROPERTY = "azimut.ready"
 
 def create_app(argv: list[str] | None = None) -> QApplication:
     """Crée (ou réutilise) la QApplication et l'initialise une seule fois (idempotent)."""
+    # Les lectures système (gsettings/defaults) peuvent coûter jusqu'à 0,8 s chacune : elles
+    # démarrent en parallèle pendant la création de Qt au lieu de figer le premier thème.
+    system_accessibility.prefetch_async()
     app = QApplication.instance()
     if app is None:
         app = QApplication(list(sys.argv if argv is None else argv))

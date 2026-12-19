@@ -24,8 +24,8 @@ from azimut.modules.convert.engine import (
 )
 
 from azimut.modules.convert.profiles import (AUDIO_EXTS, OTHER_KIND, PROFILES, VIDEO_EXTS, Profile)
-from azimut.modules.tags import engine as tags
-from azimut.modules.takeout import engine as tk
+from azimut.modules.tags import api as tags
+from azimut.modules.takeout import api as tk
 
 _log = get_logger("convert.workers")
 
@@ -324,6 +324,7 @@ class ConvertWorker(BaseWorker):
         self._hardware_failed = frozenset(hardware_failed or ())
         self._filters: frozenset[str] | None = None
         self._filters_loaded = False
+        self._lp_lock = threading.Lock()          # _lp_ok est lu/écrit par plusieurs fichiers en parallèle
         self._lp_ok = True
         self._indexes: dict[Path, tk.DirIndex] = {}
         self._problems: list[tuple[str, str]] = []
@@ -357,6 +358,19 @@ class ConvertWorker(BaseWorker):
         self._started = 0.0
         self._last_status = float("-inf")
         self._step: tuple[str, int, int, int, dict] = ("", 0, 0, 0, {"done": 0})
+
+    def _lp_ok_value(self) -> bool:
+        """Valeur du drapeau ``lp`` SVT-AV1, lue sous verrou (fichiers traités en parallèle)."""
+        with self._lp_lock:
+            return self._lp_ok
+
+    def _disable_lp(self) -> bool:
+        """Désactive ``lp`` une seule fois ; True pour l'appel qui a effectué la bascule."""
+        with self._lp_lock:
+            if not self._lp_ok:
+                return False
+            self._lp_ok = False
+            return True
 
     # ── Utilitaires ──
     @staticmethod
@@ -899,6 +913,10 @@ class ConvertWorker(BaseWorker):
         try:
             base.mkdir(parents=True, exist_ok=True)
             atomic_write_text(path, text)
+            try:                   # liste destinée à l'utilisateur : droits d'un fichier ordinaire
+                os.chmod(path, 0o644)
+            except OSError as exc:
+                _log.debug("Droits de la liste des problèmes non modifiés (%s) : %s", path, exc)
             self.emit_log("WARN", f"Fichiers à vérifier : {path}")
         except OSError as exc:
             self.emit_log("WARN", f"Liste des problèmes non enregistrée ({exc}).")
@@ -1114,7 +1132,7 @@ class ConvertWorker(BaseWorker):
                 self.check_cancelled()
                 try:
                     cmd = engine.build_command(replace(profile, preset=preset), inp, out_arg, ffmpeg=self._ffmpeg,
-                                               encoders=self._encoders, lp_ok=self._lp_ok,
+                                               encoders=self._encoders, lp_ok=self._lp_ok_value(),
                                                strip_metadata=self._options.strip_metadata)
                 except engine.EncoderMissingError:
                     self.emit_log("ERR", self._missing_encoder_message(profile))
@@ -1291,7 +1309,7 @@ class ConvertWorker(BaseWorker):
                 try:
                     cmd = engine.build_command(profile, src, tmp, ffmpeg=self._ffmpeg, encoders=self._encoders,
                                                probe=info, attempt=attempt, hdr_filter=hdr_filter,
-                                               creation_time=creation, lp_ok=self._lp_ok,
+                                               creation_time=creation, lp_ok=self._lp_ok_value(),
                                                first_audio_only=first_audio_only, plain_audio=plain_audio,
                                                deinterlace=self._deinterlace,
                                                strip_metadata=self._options.strip_metadata)
@@ -1353,8 +1371,7 @@ class ConvertWorker(BaseWorker):
                     if attempt + 1 < attempts:
                         self.emit_log("INFO", f"{src.name} : disposition des canaux non reconnue ; nouvelle "
                                               "tentative sans filtre de canaux.")
-                if self._lp_ok and "svt" in low and "param" in low:
-                    self._lp_ok = False
+                if "svt" in low and "param" in low and self._disable_lp():
                     self.emit_log("WARN", "Paramètre SVT-AV1 « lp » refusé par ce ffmpeg : désactivé.")
                 if info is not None and len(info.audio) > 1 and (
                         "no decoder found" in low or "could not find codec parameters" in low):

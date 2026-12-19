@@ -14,15 +14,13 @@ import uuid
 from pathlib import Path
 
 from azimut.core import native
+from azimut.core.image_limits import MAX_IMAGE_PIXELS, pixels_exceed
 from azimut.modules.convert.profiles import RAW_EXTS
 
 HEIF_EXTS = frozenset({".heic", ".heif"})
 MULTIFRAME_EXTS = frozenset({".gif", ".tif", ".tiff", ".png", ".webp", ".avif"})
 ORIENTATION_TAG = 0x0112
-# Borne explicite du nombre de pixels décodés (anti « decompression bomb ») : une image piégée ne doit pas
-# épuiser la mémoire du processus principal (AZ-004). Pillow prévient au-delà de MAX_IMAGE_PIXELS et
-# lève seulement au-delà du double : on refuse donc nous-mêmes tout fichier qui dépasse cette borne.
-MAX_IMAGE_PIXELS = 100_000_000
+# La borne MAX_IMAGE_PIXELS vient de ``azimut.core.image_limits`` (partagée avec les aperçus).
 # Marques ISO BMFF d'un HEIF/HEIC ; AVIF partage « mif1 » et ne doit jamais être pris pour un HEIC.
 _HEIF_BRANDS = frozenset({b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis", b"hevm", b"hevs", b"mif1", b"msf1"})
 _AVIF_BRANDS = frozenset({b"avif", b"avis"})
@@ -37,10 +35,11 @@ def _configure_pillow(Image) -> None:
 
 def _check_image_pixels(Image, size: tuple[int, int]) -> None:
     """Refuse une image dont le nombre de pixels dépasse la borne explicite."""
-    width, height = int(size[0]), int(size[1])
-    if width <= 0 or height <= 0:
+    try:
+        width, height = int(size[0]), int(size[1])
+    except (TypeError, ValueError, OverflowError):
         return
-    if width * height > MAX_IMAGE_PIXELS:
+    if pixels_exceed(width, height):
         raise Image.DecompressionBombError(
             f"{width}×{height} = {width * height:,} pixels (limite {MAX_IMAGE_PIXELS:,})".replace(",", " "))
 
@@ -248,6 +247,15 @@ def prepare_png(path: Path, tmp_dir: Path | None = None) -> Path:
             raise RuntimeError("rawpy non installé (pip install rawpy) : RAW non pris en charge")
         import rawpy
         with rawpy.imread(str(path)) as raw:
+            # Lire les dimensions avant tout développement complet (rawpy.postprocess alloue
+            # la matrice de pixels) : même garde que pour les images Pillow (REV-R6).
+            sizes = getattr(raw, "sizes", None)
+            width = int(getattr(sizes, "width", 0) or 0)
+            height = int(getattr(sizes, "height", 0) or 0)
+            if pixels_exceed(width, height):
+                raise RuntimeError(
+                    f"image trop grande pour être décodée ({width}×{height} = {width * height:,} pixels "
+                    f"(limite {MAX_IMAGE_PIXELS:,}))".replace(",", " "))
             rgb = raw.postprocess(use_camera_wb=True, output_color=rawpy.ColorSpace.sRGB, no_auto_bright=True)
         im = Image.fromarray(rgb)
     else:

@@ -1,602 +1,37 @@
 """Fenêtre d'Azimut Dedup : dossiers A/B, options, arbre de groupes, comparaison, application."""
+
 from __future__ import annotations
 
 import csv
-import math
 import os
 import time
 from collections import deque
 from pathlib import Path
 from typing import Callable
-
-from PySide6.QtCore import (
-    QCoreApplication,
-    QEasingCurve,
-    QEvent,
-    QModelIndex,
-    QPointF,
-    QRect,
-    QRectF,
-    QSize,
-    Qt,
-    QTimer,
-    QUrl,
-    QVariantAnimation,
-    Signal,
-)
-from PySide6.QtGui import (
-    QBrush,
-    QCloseEvent,
-    QColor,
-    QDesktopServices,
-    QFont,
-    QKeySequence,
-    QPainter,
-    QPainterPath,
-    QPen,
-    QShortcut,
-    QStandardItem,
-    QStandardItemModel,
-)
-from PySide6.QtWidgets import (
-    QAbstractButton,
-    QAbstractItemView,
-    QFrame,
-    QHBoxLayout,
-    QLabel,
-    QLayout,
-    QMessageBox,
-    QPushButton,
-    QScrollArea,
-    QSizePolicy,
-    QStackedWidget,
-    QStyle,
-    QStyledItemDelegate,
-    QStyleOptionViewItem,
-    QTreeView,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtCore import QEvent, QModelIndex, QRect, QSize, Qt, QTimer, QUrl
+from PySide6.QtGui import QBrush, QCloseEvent, QColor, QDesktopServices, QKeySequence, QShortcut, QStandardItem, QStandardItemModel
+from PySide6.QtWidgets import QAbstractItemView, QFrame, QHBoxLayout, QLabel, QLayout, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget
 from shiboken6 import isValid
-
 from azimut.core import binaries
 from azimut.core.fsutil import format_size
 from azimut.core.module_spec import ModuleSpec
 from azimut.core.prefs import Preferences
-from azimut.modules.dedup.actions import (
-    MODE_DELETE,
-    MODE_QUARANTINE,
-    MODE_TRASH,
-    ApplyOptions,
-    ApplyReport,
-    default_quarantine_parent,
-    export_report,
-    format_timestamp,
-    journal_is_trusted,
-    plan_deletions,
-    trash_available,
-)
-from azimut.modules.dedup.engine import MEDIA_EXTS, ScanOptions, ScanResult
+from azimut.modules.dedup.actions import MODE_DELETE, MODE_QUARANTINE, MODE_TRASH, ApplyOptions, ApplyReport, default_quarantine_parent, export_report, format_timestamp, journal_is_trusted, plan_deletions, trash_available
+from azimut.modules.dedup.engine import ScanOptions, ScanResult
 from azimut.modules.dedup.livephoto import DEFAULT_MAX_SECONDS
-from azimut.modules.dedup.model import (
-    ACTION_DELETE,
-    ACTION_KEEP,
-    KIND_EXACT,
-    KIND_LABELS,
-    KIND_LIVE,
-    KIND_MODIFIED,
-    KIND_SIMILAR,
-    STRATEGY_LABELS,
-    FileItem,
-    Group,
-    Strategy,
-    keep_only,
-    resolve_selection,
-    set_actions,
-    strategy_from_key,
-    totals,
-)
+from azimut.modules.dedup.model import ACTION_DELETE, ACTION_KEEP, KIND_LABELS, STRATEGY_LABELS, FileItem, Group, Strategy, keep_only, resolve_selection, set_actions, strategy_from_key, totals
 from azimut.modules.dedup.workers import ApplyWorker, ScanWorker, UndoWorker
 from azimut.ui import icons
-from azimut.ui.controls import (CHECK_TEXT_GAP, OPTION_GAP, CheckBox, HoldConfirmButton, NoWheelComboBox,
-                                 NoWheelSpinBox, SearchField, SegmentedControl, fit_combo_to_panel,
-                                 set_action_available)
+from azimut.ui.controls import CHECK_TEXT_GAP, OPTION_GAP, CheckBox, HoldConfirmButton, NoWheelComboBox, NoWheelSpinBox, SearchField, SegmentedControl, fit_combo_to_panel, set_action_available
 from azimut.ui.file_dialog import choose_directory, choose_file, choose_save_file
 from azimut.ui.flow_layout import FlowLayout
 from azimut.ui.module_window import ModuleWindow
-from azimut.ui.selection import attach_row_marker, paint_row_markers
-from azimut.ui.theme import ThemeManager, accent_ink, connect_theme, scaled, token
+from azimut.ui.theme import ThemeManager, connect_theme, scaled, token
 from azimut.ui.widgets import Card, MediaPreview, PathDropZone, PathField, plain_tooltip
 
-# Extensions qu'un double-clic peut ouvrir sans risque ; tout le reste est seulement montré dans son dossier.
-OPENABLE_EXTS = MEDIA_EXTS | {".pdf", ".txt"}
-
-ROLE = Qt.ItemDataRole.UserRole
-# Au-delà de ces seuils, les lignes de fichiers sont construites à l'ouverture du
-# groupe : 3 000 fichiers demandaient plusieurs secondes de gel de l'interface.
-EAGER_GROUP_LIMIT = 500
-EAGER_FILE_LIMIT = 1000
-EXPAND_SLICE_GROUPS = 64      # plafond de groupes par tranche
-ROW_SLICE_FILES = 32          # plafond de fichiers ajoutés par tranche
-EXPAND_SLICE_SECONDS = 0.03   # durée visée d'une tranche : l'interface reste réactive
-SEARCH_DEBOUNCE_MS = 150      # pause avant de filtrer une grande liste
-COLUMNS = (QCoreApplication.translate("DedupWindow", "Chemin"), QCoreApplication.translate("DedupWindow", "Côté"), QCoreApplication.translate("DedupWindow", "Taille"), QCoreApplication.translate("DedupWindow", "Date"), QCoreApplication.translate("DedupWindow", "Dimensions"), QCoreApplication.translate("DedupWindow", "Action"))
-COL_PATH, COL_SIDE, COL_SIZE, COL_DATE, COL_DIMENSIONS, COL_ACTION = range(len(COLUMNS))
-TOLERANCES = ((QCoreApplication.translate("DedupWindow", "Strict (1)"), 1), (QCoreApplication.translate("DedupWindow", "Équilibré (3)"), 3),
-              (QCoreApplication.translate("DedupWindow", "Large (5)"), 5), (QCoreApplication.translate("DedupWindow", "Très large (7)"), 7))
-FILTERS = (QCoreApplication.translate("DedupWindow", "Tous"), QCoreApplication.translate("DedupWindow", "Doublons exacts"), QCoreApplication.translate("DedupWindow", "Images similaires"),
-           QCoreApplication.translate("DedupWindow", "Live Photos"), QCoreApplication.translate("DedupWindow", "Même chemin, contenu différent"),
-           QCoreApplication.translate("DedupWindow", "Proposés à la suppression"))
-FILTER_KINDS = {1: KIND_EXACT, 2: KIND_SIMILAR, 3: KIND_LIVE, 4: KIND_MODIFIED}
-KIND_TEXT = {
-    KIND_EXACT: QCoreApplication.translate("DedupWindow", "doublons exacts"),
-    KIND_SIMILAR: QCoreApplication.translate("DedupWindow", "images similaires"),
-    KIND_MODIFIED: QCoreApplication.translate("DedupWindow", "même chemin, contenu différent"),
-    KIND_LIVE: QCoreApplication.translate("DedupWindow", "Live Photo (photo + vidéo)"),
-}
-ACTION_TEXT = {
-    ACTION_KEEP: QCoreApplication.translate("DedupWindow", "Garder"),
-    ACTION_DELETE: QCoreApplication.translate("DedupWindow", "Supprimer"),
-}
-STRATEGY_TEXT = {
-    Strategy.A_FIRST: QCoreApplication.translate("DedupWindow", "A prioritaire"),
-    Strategy.B_FIRST: QCoreApplication.translate("DedupWindow", "B prioritaire"),
-    Strategy.OLDEST: QCoreApplication.translate("DedupWindow", "Le plus ancien"),
-    Strategy.NEWEST: QCoreApplication.translate("DedupWindow", "Le plus récent"),
-    Strategy.BEST_QUALITY: QCoreApplication.translate("DedupWindow", "Meilleure qualité (résolution, taille)"),
-    Strategy.CLEANEST_NAME: QCoreApplication.translate("DedupWindow", "Nom le plus propre (sans « copie », « (1) »)"),
-    Strategy.SHORTEST_PATH: QCoreApplication.translate("DedupWindow", "Chemin le plus court"),
-}
-LIVE_DURATIONS = ((QCoreApplication.translate("DedupWindow", "3 s (strict)"), 3.0), (QCoreApplication.translate("DedupWindow", "5 s (équilibré)"), DEFAULT_MAX_SECONDS),
-                  (QCoreApplication.translate("DedupWindow", "10 s (large)"), 10.0))
-MODE_LABELS = {
-    MODE_QUARANTINE: QCoreApplication.translate("DedupWindow", "Quarantaine (réversible, par défaut)"),
-    MODE_TRASH: QCoreApplication.translate("DedupWindow", "Corbeille système"),
-    MODE_DELETE: QCoreApplication.translate("DedupWindow", "Suppression définitive"),
-}
-HINT_DOUBLE = QCoreApplication.translate(
-    "DedupWindow",
-    "A est la référence et reste protégé par défaut : seuls les fichiers de B "
-    "sont proposés à la suppression. Cliquez sur le cadenas de A pour changer cela.")
-
-#: Raccourcis de la main gauche des corrections manuelles ; les flèches restent à la main
-#: droite pour naviguer. Ces lettres tombent sous les mêmes doigts en QWERTY, AZERTY et
-#: QWERTZ : elles ne changent pas de camp quand la disposition latine change.
-QUICK_KEYS: dict[str, str] = {
-    "keep": "G",        # Garder
-    "delete": "S",      # Supprimer
-    "delete_all": "T",  # Tout supprimer
-    "keep_only": "C",   # Garder uniquement celui-ci
-    "auto": "A",        # Proposition auto pour la sélection
-}
-#: Caractères que produisent ces mêmes touches sur les claviers non latins des langues
-#: d'Azimut : ЙЦУКЕН (ru, uk), grec, hébreu (israélien), arabe (101) et devanagari
-#: (InScript). Sans cette table, G cesserait de répondre dès que le clavier passe en
-#: cyrillique. Les caractères sont en échappement Unicode : « с » cyrillique et « c »
-#: latin sont identiques à l'œil.
-QUICK_KEY_FALLBACKS: dict[str, str] = {
-    "\u043f": "G", "\u044b": "S", "\u0456": "S",   # п (ru), ы (ru), і (uk)
-    "\u0435": "T", "\u0441": "C", "\u0444": "A",   # е, с, ф
-    "\u03b3": "G", "\u03c3": "S", "\u03c4": "T",   # γ, σ, τ
-    "\u03c8": "C", "\u03b1": "A",                  # ψ, α
-    "\u05e2": "G", "\u05d3": "S", "\u05d0": "T",   # ע, ד, א
-    "\u05d1": "C", "\u05e9": "A",                  # ב, ש
-    "\u0644": "G", "\u0633": "S", "\u0641": "T",   # ل, س, ف
-    "\u0624": "C", "\u0634": "A",                  # ؤ, ش
-    "\u0941": "G", "\u0947": "S", "\u0942": "T",   # ु, े, ू
-    "\u092e": "C", "\u094b": "A",                  # म, ो
-}
-
-
-class _ResultsDelegate(QStyledItemDelegate):
-    """Peint la ligne sans fond de sélection : le vert/rouge de l'action reste lisible.
-
-    Le style Qt repeint le fond et le texte d'une ligne sélectionnée ou survolée,
-    ce qui masquait justement la couleur verte ou rouge. On retire ces deux états
-    au moment de peindre la cellule ; la sélection réelle est conservée par le
-    modèle et signalée par la barre orange ou le fin encadrement de l'arbre
-    (Préférences → Apparence, « Sélection de ligne »). Les règles QSS
-    ``QTreeView#DedupTree`` font l'autre moitié du travail : elles suppriment le
-    fond natif des branches et du survol. Les deux vont ensemble.
-    """
-
-    def paint(self, painter, option, index) -> None:  # noqa: N802 - API Qt
-        quiet = QStyleOptionViewItem(option)
-        quiet.state &= ~(QStyle.StateFlag.State_Selected
-                         | QStyle.StateFlag.State_MouseOver)
-        super().paint(painter, quiet, index)
-
-
-class _ResultsTree(QTreeView):
-    """Arbre des groupes ; Espace, Suppr et les touches des corrections passent par des signaux."""
-
-    toggleRequested = Signal()
-    deleteRequested = Signal()
-    quickKeyRequested = Signal(str)
-    PATH_COLUMN = 0
-    COLUMN_WIDTHS = (275, 95, 75, 145, 95, 85)
-    PATH_DEFAULT_WIDTH = COLUMN_WIDTHS[0]
-    MIN_HEIGHT = 180
-
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        # Les lettres n'agissent que sur une sélection réelle ; sinon elles restent
-        # disponibles pour la recherche par frappe de l'arbre.
-        self._quick_actions_enabled = False
-        # Par défaut, Qt étire la dernière section (« Action », la plus étroite) quand la
-        # fenêtre s'agrandit ; la zone Chemin, elle, restait figée à sa largeur initiale.
-        self.header().setStretchLastSection(False)
-        self.setObjectName("DedupTree")
-        self.setItemDelegate(_ResultsDelegate(self))
-
-    def setModel(self, model) -> None:  # noqa: N802 - API Qt
-        super().setModel(model)
-        attach_row_marker(self)
-
-    def paintEvent(self, event) -> None:  # noqa: N802 - API Qt
-        super().paintEvent(event)
-        paint_row_markers(self, event, fill_indent=True)
-
-    def set_quick_actions_enabled(self, enabled: bool) -> None:
-        """Réserve G/S/T/C/A aux corrections quand la sélection permet d'agir."""
-        self._quick_actions_enabled = bool(enabled)
-
-    def apply_default_widths(self) -> None:
-        """Réapplique les largeurs et la hauteur minimale (construit, peuplé ou zoomé)."""
-        widths = [scaled(width) for width in self.COLUMN_WIDTHS]
-        date_sample = "2026-12-16 23:59"
-        widths[COL_DATE] = max(
-            widths[COL_DATE],
-            self.fontMetrics().horizontalAdvance(date_sample) + scaled(16))
-        for col, width in enumerate(widths):
-            self.setColumnWidth(col, width)
-        self.setMinimumHeight(scaled(self.MIN_HEIGHT))
-        self.fit_path_column()
-
-    def fit_path_column(self) -> None:
-        """Allonge Chemin sur la largeur restante, sans le réduire sous sa taille par défaut."""
-        model = self.model()
-        if model is None:
-            return
-        others = sum(self.columnWidth(col)
-                     for col in range(self.PATH_COLUMN + 1, model.columnCount()))
-        self.setColumnWidth(
-            self.PATH_COLUMN,
-            max(scaled(self.PATH_DEFAULT_WIDTH), self.viewport().width() - others))
-
-    def resizeEvent(self, event) -> None:  # noqa: N802 - API Qt
-        super().resizeEvent(event)
-        self.fit_path_column()
-
-    def viewportEvent(self, event: QEvent) -> bool:  # noqa: N802 - API Qt
-        """Recale Chemin quand une barre verticale apparaît ou disparaît."""
-        handled = super().viewportEvent(event)
-        if event.type() == QEvent.Type.Resize:
-            self.fit_path_column()
-        return handled
-
-    def keyPressEvent(self, event) -> None:  # noqa: N802 - API Qt
-        # Les corrections restent au clavier tant que la liste a le focus : aucune
-        # fenêtre globale ne vient voler « A », « S » ou « T » aux listes déroulantes.
-        # Les caractères non latins remplacent la lettre : la touche physique qui porte
-        # « G » produit « п » en cyrillique, « γ » en grec, et le geste reste le même.
-        if self._quick_actions_enabled and event.modifiers() in (
-                Qt.KeyboardModifier.NoModifier, Qt.KeyboardModifier.ShiftModifier):
-            text = event.text().casefold()
-            quick = text.upper() if text.upper() in QUICK_KEYS.values() \
-                else QUICK_KEY_FALLBACKS.get(text)
-            if quick is not None:
-                self.quickKeyRequested.emit(quick)
-                event.accept()
-                return
-        if event.key() == Qt.Key.Key_Space and not event.modifiers():
-            self.toggleRequested.emit()
-            event.accept()
-            return
-        if event.key() == Qt.Key.Key_Delete:
-            self.deleteRequested.emit()
-            event.accept()
-            return
-        super().keyPressEvent(event)
-
-
-def _cell(text: str = "") -> QStandardItem:
-    item = QStandardItem(text)
-    item.setEditable(False)
-    return item
-
-
-def _same_dir(a: Path, b: Path) -> bool:
-    try:
-        return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
-    except (OSError, ValueError):
-        return False
-
-
-def _is_dir(path_text: str) -> bool:
-    try:
-        return Path(path_text).is_dir()
-    except (OSError, ValueError):
-        return False
-
-
-def _is_inside(child: Path, parent: Path) -> bool:
-    try:
-        return child.resolve().is_relative_to(parent.resolve())
-    except (OSError, RuntimeError, ValueError):
-        return False
-
-
-def _blend(a: QColor, b: QColor, amount: float) -> QColor:
-    """Mélange opaque entre deux couleurs, pour les transitions du cadenas."""
-    t = max(0.0, min(1.0, float(amount)))
-    return QColor(round(a.red() + (b.red() - a.red()) * t),
-                  round(a.green() + (b.green() - a.green()) * t),
-                  round(a.blue() + (b.blue() - a.blue()) * t))
-
-
-class _ProtectOrb(QAbstractButton):
-    """Cadenas rond logé dans le renflement d'une zone d'import.
-
-    Il reprend l'API d'une case à cocher (``isChecked``, ``setChecked``, ``clicked``,
-    ``toggled``) : les connexions et la sauvegarde des préférences restent inchangées.
-    """
-
-    DIAMETER = 48
-
-    def __init__(self, side: str, label: str, tooltip: str, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self._side = side
-        self._diameter = scaled(self.DIAMETER)
-        self._hover = 0.0
-        self._check = 0.0
-        self.setCheckable(True)
-        self.setFixedSize(self._diameter, self._diameter)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setText(label)
-        self.setToolTip(tooltip)
-        self.setAccessibleName(label)
-        self.setAccessibleDescription(tooltip)
-        self.toggled.connect(self._animate_check)
-        self._hover_anim = QVariantAnimation(self)
-        self._hover_anim.setDuration(160)
-        self._hover_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
-        self._hover_anim.valueChanged.connect(self._set_hover)
-        self._check_anim = QVariantAnimation(self)
-        self._check_anim.setDuration(260)
-        self._check_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
-        self._check_anim.valueChanged.connect(self._set_check)
-        connect_theme(self, self._on_theme)
-        connect_theme(self, self.update, "accessibility_changed")
-
-    # ── Animations ──────────────────────────────────────────────────────────
-    def _on_theme(self, _name: str = "") -> None:
-        self.update()
-
-    def _set_hover(self, value: object) -> None:
-        self._hover = max(0.0, min(1.0, float(value)))
-        self.update()
-
-    def _set_check(self, value: object) -> None:
-        self._check = max(0.0, min(1.0, float(value)))
-        self.update()
-
-    def _animate(self, animation: QVariantAnimation, current: float, target: float) -> None:
-        animation.stop()
-        if not self.isVisible() or ThemeManager.instance().reduce_motion():
-            animation.setStartValue(target)
-            animation.setEndValue(target)
-            if animation is self._hover_anim:
-                self._set_hover(target)
-            else:
-                self._set_check(target)
-            return
-        animation.setStartValue(current)
-        animation.setEndValue(target)
-        animation.start()
-
-    def _animate_check(self, checked: bool) -> None:
-        self._animate(self._check_anim, self._check, 1.0 if checked else 0.0)
-
-    def enterEvent(self, event) -> None:  # noqa: N802 - API Qt
-        super().enterEvent(event)
-        if self.isEnabled():
-            self._animate(self._hover_anim, self._hover, 1.0)
-
-    def leaveEvent(self, event) -> None:  # noqa: N802 - API Qt
-        super().leaveEvent(event)
-        self._animate(self._hover_anim, self._hover, 0.0)
-
-    def focusInEvent(self, event) -> None:  # noqa: N802 - API Qt
-        super().focusInEvent(event)
-        self.update()
-
-    def focusOutEvent(self, event) -> None:  # noqa: N802 - API Qt
-        super().focusOutEvent(event)
-        self.update()
-
-    def changeEvent(self, event) -> None:  # noqa: N802 - API Qt
-        super().changeEvent(event)
-        if event.type() == QEvent.Type.EnabledChange:
-            self.update()
-
-    def keyPressEvent(self, event) -> None:  # noqa: N802 - API Qt
-        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            self.click()
-            event.accept()
-            return
-        super().keyPressEvent(event)
-
-    # ── Peinture ────────────────────────────────────────────────────────────
-    def sizeHint(self) -> QSize:  # noqa: N802 - API Qt
-        return QSize(self._diameter, self._diameter)
-
-    def minimumSizeHint(self) -> QSize:  # noqa: N802 - API Qt
-        return self.sizeHint()
-
-    def paintEvent(self, event) -> None:  # noqa: N802 - API Qt
-        del event
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        if not self.isEnabled():
-            painter.setOpacity(0.45)
-        hover, check = self._hover, self._check
-        center = QPointF(self.width() / 2.0, self.height() / 2.0)
-        radius = self._diameter / 2.0 - scaled(2)
-
-        # Halo de survol : le renflement s'allume sans changer de taille.
-        if hover > 0.01:
-            halo = QColor(token("focus"))
-            halo.setAlphaF(0.30 * hover)
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(halo)
-            painter.drawEllipse(center, radius + scaled(3), radius + scaled(3))
-
-        fill = _blend(QColor(token("surface_alt")), QColor(token("accent")), check)
-        if hover > 0.01:
-            fill = _blend(fill, QColor(token("accent_hover")), 0.32 * hover * check
-                          + 0.06 * hover * (1.0 - check))
-        border = _blend(QColor(token("border")), QColor(token("accent")), check)
-        if hover > 0.01:
-            border = _blend(border, QColor(token("focus")), 0.55 * hover)
-        painter.setPen(QPen(border, max(1.0, scaled(1))))
-        painter.setBrush(fill)
-        painter.drawEllipse(center, radius, radius)
-
-        ink = _blend(QColor(token("muted")), QColor(accent_ink()), check)
-        if hover > 0.01 and check < 0.5:
-            ink = _blend(ink, QColor(token("text")), hover)
-        self._paint_padlock(painter, QPointF(center.x(), center.y() - scaled(4)), ink, fill, check)
-        font = QFont(self.font())
-        font.setPixelSize(max(7, scaled(9)))
-        font.setWeight(QFont.Weight.DemiBold)
-        painter.setFont(font)
-        painter.setPen(ink)
-        painter.drawText(int(0), int(center.y() + scaled(6)), self.width(), scaled(14),
-                         int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop), self._side)
-
-        if self.hasFocus() and self.property("keyboardFocus") is True:
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.setPen(QPen(QColor(token("focus")), max(2.0, scaled(2))))
-            painter.drawEllipse(center, radius + scaled(1), radius + scaled(1))
-        painter.end()
-
-    @staticmethod
-    def _shackle_angle(check: float) -> float:
-        """Angle de l'anse : positive quand le cadenas est ouvert, nulle quand il est fermé."""
-        return 34.0 * (1.0 - max(0.0, min(1.0, check)))
-
-    @staticmethod
-    def _paint_padlock(painter: QPainter, center: QPointF, ink: QColor,
-                       background: QColor, check: float) -> None:
-        """Cadenas vectoriel : l'anse se relève à l'ouverture et retombe à la fermeture."""
-        painter.save()
-        painter.translate(center)
-        painter.scale(scaled(18) / 18.0, scaled(18) / 18.0)
-        # Petit rebond au passage, sans déformer le cadenas au repos.
-        pulse = 1.0 + 0.07 * math.sin(math.pi * check)
-        painter.scale(pulse, pulse)
-
-        # Anse : le pied droit reste sur le corps, le pied gauche se relève à l'ouverture.
-        # La rotation positive soulève l'anse ; la fermeture la fait redescendre dans le corps.
-        shackle = QPainterPath()
-        shackle.moveTo(-3.5, 0.6)
-        shackle.lineTo(-3.5, -3.4)
-        shackle.arcTo(QRectF(-3.5, -7.0, 7.0, 7.0), 180.0, -180.0)
-        shackle.lineTo(3.5, 0.6)
-        painter.save()
-        pivot = QPointF(3.5, 0.6)
-        painter.translate(pivot)
-        painter.rotate(_ProtectOrb._shackle_angle(check))
-        painter.translate(-pivot)
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.setPen(QPen(ink, 1.7, Qt.PenStyle.SolidLine,
-                            Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-        painter.drawPath(shackle)
-        painter.restore()
-
-        # Corps et trou de serrure découpé dans la couleur du fond de l'orbe.
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(ink)
-        painter.drawRoundedRect(QRectF(-6.0, 0.4, 12.0, 8.0), 2.3, 2.3)
-        painter.setBrush(background)
-        painter.drawEllipse(QPointF(0.0, 3.8), 1.25, 1.25)
-        keyhole = QPainterPath()
-        keyhole.moveTo(-0.6, 4.5)
-        keyhole.lineTo(-1.0, 6.7)
-        keyhole.lineTo(1.0, 6.7)
-        keyhole.lineTo(0.6, 4.5)
-        keyhole.closeSubpath()
-        painter.drawPath(keyhole)
-        painter.restore()
-
-
-class _ProtectBulge(QWidget):
-    """Zone d'import avec un renflement circulaire sur son bord extérieur.
-
-    Le cadenas chevauche la moitié du bord : la zone garde sa forme rectangulaire,
-    mais l'ensemble se lit comme une excroissance qui contient le bouton de protection.
-    """
-
-    def __init__(self, field: PathDropZone, orb: _ProtectOrb, side: str,
-                 parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self._field = field
-        self._orb = orb
-        self._side = side
-        self._field.setParent(self)
-        self._orb.setParent(self)
-        self._field.show()
-        self._orb.show()
-        self._orb.raise_()
-        self.setMinimumHeight(field.minimumHeight())
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-
-    def sizeHint(self) -> QSize:  # noqa: N802 - API Qt
-        hint = self._field.sizeHint()
-        return QSize(hint.width() + self._orb.width() // 2,
-                     max(hint.height(), self._orb.height()))
-
-    def minimumSizeHint(self) -> QSize:  # noqa: N802 - API Qt
-        hint = self._field.minimumSizeHint()
-        return QSize(hint.width() + self._orb.width() // 2,
-                     max(hint.height(), self._orb.height()))
-
-    def resizeEvent(self, event) -> None:  # noqa: N802 - API Qt
-        super().resizeEvent(event)
-        overlap = self._orb.width() // 2
-        field_width = max(1, self.width() - overlap)
-        orb_y = max(0, (self.height() - self._orb.height()) // 2)
-        if self._side == "left":
-            self._field.setGeometry(overlap, 0, field_width, self.height())
-            self._orb.move(0, orb_y)
-        else:
-            self._field.setGeometry(0, 0, field_width, self.height())
-            self._orb.move(max(0, self.width() - self._orb.width()), orb_y)
-
-
-COMPACT_PAGE_HINT = 260
-
-
-def _compact_height_hint(hint: QSize) -> QSize:
-    """Hauteur souhaitée plafonnée : la zone interne gère le défilement ou l'expansion."""
-    return QSize(hint.width(), min(hint.height(), scaled(COMPACT_PAGE_HINT)))
-
-
-class _CompactOptionsScroll(QScrollArea):
-    """Page Options défilante, dont la hauteur souhaitée ne pousse pas la fenêtre à défiler."""
-
-    def sizeHint(self) -> QSize:  # noqa: N802 - API Qt
-        return _compact_height_hint(super().sizeHint())
-
-
-class _CompactResultsPage(QWidget):
-    """Page Résultats compacte : l'arbre prend toute la hauteur disponible dans la fenêtre."""
-
-    def sizeHint(self) -> QSize:  # noqa: N802 - API Qt
-        return _compact_height_hint(super().sizeHint())
-
+from azimut.modules.dedup.dedup_widgets import (  # noqa: F401 - API historique
+    OPENABLE_EXTS, ROLE, EAGER_GROUP_LIMIT, EAGER_FILE_LIMIT, EXPAND_SLICE_GROUPS, ROW_SLICE_FILES, EXPAND_SLICE_SECONDS, SEARCH_DEBOUNCE_MS, COLUMNS, COL_PATH, COL_SIDE, COL_SIZE, COL_DATE, COL_DIMENSIONS, COL_ACTION, TOLERANCES, FILTERS, FILTER_KINDS, KIND_TEXT, ACTION_TEXT, STRATEGY_TEXT, LIVE_DURATIONS, MODE_LABELS, HINT_DOUBLE, _translate_label, QUICK_KEYS, QUICK_KEY_FALLBACKS, _ResultsDelegate, _ResultsTree, _cell, _same_dir, _is_dir, _is_inside, _blend, _ProtectOrb, _ProtectBulge, COMPACT_PAGE_HINT, _compact_height_hint, _CompactOptionsScroll, _CompactResultsPage,
+)
 
 class DedupWindow(ModuleWindow):
     """Fenêtre du module Dedup."""
@@ -762,7 +197,7 @@ class DedupWindow(ModuleWindow):
         self.chk_similar.setToolTip(self.tr("Détecter les images visuellement proches (dHash) ; la tolérance règle l'écart accepté."))
         self.cmb_tolerance = NoWheelComboBox()
         for label, value in TOLERANCES:
-            self.cmb_tolerance.addItem(label, value)
+            self.cmb_tolerance.addItem(_translate_label(label), value)
         self.cmb_tolerance.setCurrentIndex(1)
         fit_combo_to_panel(self.cmb_tolerance)
         self.cmb_tolerance.setEnabled(False)
@@ -780,7 +215,7 @@ class DedupWindow(ModuleWindow):
                                  "sauf si vous demandez d'écarter la vidéo."))
         self.cmb_live_max = NoWheelComboBox()
         for label, value in LIVE_DURATIONS:
-            self.cmb_live_max.addItem(label, value)
+            self.cmb_live_max.addItem(_translate_label(label), value)
         self.cmb_live_max.setCurrentIndex(1)
         fit_combo_to_panel(self.cmb_live_max)
         self.cmb_live_max.setEnabled(False)
@@ -805,16 +240,17 @@ class DedupWindow(ModuleWindow):
         strategy_row = FlowLayout(h_spacing=scaled(OPTION_GAP), v_spacing=scaled(6))
         self.cmb_strategy = NoWheelComboBox()
         for strat in STRATEGY_LABELS:
-            self.cmb_strategy.addItem(STRATEGY_TEXT.get(strat, STRATEGY_LABELS[strat]), strat.value)
+            self.cmb_strategy.addItem(
+                _translate_label(STRATEGY_TEXT.get(strat, STRATEGY_LABELS[strat])), strat.value)
         fit_combo_to_panel(self.cmb_strategy)
         strategy_row.addWidget(self._inline_option(self.tr("Proposition automatique :"), self.cmb_strategy))
 
         mode_row = FlowLayout(h_spacing=scaled(OPTION_GAP), v_spacing=scaled(6))
         self.cmb_mode = NoWheelComboBox()
-        self.cmb_mode.addItem(MODE_LABELS[MODE_QUARANTINE], MODE_QUARANTINE)
+        self.cmb_mode.addItem(_translate_label(MODE_LABELS[MODE_QUARANTINE]), MODE_QUARANTINE)
         if trash_available():
-            self.cmb_mode.addItem(MODE_LABELS[MODE_TRASH], MODE_TRASH)
-        self.cmb_mode.addItem(MODE_LABELS[MODE_DELETE], MODE_DELETE)
+            self.cmb_mode.addItem(_translate_label(MODE_LABELS[MODE_TRASH]), MODE_TRASH)
+        self.cmb_mode.addItem(_translate_label(MODE_LABELS[MODE_DELETE]), MODE_DELETE)
         self.cmb_mode.currentIndexChanged.connect(lambda _i: self._update_mode_widgets())
         # « Quarantaine (réversible, par défaut) » est long : une largeur de 10
         # caractères le coupait dès 80 %. Il tient dans la rangée, qui passe à la ligne.
@@ -853,7 +289,7 @@ class DedupWindow(ModuleWindow):
         controls = FlowLayout(h_spacing=8, v_spacing=6)
         controls.addWidget(QLabel(self.tr("Afficher :")))
         self.cmb_filter = NoWheelComboBox()
-        self.cmb_filter.addItems(FILTERS)
+        self.cmb_filter.addItems([_translate_label(label) for label in FILTERS])
         self.cmb_filter.currentIndexChanged.connect(lambda _i: self._apply_filter())
         controls.addWidget(self.cmb_filter)
         self.edit_search = SearchField(expanded_width=280)
@@ -912,7 +348,7 @@ class DedupWindow(ModuleWindow):
         action_layout.addWidget(self.progress_bar)
 
         self._tree_model = QStandardItemModel(self)
-        self._tree_model.setHorizontalHeaderLabels(list(COLUMNS))
+        self._tree_model.setHorizontalHeaderLabels([_translate_label(label) for label in COLUMNS])
         self.tree = _ResultsTree()
         self.tree.setModel(self._tree_model)
         self.tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -1374,7 +810,7 @@ class DedupWindow(ModuleWindow):
         # Le message mono-dossier est superflu : masquer la ligne rend la carte Dossiers
         # plus compacte et libère de la hauteur pour les résultats.
         self.lbl_hint.setVisible(two)
-        self.lbl_hint.setText(HINT_DOUBLE if two else "")
+        self.lbl_hint.setText(_translate_label(HINT_DOUBLE) if two else "")
 
     def _update_mode_widgets(self) -> None:
         self.field_quarantine.setVisible(self.cmb_mode.currentData() == MODE_QUARANTINE)
@@ -1659,7 +1095,7 @@ class DedupWindow(ModuleWindow):
         side = it.side + (self.tr(" · protégé") if it.protected else "")
         cells = [_cell(str(it.path)), _cell(side), _cell(format_size(it.size)),
                  _cell(format_timestamp(it.mtime, "%Y-%m-%d %H:%M")),
-                 _cell(it.dimensions_text), _cell(ACTION_TEXT.get(it.action, it.action))]
+                 _cell(it.dimensions_text), _cell(_translate_label(ACTION_TEXT.get(it.action, it.action)))]
         brush = brushes[0] if it.action == ACTION_KEEP else brushes[1]
         for cell in cells:
             cell.setBackground(brush)
@@ -1712,7 +1148,7 @@ class DedupWindow(ModuleWindow):
         self._expand_cursor = self._expand_total = 0
         self.tree.setUpdatesEnabled(False)
         self._tree_model.clear()
-        self._tree_model.setHorizontalHeaderLabels(list(COLUMNS))
+        self._tree_model.setHorizontalHeaderLabels([_translate_label(label) for label in COLUMNS])
         self.tree.apply_default_widths()
         self._sync_sort_indicator()
         self._group_rows.clear()
@@ -1778,7 +1214,7 @@ class DedupWindow(ModuleWindow):
         head = self._group_rows.get(g)
         if head is None:
             return
-        kind = KIND_TEXT.get(g.kind, KIND_LABELS.get(g.kind, g.kind))
+        kind = _translate_label(KIND_TEXT.get(g.kind, KIND_LABELS.get(g.kind, g.kind)))
         head.setText(self.tr("Groupe {id} · {kind} · {count} fichiers · gain : {gain}").format(
             id=g.id, kind=kind, count=len(g.items), gain=format_size(g.reclaimable)))
         if brushes is None:
@@ -1789,7 +1225,7 @@ class DedupWindow(ModuleWindow):
             if not cells:
                 continue
             cells[1].setText(it.side + (self.tr(" · protégé") if it.protected else ""))
-            cells[5].setText(ACTION_TEXT.get(it.action, it.action))
+            cells[5].setText(_translate_label(ACTION_TEXT.get(it.action, it.action)))
             brush = ok_brush if it.action == ACTION_KEEP else err_brush
             for cell in cells:
                 cell.setBackground(brush)
@@ -1923,10 +1359,10 @@ class DedupWindow(ModuleWindow):
         if it.digest:
             lines.append(self.tr("Empreinte : {digest}…").format(digest=it.digest[:16]))
         lines.append(self.tr("Action : {action}").format(
-            action=ACTION_TEXT.get(it.action, it.action)))
+            action=_translate_label(ACTION_TEXT.get(it.action, it.action))))
         if g is not None:
             lines.append(self.tr("Groupe {id} ({kind})").format(
-                id=g.id, kind=KIND_TEXT.get(g.kind, KIND_LABELS.get(g.kind, g.kind))))
+                id=g.id, kind=_translate_label(KIND_TEXT.get(g.kind, KIND_LABELS.get(g.kind, g.kind)))))
         return "\n".join(lines)
 
     def _on_selection_changed(self) -> None:
@@ -1957,7 +1393,7 @@ class DedupWindow(ModuleWindow):
             self.preview_a.show_text(self.tr("Groupe {id}").format(id=g.id))
             self.caption_a.setText(self.tr("{count} fichiers · {kind}\nTaille totale : {size}\n"
                                            "Gain libérable : {gain}").format(
-                count=len(g.items), kind=KIND_TEXT.get(g.kind, KIND_LABELS.get(g.kind, g.kind)),
+                count=len(g.items), kind=_translate_label(KIND_TEXT.get(g.kind, KIND_LABELS.get(g.kind, g.kind))),
                 size=format_size(g.total_size), gain=format_size(g.reclaimable)))
         elif objs:
             self.preview_a.show_text(self.tr(

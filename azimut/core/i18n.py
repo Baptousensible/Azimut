@@ -9,6 +9,7 @@ Ordre de repli : langue choisie → langue détectée → anglais → français 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Iterable
 
@@ -154,11 +155,12 @@ def catalog_path(code: str) -> Path:
     return translations_dir() / f"{CATALOG_PREFIX}{suffix}.qm"
 
 
-def available_languages() -> tuple[str, ...]:
-    """Langues dotées d'un catalogue compilé, dans l'ordre du registre."""
+@lru_cache(maxsize=32)
+def _available_in(directory: str, _stamp: tuple[int, int, int]) -> tuple[str, ...]:
+    """Scan d'un dossier de catalogues ; mémorisé tant que le dossier ne change pas."""
     found: set[str] = set()
     try:
-        paths = list(translations_dir().glob(f"{CATALOG_PREFIX}_*.qm"))
+        paths = list(Path(directory).glob(f"{CATALOG_PREFIX}_*.qm"))
     except OSError:                                # dossier absent ou illisible
         return ()
     for path in paths:
@@ -167,6 +169,22 @@ def available_languages() -> tuple[str, ...]:
         if code and code in _BY_CODE:
             found.add(code)
     return tuple(lang.code for lang in LANGUAGES if lang.code in found)
+
+
+def available_languages() -> tuple[str, ...]:
+    """Langues dotées d'un catalogue compilé, dans l'ordre du registre.
+
+    Le scan du dossier est mémorisé tant que celui-ci n'a pas changé (date et inode) :
+    les appels répétés (interface, préférences, résolution de langue) ne relisent plus le disque.
+    """
+    directory = translations_dir()
+    try:
+        info = directory.stat()
+    except OSError:
+        return ()
+    if not directory.is_dir():
+        return ()
+    return _available_in(str(directory), (info.st_mtime_ns, info.st_ctime_ns, info.st_ino))
 
 
 def has_catalog(code: str) -> bool:

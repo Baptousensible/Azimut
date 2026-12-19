@@ -318,23 +318,6 @@ def apply_overrides(profile: Profile, overrides: Overrides | None = None, thread
     return replace(profile, **changes) if changes else profile
 
 
-def summarize(profile: Profile, base: Profile, *, translate: Any = None) -> str:
-    """Résumé des écarts par rapport aux valeurs de départ du profil (vide si aucun)."""
-    parts: list[str] = []
-    if profile.crf != base.crf:
-        parts.append(f"CRF {profile.crf}")
-    if profile.preset != base.preset:
-        parts.append(f"{_preset_word(profile, translate)} {profile.preset}")
-    if profile.quality != base.quality:
-        parts.append(f"{quality_word(profile, translate)} {profile.quality}")
-    if profile.audio_bitrate != base.audio_bitrate:
-        parts.append(f"{bitrate_kbps(profile)} kbit/s")
-    if profile.threads != base.threads:
-        label = translate("Threads") if translate else "thread(s)"
-        parts.append(f"{profile.threads} {label}")
-    return ", ".join(parts)
-
-
 def preset_word(profile: Profile) -> str:
     """Nom du réglage « preset » dans cette famille : preset, niveau, effort, compression ou profil."""
     if profile.kind == "audio":

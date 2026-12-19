@@ -12,6 +12,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Iterable, Iterator, Sequence
 
+from PySide6.QtCore import QCoreApplication, QT_TRANSLATE_NOOP
+
 from azimut.core.logs import get_logger
 
 _log = get_logger("tags.engine")
@@ -135,8 +137,10 @@ def is_supported_format(path: str | Path) -> bool:
 def group_refusal(group: str) -> str | None:
     if is_group_editable(group):
         return None
-    return (f"Le groupe « {group} » est en lecture seule : seules les familles EXIF, IPTC et XMP "
-            "sont modifiables.")
+    return QCoreApplication.translate(
+        "TagsEngine",
+        "Le groupe « {group} » est en lecture seule : seules les familles EXIF, IPTC et XMP sont modifiables."
+    ).format(group=group)
 
 
 def entry_refusal(entry: TagEntry) -> str | None:
@@ -144,7 +148,7 @@ def entry_refusal(entry: TagEntry) -> str | None:
     if r:
         return r
     if entry.value.startswith(BINARY_PREFIX):
-        return "Valeur binaire : non modifiable ici."
+        return QCoreApplication.translate("TagsEngine", "Valeur binaire : non modifiable ici.")
     return None
 
 
@@ -164,11 +168,11 @@ def write_refusal(path: str | Path) -> str | None:
     if ext in MATROSKA_EXTENSIONS:
         nom = Path(str(path)).name
         prefixe = f"{nom} : " if nom and not str(path).startswith(".") else ""
-        return f"{prefixe}format non modifiable ici (WebM / Matroska)."
+        return prefixe + QCoreApplication.translate("TagsEngine", "format non modifiable ici (WebM / Matroska).")
     if ext not in SUPPORTED_EXTENSIONS:
         nom = Path(str(path)).name
         prefixe = f"{nom} : " if nom and not str(path).startswith(".") else ""
-        return f"{prefixe}format non pris en charge par Tags."
+        return prefixe + QCoreApplication.translate("TagsEngine", "format non pris en charge par Tags.")
     return None
 
 
@@ -185,11 +189,11 @@ def record_error(path: str | Path, record: dict) -> str | None:
     if err:
         return str(err)
     if not is_supported_format(path):
-        return "format non pris en charge par Tags."
+        return QCoreApplication.translate("TagsEngine", "format non pris en charge par Tags.")
     ftype = str(record.get("File:FileType") or "").strip().lower()
     fext = str(record.get("File:FileTypeExtension") or "").strip().lower().lstrip(".")
     if ftype in ("", "unknown"):
-        return "format inconnu ou contenu illisible."
+        return QCoreApplication.translate("TagsEngine", "format inconnu ou contenu illisible.")
     ext = _ext(path).lstrip(".").lower()
     aliases = _EXT_ALIASES
     if fext:
@@ -201,7 +205,9 @@ def record_error(path: str | Path, record: dict) -> str | None:
         sniffed = sniff_extension(path)
         if sniffed is not None and sniffed in SUPPORTED_EXTENSIONS:
             return None
-        return f"format du contenu incohérent ou non pris en charge ({ftype or fext})."
+        return QCoreApplication.translate(
+            "TagsEngine", "format du contenu incohérent ou non pris en charge ({ftype})."
+        ).format(ftype=ftype or fext)
     return None
 
 
@@ -293,13 +299,13 @@ def path_problem(path: str | Path) -> str | None:
     """
     text = str(path)
     if "\n" in text or "\r" in text:
-        return "Nom de fichier avec retour à la ligne : non pris en charge."
+        return QCoreApplication.translate("TagsEngine", "Nom de fichier avec retour à la ligne : non pris en charge.")
     try:
         text.encode("utf-8")
     except UnicodeEncodeError:
-        return "Nom de fichier non UTF-8 : non pris en charge."
+        return QCoreApplication.translate("TagsEngine", "Nom de fichier non UTF-8 : non pris en charge.")
     if not os.path.isabs(text):
-        return "Chemin relatif refusé par ExifTool."
+        return QCoreApplication.translate("TagsEngine", "Chemin relatif refusé par ExifTool.")
     return None
 
 
@@ -309,15 +315,18 @@ def validate_arg_lines(lines: Iterable[str]) -> list[str]:
     expect_value = False
     for line in prepared:
         if "\n" in line or "\r" in line:
-            raise ValueError("Fichier d'arguments ExifTool : séparateur de ligne interdit.")
+            raise ValueError(QCoreApplication.translate(
+                "TagsEngine", "Fichier d'arguments ExifTool : séparateur de ligne interdit."))
         try:
             line.encode("utf-8")
         except UnicodeEncodeError:
-            raise ValueError("Fichier d'arguments ExifTool : texte non encodable en UTF-8.") from None
+            raise ValueError(QCoreApplication.translate(
+                "TagsEngine", "Fichier d'arguments ExifTool : texte non encodable en UTF-8.")) from None
         if expect_value:
             expect_value = False
             if not line:
-                raise ValueError("Fichier d'arguments ExifTool : valeur d'option vide.")
+                raise ValueError(QCoreApplication.translate(
+                    "TagsEngine", "Fichier d'arguments ExifTool : valeur d'option vide."))
             continue
         if line.startswith("-"):
             # Option ou affectation de tag (« -Tag=valeur »). Seules nos options à valeur séparée
@@ -326,9 +335,11 @@ def validate_arg_lines(lines: Iterable[str]) -> list[str]:
                 expect_value = True
             continue
         if not os.path.isabs(line):
-            raise ValueError(f"Fichier d'arguments ExifTool : chemin non absolu refusé (« {line} »).")
+            raise ValueError(QCoreApplication.translate(
+                "TagsEngine", "Fichier d'arguments ExifTool : chemin non absolu refusé (« {line} »)."
+            ).format(line=line))
     if expect_value:
-        raise ValueError("Fichier d'arguments ExifTool : option sans valeur.")
+        raise ValueError(QCoreApplication.translate("TagsEngine", "Fichier d'arguments ExifTool : option sans valeur."))
     return prepared
 
 
@@ -337,15 +348,17 @@ def validate_session_lines(lines: Iterable[str]) -> list[str]:
     prepared = list(lines)
     for line in prepared:
         if "\n" in line or "\r" in line:
-            raise ValueError("Commande ExifTool : séparateur de ligne interdit.")
+            raise ValueError(QCoreApplication.translate("TagsEngine", "Commande ExifTool : séparateur de ligne interdit."))
         try:
             line.encode("utf-8")
         except UnicodeEncodeError:
-            raise ValueError("Commande ExifTool : texte non encodable en UTF-8.") from None
+            raise ValueError(QCoreApplication.translate("TagsEngine", "Commande ExifTool : texte non encodable en UTF-8.")) from None
         if line.startswith("-") or line in ("exiftool=utf8", "filename=utf8"):
             continue
         if not os.path.isabs(line):
-            raise ValueError(f"Commande ExifTool : argument non absolu refusé (« {line} »).")
+            raise ValueError(QCoreApplication.translate(
+                "TagsEngine", "Commande ExifTool : argument non absolu refusé (« {line} »)."
+            ).format(line=line))
     return prepared
 
 
@@ -431,13 +444,15 @@ def change_args(changes: Iterable[TagChange]) -> list[str]:
     out: list[str] = []
     for ch in changes:
         if not _TAG_RE.match(ch.tag):
-            raise ValueError(f"Nom de tag invalide : {ch.tag!r}.")
+            raise ValueError(QCoreApplication.translate(
+                "TagsEngine", "Nom de tag invalide : {tag}.").format(tag=repr(ch.tag)))
         if ch.op == "delete":
             out.append(f"-{ch.tag}=")
         elif ch.op == "set":
             out.append(f"-{ch.tag}={_one_line(ch.value)}")
         else:
-            raise ValueError(f"Opération inconnue : {ch.op}")
+            raise ValueError(QCoreApplication.translate(
+                "TagsEngine", "Opération inconnue : {op}").format(op=ch.op))
     return out
 
 
@@ -465,7 +480,8 @@ def change_args_exact(changes: Iterable[TagChange], temp_files: list[Path]) -> l
     out: list[str] = []
     for ch in changes:
         if not _TAG_RE.match(ch.tag):
-            raise ValueError(f"Nom de tag invalide : {ch.tag!r}.")
+            raise ValueError(QCoreApplication.translate(
+                "TagsEngine", "Nom de tag invalide : {tag}.").format(tag=repr(ch.tag)))
         if ch.op == "delete":
             out.append(f"-{ch.tag}=")
         elif ch.op == "set":
@@ -477,7 +493,8 @@ def change_args_exact(changes: Iterable[TagChange], temp_files: list[Path]) -> l
             else:
                 out.append(f"-{ch.tag}={value}")
         else:
-            raise ValueError(f"Opération inconnue : {ch.op}.")
+            raise ValueError(QCoreApplication.translate(
+                "TagsEngine", "Opération inconnue : {op}.").format(op=ch.op))
     return out
 
 
@@ -574,12 +591,16 @@ def parse_write_result(returncode: int, stdout: str, stderr: str) -> tuple[bool,
     if errors:
         return False, errors[0][:300]
     if re.search(r"weren't updated due to errors", text, re.I):
-        return False, (warnings[0] if warnings else "écriture refusée par ExifTool")[:300]
+        return False, (warnings[0] if warnings else QCoreApplication.translate(
+            "TagsEngine", "écriture refusée par ExifTool"))[:300]
     if _WRITE_OK_RE.search(text):
         return True, "; ".join(warnings)[:300]
     if warnings:
         return False, warnings[0][:300]
-    return False, (f"aucune écriture (code de sortie {returncode})" if returncode else "aucune écriture effectuée")
+    if returncode:
+        return False, QCoreApplication.translate(
+            "TagsEngine", "aucune écriture (code de sortie {returncode})").format(returncode=returncode)
+    return False, QCoreApplication.translate("TagsEngine", "aucune écriture effectuée")
 
 
 def validate_changes(changes: Iterable[TagChange]) -> list[str]:
@@ -587,9 +608,11 @@ def validate_changes(changes: Iterable[TagChange]) -> list[str]:
     msgs: list[str] = []
     for ch in changes:
         if ch.op not in ("set", "delete"):
-            msgs.append(f"Opération inconnue : {ch.op}.")
+            msgs.append(QCoreApplication.translate(
+                "TagsEngine", "Opération inconnue : {op}.").format(op=ch.op))
         elif not _TAG_RE.match(ch.tag):
-            msgs.append(f"Nom de tag invalide : {ch.tag!r}.")
+            msgs.append(QCoreApplication.translate(
+                "TagsEngine", "Nom de tag invalide : {tag}.").format(tag=repr(ch.tag)))
         elif ":" in ch.tag:
             r = group_refusal(ch.tag.split(":", 1)[0])
             if r:
@@ -601,39 +624,48 @@ def validate_changes(changes: Iterable[TagChange]) -> list[str]:
 def parse_datetime(text: str, now: datetime | None = None) -> datetime:
     m = _DT_RE.match(text or "")
     if not m:
-        raise ValueError("Date invalide : utilisez le format AAAA-MM-JJ HH:MM:SS.")
+        raise ValueError(QCoreApplication.translate(
+            "TagsEngine", "Date invalide : utilisez le format AAAA-MM-JJ HH:MM:SS."))
     try:
         dt = datetime(*(int(x) for x in m.groups()))
     except ValueError:
-        raise ValueError("Date invalide : ce jour ou cette heure n'existe pas.") from None
+        raise ValueError(QCoreApplication.translate(
+            "TagsEngine", "Date invalide : ce jour ou cette heure n'existe pas.")) from None
     if dt.year < 1900 or dt > (now or datetime.now()) + timedelta(days=2):
-        raise ValueError("Date invalide : elle doit être comprise entre 1900 et aujourd'hui.")
+        raise ValueError(QCoreApplication.translate(
+            "TagsEngine", "Date invalide : elle doit être comprise entre 1900 et aujourd'hui."))
     return dt
 
 
-def _to_float(v: Any, label: str) -> float:
+def _to_float(v: Any, message: str) -> float:
     if isinstance(v, str):
         v = v.strip().replace(",", ".")
     try:
         f = float(v)
     except (TypeError, ValueError):
-        raise ValueError(f"{label} invalide.") from None
+        raise ValueError(QCoreApplication.translate("TagsEngine", message)) from None
     if not math.isfinite(f):
-        raise ValueError(f"{label} invalide.")
+        raise ValueError(QCoreApplication.translate("TagsEngine", message))
     return f
 
 
 def validate_gps(lat: Any, lon: Any, alt: Any = None) -> tuple[float, float, float]:
-    la, lo = _to_float(lat, "Latitude"), _to_float(lon, "Longitude")
-    al = 0.0 if alt is None or str(alt).strip() == "" else _to_float(alt, "Altitude")
+    la = _to_float(lat, QT_TRANSLATE_NOOP("TagsEngine", "Latitude invalide."))
+    lo = _to_float(lon, QT_TRANSLATE_NOOP("TagsEngine", "Longitude invalide."))
+    al = (0.0 if alt is None or str(alt).strip() == ""
+          else _to_float(alt, QT_TRANSLATE_NOOP("TagsEngine", "Altitude invalide.")))
     if abs(la) > 90:
-        raise ValueError("La latitude doit être comprise entre -90 et 90.")
+        raise ValueError(QCoreApplication.translate(
+            "TagsEngine", "La latitude doit être comprise entre -90 et 90."))
     if abs(lo) > 180:
-        raise ValueError("La longitude doit être comprise entre -180 et 180.")
+        raise ValueError(QCoreApplication.translate(
+            "TagsEngine", "La longitude doit être comprise entre -180 et 180."))
     if not -12000.0 <= al <= 100000.0:
-        raise ValueError("L'altitude doit être comprise entre -12000 et 100000 mètres.")
+        raise ValueError(QCoreApplication.translate(
+            "TagsEngine", "L'altitude doit être comprise entre -12000 et 100000 mètres."))
     if la == 0.0 and lo == 0.0:
-        raise ValueError("La position 0, 0 est refusée (valeur factice).")
+        raise ValueError(QCoreApplication.translate(
+            "TagsEngine", "La position 0, 0 est refusée (valeur factice)."))
     return la, lo, al
 
 
@@ -641,7 +673,8 @@ def parse_coordinates_text(text: str) -> tuple[float, float, float]:
     """« lat, lon[, alt] » → (lat, lon, alt) validés."""
     parts = [p for p in re.split(r"[,\s]+", (text or "").strip()) if p]
     if len(parts) not in (2, 3):
-        raise ValueError("Coordonnées invalides : attendu « latitude, longitude[, altitude] ».")
+        raise ValueError(QCoreApplication.translate(
+            "TagsEngine", "Coordonnées invalides : attendu « latitude, longitude[, altitude] »."))
     return validate_gps(*parts)
 
 

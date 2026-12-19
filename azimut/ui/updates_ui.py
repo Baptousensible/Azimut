@@ -14,7 +14,9 @@ from pathlib import Path
 from typing import Callable
 
 from packaging.version import InvalidVersion, Version
-from PySide6.QtCore import QCoreApplication, QDate, QLocale, QObject, QProcess, QTimer, QUrl, Qt, Signal
+from PySide6.QtCore import (
+    QCoreApplication, QDate, QLocale, QObject, QProcess, QT_TRANSLATE_NOOP, QTimer, QUrl, Qt, Signal,
+)
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QApplication,
@@ -37,7 +39,9 @@ from azimut.core.updates.apply import (
     apply_tar_update,
 )
 from azimut.core.updates.install import mark_downloaded
+from azimut.core.updates.package_install import can_install_package
 from azimut.core.updates import (
+    IGNORED_CHECK_STATUSES,
     RELEASES_URL,
     CancelledError,
     CheckResult,
@@ -48,7 +52,7 @@ from azimut.core.updates import (
     UpdateService,
     verify_file,
 )
-from azimut.ui.controls import HoldConfirmButton
+from azimut.ui.controls import HoldConfirmButton, NoWheelComboBox
 from azimut.ui.glass import GlassDialog
 from azimut.ui.widgets import DialogHeader
 
@@ -71,7 +75,7 @@ def _date_text(value: str) -> str:
 def _install_label(kind: InstallKind, *, auto_apply: bool = False) -> str:
     """Libellé du bouton de handoff selon la forme d'installation."""
     if auto_apply and kind in (InstallKind.APPIMAGE, InstallKind.TAR, InstallKind.DMG,
-                               InstallKind.PORTABLE):
+                               InstallKind.PORTABLE, InstallKind.DEB, InstallKind.RPM):
         return QCoreApplication.translate("UpdateDialog", "Installer et redémarrer")
     if kind is InstallKind.INNO:
         return QCoreApplication.translate("UpdateDialog", "Ouvrir l'installeur")
@@ -107,226 +111,467 @@ def _check_failure_box(parent: QWidget | None, detail: str) -> tuple[QMessageBox
     return box, retry, page
 
 
+# Table code stable → (contexte Qt, texte source français). Un seul endroit à compléter
+# quand un code d'erreur est ajouté ; le texte affiché reste traduit dans les 27 langues.
+_CATALOG_INVALID_MESSAGE = QT_TRANSLATE_NOOP("UpdateErrors", "Catalogue de mise à jour invalide.")
+_APPLY_FAILED_MESSAGE = QT_TRANSLATE_NOOP("UpdateErrors", "La mise à jour n'a pas pu être installée.")
+_ERROR_MESSAGES: dict[str, tuple[str, str]] = {
+    'signature_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Signature de mise à jour invalide.'),
+    ),
+    'manifest_size_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Taille de manifeste invalide.'),
+    ),
+    'signature_size_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Taille de signature invalide.'),
+    ),
+    'signature_unreadable': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Signature de mise à jour illisible.'),
+    ),
+    'signature_key_id_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Identifiant de clé invalide.'),
+    ),
+    'signature_unknown_key': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Cette mise à jour a été signée par une clé inconnue.'),
+    ),
+    'signature_mismatch': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'La signature de la mise à jour ne correspond pas au manifeste.'),
+    ),
+    'manifest_unreadable': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Manifeste de mise à jour illisible.'),
+    ),
+    'manifest_schema_unsupported': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Version de manifeste non prise en charge.'),
+    ),
+    'manifest_field_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Champ « {field} » invalide.'),
+    ),
+    'manifest_version_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Version invalide dans « {field} ».'),
+    ),
+    'manifest_published_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Date de publication invalide.'),
+    ),
+    'manifest_notes_url_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Adresse des notes de version invalide.'),
+    ),
+    'manifest_notes_url_foreign': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Adresse des notes de version hors du dépôt officiel.'),
+    ),
+    'manifest_no_assets': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Aucun fichier publié dans le manifeste.'),
+    ),
+    'manifest_asset_key_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Identifiant de fichier invalide.'),
+    ),
+    'manifest_asset_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Description du fichier « {key} » invalide.'),
+    ),
+    'manifest_asset_name_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Nom de fichier invalide pour « {key} ».'),
+    ),
+    'manifest_asset_name_invalid_generic': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Nom de fichier invalide.'),
+    ),
+    'manifest_asset_name_mismatch': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le nom du fichier ne correspond pas à la version publiée.'),
+    ),
+    'manifest_asset_duplicate': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Deux fichiers publiés portent le même nom.'),
+    ),
+    'manifest_asset_size_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Taille de fichier invalide pour « {key} ».'),
+    ),
+    'manifest_asset_hash_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Empreinte SHA-256 invalide pour « {key} ».'),
+    ),
+    'manifest_min_client_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Version client minimale invalide.'),
+    ),
+    'manifest_tag_mismatch': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le tag de release ne correspond pas à la version.'),
+    ),
+    'manifest_tag_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Tag de release invalide.'),
+    ),
+    'manual_required': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Une mise à jour manuelle est nécessaire.'),
+    ),
+    'net_cert_verify': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "Le certificat HTTPS du serveur n'a pas pu être vérifié. Vérifiez la date de l'ordinateur, puis réessayez."),
+    ),
+    'net_tls': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'La connexion sécurisée avec le serveur de mises à jour a échoué.'),
+    ),
+    'net_dns': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "Le nom du serveur de mises à jour n'a pas pu être trouvé (DNS)."),
+    ),
+    'net_timeout': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le serveur de mises à jour ne répond pas (délai dépassé).'),
+    ),
+    'net_refused': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'La connexion au serveur de mises à jour a été refusée.'),
+    ),
+    'net_unreachable_detail': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le serveur de mises à jour est injoignable ({detail}).'),
+    ),
+    'net_unreachable': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le serveur de mises à jour est injoignable.'),
+    ),
+    'net_redirect_refused': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'La redirection de mise à jour a été refusée.'),
+    ),
+    'net_http_forbidden': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'GitHub a refusé la requête de mise à jour (HTTP 403).'),
+    ),
+    'net_http_not_found': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le serveur de mises à jour ne trouve pas le fichier demandé (HTTP 404).'),
+    ),
+    'net_http_too_many': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Trop de demandes au serveur de mises à jour (HTTP 429). Réessayez plus tard.'),
+    ),
+    'net_http_server': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le serveur de mises à jour a renvoyé une erreur (HTTP {status}).'),
+    ),
+    'net_http_status': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Réponse HTTP {status}.'),
+    ),
+    'net_response_incomplete': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Réponse de mise à jour incomplète.'),
+    ),
+    'net_content_encoding': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le serveur a renvoyé un contenu compressé inattendu.'),
+    ),
+    'net_response_unreadable': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Réponse de mise à jour illisible.'),
+    ),
+    'net_response_too_large': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Réponse de mise à jour trop volumineuse.'),
+    ),
+    'net_url_refused': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Adresse de mise à jour refusée.'),
+    ),
+    'download_no_package': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Aucun paquet à télécharger pour cette installation.'),
+    ),
+    'download_invalid_size': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Taille de paquet invalide.'),
+    ),
+    'download_invalid_name': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Nom de paquet invalide.'),
+    ),
+    'download_asset_mismatch': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le paquet ne correspond pas à cette installation.'),
+    ),
+    'download_url_mismatch': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "L'adresse de téléchargement ne correspond pas au manifeste."),
+    ),
+    'download_paused': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Téléchargement en pause après plusieurs échecs réseau. Réessayez plus tard ; la reprise continuera.'),
+    ),
+    'download_invalid_version': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Version de cache invalide.'),
+    ),
+    'download_dir_inaccessible': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le dossier de téléchargement est inaccessible.'),
+    ),
+    'download_replace_failed': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "L'ancien téléchargement ne peut pas être remplacé."),
+    ),
+    'download_verify_install_failed': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le paquet vérifié ne peut pas être installé dans le cache.'),
+    ),
+    'download_disk_space': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Espace disque insuffisant pour télécharger la mise à jour.'),
+    ),
+    'download_hash_mismatch': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "L'empreinte SHA-256 du paquet ne correspond pas."),
+    ),
+    'download_impossible': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Téléchargement impossible.'),
+    ),
+    'download_http_status': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Réponse HTTP {status} pendant le téléchargement.'),
+    ),
+    'download_network_interrupted': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Téléchargement interrompu par le réseau.'),
+    ),
+    'download_write_failed': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le fichier de mise à jour ne peut pas être écrit.'),
+    ),
+    'download_content_encoding': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le serveur a renvoyé un contenu compressé inattendu.'),
+    ),
+    'download_content_unreadable': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Contenu de mise à jour illisible.'),
+    ),
+    'download_exceeds_size': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le paquet reçu dépasse la taille annoncée.'),
+    ),
+    'download_finalize_failed': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "Le fichier de mise à jour n'a pas pu être finalisé."),
+    ),
+    'download_file_missing': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le fichier de mise à jour est introuvable.'),
+    ),
+    'download_incomplete': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Téléchargement incomplet ; reprise en cours.'),
+    ),
+    'download_size_mismatch': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "Le paquet téléchargé n'a pas la taille annoncée."),
+    ),
+    'download_unreadable_package': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le paquet téléchargé ne peut pas être relu.'),
+    ),
+    'download_resume_failed': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "Le téléchargement n'a pas pu reprendre."),
+    ),
+    'download_cancelled': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Téléchargement annulé.'),
+    ),
+    'download_lock_inaccessible': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le verrou du cache de mise à jour est inaccessible.'),
+    ),
+    'download_lock_unavailable': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le verrou du cache de mise à jour est indisponible.'),
+    ),
+    'download_lock_busy': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Un autre téléchargement de cette version est déjà en cours.'),
+    ),
+    'catalog_stale': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le catalogue de mise à jour est trop ancien.'),
+    ),
+    'catalog_future': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le catalogue de mise à jour est daté dans le futur.'),
+    ),
+    'catalog_manifest_mismatch': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le manifeste ne correspond pas au catalogue signé.'),
+    ),
+    'catalog_missing': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le catalogue de mise à jour est introuvable sur la release.'),
+    ),
+    'catalog_not_configured': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Catalogue de mise à jour non configuré.'),
+    ),
+    'releases_feed_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'La liste des anciennes versions est illisible.'),
+    ),
+    'release_asset_unavailable': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "Aucun paquet n'est proposé pour cette version et cette installation."),
+    ),
+    'release_not_older': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "Cette version n'est pas plus ancienne que la version installée."),
+    ),
+    'apply_source_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le paquet de mise à jour est invalide ou a changé.'),
+    ),
+    'apply_write_failed': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'La copie de mise à jour ne peut pas être écrite.'),
+    ),
+    'apply_target_missing': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "L'installation actuelle d'Azimut est introuvable."),
+    ),
+    'apply_target_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "L'installation actuelle d'Azimut n'est pas valide."),
+    ),
+    'apply_target_not_writable': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "Le dossier d'installation n'est pas accessible en écriture."),
+    ),
+    'apply_verify_failed': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le fichier installé ne correspond pas au paquet vérifié.'),
+    ),
+    'apply_backup_failed': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "L'ancienne installation ne peut pas être sauvegardée."),
+    ),
+    'apply_replace_failed': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le nouveau fichier ne peut pas être installé.'),
+    ),
+    'apply_archive_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "L'archive de mise à jour est illisible ou invalide."),
+    ),
+    'apply_tool_missing': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "Un outil nécessaire à l'installation est introuvable."),
+    ),
+    'apply_version_check_failed': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Impossible de vérifier la version du nouveau paquet.'),
+    ),
+    'apply_version_mismatch': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'La version du nouveau paquet ne correspond pas.'),
+    ),
+    'apply_signature_invalid': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'La signature du paquet de mise à jour est invalide.'),
+    ),
+    'apply_package_tool_missing': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', 'Le gestionnaire de paquets requis est introuvable.'),
+    ),
+    'apply_package_auth_unavailable': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "La demande d'autorisation administrateur n'a pas pu s'afficher."),
+    ),
+    'apply_package_auth_cancelled': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "L'autorisation administrateur a été refusée ou annulée."),
+    ),
+    'apply_package_timeout': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "Le gestionnaire de paquets n'a pas terminé dans le délai imparti."),
+    ),
+    'apply_package_failed': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "Le gestionnaire de paquets n'a pas pu installer la mise à jour."),
+    ),
+    'apply_relaunch_failed': (
+        'UpdateErrors',
+        QT_TRANSLATE_NOOP('UpdateErrors', "La mise à jour est installée, mais Azimut n'a pas pu redémarrer."),
+    ),
+    'handoff_installer_failed': (
+        'UpdateDialog',
+        QT_TRANSLATE_NOOP('UpdateDialog', "L'installeur n'a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement."),
+    ),
+    'handoff_dmg_failed': (
+        'UpdateDialog',
+        QT_TRANSLATE_NOOP('UpdateDialog', "Le DMG n'a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement."),
+    ),
+    'handoff_package_failed': (
+        'UpdateDialog',
+        QT_TRANSLATE_NOOP('UpdateDialog', "L'installation n'a pas pu démarrer. Ouvrez le dossier et installez le paquet manuellement."),
+    ),
+    'handoff_software_center_failed': (
+        'UpdateDialog',
+        QT_TRANSLATE_NOOP('UpdateDialog', 'Le paquet a été téléchargé. Installez-le avec le centre de logiciels de votre système.'),
+    ),
+}
 def _translated_error(exc: UpdateError) -> str:
     """Texte affichable d'une erreur du cœur, traduit à partir de son code stable."""
     fallback = str(exc) or QCoreApplication.translate("UpdateController", "Erreur inconnue.")
     code = getattr(exc, "code", "")
     params = getattr(exc, "params", None) or {}
+    entry = _ERROR_MESSAGES.get(code) if isinstance(code, str) else None
+    if entry is None and isinstance(code, str):
+        if code.startswith("catalog_"):
+            entry = ("UpdateErrors", _CATALOG_INVALID_MESSAGE)
+        elif code.startswith("apply_"):
+            entry = ("UpdateErrors", _APPLY_FAILED_MESSAGE)
+    if entry is None:
+        return fallback
+    context, source = entry
+    template = QCoreApplication.translate(context, source)
     try:
-        if code == "signature_invalid":
-            template = QCoreApplication.translate("UpdateErrors", "Signature de mise à jour invalide.")
-        elif code == "manifest_size_invalid":
-            template = QCoreApplication.translate("UpdateErrors", "Taille de manifeste invalide.")
-        elif code == "signature_size_invalid":
-            template = QCoreApplication.translate("UpdateErrors", "Taille de signature invalide.")
-        elif code == "signature_unreadable":
-            template = QCoreApplication.translate("UpdateErrors", "Signature de mise à jour illisible.")
-        elif code == "signature_key_id_invalid":
-            template = QCoreApplication.translate("UpdateErrors", "Identifiant de clé invalide.")
-        elif code == "signature_unknown_key":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Cette mise à jour a été signée par une clé inconnue.")
-        elif code == "signature_mismatch":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "La signature de la mise à jour ne correspond pas au manifeste.")
-        elif code == "manifest_unreadable":
-            template = QCoreApplication.translate("UpdateErrors", "Manifeste de mise à jour illisible.")
-        elif code == "manifest_schema_unsupported":
-            template = QCoreApplication.translate("UpdateErrors", "Version de manifeste non prise en charge.")
-        elif code == "manifest_field_invalid":
-            template = QCoreApplication.translate("UpdateErrors", "Champ « {field} » invalide.")
-        elif code == "manifest_version_invalid":
-            template = QCoreApplication.translate("UpdateErrors", "Version invalide dans « {field} ».")
-        elif code == "manifest_published_invalid":
-            template = QCoreApplication.translate("UpdateErrors", "Date de publication invalide.")
-        elif code == "manifest_notes_url_invalid":
-            template = QCoreApplication.translate("UpdateErrors", "Adresse des notes de version invalide.")
-        elif code == "manifest_notes_url_foreign":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Adresse des notes de version hors du dépôt officiel.")
-        elif code == "manifest_no_assets":
-            template = QCoreApplication.translate("UpdateErrors", "Aucun fichier publié dans le manifeste.")
-        elif code == "manifest_asset_key_invalid":
-            template = QCoreApplication.translate("UpdateErrors", "Identifiant de fichier invalide.")
-        elif code == "manifest_asset_invalid":
-            template = QCoreApplication.translate("UpdateErrors", "Description du fichier « {key} » invalide.")
-        elif code == "manifest_asset_name_invalid":
-            template = QCoreApplication.translate("UpdateErrors", "Nom de fichier invalide pour « {key} ».")
-        elif code == "manifest_asset_name_invalid_generic":
-            template = QCoreApplication.translate("UpdateErrors", "Nom de fichier invalide.")
-        elif code == "manifest_asset_name_mismatch":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le nom du fichier ne correspond pas à la version publiée.")
-        elif code == "manifest_asset_duplicate":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Deux fichiers publiés portent le même nom.")
-        elif code == "manifest_asset_size_invalid":
-            template = QCoreApplication.translate("UpdateErrors", "Taille de fichier invalide pour « {key} ».")
-        elif code == "manifest_asset_hash_invalid":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Empreinte SHA-256 invalide pour « {key} ».")
-        elif code == "manifest_min_client_invalid":
-            template = QCoreApplication.translate("UpdateErrors", "Version client minimale invalide.")
-        elif code == "manifest_tag_mismatch":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le tag de release ne correspond pas à la version.")
-        elif code == "manifest_tag_invalid":
-            template = QCoreApplication.translate("UpdateErrors", "Tag de release invalide.")
-        elif code == "manual_required":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Une mise à jour manuelle est nécessaire.")
-        elif code == "net_cert_verify":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le certificat HTTPS du serveur n'a pas pu être vérifié. "
-                "Vérifiez la date de l'ordinateur, puis réessayez.")
-        elif code == "net_tls":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "La connexion sécurisée avec le serveur de mises à jour a échoué.")
-        elif code == "net_dns":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le nom du serveur de mises à jour n'a pas pu être trouvé (DNS).")
-        elif code == "net_timeout":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le serveur de mises à jour ne répond pas (délai dépassé).")
-        elif code == "net_refused":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "La connexion au serveur de mises à jour a été refusée.")
-        elif code == "net_unreachable_detail":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le serveur de mises à jour est injoignable ({detail}).")
-        elif code == "net_unreachable":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le serveur de mises à jour est injoignable.")
-        elif code == "net_redirect_refused":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "La redirection de mise à jour a été refusée.")
-        elif code == "net_http_forbidden":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "GitHub a refusé la requête de mise à jour (HTTP 403).")
-        elif code == "net_http_not_found":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le serveur de mises à jour ne trouve pas le fichier demandé (HTTP 404).")
-        elif code == "net_http_too_many":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Trop de demandes au serveur de mises à jour (HTTP 429). "
-                "Réessayez plus tard.")
-        elif code == "net_http_server":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le serveur de mises à jour a renvoyé une erreur (HTTP {status}).")
-        elif code == "net_http_status":
-            template = QCoreApplication.translate("UpdateErrors", "Réponse HTTP {status}.")
-        elif code == "net_response_incomplete":
-            template = QCoreApplication.translate("UpdateErrors", "Réponse de mise à jour incomplète.")
-        elif code in ("net_content_encoding", "download_content_encoding"):
-            template = QCoreApplication.translate("UpdateErrors", "Contenu de mise à jour illisible.")
-        elif code == "net_response_unreadable":
-            template = QCoreApplication.translate("UpdateErrors", "Réponse de mise à jour illisible.")
-        elif code == "net_response_too_large":
-            template = QCoreApplication.translate("UpdateErrors", "Réponse de mise à jour trop volumineuse.")
-        elif code == "net_url_refused":
-            template = QCoreApplication.translate("UpdateErrors", "Adresse de mise à jour refusée.")
-        elif code == "download_no_package":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Aucun paquet à télécharger pour cette installation.")
-        elif code == "download_invalid_size":
-            template = QCoreApplication.translate("UpdateErrors", "Taille de paquet invalide.")
-        elif code == "download_invalid_name":
-            template = QCoreApplication.translate("UpdateErrors", "Nom de paquet invalide.")
-        elif code == "download_asset_mismatch":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le paquet ne correspond pas à cette installation.")
-        elif code == "download_url_mismatch":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "L'adresse de téléchargement ne correspond pas au manifeste.")
-        elif code == "download_paused":
-            template = QCoreApplication.translate(
-                "UpdateErrors",
-                "Téléchargement en pause après plusieurs échecs réseau. "
-                "Réessayez plus tard ; la reprise continuera.")
-        elif code == "download_invalid_version":
-            template = QCoreApplication.translate("UpdateErrors", "Version de cache invalide.")
-        elif code == "download_dir_inaccessible":
-            template = QCoreApplication.translate("UpdateErrors", "Le dossier de téléchargement est inaccessible.")
-        elif code == "download_replace_failed":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "L'ancien téléchargement ne peut pas être remplacé.")
-        elif code == "download_verify_install_failed":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le paquet vérifié ne peut pas être installé dans le cache.")
-        elif code == "download_disk_space":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Espace disque insuffisant pour télécharger la mise à jour.")
-        elif code == "download_hash_mismatch":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "L'empreinte SHA-256 du paquet ne correspond pas.")
-        elif code == "download_impossible":
-            template = QCoreApplication.translate("UpdateErrors", "Téléchargement impossible.")
-        elif code == "download_http_status":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Réponse HTTP {status} pendant le téléchargement.")
-        elif code == "download_network_interrupted":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Téléchargement interrompu par le réseau.")
-        elif code == "download_write_failed":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le fichier de mise à jour ne peut pas être écrit.")
-        elif code == "download_content_unreadable":
-            template = QCoreApplication.translate("UpdateErrors", "Contenu de mise à jour illisible.")
-        elif code == "download_exceeds_size":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le paquet reçu dépasse la taille annoncée.")
-        elif code == "download_finalize_failed":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le fichier de mise à jour n'a pas pu être finalisé.")
-        elif code == "download_file_missing":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le fichier de mise à jour est introuvable.")
-        elif code == "download_incomplete":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Téléchargement incomplet ; reprise en cours.")
-        elif code == "download_size_mismatch":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le paquet téléchargé n'a pas la taille annoncée.")
-        elif code == "download_unreadable_package":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le paquet téléchargé ne peut pas être relu.")
-        elif code == "download_resume_failed":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le téléchargement n'a pas pu reprendre.")
-        elif code == "download_cancelled":
-            template = QCoreApplication.translate("UpdateErrors", "Téléchargement annulé.")
-        elif code == "download_lock_inaccessible":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le verrou du cache de mise à jour est inaccessible.")
-        elif code == "download_lock_unavailable":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le verrou du cache de mise à jour est indisponible.")
-        elif code == "download_lock_busy":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Un autre téléchargement de cette version est déjà en cours.")
-        elif code == "catalog_stale":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le catalogue de mise à jour est trop ancien.")
-        elif code == "catalog_future":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le catalogue de mise à jour est daté dans le futur.")
-        elif code == "catalog_manifest_mismatch":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le manifeste ne correspond pas au catalogue signé.")
-        elif isinstance(code, str) and code.startswith("catalog_"):
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Catalogue de mise à jour invalide.")
-        elif code == "apply_target_not_writable":
-            template = QCoreApplication.translate(
-                "UpdateErrors", "Le dossier d'installation n'est pas accessible en écriture.")
-        elif isinstance(code, str) and code.startswith("apply_"):
-            template = QCoreApplication.translate(
-                "UpdateErrors", "La mise à jour n'a pas pu être installée.")
-        else:
-            return fallback
         return template.format(**params)
     except (KeyError, ValueError, IndexError):
         return fallback
+
+
+def _is_error_code(text: str) -> bool:
+    """Vrai si ``text`` est un code d'erreur stable connu (jamais un texte traduit)."""
+    return isinstance(text, str) and (text in _ERROR_MESSAGES
+                                     or text.startswith(("catalog_", "apply_")))
+
+
+def _is_downgrade(result: CheckResult | None) -> bool:
+    """Vrai si le manifeste choisi est strictement antérieur à la version installée."""
+    if result is None:
+        return False
+    try:
+        return result.manifest.version < Version(result.current_version)
+    except InvalidVersion:
+        return False
 
 
 def _busy_provider_for(owner: object) -> Callable[[], bool] | None:
@@ -413,6 +658,12 @@ class UpdateDialog(GlassDialog):
             return (sys.platform == "win32" and path is not None and root is not None
                     and path.name.lower() == "azimut.exe" and path.parent == root
                     and root.is_dir() and os.access(root.parent, os.W_OK))
+        if target.kind in (InstallKind.DEB, InstallKind.RPM):
+            # Le paquet système est installé par le gestionnaire de la distribution, avec
+            # la demande d'autorisation de polkit ; le remplacement de l'ancienne version
+            # est alors fait par le gestionnaire lui-même (mise à niveau du paquet).
+            return (target.install_path is not None and sys.platform.startswith("linux")
+                    and can_install_package(target.kind))
         return False
 
     def __init__(self, parent: QWidget | None, service: UpdateService,
@@ -439,16 +690,20 @@ class UpdateDialog(GlassDialog):
         self._availability_timer.timeout.connect(self._update_install_availability)
         if self.manifest is None:
             raise ValueError("UpdateDialog exige un manifeste.")
-        self.setWindowTitle(self.tr("Mise à jour d'Azimut"))
+        self.is_downgrade = _is_downgrade(result)
+        title = (self.tr("Installer une ancienne version") if self.is_downgrade
+                 else self.tr("Mise à jour d'Azimut"))
+        self.setWindowTitle(title)
         self.setModal(True)
         self.setMinimumWidth(520)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 18, 20, 16)
         layout.setSpacing(12)
-        subtitle = (self.tr("La version {version} est disponible.")
-                    .format(version=self.manifest.version_text))
-        self.header = DialogHeader(self.tr("Mise à jour d'Azimut"), subtitle, "sparkles")
+        subtitle = (self.tr("La version {version} est antérieure à la version installée.")
+                    if self.is_downgrade else self.tr("La version {version} est disponible."))
+        subtitle = subtitle.format(version=self.manifest.version_text)
+        self.header = DialogHeader(title, subtitle, "sparkles")
         layout.addWidget(self.header)
 
         self.version_label = QLabel(
@@ -543,6 +798,8 @@ class UpdateDialog(GlassDialog):
             self.download_button.hide()
             self.skip_button.hide()
             self.notes_button.setText(self.tr("Ouvrir la page de téléchargement"))
+        elif self.is_downgrade:
+            self.skip_button.hide()
         else:
             self.skip_button.show()
         if (self.service.prefs.get("updates.skipped_version", "")
@@ -674,6 +931,17 @@ class UpdateDialog(GlassDialog):
         self.close_button.show()
         self.install_button.show()
         self._update_install_availability()
+        if (self._auto_apply and self.check_result is not None
+                and self.check_result.target.kind in (InstallKind.DEB, InstallKind.RPM)):
+            # Paquet système : dès que le téléchargement est vérifié, proposer
+            # l'installation (confirmation puis mot de passe administrateur).
+            QTimer.singleShot(0, self._start_auto_install)
+
+    def _start_auto_install(self) -> None:
+        """Lance la vérification puis la confirmation d'installation d'un paquet système."""
+        if self._closing or self._downloaded is None or not self.install_button.isEnabled():
+            return
+        self._install()
 
     def _on_download_failed(self, message: str) -> None:
         self._thread = None
@@ -791,14 +1059,14 @@ class UpdateDialog(GlassDialog):
             self._install_file_changed()
             return
         kind = self.check_result.target.kind
-        if self._auto_apply and kind is InstallKind.PORTABLE:
+        if (self._auto_apply and kind is InstallKind.PORTABLE
+                and self.check_result.target.install_path is not None
+                and self.check_result.target.install_root is not None
+                and self.manifest is not None):
             target = self.check_result.target
-            if (self.manifest is None or target.install_path is None
-                    or target.install_root is None):
-                return
             answer = QMessageBox.question(
                 self, self.tr("Mise à jour d'Azimut"),
-                self.tr("La mise à jour va remplacer Azimut et le redémarrer. Continuer ?"),
+                self.tr("Cette version va remplacer Azimut et le redémarrer. Continuer ?"),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No)
             if answer != QMessageBox.StandardButton.Yes:
@@ -815,9 +1083,7 @@ class UpdateDialog(GlassDialog):
             except (OSError, RuntimeError):
                 started = False
             if not started:
-                self._record_outcome(
-                    "failed",
-                    self.tr("L'installeur n'a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement."))
+                self._record_outcome("failed", "handoff_installer_failed")
                 QMessageBox.warning(
                     self, self.tr("Mise à jour d'Azimut"),
                     self.tr("L'installeur n'a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement."))
@@ -826,10 +1092,46 @@ class UpdateDialog(GlassDialog):
             self._record_outcome("started")
             QApplication.quit()
             return
+        if (self._auto_apply and kind in (InstallKind.DEB, InstallKind.RPM)
+                and self.check_result.target.install_path is not None
+                and self.manifest is not None):
+            target = self.check_result.target
+            answer = QMessageBox.question(
+                self, self.tr("Mise à jour d'Azimut"),
+                self.tr("L'installation va demander le mot de passe administrateur, "
+                        "remplacer Azimut et le redémarrer. Continuer ?"),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No)
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+            argv = [sys.executable]
+            if not getattr(sys, "frozen", False):
+                argv.append(str(Path(sys.argv[0]).resolve()))
+            argv += ["--apply-package-update", str(path), str(os.getpid()),
+                     str(asset.size), asset.sha256, self.manifest.version_text,
+                     kind.value, str(target.install_path)]
+            if self.is_downgrade:
+                argv.append("downgrade")
+            try:
+                detached = QProcess.startDetached(argv[0], argv[1:])
+                started = detached[0] if isinstance(detached, tuple) else bool(detached)
+            except (OSError, RuntimeError):
+                started = False
+            if not started:
+                self._record_outcome("failed", "handoff_package_failed")
+                QMessageBox.warning(
+                    self, self.tr("Mise à jour d'Azimut"),
+                    self.tr("L'installation n'a pas pu démarrer. "
+                            "Ouvrez le dossier et installez le paquet manuellement."))
+                self._open_folder(path.parent)
+                return
+            self._record_outcome("started")
+            QApplication.quit()
+            return
         if self._auto_apply and kind in (InstallKind.APPIMAGE, InstallKind.TAR, InstallKind.DMG):
             answer = QMessageBox.question(
                 self, self.tr("Mise à jour d'Azimut"),
-                self.tr("La mise à jour va remplacer Azimut et le redémarrer. Continuer ?"),
+                self.tr("Cette version va remplacer Azimut et le redémarrer. Continuer ?"),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No)
             if answer != QMessageBox.StandardButton.Yes:
@@ -859,9 +1161,7 @@ class UpdateDialog(GlassDialog):
             except (OSError, RuntimeError):
                 started = False
             if not started:
-                self._record_outcome(
-                    "failed",
-                    self.tr("L'installeur n'a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement."))
+                self._record_outcome("failed", "handoff_installer_failed")
                 QMessageBox.warning(
                     self, self.tr("Mise à jour d'Azimut"),
                     self.tr("L'installeur n'a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement."))
@@ -874,9 +1174,7 @@ class UpdateDialog(GlassDialog):
             if QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
                 self._record_outcome("started")
                 return
-            self._record_outcome(
-                "failed",
-                self.tr("Le DMG n'a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement."))
+            self._record_outcome("failed", "handoff_dmg_failed")
             QMessageBox.warning(
                 self, self.tr("Mise à jour d'Azimut"),
                 self.tr("Le DMG n'a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement."))
@@ -893,9 +1191,7 @@ class UpdateDialog(GlassDialog):
             if QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
                 self._record_outcome("started")
                 return
-            self._record_outcome(
-                "failed",
-                self.tr("Le paquet a été téléchargé. Installez-le avec le centre de logiciels de votre système."))
+            self._record_outcome("failed", "handoff_software_center_failed")
             QMessageBox.information(
                 self, self.tr("Mise à jour d'Azimut"),
                 self.tr("Le paquet a été téléchargé. Installez-le avec le centre de logiciels de votre système."))
@@ -967,7 +1263,7 @@ class UpdateDialog(GlassDialog):
                 self.applyFinished.emit(False, _translated_error(exc))
         except Exception:
             log.exception("Échec inattendu de l'application de la mise à jour")
-            self.service.record_update_outcome(version, "failed", "Erreur inconnue")
+            self.service.record_update_outcome(version, "failed", "apply_failed")
             if not self._closing:
                 self.applyFinished.emit(False, "")
         else:
@@ -1007,7 +1303,7 @@ class UpdateDialog(GlassDialog):
         detail = payload or self.tr("Erreur inconnue.")
         QMessageBox.warning(
             self, self.tr("Mise à jour d'Azimut"),
-            self.tr("La mise à jour n'a pas pu être installée : {message}").format(
+            self.tr("L'installation n'a pas pu être terminée : {message}").format(
                 message=detail))
 
     def reject(self) -> None:
@@ -1026,6 +1322,208 @@ class UpdateDialog(GlassDialog):
         self._closing = True
         self._cancel.set()
         self._availability_timer.stop()
+        super().closeEvent(event)
+
+
+class OlderVersionsDialog(GlassDialog):
+    """Choix d'une version antérieure publiée, chargée et vérifiée hors du fil UI."""
+
+    versionsLoaded = Signal(object)
+    versionsFailed = Signal(str)
+    versionReady = Signal(object)
+    versionFailed = Signal(str)
+
+    def __init__(self, parent: QWidget | None, service: UpdateService) -> None:
+        super().__init__(parent)
+        self.service = service
+        self.selected_result: CheckResult | None = None
+        self._closing = False
+        self._loading = False
+        self._checking = False
+        self._versions = ()
+        title = QCoreApplication.translate("UpdateDialog", "Installer une ancienne version")
+        self.setWindowTitle(title)
+        self.setModal(True)
+        self.setMinimumWidth(480)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 18, 20, 16)
+        layout.setSpacing(12)
+        self.header = DialogHeader(
+            title,
+            self.tr("Choisissez une version antérieure à celle qui est installée."),
+            "sparkles")
+        layout.addWidget(self.header)
+
+        self.status_label = QLabel(self.tr("Chargement des anciennes versions…"))
+        self.status_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.status_label.setProperty("role", "muted")
+        self.status_label.setWordWrap(True)
+        layout.addWidget(self.status_label)
+
+        self.version_label = QLabel(self.tr("Version à installer"))
+        layout.addWidget(self.version_label)
+        self.version_combo = NoWheelComboBox()
+        self.version_combo.setEnabled(False)
+        self.version_combo.currentIndexChanged.connect(self._on_selection_changed)
+        layout.addWidget(self.version_combo)
+
+        top_buttons = QHBoxLayout()
+        bottom_buttons = QHBoxLayout()
+        self.page_button = QPushButton(
+            QCoreApplication.translate("UpdateDialog", "Ouvrir la page de téléchargement"))
+        self.page_button.setProperty("kind", "secondary")
+        self.page_button.clicked.connect(self._open_page)
+        self.retry_button = QPushButton(self.tr("Réessayer"))
+        self.retry_button.setProperty("kind", "secondary")
+        self.retry_button.clicked.connect(self._load_versions)
+        self.retry_button.hide()
+        self.close_button = QPushButton(QCoreApplication.translate("UpdateDialog", "Fermer"))
+        self.close_button.setProperty("kind", "secondary")
+        self.close_button.clicked.connect(self.reject)
+        self.install_button = QPushButton(self.tr("Installer cette version"))
+        self.install_button.setProperty("kind", "primary")
+        self.install_button.clicked.connect(self._install_selected)
+        self.install_button.setEnabled(False)
+        self.install_button.hide()
+        top_buttons.addWidget(self.page_button)
+        top_buttons.addStretch(1)
+        bottom_buttons.addStretch(1)
+        bottom_buttons.addWidget(self.close_button)
+        bottom_buttons.addWidget(self.retry_button)
+        bottom_buttons.addWidget(self.install_button)
+        layout.addLayout(top_buttons)
+        layout.addLayout(bottom_buttons)
+
+        self.versionsLoaded.connect(self._on_versions_loaded)
+        self.versionsFailed.connect(self._on_versions_failed)
+        self.versionReady.connect(self._on_version_ready)
+        self.versionFailed.connect(self._on_version_failed)
+        self._load_versions()
+
+    def _load_versions(self) -> None:
+        if self._closing or self._loading or self._checking:
+            return
+        self._loading = True
+        self.retry_button.hide()
+        self.install_button.hide()
+        self.install_button.setEnabled(False)
+        self.version_combo.clear()
+        self.version_combo.setEnabled(False)
+        self.status_label.setText(self.tr("Chargement des anciennes versions…"))
+        self.status_label.show()
+        threading.Thread(target=self._load_worker, name="azimut-old-versions",
+                         daemon=True).start()
+
+    def _load_worker(self) -> None:
+        try:
+            versions = self.service.list_older_versions()
+        except UpdateError as exc:
+            if not self._closing:
+                self.versionsFailed.emit(_translated_error(exc))
+        except Exception:                              # noqa: BLE001 - dernier rempart du fil
+            log.exception("Chargement des anciennes versions impossible")
+            if not self._closing:
+                self.versionsFailed.emit("")
+        else:
+            if not self._closing:
+                self.versionsLoaded.emit(versions)
+
+    def _on_versions_loaded(self, versions: object) -> None:
+        if self._closing:
+            return
+        self._loading = False
+        self._versions = tuple(versions) if versions else ()
+        if not self._versions:
+            self.status_label.setText(self.tr("Aucune version plus ancienne n'est publiée."))
+            self.status_label.show()
+            return
+        for item in self._versions:
+            date = _date_text(getattr(item, "published_at", ""))
+            label = (f"{item.version_text} — {date}" if date else str(item.version_text))
+            self.version_combo.addItem(label, item.version_text)
+        self.version_combo.setEnabled(True)
+        self.install_button.show()
+        self.install_button.setEnabled(self.version_combo.count() > 0)
+        self.status_label.hide()
+
+    def _on_versions_failed(self, message: str) -> None:
+        if self._closing:
+            return
+        self._loading = False
+        self.retry_button.show()
+        self.version_combo.setEnabled(False)
+        self.install_button.hide()
+        detail = message or QCoreApplication.translate("UpdateController", "Erreur inconnue.")
+        self.status_label.setText(
+            self.tr("Impossible de charger les anciennes versions : {message}")
+            .format(message=detail))
+        self.status_label.show()
+
+    def _on_selection_changed(self, _index: int) -> None:
+        if self._loading or self._checking:
+            return
+        self.install_button.setEnabled(self.version_combo.currentData() is not None)
+        if self.status_label.isVisible() and self._versions:
+            self.status_label.hide()
+
+    def _install_selected(self) -> None:
+        if self._closing or self._loading or self._checking:
+            return
+        version_text = self.version_combo.currentData()
+        if not isinstance(version_text, str) or not version_text:
+            return
+        self._checking = True
+        self.install_button.setEnabled(False)
+        self.retry_button.hide()
+        self.version_combo.setEnabled(False)
+        self.status_label.setText(self.tr("Vérification de la version…"))
+        self.status_label.show()
+        threading.Thread(target=self._check_worker, args=(version_text,),
+                         name="azimut-old-version-check", daemon=True).start()
+
+    def _check_worker(self, version_text: str) -> None:
+        try:
+            result = self.service.check_older_version(version_text)
+        except UpdateError as exc:
+            if not self._closing:
+                self.versionFailed.emit(_translated_error(exc))
+        except Exception:                              # noqa: BLE001 - dernier rempart du fil
+            log.exception("Vérification de l'ancienne version impossible")
+            if not self._closing:
+                self.versionFailed.emit("")
+        else:
+            if not self._closing:
+                self.versionReady.emit(result)
+
+    def _on_version_failed(self, message: str) -> None:
+        if self._closing:
+            return
+        self._checking = False
+        self.version_combo.setEnabled(True)
+        self.install_button.setEnabled(self.version_combo.currentData() is not None)
+        detail = message or QCoreApplication.translate("UpdateController", "Erreur inconnue.")
+        self.status_label.setText(
+            self.tr("Impossible de vérifier cette version : {message}").format(message=detail))
+        self.status_label.show()
+
+    def _on_version_ready(self, result: object) -> None:
+        if self._closing:
+            return
+        self._checking = False
+        self.selected_result = result  # type: ignore[assignment]
+        self._closing = True
+        self.accept()
+
+    def _open_page(self) -> None:
+        QDesktopServices.openUrl(QUrl(RELEASES_URL))
+
+    def reject(self) -> None:
+        self._closing = True
+        super().reject()
+
+    def closeEvent(self, event) -> None:  # noqa: N802 - API Qt
+        self._closing = True
         super().closeEvent(event)
 
 
@@ -1101,23 +1599,23 @@ class UpdateController(QObject):
         if status == "done":
             QMessageBox.information(
                 self._parent, self.tr("Mises à jour"),
-                self.tr("Azimut a été mis à jour vers la version {version}.").format(
+                self.tr("Azimut utilise maintenant la version {version}.").format(
                     version=version))
         elif status == "failed":
             detail = message
-            if message and message.islower() and message.replace("_", "").isalnum():
+            if _is_error_code(message):
                 translated = _translated_error(UpdateError("", code=message))
                 if translated:
                     detail = translated
             detail = detail or self.tr("Erreur inconnue.")
             QMessageBox.warning(
                 self._parent, self.tr("Mises à jour"),
-                self.tr("La mise à jour vers la version {version} a échoué : {message}").format(
+                self.tr("L'installation de la version {version} a échoué : {message}").format(
                     version=version, message=detail))
         elif status == "started":
             QMessageBox.information(
                 self._parent, self.tr("Mises à jour"),
-                self.tr("La mise à jour vers la version {version} a été lancée.").format(
+                self.tr("L'installation de la version {version} a été lancée.").format(
                     version=version))
 
     def check(self, manual: bool = False) -> bool:
@@ -1193,8 +1691,15 @@ class UpdateController(QObject):
             if manual:
                 self._deferred = None
                 self._deferred_timer.stop()
-                QMessageBox.information(self._parent, self.tr("Mises à jour"),
-                                        self.tr("Azimut est à jour."))
+                status = getattr(self.service, "last_check_status", None)
+                if status in IGNORED_CHECK_STATUSES:
+                    QMessageBox.information(
+                        self._parent, self.tr("Mises à jour"),
+                        self.tr("Aucune mise à jour n'a été retenue : la release publiée a été "
+                                "ignorée (date ou version incohérente)."))
+                else:
+                    QMessageBox.information(self._parent, self.tr("Mises à jour"),
+                                            self.tr("Azimut est à jour."))
             # Une vérification automatique « rien à faire » (délai de 24 h) ne doit pas
             # annuler une notification différée qui attend la fin d'un traitement.
             return

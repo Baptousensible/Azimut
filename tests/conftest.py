@@ -116,7 +116,11 @@ def pytest_sessionfinish(session, exitstatus):
 
 
 def _hard_exit(code: int) -> None:
-    """Termine le processus sans laisser Qt détruire ses DLL (plantage à la sortie sous Windows)."""
+    """Termine le processus sans laisser Qt détruire ses DLL (plantage à la sortie sous Windows).
+
+    Choix assumé : le code de sortie de pytest est conservé, mais rien après ne s'exécute
+    (les greffons qui écrivent au teardown, couverture comprise, ne finalisent pas leur rapport).
+    """
     sys.stdout.flush()
     sys.stderr.flush()
     if sys.platform == "win32":

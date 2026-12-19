@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import stat
 import threading
 from abc import ABC, abstractmethod
 from pathlib import Path
 
-from azimut.core.fsutil import atomic_write_text
+from azimut.core.fsutil import atomic_write_text, document_lock
 from azimut.core.logs import get_logger
 from azimut.core.paths import user_data_dir
 
@@ -15,6 +17,9 @@ _log = get_logger("storage")
 
 _UNSAFE = re.compile(r"[^A-Za-z0-9._-]")
 _MAX_NAME = 150
+# Un document JSON local (historique, annulation, préférences de module) reste borné :
+# un fichier externe corrompu ou géant ne doit pas épuiser la mémoire (REV-R5).
+MAX_DOCUMENT_BYTES = 64 * 1024 * 1024
 
 
 class StorageBackend(ABC):
@@ -58,34 +63,56 @@ class LocalJsonStorage(StorageBackend):
     def _file(self, collection: str, key: str) -> Path:
         return self._dir(collection) / (_sanitize(key) + ".json")
 
+    def path_for(self, collection: str, key: str) -> Path:
+        """Chemin du document ; permet à l'appelant de prendre le verrou inter-processus."""
+        return self._file(collection, key)
+
     def load(self, collection: str, key: str) -> dict | None:
-        """Document ou ``None`` (absent, illisible, corrompu ou qui n'est pas un objet JSON)."""
+        """Document ou ``None`` (absent, illisible, corrompu, trop grand ou non-objet JSON)."""
         path = self._file(collection, key)
         with self._lock:
+            fd = -1
             try:
-                with open(path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-            except (OSError, ValueError):
+                flags = (os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+                         | getattr(os, "O_BINARY", 0))
+                fd = os.open(path, flags)
+                info = os.fstat(fd)
+                if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_DOCUMENT_BYTES:
+                    return None
+                with os.fdopen(fd, "rb") as handle:
+                    fd = -1
+                    raw = handle.read(MAX_DOCUMENT_BYTES + 1)
+                if len(raw) > MAX_DOCUMENT_BYTES:
+                    return None
+                data = json.loads(raw.decode("utf-8"))
+            except (OSError, UnicodeError, ValueError, RecursionError):
                 return None
+            finally:
+                if fd >= 0:
+                    os.close(fd)
         return data if isinstance(data, dict) else None
+
 
     def save(self, collection: str, key: str, data: dict) -> None:
         if not isinstance(data, dict):
             raise TypeError("Le document à enregistrer doit être un dictionnaire.")
         text = json.dumps(data, indent=2, ensure_ascii=False, default=str)
+        path = self._file(collection, key)
         with self._lock:
-            atomic_write_text(self._file(collection, key), text)
+            with document_lock(path):
+                atomic_write_text(path, text)
 
     def delete(self, collection: str, key: str) -> None:
         """Supprime le document ; sans effet s'il n'existe pas."""
         path = self._file(collection, key)
         with self._lock:
-            try:
-                path.unlink()
-            except FileNotFoundError as exc:
-                _log.debug("Document déjà absent (%s) : %s", path, exc)
-            except OSError as e:
-                _log.warning("Suppression impossible (%s) : %s", path, e)
+            with document_lock(path):
+                try:
+                    path.unlink()
+                except FileNotFoundError as exc:
+                    _log.debug("Document déjà absent (%s) : %s", path, exc)
+                except OSError as e:
+                    _log.warning("Suppression impossible (%s) : %s", path, e)
 
     def list_keys(self, collection: str) -> list[str]:
         """Clés (assainies) de la collection, triées ; liste vide si la collection n'existe pas."""

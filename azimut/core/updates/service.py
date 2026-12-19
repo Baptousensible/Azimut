@@ -24,6 +24,7 @@ import time
 import urllib.error
 import urllib.request
 from contextlib import contextmanager, suppress
+from xml.etree import ElementTree
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -41,31 +42,53 @@ from azimut.core.updates.catalog import (
     parse_catalog,
     verify_catalog_manifest,
 )
-from azimut.core.updates.install import InstallTarget, detect_install_target
+from azimut.core.updates.install import (
+    InstallTarget,
+    asset_key_matches_kind,
+    detect_install_target,
+)
 from azimut.core.updates.manifest import (
     MAX_ASSET_BYTES,
     MAX_MANIFEST_BYTES,
     MAX_SIGNATURE_BYTES,
+    REPOSITORY,
     Asset,
     Manifest,
     ManifestError,
     SignatureError,
     UpdateError,
     build_asset_url,
+    build_manifest_url,
     is_valid_asset_name,
+    is_valid_tag,
     parse_manifest,
 )
 
 LATEST_MANIFEST_URL = "https://github.com/Baptousensible/Azimut/releases/latest/download/update.json"
+RELEASES_FEED_URL = f"https://github.com/{REPOSITORY}/releases.atom"
+RELEASES_API_URL = f"https://api.github.com/repos/{REPOSITORY}/releases"
+RELEASES_API_PAGE_SIZE = 100
+MAX_RELEASE_PAGES = 3
+MAX_FEED_BYTES = 512 * 1024
+MAX_RELEASES_API_BYTES = 4 * 1024 * 1024
+MAX_OLDER_VERSIONS = 30
 CATALOG_URL_ENV = "AZIMUT_UPDATE_CATALOG_URL"
 CHECK_INTERVAL = timedelta(hours=24)
 MAX_PUBLICATION_SKEW = timedelta(hours=24)
-# Huit tentatives sans progrès mettent le téléchargement en pause ; le .part reste
+# Huit tentatives sans progrès réel mettent le téléchargement en pause ; le .part reste
 # pour reprendre plus tard. Délais exponentiels plafonnés à 30 s (comme ArtCraft).
 MAX_DOWNLOAD_ATTEMPTS = 8
+# Un octet reçu par tentative ne doit pas réinitialiser les compteurs sans fin : il faut
+# au moins ce progrès pour repartir à zéro, et la boucle a un plafond global de tentatives.
+MIN_PROGRESS_BYTES = 64 * 1024
+MAX_TOTAL_DOWNLOAD_ATTEMPTS = 64
 DOWNLOAD_RETRY_DELAYS = (1.0, 2.0, 4.0, 8.0, 16.0, 30.0, 30.0)
 OUTCOME_FILE_NAME = "last-result.json"
 OUTCOME_STATUSES = frozenset({"started", "done", "failed"})
+IGNORED_CHECK_STATUSES = frozenset({
+    "ignored_published", "ignored_future", "ignored_stored_date",
+    "ignored_replay", "ignored_version",
+})
 USER_AGENT = f"Azimut/{__version__} (+https://github.com/Baptousensible/Azimut)"
 log = get_logger(__name__)
 # Binaires figés : l'OpenSSL embarqué ne trouve pas toujours le magasin de certificats
@@ -78,6 +101,7 @@ _CA_FALLBACKS = (
 )
 _ALLOWED_HOSTS = frozenset({
     "github.com",
+    "api.github.com",
     "release-assets.githubusercontent.com",
     "objects.githubusercontent.com",
     # Ancien CDN S3 encore renvoyé par certains miroirs GitHub pour les assets de release.
@@ -86,6 +110,7 @@ _ALLOWED_HOSTS = frozenset({
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 _CONTENT_RANGE_RE = re.compile(r"^bytes\s+(\d+)-(\d+)/(\d+|\*)$", re.IGNORECASE)
 _VERSION_TEXT_RE = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$")
+_RELEASES_TAG_PREFIX = f"https://github.com/{REPOSITORY}/releases/tag/"
 
 
 class PrefsLike(Protocol):
@@ -129,6 +154,16 @@ class CheckResult:
     asset: Asset | None
     url: str | None
     current_version: str
+
+
+@dataclass(frozen=True)
+class AvailableVersion:
+    """Ancienne version publiée, proposée pour un retour arrière explicite."""
+
+    version: Version
+    version_text: str
+    tag: str
+    published_at: str = ""
 
 
 def is_allowed_url(url: str, *, allow_loopback: bool = False) -> bool:
@@ -323,8 +358,8 @@ def _open_private_part(path: Path, *, append: bool):
         raise
 
 
-def _replace_with_retry(source: Path, destination: Path, *, attempts: int = 5,
-                        delay: float = 0.05) -> None:
+def replace_with_retry(source: Path, destination: Path, *, attempts: int = 5,
+                       delay: float = 0.05) -> None:
     """Remplace un fichier, avec de petites reprises pour les verrous antivirus Windows."""
     last: OSError | None = None
     for attempt in range(attempts):
@@ -337,6 +372,9 @@ def _replace_with_retry(source: Path, destination: Path, *, attempts: int = 5,
                 break
             time.sleep(delay * (attempt + 1))
     raise last if last is not None else OSError("Remplacement impossible")
+
+
+_replace_with_retry = replace_with_retry          # compatibilité des appelants historiques
 
 
 def _unlink_file(path: Path) -> None:
@@ -417,7 +455,7 @@ def write_update_outcome(cache_root: Path, version_text: str, status: str,
             handle.write(json.dumps(payload, ensure_ascii=False, sort_keys=True) + "\n")
             handle.flush()
             os.fsync(handle.fileno())
-        _replace_with_retry(tmp, root / OUTCOME_FILE_NAME)
+        replace_with_retry(tmp, root / OUTCOME_FILE_NAME)
         if os.name == "posix":
             with suppress(OSError):
                 os.chmod(root / OUTCOME_FILE_NAME, 0o600)
@@ -465,6 +503,8 @@ class UpdateService:
 
     def __init__(self, prefs: PrefsLike | None = None, *,
                  manifest_url: str = LATEST_MANIFEST_URL,
+                 releases_feed_url: str = RELEASES_FEED_URL,
+                 releases_api_url: str = RELEASES_API_URL,
                  current_version: str = __version__,
                  target: InstallTarget | None = None,
                  cache_dir: Path | None = None,
@@ -480,9 +520,16 @@ class UpdateService:
             prefs = Preferences.instance()
         self._prefs: PrefsLike = prefs
         self.manifest_url = manifest_url
+        self.releases_feed_url = releases_feed_url
+        self.releases_api_url = releases_api_url
+        # Le catalogue signé de fraîcheur est optionnel : le catalogue publié avec une
+        # release expire au bout de 24 h, ce qui bloquerait toutes les vérifications
+        # suivantes s'il était interrogé par défaut. La variable d'environnement le
+        # configure (miroir, test) ; vide ou absente, le manifeste seul est utilisé.
         if catalog_url is None:
-            catalog_url = os.environ.get(CATALOG_URL_ENV, "").strip() or None
+            catalog_url = os.environ.get(CATALOG_URL_ENV, "").strip()
         self.catalog_url = catalog_url or None
+        self._last_check_status: str | None = None
         self.current_version = current_version
         try:
             self._current = Version(current_version)
@@ -506,6 +553,15 @@ class UpdateService:
     @property
     def prefs(self) -> PrefsLike:
         return self._prefs
+
+    @property
+    def last_check_status(self) -> str | None:
+        """Résultat détaillé du dernier contrôle (``up_to_date``, ``ignored_replay``…).
+
+        Permet à l'interface et à la ligne de commande de distinguer une version à jour
+        d'une release publiée mais rejetée par les garde-fous anti-rejeu.
+        """
+        return self._last_check_status
 
     def should_check(self) -> bool:
         """True si la vérification automatique est autorisée et due (24 h)."""
@@ -657,7 +713,14 @@ class UpdateService:
         signature_url = catalog_url + ".sig"
         last_error: SignatureError | None = None
         for attempt in range(2):
-            catalog_bytes = self._fetch(catalog_url, MAX_CATALOG_BYTES)
+            try:
+                catalog_bytes = self._fetch(catalog_url, MAX_CATALOG_BYTES)
+            except NetworkError as exc:
+                if exc.code == "net_http_not_found":
+                    raise UpdateError(
+                        "Le catalogue de mise à jour est introuvable sur la release.",
+                        code="catalog_missing") from exc
+                raise
             signature_bytes = self._fetch(signature_url, MAX_SIGNATURE_BYTES)
             try:
                 return parse_catalog(catalog_bytes, signature_bytes,
@@ -669,13 +732,12 @@ class UpdateService:
                     raise
         raise last_error or SignatureError("Signature de mise à jour invalide.")
 
-    def _fetch_manifest(self) -> Manifest:
-        """Récupère manifeste et signature ; retente une fois en cas de signature invalide."""
-        catalog = self._fetch_catalog() if self.catalog_url else None
-        signature_url = self.manifest_url + ".sig"
+    def _fetch_manifest_at(self, url: str, *, catalog: Catalog | None = None) -> Manifest:
+        """Récupère un manifeste signé à une URL donnée ; retente une signature invalide."""
+        signature_url = url + ".sig"
         last_error: SignatureError | None = None
         for attempt in range(2):
-            manifest_bytes = self._fetch(self.manifest_url, MAX_MANIFEST_BYTES)
+            manifest_bytes = self._fetch(url, MAX_MANIFEST_BYTES)
             signature_bytes = self._fetch(signature_url, MAX_SIGNATURE_BYTES)
             try:
                 manifest = parse_manifest(manifest_bytes, signature_bytes)
@@ -692,13 +754,170 @@ class UpdateService:
             return manifest
         raise last_error or SignatureError("Signature de mise à jour invalide.")
 
+    def _fetch_manifest(self) -> Manifest:
+        """Récupère manifeste et signature ; retente une fois en cas de signature invalide."""
+        catalog = self._fetch_catalog() if self.catalog_url else None
+        return self._fetch_manifest_at(self.manifest_url, catalog=catalog)
+
+    def _remember_older_version(self, found: dict[Version, AvailableVersion],
+                                tag: object, published: object) -> None:
+        """Ajoute une release au résultat si son tag est valide et plus ancien."""
+        if not is_valid_tag(tag):
+            return
+        version_text = tag[1:]
+        try:
+            version = Version(version_text)
+        except InvalidVersion:
+            return
+        if version >= self._current:
+            return
+        published_text = published if isinstance(published, str) else ""
+        if _parse_utc(published_text) is None:
+            published_text = ""
+        found.setdefault(version, AvailableVersion(
+            version=version, version_text=version_text, tag=tag,
+            published_at=published_text))
+
+    def _parse_release_feed(self, payload: bytes) -> list[AvailableVersion]:
+        """Liste les releases plus anciennes que la version installée, de la plus récente
+        à la plus ancienne. Seuls les liens GitHub officiels et les tags valides comptent.
+        """
+        try:
+            root = ElementTree.fromstring(payload)
+        except (ElementTree.ParseError, ValueError) as exc:
+            raise UpdateError("La liste des anciennes versions est illisible.",
+                              code="releases_feed_invalid") from exc
+        atom = "{http://www.w3.org/2005/Atom}"
+        if root.tag not in (f"{atom}feed", "feed"):
+            raise UpdateError("La liste des anciennes versions est illisible.",
+                              code="releases_feed_invalid")
+        entries = root.findall(f"{atom}entry") or root.findall("entry")
+        found: dict[Version, AvailableVersion] = {}
+        for entry in entries:
+            published = (entry.findtext(f"{atom}updated")
+                         or entry.findtext(f"{atom}published")
+                         or entry.findtext("updated") or entry.findtext("published") or "").strip()
+            links = entry.findall(f"{atom}link") or entry.findall("link")
+            for link in links:
+                href = str(link.get("href") or "")
+                if not href.startswith(_RELEASES_TAG_PREFIX):
+                    continue
+                tag = href[len(_RELEASES_TAG_PREFIX):]
+                if is_valid_tag(tag):
+                    self._remember_older_version(found, tag, published)
+                    break
+        return sorted(found.values(), key=lambda item: item.version, reverse=True)[:MAX_OLDER_VERSIONS]
+
+    def _parse_releases_api(self, payload: bytes) -> list[tuple[str, str]]:
+        """Extrait les couples (tag, date) d'une page JSON de l'API GitHub Releases."""
+        try:
+            data = json.loads(payload.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError, RecursionError) as exc:
+            raise UpdateError("La liste des anciennes versions est illisible.",
+                              code="releases_feed_invalid") from exc
+        if not isinstance(data, list):
+            raise UpdateError("La liste des anciennes versions est illisible.",
+                              code="releases_feed_invalid")
+        records: list[tuple[str, str]] = []
+        for item in data:
+            if not isinstance(item, dict) or item.get("draft") is True:
+                continue
+            tag = item.get("tag_name")
+            published = item.get("published_at") or item.get("created_at") or ""
+            if isinstance(tag, str):
+                records.append((tag, published if isinstance(published, str) else ""))
+        return records
+
+    @staticmethod
+    def _allows_feed_fallback(exc: UpdateError) -> bool:
+        """Vrai si l'échec de l'API justifie d'essayer le flux Atom public."""
+        if not isinstance(exc, NetworkError):
+            return True
+        return exc.code in {
+            "net_http_forbidden", "net_http_not_found", "net_http_too_many",
+            "net_http_server", "net_http_status", "net_response_too_large",
+            "net_response_unreadable", "net_response_incomplete",
+        }
+
+    def _list_older_versions_api(self) -> list[AvailableVersion]:
+        found: dict[Version, AvailableVersion] = {}
+        separator = "&" if "?" in self.releases_api_url else "?"
+        for page in range(1, MAX_RELEASE_PAGES + 1):
+            url = (f"{self.releases_api_url}{separator}per_page={RELEASES_API_PAGE_SIZE}"
+                   f"&page={page}")
+            records = self._parse_releases_api(self._fetch(url, MAX_RELEASES_API_BYTES))
+            for tag, published in records:
+                self._remember_older_version(found, tag, published)
+            if (len(records) < RELEASES_API_PAGE_SIZE
+                    or len(found) >= MAX_OLDER_VERSIONS):
+                break
+        return sorted(found.values(), key=lambda item: item.version, reverse=True)[:MAX_OLDER_VERSIONS]
+
+    def list_older_versions(self) -> list[AvailableVersion]:
+        """Anciennes versions publiées sur GitHub, de la plus récente à la plus ancienne.
+
+        L'API Releases paginée couvre bien plus que les 10 entrées du flux Atom ; le
+        flux sert de repli si l'API est limitée (HTTP 403/429) ou illisible. Chaque
+        manifeste reste ensuite vérifié par sa signature Ed25519 avant installation.
+        """
+        try:
+            return self._list_older_versions_api()
+        except UpdateError as exc:
+            if not self._allows_feed_fallback(exc):
+                raise
+            log.info("Anciennes versions : repli sur le flux Atom (%s)",
+                     getattr(exc, "code", type(exc).__name__))
+        payload = self._fetch(self.releases_feed_url, MAX_FEED_BYTES)
+        return self._parse_release_feed(payload)
+
+    def check_older_version(self, version_text: str) -> CheckResult:
+        """Prépare une ancienne version explicitement choisie.
+
+        Le manifeste de cette release est récupéré à l'adresse construite depuis son tag,
+        sa signature Ed25519 est vérifiée, puis le paquet correspondant au type
+        d'installation est sélectionné. Aucun repère anti-rejeu n'est modifié : ce choix
+        est volontaire et ne doit pas empêcher les mises à jour futures.
+        """
+        if not isinstance(version_text, str) or not _VERSION_TEXT_RE.fullmatch(version_text):
+            raise ManifestError("Version invalide dans « version ».",
+                                code="manifest_version_invalid", params={"field": "version"})
+        try:
+            version = Version(version_text)
+        except InvalidVersion as exc:
+            raise ManifestError("Version invalide dans « version ».",
+                                code="manifest_version_invalid", params={"field": "version"}) from exc
+        if version >= self._current:
+            raise UpdateError("Cette version n'est pas plus ancienne que la version installée.",
+                              code="release_not_older")
+        tag = f"v{version_text}"
+        manifest_url = build_manifest_url(tag)
+        manifest = self._fetch_manifest_at(manifest_url)
+        if manifest.version != version or manifest.tag != tag:
+            raise ManifestError("Le tag de release ne correspond pas à la version.",
+                                code="manifest_tag_mismatch")
+        target = self.target
+        asset_key = target.asset_key
+        if asset_key is not None and not asset_key_matches_kind(target.kind, asset_key):
+            asset = None
+        else:
+            asset = manifest.asset(asset_key)
+        if asset is None:
+            raise UpdateError("Aucun paquet n'est proposé pour cette version et cette installation.",
+                              code="release_asset_unavailable")
+        url = build_asset_url(manifest.tag, asset.name)
+        return CheckResult(manifest=manifest, target=target, asset=asset, url=url,
+                           current_version=self.current_version)
+
     def check(self, manual: bool = False) -> CheckResult | None:
         """Cherche une mise à jour. ``manual`` ignore le délai et le refus de vérifier."""
+        self._last_check_status = None
         if not manual and not self.should_check():
+            self._last_check_status = "not_due"
             return None
         target = self.target
         if target.is_store:
             self._record_check()
+            self._last_check_status = "store"
             return None
         manifest = self._fetch_manifest()
         self._record_check()
@@ -709,11 +928,13 @@ class UpdateService:
         published = _parse_utc(manifest.published_at)
         if published is None:
             log.warning("Mise à jour ignorée : date de publication absente ou invalide.")
+            self._last_check_status = "ignored_published"
             return None
         now = self._now_utc()
         if published > now + MAX_PUBLICATION_SKEW:
             log.warning("Mise à jour ignorée : date de publication dans le futur (%s).",
                         manifest.published_at)
+            self._last_check_status = "ignored_future"
             return None
         stored_published = self._prefs.get("updates.highest_published_at", "")
         highest_published = _parse_utc(stored_published)
@@ -722,28 +943,43 @@ class UpdateService:
                 or highest_published > now + MAX_PUBLICATION_SKEW):
             log.warning("Mise à jour ignorée : date de publication enregistrée invalide.")
             self._raise_published_high_water(published)
+            self._last_check_status = "ignored_stored_date"
             return None
         if highest_published is not None and published < highest_published:
             log.info("Mise à jour ignorée : release du %s antérieure à %s (rejeu probable).",
                      manifest.published_at, stored_published)
+            self._last_check_status = "ignored_replay"
             return None
         if manifest.version <= self._current:
             self._raise_high_water(self._current)
             self._raise_published_high_water(published)
+            self._last_check_status = "up_to_date"
             return None
         highest = self._highest_seen()
         if highest is not None and manifest.version < highest:
+            self._last_check_status = "ignored_version"
             return None
         # Enregistrer dès qu'un manifeste valide est vu, même s'il est ignoré ensuite :
         # le profil neuf est ainsi épinglé avant toute réponse à l'utilisateur.
         self._raise_high_water(manifest.version)
         self._raise_published_high_water(published)
         if not manual and self._prefs.get("updates.skipped_version", "") == manifest.version_text:
+            self._last_check_status = "skipped"
             return None
         if manifest.min_client is not None and self._current < manifest.min_client:
+            self._last_check_status = "manual_required"
             raise ManualUpdateRequired(manifest)
-        asset = manifest.asset(target.asset_key)
+        # Défense en profondeur : le paquet proposé doit être celui du type d'installation
+        # détecté (un RPM ne reçoit jamais un .deb, etc.). Le manifeste lie déjà chaque clé
+        # à un suffixe ; on refuse aussi un InstallTarget incohérent construit à la main.
+        if target.asset_key is not None and not asset_key_matches_kind(target.kind, target.asset_key):
+            log.warning("Mise à jour : paquet %s incompatible avec l'installation %s",
+                        target.asset_key, target.kind.value)
+            asset = None
+        else:
+            asset = manifest.asset(target.asset_key)
         url = build_asset_url(manifest.tag, asset.name) if asset is not None else None
+        self._last_check_status = "update_available"
         return CheckResult(manifest=manifest, target=target, asset=asset, url=url,
                            current_version=self.current_version)
 
@@ -911,6 +1147,10 @@ class UpdateService:
             raise DownloadError("Nom de paquet invalide.", code="download_invalid_name")
         target = getattr(result, "target", None)
         asset_key = getattr(target, "asset_key", None)
+        kind = getattr(target, "kind", None)
+        if not asset_key_matches_kind(kind, asset_key):
+            raise DownloadError("Le paquet ne correspond pas à cette installation.",
+                                code="download_asset_mismatch")
         expected_asset = result.manifest.asset(asset_key)
         if expected_asset is None or expected_asset != asset:
             raise DownloadError("Le paquet ne correspond pas à cette installation.",
@@ -966,7 +1206,7 @@ class UpdateService:
             # Un téléchargement précédent est allé au bout sans pouvoir être renommé
             # (arrêt juste avant os.replace) : inutile de refaire tout le réseau.
             try:
-                _replace_with_retry(part, dest)
+                replace_with_retry(part, dest)
             except OSError as exc:
                 raise DownloadError(
                     "Le paquet vérifié ne peut pas être installé dans le cache.",
@@ -985,6 +1225,7 @@ class UpdateService:
         fresh_retry_available = True
         network_attempt = 0
         no_progress_attempts = 0
+        total_attempts = 0
         last_have = have
         while True:
             try:
@@ -1016,17 +1257,26 @@ class UpdateService:
                     continue
                 raise DownloadError(str(exc), code="download_hash_mismatch") from exc
             except NetworkError as exc:
+                total_attempts += 1
                 try:
                     new_have = part.stat().st_size if part.is_file() else 0
                 except OSError:
                     new_have = 0
                 if new_have > last_have:
-                    no_progress_attempts = 0
-                    network_attempt = 0
+                    gained = new_have - last_have
                     last_have = new_have
+                    if gained >= MIN_PROGRESS_BYTES or new_have >= asset.size:
+                        no_progress_attempts = 0
+                        network_attempt = 0
+                    else:
+                        # Progrès minuscule : il compte comme une tentative sans progrès
+                        # réel pour qu'un serveur livrant un octet par connexion ne boucle
+                        # pas indéfiniment.
+                        no_progress_attempts += 1
                 else:
                     no_progress_attempts += 1
-                if no_progress_attempts >= MAX_DOWNLOAD_ATTEMPTS:
+                if (no_progress_attempts >= MAX_DOWNLOAD_ATTEMPTS
+                        or total_attempts >= MAX_TOTAL_DOWNLOAD_ATTEMPTS):
                     raise DownloadError(
                         "Téléchargement en pause après plusieurs échecs réseau. "
                         "Réessayez plus tard ; la reprise continuera.",
@@ -1229,7 +1479,7 @@ class UpdateService:
                         "L'empreinte SHA-256 du paquet ne correspond pas.",
                         code="download_hash_mismatch")
                 try:
-                    _replace_with_retry(part, dest)
+                    replace_with_retry(part, dest)
                 except OSError as exc:
                     raise DownloadError(
                         "Le paquet vérifié ne peut pas être installé dans le cache.",

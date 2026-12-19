@@ -520,6 +520,8 @@ def test_export_report(tmp_path):
     a, b, groups = make_scene(tmp_path)
     out = tmp_path / "rapport.csv"
     assert export_report(groups, out) == 4
+    if os.name != "nt":                    # export utilisateur : lisible comme un fichier ordinaire
+        assert (out.stat().st_mode & 0o777) == 0o644
     with open(out, newline="", encoding="utf-8-sig") as fh:
         rows = list(csv.DictReader(fh))
     assert list(rows[0].keys()) == ["groupe", "type", "cote", "chemin", "taille", "date",
@@ -775,3 +777,39 @@ def test_scan_and_apply_workers_lock_the_folder(tmp_path):
         with pytest.raises(FolderLockError):
             ApplyWorker(result.groups, ApplyOptions(MODE_QUARANTINE,
                                                     quarantine_parent=tmp_path)).do_work()
+
+
+def test_quarantine_restores_formula_like_filename(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    write(a / "orig.bin", b"D" * 100)
+    write(b / "=copie.bin", b"D" * 100)
+    res = scan(ScanOptions(folder_a=a, folder_b=b))
+    assert len(res.groups) == 1
+    report = apply_groups(res.groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    assert report.moved == 1 and report.errors == 0
+    undo = undo_journal(report.journal)
+    assert undo.restored == 1 and undo.errors == 0
+    assert (b / "=copie.bin").read_bytes() == b"D" * 100
+
+
+def test_undo_journal_unescapes_formula_like_cells(tmp_path, monkeypatch):
+    from azimut.core.csvutil import csv_safe
+
+    monkeypatch.chdir(tmp_path)
+    qdir = tmp_path / "Quarantaine_20260101_000000"
+    payload = write(qdir / "B" / "=payload.bin", b"data")
+    journal = _fake_journal(
+        qdir,
+        [[csv_safe("=restored.bin"), csv_safe("=fake"), "B", "4", "", "B/=payload.bin"]],
+        None)
+    report = undo_journal(journal, roots=[tmp_path])
+    assert report.restored == 1 and report.errors == 0
+    assert (tmp_path / "=restored.bin").read_bytes() == b"data"
+    assert not payload.exists()
+
+
+def test_parse_duration_rejects_non_finite_values():
+    from azimut.modules.dedup.livephoto import parse_duration
+    for text in ("inf", "-inf", "nan", "1e999"):
+        assert parse_duration(text) is None
+    assert parse_duration(" 2.5 ") == 2.5

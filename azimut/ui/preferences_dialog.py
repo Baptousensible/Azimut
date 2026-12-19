@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPushButton,
     QScrollArea,
     QSizePolicy,
@@ -97,6 +98,8 @@ class PreferencesPage(QWidget):
         super().__init__(parent)
         self._dialog_mode = bool(dialog_mode)
         self._prefs = Preferences.instance()
+        self._save_failed = False
+        self._save_error = ""
         self._theme = ThemeManager.instance()
         self.restart_requested = False
         self._restart_allowed = bool(allow_restart)
@@ -264,6 +267,10 @@ class PreferencesPage(QWidget):
         self.check_updates_button.setProperty("kind", "secondary")
         self.check_updates_button.clicked.connect(self._check_updates_now)
         updates_card.body_layout.addWidget(self.check_updates_button, 0, Qt.AlignmentFlag.AlignLeft)
+        self.old_version_button = QPushButton(self.tr("Choisir une ancienne version…"))
+        self.old_version_button.setProperty("kind", "secondary")
+        self.old_version_button.clicked.connect(self._choose_old_version)
+        updates_card.body_layout.addWidget(self.old_version_button, 0, Qt.AlignmentFlag.AlignLeft)
         updates_layout.addWidget(updates_card)
         updates_layout.addStretch(1)
         self.content_stack.addWidget(updates_page)
@@ -421,6 +428,7 @@ class PreferencesPage(QWidget):
         self._saved_timer = QTimer(self)
         self._saved_timer.setSingleShot(True)
         self._saved_timer.timeout.connect(self.saved_note.hide)
+        self._prefs.saveFailed.connect(self._on_pref_save_failed)
 
         self._refresh_chips(None)
         self._refresh_appearance_preview()
@@ -854,10 +862,58 @@ class PreferencesPage(QWidget):
         self._update_controller = controller
         controller.check(manual=True)
 
+    def _choose_old_version(self) -> None:
+        """Laisse choisir une version antérieure publiée et ouvre son installation."""
+        from azimut.ui.updates_ui import (
+            OlderVersionsDialog,
+            UpdateDialog,
+            ensure_update_controller,
+        )
+
+        controller = ensure_update_controller(self)
+        self._update_controller = controller
+        target = getattr(controller.service, "target", None)
+        if target is not None and (getattr(target, "is_store", False)
+                                   or getattr(target, "asset_key", None) is None):
+            QMessageBox.information(
+                self, self.tr("Mises à jour"),
+                self.tr("Les anciennes versions ne sont pas proposées pour cette installation."))
+            return
+        busy_provider = getattr(controller, "_busy_provider", None)
+        chooser = OlderVersionsDialog(self, controller.service)
+        try:
+            if chooser.exec() != QDialog.DialogCode.Accepted or chooser.selected_result is None:
+                return
+            result = chooser.selected_result
+        finally:
+            chooser.deleteLater()
+        dialog = UpdateDialog(self, controller.service, result, busy_provider=busy_provider)
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
+
+    def _on_pref_save_failed(self, reason: str) -> None:
+        """Une écriture de préférence a échoué : ne jamais annoncer un faux succès."""
+        self._save_failed = True
+        self._save_error = reason
+
+    def _show_save_failure(self) -> None:
+        """Affiche l'échec dans la note du dialogue, sans fermer ni prétendre avoir enregistré."""
+        self._saved_timer.stop()
+        self.saved_note.setText(self.tr("Enregistrement impossible : {reason}").format(
+            reason=self._save_error or self.tr("erreur d'écriture")))
+        self.saved_note.show()
+
     def _save_clicked(self) -> None:
         """Enregistre les préférences ; relance seulement si la langue a changé."""
         restart = self._restart_allowed and self._language_changed()
+        self._save_failed = False
+        self._save_error = ""
         self._save()
+        if self._save_failed:
+            self._show_save_failure()
+            return
         self._remember_current()
         self.restart_requested = restart
         self._update_save_button()
@@ -867,6 +923,7 @@ class PreferencesPage(QWidget):
         if restart:
             self.restartRequested.emit()
         else:
+            self.saved_note.setText(self.tr("Préférences enregistrées."))
             self.saved_note.show()
             self._saved_timer.start(3500)
         self.saved.emit()
@@ -928,7 +985,7 @@ class PreferencesDialog(GlassDialog):
                      "appearance_preview", "language_combo", "save_button",
                      "fields", "chips", "detect_buttons", "reduce_motion",
                      "reduce_transparency", "high_contrast", "notification_sound",
-                     "updates_check", "check_updates_button"):
+                     "updates_check", "check_updates_button", "old_version_button"):
             setattr(self, name, getattr(self.page, name))
         self.fit_to_content(self.page.scroll, min_width=680)
 
@@ -939,7 +996,12 @@ class PreferencesDialog(GlassDialog):
 
     def accept(self) -> None:
         """Validation directe (raccourci Entrée, appelant autonome)."""
+        self.page._save_failed = False
+        self.page._save_error = ""
         self.page._save()
+        if self.page._save_failed:
+            self.page._show_save_failure()
+            return
         self.page._remember_current()
         QDialog.accept(self)
 

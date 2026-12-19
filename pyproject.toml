@@ -1,12 +1,33 @@
 [build-system]
-requires = ["setuptools>=68"]
+# setuptools >= 77 : métadonnées de licence SPDX (PEP 639) et license-files.
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "azimut"
 dynamic = ["version"]
 description = "Azimut : suite d'utilitaires de bureau pour photos, vidéos et audio."
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Azimut contributors" },
+]
 requires-python = ">=3.11"
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: Multimedia :: Sound/Audio",
+    "Topic :: Multimedia :: Video",
+]
 dependencies = [
     # PySide6 6.12.0 casse Python 3.11 (voir requirements.txt).
     "PySide6-Essentials>=6.12.1,<6.13; python_version >= '3.12'",
@@ -16,7 +37,18 @@ dependencies = [
     "Pillow>=13.0.0",
     "cryptography>=50",
     "packaging>=24",
+    # Fonctions complètes par défaut (mêmes paquets que le paquet distribué).
+    "pillow-heif>=1.8",
+    "send2trash>=1.8",
+    "rawpy>=0.19",
+    "psutil>=5.9",
 ]
+
+[project.urls]
+Homepage = "https://github.com/Baptousensible/Azimut"
+Repository = "https://github.com/Baptousensible/Azimut"
+Issues = "https://github.com/Baptousensible/Azimut/issues"
+Releases = "https://github.com/Baptousensible/Azimut/releases"
 
 [tool.setuptools.dynamic]
 version = { attr = "azimut.__version__" }
@@ -42,7 +74,7 @@ azimut = [
 
 # Documentation et mentions de licences également livrées par `pip install`.
 [tool.setuptools.data-files]
-"share/doc/azimut" = ["README.md", "THIRD_PARTY_NOTICES.md"]
+"share/doc/azimut" = ["README.md", "THIRD_PARTY_NOTICES.md", "LICENSE"]
 
 [tool.ruff]
 target-version = "py311"                     # aligné sur requires-python = ">=3.11"

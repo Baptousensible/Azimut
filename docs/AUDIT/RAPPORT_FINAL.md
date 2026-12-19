@@ -1,5 +1,10 @@
 # Rapport d'audit — Azimut 0.2.0 (état intermédiaire, honnête)
 
+> **Archive de l'audit 0.2.0 (7 novembre 2026).** État courant 0.4.1 : voir `CONSTATS.md` (mis à jour le
+> 18 décembre 2026). Constats corrigés depuis : I18N-001, PKG-001, SEC-002, H-04, LOG-003, LOG-004, LOG-008,
+> LOG-009, LOG-010, LOG-011, LOG-012, PKG-002, LINT-001, CI-001 et AZ-C04 (tags ARM64 + repli PATH).
+> Tous les constats de l'audit 0.2.0 sont donc corrigés ou documentés.
+
 Branche `feature/audit-0.2.0-suite` (aucun push, aucun tag, `__version__` inchangé). Commit de base : `0d07aa4` ;
 état de ce rapport : HEAD `8399147`.
 **Cet audit est partiel** : l'environnement de départ n'avait ni réseau, ni PySide6, ni pytest, ni ruff, ni ExifTool, ni
@@ -34,7 +39,7 @@ sortie : `CONSTATS.md` § H.
   et processus orphelins, captures bornées, faux binaires, fermeture de fenêtre, sonde de durée. Chacun avec test
   rouge puis vert et sa preuve.
 
-## Non corrigés notables
+## Non corrigés notables à l'audit 0.2.0 (corrigés ou traités depuis — voir la bannière et `CONSTATS.md`)
 **P1** I18N-001 (chaînes des modules hors `tr()`, 115 littéraux relevés) · PKG-001 (vérification des binaires tiers
 permissive) · AZ-C04 (`platform_tag` ignore l'architecture, ARM64 non servi).
 **P2** SEC-002 (labels en mode texte automatique, par lecture) · H-04 (pas de licence) · LOG-008 (JSON tronqué

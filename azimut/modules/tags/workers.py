@@ -25,6 +25,10 @@ from azimut.modules.tags import engine as eng
 _log = get_logger("tags.workers")
 _UNDO_DISK_MARGIN = 16 * 1024 * 1024
 _MAX_SESSION_OUTPUT = 64 * 1024 * 1024
+_MAX_SESSION_LINE = 8 * 1024 * 1024
+_MAX_SESSION_STDERR_LINE = 64 * 1024
+_SESSION_QUEUE_MAX = 256
+_SESSION_LINE_OVERFLOW = object()
 
 
 class _ExifToolSession:
@@ -40,9 +44,10 @@ class _ExifToolSession:
     def __init__(self, owner: "_ExifToolWorker") -> None:
         self._owner = owner
         self._proc: subprocess.Popen | None = None
-        self._out_lines: queue.Queue = queue.Queue()
-        self._err_lines: queue.Queue = queue.Queue()
+        self._out_lines: queue.Queue = queue.Queue(maxsize=_SESSION_QUEUE_MAX)
+        self._err_lines: queue.Queue = queue.Queue(maxsize=_SESSION_QUEUE_MAX)
         self._readers: list[threading.Thread] = []
+        self._stop = threading.Event()
 
     def _start(self) -> tuple[bool, str]:
         if self._proc is not None and self._proc.poll() is None:
@@ -61,26 +66,101 @@ class _ExifToolSession:
         except OSError as exc:
             return False, f"Impossible de lancer « {self._owner._exiftool.name} » : {exc}"
         self._proc = proc
-        self._out_lines = queue.Queue()
-        self._err_lines = queue.Queue()
+        self._out_lines = queue.Queue(maxsize=_SESSION_QUEUE_MAX)
+        self._err_lines = queue.Queue(maxsize=_SESSION_QUEUE_MAX)
+        self._stop = threading.Event()
         self._owner.track_process(proc)
         self._readers = []
-        for stream, lines, name in ((proc.stdout, self._out_lines, "azimut-exiftool-out"),
-                                    (proc.stderr, self._err_lines, "azimut-exiftool-err")):
-            reader = threading.Thread(target=self._pump, args=(stream, lines), name=name, daemon=True)
+        for stream, lines, name, line_max in (
+                (proc.stdout, self._out_lines, "azimut-exiftool-out", _MAX_SESSION_LINE),
+                (proc.stderr, self._err_lines, "azimut-exiftool-err", _MAX_SESSION_STDERR_LINE)):
+            reader = threading.Thread(target=self._pump, args=(stream, lines), name=name, daemon=True,
+                                      kwargs={"stop": self._stop, "max_line": line_max,
+                                              "truncate": line_max == _MAX_SESSION_STDERR_LINE})
             reader.start()
             self._readers.append(reader)
         return True, ""
 
     @staticmethod
-    def _pump(stream, lines: queue.Queue) -> None:
+    def _put(q: queue.Queue, item, stop: threading.Event) -> bool:
+        while not stop.is_set():
+            try:
+                q.put(item, timeout=0.1)
+                return True
+            except queue.Full:
+                continue
+        return False
+
+    @staticmethod
+    def _pump(stream, lines: queue.Queue, *, stop: threading.Event | None = None,
+              max_line: int = _MAX_SESSION_LINE, truncate: bool = False) -> None:
+        """Lit un flux ExifTool par blocs, avec borne de ligne et file bornée (REV-R2).
+
+        ``truncate`` (stderr) : une ligne trop longue est coupée au lieu de faire échouer la session.
+        """
+        stop = stop or threading.Event()
+        read_fn = getattr(stream, "read1", None) or getattr(stream, "read", None)
         try:
-            for raw in iter(stream.readline, b""):
-                lines.put(raw.decode("utf-8", errors="replace").rstrip("\r\n"))
+            if read_fn is None:
+                for raw in iter(stream.readline, b""):
+                    if stop.is_set():
+                        return
+                    if len(raw) > max_line + 2:
+                        if not truncate:
+                            _ExifToolSession._put(lines, _SESSION_LINE_OVERFLOW, stop)
+                            return
+                        raw = raw[:max_line]
+                    text = raw.decode("utf-8", errors="replace").rstrip("\r\n")
+                    if not _ExifToolSession._put(lines, text, stop):
+                        return
+            else:
+                buf = bytearray()
+                while not stop.is_set():
+                    chunk = read_fn(65536)
+                    if not chunk:
+                        break
+                    buf += chunk
+                    start = 0
+                    while True:
+                        nl = buf.find(b"\n", start)
+                        if nl < 0:
+                            break
+                        raw = bytes(buf[start:nl])
+                        start = nl + 1
+                        text = raw.decode("utf-8", errors="replace").rstrip("\r")
+                        if len(raw) > max_line:
+                            if not truncate:
+                                _ExifToolSession._put(lines, _SESSION_LINE_OVERFLOW, stop)
+                                return
+                            text = text[:max_line]
+                        if not _ExifToolSession._put(lines, text, stop):
+                            return
+                    if start:
+                        del buf[:start]
+                    if len(buf) > max_line:
+                        if not truncate:
+                            _ExifToolSession._put(lines, _SESSION_LINE_OVERFLOW, stop)
+                            return
+                        # stderr : ligne géante tronquée, le reste est jeté jusqu'à la suivante
+                        _ExifToolSession._put(
+                            lines, bytes(buf[:max_line]).decode("utf-8", errors="replace"), stop)
+                        buf.clear()
+                if buf and not stop.is_set():
+                    raw = bytes(buf)
+                    if len(raw) > max_line:
+                        if not truncate:
+                            _ExifToolSession._put(lines, _SESSION_LINE_OVERFLOW, stop)
+                        else:
+                            _ExifToolSession._put(
+                                lines, raw[:max_line].decode("utf-8", errors="replace"), stop)
+                    else:
+                        _ExifToolSession._put(
+                            lines, raw.decode("utf-8", errors="replace").rstrip("\r"), stop)
         except (OSError, ValueError) as exc:
             _log.debug("Lecture d'ExifTool interrompue : %s", exc)
         finally:
-            lines.put(None)
+            if not stop.is_set():
+                _ExifToolSession._put(lines, None, stop)
             try:
                 stream.close()
             except (OSError, ValueError) as exc:
@@ -94,7 +174,7 @@ class _ExifToolSession:
                 line = q.get_nowait()
             except queue.Empty:
                 return out
-            if line is None:
+            if line is None or line is _SESSION_LINE_OVERFLOW:
                 continue
             out.append(line)
 
@@ -139,6 +219,9 @@ class _ExifToolSession:
                     line = self._out_lines.get(timeout=min(0.1, remaining))
                 except queue.Empty:
                     continue
+            if line is _SESSION_LINE_OVERFLOW:
+                self.close(force=True)
+                return ProcessResult(-1, "", "sortie ExifTool trop volumineuse.")
             if line is None:
                 out = "\n".join(out_lines)
                 err_lines = self._drain(self._err_lines)
@@ -159,11 +242,11 @@ class _ExifToolSession:
                         err_lines.append(first)
                     err_lines.extend(self._drain(self._err_lines))
                 return ProcessResult(0, out_text, "\n".join(err_lines))
-            out_lines.append(line)
             out_size += len(line) + 1
             if out_size > _MAX_SESSION_OUTPUT:
                 self.close(force=True)
                 return ProcessResult(-1, "", "sortie ExifTool trop volumineuse.")
+            out_lines.append(line)
 
     def close(self, *, force: bool = False) -> None:
         proc = self._proc
@@ -191,14 +274,18 @@ class _ExifToolSession:
                 proc.stdin.close()
         except (OSError, ValueError) as exc:
             _log.debug("Fermeture de stdin ExifTool impossible : %s", exc)
+        self._stop.set()                # libère les lectures bloquées sur une file pleine
         readers, self._readers = self._readers, []
         for reader in readers:
             if reader.is_alive() and reader is not threading.current_thread():
                 reader.join(timeout=0.5)
 
 
-class _ExifToolWorker(BaseWorker):
-    """Socle commun : exécution d'ExifTool dans une session persistante UTF-8."""
+class ExifToolWorker(BaseWorker):
+    """Socle commun public : exécution d'ExifTool dans une session persistante UTF-8.
+
+    Les autres modules (Takeout) héritent de ce socle sans dépendre d'un nom privé.
+    """
 
     def __init__(self, exiftool: Path, parent=None) -> None:
         super().__init__(parent)
@@ -303,8 +390,11 @@ class _ExifToolWorker(BaseWorker):
                 _log.debug("Copie temporaire non supprimée (%s) : %s", temp, exc)
 
 
+_ExifToolWorker = ExifToolWorker             # compatibilité interne et tests existants
+
+
 # ═════════════════════════════════════════════════════════════════════════════
-class ReadWorker(_ExifToolWorker):
+class ReadWorker(ExifToolWorker):
     """Parcourt les chemins (dossiers inclus) et lit les métadonnées par lots de 200 fichiers.
 
     Résultat : list[FileTags].
@@ -451,7 +541,7 @@ def _lock_folders(stack: ExitStack, paths: Sequence[Path]) -> None:
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-class WriteWorker(_ExifToolWorker):
+class WriteWorker(ExifToolWorker):
     """Applique les modifications à chaque fichier, après enregistrement de l'état précédent.
 
     Résultat : {"written": list[Path], "key": clé d'annulation | None, "targets": [...]}.
@@ -617,10 +707,25 @@ class WriteWorker(_ExifToolWorker):
                 self.error_count += 1
                 self.emit_log("ERR", f"{path.name} : {msg}")
                 if part_saved:
-                    try:
-                        storage.delete(eng.UNDO_PARTS_COLLECTION, part_key)
-                    except Exception as exc:
-                        _log.debug("Partie d'annulation non supprimée : %s", exc)
+                    # Un échec signalé peut avoir laissé le fichier partiellement modifié :
+                    # ne supprimer l'annulation que si l'empreinte prouve qu'il est intact.
+                    after = eng.file_fingerprint(path)
+                    if after is not None and eng.fingerprint_matches(pre, after):
+                        try:
+                            storage.delete(eng.UNDO_PARTS_COLLECTION, part_key)
+                        except Exception as exc:
+                            _log.debug("Partie d'annulation non supprimée : %s", exc)
+                    else:
+                        uncertain = dict(record)
+                        if after is not None:
+                            uncertain["post"] = after
+                        uncertain["uncertain"] = True
+                        records.append(uncertain)
+                        try:
+                            storage.save(eng.UNDO_PARTS_COLLECTION, part_key, {"file": uncertain})
+                        except Exception as exc:
+                            self.emit_log("WARN", f"{path.name} : mise à jour de l'instantané "
+                                                  f"partiel impossible ({exc}).")
                 return
             if msg:
                 self.emit_log("WARN", f"{path.name} : {msg}")
@@ -686,7 +791,7 @@ class WriteWorker(_ExifToolWorker):
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-class UndoWorker(_ExifToolWorker):
+class UndoWorker(ExifToolWorker):
     """Rétablit l'état enregistré par une application (valeurs, ou suppression des tags absents).
 
     Résultat : {"restored": list[Path], "failed": int, "failed_paths": [...], "remaining": int}.
@@ -842,6 +947,12 @@ class UndoWorker(_ExifToolWorker):
         finally:
             _remove_temp_files(temp_files)
         if not ok:
+            # Écriture signalée en échec mais le fichier a pu être partiellement muté :
+            # enregistrer son empreinte réelle pour que la reprise ne soit pas bloquée.
+            after = eng.file_fingerprint(path)
+            if after is not None and not eng.fingerprint_matches(current, after):
+                item["post"] = after
+                item.pop("uncertain", None)
             return None, msg or "écriture ExifTool impossible", True
         mt = item.get("mtime")
         if mt is not None:

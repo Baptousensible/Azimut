@@ -519,11 +519,24 @@ def list_paths(paths: Iterable[Path | str], recursive: bool = True,
 
     seen_files: set[str] = set()
 
+    real_dirs: dict[str, str] = {}
+
     def file_key(path: Path) -> str:
+        # Les liens sont exclus du parcours : seul le dossier parent peut être un lien.
+        # Mettre son realpath en cache évite un realpath par fichier (PERF-101).
+        absolute = os.path.abspath(str(path))
+        parent = os.path.dirname(absolute)
+        real_parent = real_dirs.get(parent)
+        if real_parent is None:
+            try:
+                real_parent = os.path.realpath(parent)
+            except OSError:
+                real_parent = parent
+            real_dirs[parent] = real_parent
         try:
-            return os.path.normcase(os.path.realpath(os.path.abspath(str(path))))
-        except OSError:
-            return os.path.normcase(os.path.abspath(str(path)))
+            return os.path.normcase(os.path.join(real_parent, os.path.basename(absolute)))
+        except (OSError, ValueError):
+            return os.path.normcase(absolute)
 
     def add_explicit(path: Path) -> None:
         if path.is_symlink():                         # renommer un lien n'est pas géré par le moteur
@@ -696,6 +709,24 @@ def execute_renames(pairs: Sequence[tuple[int, Path, Path]], *, cancel: Callable
         if resolved is None or not resolved.is_file():
             results[idx] = (False, "fichier introuvable")
             log("ERR", f"Introuvable : {src}")
+            continue
+        try:
+            dst = Path(dst)
+            dst_parent = os.path.normcase(os.path.abspath(str(dst.parent)))
+            src_parent = os.path.normcase(os.path.abspath(str(resolved.parent)))
+        except (OSError, TypeError, ValueError) as exc:
+            results[idx] = (False, f"destination invalide : {exc}")
+            log("ERR", f"Destination invalide pour {src} : {exc}")
+            continue
+        problem = filename_problem(str(dst.name))
+        if problem:
+            results[idx] = (False, f"destination invalide : {problem}")
+            log("ERR", f"Destination invalide pour {src} : {problem}")
+            continue
+        if dst_parent != src_parent:
+            message = "destination hors du dossier source"
+            results[idx] = (False, message)
+            log("ERR", f"{src.name} : {message}")
             continue
         waiting.append([idx, resolved, dst, False, resolved])
     total, done = len(waiting), 0

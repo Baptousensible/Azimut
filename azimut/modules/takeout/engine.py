@@ -7,6 +7,7 @@ ExifTool à écrire (réutilise les types d'Azimut Tags).
 """
 from __future__ import annotations
 
+import bisect
 import json
 import os
 import re
@@ -18,8 +19,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Iterable, Sequence
 
+from PySide6.QtCore import QCoreApplication
+
 from azimut.core.fsutil import iter_files
-from azimut.modules.tags import engine as tags
+from azimut.modules.tags import api as tags
 
 UNDO_COLLECTION = "takeout_undo"
 
@@ -135,16 +138,30 @@ def parse_sidecar(data: object, path: Path) -> Sidecar | None:
 
 
 def load_sidecar(path: Path) -> Sidecar | None:
+    # Ouverture non bloquante et sans suivre de lien, puis contrôle sur le descripteur
+    # réellement ouvert : le fichier ne peut pas être remplacé entre le contrôle et la
+    # lecture par un FIFO (blocage) ou un lien détourné (REV-S3).
+    flags = (os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+             | getattr(os, "O_BINARY", 0))
+    fd = -1
     try:
-        st = path.lstat()
-        if not stat.S_ISREG(st.st_mode):               # pas de FIFO (blocage) ni de lien détourné
+        fd = os.open(path, flags)
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
             return None
-        if st.st_size > MAX_SIDECAR_BYTES:            # garde-fou mémoire sur un fichier externe
+        if st.st_size > MAX_SIDECAR_BYTES:
             return None
-        with open(path, "r", encoding="utf-8-sig") as fh:
-            return parse_sidecar(json.load(fh), path)
-    except (OSError, ValueError, RecursionError):     # JSON trop imbriqué : illisible, jamais fatal
+        with os.fdopen(fd, "rb") as fh:
+            fd = -1
+            raw = fh.read(MAX_SIDECAR_BYTES + 1)
+        if len(raw) > MAX_SIDECAR_BYTES:
+            return None
+        return parse_sidecar(json.loads(raw.decode("utf-8-sig")), path)
+    except (OSError, ValueError, UnicodeError, RecursionError):  # JSON trop imbriqué : illisible
         return None
+    finally:
+        if fd >= 0:
+            os.close(fd)
 
 
 # ── Appariement ──────────────────────────────────────────────────────────────
@@ -211,11 +228,17 @@ class DirIndex:
         # Propriétaires exacts (casse sensible) pour chaque clé de titre, de radical et de préfixe.
         self._exact_titles: dict[tuple[str, str], set[str]] = {}
         self._exact_stems: dict[tuple[str, str], set[str]] = {}
+        candidate_titles: list[tuple[str, str]] = []
         for media_name in self._media_names:
             for title, dup in candidates(media_name):
-                self._exact_titles.setdefault((_nfc(title), dup), set()).add(media_name)
+                normalized = _nfc(title)
+                self._exact_titles.setdefault((normalized, dup), set()).add(media_name)
+                candidate_titles.append((normalized, media_name))
             for base, dup in _stem_variants(Path(media_name).stem):
                 self._exact_stems.setdefault((_nfc(base), dup), set()).add(media_name)
+        # Titres candidats triés (titre normalisé, propriétaire) : la recherche de préfixe
+        # tronqué se fait en O(log n) au lieu de parcourir tous les médias pour chaque JSON (REV-P1).
+        self._candidate_titles: list[tuple[str, str]] = sorted(candidate_titles)
         self._sidecars: dict[Path, Sidecar | None] = {}
         for n in entries:
             jn = _json_name(folder / n)
@@ -260,12 +283,22 @@ class DirIndex:
         if self._exact_stems.get(stem_key, set()) - {own}:
             return True
         if truncated:
-            prefix = _nfc(jn.title)
-            for name in self._media_names:
-                if name == own:
-                    continue
-                if any(_nfc(title).startswith(prefix) for title, _dup in candidates(name)):
-                    return True
+            return self._has_other_media_prefix(_nfc(jn.title), own)
+        return False
+
+    def _has_other_media_prefix(self, prefix: str, own: str) -> bool:
+        """Un autre média que ``own`` a-t-il un titre candidat qui commence par ``prefix`` ?"""
+        if not prefix or not self._candidate_titles:
+            return False
+        titles = self._candidate_titles
+        index = bisect.bisect_left(titles, (prefix, ""))
+        while index < len(titles):
+            title, owner = titles[index]
+            if not title.startswith(prefix):
+                break
+            if owner != own:
+                return True
+            index += 1
         return False
 
     def sidecar(self, js: Path) -> Sidecar | None:
@@ -399,30 +432,33 @@ def _describe_media(index: DirIndex, media: Path) -> tuple[TakeoutItem, Path | N
     item = TakeoutItem(media)
     js = index.find(media)
     if js is None:
-        item.message = "Aucun JSON compagnon trouvé."
+        item.message = QCoreApplication.translate("TakeoutEngine", "Aucun JSON compagnon trouvé.")
         return item, None
     sc = index.sidecar(js)
     if sc is None:
         item.state = STATE_ILLEGIBLE
-        item.message = f"JSON illisible : {js.name}"
+        item.message = QCoreApplication.translate(
+            "TakeoutEngine", "JSON illisible : {name}").format(name=js.name)
     elif sc.taken is None and not sc.has_gps:
         item.sidecar = sc
         item.state = STATE_NO_DATA
-        item.message = "Le JSON ne contient ni date ni position."
+        item.message = QCoreApplication.translate(
+            "TakeoutEngine", "Le JSON ne contient ni date ni position.")
     else:
         item.sidecar, item.state = sc, STATE_READY
     return item, js
 
 
 def analyze(folder: Path, *, recursive: bool = True, cancel: Callable[[], bool] | None = None,
-            progress: Callable[[int, int, str], None] | None = None) -> Analysis:
+            progress: Callable[[int, int, str], None] | None = None,
+            on_error: Callable[[Path, OSError], None] | None = None) -> Analysis:
     """Parcourt `folder`, apparie chaque média à son JSON et lit celui-ci (aucune écriture)."""
     folder = Path(folder)
     result = Analysis()
     by_dir: dict[Path, list[Path]] = {}
     total_json = 0
     for f in iter_files(folder, recursive=recursive, extensions=MEDIA_EXTS | {".json"}, skip_hidden=True,
-                        cancel=cancel):
+                        cancel=cancel, on_error=on_error):
         if f.suffix.lower() == ".json":
             total_json += 1                       # seuls les JSON non cachés du parcours (LOG-009)
         else:
@@ -499,18 +535,19 @@ def write_space_problem(path: Path) -> str | None:
     try:
         st = path.lstat()
     except OSError:
-        return "Fichier introuvable."
+        return QCoreApplication.translate("TakeoutEngine", "Fichier introuvable.")
     if not stat.S_ISREG(st.st_mode):
-        return "Lien symbolique ou fichier spécial refusé : aucune écriture."
+        return QCoreApplication.translate(
+            "TakeoutEngine", "Lien symbolique ou fichier spécial refusé : aucune écriture.")
     size = st.st_size
     if not os.access(path.parent, os.W_OK):
-        return "Dossier en lecture seule : aucune écriture."
+        return QCoreApplication.translate("TakeoutEngine", "Dossier en lecture seule : aucune écriture.")
     try:
         free = shutil.disk_usage(path.parent).free
     except OSError:
         return None                     # non mesurable : ExifTool tranchera
     if free < size + _DISK_MARGIN:
-        return "Espace disque insuffisant pour réécrire le fichier."
+        return QCoreApplication.translate("TakeoutEngine", "Espace disque insuffisant pour réécrire le fichier.")
     return None
 
 
@@ -541,9 +578,26 @@ _VIDEO_DATE_TAGS = ("CreateDate", "ModifyDate", "TrackCreateDate", "TrackModifyD
                     "MediaCreateDate", "MediaModifyDate")
 
 
-def _has(entries: Iterable[tags.TagEntry], names: Iterable[str]) -> bool:
+# Familles de groupes ExifTool où Takeout lit réellement les valeurs qu'il écrit (préfixes).
+_DATE_GROUPS_IMAGE = ("exif", "ifd", "xmp")
+_DATE_GROUPS_VIDEO = ("quicktime", "track", "itemlist", "keys", "xmp")
+_GPS_GROUPS = ("gps", "exif", "ifd", "xmp", "quicktime", "track", "itemlist")
+
+
+def _has(entries: Iterable[tags.TagEntry], names: Iterable[str], *,
+         groups: Iterable[str] | None = None) -> bool:
+    """Vrai si une des métadonnées ``names`` est déjà renseignée dans les groupes autorisés.
+
+    Le groupe compte : un tag dérivé (``Composite``) ou rangé dans un autre conteneur ne
+    prouve pas que la valeur que Takeout s'apprête à écrire soit déjà présente.
+    """
     wanted = {n.lower() for n in names}
+    allowed = None if groups is None else tuple(g.strip().lower() for g in groups)
     for e in entries:
+        if allowed is not None:
+            group = e.group.strip().lower()
+            if not any(group == prefix or group.startswith(prefix) for prefix in allowed):
+                continue
         if e.name.lower() in wanted and e.value.strip() and not _ZERO_DATE_RE.match(e.value):
             return True
     return False
@@ -574,35 +628,41 @@ def build_plan(path: Path, sidecar: Sidecar, entries: Sequence[tags.TagEntry], o
         plan.mtime = sidecar.taken
     if not writable:
         if plan.mtime is not None:
-            plan.notes.append("Format non modifiable ici : seule la date du fichier est mise à jour.")
+            plan.notes.append(QCoreApplication.translate(
+                "TakeoutEngine", "Format non modifiable ici : seule la date du fichier est mise à jour."))
         return plan
     if options.write_dates and sidecar.taken is not None:
         if is_qt:
-            present = _has(entries, ("CreateDate", "MediaCreateDate", "TrackCreateDate"))
+            present = _has(entries, ("CreateDate", "MediaCreateDate", "TrackCreateDate"),
+                           groups=_DATE_GROUPS_VIDEO)
             moment = sidecar.taken.astimezone(timezone.utc).replace(tzinfo=None)      # QuickTime = UTC
             names = _VIDEO_DATE_TAGS
+            date_groups = _DATE_GROUPS_VIDEO
         else:
-            present = _has(entries, ("DateTimeOriginal",))
+            present = _has(entries, ("DateTimeOriginal",), groups=_DATE_GROUPS_IMAGE)
             moment = (sidecar.taken.astimezone(timezone.utc).replace(tzinfo=None) if options.tz == TZ_UTC
                       else local_naive(sidecar.taken))
             names = _IMAGE_DATE_TAGS
+            date_groups = _DATE_GROUPS_IMAGE
         offset = None if is_qt else utc_offset_text(sidecar.taken, options.tz)
         if present and not options.overwrite:
-            plan.notes.append("Date déjà présente : conservée.")
+            plan.notes.append(QCoreApplication.translate("TakeoutEngine", "Date déjà présente : conservée."))
         else:
             value = exif_date_text(moment)
-            missing = names if options.overwrite else tuple(n for n in names if not _has(entries, (n,)))
+            missing = (names if options.overwrite else
+                       tuple(n for n in names if not _has(entries, (n,), groups=date_groups)))
             plan.changes += [tags.TagChange("set", n, value) for n in missing]
             if len(missing) < len(names):
-                plan.notes.append("Certaines dates déjà présentes : conservées.")
+                plan.notes.append(QCoreApplication.translate(
+                    "TakeoutEngine", "Certaines dates déjà présentes : conservées."))
             if offset:      # le fuseau est écrit explicitement : la date reste exacte quel que soit l'ordinateur
-                offsets = _OFFSET_TAGS if options.overwrite else tuple(n for n in _OFFSET_TAGS
-                                                                      if not _has(entries, (n,)))
+                offsets = (tuple(n for n in _OFFSET_TAGS if not _has(entries, (n,), groups=date_groups))
+                           if not options.overwrite else _OFFSET_TAGS)
                 plan.changes += [tags.TagChange("set", n, offset) for n in offsets]
     if options.write_gps and sidecar.has_gps:
-        present = _has(entries, ("GPSLatitude", "GPSCoordinates", "GPSPosition"))
+        present = _has(entries, ("GPSLatitude", "GPSCoordinates"), groups=_GPS_GROUPS)
         if present and not options.overwrite:
-            plan.notes.append("Position déjà présente : conservée.")
+            plan.notes.append(QCoreApplication.translate("TakeoutEngine", "Position déjà présente : conservée."))
         else:
             la, lo, al = tags.validate_gps(sidecar.lat, sidecar.lon, sidecar.alt)
             plan.changes += tags.preset_set_gps(la, lo, al)

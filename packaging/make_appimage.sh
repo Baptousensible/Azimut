@@ -28,6 +28,7 @@ echo "==> Préparation de $APPDIR"
 rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/lib" "$APPDIR/usr/share/applications" "$OUT_DIR"
 cp -a "$DIST" "$APPDIR/usr/lib/azimut"
+install -m 0644 LICENSE THIRD_PARTY_NOTICES.md "$APPDIR/"
 
 # --- Bibliothèques de la plateforme Qt « xcb » (souvent absentes des systèmes légers) ---------------
 # PyInstaller embarque normalement celles qu'il détecte ; on complète si l'une manque (sans jamais
@@ -91,11 +92,54 @@ fi
 
 # --- Génération de l'AppImage -------------------------------------------------------------------------
 TOOL="build/appimagetool-$ARCH.AppImage"
+APPIMAGETOOL_VERSION="1.9.1"
+case "$ARCH" in
+  x86_64)  APPIMAGETOOL_SHA256="ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0" ;;
+  aarch64) APPIMAGETOOL_SHA256="f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158" ;;
+  *) echo "ERREUR : architecture sans appimagetool épinglé : $ARCH" >&2; exit 1 ;;
+esac
+
+sha256_file() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  else
+    echo "ERREUR : ni sha256sum ni shasum disponible pour vérifier appimagetool." >&2
+    exit 1
+  fi
+}
+
+verify_tool() {
+  [ -f "$TOOL" ] && [ "$(sha256_file "$TOOL")" = "$APPIMAGETOOL_SHA256" ]
+}
+
+if [ -e "$TOOL" ] && ! verify_tool; then
+  echo "AVERTISSEMENT : appimagetool en cache ne correspond pas à l'empreinte attendue ; retéléchargement." >&2
+  rm -f "$TOOL"
+fi
 if [ ! -x "$TOOL" ]; then
-  echo "==> Téléchargement d'appimagetool"
-  curl -fL --retry 4 --retry-delay 3 -o "$TOOL" \
-    "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-$ARCH.AppImage"
-  chmod +x "$TOOL"
+  echo "==> Téléchargement d'appimagetool $APPIMAGETOOL_VERSION"
+  TMP_TOOL="$TOOL.tmp.$$"
+  rm -f "$TMP_TOOL"
+  if ! curl -fL --retry 4 --retry-delay 3 -o "$TMP_TOOL" \
+      "https://github.com/AppImage/appimagetool/releases/download/$APPIMAGETOOL_VERSION/appimagetool-$ARCH.AppImage"; then
+    rm -f "$TMP_TOOL"
+    echo "ERREUR : téléchargement d'appimagetool impossible." >&2
+    exit 1
+  fi
+  ACTUAL_SHA256="$(sha256_file "$TMP_TOOL")"
+  if [ "$ACTUAL_SHA256" != "$APPIMAGETOOL_SHA256" ]; then
+    rm -f "$TMP_TOOL"
+    echo "ERREUR : empreinte SHA-256 d'appimagetool incorrecte (attendu $APPIMAGETOOL_SHA256, obtenu $ACTUAL_SHA256)." >&2
+    exit 1
+  fi
+  mv -f "$TMP_TOOL" "$TOOL"
+  chmod 700 "$TOOL"
+fi
+if ! verify_tool; then
+  echo "ERREUR : appimagetool présent mais empreinte SHA-256 invalide ; exécution refusée." >&2
+  exit 1
 fi
 
 echo "==> Création de $OUT"

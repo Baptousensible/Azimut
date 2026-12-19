@@ -27,7 +27,7 @@ from typing import Callable
 
 from azimut.core.logs import get_logger
 from azimut.core.updates.manifest import UpdateError
-from azimut.core.updates.service import _replace_with_retry, verify_file
+from azimut.core.updates.service import replace_with_retry as _replace_with_retry, verify_file
 
 log = get_logger(__name__)
 
@@ -542,7 +542,7 @@ def safe_extract_tar(archive: Path, destination: Path) -> None:
     root = destination.resolve()
     total_size = 0
     members = 0
-    seen: set[Path] = set()
+    seen: set[str] = set()                # chemins repliés en casse (Windows/macOS) : doublon détecté
     links: list[tuple[Path, str, bool]] = []
     try:
         with tarfile.open(archive, "r:*") as tar:
@@ -555,10 +555,11 @@ def safe_extract_tar(archive: Path, destination: Path) -> None:
                     raise UpdateApplyError("Archive de mise à jour avec entrée interdite.",
                                            code="apply_archive_invalid")
                 target = _member_target(root, member.name)
-                if target in seen:
+                target_key = str(target).casefold()
+                if target_key in seen:
                     raise UpdateApplyError("Entrée d'archive en double.",
                                            code="apply_archive_invalid")
-                seen.add(target)
+                seen.add(target_key)
                 if member.issym():
                     _link_target(root, target.parent, member.linkname, from_root=False)
                     links.append((target, member.linkname, True))

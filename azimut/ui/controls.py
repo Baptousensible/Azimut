@@ -55,6 +55,7 @@ from PySide6.QtWidgets import (
 from shiboken6 import isValid
 
 from azimut.ui import icons
+from azimut.ui.capsule import lerp_rect
 from azimut.ui.glass import LiquidButton
 from azimut.ui.motion import (
     bump,
@@ -1505,12 +1506,7 @@ class AnimatedButtonStrip(QWidget):
     def _tick(self) -> None:
         t = self._clock.elapsed() / 1000.0
         progress = spring(16.0, 0.62, t)
-        self._rect = QRectF(
-            self._from.x() + (self._to.x() - self._from.x()) * progress,
-            self._from.y() + (self._to.y() - self._from.y()) * progress,
-            self._from.width() + (self._to.width() - self._from.width()) * progress,
-            self._from.height() + (self._to.height() - self._from.height()) * progress,
-        )
+        self._rect = lerp_rect(self._from, self._to, progress)
         if t > SETTLE_S and abs(progress - 1.0) < 0.002:
             self._rect = QRectF(self._to)
             self._timer.stop()

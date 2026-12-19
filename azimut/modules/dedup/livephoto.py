@@ -97,9 +97,10 @@ def parse_duration(output: str) -> float | None:
     """Durée en secondes depuis la sortie de ffprobe (une seule valeur), ou None."""
     try:
         value = float(output.strip())
-    except ValueError:
+    except (TypeError, ValueError, OverflowError):
         return None
-    return value if value >= 0 else None
+    from math import isfinite
+    return value if isfinite(value) and value >= 0 else None
 
 
 _POLL_SECONDS = 0.1                                  # granularité d'annulation

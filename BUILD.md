@@ -2,8 +2,10 @@
 
 ## Prérequis
 
-- Python ≥ 3.11 et les dépendances de l'application (`PySide6` ≥ 6.6, < 6.13,
-  `cryptography` ≥ 44, `packaging` ≥ 24, etc.).
+- Python ≥ 3.11 et les dépendances de l'application (`pip install -r requirements.txt`) :
+  `PySide6-Essentials` et `PySide6-Addons` (≥ 6.12.1 et < 6.13 pour Python ≥ 3.12 ;
+  ≥ 6.11.3 et < 6.12 pour Python 3.11), `Pillow` ≥ 13, `cryptography` ≥ 50, `packaging` ≥ 24,
+  `pillow-heif` ≥ 1.8, `rawpy` ≥ 0.19, `send2trash` ≥ 1.8, `psutil` ≥ 5.9.
 - **PyInstaller** ≥ 6 : `pip install pyinstaller`.
 - Les binaires de la plateforme visée dans `bin/<plateforme>/` (voir `bin/README.md`), téléchargés
   automatiquement par `python packaging/build.py` et vérifiés contre `packaging/binaries.lock.json`
@@ -279,21 +281,32 @@ Pistes de réduction de la taille, sans retirer de codec :
 2. Ouvrir chaque module depuis Azimut : un module absent du paquet apparaît avec une carte désactivée.
 3. Sous macOS, vérifier que les binaires sont retrouvés dans le bundle (`app_root()` = `sys._MEIPASS`).
 4. Vérifier que `azimut/resources/icons_animated/` contient les 33 SVG et
-   `LICENSE-lucide-animated.txt`, et que `THIRD_PARTY_NOTICES.md` est présent à la racine du
-   produit ; `packaging/build.py` le contrôle et échoue si un élément manque.
+   `LICENSE-lucide-animated.txt`, et que `THIRD_PARTY_NOTICES.md` et `LICENSE` sont présents à la
+   racine du produit (ou dans `Contents/Resources` du bundle macOS) ; `packaging/build.py` le
+   contrôle et échoue si un élément manque.
 5. Aucune écriture à côté de l'exécutable : préférences, historique et journaux sont dans les dossiers utilisateur.
 
-## Licences à vérifier avant toute redistribution
+## Licences
 
-- **FFmpeg** : LGPL ou GPL selon les options de compilation du build embarqué (certains codecs imposent la GPL) ;
-- **PySide6 / Qt** : LGPL (respecter les obligations de relink et d'information) ;
-- **ExifTool** : licence Perl / Artistic ;
+Azimut est distribué sous **GNU General Public License v3.0 ou ultérieure** (GPL-3.0-or-later) ; le
+texte intégral est dans `LICENSE`, joint au dépôt, aux roues Python et à chaque paquet
+(PyInstaller, Debian, RPM, archive portable, AppImage, DMG, installeur Windows). Le récapitulatif
+complet des composants tiers est dans `THIRD_PARTY_NOTICES.md`, copié ou installé avec `LICENSE`
+par `packaging/build.py` et les scripts de paquet.
+
+- **FFmpeg** (binaire embarqué) : **GPL** — les builds épinglés (BtbN, Martin Riedl) compilent des
+  composants GPL (x264, x265, etc.) ; sources et empreintes dans `BINARIES-SOURCES.txt` ;
+- **PySide6 / Qt** : LGPL v3 (respecter les obligations de relink et d'information) ;
+- **ExifTool** et **Perl portable** : licence Perl / Artistic ;
 - **Papicons** : MIT (thème d'icônes historique) et **lucide-animated** : MIT (thème « Lucide Animées ») ;
   le texte intégral de lucide-animated est dans
   `azimut/resources/icons_animated/LICENSE-lucide-animated.txt`, embarqué dans les distributions
-  PyInstaller et dans les données du paquet Python.
+  PyInstaller et dans les données du paquet Python ;
+- **Polices** dérivées de Noto Sans / Noto Sans Mono / Noto Sans Arabic / Hebrew / Devanagari :
+  SIL Open Font License 1.1 (`OFL*.txt` dans `azimut/resources/fonts/`).
 
-Joindre les textes de licence et les mentions requises à la distribution.
+Avant toute redistribution, vérifiez que `LICENSE`, `THIRD_PARTY_NOTICES.md` et les textes de licence
+embarqués (icônes, polices) accompagnent bien l'archive.
 
 ## Hors périmètre
 

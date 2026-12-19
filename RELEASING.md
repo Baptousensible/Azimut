@@ -19,46 +19,15 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
 
 ## Mise en place (une seule fois)
 
-1. **Ajoutez ces fichiers au dépôt** (ils viennent de ce dossier et du code de mise à jour ; ils s'ajoutent ou remplacent) :
+Tous les fichiers nécessaires (workflow `.github/workflows/build.yml`, `packaging/`, `azimut/core/updates/`,
+`requirements-build.txt`, tests associés) sont déjà dans le dépôt, et `.gitignore` ignore déjà `release/`,
+`selftest*.json` et `.secrets/`. Rien à recopier.
 
-   ```
-   .github/workflows/build.yml      remplace l'ancien squelette
-   packaging/azimut.spec            remplace l'actuel
-   packaging/build.py               remplace l'actuel (une seule modification)
-   packaging/fetch_binaries.py      nouveau : télécharge FFmpeg / ExifTool / Perl (verrouillés)
-   packaging/binaries.lock.json     nouveau : URL + taille + SHA-256 des 13 archives épinglées
-   packaging/make_icons.py          nouveau : icônes .png / .ico / .icns / hicolor
-   packaging/make_appimage.sh       nouveau
-   packaging/make_deb.sh            nouveau : paquet Debian/Ubuntu
-   packaging/make_rpm.sh            nouveau : paquet Fedora/RHEL/openSUSE
-   packaging/make_tarball.sh        nouveau : archive portable
-   packaging/linux_common.sh        nouveau : préparation commune aux paquets Linux
-   packaging/make_dmg.sh            nouveau
-   packaging/azimut.iss             nouveau : installeur Windows
-   packaging/check_selftest.py      nouveau : contrôle « clé en main »
-   packaging/print_version.py       nouveau
-   packaging/make_update_manifest.py  nouveau : manifeste update.json
-   packaging/sign_update_manifest.py  nouveau : signature Ed25519 détachée
-   packaging/update_signing_key.py    nouveau : génération de la clé (une fois)
-   packaging/requirements-signing.txt nouveau : dépendances de signature avec empreintes
-   azimut/core/updates/             nouveau : manifeste, service, détection d'installation
-   requirements-build.txt           nouveau
-   tests/core/test_updates.py       nouveau (avec les tests UI, CLI et packaging associés)
-   ```
-
-2. **Ajoutez à `.gitignore`** :
-
-   ```
-   release/
-   selftest*.json
-   .secrets/
-   ```
-
-3. **Dépôt public** recommandé : les minutes GitHub Actions y sont illimitées (voir « Coût »).
+1. **Dépôt public** recommandé : les minutes GitHub Actions y sont illimitées (voir « Coût »).
    Le workflow demande lui-même le droit d'écrire la release, mais la clé de signature est un
    secret : voir l'étape suivante.
 
-4. **Clé de signature des mises à jour** (une seule fois) :
+2. **Clé de signature des mises à jour** (une seule fois) :
 
    ```bash
    python packaging/update_signing_key.py
@@ -107,17 +76,17 @@ Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
    les releases immuables empêchent déjà qu'un asset publié soit remplacé. Le job `release`
    vérifie en outre que le commit du tag est un ancêtre de `main` et refuse la publication sinon.
 
-5. **Essai à blanc** : onglet *Actions* → *build* → *Run workflow*. Vous obtenez les paquets dans les
+3. **Essai à blanc** : onglet *Actions* → *build* → *Run workflow*. Vous obtenez les paquets dans les
    *Artifacts* de l'exécution (conservés 14 jours), sans rien publier. Faites-le avant la première vraie release.
 
 ## Publier une version
 
-1. Mettez à jour `__version__` dans `azimut/__init__.py` (ex. `"0.2.0"`) et committez.
+1. Mettez à jour `__version__` dans `azimut/__init__.py` (ex. `"0.4.1"`) et committez.
 2. Créez le tag **identique, préfixé de `v`** et poussez-le :
 
    ```bash
-   git tag v0.2.0
-   git push origin v0.2.0
+   git tag v0.4.1
+   git push origin v0.4.1
    ```
 
    Le tag `v*` est protégé : seul un administrateur du dépôt peut le créer, le déplacer ou
@@ -276,7 +245,14 @@ Pour signer un manifeste local, utilisez `--output build/update.json.sig` : sans
 contredit le verrou fait échouer le job (code 2). Un changement de version amont se fait donc en trois temps :
 régénérer le verrou, en relire le diff, le committer — puis pousser le tag.
 
-Essai local (sur la plateforme visée) :
+Essai local (sur la plateforme visée). La CI installe les versions exactes et vérifiées par
+empreinte de `requirements-build.lock.txt` (Python 3.12) ; pour reproduire ce verrou :
+
+```bash
+pip install --require-hashes --only-binary=:all: -r requirements-build.lock.txt
+```
+
+Installation non verrouillée (développement) :
 
 ```bash
 pip install -r requirements-build.txt
@@ -287,15 +263,20 @@ dist/Azimut/Azimut --selftest rapport.json && python packaging/check_selftest.py
 
 ## Licences à respecter
 
+- **Azimut** est distribué sous **GPL-3.0-or-later** : le texte intégral est dans `LICENSE`, joint au dépôt,
+  aux roues Python et à chaque paquet (`.deb`, `.rpm`, archive portable, AppImage, DMG, installeur Windows,
+  dossier PyInstaller).
 - Les builds FFmpeg embarqués sont de variante **GPL** (indispensable : x264 pour H.264, plus AV1, MP3, Opus, WebP).
   Azimut les lance comme programmes séparés, mais redistribuer ces binaires impose de pouvoir fournir leurs
   sources : `bin/<plateforme>/BINARIES-SOURCES.txt`, joint au paquet, indique l'origine exacte (URL + empreinte).
-- PySide6 / Qt : LGPL. ExifTool et Perl : licence Perl / Artistic.
+- PySide6 / Qt : LGPL v3. ExifTool et Perl : licence Perl / Artistic.
 - Icônes : Papicons (MIT) et lucide-animated (MIT). Le texte MIT est livré dans
-  `azimut/resources/icons_animated/` ; les paquets PyInstaller contiennent aussi
-  `THIRD_PARTY_NOTICES.md` à leur racine.
-- Joignez un fichier `LICENSE` pour Azimut et mentionnez ces composants dans votre README. (Je ne suis pas juriste :
-  en cas de doute pour une diffusion large ou commerciale, faites valider ce point.)
+  `azimut/resources/icons_animated/` ; les paquets PyInstaller contiennent aussi `LICENSE` et
+  `THIRD_PARTY_NOTICES.md` à leur racine (ou dans `Contents/Resources` du bundle macOS).
+- `THIRD_PARTY_NOTICES.md`, finalisé, récapitule tous les composants tiers (FFmpeg GPL, PySide6 LGPL, polices
+  OFL, icônes MIT) ; `packaging/build.py` et les scripts de paquet refusent un paquet sans `LICENSE` ni notice.
+
+(Je ne suis pas juriste : en cas de doute pour une diffusion large ou commerciale, faites valider ce point.)
 
 ## Coût
 

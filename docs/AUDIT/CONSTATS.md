@@ -1,5 +1,10 @@
 # Registre des constats — audit d'Azimut 0.2.0 (état intermédiaire)
 
+> **Mise à jour du 18 décembre 2026 (0.4.1)** : plusieurs constats sont corrigés depuis l'audit 0.2.0
+> (voir « Corrigé (0.4.1) » et « Corrigé (lot 3) » ci-dessous : I18N-001, PKG-001, LOG-003, LOG-004,
+> LOG-008 à LOG-012, PKG-002, SEC-002, H-04, LINT-001, CI-001, AZ-C04). Le reste du document est
+> l'archive de l'audit 0.2.0 ; `RAPPORT_FINAL.md` est une archive datée du 7 novembre 2026.
+
 Format imposé (§ 6 des consignes). « Preuve » = commande exécutée ou test, sinon la mention **lecture de code** est explicite.
 Périmètre réellement lu : voir `RAPPORT_FINAL.md` § « Ce qui n'a pas été lu ». L'absence de constat ailleurs ne prouve rien.
 Les constats antérieurs au lot 0 ont été mesurés avec l'exécuteur de remplacement (`outils/README.md`) ; depuis le lot 0,
@@ -134,7 +139,7 @@ Limite  : les info-bulles n'ont pas de format dans Qt : l'échappement `<qt>` es
           les textes issus de binaires restent affichés tels quels (c'est le but).
 ```
 
-## B. Non corrigés
+## B. Non corrigés (à l'audit 0.2.0 ; certains corrigés depuis, voir leur statut)
 
 ```
 ID: I18N-001 | Gravité: P1 | Module: modules/*/window.py, convert/codec_tree.py, scope/treeview.py | Axe: i18n
@@ -145,10 +150,12 @@ Constat : les fenêtres des 6 modules affichent des chaînes françaises en dur,
           n'ont que 141 messages.
 Preuve  : script AST (voir RAPPORT_FINAL) ; comptage des messages des 27 .ts (141, 0 unfinished).
 Impact  : « 27 langues » annoncées, mais les modules restent en français (promesse non tenue, consigne 7).
-Statut  : Non corrigé — exige PySide6 (lupdate/lrelease, tests Qt) et 27 traductions ; le décompte est un minimum
-          (f-strings, messages de workers/engines non comptés).
-Proposition: lot dédié par module : envelopper en `self.tr()`/`QCoreApplication.translate`, étendre SOURCES, régénérer
-          les .ts, laisser `unfinished` les langues non traduites (repli français) ; test « aucun littéral hors tr() ».
+Correctif: chaînes des 6 modules, de l'Atlas et des workers/engines enveloppées en `tr()`/`QCoreApplication.translate`
+          /`QT_TRANSLATE_NOOP` ; `tools/update_translations.py` extrait tous les modules ; les 27 catalogues `.ts`
+          contiennent 1 446 messages chacun (au 18 décembre 2026), 0 `unfinished`, et les 27 `.qm` sont régénérés.
+Test    : `tests/ui/test_i18n_literals.py`, `tests/ui/test_translatable_strings.py` (AST) ; contrôle de release
+          `python tools/update_translations.py --missing --fallback` (non exécutable localement : `lupdate` absent).
+Statut  : Corrigé (0.4.1).
 ```
 ```
 ID: PKG-001 | Gravité: P1 | Module: packaging/fetch_binaries.py | Axe: chaîne d'approvisionnement
@@ -157,8 +164,12 @@ Constat : vérification SHA-256 permissive : liste de sommes indisponible ou ent
           GitHub. Sources « latest » (BtbN, relocatable-perl) et version d'ExifTool découverte dynamiquement ; les
           sommes viennent de la même origine que les fichiers (protège de la corruption, pas d'une compromission).
 Preuve  : lecture de code (fetch_binaries.py : `_verify_btbn`, `_verify_exiftool`, `install_perl`, `install_ffmpeg_macos`).
-Statut  : Non corrigé — il faut le réseau pour calculer des empreintes de référence.
-Proposition: fichier de verrouillage versionné (URL exactes + SHA-256), échec par défaut, option explicite pour passer outre.
+Correctif: `packaging/binaries.lock.json` versionné (13 archives : URL, taille et SHA-256 ; ExifTool 13.68,
+          FFmpeg n9.1) ; `fetch_binaries.py` échoue par défaut si le verrou manque ou ne couvre pas la plateforme
+          (code 2), si une empreinte diffère (code 3) ou sur un HTTP 404 (code 4) ; `--allow-unpinned` explicite
+          pour un dépannage local seulement.
+Test    : `tests/packaging/test_fetch_binaries.py` (réseau simulé).
+Statut  : Corrigé (0.4.1).
 ```
 ```
 ID: LOG-003 | Gravité: P3 | Module: convert | Axe: logique
@@ -175,7 +186,11 @@ ID: LOG-004 | Gravité: P3 | Module: core/fsutil | Axe: logique / permissions
 Constat : `atomic_write_text` crée ses fichiers en 0600 (mkstemp) ; un fichier normal est 0644. Concerne notamment
           `dedup.export_report` (CSV choisi par l'utilisateur).
 Preuve  : exécution : mode 0o600 après atomic_write_text, 0o644 pour un fichier ordinaire (umask 022).
-Statut  : Non corrigé (choix prudent pour prefs/journaux ; décision du propriétaire, DECISIONS.md D9).
+Correctif: les exports choisis par l'utilisateur (rapport Dedup, rapports Scope et Rename, liste des problèmes
+          Convert) passent en 0644 après écriture atomique (best effort ; échec journalisé en debug) ; préférences,
+          journaux et fichiers internes restent en 0600 (DECISIONS.md D15).
+Test    : `tests/dedup/test_actions.py::test_export_report` vérifie le mode 0644 (hors Windows).
+Statut  : Corrigé (0.4.1).
 ```
 ```
 ID: PKG-002 | Gravité: P3 | Module: packaging/fetch_binaries.py | Axe: sécurité
@@ -190,7 +205,14 @@ Statut  : Corrigé
 ID: H-04 | Gravité: P2 | Module: dépôt | Axe: licences
 Constat : aucun fichier LICENSE pour Azimut ; FFmpeg est distribué en variante GPL (BtbN) alors que BUILD.md écrit « LGPL ou GPL ».
 Preuve  : `ls | grep -i licen` → rien ; fetch_binaries.py (« variante GPL »).
-Statut  : Non corrigé — choix de licence = décision du propriétaire ; ébauche `THIRD_PARTY_NOTICES.md` ajoutée (à valider).
+Correctif: licence **GPL-3.0-or-later** (`LICENSE`, texte canonique GPLv3) ; `pyproject.toml` (PEP 639 :
+          `license`, `license-files`, `readme`, `urls`, dépendances alignées sur `requirements.txt`) ;
+          `THIRD_PARTY_NOTICES.md` finalisé (FFmpeg GPL, PySide6 LGPL, polices OFL, icônes MIT) ; `BUILD.md`,
+          `README.md`, `RELEASING.md` alignés ; `packaging/build.py`, `azimut.spec`, `azimut.iss`, `make_deb.sh`,
+          `make_rpm.sh`, `make_tarball.sh`, `make_appimage.sh` copient ou installent `LICENSE`.
+Test    : `tests/packaging/test_animated_icons_packaging.py` (métadonnées, dépendances, copie et refus si
+          `LICENSE` manque).
+Statut  : Corrigé (0.4.1).
 ```
 ```
 ID: LINT-001 | Gravité: P3 | Module: dépôt | Axe: qualité
@@ -270,7 +292,7 @@ Limite  : sur une plateforme dont `fromtimestamp` refuse les timestamps négatif
           1970 est couvert partout.
 ```
 
-### Non corrigés (prouvés par exécution)
+### Corrigés complémentaires depuis l'audit 0.2.0 (prouvés par exécution)
 
 ```
 ID: LOG-008 | Gravité: P2 | Module: takeout/engine | Axe: appariement ambigu / altération
@@ -298,7 +320,12 @@ ID: LOG-010 | Gravité: P3 | Module: takeout/engine | Axe: affichage / diagnosti
 Constat : un JSON présent mais illisible garde l'état `Sans JSON` (message « JSON illisible : … »).
 Preuve  : `a.jpg` + `a.jpg.json` = `{oops` → état `Sans JSON`, message « JSON illisible : a.jpg.json ».
 Impact  : le tableau compte un JSON illisible comme absent ; le message distingue le cas.
-Statut  : Non corrigé (un état dédié toucherait l'UI et les compteurs).
+Statut  : Corrigé (0.4.1) — état dédié `STATE_ILLEGIBLE` (« JSON illisible ») posé par `analyze` quand le
+          compagnon existe mais est illisible (JSON invalide, trop gros, trop imbriqué, lien/FIFO) ; l'UI
+          l'affiche (filtre des erreurs, compteur « JSON illisible » du résumé). Tests :
+          `tests/takeout/test_takeout.py::test_sidecar_json_recursion_error_is_not_fatal`,
+          `tests/takeout/test_robustness.py::test_oversized_json_is_illisible_and_limit_is_inclusive`,
+          `tests/takeout/test_robustness.py::test_special_or_symlink_sidecar_is_illisible_without_blocking`.
 ```
 ```
 ID: LOG-011 | Gravité: P3 | Module: dedup/engine | Axe: diagnostic
@@ -324,15 +351,16 @@ Constat : `platform_tag()` renvoie `linux-x64` / `windows-x64` quelle que soit l
           le dossier `bin/linux-arm64` n'est jamais consulté (et un binaire x64 embarqué serait choisi).
 Preuve  : `linux/aarch64 → linux-x64`, `linux/arm64 → linux-x64`, `win32/ARM64 → windows-x64`.
 Impact  : binaires embarqués inutilisables sur ARM64 ; repli PATH seulement si `platform_tag` est corrigé.
-Statut  : Non corrigé — déjà répertorié dans `COMPATIBILITE.md` (AZ-C04) ; correctif transverse
-          (`core/binaries.py` + `packaging/fetch_binaries.py` + `packaging/build.py`), hors lot 1.
+Statut  : Corrigé (0.4.1) — `platform_tag()` lit `platform.machine()` et renvoie `linux-arm64` / `windows-arm64`
+          (repli sur FFmpeg et ExifTool du système, aucun binaire ni paquet ARM64 embarqué) ; voir
+          `COMPATIBILITE.md` (AZ-C04). Test : `tests/core/test_binaries.py::test_platform_tag_and_bundled_dir`.
 ```
 
 ### Relecture sans défaut P0 prouvé
 
 - **takeout** : conservation date/GPS sans `overwrite`, UTC/local + `OffsetTime`, vidéos QuickTime, WebM (mtime
-  seule), JSON illisible, orphelins : couverts par les tests existants ou vérifiés par script ; seuls LOG-008 à
-  LOG-010 subsistent.
+  seule), JSON illisible, orphelins : couverts par les tests existants ou vérifiés par script ; les constats
+  LOG-008 à LOG-010 relevés ici sont corrigés depuis (voir ci-dessus).
 - **dedup** : même taille/contenu différent, > 128 Kio avec différence non échantillonnée (empreinte complète),
   trois exemplaires, vides, liens, annulation immédiate, images uniformes : vérifiés par script ; aucun faux groupe
   exact prouvé. Non couvert par les tests (lecture seule) : formats Pillow non lisibles, annulation pendant les

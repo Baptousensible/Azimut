@@ -405,3 +405,44 @@ def test_legacy_dedup_saved_localized_keeps_nested_kinds_translated(qapp):
         i18n.uninstall(qapp)
     assert "Datei(en)" not in translated and "Gruppe(n)" not in translated
     assert "解析" in translated and "同一" in translated and "類似" in translated
+
+
+def test_storage_rejects_oversized_and_deep_documents(tmp_path, monkeypatch):
+    st = LocalJsonStorage(tmp_path)
+    st.save("col", "big", {"data": "x" * 100})
+    monkeypatch.setattr(storage_mod, "MAX_DOCUMENT_BYTES", 50)
+    assert st.load("col", "big") is None
+    (tmp_path / "col" / "deep.json").write_text(
+        '{"a":' * 5000 + "1" + "}" * 5000, encoding="utf-8")
+    assert st.load("col", "deep") is None
+
+
+@pytest.mark.skipif(os.name == "nt", reason="liens symboliques POSIX")
+def test_storage_refuses_symlink_document(tmp_path):
+    st = LocalJsonStorage(tmp_path)
+    (tmp_path / "col").mkdir()
+    real = tmp_path / "real.json"
+    real.write_text('{"v": 1}', encoding="utf-8")
+    (tmp_path / "col" / "link.json").symlink_to(real)
+    assert st.load("col", "link") is None
+
+
+def test_render_summary_spec_tolerates_bad_format_references():
+    class Bad:
+        @property
+        def real(self):
+            raise AttributeError("boom")
+
+        def __getitem__(self, item):
+            raise TypeError("boom")
+
+    spec = {"context": "ModuleWindow", "parts": [
+        ["Essai {v.real}", {"v": Bad()}],
+        ["Essai {v[0]}", {"v": Bad()}],
+    ]}
+    assert render_summary_spec(spec) == ""
+    without_params = {"context": "ModuleWindow", "parts": [
+        ["Essai {v.real}", {}],
+        ["Essai {v[0]}", {}],
+    ]}
+    assert render_summary_spec(without_params) == ""

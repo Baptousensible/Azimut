@@ -8,6 +8,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import hashlib
 import sys
 import zipfile
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -145,6 +146,113 @@ def test_apply_portable_update_replaces_after_wait(tmp_path, monkeypatch):
     assert launched == [str(target.resolve())]
     outcome = read_update_outcome(cache)
     assert outcome is not None and outcome["status"] == "done"
+
+
+def test_check_updates_does_not_claim_up_to_date_for_an_ignored_release(
+        monkeypatch, no_prefs, capsys):
+    class FakeService:
+        last_check_status = "ignored_replay"
+
+        def __init__(self, _prefs):
+            pass
+
+        def check(self, manual=False):
+            return None
+
+    monkeypatch.setattr(updates, "UpdateService", FakeService)
+    assert cli.main(["--check-updates"]) == 0
+    output = capsys.readouterr().out
+    assert "ignorée" in output and "est à jour" not in output
+
+
+def _package_update_args(tmp_path, monkeypatch, kind: str = "rpm", *, downgrade: bool = False):
+    cache = tmp_path / "cache updates"
+    package = cache / "0.3.0" / f"Azimut-0.3.0-linux-x86_64.{kind}"
+    package.parent.mkdir(parents=True)
+    package.write_bytes(b"paquet systeme")
+    executable = tmp_path / "Azimut"
+    executable.write_bytes(b"binaire")
+    monkeypatch.setattr("azimut.core.paths.update_cache_dir", lambda: cache)
+    monkeypatch.setattr(cli, "_wait_for_process_exit", lambda _pid: None)
+    launched: list[Path] = []
+    monkeypatch.setattr(cli, "_launch_detached",
+                        lambda path: launched.append(Path(path)) or True)
+    size = package.stat().st_size
+    digest = hashlib.sha256(package.read_bytes()).hexdigest()
+    args = ["--apply-package-update", str(package), str(os.getpid()), str(size), digest,
+            "0.3.0", kind, str(executable)]
+    if downgrade:
+        args.append("downgrade")
+    return cache, package, args, launched, executable
+
+
+def test_apply_package_update_installs_then_restarts(tmp_path, monkeypatch, capsys):
+    cache, package, args, launched, executable = _package_update_args(tmp_path, monkeypatch)
+    calls: list[tuple[str, str]] = []
+
+    def fake_install(path, kind, *, expected_size, expected_sha256, downgrade=False):
+        calls.append((str(path), kind.value))
+        assert expected_size == package.stat().st_size
+        assert downgrade is False
+
+    monkeypatch.setattr(updates, "install_system_package", fake_install)
+    assert cli.main(args) == 0
+    assert calls == [(str(package.resolve()), "rpm")]
+    assert launched == [executable]
+    outcome = read_update_outcome(cache)
+    assert outcome is not None and outcome["status"] == "done"
+
+
+def test_apply_package_update_passes_the_downgrade_flag(tmp_path, monkeypatch, capsys):
+    cache, package, args, launched, executable = _package_update_args(
+        tmp_path, monkeypatch, downgrade=True)
+    calls: list[bool] = []
+
+    def fake_install(path, kind, *, expected_size, expected_sha256, downgrade=False):
+        calls.append(downgrade)
+
+    monkeypatch.setattr(updates, "install_system_package", fake_install)
+    assert cli.main(args) == 0
+    assert calls == [True]
+    assert launched == [executable]
+    outcome = read_update_outcome(cache)
+    assert outcome is not None and outcome["status"] == "done"
+
+
+def test_apply_package_update_rejects_an_unknown_trailing_flag(tmp_path, monkeypatch, capsys):
+    _cache, _package, args, launched, _executable = _package_update_args(tmp_path, monkeypatch)
+    assert cli.main([*args, "inconnu"]) == 2
+    assert launched == []
+
+
+def test_apply_package_update_records_failure_and_restarts_old_version(
+        tmp_path, monkeypatch, capsys):
+    cache, package, args, launched, executable = _package_update_args(tmp_path, monkeypatch)
+    from azimut.core.updates import write_update_outcome
+
+    write_update_outcome(cache, "0.3.0", "started")
+
+    def fail(*_args, **_kwargs):
+        raise UpdateError("refus", code="apply_package_auth_cancelled")
+
+
+    monkeypatch.setattr(updates, "install_system_package", fail)
+    assert cli.main(args) == 1
+    assert launched == [executable]
+    outcome = read_update_outcome(cache)
+    assert outcome is not None and outcome["status"] == "failed"
+    assert outcome["message"] == "apply_package_auth_cancelled"
+
+
+def test_apply_package_update_rejects_other_kind_or_outside_cache(tmp_path, monkeypatch,
+                                                                   capsys):
+    cache, package, args, _launched, _exe = _package_update_args(tmp_path, monkeypatch)
+    wrong_kind = list(args)
+    wrong_kind[-2] = "deb"
+    assert cli.main(wrong_kind) == 2
+    outside = list(args)
+    outside[1] = str(tmp_path / "hors-cache.rpm")
+    assert cli.main(outside) == 2
 
 
 def test_check_updates_returns_one_on_error(monkeypatch, no_prefs, capsys):

@@ -65,6 +65,7 @@ def _assert_no_visible_literals(relative_path: str) -> None:
 
 def test_atlas_window_has_no_visible_literals():
     _assert_no_visible_literals("azimut/launcher/atlas_window.py")
+    _assert_no_visible_literals("azimut/launcher/atlas_widgets.py")
     _assert_no_visible_literals("azimut/launcher/personal_note.py")
 
 
@@ -77,6 +78,8 @@ def test_module_windows_have_no_visible_literals():
         "azimut/modules/rename/window.py",
         "azimut/modules/tags/window.py",
         "azimut/modules/dedup/window.py",
+        "azimut/modules/dedup/dedup_widgets.py",
         "azimut/modules/scope/window.py",
+        "azimut/modules/scope/tree_model.py",
     ):
         _assert_no_visible_literals(relative_path)

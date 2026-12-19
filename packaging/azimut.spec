@@ -59,10 +59,12 @@ ANIMATED_DIR = ROOT / "azimut" / "resources" / "icons_animated"
 ANIMATED_SVGS = sorted(ANIMATED_DIR.glob("*.svg"))
 ANIMATED_LICENSE = ANIMATED_DIR / "LICENSE-lucide-animated.txt"
 THIRD_PARTY_NOTICE = ROOT / "THIRD_PARTY_NOTICES.md"
-if not ANIMATED_SVGS or not ANIMATED_LICENSE.is_file() or not THIRD_PARTY_NOTICE.is_file():
+LICENSE_FILE = ROOT / "LICENSE"
+if (not ANIMATED_SVGS or not ANIMATED_LICENSE.is_file() or not THIRD_PARTY_NOTICE.is_file()
+        or not LICENSE_FILE.is_file()):
     raise SystemExit(
-        "[azimut.spec] ERREUR : icônes animées, licence MIT ou THIRD_PARTY_NOTICES.md manquants. "
-        "Vérifiez azimut/resources/icons_animated/ avant de construire le paquet."
+        "[azimut.spec] ERREUR : icônes animées, licence MIT, THIRD_PARTY_NOTICES.md ou LICENSE manquants. "
+        "Vérifiez azimut/resources/icons_animated/ et la racine du dépôt avant de construire le paquet."
     )
 print(f"[azimut.spec] {len(ANIMATED_SVGS)} icônes animées et leur licence MIT embarquées.")
 
@@ -173,8 +175,9 @@ for _pkg in ("pillow_heif", "send2trash", "rawpy", "psutil"):
 # embarquées avec leurs licences OFL, toutes vérifiées plus haut.
 DATAS = [
     (str(ROOT / "azimut" / "resources"), "azimut/resources"),
-    # Visible à la racine de toutes les distributions PyInstaller (Windows, macOS, AppImage…).
+    # Visibles dans toutes les distributions PyInstaller (Windows, macOS, AppImage…).
     (str(THIRD_PARTY_NOTICE), "."),
+    (str(LICENSE_FILE), "."),
 ] + _bundled_binaries() + EXTRA_DATAS
 ICON = _icon()
 

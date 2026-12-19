@@ -1,5 +1,7 @@
 # Plan de l'audit d'Azimut 0.2.0 (avancement)
 
+> **Archive de l'audit 0.2.0** : état courant 0.4.1 dans `CONSTATS.md` (mise à jour du 18 décembre 2026).
+
 Légende : [x] fait et prouvé · [~] partiel · [ ] à faire. Ordre : P0 sécurité/perte de données → P0/P1 plantages et logique →
 P1 affichage/ergonomie → P2 polyvalence/compatibilité → P3 docs/hygiène.
 
@@ -20,16 +22,16 @@ P1 affichage/ergonomie → P2 polyvalence/compatibilité → P3 docs/hygiène.
   des tests (`lot1a_cas_limites.md`, `lot1b_cas_limites.md`, `lot1c_cas_limites.md`).
 
 ## Lot 2 — P1
-- [ ] PKG-001 (empreintes épinglées, échec par défaut). *Fichiers* : `packaging/fetch_binaries.py`, nouveau fichier de verrouillage. *Test* : unitaires avec réseau simulé. *Nécessite le réseau.*
-- [ ] I18N-001 (chaînes des modules). *Fichiers* : `modules/*/window.py`, `convert/codec_tree.py`, `scope/treeview.py`, `tools/update_translations.py`, 27 `.ts/.qm`. *Test* : « aucun littéral visible hors `tr()` » (AST) + régénération reproductible (`git diff` nul). *Risque* : élevé (régressions d'affichage) → un module par commit, captures avant/après. *Parallélisable par module.*
+- [x] PKG-001 (empreintes épinglées, échec par défaut) : `packaging/binaries.lock.json`, codes d'échec 2/3/4, `--allow-unpinned` explicite, tests à réseau simulé.
+- [x] I18N-001 (chaînes des modules) : 27 catalogues complets (1 446 messages chacun au 18 décembre 2026, 0 `unfinished`), tests AST `tests/ui/test_i18n_literals.py` et `test_translatable_strings.py`, contrôle release `--missing --fallback`.
 
 ## Lot 3 — P2
 - [x] LOG-002 (repli libaom pour AV1 < 64 px, `ea3fc33`) · [x] LOG-013 (encodage d'image figé arrêté à 180 s, un
-  seul réessai avec le preset suivant, `1e8a427`) · [ ] SEC-002 (PlainText sur les labels de données externes) · [ ] I18N-003 (RTL, `qtbase_*` zh/nb) · [ ] AZ-C03/C14 (`fit_window_size`) · [ ] AZ-C04/C07/C10/C11/C12/C13 · [ ] H-04 (licence).
-- [ ] Configuration ruff raisonnable + tri des constats (LINT-001) ; bandit ; vulture ; `pip-audit`.
+  seul réessai avec le preset suivant, `1e8a427`) · [x] SEC-002 (PlainText sur les labels de données externes) · [ ] I18N-003 (RTL, `qtbase_*` zh/nb) · [x] AZ-C03/C14 (`fit_to_screen` / `fit_to_content`, `tests/core/test_screenfit.py`) · [x] AZ-C04 (tags ARM64 + repli PATH, voir `COMPATIBILITE.md`) · [ ] AZ-C07/C11/C12/C13 · [x] AZ-C10 (`name_key()` NFC dans `DirIndex`, `tests/takeout/test_unicode_names.py`) · [x] H-04 (licence GPL-3.0-or-later, `LICENSE`, `THIRD_PARTY_NOTICES.md`, paquets).
+- [x] Configuration ruff raisonnable + tri des constats (LINT-001) ; [ ] bandit ; vulture (non exécutés dans la CI) ; [~] `pip-audit` (exécuté en CI sur `requirements-build.txt` seulement, pas sur les dépendances d'exécution).
 
 ## Lot 4 — P3
-- [x] D-01…D-06 · [ ] LOG-003 · [ ] LOG-004 (décision) · [ ] PKG-002 · [ ] CI-001 (Python 3.11).
+- [x] D-01…D-06 · [x] LOG-003 · [x] LOG-004 (exports en 0644, préfs/journaux en 0600) · [x] LOG-010 (état « JSON illisible ») · [x] PKG-002 · [x] CI-001 (Python 3.11).
 
 ## Phase 4 — Vérification globale (§ 8)
 Voir `RAPPORT_FINAL.md` : la matrice est remplie avec le statut réel de chaque ligne. `pytest -q` et `-W error` sont

@@ -34,16 +34,20 @@ cp -a "$DIST/." "$PKGROOT/opt/azimut/"
 ln -s /opt/azimut/Azimut "$PKGROOT/usr/bin/azimut"
 write_icons "$PKGROOT"
 write_desktop "$PKGROOT/usr/share/applications/azimut.desktop"
-install -m 0644 THIRD_PARTY_NOTICES.md README.md "$PKGROOT/usr/share/doc/azimut/"
+install -m 0644 LICENSE THIRD_PARTY_NOTICES.md README.md "$PKGROOT/usr/share/doc/azimut/"
 
 cat > "$PKGROOT/usr/share/doc/azimut/copyright" <<'EOF'
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: Azimut
-Comment: La licence d'Azimut n'est pas encore fixée. Les composants tiers et leurs
- licences sont détaillés dans THIRD_PARTY_NOTICES.md, joint à ce paquet.
+Source: https://github.com/Baptousensible/Azimut
+Comment: Azimut est distribué sous GNU GPL v3.0 ou ultérieure. Les composants tiers et
+ leurs licences sont détaillés dans THIRD_PARTY_NOTICES.md, joint à ce paquet.
 Files: *
-Copyright: Azimut contributors
-License: Unspecified
+Copyright: 2026 Azimut contributors
+License: GPL-3.0-or-later
+ On Debian systems, the complete text of the GNU General Public License version 3
+ can be found in /usr/share/common-licenses/GPL-3. Le texte intégral est aussi joint
+ dans /usr/share/doc/azimut/LICENSE.
 EOF
 
 INSTALLED_SIZE="$(du -sk "$PKGROOT" | cut -f1)"

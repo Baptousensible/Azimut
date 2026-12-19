@@ -248,6 +248,17 @@ def test_list_cell_keeps_line_breaks_visible():
 def test_lists_readme_describes_complete_catalogs(tmp_path, monkeypatch, capsys):
     """À zéro entrée en attente, le README ne doit pas afficher « langues à traduire »."""
     import tools.update_translations as translations
+    # Catalogues complets dédiés : les vrais catalogues peuvent porter des traductions en attente.
+    fixtures = []
+    for real in sorted(i18n.translations_dir().glob("azimut_*.ts")):
+        fixture = tmp_path / real.name
+        fixture.write_text(
+            '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE TS><TS version="2.1" language="en">'
+            '<context><name>Demo</name><message><source>Présente</source>'
+            '<translation>Present</translation></message></context></TS>',
+            encoding="utf-8")
+        fixtures.append(fixture)
+    monkeypatch.setattr(translations, "_catalogs", lambda: fixtures)
     monkeypatch.setattr(translations, "DOCS", tmp_path)
     assert translations.lists() == 0
     readme = (tmp_path / "README.md").read_text(encoding="utf-8")

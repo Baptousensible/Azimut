@@ -1,8 +1,8 @@
-"""Mises à jour d'Azimut : manifeste signé, téléchargement vérifié, handoff natif.
+"""Mises à jour d'Azimut : manifeste signé, téléchargement vérifié, installation native.
 
-Le cœur ne dépend pas de Qt et n'exécute jamais un fichier téléchargé : l'interface
-demande confirmation, ouvre l'installeur natif ou le dossier, et laisse le système
-appliquer le paquet.
+Le cœur ne dépend pas de Qt et n'exécute jamais un fichier téléchargé comme un programme :
+l'interface demande confirmation, puis confie le paquet vérifié au mécanisme natif
+(remplacement transactionnel, installeur, gestionnaire de paquets de la distribution).
 """
 from __future__ import annotations
 
@@ -21,13 +21,26 @@ from .apply import (
 )
 from .catalog import (
     CATALOG_SCHEMA,
+    LATEST_CATALOG_URL,
     MAX_CATALOG_AGE,
     Catalog,
     build_catalog,
     parse_catalog,
     verify_catalog_manifest,
 )
-from .install import InstallKind, InstallTarget, detect_install_target, mark_downloaded
+from .install import (
+    KIND_ASSET_KEYS,
+    InstallKind,
+    InstallTarget,
+    asset_key_matches_kind,
+    detect_install_target,
+    mark_downloaded,
+)
+from .package_install import (
+    can_install_package,
+    install_system_package,
+    package_install_command,
+)
 from .manifest import (
     RELEASES_URL,
     Asset,
@@ -42,7 +55,10 @@ from .manifest import (
 )
 from .service import (
     CHECK_INTERVAL,
+    IGNORED_CHECK_STATUSES,
     LATEST_MANIFEST_URL,
+    RELEASES_FEED_URL,
+    AvailableVersion,
     CancelledError,
     CheckResult,
     DownloadError,
@@ -57,15 +73,20 @@ from .service import (
 
 __all__ = [
     "Asset",
+    "AvailableVersion",
     "CATALOG_SCHEMA",
     "CHECK_INTERVAL",
     "CancelledError",
     "Catalog",
     "CheckResult",
     "DownloadError",
+    "IGNORED_CHECK_STATUSES",
     "InstallKind",
     "InstallTarget",
+    "KIND_ASSET_KEYS",
+    "LATEST_CATALOG_URL",
     "LATEST_MANIFEST_URL",
+    "RELEASES_FEED_URL",
     "MAX_CATALOG_AGE",
     "Manifest",
     "ManifestError",
@@ -80,10 +101,13 @@ __all__ = [
     "apply_macos_dmg_update",
     "apply_tar_update",
     "apply_zip_update",
-    "build_asset_url",
+    "asset_key_matches_kind",
+    "build_asset_url", "can_install_package",
     "build_catalog",
     "detect_install_target",
+    "install_system_package",
     "is_allowed_url",
+    "package_install_command",
     "is_valid_asset_name",
     "mark_downloaded",
     "parse_catalog",

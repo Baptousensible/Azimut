@@ -25,6 +25,9 @@ from azimut.core.updates.manifest import (
 )
 
 CATALOG_SCHEMA = 1
+LATEST_CATALOG_URL = (
+    f"https://github.com/{REPOSITORY}/releases/latest/download/update-catalog.json"
+)
 MAX_CATALOG_BYTES = 16 * 1024
 MAX_CATALOG_AGE = timedelta(hours=24)
 MAX_CATALOG_FUTURE_SKEW = timedelta(minutes=5)

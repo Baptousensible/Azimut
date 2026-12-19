@@ -4,11 +4,12 @@ from __future__ import annotations
 import csv
 import io
 import os
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import (QAbstractTableModel, QCoreApplication, QItemSelectionModel, QModelIndex, Qt, QTimer,
-                            QUrl)
+from PySide6.QtCore import (QAbstractTableModel, QCoreApplication, QItemSelectionModel, QModelIndex,
+                            QT_TRANSLATE_NOOP, Qt, QTimer, QUrl)
 from PySide6.QtGui import QCloseEvent, QDesktopServices
 from PySide6.QtWidgets import (QAbstractItemView, QDialog, QDialogButtonBox, QFrame, QHeaderView,
                                QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea, QTableView, QVBoxLayout,
@@ -34,27 +35,44 @@ from azimut.ui.widgets import Card, Column, DataTable, DropZone, MediaPreview, p
 _log = get_logger("rename.window")
 
 COLUMNS = [
-    Column("check", QCoreApplication.translate("RenameWindow", "Sél."), width=56, align="center"),
-    Column("before_dir", QCoreApplication.translate("RenameWindow", "Dossier avant"), width=114),
-    Column("before_name", QCoreApplication.translate("RenameWindow", "Nom avant"), width=250, stretch=True),
-    Column("after_dir", QCoreApplication.translate("RenameWindow", "Dossier après"), width=114),
-    Column("after_name", QCoreApplication.translate("RenameWindow", "Nom après"), width=250, stretch=True),
-    Column("date", QCoreApplication.translate("RenameWindow", "Date retenue"), width=150),
-    Column("status", QCoreApplication.translate("RenameWindow", "Statut"), width=150),
+    Column("check", QT_TRANSLATE_NOOP("RenameWindow", "Sél."), width=56, align="center"),
+    Column("before_dir", QT_TRANSLATE_NOOP("RenameWindow", "Dossier avant"), width=114),
+    Column("before_name", QT_TRANSLATE_NOOP("RenameWindow", "Nom avant"), width=250, stretch=True),
+    Column("after_dir", QT_TRANSLATE_NOOP("RenameWindow", "Dossier après"), width=114),
+    Column("after_name", QT_TRANSLATE_NOOP("RenameWindow", "Nom après"), width=250, stretch=True),
+    Column("date", QT_TRANSLATE_NOOP("RenameWindow", "Date retenue"), width=150),
+    Column("status", QT_TRANSLATE_NOOP("RenameWindow", "Statut"), width=150),
 ]
-FILTERS = (QCoreApplication.translate("RenameWindow", "À renommer"), QCoreApplication.translate("RenameWindow", "Tout"), QCoreApplication.translate("RenameWindow", "Déjà conformes"), QCoreApplication.translate("RenameWindow", "Ignorés (décochés)"), QCoreApplication.translate("RenameWindow", "Sans date"), QCoreApplication.translate("RenameWindow", "Date de modification (à vérifier)"), QCoreApplication.translate("RenameWindow", "Nom invalide"))
+FILTERS = (
+    QT_TRANSLATE_NOOP("RenameWindow", "À renommer"),
+    QT_TRANSLATE_NOOP("RenameWindow", "Tout"),
+    QT_TRANSLATE_NOOP("RenameWindow", "Déjà conformes"),
+    QT_TRANSLATE_NOOP("RenameWindow", "Ignorés (décochés)"),
+    QT_TRANSLATE_NOOP("RenameWindow", "Sans date"),
+    QT_TRANSLATE_NOOP("RenameWindow", "Date de modification (à vérifier)"),
+    QT_TRANSLATE_NOOP("RenameWindow", "Nom invalide"),
+)
 _Yes, _No = QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No
 STATUS_TEXT = {
-    eng.STATUS_RENAME: QCoreApplication.translate("RenameWindow", "À renommer"),
-    eng.STATUS_OK: QCoreApplication.translate("RenameWindow", "Déjà conforme"),
-    eng.STATUS_SKIPPED: QCoreApplication.translate("RenameWindow", "Ignoré (décoché)"),
-    eng.STATUS_NO_DATE: QCoreApplication.translate("RenameWindow", "Sans date — ignoré"),
-    eng.STATUS_INVALID: QCoreApplication.translate("RenameWindow", "Nom invalide — ignoré"),
+    eng.STATUS_RENAME: QT_TRANSLATE_NOOP("RenameWindow", "À renommer"),
+    eng.STATUS_OK: QT_TRANSLATE_NOOP("RenameWindow", "Déjà conforme"),
+    eng.STATUS_SKIPPED: QT_TRANSLATE_NOOP("RenameWindow", "Ignoré (décoché)"),
+    eng.STATUS_NO_DATE: QT_TRANSLATE_NOOP("RenameWindow", "Sans date — ignoré"),
+    eng.STATUS_INVALID: QT_TRANSLATE_NOOP("RenameWindow", "Nom invalide — ignoré"),
 }
 SOURCE_TEXT = {
-    eng.SOURCE_META: QCoreApplication.translate("RenameWindow", "métadonnées"),
-    eng.SOURCE_MTIME: QCoreApplication.translate("RenameWindow", "date de modification (à vérifier)"),
+    eng.SOURCE_META: QT_TRANSLATE_NOOP("RenameWindow", "métadonnées"),
+    eng.SOURCE_MTIME: QT_TRANSLATE_NOOP("RenameWindow", "date de modification (à vérifier)"),
 }
+
+
+def _translate_label(text: str) -> str:
+    """Traduit un libellé extrait par ``QT_TRANSLATE_NOOP`` au moment de l'affichage."""
+    return QCoreApplication.translate("RenameWindow", text)
+
+
+def _columns() -> list[Column]:
+    return [replace(column, title=_translate_label(column.title)) for column in COLUMNS]
 
 
 def _passes(row: eng.RenameRow, index: int) -> bool:
@@ -146,7 +164,7 @@ class RenameWindow(ModuleWindow):
         bar = FlowLayout(h_spacing=8, v_spacing=6)
         bar.addWidget(QLabel(self.tr("Afficher :")))
         self.cmb_filter = NoWheelComboBox()
-        self.cmb_filter.addItems(FILTERS)
+        self.cmb_filter.addItems([_translate_label(label) for label in FILTERS])
         self.cmb_filter.currentIndexChanged.connect(self._on_filter_changed)
         bar.addWidget(self.cmb_filter)
         self.btn_all = QPushButton(self.tr("Cocher la sélection"))
@@ -161,7 +179,7 @@ class RenameWindow(ModuleWindow):
         bar.addWidget(self.btn_clear)
         lay.addLayout(bar)
 
-        self.table = DataTable(COLUMNS)
+        self.table = DataTable(_columns())
         self.table.set_empty_text(self.tr("Aucun fichier : ouvrez des photos, vidéos ou fichiers audio."))
         self.table.rowActivated.connect(lambda r: self._set_checked([r], None))
         self.table.selectionRowsChanged.connect(lambda _rows: self._on_selection())
@@ -522,7 +540,7 @@ class RenameWindow(ModuleWindow):
             after_dir, after_name = self._location_name(r.new_path if show_after else r.path)
             tag = "warn" if r.status == eng.STATUS_RENAME and r.source == eng.SOURCE_MTIME \
                 else eng.TAG_BY_STATUS.get(r.status, "")
-            status_label = STATUS_TEXT.get(r.status, r.status)
+            status_label = _translate_label(STATUS_TEXT.get(r.status, r.status))
             rows.append({"check": box, "_icon_check": "check" if selectable and r.checked else None,
                          "before_dir": before_dir, "before_name": before_name,
                          "after_dir": after_dir, "after_name": after_name,
@@ -660,8 +678,8 @@ class RenameWindow(ModuleWindow):
                        "Source : {source}\nStatut : {status}").format(
             before=r.old_name, after=after,
             date=r.date.strftime("%Y-%m-%d %H:%M:%S") if r.date else "—",
-            source=SOURCE_TEXT.get(r.source, r.source or "—"),
-            status=STATUS_TEXT.get(r.status, r.status))
+            source=_translate_label(SOURCE_TEXT.get(r.source, r.source or "—")),
+            status=_translate_label(STATUS_TEXT.get(r.status, r.status)))
         if r.issue:
             info += "\n" + self.tr("Problème : {issue}").format(issue=r.issue)
         self.lbl_info.setText(info)
@@ -970,6 +988,10 @@ class RenameWindow(ModuleWindow):
         except (OSError, UnicodeError, csv.Error) as exc:
             plain_message(self, QMessageBox.Icon.Critical, self.tr("Erreur"), str(exc))
             return
+        try:                       # export choisi par l'utilisateur : droits d'un fichier ordinaire
+            os.chmod(path, 0o644)
+        except OSError as exc:
+            _log.debug("Droits du plan exporté non modifiés (%s) : %s", path, exc)
         self.log_panel.append_log("OK", f"Plan exporté : {path}")
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - API Qt

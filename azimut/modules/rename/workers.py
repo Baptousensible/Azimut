@@ -15,7 +15,7 @@ from azimut.core.logs import get_logger
 from azimut.core.storage import get_storage
 from azimut.core.workers import BaseWorker
 from azimut.modules.rename import engine as eng
-from azimut.modules.tags import engine as tags
+from azimut.modules.tags import api as tags
 
 _log = get_logger("rename.workers")
 

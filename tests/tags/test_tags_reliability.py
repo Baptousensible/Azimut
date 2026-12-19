@@ -585,3 +585,99 @@ def test_delete_undo_batch_keeps_main_when_part_survives(tmp_path):
     eng.delete_undo_batch(storage, eng.UNDO_COLLECTION, key)
     assert storage.load(eng.UNDO_COLLECTION, key) is not None
     assert eng.load_undo_record(storage, eng.UNDO_COLLECTION, key)["files"] == [item]
+
+
+def test_session_pump_signals_oversized_line_and_stops_queue():
+    import io
+    import queue
+    import threading
+
+    lines: queue.Queue = queue.Queue()
+    wk._ExifToolSession._pump(io.BytesIO(b"x" * 64 + b"\n"), lines, max_line=16)
+    assert lines.get_nowait() is wk._SESSION_LINE_OVERFLOW
+
+    truncated: queue.Queue = queue.Queue()
+    wk._ExifToolSession._pump(io.BytesIO(b"y" * 64 + b"\n"), truncated, max_line=16,
+                              truncate=True)
+    assert truncated.get_nowait() == "y" * 16
+
+    full: queue.Queue = queue.Queue(maxsize=1)
+    assert wk._ExifToolSession._put(full, "a", threading.Event()) is True
+    stop = threading.Event()
+    stop.set()
+    assert wk._ExifToolSession._put(full, "b", stop) is False
+
+
+def test_failed_write_that_changed_file_keeps_undo_record(tmp_path, store, qapp, monkeypatch):
+    target = tmp_path / "a.jpg"
+    target.write_bytes(b"contenu initial")
+    writes: list[Path] = []
+
+    def read(self, paths, *, numeric=False):
+        return [{"SourceFile": str(paths[0]), "File:FileType": "JPEG",
+                 "File:FileTypeExtension": "jpg", "XMP-dc:Title": "ancien"}]
+
+    def write(self, path, tag_args, *, numeric=False, backup=False):
+        writes.append(Path(path))
+        Path(path).write_bytes(Path(path).read_bytes() + b"mutation")
+        return False, "échec simulé après mutation"
+
+    monkeypatch.setattr(wk.WriteWorker, "read_records", read)
+    monkeypatch.setattr(wk.WriteWorker, "write_tags", write)
+    res = run_sync(wk.WriteWorker(Path("/usr/bin/exiftool"), [target],
+                                  [TagChange("set", "XMP-dc:Title", "nouveau")]))
+    assert writes == [target] and res["key"]
+    assert store.list_keys(eng.UNDO_COLLECTION) == [res["key"]]
+    assert store.list_keys(eng.UNDO_PARTS_COLLECTION) == []
+    record = eng.load_undo_record(store, eng.UNDO_COLLECTION, res["key"])
+    assert record and record["files"][0].get("uncertain") is True
+    assert record["files"][0].get("post") is not None
+
+
+def test_failed_write_that_left_file_intact_drops_undo(tmp_path, store, qapp, monkeypatch):
+    target = tmp_path / "b.jpg"
+    target.write_bytes(b"contenu initial")
+
+    def read(self, paths, *, numeric=False):
+        return [{"SourceFile": str(paths[0]), "File:FileType": "JPEG",
+                 "File:FileTypeExtension": "jpg", "XMP-dc:Title": "ancien"}]
+
+    def write(self, path, tag_args, *, numeric=False, backup=False):
+        return False, "refus sans mutation"
+
+    monkeypatch.setattr(wk.WriteWorker, "read_records", read)
+    monkeypatch.setattr(wk.WriteWorker, "write_tags", write)
+    res = run_sync(wk.WriteWorker(Path("/usr/bin/exiftool"), [target],
+                                  [TagChange("set", "XMP-dc:Title", "nouveau")]))
+    assert res["written"] == [] and res["key"] is None
+    assert store.list_keys(eng.UNDO_COLLECTION) == []
+    assert store.list_keys(eng.UNDO_PARTS_COLLECTION) == []
+
+
+def test_failed_undo_write_that_mutated_file_can_resume(tmp_path, store, qapp, monkeypatch):
+    target = tmp_path / "a.jpg"
+    target.write_bytes(b"contenu initial")
+    st = target.stat()
+    key = eng.new_undo_key()
+    item = eng.snapshot_record(target, st.st_mtime, {"XMP-dc:Title": "ancien"}, [],
+                               atime=st.st_atime, post=eng.file_fingerprint(target))
+    item["index"] = 1
+    store.save(eng.UNDO_COLLECTION, key, eng.undo_record([item], [], complete=True))
+    state = {"fail": True}
+
+    def write(self, path, tag_args, *, numeric=False, backup=False):
+        if state["fail"]:
+            Path(path).write_bytes(Path(path).read_bytes() + b"mutation")
+            return False, "échec simulé après mutation"
+        return True, ""
+
+    monkeypatch.setattr(wk.UndoWorker, "write_tags", write)
+    first = run_sync(wk.UndoWorker(Path("/usr/bin/exiftool"), key))
+    assert first["restored"] == [] and first["failed"] == 1 and first["remaining"] == 1
+    saved = eng.load_undo_record(store, eng.UNDO_COLLECTION, key)
+    assert saved and eng.fingerprint_matches(saved["files"][0].get("post"),
+                                              eng.file_fingerprint(target))
+    state["fail"] = False
+    second = run_sync(wk.UndoWorker(Path("/usr/bin/exiftool"), key))
+    assert second["restored"] == [target] and second["failed"] == 0 and second["remaining"] == 0
+    assert store.list_keys(eng.UNDO_COLLECTION) == []

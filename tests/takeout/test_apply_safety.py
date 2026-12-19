@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from azimut.modules.tags import engine as tags
 from azimut.modules.takeout import engine as eng
 from azimut.modules.takeout import workers as tk
 
@@ -61,24 +62,37 @@ def run_worker(worker) -> tuple[dict, list[tuple[str, str]]]:
 
 
 class _RecordingStorage:
-    """Stockage en mémoire : compte les réécritures de l'instantané d'annulation."""
+    """Stockage en mémoire : enregistre chaque écriture et sa taille (fichiers du document)."""
 
     def __init__(self, fail: bool = False) -> None:
-        self.saves: list[tuple[str, int]] = []
+        self.saves: list[tuple[str, str, int]] = []
         self.fail = fail
-        self.keys: set[str] = set()
+        self.main_keys: set[str] = set()
+        self.part_keys: set[str] = set()
+        self.docs: dict[str, dict] = {}
 
     def save(self, collection: str, key: str, data: dict) -> None:
         if self.fail:
             raise OSError("disque plein")
-        self.keys.add(key)
-        self.saves.append((key, len(data.get("files", []))))
+        if collection == tags.undo_parts_collection(eng.UNDO_COLLECTION):
+            self.part_keys.add(key)
+            count = 1 if isinstance(data.get("file"), dict) else 0
+            self.saves.append((collection, key, count))
+        else:
+            self.main_keys.add(key)
+            self.saves.append((collection, key, len(data.get("files", []))))
+            self.docs[key] = data
 
     def list_keys(self, collection: str) -> list[str]:
-        return sorted(self.keys)
+        if collection == tags.undo_parts_collection(eng.UNDO_COLLECTION):
+            return sorted(self.part_keys)
+        return sorted(self.main_keys)
 
     def delete(self, collection: str, key: str) -> None:
-        self.keys.discard(key)
+        if collection == tags.undo_parts_collection(eng.UNDO_COLLECTION):
+            self.part_keys.discard(key)
+        else:
+            self.main_keys.discard(key)
 
     def load(self, collection: str, key: str) -> dict | None:
         return None
@@ -196,11 +210,21 @@ def test_undo_snapshot_is_written_during_the_batch(tmp_path, qapp, monkeypatch):
 
     out, _logs = run_worker(tk.ApplyWorker(Path("exiftool"), items, eng.Options(), roots=[tmp_path]))
 
-    sizes = [count for _key, count in store.saves]
-    assert sizes[0] == tk.UNDO_CHECKPOINT_FILES
-    assert sizes[-1] == 30
-    assert len({key for key, _count in store.saves}) == 1          # une seule annulation, mise à jour
-    assert out["result"]["key"] in store.keys
+    # Instantané incrémental : le document principal est ouvert (incomplet, 0 fichier) avant
+    # la première écriture, chaque fichier a sa partie enregistrée avant sa propre écriture,
+    # puis le lot est refermé en un document complet unique de 30 fichiers.
+    main_saves = [(key, count) for collection, key, count in store.saves
+                  if collection == eng.UNDO_COLLECTION]
+    part_saves = [(key, count) for collection, key, count in store.saves
+                  if collection == tags.undo_parts_collection(eng.UNDO_COLLECTION)]
+    assert len(main_saves) == 2
+    assert main_saves[0][1] == 0 and main_saves[-1][1] == 30
+    assert len({key for key, _count in main_saves}) == 1          # une seule annulation, mise à jour
+    assert len({key for key, _count in part_saves}) == 30         # une partie par fichier
+    key = out["result"]["key"]
+    assert key in store.main_keys
+    assert store.part_keys == set()                               # parties nettoyées après finalisation
+    assert store.docs[key].get("complete") is True and len(store.docs[key]["files"]) == 30
 
 
 def test_failed_undo_snapshot_stops_before_more_writes(tmp_path, qapp, monkeypatch):

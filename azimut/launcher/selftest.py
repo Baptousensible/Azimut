@@ -28,7 +28,7 @@ def _check_qt() -> dict[str, Any]:
         from PySide6.QtCore import QCoreApplication, qVersion
         from PySide6.QtWidgets import QApplication  # noqa: F401 - vérifie la présence des plugins
         return {"ok": True, "pyside6": PySide6.__version__, "qt": qVersion(),
-                "app": QCoreApplication.instance() is not None or True}
+                "app": QCoreApplication.instance() is not None}
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
@@ -44,17 +44,26 @@ def _check_pillow() -> dict[str, Any]:
         info["avif_save"] = "AVIF" in Image.SAVE
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
-    try:  # C1 : azimut.core.imaging.register_heif ; repli direct si le module n'existe pas encore
-        try:
-            from azimut.core.imaging import register_heif
-            info["heif"] = bool(register_heif())
-        except ImportError:
-            import pillow_heif
-            pillow_heif.register_heif_opener()
-            info["heif"] = True
-    except Exception:  # noqa: BLE001 - facultatif
-        info["heif"] = False
+    info["heif"] = _heif_available()
     return info
+
+
+def _heif_available() -> bool:
+    """HEIC lisible par Pillow : même contrôle que Convert, repli direct si le module manque."""
+    try:
+        from azimut.modules.convert.imaging import heif_available
+        return bool(heif_available())
+    except Exception:  # noqa: BLE001 - module ou sonde indisponible : repli direct
+        return _heif_available_direct()
+
+
+def _heif_available_direct() -> bool:
+    try:
+        import pillow_heif
+        pillow_heif.register_heif_opener()
+        return True
+    except Exception:  # noqa: BLE001 - composant facultatif
+        return False
 
 
 def _check_send2trash() -> dict[str, Any]:

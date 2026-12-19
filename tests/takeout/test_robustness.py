@@ -69,21 +69,27 @@ class _OrderStorage:
         self.events = events
         self.fail = fail
         self.docs: dict[str, dict] = {}
+        self.parts: dict[str, dict] = {}
 
     def save(self, collection: str, key: str, data: dict) -> None:
         if self.fail:
             raise OSError("disque plein")
-        self.events.append(("save", len(data.get("files", []))))
-        self.docs[key] = data
+        if collection == tags.undo_parts_collection(eng.UNDO_COLLECTION):
+            item = data.get("file") if isinstance(data.get("file"), dict) else data
+            self.events.append(("save_part", 1 if item else 0))
+            self.parts[key] = data
+        else:
+            self.events.append(("save", len(data.get("files", []))))
+            self.docs[key] = data
 
     def list_keys(self, collection: str) -> list[str]:
-        return sorted(self.docs)
+        return sorted(self.parts if collection == tags.undo_parts_collection(eng.UNDO_COLLECTION) else self.docs)
 
     def delete(self, collection: str, key: str) -> None:
-        self.docs.pop(key, None)
+        (self.parts if collection == tags.undo_parts_collection(eng.UNDO_COLLECTION) else self.docs).pop(key, None)
 
     def load(self, collection: str, key: str) -> dict | None:
-        return self.docs.get(key)
+        return (self.parts if collection == tags.undo_parts_collection(eng.UNDO_COLLECTION) else self.docs).get(key)
 
 
 # ── Appariement et analyse ────────────────────────────────────────────────────
@@ -322,9 +328,13 @@ def test_undo_snapshot_of_group_is_saved_before_any_write(tmp_path, qapp, monkey
     monkeypatch.setattr(tk.ApplyWorker, "read_records", _fake_read([]))
     monkeypatch.setattr(tk.ApplyWorker, "write_tags", _fake_write([], lambda _p: events.append("write")))
     out, _logs = _run_worker(tk.ApplyWorker(Path("exiftool"), items, eng.Options(), roots=[tmp_path]))
+    # Instantané incrémental : le document principal incomplet et la partie du fichier sont
+    # enregistrés avant chaque écriture ; le document complet (3 fichiers) est refermé après.
     assert out["result"]["key"] in store.docs
-    assert events[0] == ("save", 3)
-    assert events.index(("save", 3)) < events.index("write")
+    assert events[0] == ("save", 0)
+    assert events.index(("save", 0)) < events.index("write")
+    assert events[-1] == ("save", 3)
+    assert store.docs[out["result"]["key"]]["complete"] is True
 
 
 def test_all_writes_failing_returns_no_undo_key(tmp_path, qapp, monkeypatch):
@@ -341,7 +351,7 @@ def test_all_writes_failing_returns_no_undo_key(tmp_path, qapp, monkeypatch):
     out, _logs = _run_worker(tk.ApplyWorker(Path("exiftool"), items, eng.Options(), roots=[tmp_path]))
     assert {state for state, _msg in out["result"]["states"].values()} == {eng.STATE_ERROR}
     assert out["result"]["key"] is None
-    assert store.docs == {}
+    assert store.docs == {} and store.parts == {}
 
 
 def test_cancelling_during_write_keeps_an_undo_record(tmp_path, qapp, monkeypatch):
@@ -585,3 +595,46 @@ def test_takeout_sidebar_and_columns_stay_readable_at_default_and_zoom(qapp):
     finally:
         ThemeManager.instance().set_zoom(previous_zoom)
         w.close()
+
+
+def test_failed_write_that_changed_file_keeps_undo_record(tmp_path, qapp, monkeypatch):
+    """Un échec signalé après mutation partielle ne doit pas effacer l'instantané d'annulation."""
+    items = _make_items(tmp_path, 1)
+    events: list[object] = []
+    store = _OrderStorage(events)
+    monkeypatch.setattr(tk, "get_storage", lambda: store)
+    monkeypatch.setattr(tk.ApplyWorker, "read_records", _fake_read([]))
+
+    def fail_after_mutation(self, path, tag_args, *, numeric=False, backup=False):
+        Path(path).write_bytes(Path(path).read_bytes() + b"mutation")
+        return False, "échec simulé après mutation"
+
+    monkeypatch.setattr(tk.ApplyWorker, "write_tags", fail_after_mutation)
+    out, _logs = _run_worker(tk.ApplyWorker(Path("exiftool"), items, eng.Options(), roots=[tmp_path]))
+    result = out["result"]
+    assert result["states"][0][0] == eng.STATE_ERROR
+    key = result["key"]
+    assert key and key in store.docs
+    record = store.docs[key]["files"][0]
+    assert record.get("uncertain") is True and record.get("post") is not None
+    assert store.parts == {}
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="chmod de dossier non pertinent sous Windows")
+def test_analyze_and_worker_report_unreadable_folder(tmp_path, qapp):
+    (tmp_path / "ok.jpg").write_bytes(b"x")
+    (tmp_path / "ok.jpg.json").write_text(_json_payload("ok.jpg"), encoding="utf-8")
+    broken = tmp_path / "broken"
+    broken.mkdir()
+    (broken / "hidden.jpg").write_bytes(b"x")
+    os.chmod(broken, 0)
+    try:
+        if os.access(broken, os.R_OK):
+            pytest.skip("droits non applicables sur cette machine")
+        seen: list[tuple[Path, OSError]] = []
+        analysis = eng.analyze(tmp_path, on_error=lambda p, exc: seen.append((Path(p), exc)))
+        assert len(analysis.items) == 1 and any(path == broken for path, _exc in seen)
+        _out, logs = _run_worker(tk.AnalyzeWorker([tmp_path], True))
+        assert any(level == "WARN" and "Dossier illisible" in text for level, text in logs)
+    finally:
+        os.chmod(broken, 0o755)

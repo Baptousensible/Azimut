@@ -1,9 +1,11 @@
 """Génère ``update-catalog.json``, catalogue signé de fraîcheur du manifeste.
 
 Le catalogue lie le manifeste publié par son SHA-256 exact, sa version, son tag et une
-date de génération. Il est signé avec la même clé Ed25519 que ``update.json``. Les
-clients qui configurent ``AZIMUT_UPDATE_CATALOG_URL`` refusent un manifeste absent du
-catalogue, trop ancien ou daté dans le futur.
+date de génération. Il est signé avec la même clé Ed25519 que ``update.json``. Le client
+ne l'interroge que si ``AZIMUT_UPDATE_CATALOG_URL`` est défini (ou ``catalog_url`` en
+Python) : le catalogue d'une release expire au bout de 24 h, il n'est donc pas activé par
+défaut. Lorsqu'il est utilisé, il refuse un manifeste absent du catalogue, trop ancien ou
+daté dans le futur.
 
 Usage :
     python packaging/make_update_catalog.py --manifest release/update.json \\

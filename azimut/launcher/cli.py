@@ -61,10 +61,16 @@ def _cmd_check_updates() -> int:
     """Vérifie les mises à jour sans interface ; code 10 quand une version est disponible."""
     from azimut.core.fsutil import format_size
     from azimut.core.prefs import Preferences
-    from azimut.core.updates import ManualUpdateRequired, UpdateError, UpdateService
+    from azimut.core.updates import (
+        IGNORED_CHECK_STATUSES,
+        ManualUpdateRequired,
+        UpdateError,
+        UpdateService,
+    )
 
     try:
-        result = UpdateService(Preferences.instance()).check(manual=True)
+        service = UpdateService(Preferences.instance())
+        result = service.check(manual=True)
     except ManualUpdateRequired as exc:
         _write(sys.stdout, f"Mise à jour manuelle nécessaire : {exc.manifest.version_text}")
         _write(sys.stdout, exc.manifest.notes_url)
@@ -77,7 +83,12 @@ def _cmd_check_updates() -> int:
         _write(sys.stderr, "Erreur : la vérification des mises à jour a échoué (voir le journal).")
         return 1
     if result is None:
-        _write(sys.stdout, f"{APP_NAME} {__version__} est à jour.")
+        status = getattr(service, "last_check_status", None)
+        if status in IGNORED_CHECK_STATUSES:
+            _write(sys.stdout, "Aucune mise à jour retenue : la release publiée a été "
+                               "ignorée (date ou version incohérente).")
+        else:
+            _write(sys.stdout, f"{APP_NAME} {__version__} est à jour.")
         return 0
     _write(sys.stdout, f"Mise à jour disponible : {result.manifest.version_text} "
                        f"(version installée : {result.current_version}).")
@@ -184,27 +195,27 @@ def _cmd_apply_update(args: list[str]) -> int:
     # juste avant de le confier au système.
     if not verify_file(installer, size, sha256):
         _write(sys.stderr, "Erreur : installeur de mise à jour corrompu.")
-        _record_apply_failure("Le fichier de mise à jour est incomplet ou a changé.")
+        _record_apply_failure("apply_source_invalid")
         _windows_message("Le fichier de mise à jour est incomplet ou a changé. "
                          "Relancez Azimut et téléchargez à nouveau la mise à jour.")
         return 2
     starter = getattr(os, "startfile", None)
     if starter is None:
-        _record_apply_failure("L'installeur de mise à jour n'a pas pu être lancé.")
+        _record_apply_failure("apply_tool_missing")
         return 2
     _wait_for_process_exit(pid)
     # L'attente peut durer 30 s : on revérifie l'empreinte une dernière fois pour fermer la
     # fenêtre entre le contrôle et le lancement.
     if not verify_file(installer, size, sha256):
         _write(sys.stderr, "Erreur : installeur de mise à jour modifié pendant la fermeture d'Azimut.")
-        _record_apply_failure("Le fichier de mise à jour a changé pendant la fermeture d'Azimut.")
+        _record_apply_failure("apply_source_invalid")
         _windows_message("Le fichier de mise à jour a changé pendant la fermeture d'Azimut. "
                          "Relancez Azimut et téléchargez à nouveau la mise à jour.")
         return 2
     try:
         starter(str(installer))
     except OSError:
-        _record_apply_failure("L'installeur de mise à jour n'a pas pu être lancé.")
+        _record_apply_failure("apply_tool_missing")
         _windows_message("L'installeur de mise à jour n'a pas pu être lancé. "
                          "Ouvrez le dossier de téléchargement et lancez-le manuellement.")
         return 1
@@ -281,6 +292,114 @@ def _cmd_apply_portable_update(args: list[str]) -> int:
     return 0
 
 
+def _launch_detached(executable: Path) -> bool:
+    """Relance Azimut sans hériter des descripteurs du processus d'aide."""
+    import subprocess
+
+    kwargs: dict[str, object] = {
+        "stdin": subprocess.DEVNULL,
+        "stdout": subprocess.DEVNULL,
+        "stderr": subprocess.DEVNULL,
+        "close_fds": True,
+        "cwd": str(Path.home()),
+    }
+    if os.name == "posix":
+        kwargs["start_new_session"] = True
+    try:
+        subprocess.Popen([str(executable)], **kwargs)  # type: ignore[arg-type]
+        return True
+    except (OSError, ValueError):
+        log.exception("Azimut n'a pas pu être relancé : %s", executable)
+        return False
+
+
+def _cmd_apply_package_update(args: list[str]) -> int:
+    """Installe un paquet .deb/.rpm vérifié après la fermeture d'Azimut (interne Linux)."""
+    if len(args) not in (7, 8):
+        return 2
+    if len(args) == 8 and args[7] != "downgrade":
+        return 2
+    downgrade = len(args) == 8
+    try:
+        pid = int(args[1])
+        size = int(args[2])
+        sha256 = args[3].lower()
+        version = args[4]
+        kind = args[5]
+        executable = Path(args[6])
+    except ValueError:
+        return 2
+    if (pid <= 0 or size <= 0 or len(sha256) != 64
+            or any(char not in "0123456789abcdef" for char in sha256)
+            or re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?", version) is None
+            or kind not in ("deb", "rpm")
+            or not executable.is_absolute()):
+        return 2
+    try:
+        from azimut.core.paths import update_cache_dir
+        from azimut.core.updates import InstallKind, UpdateError, install_system_package, verify_file
+
+        package = Path(args[0]).resolve()
+        allowed = update_cache_dir().resolve()
+        if (not package.is_file() or package.suffix.lower() != f".{kind}"
+                or not package.is_relative_to(allowed)):
+            _write(sys.stderr, "Erreur : paquet de mise à jour refusé.")
+            return 2
+    except OSError:
+        return 2
+    if not verify_file(package, size, sha256):
+        _write(sys.stderr, "Erreur : paquet de mise à jour corrompu.")
+        _record_apply_failure("apply_source_invalid")
+        _launch_detached(executable)
+        return 2
+    _wait_for_process_exit(pid)
+    # Le fichier peut avoir changé pendant la fermeture d'Azimut : dernière vérification
+    # avant de le confier au gestionnaire de paquets.
+    if not verify_file(package, size, sha256):
+        _write(sys.stderr, "Erreur : paquet de mise à jour modifié pendant la fermeture d'Azimut.")
+        _record_apply_failure("apply_source_invalid")
+        _launch_detached(executable)
+        return 2
+    try:
+        install_system_package(package, InstallKind(kind), expected_size=size,
+                               expected_sha256=sha256, downgrade=downgrade)
+    except UpdateError as exc:
+        _write(sys.stderr, f"Erreur : installation du paquet impossible ({exc.code}).")
+        _record_apply_failure(exc.code)
+        _launch_detached(executable)
+        return 1
+    except Exception:
+        log.exception("Installation du paquet de mise à jour impossible")
+        _record_apply_failure("apply_package_failed")
+        _launch_detached(executable)
+        return 1
+    _record_outcome_status(version, "done")
+    if not _launch_detached(executable):
+        try:
+            from azimut.core.paths import update_cache_dir
+            from azimut.core.updates import write_update_outcome
+
+            write_update_outcome(update_cache_dir(), version, "failed", "apply_relaunch_failed")
+        except Exception:
+            log.debug("Résultat de relance non enregistré", exc_info=True)
+        return 1
+    return 0
+
+
+def _report_already_running() -> None:
+    """Signale qu'une instance tourne déjà, même sans console (exécutable fenêtré Windows)."""
+    _write(sys.stderr, "Azimut est déjà ouvert.")
+    if sys.stderr is not None:
+        return
+    if sys.platform == "win32":
+        try:
+            import ctypes
+
+            ctypes.windll.user32.MessageBoxW(None, "Azimut est déjà ouvert.", "Azimut", 0x40)
+        except Exception as exc:                      # interface indisponible : le journal reste
+            log.debug("Message « déjà ouvert » non affiché : %s", exc)
+
+
 def _run_atlas(*, force_welcome: bool = False) -> int:
     lock = None
     try:
@@ -294,7 +413,8 @@ def _run_atlas(*, force_welcome: bool = False) -> int:
             from PySide6.QtCore import QLockFile
             candidate = QLockFile(str(user_cache_dir() / "azimut.lock"))
             if not candidate.tryLock(100):
-                log.info("Azimut est déjà ouvert : nouveau lancement ignoré")
+                log.warning("Azimut est déjà ouvert : nouveau lancement ignoré")
+                _report_already_running()
                 return 0
             lock = candidate
         except Exception:
@@ -340,9 +460,14 @@ def _run_module(module_id: str, paths: list[str]) -> int:
         _write(sys.stderr, f"Erreur : module inconnu « {module_id} ». "
                            f"Modules disponibles : {connus}. Utilisez --list pour le détail.")
         return 2
-    from azimut.ui.app import run_module
+    try:
+        from azimut.ui.app import run_module
 
-    return int(run_module(spec, [_PROG, *paths]))
+        return int(run_module(spec, [_PROG, *paths]))
+    except Exception:
+        log.exception("Échec du démarrage du module %s", module_id)
+        _write(sys.stderr, f"Erreur : le module « {module_id} » n'a pas pu démarrer (voir le journal).")
+        return 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -367,6 +492,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_apply_update(args[1:])
     if first == "--apply-portable-update":
         return _cmd_apply_portable_update(args[1:])
+    if first == "--apply-package-update":
+        return _cmd_apply_package_update(args[1:])
     if first == "--selftest":
         from azimut.launcher import selftest
 

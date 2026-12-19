@@ -14,6 +14,8 @@ AppName=Azimut
 AppVersion={#AppVersion}
 AppVerName=Azimut {#AppVersion}
 AppPublisher=Azimut
+; Page de licence : LICENSE est à la racine du dépôt (obligatoire).
+LicenseFile=..\LICENSE
 DefaultDirName={autopf}\Azimut
 DefaultGroupName=Azimut
 DisableProgramGroupPage=yes

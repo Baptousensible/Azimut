@@ -422,6 +422,7 @@ def test_sidecar_json_recursion_error_is_not_fatal(tmp_path, monkeypatch):
         raise RecursionError("maximum recursion depth exceeded")
 
     monkeypatch.setattr(eng.json, "load", too_deep)
+    monkeypatch.setattr(eng.json, "loads", too_deep)   # le moteur lit désormais via json.loads
     item = eng.analyze(tmp_path).items[0]
     assert item.state == eng.STATE_ILLEGIBLE and "illisible" in item.message
 

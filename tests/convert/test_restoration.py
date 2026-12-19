@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import time
+import types
 from dataclasses import replace
 from pathlib import Path
 
@@ -909,3 +910,46 @@ def test_e2e_takeout_injection_and_missing_json_report(tmp_path, qapp):
     assert abs((out / "a_jpg.jpg").stat().st_mtime - 1_600_000_000) < 2
     problems = next(out.glob("*problemes.txt")).read_text(encoding="utf-8")
     assert "SANS_JSON\tb.jpg" in problems and "a.jpg" not in problems.split("\n", 1)[1].replace("SANS_JSON\tb.jpg", "")
+
+
+def test_parse_probe_rejects_non_finite_duration_and_fps():
+    for bad in ("inf", "nan", "1e999"):
+        raw = json.dumps({"format": {"duration": bad}, "streams": [
+            {"index": 0, "codec_type": "video", "codec_name": "h264",
+             "avg_frame_rate": f"{bad}/25"}]})
+        info = probe.parse_media_probe(raw)
+        assert info is not None and info.duration is None and info.fps == 0.0
+    assert engine.parse_duration("inf\n") is None
+    assert engine.parse_duration("nan") is None
+    assert engine.parse_duration("1e999") is None
+    assert engine.parse_duration("12.5\n") == 12.5
+
+
+def test_raw_too_large_is_refused_before_postprocess(tmp_path, monkeypatch):
+    raw_file = tmp_path / "big.cr2"
+    raw_file.write_bytes(b"x")
+    called = {"post": False}
+
+    class FakeRaw:
+        class sizes:
+            width = 20000
+            height = 20000
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def postprocess(self, **kwargs):
+            called["post"] = True
+            raise AssertionError("postprocess ne doit pas être appelé")
+
+    fake_rawpy = types.SimpleNamespace(
+        imread=lambda path: FakeRaw(),
+        ColorSpace=types.SimpleNamespace(sRGB=1))
+    monkeypatch.setitem(sys.modules, "rawpy", fake_rawpy)
+    monkeypatch.setattr(imaging, "raw_available", lambda: True)
+    with pytest.raises(RuntimeError, match="trop grande"):
+        imaging.prepare_png(raw_file, tmp_path)
+    assert called["post"] is False and not list(tmp_path.glob(".azimut-png-*"))

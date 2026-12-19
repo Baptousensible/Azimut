@@ -26,7 +26,7 @@ des binaires.
 | **Rename** (`rename`) | Inscrit la date de prise de vue (lue dans les métadonnées) dans le nom des photos, vidéos et fichiers audio, avec confirmation détaillée et annulation. |
 | **Tags** (`tags`) | Lecture, modification et suppression des métadonnées (EXIF, IPTC, XMP) via ExifTool. Un mode « Plein écran » (F11) replie l'en-tête, la barre d'outils et la zone de dépôt pour donner la place aux tableaux, à l'aperçu et aux préréglages ; F11, Échap ou le bouton en sortent. |
 
-L'interface est livrée en 27 langues (catalogues Qt, français = langue source ; voir `tools/update_translations.py`). Les chaînes ajoutées depuis la dernière campagne de traduction — dont les surfaces de mise à jour (dialogue, carte « Préférences → Mises à jour » et entrée de menu « Vérifier les mises à jour… ») — sont maintenant dans les catalogues. L'anglais est traduit ; dans les autres langues, elles s'affichent en anglais jusqu'à leur traduction. La liste par langue est dans `docs/traductions/`.
+L'interface est livrée en 27 langues (catalogues Qt, français = langue source ; voir `tools/update_translations.py`). Les 27 catalogues sont complets ; la liste par langue est dans `docs/traductions/`.
 
 Chaque module fonctionne seul (`python -m azimut.modules.<id>`) ou depuis Azimut.
 
@@ -76,25 +76,46 @@ FFmpeg, FFprobe et ExifTool sont inclus dans tous ces paquets. La construction e
 ## Mises à jour
 
 Azimut vérifie les releases **au plus une fois par 24 h** : au démarrage, puis
-périodiquement tant que l'application reste ouverte. La vérification est un simple accès à
-`releases/latest/download/update.json` sur GitHub : aucune télémétrie, aucune donnée
+périodiquement tant que l'application reste ouverte. La vérification lit sur GitHub le
+manifeste `update.json`. Le **catalogue signé de fraîcheur** `update-catalog.json` est
+optionnel et n'est pas interrogé par défaut : le catalogue publié avec une release expire au
+bout de 24 h et bloquerait ensuite toute vérification. Il peut être activé en définissant
+`AZIMUT_UPDATE_CATALOG_URL` (URL du catalogue) ; il lie alors le manifeste à son SHA-256
+exact et borne son âge à 24 h. Aucune télémétrie, aucune donnée
 d'utilisation et aucun identifiant de suivi ne sont envoyés. GitHub voit l'adresse IP et
 l'agent utilisateur `Azimut/<version>`, comme pour tout accès HTTPS. La vérification peut être désactivée dans
-*Préférences → Mises à jour* ; « Vérifier maintenant » reste alors disponible.
+*Préférences → Mises à jour* ; « Vérifier maintenant » reste alors disponible. Le bouton
+« Choisir une ancienne version… » liste les versions antérieures publiées et vérifie leur
+manifeste signé avant de proposer le paquet adapté au type d'installation ; l'installation
+remplace la version courante de la même façon qu'une mise à jour.
 
-Le manifeste est **signé Ed25519** (`update.json.sig`) et l'application vérifie la signature
-avant d'en lire le moindre champ. Le téléchargement :
+Le manifeste est **signé Ed25519** (`.sig`), ainsi que le catalogue s'il est utilisé ;
+l'application vérifie la signature avant d'en lire le moindre champ. Le type de paquet correspond toujours à
+l'installation détectée (RPM pour une installation RPM, `.deb` pour Debian/Ubuntu,
+AppImage pour une AppImage, installeur Windows, DMG macOS, archive portable). Le téléchargement :
 
 - reprend après une coupure (`Range`) ;
 - affiche sa progression et peut être annulé ;
 - vérifie la taille et le SHA-256 annoncés dans le manifeste ;
 - écrit dans un fichier `.part`, puis renomme atomiquement après vérification.
 
-**Rien n'est installé automatiquement.** Windows ouvre l'installeur Inno après confirmation (et
-ferme Azimut), macOS ouvre le DMG, Linux ouvre le dossier du `.deb`/`.rpm`/`.tar.gz`/AppImage
-avec les instructions adaptées. Azimut ne lance jamais `sudo` et ne remplace jamais un paquet
-système à la place du gestionnaire de paquets. Les fichiers téléchargés portent la marque
-« venant d'Internet » (SmartScreen/Gatekeeper) lorsque le système le permet.
+**L'installation se lance après votre confirmation** et remplace logiquement l'ancienne version :
+
+- **Linux — `.rpm` / `.deb`** : le paquet vérifié est confié au gestionnaire de la distribution
+  (`dnf`, `zypper` ou `rpm` ; `apt-get`), avec la fenêtre d'autorisation administrateur de
+  polkit (`pkexec`). Azimut se ferme d'abord, puis le gestionnaire met à niveau le paquet
+  installé et Azimut redémarre dans sa nouvelle version. Si `pkexec` ou le gestionnaire manque
+  (ou sur un système immuable rpm-ostree), le centre de logiciels ou le dossier reste proposé.
+- **Linux — AppImage / `.tar.gz`** : remplacement transactionnel du fichier ou du dossier
+  (sauvegarde et retour arrière en cas d'échec) quand le dossier est accessible en écriture ;
+  sinon le dossier est ouvert avec les instructions.
+- **Windows** : l'installeur Inno s'ouvre après confirmation, Azimut se ferme pour le laisser
+  travailler ; l'archive portable est remplacée par un processus d'aide après fermeture.
+- **macOS** : le DMG vérifié est monté et le bundle est remplacé dans *Applications* s'il est
+  accessible en écriture ; sinon le DMG est ouvert.
+
+Azimut ne lance jamais `sudo` lui-même. Les fichiers téléchargés portent la marque « venant
+d'Internet » (SmartScreen/Gatekeeper) lorsque le système le permet.
 
 Une version ignorée ne réapparaît pas automatiquement ; « Vérifier maintenant » la montre à
 nouveau. Les releases Windows Store (MSIX) ne sont pas couvertes par ce notifieur : le Store
@@ -169,3 +190,9 @@ Voir [BUILD.md](BUILD.md) (PyInstaller, tailles, licences).
 Les icônes de l'interface viennent de [Papicons](https://github.com/PapillonApp/Papicons)
 (Association Papillon, licence MIT) et de [lucide-animated](https://github.com/pqoqubbw/icons)
 (licence MIT) ; voir `azimut/resources/icons/` et `azimut/resources/icons_animated/`.
+
+## Licence
+
+Azimut est distribué sous **GNU General Public License v3.0 ou ultérieure** (GPL-3.0-or-later) :
+texte intégral dans [LICENSE](LICENSE). Les composants tiers (PySide6, FFmpeg, ExifTool, polices,
+icônes) et leurs licences sont récapitulés dans [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

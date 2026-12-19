@@ -56,7 +56,7 @@ Name:           azimut
 Version:        $RPM_VERSION
 Release:        $RPM_RELEASE
 Summary:        Suite d'utilitaires pour fichiers photo, vidéo et audio
-License:        Unspecified
+License:        GPL-3.0-or-later
 BuildArch:      $RPMARCH
 AutoReqProv:    no
 Requires:       glibc >= 2.35
@@ -83,6 +83,7 @@ install -m 0644 "$ROOT/$TOPDIR/azimut.desktop" %{buildroot}/usr/share/applicatio
 cp -a "$ROOT/$TOPDIR/usr/share/icons/hicolor" %{buildroot}/usr/share/icons/
 install -m 0644 "$ROOT/THIRD_PARTY_NOTICES.md" %{buildroot}/usr/share/doc/azimut/THIRD_PARTY_NOTICES.md
 install -m 0644 "$ROOT/README.md" %{buildroot}/usr/share/doc/azimut/README.md
+install -m 0644 "$ROOT/LICENSE" %{buildroot}/usr/share/doc/azimut/LICENSE
 
 %files
 %defattr(-,root,root,-)
@@ -93,6 +94,7 @@ install -m 0644 "$ROOT/README.md" %{buildroot}/usr/share/doc/azimut/README.md
 $SCALABLE_FILE
 /usr/share/doc/azimut/THIRD_PARTY_NOTICES.md
 /usr/share/doc/azimut/README.md
+/usr/share/doc/azimut/LICENSE
 
 %changelog
 * $(LC_ALL=C date '+%a %b %d %Y') Azimut - $RPM_VERSION-$RPM_RELEASE

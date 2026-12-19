@@ -34,6 +34,8 @@ from azimut.core.updates.manifest import (
 )
 from azimut.core.updates.service import (
     LATEST_MANIFEST_URL,
+    RELEASES_API_URL,
+    RELEASES_FEED_URL,
     CancelledError,
     DownloadError,
     ManualUpdateRequired,
@@ -153,7 +155,10 @@ class Routes:
 
 
 def _service(tmp_prefs, tmp_path, opener, *, current: str = "0.2.1",
-             target: InstallTarget | None = None, allow_loopback: bool = False) -> UpdateService:
+             target: InstallTarget | None = None, allow_loopback: bool = False,
+             catalog_url: str = "") -> UpdateService:
+    # Ces tests couvrent le manifeste seul ; le catalogue par défaut a ses propres tests
+    # dans test_updates_hardening.py.
     return UpdateService(
         tmp_prefs,
         manifest_url="https://github.com/Baptousensible/Azimut/releases/latest/download/update.json",
@@ -163,6 +168,7 @@ def _service(tmp_prefs, tmp_path, opener, *, current: str = "0.2.1",
         opener=opener,
         allow_loopback=allow_loopback,
         now=lambda: NOW,
+        catalog_url=catalog_url,
     )
 
 
@@ -265,9 +271,19 @@ def test_asset_url_is_rebuilt_and_cannot_be_arbitrary():
         build_asset_url("v0.3.0", "../x.zip")
 
 
+def test_manifest_url_is_rebuilt_from_a_valid_tag():
+    from azimut.core.updates.manifest import build_manifest_url
+
+    assert build_manifest_url("v0.3.0") == (
+        "https://github.com/Baptousensible/Azimut/releases/download/v0.3.0/update.json")
+    with pytest.raises(UpdateError):
+        build_manifest_url("../../evil")
+
+
 # ── Politique d'URL ───────────────────────────────────────────────────────
 @pytest.mark.parametrize("url,allowed", [
     ("https://github.com/Baptousensible/Azimut/releases/download/v1/x.zip", True),
+    ("https://api.github.com/repos/Baptousensible/Azimut/releases", True),
     ("https://release-assets.githubusercontent.com/github-production-release-asset/1/x", True),
     ("https://objects.githubusercontent.com/x", True),
     ("https://github-production-release-asset-2e65be.s3.amazonaws.com/x", True),
@@ -1060,3 +1076,159 @@ def test_check_prunes_installed_packages_and_old_locks_but_keeps_future(tmp_pref
     assert installed.check(manual=True) is None
     assert not (cache / "0.3.0").exists()
     assert future.is_dir()
+
+
+# ── Choix d'une ancienne version ──────────────────────────────────────────
+def _feed(*entries: tuple[str, str]) -> bytes:
+    body = "".join(
+        f'<entry><updated>{date}</updated>'
+        f'<link rel="alternate" href="https://github.com/Baptousensible/Azimut/releases/tag/{tag}"/>'
+        f'</entry>'
+        for tag, date in entries
+    )
+    return (f'<?xml version="1.0" encoding="UTF-8"?>'
+            f'<feed xmlns="http://www.w3.org/2005/Atom">{body}</feed>').encode("utf-8")
+
+
+def _releases_api(*entries: tuple[str, str], draft: bool = False) -> bytes:
+    return json.dumps([
+        {"tag_name": tag, "published_at": date, "draft": draft}
+        for tag, date in entries
+    ]).encode("utf-8")
+
+
+def test_list_older_versions_filters_and_sorts_official_tags(tmp_prefs, tmp_path):
+    api = _releases_api(
+        ("v0.4.0", "2026-12-06T12:00:00Z"),
+        ("v0.3.0", "2026-12-05T12:00:00Z"),
+        ("v0.2.1", "2026-12-04T12:00:00Z"),
+        ("v0.3.0", "2026-12-05T12:00:00Z"),
+        ("latest", "2026-12-01T12:00:00Z"),
+        ("v0.1.0", "pas-une-date"),
+    )
+    draft = json.dumps([
+        {"tag_name": "v0.5.0", "published_at": "2026-12-07T12:00:00Z", "draft": True},
+    ]).encode("utf-8")
+    api_url = f"{RELEASES_API_URL}?per_page=100&page=1"
+    routes = Routes({api_url: json.dumps(json.loads(api) + json.loads(draft)).encode("utf-8")})
+    service = _service(tmp_prefs, tmp_path, routes, current="0.4.0")
+    versions = service.list_older_versions()
+    assert [item.version_text for item in versions] == ["0.3.0", "0.2.1", "0.1.0"]
+    assert versions[0].tag == "v0.3.0"
+    assert versions[0].published_at == "2026-12-05T12:00:00Z"
+    assert versions[-1].published_at == ""
+    assert [url for url, _headers in routes.requests] == [api_url]
+
+
+def test_list_older_versions_paginates_the_releases_api(tmp_prefs, tmp_path):
+    # Les tags de la page 1 sont tous >= 0.4.1 : il faut lire la page 2.
+    first = json.dumps([
+        {"tag_name": f"v{tag}", "published_at": date, "draft": False}
+        for tag, date in ((f"0.4.{index}", "2026-12-06T12:00:00Z")
+                          for index in range(1, 101))
+    ]).encode("utf-8")
+    second = _releases_api(("v0.3.0", "2026-12-05T12:00:00Z"))
+    routes = Routes({
+        f"{RELEASES_API_URL}?per_page=100&page=1": first,
+        f"{RELEASES_API_URL}?per_page=100&page=2": second,
+    })
+    versions = _service(tmp_prefs, tmp_path, routes, current="0.4.1").list_older_versions()
+    assert [item.version_text for item in versions] == ["0.3.0"]
+    assert [url for url, _headers in routes.requests] == [
+        f"{RELEASES_API_URL}?per_page=100&page=1",
+        f"{RELEASES_API_URL}?per_page=100&page=2",
+    ]
+
+
+def test_list_older_versions_falls_back_to_atom_feed_when_api_is_limited(tmp_prefs, tmp_path):
+    api_url = f"{RELEASES_API_URL}?per_page=100&page=1"
+
+    def limited(_headers):
+        raise urllib.error.HTTPError(api_url, 403, "rate limit", {}, None)
+
+    feed = _feed(("v0.3.0", "2026-12-05T12:00:00Z"))
+    routes = Routes({api_url: limited, RELEASES_FEED_URL: feed})
+    versions = _service(tmp_prefs, tmp_path, routes, current="0.4.0").list_older_versions()
+    assert [item.version_text for item in versions] == ["0.3.0"]
+    assert [url for url, _headers in routes.requests] == [api_url, RELEASES_FEED_URL]
+
+
+def test_parse_release_feed_ignores_foreign_and_invalid_links(tmp_prefs, tmp_path):
+    feed = _feed(("v0.3.0", "2026-12-05T12:00:00Z")).replace(b"</feed>", (
+        b'<entry><link href="https://evil.example/Baptousensible/Azimut/releases/tag/v0.1.0"/></entry>'
+        b'<entry><link href="https://github.com/Baptousensible/Azimut/releases/tag/../../evil"/></entry>'
+        b'<entry><link href="https://github.com/Baptousensible/Azimut/releases/tag/latest"/></entry>'
+        b"</feed>"
+    ))
+    service = _service(tmp_prefs, tmp_path, Routes({}), current="0.4.0")
+    versions = service._parse_release_feed(feed)
+    assert [item.version_text for item in versions] == ["0.3.0"]
+
+
+def test_list_older_versions_rejects_an_unreadable_feed(tmp_prefs, tmp_path):
+    api_url = f"{RELEASES_API_URL}?per_page=100&page=1"
+
+    def limited(_headers):
+        raise urllib.error.HTTPError(api_url, 429, "rate limit", {}, None)
+
+    routes = Routes({api_url: limited, RELEASES_FEED_URL: b"<html>pas un flux</html>"})
+    with pytest.raises(UpdateError) as caught:
+        _service(tmp_prefs, tmp_path, routes, current="0.4.0").list_older_versions()
+    assert caught.value.code == "releases_feed_invalid"
+
+
+def test_check_older_version_fetches_and_verifies_its_signed_manifest(tmp_prefs, tmp_path,
+                                                                     signing_key):
+    name = "Azimut-0.2.1-windows-x64-portable.zip"
+    raw, signature = _signed(version="0.2.1", key=signing_key, name=name)
+    manifest_url = "https://github.com/Baptousensible/Azimut/releases/download/v0.2.1/update.json"
+    routes = Routes({manifest_url: raw, manifest_url + ".sig": signature})
+    service = _service(tmp_prefs, tmp_path, routes, current="0.4.1")
+    result = service.check_older_version("0.2.1")
+    assert result is not None
+    assert result.manifest.version_text == "0.2.1"
+    assert result.current_version == "0.4.1"
+    assert result.asset is not None and result.asset.name == name
+    assert result.url == build_asset_url("v0.2.1", name)
+    assert [url for url, _headers in routes.requests] == [manifest_url, manifest_url + ".sig"]
+    # Le choix manuel ne touche pas les repères anti-rejeu des vérifications normales.
+    assert tmp_prefs.get("updates.last_check") in ("", None)
+    assert tmp_prefs.get("updates.highest_seen") in ("", None)
+    assert tmp_prefs.get("updates.highest_published_at") in ("", None)
+
+
+def test_check_older_version_refuses_current_or_recent_versions(tmp_prefs, tmp_path):
+    routes = Routes({})
+    service = _service(tmp_prefs, tmp_path, routes, current="0.4.1")
+    for version in ("0.4.1", "0.5.0"):
+        with pytest.raises(UpdateError) as caught:
+            service.check_older_version(version)
+        assert caught.value.code == "release_not_older"
+    with pytest.raises(UpdateError) as caught:
+        service.check_older_version("latest")
+    assert caught.value.code == "manifest_version_invalid"
+    assert routes.requests == []
+
+
+def test_check_older_version_requires_a_package_for_this_installation(tmp_prefs, tmp_path,
+                                                                       signing_key):
+    raw, signature = _signed(version="0.2.1", key=signing_key,
+                             name="Azimut-0.2.1-windows-x64-portable.zip")
+    manifest_url = "https://github.com/Baptousensible/Azimut/releases/download/v0.2.1/update.json"
+    routes = Routes({manifest_url: raw, manifest_url + ".sig": signature})
+    target = InstallTarget(InstallKind.DMG, "macos-arm64-dmg")
+    service = _service(tmp_prefs, tmp_path, routes, current="0.4.1", target=target)
+    with pytest.raises(UpdateError) as caught:
+        service.check_older_version("0.2.1")
+    assert caught.value.code == "release_asset_unavailable"
+
+
+def test_check_older_version_rejects_a_tampered_manifest(tmp_prefs, tmp_path, signing_key):
+    raw, signature = _signed(version="0.2.1", key=signing_key,
+                             name="Azimut-0.2.1-windows-x64-portable.zip")
+    manifest_url = "https://github.com/Baptousensible/Azimut/releases/download/v0.2.1/update.json"
+    routes = Routes({manifest_url: raw.replace(b"0.2.1", b"0.2.2"),
+                     manifest_url + ".sig": signature})
+    service = _service(tmp_prefs, tmp_path, routes, current="0.4.1")
+    with pytest.raises(SignatureError):
+        service.check_older_version("0.2.1")

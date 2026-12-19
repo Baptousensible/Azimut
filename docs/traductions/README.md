@@ -4,6 +4,8 @@ Aucune traduction en attente : les 27 catalogues sont complets.
 
 Chaque catalogue contient les mêmes messages, traduits et validés. Les listes
 par langue restent disponibles ci-dessous pour consultation.
+La colonne « Entrées » compte les chaînes encore à traduire ; 0 signifie que le
+catalogue est complet.
 
 Un tag de release lance `python tools/update_translations.py --missing --fallback` :
 il vérifie que chaque chaîne du code est présente et que l'anglais (repli) est

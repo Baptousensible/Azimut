@@ -70,7 +70,6 @@ def test_custom_crf_and_preset_svtav1():
     cmd = cmd_for(p)
     assert val(cmd, "-crf") == "30" and val(cmd, "-preset") == "6"
     assert advanced.describe(p) == "CRF 30 · preset 6 · 128 kbit/s"
-    assert advanced.summarize(p, profiles.get_profile("video_webm_av1")) == "CRF 30, preset 6"
 
 
 def test_threads_per_encoder():
@@ -405,6 +404,7 @@ def test_on_run_applies_the_deinterlace_option(qapp, tmp_path, monkeypatch, dein
         win._hardware_failed = frozenset()
         monkeypatch.setattr(engine, "disk_shortfalls", lambda *args, **kwargs: [])
         win.chk_takeout.setChecked(False)              # pas de JSON compagnon à chercher
+        win.codec_tree.chk_memory.setChecked(False)    # la garde mémoire dépend de la RAM libre de l'hôte
         win.chk_deinterlace.setChecked(deinterlace)
         win.on_run()
         deadline = time.monotonic() + 90
@@ -468,6 +468,7 @@ def test_on_run_applies_the_name_ext_option(qapp, tmp_path, monkeypatch, keep_ex
         else:
             win.chk_name_ext.setChecked(False)
         win.chk_takeout.setChecked(False)              # pas de rapport SANS_JSON parasite
+        win.codec_tree.chk_memory.setChecked(False)    # la garde mémoire dépend de la RAM libre de l'hôte
         win.on_run()
         deadline = time.monotonic() + 20
         while win.is_busy() and time.monotonic() < deadline:

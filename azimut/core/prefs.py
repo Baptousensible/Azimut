@@ -8,7 +8,7 @@ from typing import Any
 
 from PySide6.QtCore import QObject, Signal
 
-from azimut.core.fsutil import atomic_write_text
+from azimut.core.fsutil import atomic_write_text, document_lock
 from azimut.core.i18n import AUTO, normalize_language
 from azimut.core.logs import get_logger
 from azimut.core.paths import user_config_dir
@@ -89,6 +89,7 @@ class Preferences(QObject):
     """Préférences globales. Signal ``changed(clé, nouvelle valeur)``."""
 
     changed = Signal(str, object)
+    saveFailed = Signal(str)                  # écriture impossible : rien n'a changé en mémoire
 
     _instance: "Preferences | None" = None
     _instance_lock = threading.Lock()
@@ -111,14 +112,18 @@ class Preferences(QObject):
     def path(self) -> Path:
         return self._path
 
-    def _load(self) -> dict[str, Any]:
-        """Lecture tolérante : absent, illisible ou mal formé → dictionnaire vide."""
+    def _read_disk(self) -> dict[str, Any] | None:
+        """Contenu du fichier, ou ``None`` s'il est absent, illisible ou mal formé."""
         try:
             with open(self._path, "r", encoding="utf-8") as f:
                 raw = json.load(f)
         except (OSError, ValueError):
-            return {}
-        return dict(raw) if isinstance(raw, dict) else {}
+            return None
+        return dict(raw) if isinstance(raw, dict) else None
+
+    def _load(self) -> dict[str, Any]:
+        """Lecture tolérante : absent, illisible ou mal formé → dictionnaire vide."""
+        return self._read_disk() or {}
 
     def contains(self, key: str) -> bool:
         """Vrai si la clé a été écrite explicitement (par opposition au défaut)."""
@@ -136,18 +141,34 @@ class Preferences(QObject):
         self.update({key: value})
 
     def update(self, values: dict[str, Any]) -> None:
-        """Enregistre plusieurs clés en une seule écriture atomique, puis émet ``changed`` pour chacune."""
+        """Enregistre plusieurs clés en une écriture atomique, puis émet ``changed`` pour chacune.
+
+        Un verrou inter-processus protège la lecture-fusion-écriture : deux instances qui
+        modifient des clés différentes ne s'effacent plus mutuellement. L'écriture a lieu
+        avant toute mutation en mémoire : si elle échoue, la mémoire reste alignée sur le
+        disque, aucun signal ``changed`` n'est émis et ``saveFailed`` prévient l'appelant.
+        """
         if not values:
             return
+        failure: str | None = None
         with self._lock:
-            snapshot = {**self._data, **values}
-            text = json.dumps(snapshot, indent=2, ensure_ascii=False, sort_keys=True)   # TypeError avant toute mutation
-            self._data.update(values)
-            try:
-                atomic_write_text(self._path, text)
-            except OSError as e:
-                _log.warning("Préférences non enregistrées (%s) : %s", self._path, e)
-            stored = [(key, _normalize(key, value)) for key, value in values.items()]
+            with document_lock(self._path):
+                disk = self._read_disk()
+                base = dict(self._data) if disk is None else disk
+                snapshot = {**base, **values}
+                text = json.dumps(snapshot, indent=2, ensure_ascii=False, sort_keys=True)   # TypeError avant toute mutation
+                try:
+                    atomic_write_text(self._path, text)
+                except OSError as e:
+                    _log.error("Préférences non enregistrées (%s) : %s", self._path, e)
+                    failure = str(e) or type(e).__name__
+                else:
+                    self._data = snapshot
+            stored = ([(key, _normalize(key, value)) for key, value in values.items()]
+                      if failure is None else [])
+        if failure is not None:
+            self.saveFailed.emit(failure)
+            return
         for key, value in stored:
             self.changed.emit(key, value)
 

@@ -53,6 +53,28 @@ class InstallTarget:
         return self.kind is InstallKind.STORE
 
 
+# Clés d'asset autorisées pour chaque forme d'installation. Le manifeste signé lie déjà
+# chaque clé à un suffixe de fichier ; ce tableau empêche aussi qu'un type d'installation
+# reçoive le paquet d'une autre plateforme (un RPM ne doit jamais recevoir un .deb, etc.).
+KIND_ASSET_KEYS: dict[InstallKind, frozenset[str]] = {
+    InstallKind.INNO: frozenset({"windows-x64-installer"}),
+    InstallKind.PORTABLE: frozenset({"windows-x64-portable"}),
+    InstallKind.DMG: frozenset({"macos-arm64-dmg", "macos-x64-dmg"}),
+    InstallKind.APPIMAGE: frozenset({"linux-x64-appimage"}),
+    InstallKind.DEB: frozenset({"linux-x64-deb"}),
+    InstallKind.RPM: frozenset({"linux-x64-rpm"}),
+    InstallKind.TAR: frozenset({"linux-x64-tar"}),
+}
+
+
+def asset_key_matches_kind(kind: InstallKind, asset_key: str | None) -> bool:
+    """Vrai si ``asset_key`` est un paquet publié pour ce type d'installation."""
+    if not isinstance(asset_key, str) or not asset_key:
+        return False
+    allowed = KIND_ASSET_KEYS.get(kind)
+    return allowed is not None and asset_key in allowed
+
+
 def _windows_package_full_name() -> str:
     """Nom complet du paquet MSIX courant, ou "" hors Store (API Windows, sans élévation)."""
     if sys.platform != "win32":

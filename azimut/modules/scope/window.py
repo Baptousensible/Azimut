@@ -1,10 +1,11 @@
 """Fenêtre d'Azimut Scope : compare deux arborescences, familles et fichiers, en lecture seule."""
 from __future__ import annotations
 
+import os
 from functools import partial
 from pathlib import Path
 
-from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QRect, QSize, Qt, QTimer
+from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QRect, QSize, QT_TRANSLATE_NOOP, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel,
                                QMenu, QMessageBox, QPushButton, QScrollArea, QSizePolicy,
@@ -31,13 +32,18 @@ DISPLAY_MIXED = "mixed"
 _MAX_WIDGET_WIDTH = 16777215                 # QWIDGETSIZE_MAX, absent de PySide6.QtWidgets
 
 TYPE_CHOICES: tuple[tuple[str, str], ...] = (
-    (eng.FILE_KIND_IMAGES, QCoreApplication.translate("ScopeWindow", "Images")),
-    (eng.FILE_KIND_VIDEOS, QCoreApplication.translate("ScopeWindow", "Vidéos")),
-    (eng.FILE_KIND_AUDIO, QCoreApplication.translate("ScopeWindow", "Audio")),
-    (eng.FILE_KIND_DOCUMENTS, QCoreApplication.translate("ScopeWindow", "Documents et code")),
-    (eng.FILE_KIND_OTHER, QCoreApplication.translate("ScopeWindow", "Autres fichiers")),
+    (eng.FILE_KIND_IMAGES, QT_TRANSLATE_NOOP("ScopeWindow", "Images")),
+    (eng.FILE_KIND_VIDEOS, QT_TRANSLATE_NOOP("ScopeWindow", "Vidéos")),
+    (eng.FILE_KIND_AUDIO, QT_TRANSLATE_NOOP("ScopeWindow", "Audio")),
+    (eng.FILE_KIND_DOCUMENTS, QT_TRANSLATE_NOOP("ScopeWindow", "Documents et code")),
+    (eng.FILE_KIND_OTHER, QT_TRANSLATE_NOOP("ScopeWindow", "Autres fichiers")),
 )
 TYPE_LABELS = dict(TYPE_CHOICES)
+
+
+def _translate_type(text: str) -> str:
+    """Traduit un type de fichier extrait par ``QT_TRANSLATE_NOOP`` à l'affichage."""
+    return QCoreApplication.translate("ScopeWindow", text)
 
 # Les phases de la barre : octets exacts, puis analyse visuelle des images.
 PROGRESS_COLORS = {"hash": "seg_copy", "visual": "seg_image"}
@@ -760,6 +766,7 @@ class ScopeWindow(ModuleWindow):
         self.type_checks: dict[str, CheckBox] = {}
         selected = set(self._initial_type_kinds())
         for kind, label in TYPE_CHOICES:
+            label = _translate_type(label)
             check = CheckBox(label)
             check.setChecked(kind in selected)
             check.toggled.connect(partial(self._on_type_toggled, kind))
@@ -837,8 +844,9 @@ class ScopeWindow(ModuleWindow):
         if not selected:
             return self.tr("Aucun type")
         if len(selected) == 1:
-            return TYPE_LABELS[selected[0]]
-        return self.tr("{label} + {count}").format(label=TYPE_LABELS[selected[0]], count=len(selected) - 1)
+            return _translate_type(TYPE_LABELS[selected[0]])
+        return self.tr("{label} + {count}").format(
+            label=_translate_type(TYPE_LABELS[selected[0]]), count=len(selected) - 1)
 
     def _refresh_type_button(self) -> None:
         """Le bouton annonce la sélection ; un point signale un choix non validé."""
@@ -1276,4 +1284,8 @@ class ScopeWindow(ModuleWindow):
         except (OSError, UnicodeError) as exc:
             plain_message(self, QMessageBox.Icon.Critical, self.tr("Erreur"), str(exc))
             return
+        try:                       # export choisi par l'utilisateur : droits d'un fichier ordinaire
+            os.chmod(path, 0o644)
+        except OSError as exc:
+            _log.debug("Droits du rapport exporté non modifiés (%s) : %s", path, exc)
         self.log_panel.append_log("OK", f"Rapport exporté : {path}")

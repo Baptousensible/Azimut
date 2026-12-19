@@ -19,7 +19,7 @@ from PySide6.QtWidgets import QApplication
 from shiboken6 import isValid
 
 from azimut.core.prefs import Preferences
-from azimut.ui import widgets
+from azimut.ui import media_preview, widgets
 from azimut.ui.theme import ThemeManager, token
 from azimut.ui.widgets import MediaPreview, SeekSlider, VideoPreview, _AudioBus
 
@@ -118,7 +118,7 @@ def test_playable_types():
 
 
 def test_without_multimedia_everything_stays_an_image_preview(qt_app, tmp_path, monkeypatch):
-    monkeypatch.setattr(widgets, "MULTIMEDIA_AVAILABLE", False)
+    monkeypatch.setattr(media_preview, "MULTIMEDIA_AVAILABLE", False)
     preview = MediaPreview(size=120)
     assert preview._player is None
     preview.show_file(_wav(tmp_path / "a.wav"))
@@ -307,3 +307,40 @@ def test_seek_slider_ignores_clicks_without_a_range(qt_app):
     slider.show()
     QTest.mouseClick(slider, Qt.MouseButton.LeftButton, pos=QPoint(150, 12))
     assert slider.value() == 0
+
+
+def _huge_png(path: Path, width: int = 20000, height: int = 20000) -> Path:
+    import struct
+    import zlib
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return (struct.pack(">I", len(data)) + kind + data
+                + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff))
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IEND", b""))
+    return path
+
+
+def test_huge_image_is_refused_before_any_decode(qt_app, tmp_path, monkeypatch):
+    import warnings
+    path = _huge_png(tmp_path / "piege.png")             # 400 Mpx : > 2 × MAX_IMAGE_PIXELS
+
+    def fail_reader(*_a, **_k):
+        raise AssertionError("Qt ne doit pas être consulté : Pillow a déjà refusé l'image")
+
+    monkeypatch.setattr(media_preview.native, "image_probe", lambda _path: None)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        assert media_preview._too_many_pixels(path) is True
+        assert media_preview._load_image_file(path, 128) is None
+    called: list[str] = []
+    for name in ("_load_image_file", "_load_qt_image", "_load_ffmpeg_still"):
+        monkeypatch.setattr(media_preview, name,
+                            lambda *a, _name=name, **k: (called.append(_name), (None, ""))[1])
+    monkeypatch.setattr(media_preview, "QImageReader", fail_reader)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        image, text = media_preview.load_preview(path, 128)
+    assert image is None and called == []
+    assert text.endswith(path.name)

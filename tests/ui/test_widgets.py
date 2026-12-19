@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (
 
 from azimut.core.binaries import BinaryInfo
 from azimut.core.prefs import Preferences
-from azimut.ui import glass, widgets
+from azimut.ui import glass, media_preview, widgets
 from azimut.ui.glass import GlassFrame
 from azimut.ui.theme import ThemeManager, scaled, token
 from azimut.ui.widgets import (
@@ -853,10 +853,10 @@ def test_load_preview_image_is_thumbnail(tmp_path):
 
 def test_load_preview_avif_falls_back_to_ffmpeg(tmp_path, monkeypatch):
     avif = _make_avif(tmp_path / "a.avif")
-    monkeypatch.setattr(widgets, "_load_image_file", lambda *_: None)
+    monkeypatch.setattr(media_preview, "_load_image_file", lambda *_: None)
     # Qt 6.11+ décode l'AVIF nativement quand le plugin est présent : neutraliser
     # aussi ce chemin garantit que le test exerce bien le repli ffmpeg.
-    monkeypatch.setattr(widgets, "_load_qt_image", lambda *_: None)
+    monkeypatch.setattr(media_preview, "_load_qt_image", lambda *_: None)
     image, text = load_preview(avif, 120)
     assert image is not None and not image.isNull() and text == ""
     assert image.width() <= 120 and image.height() <= 120
@@ -864,10 +864,10 @@ def test_load_preview_avif_falls_back_to_ffmpeg(tmp_path, monkeypatch):
 
 def test_load_preview_avif_without_ffmpeg_is_explicit(tmp_path, monkeypatch):
     avif = _make_avif(tmp_path / "a.avif")
-    monkeypatch.setattr(widgets, "_load_image_file", lambda *_: None)
+    monkeypatch.setattr(media_preview, "_load_image_file", lambda *_: None)
     # Idem : sans cela, un Qt capable de lire l'AVIF rendrait le test vert sans
     # jamais passer par le message d'absence de ffmpeg qu'il veut vérifier.
-    monkeypatch.setattr(widgets, "_load_qt_image", lambda *_: None)
+    monkeypatch.setattr(media_preview, "_load_qt_image", lambda *_: None)
     monkeypatch.setattr(widgets.binaries, "resolve",
                         lambda name, prefs=None: BinaryInfo(name, None, "missing", ""))
     image, text = load_preview(avif, 120)
@@ -944,7 +944,7 @@ def test_image_preview_does_not_buffer_ffmpeg_output(tmp_path, monkeypatch):
         """)
     monkeypatch.setattr(widgets.binaries, "resolve",
                         lambda name, prefs=None: BinaryInfo(name, flood, "custom", "7.0"))
-    monkeypatch.setattr(widgets, "_load_image_file", lambda *_: None)
+    monkeypatch.setattr(media_preview, "_load_image_file", lambda *_: None)
     image = tmp_path / "a.avif"
     image.write_bytes(b"x")
     tracemalloc.start()

@@ -60,8 +60,6 @@ def test_describe_translates_with_real_ui_label_keys():
     tr = lambda text: mapping.get(text, text)  # noqa: E731
     assert advanced.describe(profiles.get_profile("audio_flac"), translate=tr) == "Level 5"
     assert advanced.describe(profiles.get_profile("image_jpeg"), translate=tr) == "Quality 3"
-    p = advanced.apply_overrides(profiles.get_profile("video_webm_av1"), advanced.Overrides(crf=30, preset="6"))
-    assert advanced.summarize(p, profiles.get_profile("video_webm_av1"), translate=tr) == "CRF 30, Preset 6"
     from azimut.modules.convert.window import _format_text
     assert _format_text(profiles.get_profile("audio_flac"), translate=tr).endswith("— Level 5")
 

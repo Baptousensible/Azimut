@@ -80,7 +80,7 @@ def test_controller_shows_done_outcome_once_and_clears(tmp_path, tmp_prefs, monk
     try:
         controller.show_pending_outcome()
         assert len(shown) == 1
-        assert "0.3.0" in shown[0][1] and "mis à jour" in shown[0][1]
+        assert "0.3.0" in shown[0][1] and "maintenant" in shown[0][1]
         assert read_update_outcome(tmp_path / "cache") is None
         controller.show_pending_outcome()
         assert len(shown) == 1
@@ -98,7 +98,7 @@ def test_controller_detects_updated_version_after_started_outcome(tmp_path, tmp_
     controller = UpdateController(None, service=service)
     try:
         controller.show_pending_outcome()
-        assert shown and "mis à jour" in shown[0]
+        assert shown and "maintenant" in shown[0]
         assert "lancée" not in shown[0]
     finally:
         controller.deleteLater()

@@ -35,6 +35,7 @@ ANIMATED_SOURCE = ROOT / "azimut" / "resources" / "icons_animated"
 ANIMATED_LICENSE = "LICENSE-lucide-animated.txt"
 FONTS_SOURCE = ROOT / "azimut" / "resources" / "fonts"
 THIRD_PARTY_NOTICES = "THIRD_PARTY_NOTICES.md"
+LICENSE = "LICENSE"
 NATIVE_BUILD = ROOT / "native" / "build.py"
 NATIVE_PATTERNS = ("_native*.so", "_native*.pyd")
 REQUIRE_NATIVE = os.environ.get("AZIMUT_REQUIRE_NATIVE", "").strip() == "1"
@@ -177,27 +178,31 @@ def find_output(dist: Path) -> Path | None:
 
 
 def publish_notice(output: Path) -> bool:
-    """Copie les mentions tierces à la racine du produit, pas seulement dans `_internal`.
+    """Copie les mentions tierces et la licence à la racine du produit, pas seulement dans `_internal`.
 
     PyInstaller range les données dans `_internal` en mode dossier ; les paquets Linux
-    installent aussi le fichier dans `/usr/share/doc`, mais Windows et macOS n'ont pas
-    cette étape. On rend donc la notice visible dans toutes les distributions.
+    installent aussi les fichiers dans `/usr/share/doc`, mais Windows et macOS n'ont pas
+    cette étape. On rend donc la notice et la licence visibles dans toutes les distributions.
     """
-    source = ROOT / THIRD_PARTY_NOTICES
-    if not source.is_file():
-        print(f"ERREUR : {THIRD_PARTY_NOTICES} est absent du dépôt.")
-        return False
+    names = (THIRD_PARTY_NOTICES, LICENSE)
+    sources = [ROOT / name for name in names]
+    for source, name in zip(sources, names, strict=True):
+        if not source.is_file():
+            print(f"ERREUR : {name} est absent du dépôt.")
+            return False
     if output.is_file():
-        target = output.parent / THIRD_PARTY_NOTICES
+        targets = [output.parent / name for name in names]
     elif output.suffix == ".app":
-        target = output / "Contents" / "Resources" / THIRD_PARTY_NOTICES
+        resources = output / "Contents" / "Resources"
+        targets = [resources / name for name in names]
     else:
-        target = output / THIRD_PARTY_NOTICES
+        targets = [output / name for name in names]
     try:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, target)
+        for source, target in zip(sources, targets, strict=True):
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
     except OSError as exc:
-        print(f"ERREUR : copie de {THIRD_PARTY_NOTICES} impossible : {exc}")
+        print(f"ERREUR : copie des mentions ou de la licence impossible : {exc}")
         return False
     return True
 
@@ -220,6 +225,9 @@ def check_packaged_assets(output: Path) -> bool:
             print(f"  - {error}")
         return False
     if output.is_file():
+        if not (ROOT / LICENSE).is_file():
+            print(f"ERREUR : {LICENSE} est absent du dépôt.")
+            return False
         print(f"Icônes animées : {len(expected)} SVG et licence dans l'archive fichier unique.")
         print(f"Polices embarquées : {len(FONT_LICENSES)} TTF et licences OFL dans l'archive fichier unique.")
         return True
@@ -236,9 +244,10 @@ def check_packaged_assets(output: Path) -> bool:
         print("ERREUR : les SVG animés ou leur licence MIT ne sont pas dans le produit "
               f"({found}).")
         return False
-    if not any(path.name == THIRD_PARTY_NOTICES for path in output.rglob(THIRD_PARTY_NOTICES)):
-        print(f"ERREUR : {THIRD_PARTY_NOTICES} n'est pas livré dans le produit.")
-        return False
+    for name in (THIRD_PARTY_NOTICES, LICENSE):
+        if not any(path.name == name for path in output.rglob(name)):
+            print(f"ERREUR : {name} n'est pas livré dans le produit.")
+            return False
     font_folders = [folder for folder in output.rglob("fonts") if folder.is_dir()]
     fonts_complete = next(
         (folder for folder in font_folders if not validate_fonts(folder)),

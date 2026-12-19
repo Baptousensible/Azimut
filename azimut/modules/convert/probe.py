@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Collection
@@ -86,8 +87,8 @@ def parse_media_probe(text: str) -> MediaProbe | None:
         probe.format_name = str(fmt.get("format_name") or "").lower()
     try:
         d = float(fmt.get("duration"))
-        probe.duration = d if d > 0 else None
-    except (TypeError, ValueError, AttributeError) as exc:
+        probe.duration = d if math.isfinite(d) and d > 0 else None
+    except (TypeError, ValueError, AttributeError, OverflowError) as exc:
         _log.debug("Durée illisible dans la sonde : %s", exc)
     first_video = True
     for s in data.get("streams") or []:
@@ -110,8 +111,10 @@ def parse_media_probe(text: str) -> MediaProbe | None:
                 rate = str(s.get("avg_frame_rate") or s.get("r_frame_rate") or "")
                 try:
                     num, _, den = rate.partition("/")
-                    probe.fps = float(num) / float(den or 1) if float(den or 1) else 0.0
-                except (TypeError, ValueError):
+                    denominator = float(den or 1)
+                    fps = float(num) / denominator if denominator else 0.0
+                    probe.fps = fps if math.isfinite(fps) and fps > 0 else 0.0
+                except (TypeError, ValueError, OverflowError, ZeroDivisionError):
                     probe.fps = 0.0
                 probe.field_order = str(s.get("field_order") or "").lower()
         elif kind == "audio":

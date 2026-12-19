@@ -360,10 +360,22 @@ def parse_manifest(manifest_bytes: bytes, signature_bytes: bytes) -> Manifest:
     )
 
 
+def is_valid_tag(tag: object) -> bool:
+    """Vrai si le tag est un ``v<version>`` valide pour une release Azimut."""
+    return isinstance(tag, str) and bool(_TAG_RE.fullmatch(tag))
+
+
 def build_asset_url(tag: str, name: str) -> str:
     """URL de téléchargement reconstruite, jamais lue depuis le manifeste."""
-    if not isinstance(tag, str) or not _TAG_RE.fullmatch(tag):
+    if not is_valid_tag(tag):
         raise ManifestError("Tag de release invalide.", code="manifest_tag_invalid")
     if not is_valid_asset_name(name):
         raise ManifestError("Nom de fichier invalide.", code="manifest_asset_name_invalid_generic")
     return f"{ASSET_URL_PREFIX}{quote(tag, safe='')}/{quote(name, safe='')}"
+
+
+def build_manifest_url(tag: str) -> str:
+    """URL reconstruite du manifeste d'une release précise, jamais lue du réseau."""
+    if not is_valid_tag(tag):
+        raise ManifestError("Tag de release invalide.", code="manifest_tag_invalid")
+    return f"{ASSET_URL_PREFIX}{quote(tag, safe='')}/update.json"

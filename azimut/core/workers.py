@@ -32,6 +32,10 @@ LEVELS: tuple[str, ...] = ("INFO", "OK", "WARN", "ERR")
 _PY_LEVELS = {"INFO": logging.INFO, "OK": logging.INFO, "WARN": logging.WARNING, "ERR": logging.ERROR}
 _PROGRESS_INTERVAL = 0.1        # ~10 émissions par seconde
 _STDERR_MAX = 64 * 1024         # octets conservés de stderr
+_STDOUT_MAX = 64 * 1024 * 1024   # octets conservés de stdout (au-delà : arrêt de la commande)
+_STDOUT_LINE_MAX = 8 * 1024 * 1024  # longueur maximale d'une ligne stdout (drainage sans accumulation)
+_QUEUE_MAX = 1024               # lignes en attente entre le lecteur et le worker
+_LINE_OVERFLOW = object()       # sentinelle : ligne trop longue, le flux doit être arrêté
 _KILL_DELAY = 2.0               # terminate → kill
 _POLL = 0.1
 _NOTHING = object()
@@ -62,15 +66,75 @@ def _close_quietly(stream) -> None:
         _log.debug("Fermeture de flux ignorée : %s", exc)
 
 
-def _pump_stdout(stream, lines: "queue.Queue[str | None]") -> None:
-    """Lit stdout ligne à ligne ; ``None`` marque la fin du flux."""
+def _put_line(lines: queue.Queue, item, stop_event: threading.Event | None) -> bool:
+    """Dépose une ligne sans bloquer indéfiniment le lecteur (file bornée + arrêt)."""
+    if stop_event is None:
+        lines.put(item)
+        return True
+    while not stop_event.is_set():
+        try:
+            lines.put(item, timeout=0.1)
+            return True
+        except queue.Full:
+            continue
+    return False
+
+
+def _pump_stdout(stream, lines: "queue.Queue", *, stop_event: threading.Event | None = None,
+                 max_line: int = _STDOUT_LINE_MAX) -> None:
+    """Lit stdout par blocs, ligne à ligne, avec borne de ligne ; ``None`` marque la fin du flux.
+
+    La lecture par blocs évite qu'une ligne sans fin (flux hostile ou binaire) ne soit accumulée
+    sans limite ; au-delà de ``max_line``, la sentinelle ``_LINE_OVERFLOW`` prévient l'appelant.
+    """
     try:
-        for raw in iter(stream.readline, b""):
-            lines.put(raw.decode("utf-8", errors="replace").rstrip("\r\n"))
+        read1 = getattr(stream, "read1", None)
+        if read1 is None:                            # flux minimal (tests) : repli ligne à ligne
+            for raw in iter(stream.readline, b""):
+                if stop_event is not None and stop_event.is_set():
+                    break
+                if len(raw) > max_line + 2:
+                    _put_line(lines, _LINE_OVERFLOW, stop_event)
+                    return
+                if not _put_line(lines, raw.decode("utf-8", errors="replace").rstrip("\r\n"), stop_event):
+                    return
+        else:
+            buf = bytearray()
+            while True:
+                if stop_event is not None and stop_event.is_set():
+                    return
+                chunk = read1(65536)
+                if not chunk:
+                    break
+                buf += chunk
+                start = 0
+                while True:
+                    nl = buf.find(b"\n", start)
+                    if nl < 0:
+                        break
+                    raw = bytes(buf[start:nl])
+                    start = nl + 1
+                    if len(raw) > max_line:
+                        _put_line(lines, _LINE_OVERFLOW, stop_event)
+                        return
+                    if not _put_line(lines, raw.decode("utf-8", errors="replace").rstrip("\r"), stop_event):
+                        return
+                if start:
+                    del buf[:start]
+                if len(buf) > max_line:
+                    _put_line(lines, _LINE_OVERFLOW, stop_event)
+                    return
+            if buf:
+                raw = bytes(buf)
+                if len(raw) > max_line:
+                    _put_line(lines, _LINE_OVERFLOW, stop_event)
+                    return
+                _put_line(lines, raw.decode("utf-8", errors="replace").rstrip("\r"), stop_event)
     except (OSError, ValueError) as exc:
         _log.debug("Lecture de stdout interrompue : %s", exc)
     finally:
-        lines.put(None)
+        if stop_event is None or not stop_event.is_set():
+            _put_line(lines, None, stop_event)
         _close_quietly(stream)                       # le lecteur ferme son flux, jamais un autre thread
 
 
@@ -383,21 +447,30 @@ class BaseWorker(QThread):
             except (OSError, AttributeError) as exc:
                 _log.debug("Priorité %s non appliquée au processus %s : %s", nice, proc.pid, exc)
         readers: list[tuple[threading.Thread, object]] = []
+        stop_event = threading.Event()
         try:
             if self.is_cancelled():                      # cancel() passé entre le contrôle et l'enregistrement
                 self._terminate([proc])
-            lines: queue.Queue = queue.Queue()
+            lines: queue.Queue = queue.Queue(maxsize=_QUEUE_MAX)
             err_buf = bytearray()
-            t_out = threading.Thread(target=_pump_stdout, args=(proc.stdout, lines), daemon=True)
+            t_out = threading.Thread(target=_pump_stdout, args=(proc.stdout, lines), daemon=True,
+                                     kwargs={"stop_event": stop_event})
             t_err = threading.Thread(target=_drain_stderr, args=(proc.stderr, err_buf), daemon=True)
             readers = [(t_out, proc.stdout), (t_err, proc.stderr)]
             t_out.start()
             t_err.start()
 
             out_lines: list[str] = []
+            out_chars = 0
+            overflow: list[str] = []
 
             def handle(line: str) -> None:
+                nonlocal out_chars
                 if capture_stdout:
+                    out_chars += len(line) + 1
+                    if out_chars > _STDOUT_MAX:
+                        overflow.append("sortie trop volumineuse")
+                        return
                     out_lines.append(line)
                 if on_stdout_line is not None:
                     on_stdout_line(line)
@@ -406,6 +479,7 @@ class BaseWorker(QThread):
             timed_out = False
             stalled = False
             stdout_done = False
+            stdout_overflow = False
             last_key: object = _NOTHING
             last_change = time.monotonic()
             while True:
@@ -413,10 +487,17 @@ class BaseWorker(QThread):
                     item = lines.get(timeout=_POLL)
                 except queue.Empty:
                     item = _NOTHING
+                if item is _LINE_OVERFLOW:
+                    overflow.append("ligne trop longue")
+                    stdout_overflow = True
+                    break
                 if item is None:
                     stdout_done = True
                 elif item is not _NOTHING:
                     handle(item)
+                    if overflow:
+                        stdout_overflow = True
+                        break
                 if item is _NOTHING and proc.poll() is not None:
                     t_out.join(1.0)                       # processus fini : dernières lignes
                     while True:
@@ -424,8 +505,15 @@ class BaseWorker(QThread):
                             rest = lines.get_nowait()
                         except queue.Empty:
                             break
+                        if rest is _LINE_OVERFLOW:
+                            overflow.append("ligne trop longue")
+                            break
                         if rest is not None:
                             handle(rest)
+                            if overflow:
+                                break
+                    if overflow:
+                        stdout_overflow = True
                     break
                 if stdout_done and proc.poll() is not None:
                     break
@@ -443,7 +531,10 @@ class BaseWorker(QThread):
                     elif now - last_change >= stall_timeout:
                         timed_out = stalled = True
                         break
-            if timed_out:
+            if stdout_overflow:
+                stop_event.set()                         # libère le lecteur bloqué sur la file pleine
+                _stop_and_reap(proc)
+            elif timed_out:
                 _stop_and_reap(proc)
             t_err.join(2.0)
             t_out.join(1.0)
@@ -451,6 +542,16 @@ class BaseWorker(QThread):
             if returncode is None:
                 returncode = -9
             stderr = bytes(err_buf[-_STDERR_MAX:]).decode("utf-8", errors="replace")
+            if stdout_overflow:
+                reason = overflow[0] if overflow else "sortie trop volumineuse"
+                message = f"Sortie du processus rejetée ({reason}) : la commande a été arrêtée."
+                return ProcessResult(
+                    returncode=-1,
+                    stdout="",
+                    stderr=(stderr + "\n" if stderr else "") + message,
+                    timed_out=False,
+                    cancelled=False,
+                    stalled=False)
             return ProcessResult(
                 returncode=returncode,
                 stdout="".join(line + "\n" for line in out_lines),
@@ -459,6 +560,7 @@ class BaseWorker(QThread):
                 cancelled=self.is_cancelled() and not timed_out and returncode != 0,
                 stalled=stalled)
         finally:
+            stop_event.set()
             if proc.poll() is None:                      # sortie anormale (exception du rappel…)
                 _stop_and_reap(proc)
             for thread, stream in readers or [(None, stream) for stream in (proc.stdout, proc.stderr)]:

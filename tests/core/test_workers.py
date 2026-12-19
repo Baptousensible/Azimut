@@ -6,6 +6,7 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import contextlib
+import io
 import logging
 import queue
 import signal
@@ -608,3 +609,29 @@ def test_nice_failure_is_logged(qapp, monkeypatch, caplog):
 
     assert rec.completed and rec.completed[0].returncode == 0
     assert any("Priorité" in record.getMessage() for record in caplog.records)
+
+
+def test_pump_stdout_line_overflow_sentinel():
+    lines: queue.Queue = queue.Queue()
+    workers._pump_stdout(io.BytesIO(b"x" * 64 + b"\n"), lines, max_line=16)
+    assert lines.get_nowait() is workers._LINE_OVERFLOW
+
+
+def test_run_process_rejects_giant_line(qapp):
+    w = BaseWorker()
+    code = "import sys; sys.stdout.write('x' * (9 * 1024 * 1024)); sys.stdout.flush()"
+    res = w.run_process([PY, "-c", code], timeout=30)
+    assert res.returncode == -1 and res.stdout == ""
+    assert "ligne trop longue" in res.stderr or "trop volumineuse" in res.stderr
+    assert w._procs == set()
+
+
+def test_run_process_stops_when_stdout_cap_is_reached(qapp, monkeypatch):
+    monkeypatch.setattr(workers, "_STDOUT_MAX", 128)
+    w = BaseWorker()
+    code = ("import sys, time; print('y' * 100, flush=True); print('z' * 100, flush=True); "
+            "time.sleep(30)")
+    res = w.run_process([PY, "-c", code], timeout=30)
+    assert res.returncode == -1
+    assert "trop volumineuse" in res.stderr.lower()
+    assert w._procs == set()

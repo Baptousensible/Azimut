@@ -1,6 +1,7 @@
 """Historique des actions des modules, stocké via ``StorageBackend``."""
 from __future__ import annotations
 
+import json
 import re
 import threading
 import xml.etree.ElementTree as ET
@@ -11,6 +12,8 @@ from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QT_TRANSLATE_NOOP
 
+from contextlib import nullcontext
+from azimut.core.fsutil import atomic_write_text, document_lock
 from azimut.core.logs import get_logger
 from azimut.core.storage import StorageBackend, get_storage
 
@@ -171,12 +174,12 @@ def render_summary_spec(spec: object, _depth: int = 0,
         if params:
             try:
                 text = text.format(**params)
-            except (KeyError, IndexError, ValueError):
+            except (KeyError, IndexError, ValueError, AttributeError, TypeError):
                 try:
                     text = template.format(**params)
-                except (KeyError, IndexError, ValueError):  # noqa: S110 - modèle sans paramètres
-                    pass
-        if re.search(r"\{\w+\}", text):
+                except (KeyError, IndexError, ValueError, AttributeError, TypeError):
+                    continue
+        if re.search(r"\{[^{}]*\}", text):
             continue
         chunks.append(text)
     return str(spec.get("join") or "").join(chunks)
@@ -292,17 +295,15 @@ def _reverse_template(localized: str, source: str) -> tuple[re.Pattern[str], int
         return None
 
 
-@lru_cache(maxsize=1)
-def _localized_templates() -> tuple[
-        tuple[re.Pattern[str], re.Pattern[str], int, int, str, str, str], ...]:
-    """Modèles de lecture de toutes les traductions connues des anciens résumés.
+_LEGACY_BUNDLE_NAME = "legacy_templates.json"
 
-    Les catalogues ``.ts`` fournissent les traductions de chaque modèle source ; elles
-    permettent de reconnaître une entrée ancienne enregistrée dans une autre langue que
-    le français et de la réafficher dans la langue active.
-    """
-    needed = set(_LEGACY_TEMPLATES)
-    directory = Path(__file__).resolve().parent.parent / "resources" / "translations"
+
+def _legacy_translations_dir() -> Path:
+    return Path(__file__).resolve().parent.parent / "resources" / "translations"
+
+
+def _variants_from_ts(directory: Path, needed: set[tuple[str, str]]) -> dict[tuple[str, str], list[str]]:
+    """Traductions des modèles d'historique lues dans les catalogues sources ``.ts``."""
     variants: dict[tuple[str, str], list[str]] = {}
     for path in sorted(directory.glob("azimut_*.ts")):
         try:
@@ -321,6 +322,72 @@ def _localized_templates() -> tuple[
                     bucket = variants.setdefault(key, [])
                     if translation not in bucket:
                         bucket.append(translation)
+    return variants
+
+
+def _variants_from_bundle(path: Path, needed: set[tuple[str, str]]) -> dict[tuple[str, str], list[str]] | None:
+    """Traductions pré-extraites (paquets sans ``.ts``) ; None si le fichier manque ou est illisible."""
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, ValueError, RecursionError):
+        return None
+    rows = data.get("translations") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        return None
+    variants: dict[tuple[str, str], list[str]] = {}
+    for row in rows:
+        if not isinstance(row, list) or len(row) != 3:
+            continue
+        context, source, translation = row
+        if not all(isinstance(part, str) for part in (context, source, translation)):
+            continue
+        key = (context, source)
+        if key not in needed or not translation.strip() or translation == source:
+            continue
+        bucket = variants.setdefault(key, [])
+        if translation not in bucket:
+            bucket.append(translation)
+    return variants
+
+
+def write_legacy_templates(directory: Path | None = None) -> Path:
+    """Écrit le bundle des traductions d'historique à partir des ``.ts`` (outil de release)."""
+    directory = Path(directory) if directory is not None else _legacy_translations_dir()
+    needed = set(_LEGACY_TEMPLATES)
+    variants = _variants_from_ts(directory, needed)
+    rows: list[list[str]] = []
+    for context, source in _LEGACY_TEMPLATES:
+        for translation in variants.get((context, source), ()):
+            rows.append([context, source, translation])
+    target = directory / _LEGACY_BUNDLE_NAME
+    atomic_write_text(target, json.dumps({"version": 1, "translations": rows},
+                                         ensure_ascii=False, separators=(",", ":")))
+    return target
+
+
+@lru_cache(maxsize=1)
+def _localized_templates() -> tuple[
+        tuple[re.Pattern[str], re.Pattern[str], int, int, str, str, str], ...]:
+    """Modèles de lecture de toutes les traductions connues des anciens résumés.
+
+    Le bundle ``legacy_templates.json`` fournit les traductions même dans un paquet qui
+    n'embarque pas les sources ``.ts`` ; à défaut (développement, bundle absent), les
+    catalogues ``.ts`` sont relus. Les traductions permettent de reconnaître une entrée
+    ancienne enregistrée dans une autre langue que le français et de la réafficher dans
+    la langue active.
+    """
+    needed = set(_LEGACY_TEMPLATES)
+    directory = _legacy_translations_dir()
+    # En présence des sources .ts (développement), elles font foi : le bundle peut être en
+    # retard tant que la release ne l'a pas régénéré. Le bundle sert quand les .ts manquent.
+    variants: dict[tuple[str, str], list[str]] = {}
+    if any(directory.glob("azimut_*.ts")):
+        variants = _variants_from_ts(directory, needed)
+    if not variants:
+        bundled = _variants_from_bundle(directory / _LEGACY_BUNDLE_NAME, needed)
+        if bundled is not None:
+            variants = bundled
     entries = []
     order = 0
     for context, source in _LEGACY_TEMPLATES:
@@ -608,17 +675,31 @@ class HistoryStore:
     def _write_raw(self, raw: list) -> None:
         self.storage.save(_COLLECTION, _KEY, {"entries": raw})
 
+    def _io_lock(self):
+        """Verrou inter-processus du document, quand le backend en expose un chemin."""
+        path_for = getattr(self.storage, "path_for", None)
+        if callable(path_for):
+            try:
+                path = path_for(_COLLECTION, _KEY)
+            except (OSError, TypeError, ValueError) as exc:
+                _log.debug("Chemin de verrou de l'historique indisponible : %s", exc)
+                return nullcontext()
+            if path is not None:
+                return document_lock(Path(path))
+        return nullcontext()
+
     def add(self, entry: HistoryEntry) -> None:
         """Ajoute une entrée (horodatée si besoin) et tronque aux ``max_entries`` plus récentes."""
         if not entry.timestamp:
             entry.timestamp = datetime.now().isoformat(timespec="seconds")
         with self._lock:
-            raw = self._read_raw()
-            raw.append(asdict(entry))
-            try:
-                self._write_raw(raw[-self._max:])
-            except OSError as e:
-                _log.warning("Historique non enregistré : %s", e)
+            with self._io_lock():
+                raw = self._read_raw()
+                raw.append(asdict(entry))
+                try:
+                    self._write_raw(raw[-self._max:])
+                except OSError as e:
+                    _log.warning("Historique non enregistré : %s", e)
 
     def recent(self, limit: int = 100, module: str | None = None) -> list[HistoryEntry]:
         """Entrées les plus récentes d'abord, éventuellement filtrées par module."""
@@ -639,12 +720,13 @@ class HistoryStore:
     def clear(self, module: str | None = None) -> None:
         """Efface tout l'historique, ou seulement celui d'un module."""
         with self._lock:
-            if module is None:
-                kept: list = []
-            else:
-                kept = [r for r in self._read_raw()
-                        if not (isinstance(r, dict) and r.get("module") == module)]
-            try:
-                self._write_raw(kept)
-            except OSError as e:
-                _log.warning("Historique non effacé : %s", e)
+            with self._io_lock():
+                if module is None:
+                    kept: list = []
+                else:
+                    kept = [r for r in self._read_raw()
+                            if not (isinstance(r, dict) and r.get("module") == module)]
+                try:
+                    self._write_raw(kept)
+                except OSError as e:
+                    _log.warning("Historique non effacé : %s", e)

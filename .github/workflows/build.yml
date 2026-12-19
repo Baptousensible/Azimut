@@ -51,6 +51,7 @@ jobs:
           - { os: ubuntu-22.04,   python: "3.12" }
           - { os: ubuntu-22.04,   python: "3.11" }
           - { os: windows-latest, python: "3.12" }
+          - { os: windows-latest, python: "3.11" }   # jonctions NTFS : repli API Windows sans is_junction
           - { os: macos-15,       python: "3.12" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -133,7 +134,7 @@ jobs:
   # --------------------------------------------------------------------------------------------
   preflight:
     name: Contrôle du tag
-    # Les jobs de paquet reçoivent id-token et attestations. Sans ce contrôle **avant** eux, un tag
+    # Le job d'attestation reçoit id-token et attestations. Sans ce contrôle **avant** lui, un tag
     # créé hors de la branche par défaut exécuterait ses propres étapes avec ces droits, avant la
     # vérification du job de release. Sur un push de branche, cette étape ne fait rien.
     # Limite : un tag qui modifie ce fichier peut retirer ce contrôle. La barrière réelle reste la
@@ -199,10 +200,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.optional || false }}
     timeout-minutes: 90
+    # Aucun droit d'attestation dans ce job : il exécute des outils tiers (appimagetool
+    # téléchargé, PyInstaller, etc.). L'attestation de provenance est produite par le job
+    # séparé « attest », qui ne fait qu'écrire des attestations pour les artefacts publiés.
     permissions:
       contents: read
-      id-token: write                   # attestation de provenance (OIDC)
-      attestations: write
     env:
       AZIMUT_REQUIRE_BINARIES: "1"      # jamais de paquet sans FFmpeg / ExifTool embarqués
       AZIMUT_REQUIRE_NATIVE: "1"        # jamais de paquet sans l'accélérateur Rust (repli Python si absent)
@@ -237,17 +239,21 @@ jobs:
         shell: bash
         run: |
           python -m pip install -U pip
+          # Dépendances verrouillées par version et empreinte SHA-256 (REV-S2) : une roue
+          # ou une archive source modifiée sur PyPI est refusée avant exécution.
           # cryptography 49+ ne publie plus de roue macOS Intel : sur ce runner, pip
-          # compile depuis les sources. Sans OPENSSL_STATIC, l'extension Rust se lie
-          # à l'OpenSSL Homebrew, puis PyInstaller embarque un autre libssl.3.dylib
-          # (celui de Python) : symbole _SSL_get0_group_name absent et paquet cassé.
-          # Le lien statique reproduit les roues officielles, sans libssl externe.
+          # compile depuis l'archive source verrouillée. Sans OPENSSL_STATIC, l'extension
+          # Rust se lie à l'OpenSSL Homebrew, puis PyInstaller embarque un autre
+          # libssl.3.dylib (celui de Python) : symbole _SSL_get0_group_name absent et
+          # paquet cassé. Le lien statique reproduit les roues officielles, sans libssl externe.
           if [[ "$RUNNER_OS" == "macOS" && "$(uname -m)" == "x86_64" ]]; then
             export OPENSSL_DIR="$(brew --prefix openssl@3)"
             export OPENSSL_STATIC=1
             pip cache remove cryptography || true
+            pip install --require-hashes -r requirements-build.lock.txt
+          else
+            pip install --require-hashes --only-binary=:all: -r requirements-build.lock.txt
           fi
-          pip install -r requirements-build.txt
 
       - name: Télécharger FFmpeg, FFprobe et ExifTool (+ Perl portable)
         run: python packaging/fetch_binaries.py
@@ -377,13 +383,6 @@ jobs:
         run: python packaging/check_selftest.py selftest-dmg.json
 
       # ----- Résultats -----------------------------------------------------------------------------
-      # Attestation dans le job qui a construit les binaires : dans le job de release, elle ne
-      # prouverait que la recopie des artefacts, pas leur provenance de construction.
-      - name: Attestation de provenance (SLSA)
-        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be   # v2
-        with:
-          subject-path: "release/*"
-
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         # Une panne du service d'attestation (erreur 500 du journal de transparence)
         # ne doit pas jeter un paquet déjà construit et testé. Le job reste en échec,
@@ -404,6 +403,42 @@ jobs:
           path: selftest*.json
           if-no-files-found: ignore
           retention-days: 14
+
+  # --------------------------------------------------------------------------------------------
+  attest:
+    name: Attestation de provenance (${{ matrix.tag }})
+    # Job séparé : le job « package » exécute des outils tiers (appimagetool téléchargé)
+    # et ne doit pas détenir id-token/attestations. Ici, seuls les artefacts déjà
+    # construits et testés sont téléchargés puis attestés. La release ne dépend pas de
+    # ce job : une panne du service d'attestation (erreur 500 du journal de transparence)
+    # ne doit pas bloquer la publication ; SHA256SUMS et le manifeste signé restent la
+    # référence d'intégrité.
+    needs: package
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { tag: linux-x64 }
+          - { tag: windows-x64 }
+          - { tag: macos-arm64 }
+          - { tag: macos-x64, optional: true }
+    continue-on-error: ${{ matrix.optional || false }}
+    permissions:
+      contents: read
+      id-token: write                   # attestation de provenance (OIDC)
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131   # v7.0.0
+        with:
+          name: Azimut-${{ matrix.tag }}
+          path: artifacts
+      - name: Attestation de provenance (SLSA)
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be   # v2
+        with:
+          subject-path: "artifacts/*"
 
   # --------------------------------------------------------------------------------------------
   release:
@@ -560,11 +595,55 @@ jobs:
         run: |
           set -euo pipefail
           cat > notes.md <<'EOF'
-          ## Nouveautés de la 0.4.1
+          ## Nouveautés de la 0.5.0
 
-          Les boutons « Annuler » demandent désormais un maintien d'une seconde, comme
-          « Effacer l'historique », pour éviter d'interrompre un traitement par erreur.
-          Le bouton « Annuler » des Préférences reste immédiat.
+          ### Mises à jour installées après confirmation
+
+          Azimut peut désormais installer une mise à jour vérifiée, sans copier un fichier
+          à la main :
+
+          - **Linux `.deb` / `.rpm`** : le paquet est confié au gestionnaire de la
+            distribution (`apt-get` ; `dnf`, `zypper` ou `rpm`) avec la fenêtre
+            d'autorisation administrateur de polkit (`pkexec`). Azimut se ferme, laisse le
+            gestionnaire remplacer la version installée, puis redémarre. Sans `pkexec` ou
+            sans gestionnaire adapté, le centre de logiciels ou le dossier reste proposé.
+          - **Linux AppImage / `.tar.gz`** : remplacement transactionnel du fichier ou du
+            dossier, avec sauvegarde et retour arrière en cas d'échec.
+          - **Windows** : l'installeur Inno s'ouvre après confirmation ; le dossier portable
+            est remplacé après la fermeture d'Azimut.
+          - **macOS** : le DMG vérifié est monté et remplace l'ancienne application dans
+            *Applications* s'il est accessible en écriture ; sinon le DMG s'ouvre.
+
+          Le bouton « Choisir une ancienne version… » liste les versions publiées
+          antérieures, vérifie leur manifeste signé et propose le paquet adapté au type
+          d'installation (retour arrière compris). Le téléchargement reprend après une
+          coupure et se met en pause après plusieurs échecs réseau. Chaque installation ne
+          reçoit que le format de paquet qui lui correspond.
+
+          Le catalogue signé de fraîcheur `update-catalog.json` est publié avec la release.
+          Il lie le manifeste à son SHA-256 et borne son âge quand la variable
+          `AZIMUT_UPDATE_CATALOG_URL` le configure ; il reste désactivé par défaut.
+
+          ### Licence
+
+          Azimut passe sous **GPL-3.0-or-later**. Le texte `LICENSE` et
+          `THIRD_PARTY_NOTICES.md` accompagnent le dépôt, la roue Python et tous les
+          paquets (`.deb`, `.rpm`, archive portable, AppImage, DMG, installeur Windows).
+
+          ### Corrections et fiabilité
+
+          - Takeout : l'annulation reprend les verrous des dossiers enregistrés et refuse
+            proprement si un autre traitement les utilise, au lieu de restaurer sans verrou.
+          - Un JSON Takeout illisible a son propre état (« JSON illisible ») dans le tableau.
+          - Les aperçus et la conversion refusent les images de plus de 100 millions de pixels.
+          - Les exports (rapports Dedup, Scope, Rename, liste des problèmes Convert) sont
+            lisibles par les autres (0644) ; préférences, historique et journaux restent
+            privés (0600).
+          - L'auto-test signale l'état réel de Qt au lieu de toujours réussir.
+          - Les jonctions NTFS ne sont plus suivies pendant les parcours récursifs.
+          - La CI installe des dépendances Python verrouillées par empreinte SHA-256
+            (`requirements-build.lock.txt`) et produit l'attestation de provenance dans un
+            job séparé.
 
           ## Téléchargements
 
