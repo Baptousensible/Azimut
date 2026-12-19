@@ -77,11 +77,19 @@ def test_resolve_changes_gps_covers_exif_xmp_and_quicktime():
 
     qt_entries = [
         TagEntry("ItemList", "GPSCoordinates", "48.85 2.35 35"),
+        TagEntry("Keys", "GPSCoordinates", "48.85 2.35 35"),
+        TagEntry("UserData", "LocationInformation", "+48.85+2.35+/"),
         TagEntry("XMP-exif", "GPSLatitude", "48.85"),
     ]
     resolved = eng.resolve_changes(".mp4", [TagChange("delete", "GPS:All")], entries=qt_entries)
     tags = [c.tag for c in resolved]
-    assert tags == ["GPSCoordinates", "XMP-exif:GPSLatitude"]
+    assert tags == ["GPSCoordinates", "LocationInformation", "XMP-exif:GPSLatitude"]
+    resolved = eng.resolve_changes(
+        ".mp4", [TagChange("set", "GPSCoordinates", "48.85, 2.35, 35")], entries=qt_entries)
+    assert [(c.op, c.tag) for c in resolved] == [
+        ("delete", "LocationInformation"), ("delete", "XMP-exif:GPSLatitude"),
+        ("set", "GPSCoordinates"),
+    ]
     # Sans `entries`, le comportement historique est conservé.
     assert eng.build_tag_args(".jpg", eng.preset_delete_gps()) == ["-GPS:All="]
 
@@ -119,6 +127,48 @@ def test_record_error_detects_text_renamed_jpeg_and_accepts_mislabelled_jpeg(tmp
     assert "incohérent" in (eng.record_error("video.jpg", {
         "File:FileType": "MP4", "File:FileTypeExtension": "mp4"}) or "")
     assert eng.record_error("clip.mts", {"File:FileType": "M2T", "File:FileTypeExtension": "m2t"}) is None
+
+
+def test_record_error_accepts_non_image_mislabelled_and_refuses_matroska(tmp_path):
+    mp4_named_heic = tmp_path / "clip.heic"
+    mp4_named_heic.write_bytes(b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 12)
+    assert eng.record_error(mp4_named_heic, {
+        "File:FileType": "MP4", "File:FileTypeExtension": "mp4"}) is None
+    mkv_named_mp4 = tmp_path / "clip.mp4"
+    mkv_named_mp4.write_bytes(b"\x1a\x45\xdf\xa3" + b"\x00" * 16 + b"matroska")
+    message = eng.record_error(mkv_named_mp4, {
+        "File:FileType": "Matroska", "File:FileTypeExtension": "mkv"})
+    assert "non modifiable" in (message or "")
+
+
+def test_write_mislabelled_uses_sniffed_extension_and_refuses_matroska(tmp_path, qapp):
+    class FakeWorker(wk._ExifToolWorker):
+        def __init__(self):
+            super().__init__(Path("/usr/bin/exiftool"))
+            self.seen: list[Path] = []
+
+        def _write_once(self, path, tag_args, *, numeric, backup):
+            self.seen.append(Path(path))
+            Path(path).write_bytes(b"written")
+            return True, ""
+
+    worker = FakeWorker()
+    try:
+        path = tmp_path / "photo.mp4"
+        path.write_bytes(b"\xff\xd8\xff\xe0" + b"\x00" * 12)
+        ok, msg = worker._write_mislabelled(
+            path, [], "Error: Not a valid MP4 (looks more like a JPEG)", numeric=False, backup=False)
+        assert ok and worker.seen and worker.seen[0].suffix == ".jpg"
+        assert "extension .mp4 incohérente" in msg and path.read_bytes() == b"written"
+
+        mkv = tmp_path / "video.mp4"
+        original = b"\x1a\x45\xdf\xa3" + b"\x00" * 16 + b"matroska"
+        mkv.write_bytes(original)
+        ok, msg = worker._write_mislabelled(
+            mkv, [], "Error: Not a valid MP4 (looks more like a Matroska)", numeric=False, backup=False)
+        assert not ok and "format non modifiable" in msg and mkv.read_bytes() == original
+    finally:
+        worker._cleanup()
 
 
 def test_load_undo_record_merges_parts_when_batch_incomplete(tmp_path):
@@ -219,6 +269,28 @@ def test_undo_recovers_incomplete_batch_from_parts(tmp_path, store, qapp):
     key = eng.new_undo_key()
     store.save(eng.UNDO_COLLECTION, key, eng.undo_record([], [], complete=False))
     store.save(eng.UNDO_PARTS_COLLECTION, eng.undo_part_key(key, 1), {"file": item})
+
+    undo = run_sync(wk.UndoWorker(exiftool, key))
+    assert undo["restored"] == [jpg] and undo["failed"] == 0
+    assert exif(jpg).get("XMP-dc:Title") == "ancien"
+    assert store.list_keys(eng.UNDO_COLLECTION) == []
+    assert store.list_keys(eng.UNDO_PARTS_COLLECTION) == []
+
+
+@needs_tools
+def test_undo_recovers_orphan_parts_without_main_document(tmp_path, store, qapp):
+    """Un lot réduit à ses parties (document principal perdu) se restaure et se nettoie."""
+    exiftool = Path(EXIFTOOL)
+    jpg = make_jpeg(tmp_path / "a.jpg", tags=["-XMP-dc:Title=ancien"])
+    st = jpg.stat()
+    subprocess.run([EXIFTOOL, "-overwrite_original", "-XMP-dc:Title=nouveau", str(jpg)],
+                   check=True, capture_output=True)
+    item = eng.snapshot_record(jpg, st.st_mtime, {"XMP-dc:Title": "ancien"}, [],
+                               atime=st.st_atime, post=eng.file_fingerprint(jpg))
+    item["index"] = 1
+    key = eng.new_undo_key()
+    store.save(eng.UNDO_PARTS_COLLECTION, eng.undo_part_key(key, 1), {"file": item})
+    assert store.list_keys(eng.UNDO_COLLECTION) == []
 
     undo = run_sync(wk.UndoWorker(exiftool, key))
     assert undo["restored"] == [jpg] and undo["failed"] == 0
@@ -480,6 +552,112 @@ def test_pending_changes_on_ignored_file_are_dropped_after_write(tmp_path, qapp,
         w.close()
 
 
+def test_edit_tag_multiline_scalar_preserves_text_and_spaces(tmp_path, qapp, monkeypatch):
+    import azimut.modules.tags.window as tw
+
+    w = _window(monkeypatch)
+    try:
+        a = tmp_path / "a.jpg"
+        w._on_files_read([eng.FileTags(a, entries=[TagEntry("XMP-dc", "Description", "ancien")])])
+        _select(w, 0, qapp)
+        seen: list[tuple] = []
+
+        def fake(*args):
+            seen.append(args)
+            return "ligne 1\n  ligne 2  ", True
+
+        monkeypatch.setattr(tw.QInputDialog, "getMultiLineText", fake)
+        w._edit_tag(0)
+        assert seen and seen[0][2] == "XMP-dc:Description :" and seen[0][3] == "ancien"
+        assert w._pending == [TagChange("set", "XMP-dc:Description", "ligne 1\n  ligne 2  ")]
+    finally:
+        w.close()
+
+
+def test_edit_tag_list_uses_one_item_per_line_and_keeps_commas(tmp_path, qapp, monkeypatch):
+    import azimut.modules.tags.window as tw
+
+    w = _window(monkeypatch)
+    try:
+        a = tmp_path / "a.jpg"
+        entry = TagEntry("XMP-dc", "Subject", "Doe, John, Jane", items=("Doe, John", "Jane"))
+        w._on_files_read([eng.FileTags(a, entries=[entry])])
+        _select(w, 0, qapp)
+        prefilled: list[str] = []
+        labels: list[str] = []
+        answer = {"text": "Doe, John\nJane"}
+
+        def fake(_parent, _title, label, text):
+            prefilled.append(text)
+            labels.append(label)
+            return answer["text"], True
+
+        monkeypatch.setattr(tw.QInputDialog, "getMultiLineText", fake)
+        w._edit_tag(0)
+        assert prefilled == ["Doe, John\nJane"] and w._pending == []
+        assert labels == ["XMP-dc:Subject :\nUn élément par ligne (les virgules sont conservées)."]
+        answer["text"] = "Doe, John\nJane, Jr.\nNouveau"
+        w._edit_tag(0)
+        assert w._pending == [
+            TagChange("set", "XMP-dc:Subject", "Doe, John"),
+            TagChange("set", "XMP-dc:Subject", "Jane, Jr."),
+            TagChange("set", "XMP-dc:Subject", "Nouveau"),
+        ]
+    finally:
+        w.close()
+
+
+def test_edit_tag_empty_deletes_and_cancel_changes_nothing(tmp_path, qapp, monkeypatch):
+    import azimut.modules.tags.window as tw
+
+    w = _window(monkeypatch)
+    try:
+        a = tmp_path / "a.jpg"
+        w._on_files_read([eng.FileTags(a, entries=[
+            TagEntry("XMP-dc", "Title", "T"),
+            TagEntry("XMP-dc", "Subject", "a, b", items=("a", "b")),
+        ])])
+        _select(w, 0, qapp)
+        names = [e.full_name for e in w._current_entries]
+        i_title, i_subject = names.index("XMP-dc:Title"), names.index("XMP-dc:Subject")
+        result = {"value": "T", "ok": False}
+        monkeypatch.setattr(tw.QInputDialog, "getMultiLineText",
+                            lambda *args: (result["value"], result["ok"]))
+        w._edit_tag(i_title)                # annulé
+        assert w._pending == []
+        result.update(value="   ", ok=True)
+        w._edit_tag(i_title)                # vide -> suppression
+        assert w._pending == [TagChange("delete", "XMP-dc:Title")]
+        w._pending = []
+        result.update(value="\n \n", ok=True)
+        w._edit_tag(i_subject)              # liste vidée -> suppression
+        assert w._pending == [TagChange("delete", "XMP-dc:Subject")]
+    finally:
+        w.close()
+
+
+def test_undo_button_lists_orphan_parts_and_undo_uses_orphan_key(tmp_path, store, qapp, monkeypatch):
+    """Un lot réduit à ses parties (document principal perdu) reste annulable depuis l'interface."""
+    import azimut.modules.tags.window as tw
+
+    key = "20260102-030405-000001"
+    item = {"path": str(tmp_path / "a.jpg"), "index": 1, "before": {"XMP-dc:Title": "ancien"}}
+    store.save(eng.UNDO_PARTS_COLLECTION, eng.undo_part_key(key, 1), {"file": item})
+    w = _window(monkeypatch)
+    try:
+        assert w._undo_btn.isEnabled()
+        messages: list[str] = []
+        monkeypatch.setattr(tw, "plain_message",
+                            lambda *args, **kwargs: (messages.append(args[3]), QMessageBox.StandardButton.Yes)[1])
+        started: list[object] = []
+        monkeypatch.setattr(w, "run_worker", lambda worker, **kwargs: started.append(worker))
+        w._undo_last()
+        assert started and started[0]._key == key and started[0]._collection == eng.UNDO_COLLECTION
+        assert messages and "2026-01-02 03:04:05" in messages[0] and "1 fichier" in messages[0]
+    finally:
+        w.close()
+
+
 def _fail_undo_for(monkeypatch, target: Path) -> dict[str, bool]:
     """Simule un échec réessayable (disque plein) sur un seul fichier, sans changer son empreinte."""
     real = wk.undo_target_problem
@@ -681,3 +859,103 @@ def test_failed_undo_write_that_mutated_file_can_resume(tmp_path, store, qapp, m
     second = run_sync(wk.UndoWorker(Path("/usr/bin/exiftool"), key))
     assert second["restored"] == [target] and second["failed"] == 0 and second["remaining"] == 0
     assert store.list_keys(eng.UNDO_COLLECTION) == []
+
+
+def test_next_undo_batch_cleans_unreadable_orphan_parts(tmp_path):
+    """Des parties orphelines illisibles ne doivent pas bloquer le bouton « Annuler »."""
+    storage = LocalJsonStorage(tmp_path / "storage")
+    key = "20260103-040506-000001"
+    part = storage.path_for(eng.UNDO_PARTS_COLLECTION, eng.undo_part_key(key, 1))
+    part.parent.mkdir(parents=True, exist_ok=True)
+    part.write_text("[1, 2, 3]", encoding="utf-8")
+    assert eng.list_undo_keys(storage, eng.UNDO_COLLECTION) == [key]
+    assert eng.next_undo_batch(storage, eng.UNDO_COLLECTION) is None
+    assert not part.exists()
+    assert eng.list_undo_keys(storage, eng.UNDO_COLLECTION) == []
+
+
+def test_next_undo_batch_cleans_incomplete_main_with_unreadable_parts(tmp_path):
+    """Un lot incomplet sans fichier exploitable est nettoyé, sans boucler sur « Rien à annuler »."""
+    storage = LocalJsonStorage(tmp_path / "storage")
+    key = "20260103-040506-000003"
+    storage.save(eng.UNDO_COLLECTION, key, eng.undo_record([], [], complete=False))
+    part = storage.path_for(eng.UNDO_PARTS_COLLECTION, eng.undo_part_key(key, 1))
+    part.parent.mkdir(parents=True, exist_ok=True)
+    part.write_text("pas du json", encoding="utf-8")
+    assert eng.next_undo_batch(storage, eng.UNDO_COLLECTION) is None
+    assert storage.list_keys(eng.UNDO_COLLECTION) == []
+    assert not part.exists()
+    assert eng.list_undo_keys(storage, eng.UNDO_COLLECTION) == []
+
+
+def test_undo_last_cleans_unreadable_orphan_and_disables_button(tmp_path, store, qapp, monkeypatch):
+    import azimut.modules.tags.window as tw
+
+    key = "20260103-040506-000002"
+    part = store.path_for(eng.UNDO_PARTS_COLLECTION, eng.undo_part_key(key, 1))
+    part.parent.mkdir(parents=True, exist_ok=True)
+    part.write_text("[1, 2, 3]", encoding="utf-8")
+    w = _window(monkeypatch)
+    try:
+        calls: list[tuple[str, str]] = []
+
+        class FakeMessageBox:
+            @staticmethod
+            def information(_parent, title, text):
+                calls.append((title, text))
+
+        monkeypatch.setattr(tw, "QMessageBox", FakeMessageBox)
+        assert w._undo_btn.isEnabled()
+        w._undo_last()
+        assert calls and calls[0][0] == "Rien à annuler"
+        assert not part.exists()
+        assert not w._undo_btn.isEnabled()
+    finally:
+        w.close()
+
+
+@needs_tools
+def test_write_worker_preset_gps_on_mislabelled_files_and_undo(tmp_path, store, qapp):
+    """GPS virtuel écrit selon le contenu réel (image ou vidéo) puis annulable."""
+    exiftool = Path(EXIFTOOL)
+    photo = make_jpeg(tmp_path / "photo.jpg")
+    mislabeled_image = tmp_path / "photo.mp4"
+    os.replace(photo, mislabeled_image)
+    mp4 = tmp_path / "clip.mp4"
+    subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-f", "lavfi", "-i",
+                    "color=c=blue:s=32x32:d=1", "-frames:v", "1", "-c:v", "libx264",
+                    "-pix_fmt", "yuv420p", str(mp4)], check=True)
+    mislabeled_video = tmp_path / "clip.heic"
+    os.replace(mp4, mislabeled_video)
+
+    res = run_sync(wk.WriteWorker(exiftool, [mislabeled_image, mislabeled_video],
+                                  eng.preset_set_gps(48.85, 2.35, 35)))
+    assert res["written"] == [mislabeled_image, mislabeled_video] and res["key"], res
+    assert any("GPSLatitude" in key and not key.startswith("Composite:")
+               for key in exif(mislabeled_image))
+    assert any("GPSCoordinates" in key for key in exif(mislabeled_video))
+
+    undo = run_sync(wk.UndoWorker(exiftool, res["key"]))
+    assert undo["restored"] == [mislabeled_image, mislabeled_video] and undo["failed"] == 0, undo
+    assert gps_keys(mislabeled_image) == []
+    assert gps_keys(mislabeled_video) == []
+
+
+@needs_tools
+def test_write_worker_refuses_unchanged_exiftool_result(tmp_path, store, qapp):
+    """« 1 image files unchanged » n'est pas un succès : une vidéo mal étiquetée reste intacte."""
+    exiftool = Path(EXIFTOOL)
+    mp4 = tmp_path / "clip.mp4"
+    subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-f", "lavfi", "-i",
+                    "color=c=blue:s=32x32:d=1", "-frames:v", "1", "-c:v", "libx264",
+                    "-pix_fmt", "yuv420p", str(mp4)], check=True)
+    mislabeled = tmp_path / "clip.heic"
+    os.replace(mp4, mislabeled)
+    before = mislabeled.read_bytes()
+    worker = wk.ExifToolWorker(exiftool)
+    try:
+        ok, msg = worker.write_tags(mislabeled, ["-GPS:All=", "-GPS:GPSLatitude=48.85"])
+    finally:
+        worker._cleanup()
+    assert not ok and "aucune écriture" in msg
+    assert mislabeled.read_bytes() == before

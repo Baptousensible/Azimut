@@ -12,8 +12,8 @@ import time
 from collections.abc import Callable
 from contextlib import suppress
 
-from PySide6.QtCore import QEasingCurve, QEvent, QObject, QSize, QTimer, Qt, QVariantAnimation
-from PySide6.QtGui import QCursor, QIcon, QPixmap
+from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPoint, QSize, QTimer, Qt, QVariantAnimation
+from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import QTabBar, QWidget
 from shiboken6 import isValid
 
@@ -407,6 +407,7 @@ class HoverTabIcons(QObject):
         self._base_pixmap = QPixmap()
         self._disabled_pixmap = QPixmap()
         self._name = ""
+        self._last_pos = QPoint()
         self._anim = QVariantAnimation(self)
         self._anim.setDuration(self.DURATION_MS)
         self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
@@ -438,9 +439,14 @@ class HoverTabIcons(QObject):
         if bar is None or watched is not bar or not self._bar_alive():
             return False
         if event.type() == QEvent.Type.MouseMove:
-            self._hover_at(bar.tabAt(event.position().toPoint()))
+            self._last_pos = event.position().toPoint()
+            self._hover_at(bar.tabAt(self._last_pos))
         elif event.type() == QEvent.Type.Enter:
-            self._hover_at(bar.tabAt(bar.mapFromGlobal(QCursor.pos())))
+            # Position locale de l'événement : aucune position globale (Wayland, AZ-C15).
+            position = getattr(event, "position", None)
+            if callable(position):
+                self._last_pos = position().toPoint()
+            self._hover_at(bar.tabAt(self._last_pos))
         elif event.type() in (QEvent.Type.Leave, QEvent.Type.Hide):
             self._leave()
         return False

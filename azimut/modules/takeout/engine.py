@@ -21,7 +21,7 @@ from typing import Callable, Iterable, Sequence
 
 from PySide6.QtCore import QCoreApplication
 
-from azimut.core.fsutil import iter_files
+from azimut.core.fsutil import iter_files, path_key
 from azimut.modules.tags import api as tags
 
 UNDO_COLLECTION = "takeout_undo"
@@ -510,7 +510,7 @@ def analyze_selected(files: Iterable[Path | str], *, cancel: Callable[[], bool] 
         path = Path(raw)
         if not is_media(path):
             continue
-        key = os.path.normcase(os.path.abspath(str(path)))
+        key = path_key(path)
         if key in seen:
             continue
         seen.add(key)
@@ -635,7 +635,7 @@ def utc_offset_text(dt: datetime, tz: str) -> str:
 def build_plan(path: Path, sidecar: Sidecar, entries: Sequence[tags.TagEntry], options: Options) -> Plan:
     """Ce qu'il faut écrire dans `path` d'après son JSON, ses tags actuels (`entries`) et les options."""
     plan = Plan()
-    ext = path.suffix.lower()
+    ext = tags.effective_extension(path)
     writable = tags.write_refusal(path) is None
     is_qt = ext in tags.QT_EXTENSIONS
     if options.align_mtime and sidecar.taken is not None:

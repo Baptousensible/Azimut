@@ -123,6 +123,22 @@ def test_without_exiftool_json_are_kept(tmp_path, qapp):
 
 @needs_ffmpeg
 @pytest.mark.skipif(shutil.which("exiftool") is None, reason="exiftool requis")
+def test_invalid_gps_json_is_ignored_and_kept(tmp_path, qapp):
+    """Un JSON aux coordonnées invalides ne fait pas échouer la conversion et reste copié."""
+    _make_tree(tmp_path)
+    src = tmp_path / "in"
+    payload = {**TAKEN, "title": "photo.jpg",
+               "geoData": {"latitude": 48.58, "longitude": 7.75, "altitude": "1e999"}}
+    (src / "photo.jpg.json").write_text(json.dumps(payload), encoding="utf-8")
+    out, logs, src = _run(tmp_path, skip=True, exiftool=Path(shutil.which("exiftool")))
+    assert (out / "photo.jpg").exists()
+    assert (out / "photo.jpg.json").exists()
+    assert not any("JSON Takeout non recopiés" in t for _l, t in logs)
+    assert any("métadonnées Takeout ignorées" in t for _l, t in logs)
+
+
+@needs_ffmpeg
+@pytest.mark.skipif(shutil.which("exiftool") is None, reason="exiftool requis")
 def test_rerun_skipped_media_keeps_json_when_injection_was_not_proven(tmp_path, qapp):
     """Un média déjà converti (STATE_SKIPPED) n'est pas modifié : son JSON doit être recopié, pas omis."""
     _make_tree(tmp_path)

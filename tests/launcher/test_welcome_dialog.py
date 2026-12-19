@@ -20,7 +20,7 @@ from azimut.launcher.welcome_dialog import (
 )
 from azimut.ui.theme import ThemeManager, token
 
-ORDER = ["takeout", "dedup", "convert", "scope", "rename", "tags"]
+ORDER = ["dedup", "takeout", "convert", "scope", "rename", "tags"]
 
 
 @pytest.fixture(scope="module")
@@ -259,6 +259,13 @@ def test_layout_stacks_and_reduces_tool_columns_on_narrow_windows(qt_app, prefs,
     qt_app.processEvents()
     assert not dlg._narrow_layout
     assert dlg._tool_columns == 3
+    assert dlg.kit_combo.geometry().right() <= dlg.theme_card.contentsRect().right()
+
+    # Cinq kits : sous 860 px, les colonnes s'empilent et le sélecteur reste entier.
+    dlg.resize(820, 800)
+    qt_app.processEvents()
+    assert dlg._narrow_layout
+    assert dlg.kit_combo.geometry().right() <= dlg.theme_card.contentsRect().right()
 
     dlg.resize(700, 800)
     qt_app.processEvents()

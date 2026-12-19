@@ -19,7 +19,7 @@ ZOOM_MIN, ZOOM_MAX = 0.8, 1.6
 _APPEARANCES = ("system", "dark", "light")
 # Kits de couleurs : « azimut » est la palette d'origine ; les autres déclinent la même
 # architecture en clair et en sombre. Toute valeur inconnue retombe sur lui.
-KITS: tuple[str, ...] = ("azimut", "dune", "boreale", "graphite")
+KITS: tuple[str, ...] = ("azimut", "dune", "boreale", "graphite", "amethyste")
 _BOOL_KEYS = ("reduce_motion", "reduce_transparency", "high_contrast", "notification_sound",
               "welcome_seen", "updates.check")
 _STR_KEYS = ("binaries.ffmpeg", "binaries.ffprobe", "binaries.exiftool", "last_dir",

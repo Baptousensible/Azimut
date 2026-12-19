@@ -1,7 +1,6 @@
 """Threads d'Azimut Dedup : analyse, application, annulation d'une application."""
 from __future__ import annotations
 
-import os
 from collections.abc import Callable, Iterable, Sequence
 from contextlib import ExitStack
 from pathlib import Path
@@ -9,7 +8,7 @@ from typing import Any
 
 from PySide6.QtCore import QObject, QT_TRANSLATE_NOOP
 
-from azimut.core.fsutil import folder_lock
+from azimut.core.fsutil import folder_lock, path_key
 from azimut.core.workers import BaseWorker, CancelledError
 from azimut.modules.dedup import actions
 from azimut.modules.dedup.actions import ApplyOptions, ApplyReport, UndoReport
@@ -49,9 +48,9 @@ def _enter_folder_locks(stack: ExitStack, folders: Iterable[Path]) -> None:
     seen: set[str] = set()
     for folder in folders:
         try:
-            key = os.path.normcase(os.path.realpath(folder))
+            key = path_key(folder, resolve=True)
         except (OSError, ValueError):
-            key = os.path.normcase(os.path.abspath(str(folder)))
+            key = path_key(folder)
         if key in seen:
             continue
         seen.add(key)

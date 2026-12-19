@@ -10,10 +10,12 @@ import sys
 import tempfile
 import threading
 import time
+import unicodedata
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Callable, Iterable, Iterator
 
+from azimut.core import native
 from azimut.core.logs import get_logger
 from azimut.core.paths import user_cache_dir, user_config_dir
 
@@ -143,11 +145,227 @@ def unique_path(dest: Path) -> Path:
         i += 1
 
 
+class NonRegularFileError(OSError):
+    """Refus d'un lien symbolique ou d'un objet qui n'est pas un fichier régulier."""
+
+
+def open_regular_fd(path: Path | str, *, max_bytes: int | None = None) -> int:
+    """Ouvre un fichier régulier en lecture sûre et renvoie son descripteur.
+
+    Un lien symbolique est refusé avant l'ouverture, ``O_NOFOLLOW`` ferme la course, et
+    ``O_NONBLOCK`` empêche un tube nommé de figer l'appel ; le ``fstat`` final vérifie que
+    l'objet ouvert est bien un fichier régulier. ``max_bytes`` refuse un fichier trop gros.
+    """
+    try:
+        initial = os.lstat(path)
+    except OSError:
+        initial = None                   # laisse l'ouverture produire l'erreur système exacte
+    if initial is not None:
+        if stat.S_ISLNK(initial.st_mode):
+            raise NonRegularFileError(f"lien symbolique refusé : {path}")
+        if not stat.S_ISREG(initial.st_mode):
+            raise NonRegularFileError(f"n'est pas un fichier régulier : {path}")
+    elif os.path.islink(path):
+        raise NonRegularFileError(f"lien symbolique refusé : {path}")
+    flags = (os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
+             | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0))
+    try:
+        fd = os.open(path, flags)
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:                # lien apparu entre le contrôle et l'ouverture
+            raise NonRegularFileError(f"lien symbolique refusé : {path}") from exc
+        raise
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise NonRegularFileError(f"n'est pas un fichier régulier : {path}")
+        if max_bytes is not None and st.st_size > max_bytes:
+            raise OSError(f"trop volumineux : {path}")
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
+def open_regular(path: Path | str, *, max_bytes: int | None = None):
+    """Fichier régulier ouvert en lecture binaire, sans lien suivi ni blocage sur un tube."""
+    return os.fdopen(open_regular_fd(path, max_bytes=max_bytes), "rb")
+
+
+def blake2b_file(path: Path | str, cancel: Callable[[], bool] | None = None,
+                 *, block_size: int = 1024 * 1024) -> str | None:
+    """Empreinte BLAKE2b-256 complète d'un fichier régulier ; None si annulé en cours de lecture."""
+    with open_regular(path) as handle:
+        accelerator = native.load()
+        if accelerator is not None:
+            return accelerator.blake2b_file(handle, cancel)
+        digest = hashlib.blake2b(digest_size=32)
+        while True:
+            if cancel is not None and cancel():
+                return None
+            block = handle.read(block_size)
+            if not block:
+                break
+            digest.update(block)
+        return digest.hexdigest()
+
+
+def _link_exclusive(src: Path, dst: Path) -> None:
+    """Lien physique sans suivre un lien symbolique source (course lstat → lien fermée)."""
+    try:
+        os.link(src, dst, follow_symlinks=False)
+    except (TypeError, NotImplementedError):
+        os.link(src, dst)
+
+
+def _refuse_non_regular_link(dst: Path, src: Path) -> None:
+    """Contrôle le lien tout juste créé ; retire-le et refuse si la source a changé de nature."""
+    try:
+        linked = os.lstat(dst)
+    except OSError:
+        raise
+    if stat.S_ISREG(linked.st_mode):
+        return
+    try:
+        os.unlink(dst)
+    except OSError as exc:
+        _log.debug("Lien non régulier non retiré (%s) : %s", dst, exc)
+    if stat.S_ISLNK(linked.st_mode):
+        raise NonRegularFileError(f"lien symbolique refusé : {src}")
+    raise NonRegularFileError(f"n'est pas un fichier régulier : {src}")
+
+
 def _claim_exclusive(path: Path) -> int:
-    """Réserve ``path`` par création exclusive ; ``FileExistsError`` si le nom est déjà pris."""
+    """Réserve ``path`` par création exclusive ; ``FileExistsError`` si le nom est déjà pris.
+
+    Un jeton aléatoire est écrit dans le marqueur : même sans numéro d'inode (FAT/exFAT),
+    un autre fichier vide apparu au même nom ne peut pas se faire passer pour notre réservation.
+    """
     flags = (os.O_CREAT | os.O_EXCL | os.O_WRONLY
              | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0))
-    return os.open(path, flags, 0o600)
+    fd = os.open(path, flags, 0o600)
+    try:
+        token = os.urandom(16)
+        written = 0
+        while written < len(token):
+            count = os.write(fd, token[written:])
+            if count <= 0:
+                raise OSError(f"écriture incomplète du marqueur : {path}")
+            written += count
+    except BaseException:
+        try:
+            marker_stat = os.fstat(fd)
+        except OSError:
+            marker_stat = None
+        try:
+            os.close(fd)
+        except OSError as exc:
+            _log.debug("Descripteur de marqueur non fermé (%s) : %s", path, exc)
+        if marker_stat is not None:
+            _unlink_if_matches(path, marker_stat)
+        else:
+            try:
+                os.unlink(path)
+            except OSError as exc:
+                _log.debug("Marqueur non retiré (%s) : %s", path, exc)
+        raise
+    return fd
+
+
+def _path_matches_stat(path: Path, expected: os.stat_result) -> bool:
+    """Vrai si ``path`` désigne toujours le même fichier régulier que ``expected``."""
+    try:
+        current = os.lstat(path)
+    except OSError:
+        return False
+    if stat.S_ISLNK(current.st_mode) or not stat.S_ISREG(current.st_mode):
+        return False
+    if expected.st_ino:
+        return current.st_dev == expected.st_dev and current.st_ino == expected.st_ino
+    return (current.st_size == expected.st_size
+            and getattr(current, "st_mtime_ns", None) == getattr(expected, "st_mtime_ns", None)
+            and getattr(current, "st_ctime_ns", None) == getattr(expected, "st_ctime_ns", None))
+
+
+def _unlink_if_matches(path: Path, expected: os.stat_result) -> bool:
+    """Retire ``path`` uniquement si c'est encore le fichier que nous avons créé."""
+    if not _path_matches_stat(path, expected):
+        return False
+    try:
+        os.unlink(path)
+    except PermissionError:
+        if os.name != "nt":
+            _log.debug("Fichier non retiré (%s) : permission refusée", path)
+            return False
+        try:
+            os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
+            os.unlink(path)
+        except OSError as exc:
+            _log.debug("Fichier non retiré (%s) : %s", path, exc)
+            return False
+    except OSError as exc:
+        _log.debug("Fichier non retiré (%s) : %s", path, exc)
+        return False
+    return True
+
+
+def _fsync_dir(directory: Path) -> None:
+    """Synchronise le dossier après une publication ou un retrait (meilleur effort)."""
+    if os.name != "posix":
+        return
+    try:
+        fd = os.open(directory, os.O_RDONLY)
+    except OSError as exc:
+        _log.debug("Dossier non ouvert pour synchronisation (%s) : %s", directory, exc)
+        return
+    try:
+        os.fsync(fd)
+    except OSError as exc:
+        _log.debug("Synchronisation du dossier impossible (%s) : %s", directory, exc)
+    finally:
+        os.close(fd)
+
+
+def _copy_to_claimed(source: Path, dst: Path, marker_stat: os.stat_result) -> os.stat_result:
+    """Copie ``source`` dans un temporaire voisin puis remplace notre marqueur ``dst``.
+
+    La copie n'est écrite qu'une fois complète et synchronisée : ``dst`` ne contient jamais
+    un fichier à moitié copié. Renvoie les métadonnées de la copie publiée pour un retour
+    arrière sûr. Ne retire jamais ``source``.
+    """
+    if not _path_matches_stat(dst, marker_stat):
+        raise FileExistsError(f"« {dst} » existe déjà.")
+    src_handle = open_regular(source)
+    fd = -1
+    tmp: Path | None = None
+    try:
+        fd, tmp_name = tempfile.mkstemp(dir=str(dst.parent), prefix=".azimut-part-", suffix=".tmp")
+        tmp = Path(tmp_name)
+        with os.fdopen(fd, "wb") as dst_handle:
+            fd = -1
+            shutil.copyfileobj(src_handle, dst_handle, 1024 * 1024)
+            dst_handle.flush()
+            os.fsync(dst_handle.fileno())
+        shutil.copystat(source, tmp)
+        copied_stat = os.lstat(tmp)
+        if not _path_matches_stat(dst, marker_stat):
+            raise FileExistsError(f"« {dst} » existe déjà.")
+        os.replace(tmp, dst)
+        tmp = None
+        _fsync_dir(dst.parent)
+        return copied_stat
+    finally:
+        src_handle.close()
+        if fd >= 0:
+            try:
+                os.close(fd)
+            except OSError as exc:
+                _log.debug("Descripteur temporaire non fermé : %s", exc)
+        if tmp is not None:
+            try:
+                tmp.unlink()
+            except OSError as exc:
+                _log.debug("Fichier temporaire non supprimé (%s) : %s", tmp, exc)
 
 
 def publish_no_replace(part: Path, target: Path, attempts: int = 100) -> Path:
@@ -157,13 +375,19 @@ def publish_no_replace(part: Path, target: Path, attempts: int = 100) -> Path:
     ``os.link`` échoue si la destination existe (atomique) ; on réessaie alors avec un nom suffixé. Les systèmes
     de fichiers sans liens physiques (FAT/exFAT, partages réseau) réservent d'abord le nom par création
     exclusive (``O_CREAT | O_EXCL``), puis remplacent ce marqueur qui nous appartient : une course ne peut
-    jamais écraser le fichier d'un autre (REV-S4).
+    jamais écraser le fichier d'un autre (REV-S4). Entre deux volumes, le contenu est copié dans un
+    temporaire voisin de la destination puis publié atomiquement à la place de notre marqueur.
     """
     part, target = Path(part), Path(target)
+    part_stat = os.lstat(part)
+    if stat.S_ISLNK(part_stat.st_mode):
+        raise NonRegularFileError(f"lien symbolique refusé : {part}")
+    if not stat.S_ISREG(part_stat.st_mode):
+        raise NonRegularFileError(f"n'est pas un fichier régulier : {part}")
     for _ in range(attempts):
         candidate = unique_path(target)
         try:
-            os.link(part, candidate)
+            _link_exclusive(part, candidate)
         except FileExistsError:
             continue                                  # apparu entre-temps : nom suivant
         except OSError as link_error:
@@ -175,17 +399,42 @@ def publish_no_replace(part: Path, target: Path, attempts: int = 100) -> Path:
                 if os.path.lexists(candidate):
                     continue
                 raise link_error from None
-            os.close(fd)
             try:
+                marker_stat = os.fstat(fd)
+            finally:
+                os.close(fd)
+            try:
+                if not _path_matches_stat(candidate, marker_stat):
+                    continue                          # réservation remplacée : ne rien écraser
                 os.replace(part, candidate)
-            except OSError:
-                try:
-                    os.unlink(candidate)             # retirer notre marqueur vide
-                except OSError as exc:
-                    _log.debug("Marqueur de publication non retiré (%s) : %s", candidate, exc)
+            except OSError as replace_error:
+                if getattr(replace_error, "errno", None) == errno.EXDEV:
+                    try:
+                        copied_stat = _copy_to_claimed(part, candidate, marker_stat)
+                    except FileExistsError:
+                        continue                      # marqueur disparu ou remplacé : nom suivant
+                    except BaseException:
+                        _unlink_if_matches(candidate, marker_stat)
+                        raise
+                    try:
+                        os.unlink(part)
+                    except OSError:
+                        _unlink_if_matches(candidate, copied_stat)
+                        raise
+                    return candidate
+                _unlink_if_matches(candidate, marker_stat)
                 raise
+            _fsync_dir(candidate.parent)
             return candidate
-        os.unlink(part)
+        _refuse_non_regular_link(candidate, part)
+        try:
+            os.unlink(part)
+        except OSError:
+            # ``candidate`` est publié avec l'identité de ``part`` : on ne retire que
+            # ce fichier-là, jamais celui d'un autre apparu entre-temps.
+            _unlink_if_matches(candidate, part_stat)
+            raise
+        _fsync_dir(candidate.parent)
         return candidate
     raise OSError(f"Impossible de publier « {target} » sans écrasement.")
 
@@ -212,11 +461,21 @@ def move_no_replace(src: Path, dst: Path) -> None:
 
     Sous POSIX, ``os.rename`` écrase silencieusement : on crée d'abord un lien physique exclusif. Sans liens
     physiques (FAT/exFAT, partages réseau) ou entre deux volumes, le nom de destination est d'abord réservé
-    par création exclusive ; une copie y est écrite avant de retirer la source (REV-S4).
+    par création exclusive ; entre deux volumes, une copie complète et synchronisée est écrite dans un
+    temporaire voisin avant de remplacer notre marqueur, puis la source est retirée (REV-S4). Un lien
+    symbolique ou un objet spécial n'est jamais suivi ni déplacé.
     """
     src, dst = Path(src), Path(dst)
     try:
-        os.link(src, dst)
+        source_stat = os.lstat(src)
+    except OSError:
+        raise
+    if stat.S_ISLNK(source_stat.st_mode):
+        raise NonRegularFileError(f"lien symbolique refusé : {src}")
+    if not stat.S_ISREG(source_stat.st_mode):
+        raise NonRegularFileError(f"n'est pas un fichier régulier : {src}")
+    try:
+        _link_exclusive(src, dst)
     except FileExistsError:
         raise
     except OSError as link_error:
@@ -228,29 +487,41 @@ def move_no_replace(src: Path, dst: Path) -> None:
             if os.path.lexists(dst):
                 raise FileExistsError(f"« {dst} » existe déjà.") from None
             raise link_error from None
-        os.close(fd)
         try:
+            marker_stat = os.fstat(fd)
+        finally:
+            os.close(fd)
+        try:
+            if not _path_matches_stat(dst, marker_stat):
+                raise FileExistsError(f"« {dst} » existe déjà.")
             os.replace(src, dst)
         except OSError as replace_error:
             if getattr(replace_error, "errno", None) == errno.EXDEV:
                 try:
-                    shutil.copyfile(src, dst)
-                    shutil.copystat(src, dst)
+                    copied_stat = _copy_to_claimed(src, dst, marker_stat)
+                except BaseException:
+                    _unlink_if_matches(dst, marker_stat)
+                    raise
+                try:
                     os.unlink(src)
                 except OSError:
-                    try:
-                        os.unlink(dst)               # retirer notre marqueur/copie partielle
-                    except OSError as exc:
-                        _log.debug("Destination partielle non retirée (%s) : %s", dst, exc)
+                    _unlink_if_matches(dst, copied_stat)
                     raise
+                _fsync_dir(src.parent)
                 return
-            try:
-                os.unlink(dst)
-            except OSError as exc:
-                _log.debug("Marqueur de déplacement non retiré (%s) : %s", dst, exc)
+            _unlink_if_matches(dst, marker_stat)
             raise
+        _fsync_dir(dst.parent)
+        _fsync_dir(src.parent)
         return
-    os.unlink(src)
+    _refuse_non_regular_link(dst, src)
+    try:
+        os.unlink(src)
+    except OSError:
+        _unlink_if_matches(dst, source_stat)
+        raise
+    _fsync_dir(src.parent)
+    _fsync_dir(dst.parent)
 
 
 def safe_relative(path: Path, root: Path) -> Path:
@@ -324,11 +595,61 @@ def _is_junction(entry: os.DirEntry) -> bool:
         return False
 
 
+# Attributs Windows d'un fichier dont le contenu n'est pas sur le disque : OneDrive « à la demande »,
+# iCloud Drive, stockage hiérarchisé. L'ouvrir pour le lire le téléchargerait (hydratation).
+FILE_ATTRIBUTE_OFFLINE = 0x1000
+FILE_ATTRIBUTE_RECALL_ON_OPEN = 0x40000
+FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS = 0x400000
+CLOUD_ONLY_ATTRIBUTES = FILE_ATTRIBUTE_OFFLINE | FILE_ATTRIBUTE_RECALL_ON_OPEN | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS
+
+
+def is_cloud_only(st: object) -> bool:
+    """Vrai si ``st`` décrit un fichier hors ligne ou dans le cloud (attributs Windows)."""
+    attrs = getattr(st, "st_file_attributes", 0) or 0
+    return bool(attrs & CLOUD_ONLY_ATTRIBUTES)
+
+
+def fold_path_case(text: str) -> str:
+    """Replie la casse d'un chemin là où le système de fichiers par défaut l'ignore.
+
+    Windows (NTFS) et macOS (APFS) sont insensibles à la casse par défaut ; ``os.path.normcase``
+    ne fait rien sous macOS, d'où le ``casefold()`` (AZ-C11). Sous macOS, le repli s'applique
+    aussi à un volume APFS sensible à la casse (deux orthographes y sont alors confondues,
+    compromis assumé et documenté dans COMPATIBILITE.md). Sous Linux (ext4), le chemin est
+    rendu tel quel.
+    """
+    if sys.platform == "win32":
+        return os.path.normcase(text)
+    if sys.platform == "darwin":
+        return unicodedata.normalize("NFC", text).casefold()
+    return text
+
+
+def path_key(path: str | os.PathLike[str], *, resolve: bool = False) -> str:
+    """Clé de comparaison d'un chemin : absolu, casse repliée selon le système.
+
+    ``resolve=True`` suit les liens symboliques quand c'est possible (même fichier par deux
+    chemins) ; en cas d'échec, le chemin absolu sert de repli.
+    """
+    try:
+        text = os.path.abspath(os.fspath(path))
+    except (TypeError, ValueError):
+        text = str(path)
+    if resolve:
+        try:
+            text = os.path.realpath(text)
+        except (OSError, ValueError) as exc:
+            _log.debug("Résolution du chemin impossible (%s) : %s", text, exc)
+    return fold_path_case(text)
+
+
 def iter_files(root: Path, *, recursive: bool = True, extensions: Iterable[str] | None = None,
                skip_hidden: bool = True, follow_symlinks: bool = False,
                cancel: Callable[[], bool] | None = None,
                on_link: Callable[[Path], None] | None = None,
-               on_error: Callable[[Path, OSError], None] | None = None) -> Iterator[Path]:
+               on_error: Callable[[Path, OSError], None] | None = None,
+               skip_cloud_only: bool = False,
+               on_cloud: Callable[[Path], None] | None = None) -> Iterator[Path]:
     """Parcourt ``root`` et produit les fichiers (ordre alphabétique par dossier).
 
     ``extensions`` : minuscules avec le point (« .jpg ») ; ``None`` = tous.
@@ -338,6 +659,8 @@ def iter_files(root: Path, *, recursive: bool = True, extensions: Iterable[str] 
     est demandée : le compteur « liens ignorés » d'un journal repose dessus (LOG-011).
     ``on_error(dossier, exception)`` est appelé quand un dossier ne peut pas être parcouru :
     l'appelant peut ainsi signaler les dossiers illisibles au lieu de les taire.
+    ``skip_cloud_only`` écarte les fichiers uniquement dans le cloud (OneDrive à la demande…) et
+    appelle ``on_cloud(chemin)`` pour chacun : les lire déclencherait leur téléchargement (AZ-C13).
     """
     wanted = None if extensions is None else {_norm_ext(e) for e in extensions}
     stack: list[Path] = [Path(root)]
@@ -382,6 +705,15 @@ def iter_files(root: Path, *, recursive: bool = True, extensions: Iterable[str] 
                 continue
             if wanted is not None and Path(name).suffix.lower() not in wanted:
                 continue
+            if skip_cloud_only:
+                try:
+                    cloud_stat = entry.stat(follow_symlinks=follow_symlinks)
+                except OSError:
+                    cloud_stat = None
+                if cloud_stat is not None and is_cloud_only(cloud_stat):
+                    if on_cloud is not None:
+                        on_cloud(Path(entry.path))
+                    continue
             yield Path(entry.path)
         stack.extend(reversed(subdirs))
 
@@ -527,7 +859,7 @@ def _thread_lock_for(key: str) -> threading.RLock:
 
 def _io_lock_path(path: Path, directory: Path) -> Path:
     """Fichier de verrou stable pour un document, hors du dossier du document."""
-    key = os.path.normcase(os.path.abspath(str(Path(path)))).encode("utf-8", "surrogatepass")
+    key = path_key(path).encode("utf-8", "surrogatepass")
     return directory / f"io-{hashlib.sha256(key).hexdigest()}.lock"
 
 
@@ -553,7 +885,7 @@ def document_lock(path: Path, *, timeout: float = 10.0) -> Iterator[None]:
     internes. Le verrou est réentrant dans un même thread. Si aucun dossier de verrous
     n'est utilisable, l'accès reste sérialisé entre threads et un avertissement est écrit.
     """
-    key = os.path.normcase(os.path.abspath(str(Path(path))))
+    key = path_key(path)
     held = getattr(_HELD_LOCKS, "paths", None)
     if held is None:
         held = _HELD_LOCKS.paths = {}

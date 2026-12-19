@@ -6,7 +6,6 @@ import hashlib
 import hmac
 import json
 import os
-import shutil
 import stat
 import subprocess
 import tempfile
@@ -16,10 +15,10 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 
 from azimut.core.csvutil import csv_safe, csv_unescape
-from azimut.core.fsutil import atomic_write_text, move_no_replace, unique_path
+from azimut.core.fsutil import atomic_write_text, move_no_replace, open_regular_fd, unique_path
 from azimut.core.logs import get_logger
 from azimut.core.paths import user_data_dir
-from azimut.modules.dedup.engine import MAX_TOLERANCE, Hooks, full_digest, quick_digest
+from azimut.modules.dedup.engine import MAX_TOLERANCE, Hooks, full_digest
 from azimut.modules.dedup.model import (
     ACTION_DELETE,
     KIND_EXACT,
@@ -182,27 +181,8 @@ def _regular_stat(path: Path) -> os.stat_result | None:
 
 
 def _open_regular(path: Path, limit: int) -> int:
-    """Descripteur d'un fichier régulier, sans suivre de lien et sans bloquer sur un tube.
-
-    Le journal et ses métadonnées viennent d'un dossier reçu : un FIFO (taille 0 pour `stat`) ou un
-    lien vers `/dev/zero` ne doit ni figer le fil appelant ni faire lire un flux sans fin.
-    """
-    # O_BINARY explicite : sous Windows, os.open ouvre sinon en mode texte et
-    # os.read s'arrête sur un octet 0x1A ou convertit les fins de ligne (clé et
-    # journal lus de travers).
-    flags = (os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-             | getattr(os, "O_BINARY", 0))
-    fd = os.open(path, flags)
-    try:
-        st = os.fstat(fd)
-        if not stat.S_ISREG(st.st_mode):
-            raise OSError(f"n'est pas un fichier régulier : {path}")
-        if st.st_size > limit:
-            raise OSError(f"trop volumineux : {path}")
-    except BaseException:
-        os.close(fd)
-        raise
-    return fd
+    """Descripteur d'un fichier régulier borné, sans lien suivi ni blocage sur un tube."""
+    return open_regular_fd(path, max_bytes=limit)
 
 
 def _journal_key() -> bytes | None:
@@ -372,16 +352,18 @@ def _undo_refusal_reason(stored: Path, dest: Path, quarantine_root: Path, roots:
     return None
 
 
-def _digest_matches(path: Path, size: int, digest: str, full: bool,
+def _digest_matches(path: Path, digest: str,
                     cancel: Callable[[], bool] | None) -> bool | None:
-    """Contenu actuel conforme à l'empreinte enregistrée ; None si la vérification est annulée."""
-    if full:
-        current = full_digest(path, cancel) if cancel is not None else full_digest(path)
-        if current is None:
-            return None
-        return current == digest
-    quick, _is_full = quick_digest(path, size)
-    return quick == digest
+    """Contenu actuel conforme à l'empreinte complète ; None si la vérification est annulée."""
+    current = full_digest(path, cancel) if cancel is not None else full_digest(path)
+    if current is None:
+        return None
+    return current == digest
+
+
+def _has_full_digest(item: FileItem) -> bool:
+    """Vrai si l'élément porte une empreinte complète utilisable comme preuve."""
+    return bool(item.digest) and item.digest_full
 
 
 def check_item(group: Group, item: FileItem, tolerance: int = MAX_TOLERANCE, *,
@@ -391,8 +373,10 @@ def check_item(group: Group, item: FileItem, tolerance: int = MAX_TOLERANCE, *,
 
     `verify_content` revérifie le contenu de l'exemplaire à supprimer et de son gardien avant chaque
     suppression : indispensable en suppression définitive, où une réécriture à taille et date identiques
-    ferait perdre le seul exemplaire d'origine ou une modification récente. Les fichiers illisibles ou
-    annulés sont écartés. `allow_keeperless` autorise un groupe dont tous les fichiers sont supprimés.
+    ferait perdre le seul exemplaire d'origine ou une modification récente. Une empreinte complète est
+    alors obligatoire pour l'élément supprimé comme pour le gardien ; sans elle, l'opération est refusée.
+    Les fichiers illisibles ou annulés sont écartés. `allow_keeperless` autorise un groupe dont tous les
+    fichiers sont supprimés.
     """
     if item.protected:
         return "dossier protégé"
@@ -401,9 +385,11 @@ def check_item(group: Group, item: FileItem, tolerance: int = MAX_TOLERANCE, *,
         return "fichier introuvable"
     if st.st_size != item.size or abs(st.st_mtime - item.mtime) > MTIME_TOLERANCE:
         return "modifié depuis l'analyse"
-    if verify_content and item.digest:
+    if verify_content:
+        if not _has_full_digest(item):
+            return "empreinte complète absente"
         try:
-            matches = _digest_matches(item.path, st.st_size, item.digest, item.digest_full, cancel)
+            matches = _digest_matches(item.path, item.digest, cancel)
         except OSError:
             return "fichier illisible"
         if matches is None:
@@ -422,11 +408,15 @@ def check_item(group: Group, item: FileItem, tolerance: int = MAX_TOLERANCE, *,
                 and kept.similar_hash is not None
                 and (item.similar_hash ^ kept.similar_hash).bit_count() > tolerance):
             continue
-        if verify_content and kept.digest:
+        if verify_content:
+            if not _has_full_digest(kept):
+                continue                          # gardien sans preuve complète : inutilisable
             try:
-                matches = _digest_matches(kept.path, kst.st_size, kept.digest, kept.digest_full, cancel)
+                matches = _digest_matches(kept.path, kept.digest, cancel)
             except OSError:
                 matches = False
+            if matches is None:
+                return "vérification annulée"
             if matches is not True:
                 continue                          # contenu réécrit (même taille et date) : plus fiable
         return None
@@ -531,6 +521,10 @@ def apply_groups(groups: Iterable[Group], options: ApplyOptions, hooks: Hooks | 
             if reason:
                 report.skipped.append(item)
                 hooks.log("WARN", f"Ignoré ({reason}) : {item.path}")
+                if reason == "vérification annulée" or hooks.cancel():
+                    report.cancelled = True
+                    hooks.log("WARN", "Application annulée : les fichiers restants n'ont pas été touchés.")
+                    break
             else:
                 try:
                     if options.mode == MODE_QUARANTINE:
@@ -561,15 +555,7 @@ def apply_groups(groups: Iterable[Group], options: ApplyOptions, hooks: Hooks | 
                         writer.writerow([csv_safe(str(item.path)), csv_safe(str(dest)), side,
                                          item.size, digest, csv_safe(relative)])
                         _fsync(fh)   # le journal est sur disque AVANT le déplacement
-                        try:
-                            move_no_replace(item.path, dest)
-                        except FileExistsError:
-                            raise
-                        except OSError:
-                            # Système sans liens physiques ou changement de volume : repli vérifié.
-                            if os.path.lexists(dest):
-                                raise FileExistsError(f"« {dest} » existe déjà.") from None
-                            shutil.move(str(item.path), str(dest))
+                        move_no_replace(item.path, dest)
                     elif options.mode == MODE_TRASH:
                         from send2trash import send2trash
                         send2trash(str(item.path))
@@ -765,14 +751,7 @@ def undo_journal(journal: Path, hooks: Hooks | None = None, *, roots: Iterable[P
                 else:
                     try:
                         dest.parent.mkdir(parents=True, exist_ok=True)
-                        try:
-                            move_no_replace(stored, dest)
-                        except FileExistsError:
-                            raise
-                        except OSError:
-                            if os.path.lexists(dest):
-                                raise FileExistsError(f"« {dest} » existe déjà.") from None
-                            shutil.move(str(stored), str(dest))
+                        move_no_replace(stored, dest)
                         report.restored += 1
                         touched.add(Path(stored).parent)
                     except OSError as exc:

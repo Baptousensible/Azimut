@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 import math
-import os
 from pathlib import Path
 from PySide6.QtCore import QCoreApplication, QEasingCurve, QEvent, QPointF, QRectF, QSize, QT_TRANSLATE_NOOP, Qt, QVariantAnimation, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QStandardItem
 from PySide6.QtWidgets import QAbstractButton, QScrollArea, QSizePolicy, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QTreeView, QWidget
+from azimut.core.fsutil import path_key
 from azimut.modules.dedup.actions import MODE_DELETE, MODE_QUARANTINE, MODE_TRASH
 from azimut.modules.dedup.engine import MEDIA_EXTS
 from azimut.modules.dedup.livephoto import DEFAULT_MAX_SECONDS
@@ -235,7 +235,7 @@ def _cell(text: str = "") -> QStandardItem:
 
 def _same_dir(a: Path, b: Path) -> bool:
     try:
-        return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
+        return path_key(a, resolve=True) == path_key(b, resolve=True)
     except (OSError, ValueError):
         return False
 

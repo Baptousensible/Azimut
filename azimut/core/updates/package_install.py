@@ -6,13 +6,17 @@ l'autorisation administrateur de polkit (``pkexec``) : le mot de passe est deman
 fenêtre système, jamais écrit ni stocké par Azimut. Sans ``pkexec`` ou sans gestionnaire
 adapté, aucune commande n'est lancée et l'interface propose le repli manuel.
 
-Comme pour les autres remplacements, la commande n'est lancée qu'après la fermeture d'Azimut
-(processus d'aide de la ligne de commande) : les fichiers de l'application ne sont plus en
-cours d'utilisation quand le paquet est remplacé.
+Comme pour les autres remplacements, la commande d'installation n'est lancée qu'après la
+fermeture d'Azimut (processus d'aide de la ligne de commande) : les fichiers de
+l'application ne sont plus en cours d'utilisation quand le paquet est remplacé. En revanche,
+la désinstallation du paquet (``package_remove_command``) est lancée pendant que
+l'application tourne encore ; sous Linux, le gestionnaire remplace le paquet et l'exécutable
+en cours n'est réellement effacé qu'à la fermeture du processus.
 """
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import signal
 import stat
@@ -23,7 +27,7 @@ from typing import Callable, Sequence
 
 from azimut.core.logs import get_logger
 from azimut.core.updates.apply import UpdateApplyError
-from azimut.core.updates.install import InstallKind
+from azimut.core.updates.install import InstallKind, system_tool_env
 from azimut.core.updates.service import verify_file
 
 log = get_logger(__name__)
@@ -32,6 +36,7 @@ PACKAGE_INSTALL_TIMEOUT = 600.0
 SYSTEM_BIN_DIRS = ("/usr/bin", "/bin", "/usr/sbin", "/sbin", "/usr/local/bin")
 _OSTREE_MARKERS = (Path("/run/ostree-booted"), Path("/usr/lib/ostree-booted"))
 _APT_LOCK_TIMEOUT = "DPkg::Lock::Timeout=60"
+_PACKAGE_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9+.-]*\Z")
 
 
 def _find_tool(name: str) -> str | None:
@@ -148,6 +153,63 @@ def package_install_command(kind: InstallKind, package_path: Path, *,
     return [*prefix, *manager, str(path)]
 
 
+def _package_remove_manager_argv(kind: InstallKind) -> list[str] | None:
+    """Commande de désinstallation du paquet, sans élévation ni nom de paquet."""
+    if kind is InstallKind.DEB:
+        apt_get = _find_tool("apt-get")
+        if apt_get is None:
+            return None
+        return [apt_get, "-o", _APT_LOCK_TIMEOUT, "remove", "-y"]
+    if kind is InstallKind.RPM:
+        dnf = _find_tool("dnf")
+        if dnf is not None:
+            return [dnf, "remove", "-y"]
+        zypper = _find_tool("zypper")
+        if zypper is not None:
+            return [zypper, "--non-interactive", "remove"]
+        rpm = _find_tool("rpm")
+        if rpm is not None:
+            return [rpm, "-e"]
+    return None
+
+
+def can_remove_package(kind: InstallKind) -> bool:
+    """Vrai si le paquet de ce type peut être désinstallé automatiquement sur cette machine."""
+    if kind not in (InstallKind.DEB, InstallKind.RPM):
+        return False
+    if os.name != "posix" or not sys.platform.startswith("linux"):
+        return False
+    if _immutable_ostree():
+        return False
+    if _root_prefix() is None:
+        return False
+    return _package_remove_manager_argv(kind) is not None
+
+
+def package_remove_command(kind: InstallKind, package_name: str) -> list[str]:
+    """Commande complète pour désinstaller le paquet (élévation comprise).
+
+    Le nom du paquet est vérifié strictement : jamais d'option, d'espace ni de
+    métacaractère. Lève :class:`UpdateApplyError` avec un code stable si le type,
+    le nom, le gestionnaire ou l'outil d'élévation ne convient pas.
+    """
+    if not isinstance(package_name, str) or not _PACKAGE_NAME_RE.fullmatch(package_name):
+        raise UpdateApplyError("Nom de paquet invalide.", code="uninstall_package_invalid")
+    if _immutable_ostree():
+        raise UpdateApplyError("Le gestionnaire de paquets requis est introuvable.",
+                               code="uninstall_package_tool_missing")
+    manager = _package_remove_manager_argv(kind)
+    if manager is None:
+        raise UpdateApplyError("Le gestionnaire de paquets requis est introuvable.",
+                               code="uninstall_package_tool_missing")
+    prefix = _root_prefix()
+    if prefix is None:
+        raise UpdateApplyError(
+            "La demande d'autorisation administrateur n'a pas pu s'afficher.",
+            code="uninstall_package_auth_unavailable")
+    return [*prefix, *manager, package_name]
+
+
 def _kill_process_group(process: subprocess.Popen[str]) -> None:
     """Tue le gestionnaire de paquets et ses enfants après un dépassement de délai."""
     if os.name == "posix":
@@ -165,12 +227,19 @@ def _kill_process_group(process: subprocess.Popen[str]) -> None:
 def _run_system_command(command: list[str], *, timeout: float,
                         runner: Callable[..., subprocess.CompletedProcess[str]] | None
                         ) -> subprocess.CompletedProcess[str]:
-    """Lance la commande dans son propre groupe pour pouvoir tout arrêter au délai."""
+    """Lance la commande dans son propre groupe pour pouvoir tout arrêter au délai.
+
+    L'environnement est nettoyé du chemin de bibliothèques de l'application empaquetée :
+    sans cela, ``dnf`` ou ``rpm`` chargeraient la bibliothèque C++ embarquée par
+    PyInstaller, plus ancienne que celle du système, et échoueraient au démarrage.
+    """
+    env = system_tool_env()
     if runner is not None:
-        return runner(command, capture_output=True, text=True, timeout=timeout, check=False)
+        return runner(command, capture_output=True, text=True, timeout=timeout,
+                      check=False, env=env)
     process = subprocess.Popen(
         command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-        start_new_session=(os.name == "posix"))
+        start_new_session=(os.name == "posix"), env=env)
     try:
         stdout, stderr = process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -220,9 +289,39 @@ def install_system_package(downloaded: Path, kind: InstallKind, *,
                            code="apply_package_failed")
 
 
+def remove_system_package(kind: InstallKind, package_name: str, *,
+                          runner: Callable[..., subprocess.CompletedProcess[str]] | None = None,
+                          timeout: float = PACKAGE_INSTALL_TIMEOUT) -> None:
+    """Désinstalle le paquet système avec le gestionnaire de la distribution."""
+    command = package_remove_command(kind, package_name)
+    try:
+        result = _run_system_command(command, timeout=timeout, runner=runner)
+    except subprocess.TimeoutExpired as exc:
+        raise UpdateApplyError("Le gestionnaire de paquets n'a pas terminé dans le délai imparti.",
+                               code="uninstall_package_timeout") from exc
+    except (OSError, ValueError) as exc:
+        raise UpdateApplyError("Le gestionnaire de paquets n'a pas pu désinstaller Azimut.",
+                               code="uninstall_package_failed") from exc
+    returncode = getattr(result, "returncode", 1)
+    if returncode == 0:
+        return
+    stderr = str(getattr(result, "stderr", "") or "")
+    stdout = str(getattr(result, "stdout", "") or "")
+    log.warning("Désinstallation du paquet %s : code %s, sortie : %s",
+                package_name, returncode, (stderr or stdout).strip()[-500:])
+    if Path(command[0]).name == "pkexec" and returncode in (126, 127):
+        raise UpdateApplyError("L'autorisation administrateur a été refusée ou annulée.",
+                               code="uninstall_package_auth_cancelled")
+    raise UpdateApplyError("Le gestionnaire de paquets n'a pas pu désinstaller Azimut.",
+                           code="uninstall_package_failed")
+
+
 __all__: Sequence[str] = (
     "PACKAGE_INSTALL_TIMEOUT",
     "can_install_package",
+    "can_remove_package",
     "install_system_package",
     "package_install_command",
+    "package_remove_command",
+    "remove_system_package",
 )

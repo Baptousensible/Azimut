@@ -1342,6 +1342,9 @@ class ConvertWorker(BaseWorker):
                 if res.returncode == 0:
                     verdict = self._check_output(src.name, tmp, duration)
                     if verdict is None:
+                        if is_video and not self._options.strip_metadata:
+                            # Avant la publication : la taille finale inclut la position GPS recopiée.
+                            self._copy_location(src, tmp, job.dest.name if job.dest else None)
                         return self._finish(job, tmp, t0, attempt + 1 if attempts > 1 else None)
                     empty_output = verdict                  # code retour 0 mais fichier inutilisable
                     self._discard(tmp)
@@ -1546,9 +1549,11 @@ class ConvertWorker(BaseWorker):
         """
         name = label or target.name
         if self._exiftool is None:
-            self._metadata_skipped += 1
-            if not self._warned_exiftool:
+            with self._lock:
+                self._metadata_skipped += 1
+                warn = not self._warned_exiftool
                 self._warned_exiftool = True
+            if warn:
                 self.emit_log("WARN", "ExifTool introuvable : les métadonnées des images (date, appareil, GPS) "
                                       "ne peuvent pas être recopiées.")
             return
@@ -1556,7 +1561,8 @@ class ConvertWorker(BaseWorker):
         try:
             argfile = tags.write_argfile(engine.metadata_copy_args(source, target))
         except (OSError, ValueError) as exc:
-            self._metadata_skipped += 1
+            with self._lock:
+                self._metadata_skipped += 1
             self.emit_log("WARN", f"{name} : copie des métadonnées impossible ({exc}).")
             return
         try:
@@ -1565,10 +1571,75 @@ class ConvertWorker(BaseWorker):
             self._discard(argfile)
         ok, msg = tags.parse_write_result(res.returncode, res.stdout, res.stderr)
         if ok:
-            self._metadata_copied += 1
+            with self._lock:
+                self._metadata_copied += 1
         else:
-            self._metadata_skipped += 1
+            with self._lock:
+                self._metadata_skipped += 1
             self.emit_log("WARN", f"{name} : métadonnées d'origine non recopiées ({msg}).")
+
+    def _copy_location(self, source: Path, target: Path, label: str | None = None) -> None:
+        """Recopie la position GPS d'une vidéo produite (CVT-14), sans jamais bloquer la conversion.
+
+        FFmpeg garde la date mais perd l'atome de position QuickTime en réencodant. ExifTool le
+        relit de la source (ItemList, Keys, UserData ou XMP) et le réécrit dans le MP4/MOV cible.
+        Une source sans position n'est pas une erreur : ExifTool répond « 0 image files updated ».
+        """
+        if self._exiftool is None or not engine.carries_location(target):
+            return
+        name = label or target.name
+        source, target = Path(source).absolute(), Path(target).absolute()
+        try:
+            argfile = tags.write_argfile(engine.location_copy_args(source, target))
+        except (OSError, ValueError) as exc:
+            with self._lock:
+                self._metadata_skipped += 1
+            self.emit_log("WARN", f"{name} : position GPS non recopiée ({exc}).")
+            return
+        try:
+            res = self.run_process(tags.write_command(self._exiftool, argfile), timeout=120.0)
+        finally:
+            self._discard(argfile)
+        if res.cancelled or self.is_cancelled():
+            raise CancelledError()
+        if res.returncode == 0 and engine.location_unchanged(res.stdout):
+            return                                       # source sans position : rien à recopier
+        ok, msg = tags.parse_write_result(res.returncode, res.stdout, res.stderr)
+        if ok:
+            with self._lock:
+                self._metadata_copied += 1
+        else:
+            with self._lock:
+                self._metadata_skipped += 1
+            self.emit_log("WARN", f"{name} : position GPS d'origine non recopiée ({msg}).")
+
+    def _read_entries(self, path: Path) -> list[tags.TagEntry] | None:
+        """Lit les tags du fichier produit ; None si ExifTool échoue (aucune entrée inventée)."""
+        if self._exiftool is None:
+            return None
+        try:
+            argfile = tags.write_argfile([str(Path(path).absolute())])
+        except (OSError, ValueError) as exc:
+            _log.debug("Lecture des tags de %s impossible (%s).", path, exc)
+            return None
+        try:
+            res = self.run_process(tags.read_command(self._exiftool, argfile), timeout=120.0)
+        finally:
+            self._discard(argfile)
+        if res.cancelled or self.is_cancelled():
+            raise CancelledError()
+        if res.timed_out or (res.returncode != 0 and not res.stdout.strip()):
+            _log.debug("Lecture des tags de %s impossible (code %s).", path, res.returncode)
+            return None
+        records = tags.parse_json_output(res.stdout)
+        if not records:
+            _log.debug("Lecture des tags de %s : sortie inexploitable.", path)
+            return None
+        record = tags.match_records([Path(path)], records)[0]
+        if not record:
+            _log.debug("Lecture des tags de %s : aucun enregistrement.", path)
+            return None
+        return tags.parse_entries(record)
 
     def _inject(self, job: Job, sidecar: tk.Sidecar | None) -> bool:
         """Écrit date et GPS dans le fichier produit, aligne sa date de modification.
@@ -1582,45 +1653,16 @@ class ConvertWorker(BaseWorker):
         if engine.path_key(final) == engine.path_key(job.item.path):
             self.emit_log("INFO", f"{final.name} : source conservée, métadonnées Takeout non écrites dans l'original.")
             return False
-        opts = tk.Options(overwrite=True, tz=self._options.tz)
-        try:
-            plan = tk.build_plan(final, sidecar, [], opts)
-            args = tags.change_args(tags.resolve_changes(final, plan.changes))
-        except ValueError as exc:
-            self.emit_log("WARN", f"{final.name} : métadonnées Takeout ignorées ({exc}).")
-            return False
-        written = False
-        if args:
-            if self._exiftool is not None:
-                try:
-                    argfile = tags.write_argfile([*args, str(Path(final).absolute())])
-                except (OSError, ValueError) as exc:
-                    self.emit_log("WARN", f"{final.name} : métadonnées Takeout ignorées ({exc}).")
-                    argfile = None
-                if argfile is not None:
-                    try:
-                        res = self.run_process(tags.write_command(self._exiftool, argfile), timeout=120.0)
-                    finally:
-                        self._discard(argfile)
-                    ok, msg = tags.parse_write_result(res.returncode, res.stdout, res.stderr)
-                    if ok:
-                        with self._lock:
-                            self._meta_ok += 1
-                        written = True
-                    else:
-                        self.emit_log("WARN", f"{final.name} : ExifTool a échoué ({msg}).")
-            else:
-                self.emit_log("WARN", f"{final.name} : ExifTool introuvable, métadonnées Takeout ignorées.")
-        elif tags.write_refusal(final) is not None:
+        entries = None
+        if sidecar.has_gps and self._exiftool is not None:
+            entries = self._read_entries(final)
+        outcome = tk.inject_sidecar(
+            final, sidecar, tz=self._options.tz, entries=entries, exiftool=self._exiftool,
+            run=lambda cmd: self.run_process(cmd, timeout=120.0), log=self.emit_log)
+        if outcome.written:
+            with self._lock:
+                self._meta_ok += 1
+        elif outcome.unavailable:
             with self._lock:
                 self._takeout_unwritable += 1
-            note = " ".join(plan.notes)
-            self.emit_log("WARN", f"{final.name} : métadonnées Takeout non inscriptibles"
-                                  + (f" ({note})." if note else " (format non modifiable)."))
-        if plan.mtime is not None:
-            try:
-                ts = plan.mtime.timestamp()
-                os.utime(final, (ts, ts))
-            except (OSError, OverflowError, ValueError) as exc:
-                _log.debug("Date non appliquée à %s : %s", final, exc)
-        return written
+        return outcome.written

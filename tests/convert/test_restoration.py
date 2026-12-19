@@ -21,7 +21,7 @@ from azimut.modules.convert.engine import SourceItem
 
 ALL_ENC = frozenset({"libsvtav1", "libaom-av1", "libx264", "mjpeg", "libwebp",
                      "libmp3lame", "aac", "libopus", "libvorbis", "flac",
-                     "h264_videotoolbox", "hevc_videotoolbox"})
+                     "h264_videotoolbox", "hevc_videotoolbox", "h264_amf", "hevc_amf"})
 
 
 def val(cmd, flag):
@@ -899,6 +899,11 @@ def test_e2e_takeout_injection_and_missing_json_report(tmp_path, qapp):
     src.mkdir()
     make_jpeg(src / "a.jpg", 1, (64, 48))
     make_jpeg(src / "b.jpg", 1, (64, 48))
+    exiftool = shutil.which("exiftool")
+    subprocess.run([exiftool, "-overwrite_original",
+                    "-XMP-exif:GPSLatitude=1.0", "-XMP-exif:GPSLongitude=2.0",
+                    "-XMP-exif:GPSLatitudeRef=N", "-XMP-exif:GPSLongitudeRef=E", str(src / "a.jpg")],
+                   check=True, capture_output=True)
     (src / "a.jpg.supplemental-metadata.json").write_text(json.dumps({
         "title": "a.jpg", "photoTakenTime": {"timestamp": "1600000000"},
         "geoData": {"latitude": 48.8584, "longitude": 2.2945, "altitude": 35.0}}), encoding="utf-8")
@@ -907,9 +912,48 @@ def test_e2e_takeout_injection_and_missing_json_report(tmp_path, qapp):
     tags = json.loads(res.stdout)[0]
     assert tags["ExifIFD:DateTimeOriginal"] == "2020:09:13 12:26:40"
     assert round(tags["GPS:GPSLatitude"], 4) == 48.8584
+    assert not any(key.startswith("XMP-exif:GPS") for key in tags), tags
     assert abs((out / "a_jpg.jpg").stat().st_mtime - 1_600_000_000) < 2
     problems = next(out.glob("*problemes.txt")).read_text(encoding="utf-8")
     assert "SANS_JSON\tb.jpg" in problems and "a.jpg" not in problems.split("\n", 1)[1].replace("SANS_JSON\tb.jpg", "")
+
+
+def test_read_entries_falls_back_on_exiftool_failure_and_propagates_cancel(tmp_path):
+    from azimut.core.workers import CancelledError, ProcessResult
+    from azimut.modules.convert.workers import ConvertWorker
+
+    final = tmp_path / "final.jpg"
+
+    class Stub:
+        _exiftool = Path("/faux/exiftool")
+
+        def __init__(self, result):
+            self.result = result
+            self.discarded: list[Path] = []
+
+        def run_process(self, cmd, timeout):
+            assert cmd[0] == "/faux/exiftool" and "-json" in cmd
+            return self.result
+
+        def _discard(self, path):
+            self.discarded.append(Path(path))
+            Path(path).unlink(missing_ok=True)
+
+        def is_cancelled(self):
+            return False
+
+    for result in (ProcessResult(1, "", "erreur"),
+                   ProcessResult(0, "pas du json", ""),
+                   ProcessResult(0, "[]", "")):
+        stub = Stub(result)
+        assert ConvertWorker._read_entries(stub, final) is None
+        assert stub.discarded and not stub.discarded[0].exists()
+    good = ProcessResult(0, json.dumps([{"SourceFile": str(final),
+                                         "XMP-exif:GPSLatitude": "1"}]), "")
+    entries = ConvertWorker._read_entries(Stub(good), final)
+    assert entries and any(entry.full_name == "XMP-exif:GPSLatitude" for entry in entries)
+    with pytest.raises(CancelledError):
+        ConvertWorker._read_entries(Stub(ProcessResult(0, "", "", cancelled=True)), final)
 
 
 def test_parse_probe_rejects_non_finite_duration_and_fps():

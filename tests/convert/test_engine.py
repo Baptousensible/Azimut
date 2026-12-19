@@ -23,7 +23,7 @@ ALL_ENC = frozenset({"libsvtav1", "libaom-av1", "libx264", "libx265", "libvpx-vp
                      "hevc_qsv", "h264_vaapi", "hevc_vaapi", "av1_nvenc", "av1_qsv", "av1_vaapi",
                      "libmp3lame", "aac", "libopus", "flac",
                      "libvorbis", "alac", "pcm_s16le", "pcm_s16be", "pcm_s24le", "ac3", "mp2",
-                     "h264_videotoolbox", "hevc_videotoolbox"})
+                     "h264_videotoolbox", "hevc_videotoolbox", "h264_amf", "hevc_amf"})
 
 ENCODERS_TEXT = """Encoders:
  V..... = Video
@@ -226,6 +226,12 @@ def test_hardware_video_encoders(monkeypatch):
     _, _, cmd = build("video_mp4_h264_vaapi")
     assert value(cmd, "-c:v") == "h264_vaapi" and value(cmd, "-vaapi_device") == "/dev/dri/renderD128"
     assert value(cmd, "-qp") == "23" and value(cmd, "-vf").endswith(",format=nv12,hwupload")
+    _, _, cmd = build("video_mp4_h264_amf")
+    assert value(cmd, "-c:v") == "h264_amf" and value(cmd, "-rc") == "cqp"
+    assert value(cmd, "-qp_i") == "23" and value(cmd, "-qp_p") == "23" and value(cmd, "-quality") == "balanced"
+    _, _, cmd = build("video_mp4_h265_amf")
+    assert value(cmd, "-c:v") == "hevc_amf" and value(cmd, "-qp_i") == "26"
+    assert value(cmd, "-tag:v") == "hvc1" and value(cmd, "-quality") == "balanced"
 
 
 def test_heic_profile_uses_pillow():
@@ -439,6 +445,18 @@ def test_metadata_copy_args_excludes_geometry_and_orientation():
     assert args[-1] == str(target)
 
 
+def test_location_copy_args_and_noop_detection():
+    source, target = Path("/in/clip.mp4"), Path("/out/.clip.part.mp4")
+    args = engine.location_copy_args(source, target)
+    assert args[:5] == ["-overwrite_original", "-m", "-TagsFromFile", str(source), "-QuickTime:GPSCoordinates"]
+    assert "-Keys:GPSCoordinates" in args and "-UserData:LocationInformation" in args
+    assert args[-1] == str(target)
+    assert engine.carries_location(target) and engine.carries_location("x.mov") and engine.carries_location("x.m4a")
+    assert not engine.carries_location("x.mkv") and not engine.carries_location("x.webm")
+    assert engine.location_unchanged("    0 image files updated\n    1 image files unchanged\n")
+    assert not engine.location_unchanged("    1 image files updated\n")
+
+
 def test_manifest_detects_changed_profile_and_allows_safe_replacement(tmp_path):
     src = tmp_path / "S"
     src.mkdir()
@@ -631,6 +649,7 @@ def test_hardware_backends_reports_av1_when_exposed(monkeypatch):
     monkeypatch.setattr(engine, "find_vaapi_device", lambda: None)
     assert engine.hardware_backends({"av1_nvenc"}) == [("nvenc", ["AV1"])]
     assert engine.hardware_backends({"av1_qsv", "av1_vaapi"}) == [("qsv", ["AV1"])]
+    assert engine.hardware_backends({"h264_amf", "hevc_amf"}) == [("amf", ["H.264", "H.265"])]
 
 
 def test_fingerprint_ignores_display_only_flags():
@@ -658,6 +677,9 @@ def test_hardware_probe_command_really_encodes_a_frame(monkeypatch):
     monkeypatch.setattr(engine, "find_vaapi_device", lambda: "/dev/dri/renderD128")
     vaapi = engine.build_hardware_probe_command("ffmpeg", "h264_vaapi")
     assert "/dev/dri/renderD128" in vaapi and "format=nv12,hwupload" in vaapi
+    amf = engine.build_hardware_probe_command("ffmpeg", "hevc_amf")
+    assert "hevc_amf" in amf and "hwupload" not in amf and "-f" in amf
+    assert {"h264_amf", "hevc_amf"} <= set(engine.HARDWARE_PROBE_ENCODERS)
 
 
 def test_driver_failure_marks_profile_unavailable_before_start():

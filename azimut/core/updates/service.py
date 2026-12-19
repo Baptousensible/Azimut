@@ -37,6 +37,7 @@ from azimut import __version__
 from azimut.core.logs import get_logger
 from azimut.core.paths import update_cache_dir
 from azimut.core.updates.catalog import (
+    LATEST_CATALOG_URL,
     MAX_CATALOG_BYTES,
     Catalog,
     parse_catalog,
@@ -522,13 +523,26 @@ class UpdateService:
         self.manifest_url = manifest_url
         self.releases_feed_url = releases_feed_url
         self.releases_api_url = releases_api_url
-        # Le catalogue signé de fraîcheur est optionnel : le catalogue publié avec une
-        # release expire au bout de 24 h, ce qui bloquerait toutes les vérifications
-        # suivantes s'il était interrogé par défaut. La variable d'environnement le
-        # configure (miroir, test) ; vide ou absente, le manifeste seul est utilisé.
+        # Catalogue signé de fraîcheur : interrogé par défaut sur la release courante. Une
+        # release ancienne peut ne pas en avoir ou son catalogue peut avoir expiré (24 h) :
+        # en mode automatique, l'absence ou l'âge n'empêchent pas la vérification du
+        # manifeste, mais la signature et la liaison au manifeste restent toujours exigées.
+        # Une URL explicite (paramètre ou AZIMUT_UPDATE_CATALOG_URL) reste stricte
+        # (fail-closed) ; une chaîne vide désactive le catalogue.
+        self.catalog_url: str | None
+        self._catalog_required = False
         if catalog_url is None:
-            catalog_url = os.environ.get(CATALOG_URL_ENV, "").strip()
-        self.catalog_url = catalog_url or None
+            configured = os.environ.get(CATALOG_URL_ENV)
+            if configured is None:
+                self.catalog_url = LATEST_CATALOG_URL
+            else:
+                configured = configured.strip()
+                self.catalog_url = configured or None
+                self._catalog_required = bool(configured)
+        else:
+            configured = catalog_url.strip()
+            self.catalog_url = configured or None
+            self._catalog_required = bool(configured)
         self._last_check_status: str | None = None
         self.current_version = current_version
         try:
@@ -704,12 +718,18 @@ class UpdateService:
             raise NetworkError("Redirection de mise à jour refusée.", code="net_redirect_refused")
         return response
 
-    def _fetch_catalog(self) -> Catalog:
-        """Récupère le catalogue signé et vérifie sa fraîcheur et sa liaison au manifeste."""
+    def _fetch_catalog(self) -> Catalog | None:
+        """Récupère le catalogue signé, ou None s'il est désactivé ou absent en mode automatique.
+
+        En mode explicite (URL fournie), un catalogue ou une signature absents (404) lèvent
+        ``catalog_missing``. En mode automatique, ces absences (ancienne release sans catalogue)
+        font poursuivre avec le manifeste seul, avec un avertissement. Un catalogue périmé ou
+        daté du futur reste vérifié (signature, champs, liaison SHA-256/version/tag) sans
+        exiger sa fraîcheur ; une signature ou une liaison invalide échoue dans tous les modes.
+        """
         catalog_url = self.catalog_url
         if not catalog_url:
-            raise ManifestError("Catalogue de mise à jour non configuré.",
-                                code="catalog_not_configured")
+            return None
         signature_url = catalog_url + ".sig"
         last_error: SignatureError | None = None
         for attempt in range(2):
@@ -717,11 +737,26 @@ class UpdateService:
                 catalog_bytes = self._fetch(catalog_url, MAX_CATALOG_BYTES)
             except NetworkError as exc:
                 if exc.code == "net_http_not_found":
+                    if not self._catalog_required:
+                        log.warning("Catalogue de mise à jour introuvable (%s) : vérification du "
+                                    "manifeste seul (mode automatique).", catalog_url)
+                        return None
                     raise UpdateError(
                         "Le catalogue de mise à jour est introuvable sur la release.",
                         code="catalog_missing") from exc
                 raise
-            signature_bytes = self._fetch(signature_url, MAX_SIGNATURE_BYTES)
+            try:
+                signature_bytes = self._fetch(signature_url, MAX_SIGNATURE_BYTES)
+            except NetworkError as exc:
+                if exc.code == "net_http_not_found":
+                    if not self._catalog_required:
+                        log.warning("Signature du catalogue introuvable (%s) : vérification du "
+                                    "manifeste seul (mode automatique).", signature_url)
+                        return None
+                    raise UpdateError(
+                        "Le catalogue de mise à jour est introuvable sur la release.",
+                        code="catalog_missing") from exc
+                raise
             try:
                 return parse_catalog(catalog_bytes, signature_bytes,
                                      now=self._now_utc(),
@@ -730,6 +765,17 @@ class UpdateService:
                 last_error = exc
                 if attempt:
                     raise
+            except UpdateError as exc:
+                if exc.code not in ("catalog_stale", "catalog_future") or self._catalog_required:
+                    raise
+                catalog = parse_catalog(catalog_bytes, signature_bytes,
+                                        now=self._now_utc(),
+                                        expected_manifest_url=self.manifest_url,
+                                        require_fresh=False)
+                log.warning("Catalogue de mise à jour %s : liaison signée vérifiée sans exiger "
+                            "la fraîcheur (mode automatique).",
+                            "périmé" if exc.code == "catalog_stale" else "daté dans le futur")
+                return catalog
         raise last_error or SignatureError("Signature de mise à jour invalide.")
 
     def _fetch_manifest_at(self, url: str, *, catalog: Catalog | None = None) -> Manifest:
@@ -755,8 +801,8 @@ class UpdateService:
         raise last_error or SignatureError("Signature de mise à jour invalide.")
 
     def _fetch_manifest(self) -> Manifest:
-        """Récupère manifeste et signature ; retente une fois en cas de signature invalide."""
-        catalog = self._fetch_catalog() if self.catalog_url else None
+        """Récupère catalogue éventuel, manifeste et signature ; retente une signature invalide."""
+        catalog = self._fetch_catalog()
         return self._fetch_manifest_at(self.manifest_url, catalog=catalog)
 
     def _remember_older_version(self, found: dict[Version, AvailableVersion],

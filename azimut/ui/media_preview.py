@@ -1,9 +1,8 @@
 """Aperçus média d'Azimut : chargement image/vidéo/audio/PDF/texte et widgets de prévisualisation."""
 from __future__ import annotations
 
-import os
+import os  # noqa: F401 - les tests peuvent remplacer media_preview.os
 import shutil
-import signal
 import subprocess
 import sys
 import time
@@ -14,7 +13,7 @@ from typing import Any, Callable
 from PySide6.QtCore import QCoreApplication, QObject, QRunnable, QSize, Qt, QThreadPool, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QImage, QImageReader, QMouseEvent, QPainter, QPixmap
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton, QSlider, QStackedWidget, QVBoxLayout, QWidget
-from azimut.core import binaries, native
+from azimut.core import binaries, native, proctree
 from azimut.core.ffmpeg_args import SAFE_INPUT_FLAGS, drop_neutral_input, input_spec, neutral_input
 from azimut.core.image_limits import pixels_exceed
 from azimut.core.logs import get_logger
@@ -176,42 +175,8 @@ _PREVIEW_TASKKILL_TIMEOUT = 5.0                      # délai laissé à taskkil
 
 def _kill_preview_tree(proc: subprocess.Popen) -> None:
     """Arrête l'outil d'aperçu et son sous-arbre : un wrapper a pu lancer le vrai binaire."""
-    if proc.poll() is not None:
-        return
-    if sys.platform == "win32":
-        try:
-            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], timeout=_PREVIEW_TASKKILL_TIMEOUT,
-                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                           stderr=subprocess.DEVNULL, check=False, creationflags=subprocess.CREATE_NO_WINDOW)
-        except (OSError, subprocess.SubprocessError) as exc:
-            log.debug("Aperçu : taskkill inopérant (%s)", exc)
-        try:
-            proc.wait(timeout=_PREVIEW_KILL_GRACE)
-            return
-        except subprocess.TimeoutExpired:
-            log.debug("Aperçu : l'outil ne répond pas à taskkill")
-        try:
-            proc.kill()
-        except OSError as exc:
-            log.debug("Aperçu : arrêt de l'outil impossible (%s)", exc)
-        return
-    try:
-        os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
-    except OSError as exc:
-        log.debug("Aperçu : SIGTERM non transmis au groupe (%s)", exc)
-    else:
-        try:
-            proc.wait(timeout=_PREVIEW_KILL_GRACE)
-            return
-        except subprocess.TimeoutExpired:
-            log.debug("Aperçu : l'outil ignore SIGTERM")
-    try:
-        os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-    except OSError:
-        try:
-            proc.kill()
-        except OSError as exc:
-            log.warning("Aperçu : l'outil survit à SIGKILL (%s)", exc)
+    proctree.kill_process_tree(proc, is_windows=sys.platform == "win32",
+                               grace=_PREVIEW_KILL_GRACE, taskkill_timeout=_PREVIEW_TASKKILL_TIMEOUT)
 
 
 def _run_preview(cmd: list[str], *, timeout: float = 20.0,

@@ -28,6 +28,7 @@ from azimut.modules.dedup.engine import Hooks, ScanOptions, full_digest, quick_d
 from azimut.modules.dedup.model import (
     ACTION_DELETE,
     ACTION_KEEP,
+    KIND_EXACT,
     KIND_LIVE,
     KIND_MODIFIED,
     KIND_SIMILAR,
@@ -206,8 +207,10 @@ def test_similar_check_rejects_keeper_outside_tolerance(tmp_path):
 def test_apply_similar_uses_the_selected_tolerance(tmp_path):
     a = write(tmp_path / "a.jpg", b"a" * 10)
     b = write(tmp_path / "b.jpg", b"b" * 10)
-    keeper = FileItem(a, "A", tmp_path, 10, a.stat().st_mtime, similar_hash=0)
-    item = FileItem(b, "B", tmp_path, 10, b.stat().st_mtime, similar_hash=(1 << 64) - 1)
+    keeper = FileItem(a, "A", tmp_path, 10, a.stat().st_mtime,
+                      digest=full_digest(a), digest_full=True, similar_hash=0)
+    item = FileItem(b, "B", tmp_path, 10, b.stat().st_mtime,
+                    digest=full_digest(b), digest_full=True, similar_hash=(1 << 64) - 1)
     keeper.action, item.action = ACTION_KEEP, ACTION_DELETE
     g = Group(1, KIND_SIMILAR, [keeper, item])
     assert apply_groups([g], ApplyOptions(MODE_DELETE, tolerance=1)).moved == 0
@@ -687,7 +690,7 @@ def test_delete_verifies_content_for_every_group_kind(tmp_path, kind):
         "aucun exemplaire conservé valide"
 
 
-def test_delete_verifies_quick_digest_when_not_full(tmp_path):
+def test_delete_refuses_quick_digest_without_full_digest(tmp_path):
     path = write(tmp_path / "big.bin", b"A" * (200 * 1024))
     digest, full = quick_digest(path, path.stat().st_size)
     assert not full
@@ -695,14 +698,46 @@ def test_delete_verifies_quick_digest_when_not_full(tmp_path):
                     digest=digest, digest_full=False)
     keeper_path = write(tmp_path / "keep.bin", b"K" * 10)
     keeper = FileItem(keeper_path, "A", tmp_path, 10, keeper_path.stat().st_mtime,
-                      digest="", digest_full=False)
+                      digest=full_digest(keeper_path), digest_full=True)
     keeper.action, item.action = ACTION_KEEP, ACTION_DELETE
     group = Group(1, KIND_SIMILAR, [keeper, item])
-    assert actions.check_item(group, item, verify_content=True) is None
-    st = path.stat()
-    path.write_bytes(b"B" * (200 * 1024))
-    os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns))
-    assert actions.check_item(group, item, verify_content=True) == "contenu modifié depuis l'analyse"
+    assert actions.check_item(group, item, verify_content=True) == "empreinte complète absente"
+
+
+def test_delete_ignores_keeper_without_full_digest(tmp_path):
+    keeper_path = write(tmp_path / "a.bin", b"K" * 20)
+    item_path = write(tmp_path / "b.bin", b"I" * 20)
+    item = FileItem(item_path, "B", tmp_path, 20, item_path.stat().st_mtime,
+                    digest=full_digest(item_path), digest_full=True)
+    for keeper_digest, keeper_full in (("", False),
+                                       (quick_digest(keeper_path, 20)[0], False)):
+        keeper = FileItem(keeper_path, "A", tmp_path, 20, keeper_path.stat().st_mtime,
+                          digest=keeper_digest, digest_full=keeper_full)
+        keeper.action, item.action = ACTION_KEEP, ACTION_DELETE
+        group = Group(1, KIND_EXACT, [keeper, item])
+        assert actions.check_item(group, item, verify_content=True) == \
+            "aucun exemplaire conservé valide"
+
+
+def test_delete_reports_cancelled_keeper_verification(tmp_path, monkeypatch):
+    keeper_path = write(tmp_path / "a.bin", b"K" * 20)
+    item_path = write(tmp_path / "b.bin", b"I" * 20)
+    keeper = FileItem(keeper_path, "A", tmp_path, 20, keeper_path.stat().st_mtime,
+                      digest=full_digest(keeper_path), digest_full=True)
+    item = FileItem(item_path, "B", tmp_path, 20, item_path.stat().st_mtime,
+                    digest=full_digest(item_path), digest_full=True)
+    keeper.action, item.action = ACTION_KEEP, ACTION_DELETE
+    group = Group(1, KIND_EXACT, [keeper, item])
+    real = actions.full_digest
+    calls = 0
+
+    def fake(path, cancel=None):
+        nonlocal calls
+        calls += 1
+        return real(path) if calls == 1 else None
+
+    monkeypatch.setattr(actions, "full_digest", fake)
+    assert actions.check_item(group, item, verify_content=True) == "vérification annulée"
 
 
 def test_apply_delete_similar_rewritten_same_size_is_skipped(tmp_path):

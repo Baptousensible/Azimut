@@ -1,4 +1,4 @@
-"""Tests : kits de couleurs (Dune, Boréale, Graphite), indépendants du clair/sombre."""
+"""Tests : kits de couleurs (Dune, Boréale, Graphite, Améthyste), indépendants du clair/sombre."""
 from __future__ import annotations
 
 import os
@@ -11,7 +11,8 @@ import re
 import pytest
 from PySide6.QtCore import QPoint, QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPalette, QWheelEvent
-from PySide6.QtWidgets import QApplication, QLabel, QWidget
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget
 
 from azimut.core import system_accessibility
 from azimut.core.module_spec import ModuleSpec
@@ -27,7 +28,7 @@ from azimut.ui.theme import (
     ink_on, palette, selection_color, token,
 )
 
-NEW_KITS = ("dune", "boreale", "graphite")
+NEW_KITS = ("dune", "boreale", "graphite", "amethyste")
 ALL_KITS = ("azimut",) + NEW_KITS
 THEMES = ("light", "dark")
 
@@ -70,11 +71,12 @@ def _wcag(first: str, second: str) -> float:
 # ── Préférences ──────────────────────────────────────────────────────────────
 def test_kit_preference_defaults_and_normalization(tmp_prefs):
     assert DEFAULTS["kit"] == "azimut"
-    assert KITS == ("azimut", "dune", "boreale", "graphite")
+    assert KITS == ("azimut", "dune", "boreale", "graphite", "amethyste")
     assert tmp_prefs.get("kit") == "azimut"
     assert normalize_kit(None) == "azimut"
     assert normalize_kit("  ") == "azimut"
     assert normalize_kit(" DUNE ") == "dune"
+    assert normalize_kit(" AMETHYSTE ") == "amethyste"
     assert normalize_kit("inconnu") == "azimut"
     tmp_prefs.set("kit", "Boreale")
     assert tmp_prefs.get("kit") == "boreale"
@@ -106,6 +108,10 @@ def test_every_kit_palette_has_all_tokens(kit, theme):
                            "accent": "#2b63d9", "accent_hover": "#1f4fae", "text": "#1c2228"}),
     ("graphite", "dark", {"bg": "#0f1114", "surface": "#191c21", "border": "#333a44",
                           "accent": "#5b9bf8", "accent_hover": "#8bbaff", "text": "#f0f2f5"}),
+    ("amethyste", "light", {"bg": "#d9d2e2", "surface": "#faf7fd", "border": "#b8a9c9",
+                           "accent": "#6d28d9", "accent_hover": "#5b21b6", "text": "#2a1b3d"}),
+    ("amethyste", "dark", {"bg": "#100d15", "surface": "#1b1624", "border": "#3d3150",
+                          "accent": "#b18cff", "accent_hover": "#c9adff", "text": "#f4effa"}),
 ])
 def test_kit_palettes_match_the_approved_previews(kit, theme, expected):
     pal = palette(theme, kit=kit)
@@ -143,6 +149,7 @@ def test_kit_high_contrast_variants_remain_readable(kit, theme):
         "dune": {"light": ("#8d7761", "#7d3007"), "dark": ("#8f8176", "#ffb877")},
         "boreale": {"light": ("#5d7d85", "#075964"), "dark": ("#6f8b94", "#8ff5e6")},
         "graphite": {"light": ("#71777e", "#173f8c"), "dark": ("#7f848b", "#a9caff")},
+        "amethyste": {"light": ("#7a6792", "#4c1d95"), "dark": ("#7b6b90", "#d7c3ff")},
     }
     assert (high["border"], high["focus"]) == expected[kit][theme]
     for surface in ("surface", "bg", "surface_sunken"):
@@ -444,7 +451,7 @@ def test_preferences_page_kit_selector_previews_saves_and_resets(manager, prefs,
     try:
         assert isinstance(page.kit_combo, SegmentedControl)
         assert [page.kit_combo.itemText(i) for i in range(page.kit_combo.count())] == \
-            ["Azimut", "Dune", "Boréale", "Graphite"]
+            ["Azimut", "Dune", "Boréale", "Graphite", "Améthyste"]
         assert all(page.kit_combo.findData(kit) == i for i, kit in enumerate(ALL_KITS))
         assert page.kit_combo.currentData() == "azimut"
         assert page.kit_combo.accessibleName() == "Kit de couleurs"
@@ -472,6 +479,53 @@ def test_preferences_page_kit_selector_previews_saves_and_resets(manager, prefs,
         assert page.appearance_preview.kit() == "boreale"
     finally:
         page.deleteLater()
+
+
+def test_kit_selectors_fit_their_cards_at_150_percent(manager, prefs, qt_app):
+    """Au zoom 1,5, les cinq kits restent visibles et cliquables dans leur carte."""
+    manager.apply(qt_app)
+    manager.set_zoom(1.5)
+    host = QWidget()
+    layout = QVBoxLayout(host)
+    layout.setContentsMargins(0, 0, 0, 0)
+    page = PreferencesPage()
+    layout.addWidget(page)
+    host.resize(900, 760)
+    host.show()
+    qt_app.processEvents()
+    QTest.qWait(50)
+    try:
+        assert page.kit_combo.geometry().right() <= page.kit_combo.parentWidget().contentsRect().right()
+        QTest.mouseClick(page.kit_combo, Qt.MouseButton.LeftButton,
+                         pos=QPoint(round(page.kit_combo._slot_width() * 4.5),
+                                    page.kit_combo.height() // 2))
+        assert page.kit_combo.currentData() == "amethyste"
+        assert page.appearance_preview.kit() == "amethyste"
+    finally:
+        host.close()
+        host.deleteLater()
+        qt_app.processEvents()
+
+    specs = [_spec(name, index) for index, name in enumerate(("convert", "dedup", "rename"))]
+    dlg = WelcomeDialog(prefs=prefs, specs=specs)
+    try:
+        dlg.show()
+        qt_app.processEvents()
+        dlg._go_to(1, animate=False)
+        dlg.resize(776, 600)
+        qt_app.processEvents()
+        QTest.qWait(50)
+        assert dlg._narrow_layout
+        assert dlg.kit_combo.geometry().right() <= dlg.theme_card.contentsRect().right()
+        QTest.mouseClick(dlg.kit_combo, Qt.MouseButton.LeftButton,
+                         pos=QPoint(round(dlg.kit_combo._slot_width() * 4.5),
+                                    dlg.kit_combo.height() // 2))
+        assert dlg.kit_combo.currentData() == "amethyste"
+        assert manager.kit() == "amethyste"
+    finally:
+        dlg.close()
+        dlg.deleteLater()
+        qt_app.processEvents()
 
 
 def test_kit_selector_changes_with_wheel_events(manager, prefs, qt_app):
@@ -506,7 +560,7 @@ def test_welcome_dialog_offers_and_applies_kits(manager, prefs, qt_app):
         assert dlg.kit_combo.currentData() == "azimut"
         dlg._retranslate()
         assert [dlg.kit_combo.itemText(i) for i in range(dlg.kit_combo.count())] == \
-            ["Azimut", "Dune", "Boréale", "Graphite"]
+            ["Azimut", "Dune", "Boréale", "Graphite", "Améthyste"]
         assert dlg.kit_label.text() == "Kit de couleurs"
         assert dlg.kit_combo.accessibleName() == "Kit de couleurs"
         dlg.kit_combo.setCurrentIndex(dlg.kit_combo.findData("boreale"))

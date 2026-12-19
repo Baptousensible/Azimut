@@ -995,6 +995,39 @@ def test_worker_announces_the_two_progress_phases(tmp_path, qapp):
     assert (2, 4, "Analyse visuelle") in events
 
 
+def test_worker_proceeds_when_memory_pressure_persists(tmp_path, qapp, monkeypatch):
+    """RAM durablement saturée : la phase visuelle commence après une attente bornée, sans blocage."""
+    from azimut.core import sysinfo
+    from azimut.core import workers as core_workers
+    from azimut.modules.scope import workers as scope_workers
+    from azimut.modules.scope.workers import CompareWorker
+
+    class FakeClock:
+        def __init__(self):
+            self.ticks = 0
+        def monotonic(self):
+            return self.ticks / 10.0
+        def sleep(self, seconds):
+            self.ticks += max(1, round(seconds * 10))
+
+    a, b = tmp_path / "a", tmp_path / "b"
+    a.mkdir()
+    b.mkdir()
+    _test_photo(a / "gauche.jpg", horizontal=True)
+    _test_photo(b / "droite.jpg", horizontal=False)
+    clock = FakeClock()
+    monkeypatch.setattr(core_workers, "time", clock)
+    monkeypatch.setattr(sysinfo, "memory_status", lambda: sysinfo.MemoryStatus(82.0, 17.0))
+    worker = CompareWorker(a, b, compare_content=True)
+    logs: list[tuple[str, str]] = []
+    worker.log.connect(lambda level, text: logs.append((level, text)))
+    result = run_worker(worker)
+    assert "err" not in result, result.get("err")
+    assert result["r"].compare_content
+    assert clock.ticks >= round(scope_workers.VISUAL_MEMORY_MAX_WAIT * 10) - 1
+    assert any(level == "WARN" and "persistante" in text for level, text in logs)
+
+
 def test_worker_rebases_on_the_media_that_really_need_visual_analysis(tmp_path, qapp):
     """Un média identique ne gonfle pas la phase visuelle : les segments se resserrent."""
     from azimut.modules.scope.workers import CompareWorker

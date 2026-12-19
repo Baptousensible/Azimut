@@ -5,7 +5,6 @@ import os
 import platform
 import re
 import shutil
-import signal
 import stat
 import subprocess
 import sys
@@ -13,6 +12,7 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
+from azimut.core import proctree
 from azimut.core.logs import get_logger
 from azimut.core.paths import app_root
 from azimut.core.prefs import Preferences
@@ -181,43 +181,8 @@ def _read_capped(stream, kept: bytearray) -> None:
 
 def _kill_probe(proc: subprocess.Popen) -> None:
     """Tue le sous-arbre de la sonde : groupe POSIX, ``taskkill /T`` sous Windows (SUBPROC-001)."""
-    if proc.poll() is not None:
-        return
-    if _IS_WINDOWS:
-        try:
-            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], timeout=_TASKKILL_TIMEOUT,
-                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                           stderr=subprocess.DEVNULL, check=False, **_NO_WINDOW)
-        except (OSError, subprocess.SubprocessError) as exc:
-            _log.debug("taskkill a échoué pour la sonde %s : %s", proc.pid, exc)
-        try:
-            proc.wait(timeout=_KILL_GRACE)
-            return
-        except subprocess.TimeoutExpired as exc:
-            _log.debug("La sonde %s ignore taskkill : %s", proc.pid, exc)
-        try:
-            proc.kill()
-        except OSError as exc:
-            _log.debug("kill() impossible sur la sonde %s : %s", proc.pid, exc)
-        return
-    try:
-        os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
-    except OSError as exc:
-        _log.debug("SIGTERM au groupe de la sonde %s impossible : %s", proc.pid, exc)
-    else:
-        try:
-            proc.wait(timeout=_KILL_GRACE)
-            return
-        except subprocess.TimeoutExpired as exc:
-            _log.debug("La sonde %s ignore le SIGTERM du groupe : %s", proc.pid, exc)
-    try:
-        os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-    except OSError as exc:
-        _log.debug("SIGKILL au groupe de la sonde %s impossible : %s", proc.pid, exc)
-        try:
-            proc.kill()
-        except OSError as kill_exc:
-            _log.debug("kill() impossible sur la sonde %s : %s", proc.pid, kill_exc)
+    proctree.kill_process_tree(proc, is_windows=_IS_WINDOWS, grace=_KILL_GRACE,
+                               taskkill_timeout=_TASKKILL_TIMEOUT)
 
 
 def probe_version(name: str, path: Path) -> str:

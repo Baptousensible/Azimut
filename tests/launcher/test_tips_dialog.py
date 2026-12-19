@@ -5,16 +5,19 @@ import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from types import SimpleNamespace
+
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialogButtonBox, QScrollArea
+from PySide6.QtWidgets import QApplication, QDialogButtonBox, QLabel, QScrollArea
 
 from azimut.core.module_spec import ModuleSpec
 from azimut.launcher import tips_dialog
 from azimut.ui.glass import GlassTabBar
 from azimut.ui.widgets import Card, IconLabel
 
-ORDER = ["takeout", "dedup", "convert", "scope", "rename", "tags"]
+ORDER = ["dedup", "takeout", "convert", "scope", "rename", "tags"]
 
 
 def _spec(module_id: str, order: int = 10) -> ModuleSpec:
@@ -30,11 +33,28 @@ def qt_app():
 def test_steps_follow_the_recommended_order(qt_app):
     specs = [_spec(module_id, index) for index, module_id in enumerate(reversed(ORDER))]
     dlg = tips_dialog.TipsDialog(specs)
+    assert list(tips_dialog.RECOMMENDED_ORDER) == ORDER
     assert [module_id for module_id, _name, _desc in dlg.steps] == ORDER
     descriptions = {module_id: description for module_id, _name, description in dlg.steps}
+    assert "doublons" in descriptions["dedup"].lower()
+    assert "dates" in descriptions["takeout"].lower()
+    assert "demandez l'export" not in descriptions["takeout"].lower()
     assert "comparez" in descriptions["scope"].lower()
     assert "date" in descriptions["rename"].lower()
     assert all(description for _module_id, _name, description in dlg.steps)
+
+
+def test_recommended_order_matches_the_real_module_specs():
+    """L'ordre conseillé, MODULE_IDS, le registre et la description Takeout concordent."""
+    from azimut.core.module_spec import MODULE_IDS
+    from azimut.launcher.registry import discover_with_errors
+
+    specs, errors = discover_with_errors()
+    assert not errors
+    assert tuple(spec.id for spec in specs) == tips_dialog.RECOMMENDED_ORDER == MODULE_IDS
+    assert [spec.order for spec in specs] == sorted(spec.order for spec in specs)
+    takeout = next(spec for spec in specs if spec.id == "takeout")
+    assert tips_dialog._TAKEOUT_STEP_DESCRIPTION == takeout.tagline
 
 
 def test_steps_use_the_module_names(qt_app):
@@ -44,8 +64,115 @@ def test_steps_use_the_module_names(qt_app):
 
 def test_missing_modules_get_a_readable_name(qt_app):
     dlg = tips_dialog.TipsDialog([])
-    assert dlg.steps[0][1] == "Takeout"
+    assert dlg.steps[0][1] == "Dedup"
+    assert dlg.steps[1][1] == "Takeout"
     assert dlg.steps[-1][1] == "Tags"
+
+
+def test_odd_specs_never_break_the_recommended_path(qt_app):
+    """Entrées nulles, propriétés en échec, noms ou icônes invalides : la page reste complète."""
+    class BrokenId:
+        @property
+        def id(self):
+            raise RuntimeError("propriété cassée")
+
+    specs = [
+        None,
+        object(),
+        BrokenId(),
+        SimpleNamespace(id=None),
+        SimpleNamespace(id=""),
+        SimpleNamespace(id=42, name="Numéro"),
+        SimpleNamespace(id="takeout", name="   ", icon=object()),
+        SimpleNamespace(id="dedup", name=None, icon=None),
+        SimpleNamespace(id="convert", name=123, icon=42),
+    ]
+    dlg = tips_dialog.TipsDialog(specs)
+    assert [module_id for module_id, _name, _desc in dlg.steps] == ORDER
+    names = {module_id: name for module_id, name, _desc in dlg.steps}
+    assert names == {module_id: module_id.capitalize() for module_id in ORDER}
+
+
+def test_non_iterable_or_interrupted_specs_still_show_the_path(qt_app):
+    assert [module_id for module_id, _n, _d in tips_dialog.TipsPage(123).steps] == ORDER
+
+    def broken_generator():
+        yield _spec("takeout")
+        raise RuntimeError("flux interrompu")
+
+    dlg = tips_dialog.TipsDialog(broken_generator())
+    assert [module_id for module_id, _n, _d in dlg.steps] == ORDER
+    assert dict((module_id, name) for module_id, name, _d in dlg.steps)["takeout"] == "Takeout"
+
+
+def test_extra_and_out_of_order_specs_do_not_change_the_path(qt_app):
+    specs = [_spec("inconnu", 0), _spec("tags", 1), _spec("scope", 2)]
+    dlg = tips_dialog.TipsDialog(specs)
+    assert [module_id for module_id, _name, _desc in dlg.steps] == ORDER
+    names = {module_id: name for module_id, name, _desc in dlg.steps}
+    assert names["scope"] == "Scope" and names["tags"] == "Tags"
+    assert names["rename"] == "Rename"
+
+
+def test_duplicate_specs_keep_a_readable_name(qt_app):
+    dlg = tips_dialog.TipsDialog([_spec("tags"), SimpleNamespace(id="tags", name="Dernier")])
+    names = {module_id: name for module_id, name, _desc in dlg.steps}
+    assert names["tags"] == "Dernier"
+
+    dlg = tips_dialog.TipsDialog([_spec("tags"), SimpleNamespace(id="tags", name=None)])
+    names = {module_id: name for module_id, name, _desc in dlg.steps}
+    assert names["tags"] == "Tags"
+
+    dlg = tips_dialog.TipsDialog({ "takeout": SimpleNamespace(id="takeout", name="Objet") })
+    names = {module_id: name for module_id, name, _desc in dlg.steps}
+    assert names["takeout"] == "Objet"
+    assert [module_id for module_id, _name, _desc in dlg.steps] == ORDER
+
+
+def test_step_titles_and_descriptions_are_plain_text(qt_app):
+    """Un nom de module contenant du balisage reste affiché littéralement."""
+    spec = ModuleSpec(id="takeout", name="<b>Takeout</b>", tagline="…",
+                      icon="info", entry="x:takeout", order=10)
+    dlg = tips_dialog.TipsDialog([spec])
+    titles = [label for label in dlg.findChildren(QLabel)
+              if label.objectName() == "TipsStepTitle"]
+    assert len(titles) == len(ORDER)
+    assert all(label.textFormat() == Qt.TextFormat.PlainText for label in titles)
+    assert any(label.text() == "<b>Takeout</b>" for label in titles)
+    descriptions = [label for label in dlg.findChildren(QLabel)
+                    if label.objectName() != "TipsStepTitle"
+                    and label.wordWrap() and label.property("role") == "muted"]
+    assert descriptions
+    assert all(label.textFormat() == Qt.TextFormat.PlainText for label in descriptions)
+
+
+def test_long_unbreakable_module_name_never_overflows_the_page(qt_app):
+    long_name = "A" * 500
+    spec = ModuleSpec(id="takeout", name=long_name, tagline="…",
+                      icon="info", entry="x:takeout", order=10)
+    page = tips_dialog.TipsPage([spec])
+    page.resize(680, 600)
+    page.show()
+    qt_app.processEvents()
+    try:
+        titles = [label for label in page.findChildren(QLabel)
+                  if label.objectName() == "TipsStepTitle"]
+        title = next(label for label in titles if len(label.text()) > 100)
+        assert "\u200b" in title.text()
+        assert title.width() <= page.scroll.viewport().width()
+        assert page.scroll.horizontalScrollBar().maximum() == 0
+        assert dict((module_id, name) for module_id, name, _d in page.steps)["takeout"] == long_name
+    finally:
+        page.close()
+
+
+def test_wrappable_breaks_long_tokens_without_changing_text():
+    long_text = "D" * 50 + " un mot court " + "E" * 25
+    wrapped = tips_dialog._wrappable(long_text)
+    assert wrapped.replace("\u200b", "") == long_text
+    assert wrapped.count("\u200b") == 3
+    assert tips_dialog._wrappable("court texte") == "court texte"
+    assert tips_dialog._wrappable("") == ""
 
 
 def test_close_button_is_labelled(qt_app):
@@ -157,6 +284,10 @@ def test_guide_follows_the_language(qt_app):
     from azimut.core import i18n
     assert i18n.install(qt_app, "en").active == "en"
     try:
-        assert tips_dialog.TipsDialog([]).windowTitle() == "Tips"
+        dlg = tips_dialog.TipsDialog([])
+        assert dlg.windowTitle() == "Tips"
+        descriptions = {module_id: desc for module_id, _name, desc in dlg.steps}
+        assert ("Restore dates and GPS positions from a Google Photos export into your files"
+                == descriptions["takeout"])
     finally:
         i18n.uninstall(qt_app)

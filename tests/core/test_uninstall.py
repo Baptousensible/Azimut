@@ -1,0 +1,268 @@
+"""Tests : préparation et exécution de la désinstallation d'Azimut."""
+from __future__ import annotations
+
+import os
+import subprocess
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from azimut.core.updates import install as install_mod
+from azimut.core.updates import uninstall as mod
+from azimut.core.updates.apply import UpdateApplyError
+from azimut.core.updates.install import InstallKind, InstallTarget
+from azimut.core.updates.uninstall import (
+    UninstallError,
+    UninstallPlan,
+    prepare_uninstall,
+    removal_command,
+    remove_system_package_plan,
+)
+
+
+def _executable(path: Path) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"#!/bin/sh\n")
+    path.chmod(0o755)
+    return path
+
+
+def test_prepare_uninstall_rejects_unsupported_kinds():
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(InstallTarget(InstallKind.UNKNOWN, None))
+    assert error.value.code == "uninstall_unsupported"
+
+
+def test_prepare_uninstall_store_points_to_windows_settings():
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(InstallTarget(InstallKind.STORE, None))
+    assert error.value.code == "uninstall_store_managed"
+    assert "Microsoft Store" in str(error.value)
+    assert "Paramètres" in str(error.value)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Permissions POSIX et script shell")
+def test_prepare_uninstall_appimage_accepts_regular_executable(tmp_path):
+    appimage = _executable(tmp_path / "Mon Azimut (test).AppImage")
+    plan = prepare_uninstall(InstallTarget(InstallKind.APPIMAGE, "linux-x64-appimage",
+                                            install_path=appimage))
+    assert plan.kind is InstallKind.APPIMAGE
+    assert plan.method == "appimage"
+    assert plan.path == appimage.resolve()
+    program, args = removal_command(plan, pid=os.getpid())
+    assert program == "/bin/sh"
+    assert args[0] == "-c"
+    assert args[-1] == str(appimage.resolve())
+    assert str(appimage.resolve()) not in args[1]
+    assert "rm -f --" in args[1]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Permissions POSIX")
+def test_prepare_uninstall_appimage_rejects_non_executable_directory_and_symlink(tmp_path):
+    plain = tmp_path / "Azimut.AppImage"
+    plain.write_bytes(b"x")
+    plain.chmod(0o644)
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(InstallTarget(InstallKind.APPIMAGE, None, install_path=plain))
+    assert error.value.code == "uninstall_target_invalid"
+
+    folder = tmp_path / "Dossier.AppImage"
+    folder.mkdir()
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(InstallTarget(InstallKind.APPIMAGE, None, install_path=folder))
+    assert error.value.code == "uninstall_target_invalid"
+
+    target = _executable(tmp_path / "Azimut.AppImage")
+    link = tmp_path / "Lien.AppImage"
+    link.symlink_to(target)
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(InstallTarget(InstallKind.APPIMAGE, None, install_path=link))
+    assert error.value.code == "uninstall_target_invalid"
+
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(InstallTarget(InstallKind.APPIMAGE, None,
+                                        install_path=Path("relatif.AppImage")))
+    assert error.value.code == "uninstall_target_invalid"
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(InstallTarget(InstallKind.APPIMAGE, None))
+    assert error.value.code == "uninstall_target_invalid"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Permissions POSIX")
+def test_prepare_uninstall_appimage_refuses_read_only_parent(tmp_path, monkeypatch):
+    appimage = _executable(tmp_path / "Azimut.AppImage")
+    resolved = appimage.resolve()
+
+    def fake_access(path, mode):
+        return Path(path) == resolved and mode == os.X_OK
+
+    monkeypatch.setattr(mod.os, "access", fake_access)
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(InstallTarget(InstallKind.APPIMAGE, None, install_path=appimage))
+    assert error.value.code == "uninstall_read_only"
+
+
+def test_prepare_uninstall_tar_accepts_official_archive_and_folder_layouts(tmp_path):
+    root = tmp_path / "Azimut-0.5.0-linux-x86_64"
+    exe = _executable(root / "Azimut" / "Azimut")
+    (root / "LISEZMOI.txt").write_text("notice", encoding="utf-8")
+    plan = prepare_uninstall(InstallTarget(InstallKind.TAR, "linux-x64-tar",
+                                           install_path=exe, install_root=root))
+    assert plan.kind is InstallKind.TAR
+    assert plan.method == "tar"
+    assert plan.path == root.resolve()
+
+    folder = tmp_path / "Azimut"
+    exe2 = _executable(folder / "Azimut")
+    plan2 = prepare_uninstall(InstallTarget(InstallKind.TAR, None,
+                                            install_path=exe2, install_root=folder))
+    assert plan2.path == folder.resolve()
+
+
+def test_prepare_uninstall_tar_rejects_unrelated_directories(tmp_path):
+    root = tmp_path / "Azimut-0.5.0-linux-x86_64"
+    exe = _executable(root / "Azimut" / "Azimut")
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(InstallTarget(InstallKind.TAR, None, install_path=exe, install_root=root))
+    assert error.value.code == "uninstall_target_invalid"
+
+    other = tmp_path / "Documents"
+    exe_other = _executable(other / "Azimut" / "Azimut")
+    (other / "LISEZMOI.txt").write_text("notice", encoding="utf-8")
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(InstallTarget(InstallKind.TAR, None,
+                                        install_path=exe_other, install_root=other))
+    assert error.value.code == "uninstall_target_invalid"
+
+    (root / "LISEZMOI.txt").write_text("notice", encoding="utf-8")
+    outside = _executable(tmp_path / "ailleurs")
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(InstallTarget(InstallKind.TAR, None,
+                                        install_path=outside, install_root=root))
+    assert error.value.code == "uninstall_target_invalid"
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(InstallTarget(InstallKind.TAR, None, install_root=root))
+    assert error.value.code == "uninstall_target_invalid"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Permissions POSIX")
+def test_prepare_uninstall_tar_refuses_read_only_parent(tmp_path, monkeypatch):
+    root = tmp_path / "Azimut-0.5.0-linux-x86_64"
+    exe = _executable(root / "Azimut" / "Azimut")
+    (root / "LISEZMOI.txt").write_text("notice", encoding="utf-8")
+    monkeypatch.setattr(mod.os, "access", lambda *_args: False)
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(InstallTarget(InstallKind.TAR, None,
+                                        install_path=exe, install_root=root))
+    assert error.value.code == "uninstall_read_only"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Script shell POSIX")
+def test_removal_command_runs_after_process_exit_for_appimage_and_tar(tmp_path):
+    appimage = _executable(tmp_path / "Azimut test's.AppImage")
+    plan = prepare_uninstall(InstallTarget(InstallKind.APPIMAGE, None, install_path=appimage))
+    program, args = removal_command(plan, pid=2**31 - 1)
+    result = subprocess.run([program, *args], capture_output=True, text=True,
+                            timeout=5, check=False)
+    assert result.returncode == 0, result.stderr
+    assert not appimage.exists()
+
+    root = tmp_path / "Azimut-0.5.0-linux-x86_64"
+    exe = _executable(root / "Azimut" / "Azimut")
+    (root / "LISEZMOI.txt").write_text("notice", encoding="utf-8")
+    plan_tar = prepare_uninstall(InstallTarget(InstallKind.TAR, None,
+                                               install_path=exe, install_root=root))
+    program, args = removal_command(plan_tar, pid=2**31 - 1)
+    assert "rm -rf --" in args[1]
+    result = subprocess.run([program, *args], capture_output=True, text=True,
+                            timeout=5, check=False)
+    assert result.returncode == 0, result.stderr
+    assert not root.exists()
+
+
+def test_remove_system_package_plan_calls_package_removal_and_wraps_error(monkeypatch):
+    plan = UninstallPlan(InstallKind.RPM, "package", package_name="azimut")
+    calls: list[tuple[object, object]] = []
+    monkeypatch.setattr(mod, "remove_system_package",
+                        lambda kind, name, runner=None: calls.append((kind, name)))
+    remove_system_package_plan(plan)
+    assert calls == [(InstallKind.RPM, "azimut")]
+
+    def refuse(_kind, _name, runner=None):
+        raise UpdateApplyError("refus", code="uninstall_package_auth_cancelled")
+
+    monkeypatch.setattr(mod, "remove_system_package", refuse)
+    with pytest.raises(UninstallError) as error:
+        remove_system_package_plan(plan)
+    assert error.value.code == "uninstall_package_auth_cancelled"
+
+    with pytest.raises(UninstallError) as error:
+        remove_system_package_plan(UninstallPlan(InstallKind.APPIMAGE, "appimage",
+                                                 path=Path("/tmp/Azimut.AppImage")))
+    assert error.value.code == "uninstall_unsupported"
+
+
+def test_prepare_package_uninstall_checks_support_and_owner(monkeypatch, tmp_path):
+    executable = tmp_path / "Azimut"
+    executable.write_bytes(b"x")
+    target = InstallTarget(InstallKind.DEB, "linux-x64-deb", install_path=executable)
+
+    monkeypatch.setattr(mod, "can_remove_package", lambda _kind: False)
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(target)
+    assert error.value.code == "uninstall_package_tool_missing"
+
+    monkeypatch.setattr(mod, "can_remove_package", lambda _kind: True)
+    monkeypatch.setattr(mod, "linux_package_name", lambda _kind, _path: None)
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(target)
+    assert error.value.code == "uninstall_package_unknown"
+
+    seen: list[tuple[object, object]] = []
+    monkeypatch.setattr(mod, "linux_package_name",
+                        lambda kind, path: (seen.append((kind, path)), "azimut")[1])
+    plan = prepare_uninstall(target)
+    assert plan.kind is InstallKind.DEB
+    assert plan.method == "package"
+    assert plan.package_name == "azimut"
+    assert seen == [(InstallKind.DEB, executable)]
+
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(InstallTarget(InstallKind.RPM, None))
+    assert error.value.code == "uninstall_target_invalid"
+
+
+def test_linux_package_name_parses_rpm_and_dpkg(monkeypatch, tmp_path):
+    executable = tmp_path / "Azimut"
+    executable.write_bytes(b"x")
+    commands: list[list[str]] = []
+
+    def runner_for(stdout: str, returncode: int = 0):
+        def runner(command, **_kwargs):
+            commands.append(list(command))
+            return SimpleNamespace(returncode=returncode, stdout=stdout, stderr="")
+        return runner
+
+    monkeypatch.setattr(install_mod, "_find_package_tool",
+                        lambda name: {"rpm": "/usr/bin/rpm", "dpkg-query": "/usr/bin/dpkg-query",
+                                      "dpkg": None}.get(name))
+    assert install_mod.linux_package_name(InstallKind.RPM, executable,
+                                          runner=runner_for("azimut\n")) == "azimut"
+    assert any("--qf" in command for command in commands)
+    assert commands[0][-1] == str(executable)
+
+    commands.clear()
+    monkeypatch.setattr(install_mod, "_find_package_tool",
+                        lambda name: "/usr/bin/dpkg-query" if name == "dpkg-query" else None)
+    assert install_mod.linux_package_name(
+        InstallKind.DEB, executable,
+        runner=runner_for("azimut:amd64: /opt/azimut/Azimut\n")) == "azimut"
+    assert commands[0][:2] == ["/usr/bin/dpkg-query", "-S"]
+
+    assert install_mod.linux_package_name(
+        InstallKind.DEB, executable,
+        runner=runner_for("python3: /opt/azimut/Azimut\n")) is None
+    assert install_mod.linux_package_name(
+        InstallKind.RPM, executable, runner=runner_for("azimut\n", returncode=1)) is None
+    assert install_mod.linux_package_name(InstallKind.APPIMAGE, executable) is None

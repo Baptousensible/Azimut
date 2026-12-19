@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from azimut.core.csvutil import csv_safe
-from azimut.core.fsutil import file_suffix, iter_files, move_no_replace
+from azimut.core.fsutil import file_suffix, fold_path_case, iter_files, move_no_replace, path_key
 from azimut.core.logs import get_logger
 
 _log = get_logger("rename.engine")
@@ -459,9 +459,9 @@ def _absolute(value: object) -> Path | None:
 
 
 def _within(path: Path, root: Path) -> bool:
-    """Vrai si ``path`` est ``root`` ou se trouve dedans (comparaison insensible à la casse sous Windows)."""
-    p = os.path.normcase(os.path.abspath(str(path)))
-    r = os.path.normcase(os.path.abspath(str(root)))
+    """Vrai si ``path`` est ``root`` ou se trouve dedans (casse ignorée sous Windows et macOS)."""
+    p = path_key(path)
+    r = path_key(root)
     return p == r or p.startswith(r.rstrip(os.sep) + os.sep)
 
 
@@ -482,7 +482,7 @@ def list_paths(paths: Iterable[Path | str], recursive: bool = True,
         p = _absolute(raw)
         if p is None:
             continue
-        key = os.path.normcase(str(p))
+        key = path_key(p)
         if key in seen_targets:
             continue
         seen_targets.add(key)
@@ -534,9 +534,9 @@ def list_paths(paths: Iterable[Path | str], recursive: bool = True,
                 real_parent = parent
             real_dirs[parent] = real_parent
         try:
-            return os.path.normcase(os.path.join(real_parent, os.path.basename(absolute)))
+            return fold_path_case(os.path.join(real_parent, os.path.basename(absolute)))
         except (OSError, ValueError):
-            return os.path.normcase(absolute)
+            return fold_path_case(absolute)
 
     def add_explicit(path: Path) -> None:
         if path.is_symlink():                         # renommer un lien n'est pas géré par le moteur
@@ -712,8 +712,8 @@ def execute_renames(pairs: Sequence[tuple[int, Path, Path]], *, cancel: Callable
             continue
         try:
             dst = Path(dst)
-            dst_parent = os.path.normcase(os.path.abspath(str(dst.parent)))
-            src_parent = os.path.normcase(os.path.abspath(str(resolved.parent)))
+            dst_parent = path_key(dst.parent)
+            src_parent = path_key(resolved.parent)
         except (OSError, TypeError, ValueError) as exc:
             results[idx] = (False, f"destination invalide : {exc}")
             log("ERR", f"Destination invalide pour {src} : {exc}")
@@ -851,7 +851,7 @@ def plan_undo(record: object) -> tuple[list[tuple[int, Path, Path]], list[str]]:
             old, new = Path(entry["old"]), Path(entry["new"])
             resolved = resolve_path(new)
             valid = (resolved is not None and resolved.is_file() and old.is_absolute() and new.is_absolute()
-                     and os.path.normcase(str(old.parent)) == os.path.normcase(str(new.parent)))
+                     and path_key(old.parent) == path_key(new.parent))
         except (OSError, ValueError):
             skipped.append(str(entry.get("new", ""))[:200])
             continue

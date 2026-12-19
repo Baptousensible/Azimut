@@ -386,6 +386,56 @@ def _cmd_apply_package_update(args: list[str]) -> int:
     return 0
 
 
+def _cmd_apply_uninstall_inno(args: list[str]) -> int:
+    """Lance le désinstalleur Inno après la fermeture d'Azimut (interne Windows)."""
+    if len(args) != 3:
+        return 2
+    try:
+        pid = int(args[0])
+        root = Path(args[1])
+        executable = Path(args[2])
+    except (ValueError, OSError):
+        return 2
+    if pid <= 0 or not root.is_absolute() or not executable.is_absolute():
+        return 2
+    from azimut.core.updates import InstallKind, InstallTarget
+    from azimut.core.updates.uninstall import (
+        UninstallError,
+        launch_inno_uninstaller,
+        prepare_uninstall,
+    )
+
+    def make_target() -> InstallTarget:
+        return InstallTarget(InstallKind.INNO, None, install_path=executable,
+                             install_root=root)
+
+    try:
+        plan = prepare_uninstall(make_target())
+        if plan.method != "inno":
+            return 2
+    except UninstallError as exc:
+        _write(sys.stderr, f"Erreur : désinstallation refusée ({exc.code}).")
+        _windows_message("La désinstallation d'Azimut n'a pas pu démarrer. "
+                         "Utilisez Paramètres → Applications pour désinstaller Azimut.")
+        return 2
+    _wait_for_process_exit(pid)
+    # Les fichiers ont pu changer pendant la fermeture : on revérifie la cible.
+    try:
+        plan = prepare_uninstall(make_target())
+        launch_inno_uninstaller(plan)
+    except UninstallError as exc:
+        _write(sys.stderr, f"Erreur : désinstallation impossible ({exc.code}).")
+        _windows_message("La désinstallation d'Azimut n'a pas pu démarrer. "
+                         "Utilisez Paramètres → Applications pour désinstaller Azimut.")
+        return 1
+    except Exception:
+        log.exception("Désinstallation Windows impossible")
+        _windows_message("La désinstallation d'Azimut n'a pas pu démarrer. "
+                         "Utilisez Paramètres → Applications pour désinstaller Azimut.")
+        return 1
+    return 0
+
+
 def _report_already_running() -> None:
     """Signale qu'une instance tourne déjà, même sans console (exécutable fenêtré Windows)."""
     _write(sys.stderr, "Azimut est déjà ouvert.")
@@ -494,6 +544,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_apply_portable_update(args[1:])
     if first == "--apply-package-update":
         return _cmd_apply_package_update(args[1:])
+    if first == "--apply-uninstall-inno":
+        return _cmd_apply_uninstall_inno(args[1:])
     if first == "--selftest":
         from azimut.launcher import selftest
 

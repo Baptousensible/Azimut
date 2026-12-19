@@ -64,6 +64,23 @@ def _version_order(text: str) -> Version:
         raise ManifestBuildError(f"Version invalide : {text!r}") from exc
 
 
+def normalize_published_at(published_at: object) -> str:
+    """Date ISO UTC normalisée, ou maintenant si ``published_at`` est None."""
+    if published_at is None:
+        return datetime.now(timezone.utc).replace(
+            microsecond=0).isoformat().replace("+00:00", "Z")
+    if not isinstance(published_at, str) or not published_at or len(published_at) > 64:
+        raise ManifestBuildError("Date de publication invalide.")
+    try:
+        parsed_published = datetime.fromisoformat(published_at.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ManifestBuildError(f"Date de publication invalide : {published_at!r}") from exc
+    if parsed_published.tzinfo is None:
+        parsed_published = parsed_published.replace(tzinfo=timezone.utc)
+    return parsed_published.astimezone(timezone.utc).replace(
+        microsecond=0).isoformat().replace("+00:00", "Z")
+
+
 def build_manifest(release_dir: Path, version: str, *, tag: str | None = None,
                    published_at: str | None = None, require_all: bool = True,
                    min_client: str | None = None) -> dict:
@@ -75,20 +92,7 @@ def build_manifest(release_dir: Path, version: str, *, tag: str | None = None,
     release_dir = Path(release_dir)
     if not release_dir.is_dir():
         raise ManifestBuildError(f"Dossier de release introuvable : {release_dir}")
-    if published_at is None:
-        published = datetime.now(timezone.utc).replace(
-            microsecond=0).isoformat().replace("+00:00", "Z")
-    else:
-        if not isinstance(published_at, str) or not published_at or len(published_at) > 64:
-            raise ManifestBuildError("Date de publication invalide.")
-        try:
-            parsed_published = datetime.fromisoformat(published_at.replace("Z", "+00:00"))
-        except ValueError as exc:
-            raise ManifestBuildError(f"Date de publication invalide : {published_at!r}") from exc
-        if parsed_published.tzinfo is None:
-            parsed_published = parsed_published.replace(tzinfo=timezone.utc)
-        published = parsed_published.astimezone(timezone.utc).replace(
-            microsecond=0).isoformat().replace("+00:00", "Z")
+    published = normalize_published_at(published_at)
     assets: dict[str, dict[str, object]] = {}
     missing: list[str] = []
     for key, suffix in ASSET_SUFFIXES.items():
@@ -132,12 +136,17 @@ def build_manifest(release_dir: Path, version: str, *, tag: str | None = None,
     return data
 
 
+def serialize_manifest(data: dict) -> bytes:
+    """Octets JSON stables du manifeste, signés tels quels."""
+    return (json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True)
+            + "\n").encode("utf-8")
+
+
 def write_manifest(data: dict, output: Path) -> None:
     """Écrit un JSON stable, sans secret et sans URL de téléchargement."""
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-                      encoding="utf-8", newline="\n")
+    output.write_bytes(serialize_manifest(data))
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -131,14 +131,14 @@ def test_two_cards_sorted(make_atlas):
 
 
 def test_actual_atlas_order_puts_scope_before_rename(make_atlas, monkeypatch):
-    """L'ordre réel des cartes et les raccourcis suivent Scope → Rename."""
+    """L'ordre réel des cartes et les raccourcis suivent l'ordre conseillé."""
     from azimut.launcher.registry import discover
 
     monkeypatch.setattr(atlas_window, "load_window_class", lambda spec: FakeWindow)
     specs = discover()
     win = make_atlas(specs)
     assert [spec.id for spec in specs] == [
-        "takeout", "dedup", "convert", "scope", "rename", "tags"]
+        "dedup", "takeout", "convert", "scope", "rename", "tags"]
     assert list(win.cards) == [spec.id for spec in specs]
 
     ctrl4 = next(sc for sc in win.findChildren(QShortcut) if sc.key() == QKeySequence("Ctrl+4"))
@@ -355,7 +355,7 @@ def test_tips_and_preferences_are_pages(make_atlas):
     assert win.pages.currentWidget() is win.tips_page
     assert win.page_buttons[win.PAGE_TIPS].isChecked()
     assert [module_id for module_id, _name, _desc in win.tips_page.steps] == [
-        "takeout", "dedup", "convert", "scope", "rename", "tags"]
+        "dedup", "takeout", "convert", "scope", "rename", "tags"]
 
     win.page_buttons[win.PAGE_PREFERENCES].click()
     assert win.pages.currentIndex() == win.PAGE_PREFERENCES
@@ -2047,6 +2047,25 @@ def test_binaries_shutdown_never_waits_on_the_gui_thread(make_atlas):
     tab._thread = BlockingThread()
     win.dashboard.shutdown()
     assert tab._thread is None
+
+
+def test_scrolling_after_pointer_leaves_cards_clears_the_halo(make_atlas):
+    """Une position périmée ne doit pas rallumer une carte après défilement (AZ-C15)."""
+    win = make_atlas([_spec("a", 10), _spec("b", 20), _spec("c", 30)])
+    win.show()
+    QApplication.processEvents()
+    card = win.cards["a"]
+    content = win.tools_home.widget()
+    QTest.mouseMove(card, card.rect().center())
+    QTest.qWait(20)
+    assert card._hover._target == 1.0
+    # Coin supérieur gauche de la page : hors des cartes centrées.
+    empty = QPoint(2, 2)
+    assert not card.rect().contains(card.mapFrom(content, empty))
+    QTest.mouseMove(content, empty)
+    QTest.qWait(20)
+    win._resync_card_hover()
+    assert all(c._hover._target == 0.0 for c in win.cards.values())
 
 
 def test_wordmark_follows_the_theme_and_keeps_the_window_icon(make_atlas):

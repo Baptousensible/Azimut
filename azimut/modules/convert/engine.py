@@ -7,18 +7,19 @@ import os
 import re
 import shutil
 import stat
-import sys
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Collection, NamedTuple
 
 from azimut.core.ffmpeg_args import SAFE_INPUT_FLAGS, drop_neutral_input, neutral_input  # noqa: F401 - ré-exportés
-from azimut.core.fsutil import atomic_write_text, iter_files, safe_relative
+from azimut.core.fsutil import (
+    NonRegularFileError, atomic_write_text, iter_files, open_regular, path_key as _fs_path_key, safe_relative,
+)
 from azimut.core.logs import get_logger
 from azimut.modules.convert import imaging
 from azimut.modules.convert.advanced import (
-    audio_family, family, fingerprint_payload, hardware_kind, settings_are_default,
+    AMF_PRESETS, audio_family, family, fingerprint_payload, hardware_kind, settings_are_default,
 )
 from azimut.modules.convert.probe import (
     MediaProbe, build_media_probe_command as probe_cmd, input_flags, input_spec,
@@ -99,48 +100,24 @@ def _read_regular_text_bounded(path: Path, max_bytes: int) -> str | None:
     ``O_NONBLOCK|O_NOFOLLOW`` et le ``fstat`` final ferment la course (remplacement par un lien ou
     un tube entre-temps).
     """
-    flags = os.O_RDONLY
-    flags |= getattr(os, "O_NONBLOCK", 0)
-    flags |= getattr(os, "O_NOFOLLOW", 0)
-    flags |= getattr(os, "O_BINARY", 0)
     try:
-        st = os.lstat(path)
-    except OSError:
-        return None
-    if not stat.S_ISREG(st.st_mode):
+        handle = open_regular(path)
+    except NonRegularFileError:
         _log.warning("Fichier ignoré (non régulier) : %s", path)
         return None
-    if st.st_size > max_bytes:
-        return None
-    try:
-        fd = os.open(path, flags)
     except OSError:
         return None
     try:
-        st = os.fstat(fd)
-        if not stat.S_ISREG(st.st_mode):
-            return None
-        if st.st_size > max_bytes:
-            return None
-        chunks: list[bytes] = []
-        remaining = max_bytes + 1
-        while remaining > 0:
-            chunk = os.read(fd, min(65536, remaining))
-            if not chunk:
-                break
-            chunks.append(chunk)
-            remaining -= len(chunk)
-        raw = b"".join(chunks)
-        if len(raw) > max_bytes:
-            return None
-        return raw.decode("utf-8")
+        with handle:
+            st = os.fstat(handle.fileno())
+            if st.st_size > max_bytes:
+                return None
+            raw = handle.read(max_bytes + 1)
+            if len(raw) > max_bytes:
+                return None
+            return raw.decode("utf-8")
     except (OSError, UnicodeDecodeError):
         return None
-    finally:
-        try:
-            os.close(fd)
-        except OSError as exc:
-            _log.debug("Fermeture du descripteur impossible : %s", exc)
 
 
 def load_manifest(base: Path) -> dict:
@@ -281,6 +258,35 @@ def carries_exif(path: Path) -> bool:
     """Vrai si cette sortie d'image peut recevoir l'EXIF de la source (FFmpeg ne le fait pas toujours)."""
     return Path(path).suffix.lower() in EXIF_OUTPUT_EXTS
 
+
+# Conteneurs QuickTime/MP4 dont FFmpeg perd l'atome de position GPS (CVT-14).
+LOCATION_OUTPUT_EXTS = frozenset({".mp4", ".m4v", ".mov", ".m4a", ".qt"})
+LOCATION_COPY_TAGS = (
+    "-QuickTime:GPSCoordinates", "-Keys:GPSCoordinates", "-UserData:LocationInformation",
+    "-XMP:GPSLatitude", "-XMP:GPSLongitude", "-XMP:GPSAltitude",
+    "-XMP:GPSLatitudeRef", "-XMP:GPSLongitudeRef",
+)
+
+
+def carries_location(path: Path | str) -> bool:
+    """Vrai si la position GPS de ce conteneur doit être recopiée par ExifTool (CVT-14)."""
+    return Path(path).suffix.lower() in LOCATION_OUTPUT_EXTS
+
+
+def location_copy_args(source: Path, target: Path) -> list[str]:
+    """Arguments ExifTool pour recopier la position GPS d'une source vers une vidéo produite.
+
+    ExifTool lit les coordonnées QuickTime (ItemList), Keys ou UserData de la source et les
+    réécrit dans le MP4/MOV cible avec la forme lisible par les lecteurs. Les autres balises
+    (date, appareil) ne sont pas touchées : FFmpeg les a déjà recopiées.
+    """
+    return ["-overwrite_original", "-m", "-TagsFromFile", str(source), *LOCATION_COPY_TAGS, str(target)]
+
+
+def location_unchanged(stdout: str) -> bool:
+    """Vrai si ExifTool n'a eu aucune balise à écrire (source sans position GPS)."""
+    return "0 image files updated" in (stdout or "").lower()
+
 EVEN_VF = "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p"
 
 # ── Désentrelacement ─────────────────────────────────────────────────────────
@@ -337,8 +343,7 @@ def path_key(path: Path | str) -> str:
     sous Windows. Sur un volume APFS sensible à la casse, deux fichiers distincts seraient alors
     confondus : c'est le compromis retenu, celui du cas courant.
     """
-    key = os.path.normcase(os.path.abspath(str(path)))
-    return key.casefold() if sys.platform == "darwin" else key
+    return _fs_path_key(path)
 
 
 @dataclass(frozen=True)
@@ -488,13 +493,14 @@ HARDWARE_ENCODERS: dict[str, tuple[tuple[str, str], ...]] = {
     "qsv": (("h264_qsv", "H.264"), ("hevc_qsv", "H.265"), ("av1_qsv", "AV1")),
     "vaapi": (("h264_vaapi", "H.264"), ("hevc_vaapi", "H.265"), ("av1_vaapi", "AV1")),
     "videotoolbox": (("h264_videotoolbox", "H.264"), ("hevc_videotoolbox", "H.265")),
+    "amf": (("h264_amf", "H.264"), ("hevc_amf", "H.265")),
 }
 
 
 #: Encodeurs dont le pilote est réellement testé au démarrage (petit encodage à vide).
 HARDWARE_PROBE_ENCODERS = tuple(
     encoder for entries in HARDWARE_ENCODERS.values() for encoder, _ in entries
-    if encoder.endswith(("_nvenc", "_qsv", "_vaapi", "_videotoolbox"))
+    if encoder.endswith(("_nvenc", "_qsv", "_vaapi", "_videotoolbox", "_amf"))
 )
 
 
@@ -1064,6 +1070,10 @@ def _video_quality_args(profile: Profile, venc: str, *, still: bool, lp_ok: bool
         return args + (["-preset", profile.preset] if profile.preset else [])
     if venc.endswith("_vaapi"):
         return ["-qp", str(profile.crf)]
+    if venc.endswith("_amf"):
+        # AMF n'a pas de CRF : qualité constante par QP (même plage 0–51 que le CRF H.264/H.265).
+        args = ["-rc", "cqp", "-qp_i", str(profile.crf), "-qp_p", str(profile.crf)]
+        return args + (["-quality", profile.preset] if profile.preset in AMF_PRESETS else [])
     if venc == "libsvtav1":
         args = ["-crf", str(profile.crf), "-preset", profile.preset]
         if still:

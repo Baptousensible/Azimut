@@ -12,7 +12,7 @@ MODULE = ModuleSpec(
     icon="map-pin",
     entry="azimut.modules.takeout.window:TakeoutWindow",
     requires=("exiftool",),
-    order=10,
+    order=20,
 )
 
 __all__ = ["MODULE"]

@@ -20,17 +20,17 @@ est traité en fin de document.
 
 | Plateforme | Base technique | Paquet livré | Verdict |
 |---|---|---|---|
-| Windows 10 1809 → 22H2 (x64) | Qt 6.12 : **dernière version supportant Windows 10** | `setup.exe` + `portable.zip` x64 | Fonctionne ; dépendance à épingler avant de perdre Windows 10 |
+| Windows 10 1809 → 22H2 (x64) | Qt 6.12 : **dernière version supportant Windows 10** | `setup.exe` + `portable.zip` x64 | Fonctionne ; PySide6 borné < 6.13 (AZ-C02) |
 | Windows 11 (x64) | Qt 6.12 | idem | Fonctionne |
 | Windows 11 ARM64 | Qt 6.12 ARM64 existe, Azimut ne construit qu'en x64 | x64 | Fonctionne par **émulation x64** ; plus lent, pas de build natif |
 | macOS 14.4+ Apple Silicon | PySide6 6.12 : roue `macOS 14.0+` | DMG `arm64` | Fonctionne |
 | macOS 14.4+ Intel | idem | DMG `x64` (optionnel) | Fonctionne ; runners Intel retirés en 2027 |
-| macOS 12 / 13 | **non supporté par PySide6 6.12** | bundle déclaré `12.0` | **Incohérence** : la version minimale annoncée est fausse |
+| macOS 12 / 13 | **non supporté par PySide6 6.12** | bundle déclaré `14.4` | **Non supporté** ; cible déclarée conforme (AZ-C01) |
 | Linux x86_64, glibc ≥ 2.35 | PySide6 x86_64 : glibc ≥ 2.34 | AppImage | Fonctionne |
 | Linux x86_64, glibc 2.34 (RHEL 9) | roue PySide6 compatible | AppImage | **Échoue** : l'AppImage est construite sur Ubuntu 22.04 (plancher 2.35) |
-| Linux ARM64 | roue PySide6 ARM64 : glibc ≥ **2.39** | aucun paquet | **Non supporté** (pas de build, mauvais tag de plateforme) |
+| Linux ARM64 | roue PySide6 ARM64 : glibc ≥ **2.39** | aucun paquet | **Non supporté** (pas de build ; tags ARM64 détectés, AZ-C04) |
 | Linux musl (Alpine) | pas de roue PySide6 | aucun paquet | Non supporté |
-| Wayland (KDE, GNOME, wlroots…) | plugin `libqwayland.so` présent | — | Fonctionne ; quelques nuances de survol/menus |
+| Wayland (KDE, GNOME, wlroots…) | plugin `libqwayland.so` présent | — | Fonctionne ; survol et menus sans position globale (AZ-C15/16) |
 | Xorg / XWayland | plugin `libqxcb.so` | — | Fonctionne ; dépend de `libxcb-cursor0` (embarquée par l'AppImage) |
 
 ### Les cinq points à traiter en premier
@@ -46,6 +46,11 @@ est traité en fin de document.
    de ces outils il affiche un repli explicite, et le test reste vert là où ils sont présents.
 5. **Linux hors Ubuntu récent** : l'AppImage exclut RHEL 9 et Debian 11, et aucun paquet ARM64
    n'existe. La promesse « Linux » est plus étroite que ce que les utilisateurs entendent.
+
+**État au 19 décembre 2026** : les cinq points sont traités — macOS 14.4 (AZ-C01), PySide6
+borné < 6.13 (AZ-C02), fenêtres adaptées à `availableGeometry()` (AZ-C03/C14), aperçu PDF par
+moteur externe avec repli (AZ-C06), plancher glibc 2.35 assumé avec `.deb`/`.rpm` (AZ-C05/C17).
+Voir §8 et §11.
 
 ---
 
@@ -125,6 +130,14 @@ pour la version utilisée (`pyinstaller>=6.6`) et documenter la clé de registre
 chemin de 300 caractères est indispensable : c'est un cas d'usage central (Takeout), pas un cas
 limite théorique.
 
+**Corrigé (AZ-C07).** `packaging/azimut.spec` ne surcharge pas le manifeste ; PyInstaller
+≥ 6.6 (`requirements-build.txt`, lock 6.22.3) déclare `longPathAware` par défaut. La stratégie
+(clé `LongPathsEnabled` + manifeste) est documentée dans `BUILD.md`, et
+`tests/core/test_long_paths.py` parcourt et renomme un chemin de plus de 320 caractères
+(ignoré proprement sous Windows si `LongPathsEnabled` est désactivé).
+
+
+
 **W3 — ARM64 (priorité moyenne).**
 `platform_tag()` renvoie toujours `windows-x64` (`azimut/core/binaries.py:73`) : même si un
 dossier `bin/windows-arm64` existait, il ne serait jamais consulté. Le paquet x64 fonctionne
@@ -150,11 +163,23 @@ rien, même avec une redirection. C'est cohérent avec une application à fenêt
 interdit toute automatisation sur Windows. `--selftest` contourne le problème en écrivant un
 JSON ; documenter cette voie ou produire une variante console.
 
+**Documenté (AZ-C12).** `BUILD.md` documente les deux voies : `python main.py --list` depuis les
+sources et `Azimut.exe --selftest rapport.json`, qui écrit le rapport JSON sans console.
+
 **W7 — OneDrive et points d'analyse (priorité moyenne).**
 Les fichiers « à la demande » de OneDrive ont une taille apparente nulle et sont hydratés à la
 lecture. Dedup peut donc télécharger toute une bibliothèque cloud en croyant calculer des
 hashes locaux. Détecter `FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS` (ou au minimum prévenir dans
 l'interface) éviterait une surprise coûteuse.
+
+**Corrigé (AZ-C13).** `fsutil.is_cloud_only()` reconnaît `FILE_ATTRIBUTE_OFFLINE`,
+`RECALL_ON_OPEN` et `RECALL_ON_DATA_ACCESS`. Dedup passe `skip_cloud_only=True` à
+`iter_files` (les fichiers ne sont jamais ouverts) : le parcours Python est celui utilisé sous
+Windows, l'inventaire natif étant réservé à Unix ; `ScanStats.cloud_skipped` compte les ignorés
+et un avertissement WARN le signale
+(« uniquement dans le cloud ou hors ligne (OneDrive, iCloud Drive…) ignoré(s) »). Test :
+`tests/dedup/test_cloud.py` (attributs simulés, parcours Python). Les attributs réels ne sont
+pas exerçables sur Linux/macOS.
 
 **W8 — Ce qui est déjà correct.**
 `CREATE_NO_WINDOW` est appliqué à tous les sous-processus (`binaries.py`, `workers.py`,
@@ -228,17 +253,32 @@ En revanche, Takeout indexe les JSON avec `title.lower()` sans normalisation
 chaînes brutes. Un média copié depuis un volume exFAT (NFC) à côté d'un JSON extrait sur APFS
 (NFD) peut donc être classé « Sans JSON », avec un accent pour seule différence.
 
+**Corrigé (AZ-C10).** `name_key()` (NFC + minuscules) est utilisé dans `DirIndex` et les
+comparaisons de noms, ce qui aligne les médias et JSON quelle que soit leur forme Unicode.
+
 **M5 — Système de fichiers insensible à la casse (priorité moyenne).**
 APFS est insensible à la casse par défaut, mais `os.path.normcase` est une identité sous POSIX.
 Dans `azimut/modules/convert/engine.py`, `path_key` ne distingue donc pas `IMG.JPG` et `img.jpg`, qui sont
 pourtant le même fichier. Dedup peut traiter deux fois le même média ou manquer une paire.
 Normaliser en `casefold()` sur `darwin` (et Windows) corrigerait le cas.
 
+**Corrigé (AZ-C11).** `fsutil.fold_path_case()` applique `normcase` sous Windows et
+NFC + `casefold()` sous macOS (identité ailleurs) ; `fsutil.path_key()` s'en sert, et Dedup,
+Convert, Rename, Tags et Takeout passent par ce helper pour leurs comparaisons et verrous.
+Compromis : un volume APFS sensible à la casse confondrait deux noms qui ne diffèrent que par la
+casse. Test : `tests/core/test_case_cloud.py`.
+
 **M6 — Barre de menus et raccourcis (priorité basse).**
 L'application ne crée pas de `QMenuBar`. Qt fournit donc le menu applicatif minimal (Quitter),
 mais pas d'entrée « Préférences… » ni « À propos ». Les raccourcis `Ctrl+,`, `Ctrl+T`,
 `Ctrl+Entrée` sont traduits en ⌘ par Qt et fonctionnent dans la fenêtre. À vérifier tout de
 même : `⌘Q` pendant un traitement doit passer par la confirmation « traitements en cours ».
+
+**Corrigé (AZ-C18).** `atlas_window._build_menu()` crée un `QMenuBar` : menu « Azimut »
+(« À propos d'Azimut », « Préférences… », « Quitter ») avec les rôles macOS `AboutRole`,
+`PreferencesRole` et `QuitRole`, puis Fichier, Présentation, Fenêtre et Aide. Le menu est
+exercé par les tests de fumée Atlas ; le comportement réel de `⌘Q` pendant un traitement
+reste à vérifier sur macOS.
 
 **M7 — Chemins dans le bundle (déjà correct).**
 `app_root()` utilise `sys._MEIPASS` (dossier `Contents/Frameworks` pour un `.app`), et le spec
@@ -301,6 +341,12 @@ pas ARM64. Deux options :
 - ou assumer le plancher 2.35 et publier en plus un Flatpak (qui embarque son runtime et règle
   à la fois glibc, FUSE et l'intégration bureau).
 
+**Décision (AZ-C05/C17).** Pour la version 0.5, le plancher **glibc 2.35** est assumé : les
+paquets `.deb` et `.rpm` sont fournis (sans dépendance FUSE), l'AppImage reste pour les
+distributions avec FUSE 2, et le `.tar.gz` couvre le reste. RHEL 9 / Debian 11 (glibc 2.31–2.34)
+et ARM64 restent hors paquets officiels. Le Flatpak n'est pas produit et reste une idée
+(`docs/IDEES.md`) à planifier si la demande existe.
+
 ### 6.2 Wayland et Xorg
 
 Azimut est dans la meilleure catégorie possible pour Wayland : **pas d'icône de zone de
@@ -314,8 +360,8 @@ Qt.
 | Décorations | Client-side (Qt) ; GNOME ne fait pas de SSD | Serveur (KWin, Xfwm, Muffin…) |
 | Identité de fenêtre | `setDesktopFileName("azimut")` + `azimut.desktop` de l'AppImage → icône correcte | `WM_CLASS` |
 | Positionnement | Impossible par l'application ; Azimut ne le fait pas | Libre |
-| Menus contextuels | Position globale ignorée : le menu s'ancre à la fenêtre | Position respectée |
-| Pointeur global | `QCursor.pos()` peut être périmé ou (0,0) | Fiable |
+| Menus contextuels | Ancrés au widget (`mapToGlobal` relatif au widget, AZ-C16) | Position respectée |
+| Pointeur global | Plus aucun `QCursor.pos()` ni `widgetAt()` dans `azimut` (AZ-C15) | Fiable |
 | Échelle fractionnaire | Appliquée (Qt 6.12) ; forcer `QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough` si arrondi | Souvent flou sans `QT_SCALE_FACTOR` |
 | Glisser-déposer | Standard entre applications natives ; passe par le portail pour les apps sandboxées | Standard |
 | Boîtes de dialogue | Portail XDG (GNOME/KDE) ou dialogue Qt | Dialogue Qt |
@@ -323,16 +369,19 @@ Qt.
 | `QT_QPA_PLATFORM=xcb` | Fonctionne via XWayland (vérifié) | — |
 | `QT_QPA_PLATFORM=wayland` | Vérifié | — |
 
-Deux points de code méritent une retouche :
+Deux points de code ont été retouchés (AZ-C15, AZ-C16) :
 
-- `azimut/launcher/atlas_window.py:663` utilise `QCursor.pos()` pour savoir quel onglet est
-  survolé. Sous Wayland, la position globale est restreinte : entrer directement sur la croix
-  de fermeture peut ne pas la révéler. Un suivi `Enter`/`Leave` sur les boutons d'onglet est
-  plus fiable et supprime la dépendance au pointeur global.
-- `azimut/ui/widgets.py:465` ouvre le menu de choix avec `menu.exec(position_globale)`. Sous
-  Wayland, la position est ignorée et le menu s'affiche ancré à la fenêtre, ce qui reste
-  utilisable. Passer le widget parent plutôt qu'une position globale rend le comportement
-  identique partout.
+- **Survol des onglets et des cartes** : `atlas_window.py` n'utilise plus `QCursor.pos()` ni
+  `QApplication.widgetAt()`. Le survol d'onglet suit `Enter`/`MouseMove`/`Leave` avec la
+  position locale de l'événement ; les cartes mémorisent la dernière position locale du
+  pointeur et recalent leur halo au défilement. `GlassFrame.sync_hover` utilise `underMouse()`,
+  `icon_motion.py` la position de l'événement, `DropZone` `underMouse()`. Vérifié par
+  `tests/ui/test_wayland_hover.py` et les tests de survol d'Atlas ; le ressenti sur un vrai
+  compositeur Wayland reste à contrôler manuellement.
+- **Menus contextuels** : les menus sont ancrés au widget avec
+  `self.mapToGlobal(self.rect().center())` (`azimut/ui/widgets.py`) et
+  `self.btn_out.mapToGlobal(pos)` (`azimut/modules/convert/window.py`), sans lecture du pointeur
+  global.
 
 ### 6.3 Environnements de bureau
 
@@ -574,23 +623,23 @@ JSON de la CI.
 | ID | Priorité | Défaut | Preuve | Correction |
 |---|---|---|---|---|
 | AZ-C01 | **P0** | macOS minimal annoncé 12.0, réel 14.0/14.4 | `packaging/azimut.spec:180` | Relever à 14.4 et documenter, ou épingler une ancienne PySide6 — **Corrigé : `LSMinimumSystemVersion` = 14.4** |
-| AZ-C02 | **P0** | Windows 10 perdu à la prochaine version de Qt | `requirements.txt`, `pyproject.toml` | Épingler `PySide6>=6.6,<6.13` |
+| AZ-C02 | **P0** | Windows 10 perdu à la prochaine version de Qt | `requirements.txt`, `pyproject.toml` | **Corrigé : `PySide6-Essentials/Addons` ≥ 6.12.1,<6.13 (Python ≥ 3.12) et ≥ 6.11.3,<6.12 (Python < 3.12)** |
 | AZ-C03 | P1 | Fenêtre de module 960 × 640 plus grande que l'écran | `azimut/ui/module_window.py:126` | Taille adaptée à `availableGeometry()` — **Corrigé : `azimut/core/screenfit.py`** |
 | AZ-C04 | P1 | ARM64 Linux/Windows non détecté | `azimut/core/binaries.py:73` | Lire `platform.machine()` ; tags `linux-arm64`, `windows-arm64` — **Corrigé : tags `windows-arm64` et `linux-arm64` (repli sur les binaires du système)** |
-| AZ-C05 | P1 | AppImage exclut RHEL 9 / Debian 11 | CI `ubuntu-22.04` | Build `manylinux_2_34`, ou Flatpak |
+| AZ-C05 | P1 | AppImage exclut RHEL 9 / Debian 11 | CI `ubuntu-22.04` | **Assumé : plancher glibc 2.35 documenté (§6.1) ; `.deb`/`.rpm` fournis** |
 | AZ-C06 | ~~P1~~ | Aperçu PDF : QtPdf absent du paquet, rendu assuré par poppler/Ghostscript/ImageMagick | `azimut/ui/widgets.py` (`_render_pdf_external`) | Corrigé ; déclarer un moteur système dans les dépendances du paquet |
-| AZ-C07 | P1 | Chemins > 260 caractères sous Windows | `packaging/azimut.spec` (manifeste) | Vérifier `longPathAware`, documenter la stratégie, tester 300 caractères |
+| AZ-C07 | P1 | Chemins > 260 caractères sous Windows | `packaging/azimut.spec` (manifeste) | **Corrigé : PyInstaller ≥ 6.6 `longPathAware`, stratégie dans `BUILD.md`, test 320+ caractères (`test_long_paths.py`)** |
 | AZ-C08 | P2 | Icônes HiDPI calculées sur l'écran principal seulement | `azimut/ui/icons.py` (`_device_pixel_ratio`) | Facteur de l'écran du widget, ou maximum des écrans — **Corrigé : `_active_screen()`, écran de la fenêtre active, primaire en repli** |
 | AZ-C09 | P2 | Taille de police fixe 10 pt, ignore l'échelle système | `azimut/ui/theme.py:20,350` | Partir de `app.font().pointSizeF()` et appliquer le zoom — **Corrigé : `ThemeManager.apply()` mémorise `app.font()` et applique le zoom ; `tests/ui/test_theme.py` le vérifie** |
 | AZ-C10 | P2 | NFC/NFD non normalisé dans Takeout/Dedup | `azimut/modules/takeout/engine.py` (`DirIndex`) | Normaliser en NFC toutes les clés de noms — **Corrigé : `name_key()` (NFC + minuscules) dans `DirIndex`** |
-| AZ-C11 | P2 | Casse ignorée à tort sous macOS | `azimut/modules/convert/engine.py` (`path_key`) | `casefold()` sur `darwin` |
-| AZ-C12 | P2 | CLI muette dans le paquet Windows | `packaging/azimut.spec` (`console=False`) | Variante console ou documentation de `--selftest` |
-| AZ-C13 | P2 | OneDrive « à la demande » hydraté par Dedup | `fsutil.iter_files` | Détecter les points d'analyse et avertir |
+| AZ-C11 | P2 | Casse ignorée à tort sous macOS | `azimut/modules/convert/engine.py` (`path_key`) | **Corrigé : `fsutil.fold_path_case()`/`path_key()`, utilisé par Dedup, Convert, Rename, Tags, Takeout ; `tests/core/test_case_cloud.py`** |
+| AZ-C12 | P2 | CLI muette dans le paquet Windows | `packaging/azimut.spec` (`console=False`) | **Corrigé (documentation) : `--selftest rapport.json` et `--list` depuis les sources, dans `BUILD.md`** |
+| AZ-C13 | P2 | OneDrive « à la demande » hydraté par Dedup | `fsutil.iter_files` | **Corrigé : `fsutil.is_cloud_only()`, `iter_files(skip_cloud_only=True)`, Dedup `cloud_skipped` + WARN ; `tests/dedup/test_cloud.py`** |
 | AZ-C14 | P2 | Dialogues de 680–760 px sur petits écrans | `azimut/ui/preferences_dialog.py`, `azimut/launcher/tips_dialog.py` | Taille dérivée du contenu et plafonnée à l'écran — **Corrigé : `GlassDialog.fit_to_content`** |
-| AZ-C15 | P3 | Hover d'onglet via `QCursor.pos()` sous Wayland | `azimut/launcher/atlas_window.py:663` | Suivi `Enter`/`Leave` |
-| AZ-C16 | P3 | Menu contextuel positionné globalement | `azimut/ui/widgets.py:465` | Ancrer au widget parent |
-| AZ-C17 | P3 | Pas de Flatpak/Snap, pas de `.deb`/`.rpm` | packaging | Flatpak en priorité |
-| AZ-C18 | P3 | Menu macOS sans « Préférences… » / « À propos » | absence de `QMenuBar` | Ajouter un `QMenuBar` natif |
+| AZ-C15 | P3 | Hover d'onglet via `QCursor.pos()` sous Wayland | `azimut/launcher/atlas_window.py:663` | **Corrigé : plus aucun `QCursor.pos()`/`widgetAt()` ; événements locaux + position mémorisée ; `tests/ui/test_wayland_hover.py`** |
+| AZ-C16 | P3 | Menu contextuel positionné globalement | `azimut/ui/widgets.py:465` | **Corrigé : menus ancrés au widget (`mapToGlobal` depuis le widget)** |
+| AZ-C17 | P3 | Pas de Flatpak/Snap, pas de `.deb`/`.rpm` | packaging | **Partiel : `.deb`/`.rpm` fournis ; pas de Flatpak/Snap (Flatpak noté dans `docs/IDEES.md`)** |
+| AZ-C18 | P3 | Menu macOS sans « Préférences… » / « À propos » | absence de `QMenuBar` | **Corrigé : `_build_menu()` crée un `QMenuBar` (À propos, Préférences…, Quitter, rôles macOS) ; exercé par `tests/launcher/test_atlas_smoke.py`** |
 | AZ-C19 | P3 | Police de marque : ni garde-fou de construction ni test des glyphes réels et de la licence | `packaging/azimut.spec`, `tests/ui/test_fonts.py` | Garde-fou (police + OFL) et vérification par `QRawFont` — **Corrigé** |
 
 ### Ce qui est déjà solide
@@ -696,33 +745,37 @@ ait un sens aujourd'hui.
 
 ### Avant la prochaine version (P0)
 
-1. Relever `LSMinimumSystemVersion` à `14.4` et l'écrire dans `RELEASING.md`.
-2. Épingler `PySide6>=6.6,<6.13` tant que Windows 10 est supporté ; ajouter une note dans
-   `BUILD.md`.
+1. ~~Relever `LSMinimumSystemVersion` à `14.4` et l'écrire dans `RELEASING.md`.~~ **Fait (AZ-C01).**
+2. ~~Épingler `PySide6>=6.6,<6.13` tant que Windows 10 est supporté ; ajouter une note dans
+   `BUILD.md`.~~ **Fait (AZ-C02) : bornes `≥ 6.12.1,<6.13` (≥ 3.12) et `≥ 6.11.3,<6.12` (< 3.12).**
 3. Trancher le PDF : ajouter QtPdf (roue complète ou `PySide6-Addons`) ou retirer l'aperçu PDF
-   de l'interface et marquer le test `skipif` quand QtPdf manque.
+   de l'interface et marquer le test `skipif` quand QtPdf manque. *(Rendu externe corrigé,
+   AZ-C06.)*
 
 ### Court terme (P1)
 
-4. Dimensionner les fenêtres et dialogues selon `availableGeometry()`.
-5. Corriger `platform_tag()` (ARM64 Linux/Windows) et décider du support ARM64.
-6. Décider du plancher Linux : build `manylinux_2_34` ou Flatpak.
-7. Vérifier et tester les chemins longs Windows.
-8. Ajouter les jobs CI Wayland, X11 et ARM64.
+4. ~~Dimensionner les fenêtres et dialogues selon `availableGeometry()`.~~ **Fait (AZ-C03, AZ-C14).**
+5. ~~Corriger `platform_tag()` (ARM64 Linux/Windows) et décider du support ARM64.~~
+   **Fait (AZ-C04) : tags `windows-arm64`/`linux-arm64`, paquets ARM64 non produits.**
+6. ~~Décider du plancher Linux : build `manylinux_2_34` ou Flatpak.~~ **Décidé (AZ-C05) :
+   plancher glibc 2.35 assumé, `.deb`/`.rpm` fournis, Flatpak en idée.**
+7. ~~Vérifier et tester les chemins longs Windows.~~ **Fait (AZ-C07).**
+8. Ajouter les jobs CI Wayland, X11 et ARM64. *Non fait : nécessite de modifier la CI.*
 
 ### Moyen terme (P2)
 
-9. Facteur HiDPI par écran.
-10. Normalisation NFC et casse macOS dans Takeout/Dedup.
-11. CLI Windows et documentation OneDrive.
-12. Ajustement des largeurs minimales des dialogues.
+9. ~~Facteur HiDPI par écran.~~ **Fait (AZ-C08).**
+10. ~~Normalisation NFC et casse macOS dans Takeout/Dedup.~~ **Fait (AZ-C10, AZ-C11).**
+11. ~~CLI Windows et documentation OneDrive.~~ **Fait (AZ-C12, AZ-C13).**
+12. ~~Ajustement des largeurs minimales des dialogues.~~ **Fait (AZ-C14).**
 
 ### Plus tard (P3)
 
-14. Flatpak, puis éventuellement `.deb`/`.rpm`.
-15. Menu macOS natif.
-16. Signature Windows / notarisation Apple si le budget le permet.
-17. Application compagne mobile.
+14. ~~Flatpak, puis éventuellement `.deb`/`.rpm`.~~ **Partiel (AZ-C17) : `.deb`/`.rpm` fournis ;
+    Flatpak non fait (`docs/IDEES.md`).**
+15. ~~Menu macOS natif.~~ **Fait (AZ-C18).**
+16. Signature Windows / notarisation Apple si le budget le permet. *Ouvert.*
+17. Application compagne mobile. *Idée.*
 
 ---
 

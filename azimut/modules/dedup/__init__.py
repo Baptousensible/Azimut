@@ -12,5 +12,5 @@ MODULE: ModuleSpec = ModuleSpec(
     icon="sparkles",
     entry="azimut.modules.dedup.window:DedupWindow",
     optional=("ffmpeg", "ffprobe"),
-    order=20,
+    order=10,
 )

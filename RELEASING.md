@@ -114,26 +114,64 @@ Tous les fichiers nécessaires (workflow `.github/workflows/build.yml`, `packagi
 Le workflow refuse de publier si le tag ne correspond pas à `__version__` (message explicite dans les logs).
 Un tag contenant un tiret (`v1.0.0-rc1`) crée une « pré-release ».
 
+## Compléter les manifestes des anciennes releases
+
+Les releases **0.1.0, 0.2.0 et 0.2.1** ont été publiées avant le manifeste signé : elles n'ont
+ni `update.json` ni `update.json.sig`. Le workflow manuel **`backfill-update-manifests`**
+(onglet *Actions*) ajoute uniquement ces deux fichiers internes aux releases publiées qui en
+manquent. Il ne modifie aucun paquet, aucune somme de contrôle et aucune note de version.
+
+Chaque manifeste est construit avec la taille et l'empreinte SHA-256 déjà publiées (API GitHub
+et `SHA256SUMS.txt`, qui doivent concorder), signé par la clé de release, puis relu par
+`parse_manifest` avant tout téléversement. La signature est publiée avant le manifeste.
+
+Par défaut le workflow ne publie rien : il vérifie et prépare. Pour publier, lancez-le depuis
+`main` avec l'option `publish` cochée ; l'environnement protégé `release` demande l'approbation
+et fournit `AZIMUT_UPDATE_SIGNING_KEY`. La préparation et la signature se font dans un job qui
+n'a aucun droit d'écriture ; un second job, sans clé de signature, téléverse ensuite la
+signature puis le manifeste. En local, la préparation à blanc s'utilise ainsi :
+
+```bash
+python packaging/backfill_update_manifests.py --output-dir build/manifests v0.1.0 v0.2.0 v0.2.1
+```
+
+Une release marquée immuable ne peut pas recevoir de nouveaux fichiers : le script s'arrête
+avec une erreur explicite. Les releases 0.2.2 et suivantes possèdent déjà leur manifeste.
+
+Ce complément ne modifie pas le code des binaires déjà publiés. Il permet à la **0.5.0** de
+proposer ces versions dans « Choisir une ancienne version… », avec le paquet adapté au type
+d'installation quand il existe pour cette release (par exemple, la 0.1.0 ne publie ni `.deb`,
+ni `.rpm`, ni `.tar.gz`). Pour l'installation automatique et le sélecteur d'anciennes
+versions dans une application déjà installée, voir la section suivante.
+
 ## Migration depuis les versions ≤ 0.2.1
 
 Les versions publiées **0.2.1 et antérieures** ne contiennent pas le vérificateur de mises à
 jour (`azimut/core/updates/`) : leurs binaires déjà publiés ne peuvent pas recevoir cette
 fonctionnalité après coup. Elles ne reçoivent aucune notification et ne peuvent pas se mettre
-à jour seules ; ajouter un `update.json` à l'une de ces releases ne changerait rien, puisque
-leur code ne le lit pas.
+à jour seules ; ajouter un `update.json` à l'une de ces releases ne change pas leur code,
+puisque leur binaire ne le lit pas. Ce manifeste sert uniquement à la 0.5.0 pour proposer ces
+anciennes versions en retour arrière.
 
 Une **réinstallation manuelle unique** est donc nécessaire : téléchargez l'installeur ou le
 paquet de la **0.2.2** (ou d'une version ultérieure) depuis la page *Releases*, puis installez-le
 par-dessus l'ancienne version, ou remplacez l'application ou le paquet, selon votre
 plateforme. **La 0.2.2 est la première version capable de se mettre à jour elle-même**, via le
 notifieur : à partir de là, celui-ci signale les versions suivantes, télécharge le fichier
-vérifié (signature Ed25519 et SHA-256) et ouvre l'installeur ou le dossier après confirmation.
+vérifié (signature Ed25519 et SHA-256) puis ouvre l'installeur, le DMG, le paquet ou le dossier
+selon la plateforme.
 
-| Version | Vérificateur intégré | Passage à la version suivante |
+| Version | Vérificateur intégré | Mise à jour vers la version suivante |
 |---|---|---|
 | ≤ 0.2.1 | non | réinstallation manuelle unique |
-| 0.2.2 – 0.3.0 sur macOS | oui, mais sans certificats HTTPS | mise à jour manuelle une fois vers 0.3.3 |
-| ≥ 0.3.3 | oui | notification, téléchargement vérifié, installation après confirmation |
+| 0.2.2 – 0.3.0 | oui, sans repli vers les certificats système | peut afficher « Le serveur de mises à jour est injoignable » (constaté sur macOS et sur l'AppImage Linux) : réinstallation manuelle unique |
+| 0.3.3 – 0.3.4 | oui | téléchargement vérifié puis ouverture seulement : dossier (AppImage/TAR, portable Windows), centre de logiciels (`.deb`/`.rpm`), DMG (macOS), installeur Inno (Windows) ; un lancement manuel de la 0.5.0 suffit ensuite |
+| 0.4.x | oui | « Installer et redémarrer » pour AppImage, TAR, DMG et portable ; `.deb`/`.rpm` ouverts dans le centre de logiciels ; installeur Windows ouvert |
+| ≥ 0.5.0 | oui | installation automatique aussi pour `.deb`/`.rpm` (gestionnaire de paquets et polkit) ; installeur Windows ouvert |
+
+> Les releases **0.3.3 et 0.3.4 sont immuables** sur GitHub : leurs fichiers ne peuvent plus
+> être remplacés. Leur code ne contient pas l'installation automatique, arrivée avec la
+> **0.4.0** : on ne peut pas leur ajouter « Installer et redémarrer » après coup.
 
 > Les **0.3.1** et **0.3.2** n'ont jamais été publiées : l'attestation SLSA Intel a échoué, puis
 > l'archive FFmpeg « latest » a changé avant la publication ; la **0.3.3** les remplace.
@@ -204,6 +242,15 @@ liste des artefacts avant d'approuver. En revanche, une **panne de l'attestation
 DMG : l'upload est conservé dès que le test du paquet a réussi, et le DMG Intel est alors publié sans
 attestation. `SHA256SUMS.txt` et la signature du manifeste restent la référence d'intégrité. Pour supprimer
 Intel, effacez sa ligne dans la matrice de `build.yml`.
+
+**Exception 0.5.1** : le job `release` télécharge aussi l'artefact `Azimut-macos-x64` du run `main`
+`50424769187` (celui de la 0.5.0) et joint `Azimut-0.5.0-macos-x64.dmg` à la release 0.5.1, car ce DMG
+n'avait pas pu être construit lors de la 0.5.0 (panne réseau du job). L'étape est limitée au tag
+`v0.5.1` (`if: github.ref_name == 'v0.5.1'`). Le fichier n'entre pas dans le manifeste signé (le
+générateur ne lit que les fichiers de la version publiée), mais il figure dans `SHA256SUMS.txt` ; son
+attestation de provenance est celle du run `main` 50424769187, pas celle du run de tag. L'artefact
+GitHub expire après 14 jours ; relancer la release au-delà échouerait à cette étape. Après la 0.5.1,
+supprimez l'étape « Joindre le DMG macOS Intel de la 0.5.0 » du job `release`.
 
 ## Réglages
 

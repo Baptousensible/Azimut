@@ -250,6 +250,56 @@ def test_apply_and_undo_end_to_end(tmp_path, qapp):
     assert "ExifIFD:DateTimeOriginal" not in exif(tmp_path / "p.jpg")
 
 
+@needs_tools
+def test_apply_overwrite_removes_stale_xmp_gps(tmp_path, qapp):
+    from azimut.modules.takeout.workers import AnalyzeWorker, ApplyWorker
+
+    jpg_path = tmp_path / "p.jpg"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=64x48:duration=1",
+                    "-frames:v", "1", str(jpg_path)], check=True)
+    subprocess.run(["exiftool", "-overwrite_original",
+                    "-XMP-exif:GPSLatitude=1.0", "-XMP-exif:GPSLongitude=2.0",
+                    "-XMP-exif:GPSLatitudeRef=N", "-XMP-exif:GPSLongitudeRef=E", str(jpg_path)],
+                   check=True, capture_output=True)
+    assert "XMP-exif:GPSLatitude" in exif(jpg_path)
+    write_json(tmp_path, "p.jpg.supplemental-metadata.json", title="p.jpg")
+
+    analysis = run_worker(AnalyzeWorker([tmp_path], True))
+    exiftool = Path(shutil.which("exiftool"))
+    res = run_worker(ApplyWorker(exiftool, analysis.items, eng.Options(tz=eng.TZ_UTC, overwrite=True)))
+    assert all(s[0] != eng.STATE_ERROR for s in res["states"].values()), res
+    tags = exif(jpg_path)
+    assert round(tags["GPS:GPSLatitude"], 4) == 48.8584
+    assert not any(key.startswith("XMP-exif:GPS") for key in tags)
+
+
+@needs_tools
+def test_apply_overwrite_removes_stale_quicktime_gps(tmp_path, qapp):
+    from azimut.modules.takeout.workers import AnalyzeWorker, ApplyWorker
+
+    video = tmp_path / "v.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi",
+                    "-i", "testsrc=size=64x48:rate=5:duration=1", "-c:v", "libx264", str(video)],
+                   check=True)
+    subprocess.run(["exiftool", "-overwrite_original",
+                    "-ItemList:GPSCoordinates=10,20,30", "-Keys:GPSCoordinates=10,20,30",
+                    "-UserData:LocationInformation=+10.0000+20.0000+/",
+                    "-XMP-exif:GPSLatitude=10", "-XMP-exif:GPSLongitude=20",
+                    "-XMP-exif:GPSLatitudeRef=N", "-XMP-exif:GPSLongitudeRef=E", str(video)],
+                   check=True, capture_output=True)
+    write_json(tmp_path, "v.mp4.supplemental-metadata.json", title="v.mp4")
+
+    analysis = run_worker(AnalyzeWorker([tmp_path], True))
+    exiftool = Path(shutil.which("exiftool"))
+    res = run_worker(ApplyWorker(exiftool, analysis.items, eng.Options(tz=eng.TZ_UTC, overwrite=True)))
+    assert all(s[0] != eng.STATE_ERROR for s in res["states"].values()), res
+    tags = exif(video)
+    assert not any(key.startswith("XMP-exif:GPS") for key in tags), tags
+    assert not any("LocationInformation" in key for key in tags), tags
+    coords = [value for key, value in tags.items() if key.endswith(":GPSCoordinates")]
+    assert coords and any("48.8584" in str(value) for value in coords), coords
+
+
 def test_window_smoke(qapp):
     from azimut.modules.takeout.window import TakeoutWindow
     w = TakeoutWindow()
@@ -501,3 +551,31 @@ def test_apply_handles_jpeg_content_named_heic(tmp_path, qapp):
     run_worker(TakeoutUndoWorker(exiftool, res["key"]))
     rec = exif(tmp_path / "p.HEIC")
     assert "ExifIFD:DateTimeOriginal" not in rec and "GPS:GPSLatitude" not in rec
+
+
+@needs_tools
+def test_apply_handles_mp4_content_named_heic_with_video_metadata(tmp_path, qapp):
+    """Vidéo MP4 nommée .heic : GPS et date au format QuickTime, sans succès silencieux."""
+    from azimut.modules.takeout.workers import AnalyzeWorker, ApplyWorker, TakeoutUndoWorker
+
+    video = tmp_path / "clip.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi",
+                    "-i", "testsrc=size=64x48:rate=5:duration=1", "-c:v", "libx264",
+                    str(video)], check=True)
+    renamed = tmp_path / "clip.heic"
+    os.replace(video, renamed)
+    write_json(tmp_path, "clip.heic.supplemental-metadata.json", title="clip.heic")
+    exiftool = Path(shutil.which("exiftool"))
+    analysis = run_worker(AnalyzeWorker([tmp_path], True))
+    assert analysis.count(eng.STATE_READY) == 1, [
+        (item.path.name, item.state, item.message) for item in analysis.items]
+    res = run_worker(ApplyWorker(exiftool, analysis.items, eng.Options()))
+    assert res["states"][0][0] == eng.STATE_DONE, res["states"]
+    rec = exif(renamed)
+    assert rec.get("QuickTime:CreateDate") == "2020:09:13 12:26:40", rec
+    coords = [value for key, value in rec.items() if key.endswith(":GPSCoordinates")]
+    assert coords and any("48.8584" in str(value) for value in coords), coords
+    assert renamed.is_file() and not list(tmp_path.glob(".azimut-tmp-*"))
+    run_worker(TakeoutUndoWorker(exiftool, res["key"]))
+    rec = exif(renamed)
+    assert not any(key.endswith(":GPSCoordinates") for key in rec), rec

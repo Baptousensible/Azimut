@@ -26,13 +26,13 @@
 <context>
     <name>ApplyWorker</name>
     <message>
-        <location filename="../../modules/dedup/workers.py" line="139"/>
+        <location filename="../../modules/dedup/workers.py" line="138"/>
         <source>Application des suppressions…</source>
         <translation>Đang áp dụng xoá…</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="73"/>
-        <location filename="../../modules/dedup/workers.py" line="148"/>
+        <location filename="../../modules/dedup/workers.py" line="147"/>
         <source>{moved} fichier(s) traité(s), {skipped} ignoré(s), {errors} erreur(s)</source>
         <translation>Đã xử lý {moved} tệp, bỏ qua {skipped}, {errors} lỗi</translation>
     </message>
@@ -53,53 +53,53 @@
 <context>
     <name>AtlasWindow</name>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="111"/>
-        <location filename="../../launcher/atlas_window.py" line="322"/>
-        <location filename="../../launcher/atlas_window.py" line="377"/>
+        <location filename="../../launcher/atlas_window.py" line="114"/>
+        <location filename="../../launcher/atlas_window.py" line="328"/>
+        <location filename="../../launcher/atlas_window.py" line="383"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="200"/>
+        <location filename="../../launcher/atlas_window.py" line="203"/>
         <source>Ouvrez un module, ou déposez-y des fichiers ou des dossiers.</source>
         <translation>Mở một mô-đun hoặc thả tệp hoặc thư mục vào đó.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="257"/>
-        <location filename="../../launcher/atlas_window.py" line="397"/>
+        <location filename="../../launcher/atlas_window.py" line="263"/>
+        <location filename="../../launcher/atlas_window.py" line="403"/>
         <source>Tous les outils</source>
         <translation>Tất cả các công cụ</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="333"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1378"/>
+        <location filename="../../launcher/atlas_window.py" line="339"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1380"/>
         <source>Version {version}</source>
         <translation>Phiên bản {version}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="574"/>
+        <location filename="../../launcher/atlas_window.py" line="580"/>
         <source>Conseils</source>
         <translation>Mẹo</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="381"/>
-        <location filename="../../launcher/atlas_window.py" line="569"/>
+        <location filename="../../launcher/atlas_window.py" line="387"/>
+        <location filename="../../launcher/atlas_window.py" line="575"/>
         <source>Préférences…</source>
         <translation>Tùy chọn…</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="571"/>
+        <location filename="../../launcher/atlas_window.py" line="577"/>
         <source>Outils</source>
         <translation>Công cụ</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="571"/>
+        <location filename="../../launcher/atlas_window.py" line="577"/>
         <source>Afficher les outils Azimut</source>
         <translation>Hiển thị các công cụ Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="399"/>
-        <location filename="../../launcher/atlas_window.py" line="572"/>
+        <location filename="../../launcher/atlas_window.py" line="405"/>
+        <location filename="../../launcher/atlas_window.py" line="578"/>
         <source>Journaux et historique</source>
         <translation>Nhật ký và lịch sử</translation>
     </message>
@@ -109,88 +109,88 @@
         <translation>Không thể tải mô-đun này.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="253"/>
+        <location filename="../../launcher/atlas_window.py" line="256"/>
         <source>Maj+clic ou Maj+flèches : sélectionner plusieurs onglets. Suppr : fermer l&apos;onglet actif ou la sélection. Glissez un onglet sélectionné pour déplacer le groupe.</source>
         <translation>Shift+nhấp hoặc Shift+mũi tên: chọn nhiều tab. Del: đóng tab đang hoạt động hoặc vùng chọn. Kéo một tab đã chọn để di chuyển cả nhóm.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="331"/>
+        <location filename="../../launcher/atlas_window.py" line="337"/>
         <source>Le couteau suisse pour convertir, dédoublonner et ranger vos médias</source>
         <translation>Con dao quân đội Thụy Sĩ để chuyển đổi, sao chép và lưu trữ phương tiện của bạn</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="378"/>
-        <location filename="../../launcher/atlas_window.py" line="441"/>
+        <location filename="../../launcher/atlas_window.py" line="384"/>
+        <location filename="../../launcher/atlas_window.py" line="447"/>
         <source>À propos d&apos;Azimut</source>
         <translation>Giới thiệu về Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="386"/>
+        <location filename="../../launcher/atlas_window.py" line="392"/>
         <source>Quitter</source>
         <translation>rời đi</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="391"/>
+        <location filename="../../launcher/atlas_window.py" line="397"/>
         <source>Fichier</source>
         <translation>Tài liệu</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="392"/>
+        <location filename="../../launcher/atlas_window.py" line="398"/>
         <source>Fermer la fenêtre</source>
         <translation>Đóng cửa sổ</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="396"/>
+        <location filename="../../launcher/atlas_window.py" line="402"/>
         <source>Présentation</source>
         <translation>Bài thuyết trình</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="402"/>
+        <location filename="../../launcher/atlas_window.py" line="408"/>
         <source>Conseils de démarrage…</source>
         <translation>Mẹo bắt đầu…</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="404"/>
+        <location filename="../../launcher/atlas_window.py" line="410"/>
         <source>Basculer entre thème sombre et clair</source>
         <translation>Chuyển đổi giữa chủ đề tối và sáng</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="408"/>
+        <location filename="../../launcher/atlas_window.py" line="414"/>
         <source>Agrandir le texte</source>
         <translation>Phóng to văn bản</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="411"/>
+        <location filename="../../launcher/atlas_window.py" line="417"/>
         <source>Réduire le texte</source>
         <translation>Giảm văn bản</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="415"/>
+        <location filename="../../launcher/atlas_window.py" line="421"/>
         <source>Fenêtre</source>
         <translation>Cửa sổ</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="416"/>
+        <location filename="../../launcher/atlas_window.py" line="422"/>
         <source>Réduire</source>
         <translation>Giảm bớt</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="419"/>
+        <location filename="../../launcher/atlas_window.py" line="425"/>
         <source>Zoom</source>
         <translation>Phóng</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="423"/>
+        <location filename="../../launcher/atlas_window.py" line="429"/>
         <source>Aide</source>
         <translation>Giúp đỡ</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="424"/>
+        <location filename="../../launcher/atlas_window.py" line="430"/>
         <source>Vérifier les mises à jour…</source>
         <translation>Kiểm tra các bản cập nhật…</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="427"/>
+        <location filename="../../launcher/atlas_window.py" line="433"/>
         <source>Conseils de démarrage</source>
         <translation>Mẹo bắt đầu</translation>
     </message>
@@ -200,57 +200,57 @@
         <translation>Con dao quân đội Thụy Sĩ cho phương tiện của bạn</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="560"/>
+        <location filename="../../launcher/atlas_window.py" line="566"/>
         <source>Navigation d&apos;Azimut</source>
         <translation>Điều hướng Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="573"/>
+        <location filename="../../launcher/atlas_window.py" line="579"/>
         <source>Afficher l&apos;historique, le journal et les binaires</source>
         <translation>Hiện lịch sử, nhật ký và tệp nhị phân</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="575"/>
+        <location filename="../../launcher/atlas_window.py" line="581"/>
         <source>Afficher l&apos;ordre conseillé pour traiter un export Google Photos</source>
         <translation>Hiện thứ tự gợi ý để xử lý bản xuất Google Photos</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="577"/>
+        <location filename="../../launcher/atlas_window.py" line="583"/>
         <source>Apparence, langue et outils externes</source>
         <translation>Ngoại hình, ngôn ngữ và các công cụ bên ngoài</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="625"/>
+        <location filename="../../launcher/atlas_window.py" line="631"/>
         <source>Aucun module disponible.</source>
         <translation>Không có mô-đun nào có sẵn.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="882"/>
+        <location filename="../../launcher/atlas_window.py" line="933"/>
         <source>Binaire(s) requis introuvable(s) : {list}. Indiquez leur chemin dans « Préférences… » ou déposez-les dans le dossier bin/.</source>
         <translation>Không tìm thấy tệp nhị phân cần thiết: {list}. Đặt đường dẫn của chúng trong “Preferences…” hoặc thả chúng vào thư mục bin/.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="929"/>
+        <location filename="../../launcher/atlas_window.py" line="980"/>
         <source>Merci !</source>
         <translation>CẢM ƠN !</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1118"/>
+        <location filename="../../launcher/atlas_window.py" line="1169"/>
         <source>Fermer les {count} onglets sélectionnés</source>
         <translation>Đóng các tab {count} đã chọn</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1120"/>
+        <location filename="../../launcher/atlas_window.py" line="1171"/>
         <source>Fermer l&apos;onglet</source>
         <translation>Đóng tab</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1130"/>
+        <location filename="../../launcher/atlas_window.py" line="1181"/>
         <source>{count} onglets sélectionnés — glissez pour les déplacer, Suppr pour les fermer.</source>
         <translation>{count} tab đã chọn — kéo để di chuyển chúng, Xóa để đóng chúng.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1233"/>
+        <location filename="../../launcher/atlas_window.py" line="1328"/>
         <source>Impossible d&apos;ouvrir {name}.
 
 {message}</source>
@@ -259,54 +259,54 @@
 {message}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1268"/>
+        <location filename="../../launcher/atlas_window.py" line="1363"/>
         <source>Les fichiers n&apos;ont pas pu être transmis au module.</source>
         <translation>Không thể truyền tệp cho mô-đun.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1389"/>
+        <location filename="../../launcher/atlas_window.py" line="1484"/>
         <source>Relance impossible</source>
         <translation>Khởi động lại thất bại</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1390"/>
+        <location filename="../../launcher/atlas_window.py" line="1485"/>
         <source>Azimut n&apos;a pas pu être relancé automatiquement. Fermez puis rouvrez l&apos;application.</source>
         <translation>Không thể tự động khởi động lại Azimut. Hãy đóng rồi mở lại ứng dụng.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1410"/>
+        <location filename="../../launcher/atlas_window.py" line="1505"/>
         <source>Traitements en cours</source>
         <translation>Các nhiệm vụ đang tiến hành</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1411"/>
+        <location filename="../../launcher/atlas_window.py" line="1506"/>
         <source>Traitement en cours dans :
 {modules}</source>
         <translation>Chạy trong:
 {modules}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1414"/>
+        <location filename="../../launcher/atlas_window.py" line="1509"/>
         <source>Fermer ces onglets interrompra les traitements en cours.</source>
         <translation>Việc đóng các tab này sẽ làm gián đoạn quá trình xử lý hiện tại.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1416"/>
+        <location filename="../../launcher/atlas_window.py" line="1511"/>
         <source>Fermer cet onglet interrompra le traitement en cours.</source>
         <translation>Đóng tab này sẽ dừng tác vụ đang chạy.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1418"/>
+        <location filename="../../launcher/atlas_window.py" line="1513"/>
         <source>Fermer Azimut interrompra les traitements en cours.</source>
         <translation>Đóng Azimut sẽ dừng các tác vụ đang chạy.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1420"/>
+        <location filename="../../launcher/atlas_window.py" line="1515"/>
         <source>Fermer quand même</source>
         <translation>Đóng lại dù sao đi nữa</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1421"/>
+        <location filename="../../launcher/atlas_window.py" line="1516"/>
         <source>Annuler</source>
         <translation>Hủy</translation>
     </message>
@@ -314,7 +314,7 @@
 <context>
     <name>BaseWorker</name>
     <message>
-        <location filename="../../core/workers.py" line="587"/>
+        <location filename="../../core/workers.py" line="547"/>
         <source>En attente de mémoire disponible…</source>
         <translation>Đang chờ bộ nhớ khả dụng…</translation>
     </message>
@@ -652,76 +652,76 @@
 <context>
     <name>CompareWorker</name>
     <message>
-        <location filename="../../modules/scope/workers.py" line="47"/>
+        <location filename="../../modules/scope/workers.py" line="50"/>
         <source>Analyse de la mère…</source>
         <translation>Đang phân tích thư mục cha…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="51"/>
+        <location filename="../../modules/scope/workers.py" line="54"/>
         <source>Analyse de la fille…</source>
         <translation>Đang phân tích thư mục con…</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="91"/>
-        <location filename="../../modules/scope/workers.py" line="69"/>
+        <location filename="../../modules/scope/workers.py" line="72"/>
         <source> · contenu vérifié (hors vidéos)</source>
         <translation> · nội dung đã xác minh (trừ video)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="228"/>
+        <location filename="../../modules/scope/workers.py" line="231"/>
         <source>Analyse visuelle (images, plus lente)</source>
         <translation>Phân tích trực quan (hình ảnh, chậm hơn)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="284"/>
+        <location filename="../../modules/scope/workers.py" line="287"/>
         <source>Analyse visuelle des images…</source>
         <translation>Phân tích trực quan ảnh…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="226"/>
+        <location filename="../../modules/scope/workers.py" line="229"/>
         <source>Empreintes (fichiers, rapide)</source>
         <translation>Dấu vân tay (tệp, nhanh)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="296"/>
+        <location filename="../../modules/scope/workers.py" line="299"/>
         <source>Empreintes BLAKE2b : {count} · images analysées : {images}.</source>
         <translation>Dấu vân tay BLAKE2b: {count} · ảnh đã phân tích: {images}.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="276"/>
+        <location filename="../../modules/scope/workers.py" line="279"/>
         <source>Empreintes BLAKE2b : {count} · images à comparer visuellement : 0.</source>
         <translation>Dấu vân tay BLAKE2b: {count} · ảnh cần so sánh trực quan: 0.</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="88"/>
-        <location filename="../../modules/scope/workers.py" line="65"/>
+        <location filename="../../modules/scope/workers.py" line="68"/>
         <source> · contenu non vérifié pour {count} fichier(s)</source>
         <translation> · Nội dung chưa được xác minh của (các) tệp {count}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="84"/>
-        <location filename="../../modules/scope/workers.py" line="74"/>
+        <location filename="../../modules/scope/workers.py" line="77"/>
         <source>mère {a_files} fichier(s) / {a_folders} dossier(s) · fille {b_files} fichier(s) / {b_folders} dossier(s) · {diffs} dossier(s) différent(s){audit}</source>
         <translation>Thư mục cha: {a_files} tệp / {a_folders} thư mục · Thư mục con: {b_files} tệp / {b_folders} thư mục · {diffs} thư mục khác nhau{audit}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="108"/>
-        <location filename="../../modules/scope/workers.py" line="121"/>
-        <location filename="../../modules/scope/workers.py" line="155"/>
+        <location filename="../../modules/scope/workers.py" line="111"/>
+        <location filename="../../modules/scope/workers.py" line="124"/>
+        <location filename="../../modules/scope/workers.py" line="158"/>
         <source>Empreintes</source>
         <translation>Dấu vân tay</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="274"/>
-        <location filename="../../modules/scope/workers.py" line="283"/>
+        <location filename="../../modules/scope/workers.py" line="277"/>
         <location filename="../../modules/scope/workers.py" line="286"/>
-        <location filename="../../modules/scope/workers.py" line="303"/>
+        <location filename="../../modules/scope/workers.py" line="289"/>
+        <location filename="../../modules/scope/workers.py" line="306"/>
         <source>Analyse visuelle</source>
         <translation>Phân tích trực quan</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="92"/>
-        <location filename="../../modules/scope/workers.py" line="72"/>
+        <location filename="../../modules/scope/workers.py" line="75"/>
         <source> · contenu vérifié</source>
         <translation> · nội dung đã xác minh</translation>
     </message>
@@ -731,13 +731,13 @@
         <translation> · nội dung chưa xác minh cho {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="85"/>
+        <location filename="../../modules/scope/workers.py" line="88"/>
         <source>Calcul des empreintes (lecture seule)…</source>
         <translation>Đang tính dấu vân tay (chỉ đọc)…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="208"/>
-        <location filename="../../modules/scope/workers.py" line="312"/>
+        <location filename="../../modules/scope/workers.py" line="211"/>
+        <location filename="../../modules/scope/workers.py" line="315"/>
         <source>Fichier illisible, contenu non vérifié : {path} ({error})</source>
         <translation>Tệp không đọc được, nội dung chưa xác minh: {path} ({error})</translation>
     </message>
@@ -1684,7 +1684,7 @@ Xóa chúng? Chúng sẽ được tạo lại trong lần chuyển đổi tiếp
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1666"/>
+        <location filename="../../ui/controls.py" line="1712"/>
         <source>Copié</source>
         <translation>Sao chép</translation>
     </message>
@@ -1772,43 +1772,43 @@ Xóa chúng? Chúng sẽ được tạo lại trong lần chuyển đổi tiếp
     <name>DedupStats</name>
     <message>
         <location filename="../../core/history.py" line="64"/>
-        <location filename="../../modules/dedup/engine.py" line="230"/>
+        <location filename="../../modules/dedup/engine.py" line="232"/>
         <source>{count} identique(s)</source>
         <translation>{count} giống hệt</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="65"/>
-        <location filename="../../modules/dedup/engine.py" line="231"/>
+        <location filename="../../modules/dedup/engine.py" line="233"/>
         <source>{count} similaire(s)</source>
         <translation>{count} tương tự</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="66"/>
-        <location filename="../../modules/dedup/engine.py" line="234"/>
+        <location filename="../../modules/dedup/engine.py" line="236"/>
         <source>{count} ignoré(s) (taille)</source>
         <translation>{count} bị bỏ qua (kích thước)</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="67"/>
-        <location filename="../../modules/dedup/engine.py" line="237"/>
+        <location filename="../../modules/dedup/engine.py" line="239"/>
         <source>{count} Live Photo(s)</source>
         <translation>{count} Live Photo</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="68"/>
-        <location filename="../../modules/dedup/engine.py" line="240"/>
+        <location filename="../../modules/dedup/engine.py" line="242"/>
         <source>{count} modifié(s)</source>
         <translation>{count} đã sửa</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="69"/>
-        <location filename="../../modules/dedup/engine.py" line="243"/>
+        <location filename="../../modules/dedup/engine.py" line="245"/>
         <source>{count} dossier(s) illisible(s)</source>
         <translation>{count} thư mục không thể đọc được</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="70"/>
-        <location filename="../../modules/dedup/engine.py" line="246"/>
+        <location filename="../../modules/dedup/engine.py" line="248"/>
         <source>{scanned} fichier(s) analysé(s), {groups} groupe(s) ({kinds}), gain libérable : {gain}</source>
         <translation>Đã phân tích {scanned} tệp, {groups} nhóm ({kinds}), dung lượng có thể giải phóng: {gain}</translation>
     </message>
@@ -1816,12 +1816,12 @@ Xóa chúng? Chúng sẽ được tạo lại trong lần chuyển đổi tiếp
 <context>
     <name>DedupWindow</name>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1714"/>
+        <location filename="../../modules/dedup/window.py" line="1717"/>
         <source>Choisir le journal d&apos;une quarantaine</source>
         <translation>Chọn nhật ký của một vùng cách ly</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1715"/>
+        <location filename="../../modules/dedup/window.py" line="1718"/>
         <source>Journal (journal.csv);;Fichiers CSV (*.csv)</source>
         <translation>Nhật ký (journal.csv);;Tệp CSV (*.csv)</translation>
     </message>
@@ -1935,13 +1935,13 @@ Xóa chúng? Chúng sẽ được tạo lại trong lần chuyển đổi tiếp
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="59"/>
-        <location filename="../../modules/dedup/window.py" line="846"/>
+        <location filename="../../modules/dedup/window.py" line="852"/>
         <source>Garder</source>
         <translation>Giữ</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="60"/>
-        <location filename="../../modules/dedup/window.py" line="848"/>
+        <location filename="../../modules/dedup/window.py" line="854"/>
         <source>Supprimer</source>
         <translation>XÓA BỎ</translation>
     </message>
@@ -2022,7 +2022,7 @@ Xóa chúng? Chúng sẽ được tạo lại trong lần chuyển đổi tiếp
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="82"/>
-        <location filename="../../modules/dedup/window.py" line="1649"/>
+        <location filename="../../modules/dedup/window.py" line="1652"/>
         <source>Appliquer les modifications</source>
         <translation>Áp dụng thay đổi</translation>
     </message>
@@ -2283,52 +2283,57 @@ Bấm để mở hoặc đóng ổ khóa.</translation>
         <translation>Chỉnh sửa thủ công</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="846"/>
+        <location filename="../../modules/dedup/window.py" line="852"/>
         <source>Garder la sélection</source>
         <translation>Giữ lựa chọn</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="848"/>
+        <location filename="../../modules/dedup/window.py" line="854"/>
         <source>Proposer la sélection à la suppression (Suppr)</source>
         <translation>Đề xuất lựa chọn xóa (Delete)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="850"/>
+        <location filename="../../modules/dedup/window.py" line="856"/>
         <source>Tout supprimer</source>
         <translation>Xóa tất cả</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="851"/>
+        <location filename="../../modules/dedup/window.py" line="857"/>
         <source>Proposer tous les fichiers du groupe sélectionné à la suppression (les fichiers protégés sont conservés)</source>
         <translation>Đề xuất xóa tất cả các file trong nhóm đã chọn (các file được bảo vệ sẽ được giữ lại)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="854"/>
+        <location filename="../../modules/dedup/window.py" line="860"/>
         <source>Garder uniquement celui-ci</source>
         <translation>Chỉ giữ lại cái này</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="855"/>
+        <location filename="../../modules/dedup/window.py" line="861"/>
         <source>Garder ce fichier, proposer les autres du groupe</source>
         <translation>Giữ tập tin này, đề xuất những người khác trong nhóm</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="857"/>
+        <location filename="../../modules/dedup/window.py" line="863"/>
         <source>Proposition auto pour la sélection</source>
         <translation>Tự động đề xuất lựa chọn</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="858"/>
+        <location filename="../../modules/dedup/window.py" line="864"/>
         <source>Appliquer la stratégie choisie à la sélection</source>
         <translation>Áp dụng chiến lược đã chọn vào vùng chọn</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1761"/>
+        <location filename="../../modules/dedup/window.py" line="1601"/>
+        <source>Les options ou dossiers ont changé depuis l&apos;analyse : relancez l&apos;analyse pour des résultats à jour.</source>
+        <translation>Các tùy chọn hoặc thư mục đã thay đổi kể từ lần quét: hãy chạy lại quét để có kết quả mới nhất.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1764"/>
         <source>Export impossible : {error}</source>
         <translation>Không thể xuất: {error}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1763"/>
+        <location filename="../../modules/dedup/window.py" line="1766"/>
         <source>Rapport exporté ({rows} ligne(s)) : {path}</source>
         <translation>Báo cáo đã xuất ((các) dòng {rows}): {path}</translation>
     </message>
@@ -2343,148 +2348,148 @@ Bấm để mở hoặc đóng ổ khóa.</translation>
         <translation>Tổng quan và sửa lỗi</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1218"/>
+        <location filename="../../modules/dedup/window.py" line="1224"/>
         <source>Groupe {id} · {kind} · {count} fichiers · gain : {gain}</source>
         <translation>Nhóm {id} · {kind} · {count} tệp · đạt được: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1095"/>
-        <location filename="../../modules/dedup/window.py" line="1227"/>
+        <location filename="../../modules/dedup/window.py" line="1101"/>
+        <location filename="../../modules/dedup/window.py" line="1233"/>
         <source> · protégé</source>
         <translation> · được bảo vệ</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="912"/>
+        <location filename="../../modules/dedup/window.py" line="918"/>
         <source>Choisissez le dossier A.</source>
         <translation>Chọn thư mục A.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="916"/>
+        <location filename="../../modules/dedup/window.py" line="922"/>
         <source>Dossier A introuvable : {path}</source>
         <translation>Không tìm thấy thư mục A: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="922"/>
+        <location filename="../../modules/dedup/window.py" line="928"/>
         <source>Dossier B introuvable : {path}</source>
         <translation>Không tìm thấy thư mục B: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="925"/>
+        <location filename="../../modules/dedup/window.py" line="931"/>
         <source>A et B sont le même dossier : recherche dans A seulement.</source>
         <translation>A và B là cùng một thư mục: chỉ tìm kiếm trong A.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="930"/>
+        <location filename="../../modules/dedup/window.py" line="936"/>
         <source>A est protégé et B est vide : aucun fichier ne sera proposé à la suppression.</source>
         <translation>A được bảo vệ và B trống: sẽ không có tệp nào được đề nghị xóa.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="932"/>
+        <location filename="../../modules/dedup/window.py" line="938"/>
         <source>A et B sont protégés : aucun fichier ne sera proposé à la suppression.</source>
         <translation>A và B được bảo vệ: không có tập tin nào được đề nghị xóa.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="938"/>
+        <location filename="../../modules/dedup/window.py" line="944"/>
         <source>Cochez au moins une détection : doublons exacts, images similaires, Live Photos ou fichiers modifiés (avec un dossier B).</source>
         <translation>Kiểm tra ít nhất một phát hiện: trùng lặp chính xác, hình ảnh tương tự, Live Photos hoặc tệp đã sửa đổi (có thư mục B).</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="968"/>
+        <location filename="../../modules/dedup/window.py" line="974"/>
         <source>Analyse en cours…</source>
         <translation>Đang tiến hành phân tích…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="976"/>
+        <location filename="../../modules/dedup/window.py" line="982"/>
         <source>Échec de l&apos;analyse : {message}</source>
         <translation>Phân tích cú pháp không thành công: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="977"/>
+        <location filename="../../modules/dedup/window.py" line="983"/>
         <source>Analyse annulée.</source>
         <translation>Phân tích bị hủy bỏ.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="998"/>
+        <location filename="../../modules/dedup/window.py" line="1004"/>
         <source>Aucun doublon trouvé.</source>
         <translation>Không tìm thấy bản sao.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1251"/>
+        <location filename="../../modules/dedup/window.py" line="1257"/>
         <source>Aucune analyse effectuée.</source>
         <translation>Không có phân tích nào được thực hiện.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1254"/>
+        <location filename="../../modules/dedup/window.py" line="1260"/>
         <source>{scanned} fichier(s) analysé(s) · {count} groupe(s) · {files} fichier(s) concerné(s) · gain libérable : {gain}</source>
         <translation>{scanned} tệp đã quét · {count} nhóm · {files} tệp có liên quan · mức tăng có thể giải phóng: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1258"/>
+        <location filename="../../modules/dedup/window.py" line="1264"/>
         <source> · {count} fichier(s) ignoré(s) (taille)</source>
         <translation> · {count} bỏ qua (các) tệp (kích thước)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1261"/>
+        <location filename="../../modules/dedup/window.py" line="1267"/>
         <source> · résultats obsolètes : relancez l&apos;analyse</source>
         <translation> · kết quả lỗi thời: chạy lại phân tích</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1265"/>
+        <location filename="../../modules/dedup/window.py" line="1271"/>
         <source> · {visible} groupe(s) affiché(s)</source>
         <translation> · Nhóm hiển thị {visible}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1349"/>
+        <location filename="../../modules/dedup/window.py" line="1355"/>
         <source>Côté {side}</source>
         <translation>Bên {side}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1351"/>
+        <location filename="../../modules/dedup/window.py" line="1357"/>
         <source> (protégé)</source>
         <translation> (được bảo vệ)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1353"/>
+        <location filename="../../modules/dedup/window.py" line="1359"/>
         <source>Taille : {size}</source>
         <translation>Kích thước: {size}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1354"/>
+        <location filename="../../modules/dedup/window.py" line="1360"/>
         <source>Modifié : {date}</source>
         <translation>Đã sửa đổi: {date}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1356"/>
+        <location filename="../../modules/dedup/window.py" line="1362"/>
         <source>Dimensions : {dimensions}</source>
         <translation>Kích thước: {dimensions}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1358"/>
+        <location filename="../../modules/dedup/window.py" line="1364"/>
         <source>Durée : {seconds} s</source>
         <translation>Thời lượng: {seconds} s</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1360"/>
+        <location filename="../../modules/dedup/window.py" line="1366"/>
         <source>Empreinte : {digest}…</source>
         <translation>Vân tay: {digest}…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1361"/>
+        <location filename="../../modules/dedup/window.py" line="1367"/>
         <source>Action : {action}</source>
         <translation>Hành động: {action}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1364"/>
+        <location filename="../../modules/dedup/window.py" line="1370"/>
         <source>Groupe {id} ({kind})</source>
         <translation>Nhóm {id} ({kind})</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1393"/>
+        <location filename="../../modules/dedup/window.py" line="1399"/>
         <source>Groupe {id}</source>
         <translation>Nhóm {id}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1394"/>
+        <location filename="../../modules/dedup/window.py" line="1400"/>
         <source>{count} fichiers · {kind}
 Taille totale : {size}
 Gain libérable : {gain}</source>
@@ -2493,67 +2498,67 @@ Tổng kích thước: {size}
 Có thể giải phóng: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1400"/>
+        <location filename="../../modules/dedup/window.py" line="1406"/>
         <source>Sélectionnez un fichier, ou deux fichiers du même groupe pour les comparer.</source>
         <translation>Chọn một hoặc hai tệp từ cùng một nhóm để so sánh chúng.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1401"/>
+        <location filename="../../modules/dedup/window.py" line="1407"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>{count} tệp đã chọn</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1463"/>
+        <location filename="../../modules/dedup/window.py" line="1469"/>
         <source>Impossible d&apos;ouvrir : {path}</source>
         <translation>Không thể mở: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1503"/>
+        <location filename="../../modules/dedup/window.py" line="1509"/>
         <source>Sélectionnez un groupe (ou un fichier de ce groupe) pour tout y supprimer.</source>
         <translation>Chọn một nhóm (hoặc một tệp trong nhóm đó) để xóa mọi thứ trong đó.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1508"/>
+        <location filename="../../modules/dedup/window.py" line="1514"/>
         <source>Aucun fichier à supprimer : les fichiers de ce groupe sont protégés.</source>
         <translation>Không có tệp nào để xóa: các tệp trong nhóm này được bảo vệ.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1516"/>
+        <location filename="../../modules/dedup/window.py" line="1522"/>
         <source>{count} fichier(s) proposé(s) à la suppression dans {groups} groupe(s).</source>
         <translation>{count} tệp được đề xuất xóa trong {groups} nhóm.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1520"/>
+        <location filename="../../modules/dedup/window.py" line="1526"/>
         <source>{count} fichier(s) protégé(s) conservé(s).</source>
         <translation>{count} tệp được bảo vệ được giữ lại.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1542"/>
+        <location filename="../../modules/dedup/window.py" line="1548"/>
         <source>Sélectionnez un seul fichier pour « Garder uniquement celui-ci ».</source>
         <translation>Chọn một tệp duy nhất để “Chỉ giữ tệp này”.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1578"/>
+        <location filename="../../modules/dedup/window.py" line="1584"/>
         <source>Dossier de quarantaine invalide : {path} ({error})</source>
         <translation>Hồ sơ cách ly không hợp lệ: {path} ({error})</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1584"/>
+        <location filename="../../modules/dedup/window.py" line="1590"/>
         <source>Le dossier de quarantaine n&apos;est pas un dossier : {path}</source>
         <translation>Thư mục cách ly không phải là thư mục: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1586"/>
+        <location filename="../../modules/dedup/window.py" line="1592"/>
         <source>Le dossier de quarantaine n&apos;est pas accessible en écriture : {path}</source>
         <translation>Thư mục cách ly không thể ghi: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1596"/>
+        <location filename="../../modules/dedup/window.py" line="1605"/>
         <source>Aucun fichier proposé à la suppression.</source>
         <translation>Không có tập tin nào được cung cấp để xóa.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1604"/>
+        <location filename="../../modules/dedup/window.py" line="1613"/>
         <source>Aucun fichier ne sera conservé dans {groups} groupe(s) ({files} fichier(s)).
 Tous les fichiers de ces groupes seront supprimés.
 
@@ -2564,21 +2569,12 @@ Tất cả các tập tin trong các nhóm này sẽ bị xóa.
 </translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1611"/>
-        <source>Les options ou dossiers ont changé depuis l&apos;analyse : relancez l&apos;analyse pour des résultats à jour.
-
-</source>
-        <translation>Các tùy chọn hoặc thư mục đã thay đổi kể từ khi quét: hãy chạy lại quá trình quét để có kết quả cập nhật.
-
-</translation>
-    </message>
-    <message>
-        <location filename="../../modules/dedup/window.py" line="1620"/>
+        <location filename="../../modules/dedup/window.py" line="1623"/>
         <source>Choisissez le dossier de quarantaine.</source>
         <translation>Chọn thư mục cách ly.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1628"/>
+        <location filename="../../modules/dedup/window.py" line="1631"/>
         <source>{count} fichier(s) ({size}) vont être déplacés dans un dossier « Quarantaine_… » créé dans :
 {folder}
 
@@ -2589,7 +2585,7 @@ L&apos;opération est réversible grâce au journal.csv.</source>
 Hoạt động có thể đảo ngược nhờ journal.csv.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1638"/>
+        <location filename="../../modules/dedup/window.py" line="1641"/>
         <source>
 
 Attention : la quarantaine sera créée à l&apos;intérieur du dossier analysé « {path} ».</source>
@@ -2598,79 +2594,79 @@ Attention : la quarantaine sera créée à l&apos;intérieur du dossier analysé
 Cảnh báo: vùng cách ly sẽ được tạo bên trong thư mục được phân tích “{path}”.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1643"/>
+        <location filename="../../modules/dedup/window.py" line="1646"/>
         <source>{count} fichier(s) ({size}) vont être envoyés à la corbeille du système.</source>
         <translation>(Các) tệp {count} ({size}) sẽ được gửi vào thùng rác hệ thống.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1647"/>
+        <location filename="../../modules/dedup/window.py" line="1650"/>
         <source>{count} fichier(s) ({size}) vont être supprimés DÉFINITIVEMENT.
 Cette opération est irréversible.</source>
         <translation>(Các) tệp {count} ({size}) sẽ bị xóa VĨNH VIỄN.
 Hoạt động này là không thể đảo ngược.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1649"/>
+        <location filename="../../modules/dedup/window.py" line="1652"/>
         <source>Aucun fichier conservé</source>
         <translation>Không có tập tin nào được lưu giữ</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1650"/>
+        <location filename="../../modules/dedup/window.py" line="1653"/>
         <source>Continuer ?</source>
         <translation>Tiếp tục ?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1654"/>
+        <location filename="../../modules/dedup/window.py" line="1657"/>
         <source>Dernière confirmation</source>
         <translation>Xác nhận lần cuối</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1655"/>
+        <location filename="../../modules/dedup/window.py" line="1658"/>
         <source>Supprimer définitivement {count} fichier(s) sans passer par la corbeille ?</source>
         <translation>Xóa vĩnh viễn (các) tệp {count} mà không cần chuyển vào thùng rác?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1668"/>
+        <location filename="../../modules/dedup/window.py" line="1671"/>
         <source>Échec de l&apos;application : {message}</source>
         <translation>Ứng dụng không thành công: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1683"/>
+        <location filename="../../modules/dedup/window.py" line="1686"/>
         <source>Journal de quarantaine : {path}</source>
         <translation>Nhật ký cách ly: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1685"/>
+        <location filename="../../modules/dedup/window.py" line="1688"/>
         <source>{count} dossier(s) vidé(s) supprimé(s).</source>
         <translation>{count} đã xóa (các) thư mục trống.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1689"/>
+        <location filename="../../modules/dedup/window.py" line="1692"/>
         <source>{skipped} fichier(s) ignoré(s) par sécurité, {errors} erreur(s) : consultez le journal.</source>
         <translation>(Các) tệp {skipped} bị bỏ qua vì lý do bảo mật, (các) lỗi {errors}: tham khảo nhật ký.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1693"/>
+        <location filename="../../modules/dedup/window.py" line="1696"/>
         <source>Libéré : {size}. Relancez une analyse pour actualiser les résultats.</source>
         <translation>Đã phát hành: {size}. Chạy quét lại để cập nhật kết quả.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1697"/>
+        <location filename="../../modules/dedup/window.py" line="1700"/>
         <source>Envoyé à la corbeille : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>Đã gửi vào thùng rác: {size} (chưa được phát hành). Chạy quét lại để cập nhật kết quả.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1702"/>
+        <location filename="../../modules/dedup/window.py" line="1705"/>
         <source>Déplacé en quarantaine : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>Đã chuyển sang vùng cách ly: {size} (chưa được phát hành). Chạy quét lại để cập nhật kết quả.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1725"/>
+        <location filename="../../modules/dedup/window.py" line="1728"/>
         <source>Journal non vérifiable</source>
         <translation>Nhật ký không thể xác minh</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1726"/>
+        <location filename="../../modules/dedup/window.py" line="1729"/>
         <source>Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).
 
 La restauration déplacera des fichiers vers les emplacements qu&apos;il indique. Ne continuez que si vous faites entièrement confiance à ce journal.
@@ -2683,37 +2679,37 @@ Việc khôi phục sẽ di chuyển tệp đến các vị trí mà nhật ký 
 Khôi phục?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1730"/>
+        <location filename="../../modules/dedup/window.py" line="1733"/>
         <source>Restauration annulée : journal non vérifiable.</source>
         <translation>Khôi phục đã bị hủy: nhật ký không thể kiểm chứng được.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1738"/>
+        <location filename="../../modules/dedup/window.py" line="1741"/>
         <source>Restauration terminée. Relancez une analyse pour actualiser les résultats.</source>
         <translation>Quá trình khôi phục đã hoàn tất. Chạy quét lại để cập nhật kết quả.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1740"/>
+        <location filename="../../modules/dedup/window.py" line="1743"/>
         <source>Échec de la restauration : {message}</source>
         <translation>Khôi phục không thành công: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1741"/>
+        <location filename="../../modules/dedup/window.py" line="1744"/>
         <source>Restauration interrompue.</source>
         <translation>Quá trình khôi phục bị gián đoạn.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1751"/>
+        <location filename="../../modules/dedup/window.py" line="1754"/>
         <source>Aucun résultat à exporter : lancez d&apos;abord une analyse.</source>
         <translation>Không có kết quả để xuất: trước tiên hãy chạy phân tích.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1754"/>
+        <location filename="../../modules/dedup/window.py" line="1757"/>
         <source>Exporter le rapport</source>
         <translation>Xuất báo cáo</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1755"/>
+        <location filename="../../modules/dedup/window.py" line="1758"/>
         <source>Fichiers CSV (*.csv)</source>
         <translation>Tệp CSV (*.csv)</translation>
     </message>
@@ -2721,32 +2717,32 @@ Khôi phục?</translation>
 <context>
     <name>DropZone</name>
     <message>
-        <location filename="../../ui/widgets.py" line="1562"/>
+        <location filename="../../ui/widgets.py" line="1514"/>
         <source>Choisir des fichiers…</source>
         <translation>Chọn tệp…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1563"/>
+        <location filename="../../ui/widgets.py" line="1515"/>
         <source>Choisir un dossier…</source>
         <translation>Chọn một thư mục…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1579"/>
+        <location filename="../../ui/widgets.py" line="1531"/>
         <source>Fichiers acceptés ({masks});;Tous les fichiers (*)</source>
         <translation>Các tệp được chấp nhận ({masks});;Tất cả các tệp (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1581"/>
+        <location filename="../../ui/widgets.py" line="1533"/>
         <source>Tous les fichiers (*)</source>
         <translation>Tất cả các tập tin (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1582"/>
+        <location filename="../../ui/widgets.py" line="1534"/>
         <source>Choisir des fichiers</source>
         <translation>Chọn tệp</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1590"/>
+        <location filename="../../ui/widgets.py" line="1542"/>
         <source>Choisir un dossier</source>
         <translation>Chọn một thư mục</translation>
     </message>
@@ -2809,7 +2805,7 @@ Khôi phục?</translation>
         <translation>Phương tiện ({patterns});;Tất cả tệp (*)</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1282"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1283"/>
         <location filename="../../ui/file_dialog.py" line="75"/>
         <source>Retour</source>
         <translation>Quay lại</translation>
@@ -2989,7 +2985,7 @@ Khôi phục?</translation>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1760"/>
+        <location filename="../../ui/controls.py" line="1806"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Nhấn và giữ nút để xác nhận.</translation>
     </message>
@@ -2997,7 +2993,7 @@ Khôi phục?</translation>
 <context>
     <name>ImagePreview</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="1094"/>
+        <location filename="../../ui/media_preview.py" line="1059"/>
         <source>Chargement…</source>
         <translation>Đang tải…</translation>
     </message>
@@ -3005,7 +3001,7 @@ Khôi phục?</translation>
 <context>
     <name>ImportProgress</name>
     <message>
-        <location filename="../../ui/widgets.py" line="910"/>
+        <location filename="../../ui/widgets.py" line="862"/>
         <source>Importation terminée !</source>
         <translation>Nhập đã hoàn tất!</translation>
     </message>
@@ -3456,48 +3452,48 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>OlderVersionsDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1354"/>
+        <location filename="../../ui/updates_ui.py" line="1353"/>
         <source>Choisissez une version antérieure à celle qui est installée.</source>
         <translation>Chọn phiên bản cũ hơn phiên bản đã cài đặt.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1358"/>
-        <location filename="../../ui/updates_ui.py" line="1413"/>
+        <location filename="../../ui/updates_ui.py" line="1357"/>
+        <location filename="../../ui/updates_ui.py" line="1412"/>
         <source>Chargement des anciennes versions…</source>
         <translation>Đang tải các phiên bản cũ hơn…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1364"/>
+        <location filename="../../ui/updates_ui.py" line="1363"/>
         <source>Version à installer</source>
         <translation>Phiên bản cần cài đặt</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1377"/>
+        <location filename="../../ui/updates_ui.py" line="1376"/>
         <source>Réessayer</source>
         <translation>Thử lại</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1384"/>
+        <location filename="../../ui/updates_ui.py" line="1383"/>
         <source>Installer cette version</source>
         <translation>Cài đặt phiên bản này</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1438"/>
+        <location filename="../../ui/updates_ui.py" line="1437"/>
         <source>Aucune version plus ancienne n&apos;est publiée.</source>
         <translation>Không có phiên bản cũ hơn nào được phát hành.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1459"/>
+        <location filename="../../ui/updates_ui.py" line="1458"/>
         <source>Impossible de charger les anciennes versions : {message}</source>
         <translation>Không thể tải các phiên bản cũ hơn: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1480"/>
+        <location filename="../../ui/updates_ui.py" line="1479"/>
         <source>Vérification de la version…</source>
         <translation>Đang kiểm tra phiên bản…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1507"/>
+        <location filename="../../ui/updates_ui.py" line="1506"/>
         <source>Impossible de vérifier cette version : {message}</source>
         <translation>Không thể kiểm tra phiên bản này: {message}</translation>
     </message>
@@ -3505,32 +3501,32 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>OpenFileButton</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="1013"/>
+        <location filename="../../ui/media_preview.py" line="978"/>
         <source>Ouvre le fichier sélectionné dans l&apos;application associée du système (lecteur vidéo, visionneuse d&apos;images, lecteur PDF…).</source>
         <translation>Mở tệp đã chọn bằng ứng dụng liên kết của hệ thống (trình phát video, trình xem ảnh, trình đọc PDF…).</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1029"/>
+        <location filename="../../ui/media_preview.py" line="994"/>
         <source>Ouvrir dans une application</source>
         <translation>Mở bằng ứng dụng</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1027"/>
+        <location filename="../../ui/media_preview.py" line="992"/>
         <source>Afficher le dossier</source>
         <translation>Hiển thị thư mục</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1043"/>
+        <location filename="../../ui/media_preview.py" line="1008"/>
         <source>Impossible d&apos;ouvrir : {target}</source>
         <translation>Không thể mở: {target}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1045"/>
+        <location filename="../../ui/media_preview.py" line="1010"/>
         <source>Ouverture impossible</source>
         <translation>Không thể mở được</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1046"/>
+        <location filename="../../ui/media_preview.py" line="1011"/>
         <source>Aucune application n&apos;est associée à ce fichier :
 {name}</source>
         <translation>Không có ứng dụng nào liên kết với tệp này:
@@ -3540,19 +3536,19 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PathDropZone</name>
     <message>
-        <location filename="../../ui/widgets.py" line="1617"/>
-        <location filename="../../ui/widgets.py" line="1832"/>
+        <location filename="../../ui/widgets.py" line="1569"/>
+        <location filename="../../ui/widgets.py" line="1784"/>
         <source>Glissez un dossier ici…</source>
         <translation>Kéo một thư mục vào đây…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1631"/>
-        <location filename="../../ui/widgets.py" line="1632"/>
+        <location filename="../../ui/widgets.py" line="1583"/>
+        <location filename="../../ui/widgets.py" line="1584"/>
         <source>Effacer le dossier</source>
         <translation>Xóa thư mục</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1835"/>
+        <location filename="../../ui/widgets.py" line="1787"/>
         <source>Glissez un dossier ici ou cliquez pour parcourir</source>
         <translation>Kéo một thư mục vào đây hoặc nhấp để duyệt</translation>
     </message>
@@ -3560,37 +3556,37 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PathField</name>
     <message>
-        <location filename="../../ui/widgets.py" line="430"/>
+        <location filename="../../ui/widgets.py" line="382"/>
         <source>Glissez un dossier ici…</source>
         <translation>Kéo một thư mục vào đây…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="430"/>
+        <location filename="../../ui/widgets.py" line="382"/>
         <source>Glissez un fichier ici…</source>
         <translation>Kéo tệp vào đây…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="432"/>
+        <location filename="../../ui/widgets.py" line="384"/>
         <source>Glissez un dossier ici ou cliquez sur « Parcourir… »</source>
         <translation>Kéo một thư mục vào đây hoặc nhấp vào “Duyệt…”</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="433"/>
+        <location filename="../../ui/widgets.py" line="385"/>
         <source>Glissez un fichier ici ou cliquez sur « Parcourir… »</source>
         <translation>Kéo một tệp vào đây hoặc nhấp “Duyệt…”</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="434"/>
+        <location filename="../../ui/widgets.py" line="386"/>
         <source>Parcourir…</source>
         <translation>Duyệt…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="461"/>
+        <location filename="../../ui/widgets.py" line="413"/>
         <source>Choisir : {label}</source>
         <translation>Chọn: {label}</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="462"/>
+        <location filename="../../ui/widgets.py" line="414"/>
         <source>Tous les fichiers (*)</source>
         <translation>Tất cả các tập tin (*)</translation>
     </message>
@@ -3611,57 +3607,57 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PreferencesDialog</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="46"/>
+        <location filename="../../ui/preferences_dialog.py" line="49"/>
         <source> — traduction à venir</source>
         <translation> - sắp có bản dịch</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="52"/>
+        <location filename="../../ui/preferences_dialog.py" line="55"/>
         <source>embarqué</source>
         <translation>trên tàu</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="53"/>
+        <location filename="../../ui/preferences_dialog.py" line="56"/>
         <source>personnalisé</source>
         <translation>cá nhân hóa</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="54"/>
+        <location filename="../../ui/preferences_dialog.py" line="57"/>
         <source>système</source>
         <translation>hệ thống</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="55"/>
+        <location filename="../../ui/preferences_dialog.py" line="58"/>
         <source>introuvable</source>
         <translation>không tìm thấy</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="62"/>
+        <location filename="../../ui/preferences_dialog.py" line="65"/>
         <source>✖ introuvable</source>
         <translation>✖ không tìm thấy</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="63"/>
+        <location filename="../../ui/preferences_dialog.py" line="66"/>
         <source>{name} est introuvable : indiquez son chemin ou installez-le.</source>
         <translation>Không thể tìm thấy {name}: cung cấp đường dẫn hoặc cài đặt nó.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="67"/>
+        <location filename="../../ui/preferences_dialog.py" line="70"/>
         <source>⚠ {source} · {version}</source>
         <translation>⚠ {source} · {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="68"/>
+        <location filename="../../ui/preferences_dialog.py" line="71"/>
         <source>Version {version} antérieure au minimum recommandé ({minimum}) ; mettez-le à jour. Chemin : {path}</source>
         <translation>Phiên bản {version} thấp hơn mức tối thiểu khuyến nghị ({minimum}); hãy cập nhật. Đường dẫn: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="73"/>
+        <location filename="../../ui/preferences_dialog.py" line="76"/>
         <source>✔ {source}</source>
         <translation>✔ {source}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="971"/>
+        <location filename="../../ui/preferences_dialog.py" line="1135"/>
         <source>Préférences</source>
         <translation>Tùy chọn</translation>
     </message>
@@ -3669,383 +3665,504 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PreferencesPage</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="113"/>
+        <location filename="../../ui/preferences_dialog.py" line="116"/>
         <source>Préférences</source>
         <translation>Tùy chọn</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="114"/>
+        <location filename="../../ui/preferences_dialog.py" line="117"/>
         <source>Apparence, langue et outils externes.</source>
         <translation>Ngoại hình, ngôn ngữ và các công cụ bên ngoài.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="136"/>
-        <location filename="../../ui/preferences_dialog.py" line="201"/>
+        <location filename="../../ui/preferences_dialog.py" line="139"/>
+        <location filename="../../ui/preferences_dialog.py" line="205"/>
         <source>Apparence</source>
         <translation>Vẻ bề ngoài</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1320"/>
-        <location filename="../../ui/preferences_dialog.py" line="141"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1321"/>
+        <location filename="../../ui/preferences_dialog.py" line="144"/>
         <source>Système</source>
         <translation>Hệ thống</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1321"/>
-        <location filename="../../ui/preferences_dialog.py" line="142"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1322"/>
+        <location filename="../../ui/preferences_dialog.py" line="145"/>
         <source>Sombre</source>
         <translation>Tối tăm</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1322"/>
-        <location filename="../../ui/preferences_dialog.py" line="143"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1323"/>
+        <location filename="../../ui/preferences_dialog.py" line="146"/>
         <source>Clair</source>
         <translation>Thông thoáng</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1324"/>
-        <location filename="../../ui/preferences_dialog.py" line="161"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1325"/>
+        <location filename="../../ui/preferences_dialog.py" line="165"/>
         <source>Kit de couleurs</source>
         <translation>Bộ màu</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1326"/>
-        <location filename="../../ui/preferences_dialog.py" line="154"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1327"/>
+        <location filename="../../ui/preferences_dialog.py" line="157"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1327"/>
-        <location filename="../../ui/preferences_dialog.py" line="155"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1328"/>
+        <location filename="../../ui/preferences_dialog.py" line="158"/>
         <source>Dune</source>
         <translation>Dune</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1328"/>
-        <location filename="../../ui/preferences_dialog.py" line="156"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1329"/>
+        <location filename="../../ui/preferences_dialog.py" line="159"/>
         <source>Boréale</source>
         <translation>Boréale</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1329"/>
-        <location filename="../../ui/preferences_dialog.py" line="157"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1330"/>
+        <location filename="../../ui/preferences_dialog.py" line="160"/>
         <source>Graphite</source>
         <translation>Graphite</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1330"/>
-        <location filename="../../ui/preferences_dialog.py" line="160"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1331"/>
+        <location filename="../../ui/preferences_dialog.py" line="161"/>
+        <source>Améthyste</source>
+        <translation>Améthyste</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1332"/>
+        <location filename="../../ui/preferences_dialog.py" line="164"/>
         <source>Kit de couleurs de l&apos;interface. Le mode clair ou sombre reste réglé par « Thème ».</source>
         <translation>Bộ màu giao diện. Chế độ sáng hoặc tối vẫn do “Theme” thiết lập.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1334"/>
-        <location filename="../../ui/preferences_dialog.py" line="185"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1336"/>
+        <location filename="../../ui/preferences_dialog.py" line="189"/>
         <source>Sélection de ligne</source>
         <translation>Đánh dấu hàng</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1337"/>
-        <location filename="../../ui/preferences_dialog.py" line="178"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1339"/>
+        <location filename="../../ui/preferences_dialog.py" line="182"/>
         <source>Barre</source>
         <translation>Thanh</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1339"/>
-        <location filename="../../ui/preferences_dialog.py" line="179"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1341"/>
+        <location filename="../../ui/preferences_dialog.py" line="183"/>
         <source>Encadré</source>
         <translation>Khung</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1340"/>
-        <location filename="../../ui/preferences_dialog.py" line="183"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1342"/>
+        <location filename="../../ui/preferences_dialog.py" line="187"/>
         <source>Marque la ligne choisie dans les tableaux et les arbres : barre orange à gauche, ou fin encadrement orange.</source>
         <translation>Đánh dấu dòng đã chọn trong bảng và cây: thanh màu cam ở bên trái hoặc khung mỏng màu cam.</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="912"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1318"/>
-        <location filename="../../ui/preferences_dialog.py" line="151"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1319"/>
+        <location filename="../../ui/preferences_dialog.py" line="154"/>
         <source>Thème</source>
         <translation>chủ đề</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="166"/>
+        <location filename="../../ui/preferences_dialog.py" line="170"/>
         <source>Taille du texte</source>
         <translation>Kích thước văn bản</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1352"/>
-        <location filename="../../ui/preferences_dialog.py" line="169"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1354"/>
+        <location filename="../../ui/preferences_dialog.py" line="173"/>
         <source>Papicons</source>
         <translation>Papicons</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1354"/>
-        <location filename="../../ui/preferences_dialog.py" line="170"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1356"/>
+        <location filename="../../ui/preferences_dialog.py" line="174"/>
         <source>Lucide Animées</source>
         <translation>Lucide Động</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="173"/>
+        <location filename="../../ui/preferences_dialog.py" line="177"/>
         <source>Papicons : icônes pleines historiques. Lucide Animées : icônes au trait, animées au survol (sans animation si « Réduire les animations » est actif).</source>
         <translation>Papicons: biểu tượng đặc cổ điển. Lucide Động: biểu tượng nét, có hiệu ứng khi rê chuột (không hiệu ứng nếu đã giảm chuyển động).</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="978"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1349"/>
-        <location filename="../../ui/preferences_dialog.py" line="175"/>
+        <location filename="../../launcher/welcome_dialog.py" line="979"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1351"/>
+        <location filename="../../ui/preferences_dialog.py" line="179"/>
         <source>Icônes</source>
         <translation>Biểu tượng</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="205"/>
-        <location filename="../../ui/preferences_dialog.py" line="234"/>
+        <location filename="../../ui/preferences_dialog.py" line="209"/>
+        <location filename="../../ui/preferences_dialog.py" line="238"/>
         <source>Accessibilité</source>
         <translation>Khả năng tiếp cận</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1356"/>
-        <location filename="../../ui/preferences_dialog.py" line="208"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1358"/>
+        <location filename="../../ui/preferences_dialog.py" line="212"/>
         <source>Réduire les animations</source>
         <translation>Giảm hình ảnh động</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1357"/>
-        <location filename="../../ui/preferences_dialog.py" line="210"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1359"/>
+        <location filename="../../ui/preferences_dialog.py" line="214"/>
         <source>Coupe les animations de capsule, d&apos;en-tête et les icônes d&apos;onglet animées.</source>
         <translation>Tắt hiệu ứng của viên nang, thanh tiêu đề và biểu tượng tab động.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="211"/>
+        <location filename="../../ui/preferences_dialog.py" line="215"/>
         <source>Réduire la transparence</source>
         <translation>Giảm tính minh bạch</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="213"/>
+        <location filename="../../ui/preferences_dialog.py" line="217"/>
         <source>Rend opaques les surfaces en verre : barres, cartes et dialogues restent nets.</source>
         <translation>Làm cho bề mặt kính mờ đục: thanh, thẻ và hộp thoại vẫn rõ ràng.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="214"/>
+        <location filename="../../ui/preferences_dialog.py" line="218"/>
         <source>Contraste élevé</source>
         <translation>Độ tương phản cao</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="216"/>
+        <location filename="../../ui/preferences_dialog.py" line="220"/>
         <source>Renforce les liserés et l&apos;anneau de focus pour les personnes à basse vision.</source>
         <translation>Tăng cường đường viền và vòng tiêu điểm cho người thị lực kém.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="225"/>
+        <location filename="../../ui/preferences_dialog.py" line="229"/>
         <source>Tant qu&apos;une option n&apos;est pas modifiée ici, elle suit le réglage d&apos;accessibilité du système lorsqu&apos;il est disponible.</source>
         <translation>Khi một tuỳ chọn chưa được sửa ở đây, nó theo cài đặt trợ năng của hệ thống khi có sẵn.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="281"/>
-        <location filename="../../ui/preferences_dialog.py" line="302"/>
+        <location filename="../../ui/preferences_dialog.py" line="283"/>
+        <source>Retire Azimut de cet ordinateur (paquet, AppImage, archive, Windows, macOS ou Microsoft Store). Vos préférences, votre historique et vos fichiers ne sont pas supprimés.</source>
+        <translation>Gỡ Azimut khỏi máy tính này (gói, AppImage, kho lưu trữ, Windows, macOS hoặc Microsoft Store). Tùy chọn, lịch sử và tệp của bạn không bị xóa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="296"/>
+        <location filename="../../ui/preferences_dialog.py" line="317"/>
         <source>Langue</source>
         <translation>Ngôn ngữ</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1310"/>
-        <location filename="../../ui/preferences_dialog.py" line="287"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1311"/>
+        <location filename="../../ui/preferences_dialog.py" line="302"/>
         <source>Langue de l&apos;interface</source>
         <translation>Ngôn ngữ giao diện</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="293"/>
+        <location filename="../../ui/preferences_dialog.py" line="308"/>
         <source>« Automatique » suit la langue du système. Les langues marquées « traduction à venir » n&apos;ont pas encore de catalogue : l&apos;anglais, puis le français, sont utilisés. Le changement prend effet au prochain démarrage d&apos;Azimut.</source>
         <translation>« Tự động » theo ngôn ngữ hệ thống. Các ngôn ngữ ghi « bản dịch sắp có » chưa có danh mục: tiếng Anh, rồi tiếng Pháp được dùng. Thay đổi có hiệu lực ở lần khởi động Azimut tiếp theo.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="306"/>
-        <location filename="../../ui/preferences_dialog.py" line="358"/>
+        <location filename="../../ui/preferences_dialog.py" line="321"/>
+        <location filename="../../ui/preferences_dialog.py" line="373"/>
         <source>Outils externes</source>
         <translation>Công cụ bên ngoài</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="308"/>
+        <location filename="../../ui/preferences_dialog.py" line="323"/>
         <source>Un exemplaire embarqué est utilisé en priorité ; sinon le chemin saisi, puis le PATH du système. Les changements sont enregistrés avec « Enregistrer ».</source>
         <translation>Một bản sao tích hợp được ưu tiên sử dụng; nếu không thì đường dẫn đã nhập, sau đó là PATH của hệ thống. Các thay đổi được lưu bằng nút “Save”.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="317"/>
+        <location filename="../../ui/preferences_dialog.py" line="332"/>
         <source>Tous les fichiers (*)</source>
         <translation>Tất cả các tập tin (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="322"/>
+        <location filename="../../ui/preferences_dialog.py" line="337"/>
         <source>Détecter</source>
         <translation>Phát hiện</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="391"/>
-        <location filename="../../ui/preferences_dialog.py" line="926"/>
+        <location filename="../../ui/preferences_dialog.py" line="406"/>
+        <location filename="../../ui/preferences_dialog.py" line="1090"/>
         <source>Préférences enregistrées.</source>
         <translation>Tùy chọn đã lưu.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="396"/>
+        <location filename="../../ui/preferences_dialog.py" line="411"/>
         <source>Annuler</source>
         <translation>Hủy bỏ</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="400"/>
-        <location filename="../../ui/preferences_dialog.py" line="589"/>
+        <location filename="../../ui/preferences_dialog.py" line="415"/>
+        <location filename="../../ui/preferences_dialog.py" line="604"/>
         <source>Enregistrer</source>
         <translation>Cứu</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1393"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1422"/>
-        <location filename="../../ui/preferences_dialog.py" line="534"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1395"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1424"/>
+        <location filename="../../ui/preferences_dialog.py" line="549"/>
         <source>Automatique (système)</source>
         <translation>Tự động (hệ thống)</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1425"/>
-        <location filename="../../ui/preferences_dialog.py" line="535"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1427"/>
+        <location filename="../../ui/preferences_dialog.py" line="550"/>
         <source>Suit la langue de l&apos;interface du système.</source>
         <translation>Theo ngôn ngữ giao diện của hệ thống.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="543"/>
+        <location filename="../../ui/preferences_dialog.py" line="558"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: danh mục sắp có, dự phòng tiếng Anh rồi tiếng Pháp.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="589"/>
+        <location filename="../../ui/preferences_dialog.py" line="604"/>
         <source>Enregistrer et relancer</source>
         <translation>Lưu và khởi động lại</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="193"/>
+        <location filename="../../ui/preferences_dialog.py" line="197"/>
         <source>Aperçu en direct</source>
         <translation>Xem trước trực tiếp</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="121"/>
+        <location filename="../../ui/preferences_dialog.py" line="124"/>
         <source>Sections des préférences</source>
         <translation>Phần tùy chọn</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="238"/>
-        <location filename="../../ui/preferences_dialog.py" line="248"/>
+        <location filename="../../ui/preferences_dialog.py" line="242"/>
+        <location filename="../../ui/preferences_dialog.py" line="252"/>
         <source>Notifications</source>
         <translation>Thông báo</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="239"/>
+        <location filename="../../ui/preferences_dialog.py" line="243"/>
         <source>Son des notifications</source>
         <translation>Âm thanh thông báo</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="241"/>
+        <location filename="../../ui/preferences_dialog.py" line="245"/>
         <source>Joue un son court lorsqu&apos;un traitement se termine.</source>
         <translation>Phát một âm thanh ngắn khi quá trình điều trị kết thúc.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="252"/>
-        <location filename="../../ui/preferences_dialog.py" line="277"/>
-        <location filename="../../ui/preferences_dialog.py" line="879"/>
+        <location filename="../../ui/preferences_dialog.py" line="256"/>
+        <location filename="../../ui/preferences_dialog.py" line="292"/>
+        <location filename="../../ui/preferences_dialog.py" line="894"/>
         <source>Mises à jour</source>
         <translation>Cập nhật</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="253"/>
+        <location filename="../../ui/preferences_dialog.py" line="257"/>
         <source>Rechercher les mises à jour automatiquement</source>
         <translation>Kiểm tra cập nhật tự động</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="256"/>
+        <location filename="../../ui/preferences_dialog.py" line="260"/>
         <source>Azimut vérifie au plus une fois par jour, sans envoyer de données personnelles.</source>
         <translation>Azimut kiểm tra tối đa một lần một ngày mà không gửi bất kỳ dữ liệu cá nhân nào.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="261"/>
+        <location filename="../../ui/preferences_dialog.py" line="265"/>
         <source>La vérification contacte GitHub et ne télécharge rien sans votre accord. Aucune donnée d&apos;utilisation n&apos;est envoyée.</source>
         <translation>Việc xác minh liên hệ với GitHub và không tải lên bất kỳ nội dung nào mà không có sự đồng ý của bạn. Không có dữ liệu sử dụng được gửi.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="266"/>
+        <location filename="../../ui/preferences_dialog.py" line="270"/>
         <source>Vérifier maintenant</source>
         <translation>Kiểm tra ngay</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="270"/>
+        <location filename="../../ui/preferences_dialog.py" line="274"/>
         <source>Choisir une ancienne version…</source>
         <translation>Chọn phiên bản cũ hơn…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="592"/>
+        <location filename="../../ui/preferences_dialog.py" line="278"/>
+        <source>Désinstaller Azimut…</source>
+        <translation>Gỡ cài đặt Azimut…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="607"/>
         <source>Enregistre les préférences et redémarre Azimut pour les appliquer.</source>
         <translation>Lưu các tùy chọn và khởi động lại Azimut để áp dụng chúng.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="631"/>
-        <location filename="../../ui/preferences_dialog.py" line="700"/>
+        <location filename="../../ui/preferences_dialog.py" line="646"/>
+        <location filename="../../ui/preferences_dialog.py" line="715"/>
         <source>… non vérifié</source>
         <translation>…chưa được xác minh</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="632"/>
-        <location filename="../../ui/preferences_dialog.py" line="701"/>
+        <location filename="../../ui/preferences_dialog.py" line="647"/>
+        <location filename="../../ui/preferences_dialog.py" line="716"/>
         <source>Cliquez sur « Détecter » pour vérifier le chemin saisi.</source>
         <translation>Nhấp vào “Phát hiện” để kiểm tra đường dẫn đã nhập.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="671"/>
+        <location filename="../../ui/preferences_dialog.py" line="686"/>
         <source>… vérification</source>
         <translation>… xác minh</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="672"/>
+        <location filename="../../ui/preferences_dialog.py" line="687"/>
         <source>Exécution du binaire saisi pour lire sa version.</source>
         <translation>Thực thi nhị phân đã nhập để đọc phiên bản của nó.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="703"/>
+        <location filename="../../ui/preferences_dialog.py" line="718"/>
         <source>✔ saisi</source>
         <translation>✔ đã nhập</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="704"/>
+        <location filename="../../ui/preferences_dialog.py" line="719"/>
         <source>Chemin saisi, pas encore enregistré.</source>
         <translation>Đường dẫn đã nhập, chưa được lưu.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="706"/>
+        <location filename="../../ui/preferences_dialog.py" line="721"/>
         <source>✖ chemin saisi inutilisable</source>
         <translation>✖ đường dẫn đã vào không sử dụng được</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="707"/>
+        <location filename="../../ui/preferences_dialog.py" line="722"/>
         <source>Le fichier saisi n&apos;a pas pu être exécuté.</source>
         <translation>Không thể chạy tệp đã nhập.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="752"/>
+        <location filename="../../ui/preferences_dialog.py" line="767"/>
         <source>✖ détection impossible</source>
         <translation>✖ không thể phát hiện</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="753"/>
+        <location filename="../../ui/preferences_dialog.py" line="768"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>Phát hiện không thành công (xem nhật ký).</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="880"/>
+        <location filename="../../ui/preferences_dialog.py" line="895"/>
         <source>Les anciennes versions ne sont pas proposées pour cette installation.</source>
         <translation>Không có phiên bản cũ hơn nào được cung cấp cho bản cài đặt này.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="904"/>
+        <location filename="../../ui/preferences_dialog.py" line="915"/>
+        <source>Le gestionnaire de paquets requis ou l&apos;autorisation administrateur est indisponible. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
+        <translation>Trình quản lý gói cần thiết hoặc quyền quản trị viên không khả dụng. Hãy gỡ cài đặt Azimut bằng trình quản lý gói của bạn.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="917"/>
+        <source>Le gestionnaire de paquets n&apos;a pas pu désinstaller Azimut.</source>
+        <translation>Trình quản lý gói không thể gỡ cài đặt Azimut.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="920"/>
+        <source>La désinstallation automatique n&apos;est pas disponible pour cette installation. Supprimez Azimut avec l&apos;outil prévu par votre système ou manuellement.</source>
+        <translation>Không có tùy chọn gỡ cài đặt tự động cho bản cài đặt này. Hãy gỡ Azimut bằng công cụ của hệ thống hoặc thủ công.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="925"/>
+        <source>Azimut se trouve dans un dossier non modifiable par votre compte. Supprimez-le avec les droits administrateur.</source>
+        <translation>Azimut nằm trong thư mục mà tài khoản của bạn không thể sửa đổi. Hãy gỡ nó bằng quyền quản trị viên.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="923"/>
+        <source>L&apos;emplacement de l&apos;installation n&apos;a pas pu être vérifié. Supprimez Azimut manuellement.</source>
+        <translation>Không thể xác minh vị trí cài đặt. Hãy gỡ Azimut thủ công.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="928"/>
+        <source>Le paquet système de cette installation n&apos;a pas pu être identifié. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
+        <translation>Không thể xác định gói hệ thống của bản cài đặt này. Hãy gỡ cài đặt Azimut bằng trình quản lý gói của bạn.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="933"/>
+        <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
+        <translation>Quyền quản trị viên đã bị từ chối hoặc hủy bỏ.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="935"/>
+        <source>La désinstallation a dépassé le délai imparti.</source>
+        <translation>Quá trình gỡ cài đặt đã quá thời gian cho phép.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="939"/>
+        <source>Azimut est installé depuis le Microsoft Store : désinstallez-le dans Paramètres → Applications.</source>
+        <translation>Azimut được cài đặt từ Microsoft Store: hãy gỡ cài đặt trong Cài đặt → Ứng dụng.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="946"/>
+        <source>La désinstallation a échoué.</source>
+        <translation>Gỡ cài đặt thất bại.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="971"/>
+        <location filename="../../ui/preferences_dialog.py" line="985"/>
+        <location filename="../../ui/preferences_dialog.py" line="1009"/>
+        <location filename="../../ui/preferences_dialog.py" line="1019"/>
+        <location filename="../../ui/preferences_dialog.py" line="1024"/>
+        <location filename="../../ui/preferences_dialog.py" line="1030"/>
+        <source>Désinstaller Azimut</source>
+        <translation>Gỡ cài đặt Azimut</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="972"/>
+        <source>Un traitement est en cours. Terminez-le avant de désinstaller Azimut.</source>
+        <translation>Đang có một tác vụ chạy. Hãy hoàn tất tác vụ đó trước khi gỡ cài đặt Azimut.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="989"/>
+        <source>Désinstaller le paquet « {package} » avec le gestionnaire de paquets de votre système ? Une autorisation administrateur sera demandée. Vos préférences et vos fichiers ne seront pas supprimés.</source>
+        <translation>Gỡ cài đặt gói « {package} » bằng trình quản lý gói của hệ thống? Quyền quản trị viên sẽ được yêu cầu. Tùy chọn và tệp của bạn sẽ không bị xóa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="994"/>
+        <source>Supprimer le fichier AppImage « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
+        <translation>Xóa tệp AppImage « {path} »? Tùy chọn và tệp của bạn sẽ không bị xóa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="998"/>
+        <source>Lancer le désinstalleur Windows d&apos;Azimut ? Azimut va se fermer. Vos préférences et vos fichiers ne seront pas supprimés.</source>
+        <translation>Khởi chạy trình gỡ cài đặt Windows của Azimut? Azimut sẽ đóng. Tùy chọn và tệp của bạn sẽ không bị xóa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="1002"/>
+        <source>Déplacer « {path} » dans la Corbeille ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
+        <translation>Chuyển « {path} » vào Thùng rác? Tùy chọn và tệp của bạn sẽ không bị xóa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="1006"/>
+        <source>Supprimer le dossier d&apos;installation « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
+        <translation>Xóa thư mục cài đặt « {path} »? Tùy chọn và tệp của bạn sẽ không bị xóa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="1020"/>
+        <source>La désinstallation a échoué : {message}</source>
+        <translation>Gỡ cài đặt thất bại: {message}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="1025"/>
+        <source>Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés.</source>
+        <translation>Azimut đã được gỡ cài đặt. Tùy chọn và tệp của bạn được giữ lại.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="1031"/>
+        <source>La suppression n&apos;a pas pu être lancée. Supprimez Azimut manuellement : {path}</source>
+        <translation>Không thể bắt đầu xóa. Hãy gỡ Azimut thủ công: {path}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="1068"/>
         <source>Enregistrement impossible : {reason}</source>
         <translation>Không thể lưu: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="905"/>
+        <location filename="../../ui/preferences_dialog.py" line="1069"/>
         <source>erreur d&apos;écriture</source>
         <translation>lỗi ghi</translation>
     </message>
@@ -4165,136 +4282,146 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../modules/convert/profiles.py" line="188"/>
+        <source>H.264 accéléré par AMD AMF. Nécessite un GPU et le pilote AMD compatibles.</source>
+        <translation>H.264 tăng tốc bằng AMD AMF. Cần GPU và trình điều khiển AMD tương thích.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/profiles.py" line="193"/>
+        <source>H.265 accéléré par AMD AMF. Nécessite un GPU et le pilote AMD compatibles.</source>
+        <translation>H.265 tăng tốc bằng AMD AMF. Cần GPU và trình điều khiển AMD tương thích.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/profiles.py" line="199"/>
         <source>H.264 accéléré par Intel Quick Sync Video. Nécessite un processeur et un pilote compatibles.</source>
         <translation>H.264 tăng tốc bằng Intel Quick Sync Video. Cần CPU và trình điều khiển tương thích.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="193"/>
+        <location filename="../../modules/convert/profiles.py" line="204"/>
         <source>H.265 accéléré par Intel Quick Sync Video. Nécessite un processeur et un pilote compatibles.</source>
         <translation>H.265 tăng tốc bằng Intel Quick Sync Video. Cần CPU và trình điều khiển tương thích.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="198"/>
+        <location filename="../../modules/convert/profiles.py" line="209"/>
         <source>AV1 accéléré par Intel Quick Sync Video (GPU Intel Arc et suivants). Proposé seulement si FFmpeg expose av1_qsv ; nécessite un pilote compatible.</source>
         <translation>AV1 tăng tốc bằng Intel Quick Sync Video (GPU Intel Arc trở lên). Chỉ được đề xuất nếu FFmpeg cung cấp av1_qsv; cần trình điều khiển tương thích.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="205"/>
+        <location filename="../../modules/convert/profiles.py" line="216"/>
         <source>H.264 accéléré par VA-API (Linux). Nécessite un périphérique /dev/dri/renderD* compatible.</source>
         <translation>H.264 tăng tốc bằng VA-API (Linux). Cần thiết bị /dev/dri/renderD* tương thích.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="210"/>
+        <location filename="../../modules/convert/profiles.py" line="221"/>
         <source>H.265 accéléré par VA-API (Linux). Nécessite un périphérique /dev/dri/renderD* compatible.</source>
         <translation>H.265 tăng tốc bằng VA-API (Linux). Cần thiết bị /dev/dri/renderD* tương thích.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="215"/>
+        <location filename="../../modules/convert/profiles.py" line="226"/>
         <source>AV1 accéléré par VA-API (Linux, Mesa récent). Proposé seulement si FFmpeg expose av1_vaapi ; nécessite un périphérique /dev/dri/renderD* qui sait encoder l&apos;AV1.</source>
         <translation>AV1 tăng tốc bằng VA-API (Linux, Mesa mới). Chỉ được đề xuất nếu FFmpeg cung cấp av1_vaapi; cần thiết bị /dev/dri/renderD* có khả năng mã hóa AV1.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="222"/>
+        <location filename="../../modules/convert/profiles.py" line="233"/>
         <source>Vidéo VP9 dans un WebM : bon compromis, bien pris en charge par les navigateurs.</source>
         <translation>Video VP9 trong WebM: cân bằng tốt, được trình duyệt hỗ trợ tốt.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="227"/>
+        <location filename="../../modules/convert/profiles.py" line="238"/>
         <source>Vidéo MPEG-4 partie 2 dans un MP4 : ancien format, très compatible avec les lecteurs logiciels.</source>
         <translation>Video MPEG-4 phần 2 trong MP4: định dạng cũ, rất tương thích với trình phát phần mềm.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="232"/>
+        <location filename="../../modules/convert/profiles.py" line="243"/>
         <source>Vidéo MPEG-2 et audio MP2 : pour la télévision, les DVD et les appareils anciens.</source>
         <translation>Video MPEG-2 và âm thanh MP2: cho truyền hình, DVD và thiết bị cũ.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="236"/>
+        <location filename="../../modules/convert/profiles.py" line="247"/>
         <source>Vidéo Theora et audio Vorbis dans un OGV : libre, lisible par les lecteurs Ogg.</source>
         <translation>Video Theora và âm thanh Vorbis trong OGV: tự do, trình phát Ogg đọc được.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="240"/>
+        <location filename="../../modules/convert/profiles.py" line="251"/>
         <source>ProRes dans un MOV : montage vidéo, audio PCM 24 bits par défaut ; fichiers volumineux mais faciles à décoder.</source>
         <translation>ProRes trong MOV: dựng video, mặc định âm thanh PCM 24 bit; tệp lớn nhưng dễ giải mã.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="249"/>
+        <location filename="../../modules/convert/profiles.py" line="260"/>
         <source>MP3 : compatible avec tous les lecteurs.</source>
         <translation>MP3: tương thích với mọi trình phát.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="252"/>
+        <location filename="../../modules/convert/profiles.py" line="263"/>
         <source>AAC dans un conteneur M4A.</source>
         <translation>AAC trong vùng chứa M4A.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="255"/>
+        <location filename="../../modules/convert/profiles.py" line="266"/>
         <source>Opus : excellent rapport qualité / taille.</source>
         <translation>Opus: tỷ lệ chất lượng/kích thước tuyệt vời.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="258"/>
+        <location filename="../../modules/convert/profiles.py" line="269"/>
         <source>FLAC (sans perte)</source>
         <translation>FLAC (không mất dữ liệu)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="259"/>
+        <location filename="../../modules/convert/profiles.py" line="270"/>
         <source>FLAC : compression sans perte (le curseur ne change que la taille et la vitesse).</source>
         <translation>FLAC: nén không mất dữ liệu (thanh trượt chỉ đổi kích thước và tốc độ).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="262"/>
+        <location filename="../../modules/convert/profiles.py" line="273"/>
         <source>Vorbis dans un OGG : libre, bon rapport qualité / taille.</source>
         <translation>Vorbis trong OGG: tự do, tỷ lệ chất lượng/kích thước tốt.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="264"/>
+        <location filename="../../modules/convert/profiles.py" line="275"/>
         <source>ALAC (sans perte)</source>
         <translation>ALAC (không mất dữ liệu)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="265"/>
+        <location filename="../../modules/convert/profiles.py" line="276"/>
         <source>ALAC : compression sans perte Apple, dans un conteneur M4A.</source>
         <translation>ALAC: nén không mất dữ liệu của Apple, trong vùng chứa M4A.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="267"/>
+        <location filename="../../modules/convert/profiles.py" line="278"/>
         <source>WAV (PCM 16 bits)</source>
         <translation>WAV (PCM 16-bit)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="268"/>
+        <location filename="../../modules/convert/profiles.py" line="279"/>
         <source>WAV : audio non compressé, fichier volumineux.</source>
         <translation>WAV: âm thanh không nén, tệp lớn.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="271"/>
+        <location filename="../../modules/convert/profiles.py" line="282"/>
         <source>AC-3 : utilisé par les DVD et la télévision.</source>
         <translation>AC-3: được DVD và truyền hình sử dụng.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="274"/>
+        <location filename="../../modules/convert/profiles.py" line="285"/>
         <source>MP2 : audio des flux MPEG-2 (télévision, DVD).</source>
         <translation>MP2: âm thanh của luồng MPEG-2 (truyền hình, DVD).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="276"/>
+        <location filename="../../modules/convert/profiles.py" line="287"/>
         <source>AIFF (PCM 16 bits)</source>
         <translation>AIFF (PCM 16-bit)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="277"/>
+        <location filename="../../modules/convert/profiles.py" line="288"/>
         <source>AIFF : PCM 16 bits non compressé, pour le montage et l&apos;archivage sur macOS.</source>
         <translation>AIFF: PCM 16 bit không nén, để dựng và lưu trữ trên macOS.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="279"/>
+        <location filename="../../modules/convert/profiles.py" line="290"/>
         <source>WAV (PCM 24 bits)</source>
         <translation>WAV (PCM 24-bit)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="280"/>
+        <location filename="../../modules/convert/profiles.py" line="291"/>
         <source>WAV : PCM 24 bits non compressé, pour le montage et l&apos;archivage audio.</source>
         <translation>WAV: PCM 24 bit không nén, để dựng và lưu trữ âm thanh.</translation>
     </message>
@@ -4302,13 +4429,13 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>ReadWorker</name>
     <message>
-        <location filename="../../modules/tags/workers.py" line="426"/>
+        <location filename="../../modules/tags/workers.py" line="427"/>
         <source>Recherche des fichiers…</source>
         <translation>Đang tìm tệp…</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="93"/>
-        <location filename="../../modules/tags/workers.py" line="484"/>
+        <location filename="../../modules/tags/workers.py" line="485"/>
         <source>{ok} fichier(s) lu(s), {errors} erreur(s)</source>
         <translation>Đã đọc {ok} tệp, {errors} lỗi</translation>
     </message>
@@ -5703,176 +5830,179 @@ Số liệu áp dụng cho cả hai thư mục. Video không được xác minh;
 <context>
     <name>TagsEngine</name>
     <message>
-        <location filename="../../modules/tags/engine.py" line="140"/>
+        <location filename="../../modules/tags/engine.py" line="144"/>
         <source>Le groupe « {group} » est en lecture seule : seules les familles EXIF, IPTC et XMP sont modifiables.</source>
         <translation>Nhóm «{group}» chỉ đọc: chỉ có thể sửa các họ EXIF, IPTC và XMP.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="151"/>
+        <location filename="../../modules/tags/engine.py" line="155"/>
         <source>Valeur binaire : non modifiable ici.</source>
         <translation>Giá trị nhị phân: không thể sửa tại đây.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="171"/>
+        <location filename="../../modules/tags/engine.py" line="186"/>
+        <location filename="../../modules/tags/engine.py" line="223"/>
         <source>format non modifiable ici (WebM / Matroska).</source>
         <translation>không thể sửa định dạng tại đây (WebM / Matroska).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="175"/>
-        <location filename="../../modules/tags/engine.py" line="192"/>
+        <location filename="../../modules/tags/engine.py" line="180"/>
+        <location filename="../../modules/tags/engine.py" line="189"/>
+        <location filename="../../modules/tags/engine.py" line="206"/>
         <source>format non pris en charge par Tags.</source>
         <translation>định dạng không được Tags hỗ trợ.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="196"/>
+        <location filename="../../modules/tags/engine.py" line="210"/>
         <source>format inconnu ou contenu illisible.</source>
         <translation>định dạng không xác định hoặc nội dung không đọc được.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="208"/>
+        <location filename="../../modules/tags/engine.py" line="225"/>
         <source>format du contenu incohérent ou non pris en charge ({ftype}).</source>
         <translation>định dạng nội dung không nhất quán hoặc không được hỗ trợ ({ftype}).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="302"/>
+        <location filename="../../modules/tags/engine.py" line="455"/>
         <source>Nom de fichier avec retour à la ligne : non pris en charge.</source>
         <translation>Tên tệp có ký tự xuống dòng: không được hỗ trợ.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="306"/>
+        <location filename="../../modules/tags/engine.py" line="459"/>
         <source>Nom de fichier non UTF-8 : non pris en charge.</source>
         <translation>Tên tệp không phải UTF-8: không được hỗ trợ.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="308"/>
+        <location filename="../../modules/tags/engine.py" line="461"/>
         <source>Chemin relatif refusé par ExifTool.</source>
         <translation>ExifTool từ chối đường dẫn tương đối.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="318"/>
+        <location filename="../../modules/tags/engine.py" line="471"/>
         <source>Fichier d&apos;arguments ExifTool : séparateur de ligne interdit.</source>
         <translation>Tệp tham số ExifTool: không cho phép dấu phân cách dòng.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="323"/>
+        <location filename="../../modules/tags/engine.py" line="476"/>
         <source>Fichier d&apos;arguments ExifTool : texte non encodable en UTF-8.</source>
         <translation>Tệp tham số ExifTool: không thể mã hóa văn bản bằng UTF-8.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="328"/>
+        <location filename="../../modules/tags/engine.py" line="481"/>
         <source>Fichier d&apos;arguments ExifTool : valeur d&apos;option vide.</source>
         <translation>Tệp tham số ExifTool: giá trị tùy chọn trống.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="338"/>
+        <location filename="../../modules/tags/engine.py" line="491"/>
         <source>Fichier d&apos;arguments ExifTool : chemin non absolu refusé (« {line} »).</source>
         <translation>Tệp tham số ExifTool: từ chối đường dẫn không tuyệt đối («{line}»).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="342"/>
+        <location filename="../../modules/tags/engine.py" line="495"/>
         <source>Fichier d&apos;arguments ExifTool : option sans valeur.</source>
         <translation>Tệp tham số ExifTool: tùy chọn không có giá trị.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="351"/>
+        <location filename="../../modules/tags/engine.py" line="504"/>
         <source>Commande ExifTool : séparateur de ligne interdit.</source>
         <translation>Lệnh ExifTool: không cho phép dấu phân cách dòng.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="355"/>
+        <location filename="../../modules/tags/engine.py" line="508"/>
         <source>Commande ExifTool : texte non encodable en UTF-8.</source>
         <translation>Lệnh ExifTool: không thể mã hóa văn bản bằng UTF-8.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="359"/>
+        <location filename="../../modules/tags/engine.py" line="512"/>
         <source>Commande ExifTool : argument non absolu refusé (« {line} »).</source>
         <translation>Lệnh ExifTool: từ chối tham số không tuyệt đối («{line}»).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="447"/>
-        <location filename="../../modules/tags/engine.py" line="483"/>
-        <location filename="../../modules/tags/engine.py" line="614"/>
+        <location filename="../../modules/tags/engine.py" line="600"/>
+        <location filename="../../modules/tags/engine.py" line="636"/>
+        <location filename="../../modules/tags/engine.py" line="789"/>
         <source>Nom de tag invalide : {tag}.</source>
         <translation>Tên thẻ không hợp lệ: {tag}.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="454"/>
+        <location filename="../../modules/tags/engine.py" line="607"/>
         <source>Opération inconnue : {op}</source>
         <translation>Thao tác không xác định: {op}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="496"/>
-        <location filename="../../modules/tags/engine.py" line="611"/>
+        <location filename="../../modules/tags/engine.py" line="649"/>
+        <location filename="../../modules/tags/engine.py" line="786"/>
         <source>Opération inconnue : {op}.</source>
         <translation>Thao tác không xác định: {op}.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="594"/>
+        <location filename="../../modules/tags/engine.py" line="765"/>
         <source>écriture refusée par ExifTool</source>
         <translation>ExifTool từ chối ghi</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="601"/>
+        <location filename="../../modules/tags/engine.py" line="776"/>
         <source>aucune écriture (code de sortie {returncode})</source>
         <translation>không ghi (mã thoát {returncode})</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="603"/>
+        <location filename="../../modules/tags/engine.py" line="774"/>
+        <location filename="../../modules/tags/engine.py" line="778"/>
         <source>aucune écriture effectuée</source>
         <translation>không thực hiện ghi</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="627"/>
+        <location filename="../../modules/tags/engine.py" line="802"/>
         <source>Date invalide : utilisez le format AAAA-MM-JJ HH:MM:SS.</source>
         <translation>Ngày không hợp lệ: dùng định dạng YYYY-MM-DD HH:MM:SS.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="632"/>
+        <location filename="../../modules/tags/engine.py" line="807"/>
         <source>Date invalide : ce jour ou cette heure n&apos;existe pas.</source>
         <translation>Ngày không hợp lệ: ngày hoặc giờ này không tồn tại.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="635"/>
+        <location filename="../../modules/tags/engine.py" line="810"/>
         <source>Date invalide : elle doit être comprise entre 1900 et aujourd&apos;hui.</source>
         <translation>Ngày không hợp lệ: phải nằm giữa năm 1900 và hôm nay.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="653"/>
+        <location filename="../../modules/tags/engine.py" line="828"/>
         <source>Latitude invalide.</source>
         <translation>Vĩ độ không hợp lệ.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="654"/>
+        <location filename="../../modules/tags/engine.py" line="829"/>
         <source>Longitude invalide.</source>
         <translation>Kinh độ không hợp lệ.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="656"/>
+        <location filename="../../modules/tags/engine.py" line="831"/>
         <source>Altitude invalide.</source>
         <translation>Độ cao không hợp lệ.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="658"/>
+        <location filename="../../modules/tags/engine.py" line="833"/>
         <source>La latitude doit être comprise entre -90 et 90.</source>
         <translation>Vĩ độ phải nằm trong khoảng -90 đến 90.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="661"/>
+        <location filename="../../modules/tags/engine.py" line="836"/>
         <source>La longitude doit être comprise entre -180 et 180.</source>
         <translation>Kinh độ phải nằm trong khoảng -180 đến 180.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="664"/>
+        <location filename="../../modules/tags/engine.py" line="839"/>
         <source>L&apos;altitude doit être comprise entre -12000 et 100000 mètres.</source>
         <translation>Độ cao phải nằm trong khoảng -12000 đến 100000 mét.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="667"/>
+        <location filename="../../modules/tags/engine.py" line="842"/>
         <source>La position 0, 0 est refusée (valeur factice).</source>
         <translation>Vị trí 0, 0 bị từ chối (giá trị giả).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="676"/>
+        <location filename="../../modules/tags/engine.py" line="851"/>
         <source>Coordonnées invalides : attendu « latitude, longitude[, altitude] ».</source>
         <translation>Tọa độ không hợp lệ: cần «vĩ độ, kinh độ[, độ cao]».</translation>
     </message>
@@ -5880,260 +6010,260 @@ Số liệu áp dụng cho cả hai thư mục. Video không được xác minh;
 <context>
     <name>TagsWindow</name>
     <message>
-        <location filename="../../modules/tags/window.py" line="33"/>
+        <location filename="../../modules/tags/window.py" line="31"/>
         <source>Définir</source>
         <translation>Định nghĩa</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="34"/>
+        <location filename="../../modules/tags/window.py" line="32"/>
         <source>Supprimer</source>
         <translation>XÓA BỎ</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="88"/>
+        <location filename="../../modules/tags/window.py" line="93"/>
         <source>Appliquer les modifications</source>
         <translation>Áp dụng thay đổi</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="112"/>
-        <location filename="../../modules/tags/window.py" line="115"/>
-        <location filename="../../modules/tags/window.py" line="448"/>
-        <location filename="../../modules/tags/window.py" line="454"/>
+        <location filename="../../modules/tags/window.py" line="117"/>
+        <location filename="../../modules/tags/window.py" line="120"/>
+        <location filename="../../modules/tags/window.py" line="453"/>
+        <location filename="../../modules/tags/window.py" line="459"/>
         <source>Plein écran</source>
         <translation>Toàn màn hình</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="113"/>
+        <location filename="../../modules/tags/window.py" line="118"/>
         <source>Afficher les fichiers et les métadonnées en plein écran, ou revenir à la fenêtre normale (F11)</source>
         <translation>Xem tệp và siêu dữ liệu ở chế độ toàn màn hình hoặc quay lại cửa sổ bình thường (F11)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="122"/>
-        <location filename="../../modules/tags/window.py" line="1113"/>
+        <location filename="../../modules/tags/window.py" line="127"/>
+        <location filename="../../modules/tags/window.py" line="1108"/>
         <source>Annuler la dernière application</source>
         <translation>Hoàn tác ứng dụng cuối cùng</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="123"/>
+        <location filename="../../modules/tags/window.py" line="128"/>
         <source>Rétablit les valeurs d&apos;avant la dernière application</source>
         <translation>Khôi phục giá trị trước lần áp dụng cuối</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="135"/>
+        <location filename="../../modules/tags/window.py" line="140"/>
         <source>Glissez des fichiers ou des dossiers ici (ou cliquez pour parcourir)</source>
         <translation>Kéo tập tin hoặc thư mục vào đây (hoặc nhấp để duyệt)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="144"/>
+        <location filename="../../modules/tags/window.py" line="149"/>
         <source>Fichiers</source>
         <translation>Tập tin</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="146"/>
+        <location filename="../../modules/tags/window.py" line="151"/>
         <source>Nom</source>
         <translation>Tên</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="146"/>
+        <location filename="../../modules/tags/window.py" line="151"/>
         <source>Type</source>
         <translation>Loại</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="147"/>
+        <location filename="../../modules/tags/window.py" line="152"/>
         <source>Taille</source>
         <translation>Kích cỡ</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="147"/>
+        <location filename="../../modules/tags/window.py" line="152"/>
         <source>Tags</source>
         <translation>Thẻ</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="148"/>
-        <location filename="../../modules/tags/window.py" line="179"/>
+        <location filename="../../modules/tags/window.py" line="153"/>
+        <location filename="../../modules/tags/window.py" line="184"/>
         <source>État</source>
         <translation>Tình trạng</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="149"/>
+        <location filename="../../modules/tags/window.py" line="154"/>
         <source>Aucun fichier : ouvrez des fichiers pour lire leurs métadonnées.</source>
         <translation>Không có tệp: Mở tệp để đọc siêu dữ liệu của chúng.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="151"/>
-        <location filename="../../modules/tags/window.py" line="582"/>
+        <location filename="../../modules/tags/window.py" line="156"/>
+        <location filename="../../modules/tags/window.py" line="587"/>
         <source>Aucun fichier.</source>
         <translation>Không có tập tin.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="156"/>
+        <location filename="../../modules/tags/window.py" line="161"/>
         <source>Métadonnées</source>
         <translation>Siêu dữ liệu</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="163"/>
+        <location filename="../../modules/tags/window.py" line="168"/>
         <source>Filtrer les tags (groupe, nom ou valeur)…</source>
         <translation>Lọc thẻ (nhóm, tên hoặc giá trị)…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="177"/>
+        <location filename="../../modules/tags/window.py" line="182"/>
         <source>Groupe</source>
         <translation>Ban nhạc</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="177"/>
-        <location filename="../../modules/tags/window.py" line="208"/>
+        <location filename="../../modules/tags/window.py" line="182"/>
+        <location filename="../../modules/tags/window.py" line="213"/>
         <source>Tag</source>
         <translation>Nhãn</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="178"/>
-        <location filename="../../modules/tags/window.py" line="209"/>
+        <location filename="../../modules/tags/window.py" line="183"/>
+        <location filename="../../modules/tags/window.py" line="214"/>
         <source>Valeur</source>
         <translation>Giá trị</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="184"/>
+        <location filename="../../modules/tags/window.py" line="189"/>
         <source>Modifier la valeur…</source>
         <translation>Thay đổi giá trị…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="185"/>
+        <location filename="../../modules/tags/window.py" line="190"/>
         <source>Supprimer le tag</source>
         <translation>Xóa thẻ</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="188"/>
+        <location filename="../../modules/tags/window.py" line="193"/>
         <source>Maintenez le bouton appuyé pour supprimer le tag sélectionné.</source>
         <translation>Giữ nút để xóa thẻ đã chọn.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="206"/>
+        <location filename="../../modules/tags/window.py" line="211"/>
         <source>Modifications en attente (rien n&apos;est écrit avant « Appliquer les modifications »)</source>
         <translation>Thay đổi đang chờ (không ghi gì trước « Áp dụng thay đổi »)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="208"/>
+        <location filename="../../modules/tags/window.py" line="213"/>
         <source>Opération</source>
         <translation>Hoạt động</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="217"/>
+        <location filename="../../modules/tags/window.py" line="222"/>
         <source>Retirer la sélection</source>
         <translation>Xóa lựa chọn</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="218"/>
+        <location filename="../../modules/tags/window.py" line="223"/>
         <source>Tout retirer</source>
         <translation>Xóa tất cả</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="246"/>
+        <location filename="../../modules/tags/window.py" line="251"/>
         <source>Fichiers et métadonnées</source>
         <translation>Tệp và siêu dữ liệu</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="246"/>
-        <location filename="../../modules/tags/window.py" line="711"/>
-        <location filename="../../modules/tags/window.py" line="880"/>
+        <location filename="../../modules/tags/window.py" line="251"/>
+        <location filename="../../modules/tags/window.py" line="716"/>
+        <location filename="../../modules/tags/window.py" line="901"/>
         <source>Modifications en attente</source>
         <translation>Những thay đổi đang chờ xử lý</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="249"/>
+        <location filename="../../modules/tags/window.py" line="254"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Bao gồm các thư mục con</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="252"/>
-        <location filename="../../modules/tags/window.py" line="564"/>
+        <location filename="../../modules/tags/window.py" line="257"/>
+        <location filename="../../modules/tags/window.py" line="569"/>
         <source>Vider la liste</source>
         <translation>Xóa danh sách</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="272"/>
+        <location filename="../../modules/tags/window.py" line="277"/>
         <source>Préréglages</source>
         <translation>cài đặt trước</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="274"/>
+        <location filename="../../modules/tags/window.py" line="279"/>
         <source>Supprimer le GPS</source>
         <translation>Xóa GPS</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="275"/>
+        <location filename="../../modules/tags/window.py" line="280"/>
         <source>Supprimer toutes les métadonnées…</source>
         <translation>Xóa tất cả siêu dữ liệu…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="276"/>
+        <location filename="../../modules/tags/window.py" line="281"/>
         <source>Définir la date de prise de vue…</source>
         <translation>Đặt ngày chụp…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="277"/>
+        <location filename="../../modules/tags/window.py" line="282"/>
         <source>Définir la position GPS…</source>
         <translation>Đặt vị trí GPS…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="283"/>
+        <location filename="../../modules/tags/window.py" line="288"/>
         <source>Options</source>
         <translation>Tùy chọn</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="284"/>
+        <location filename="../../modules/tags/window.py" line="289"/>
         <source>Aligner la date de modification du fichier</source>
         <translation>Căn chỉnh ngày sửa đổi tập tin</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="285"/>
+        <location filename="../../modules/tags/window.py" line="290"/>
         <source>Après écriture de la date de prise de vue, la date de modification du fichier est alignée dessus.</source>
         <translation>Sau khi ghi ngày chụp, ngày sửa đổi tập tin sẽ được căn chỉnh theo ngày chụp.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="289"/>
+        <location filename="../../modules/tags/window.py" line="294"/>
         <source>Conserver une copie de l&apos;original</source>
         <translation>Giữ một bản sao của bản gốc</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="291"/>
+        <location filename="../../modules/tags/window.py" line="296"/>
         <source>ExifTool laisse une copie « fichier.ext_original » à côté de chaque fichier modifié. Elle double temporairement l&apos;espace occupé et n&apos;est pas supprimée automatiquement.</source>
         <translation>ExifTool để lại một bản sao “Tài liệu.ext_original” bên cạnh mỗi tệp được sửa đổi. Nó tạm thời tăng gấp đôi dung lượng bị chiếm dụng và không tự động bị xóa.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="307"/>
+        <location filename="../../modules/tags/window.py" line="312"/>
         <source>Aperçu et préréglages</source>
         <translation>Xem trước và cài đặt trước</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="447"/>
+        <location filename="../../modules/tags/window.py" line="452"/>
         <source>Quitter le plein écran</source>
         <translation>Thoát toàn màn hình</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="534"/>
-        <location filename="../../modules/tags/window.py" line="969"/>
-        <location filename="../../modules/tags/window.py" line="1078"/>
+        <location filename="../../modules/tags/window.py" line="539"/>
+        <location filename="../../modules/tags/window.py" line="990"/>
+        <location filename="../../modules/tags/window.py" line="1096"/>
         <source>ExifTool introuvable</source>
         <translation>Không tìm thấy ExifTool</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="535"/>
+        <location filename="../../modules/tags/window.py" line="540"/>
         <source>ExifTool est nécessaire pour lire les métadonnées. Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>Cần có ExifTool để đọc siêu dữ liệu. Cài đặt nó hoặc chỉ định đường dẫn của nó trong Tùy chọn.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="546"/>
+        <location filename="../../modules/tags/window.py" line="551"/>
         <source>Importer des fichiers</source>
         <translation>Nhập tệp</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="553"/>
+        <location filename="../../modules/tags/window.py" line="558"/>
         <source>Importer un dossier</source>
         <translation>Nhập thư mục</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="565"/>
+        <location filename="../../modules/tags/window.py" line="570"/>
         <source>Voulez-vous vraiment vider la liste ?
 
 Les fichiers ne seront pas modifiés. {count} modification(s) en attente seront également abandonnées.</source>
@@ -6142,106 +6272,106 @@ Les fichiers ne seront pas modifiés. {count} modification(s) en attente seront 
 Các tập tin sẽ không được sửa đổi. {count} (các) thay đổi đang chờ xử lý cũng sẽ bị loại bỏ.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="592"/>
+        <location filename="../../modules/tags/window.py" line="597"/>
         <source>Non modifiable ici</source>
         <translation>Không thể chỉnh sửa ở đây</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="624"/>
+        <location filename="../../modules/tags/window.py" line="629"/>
         <source>{count} fichier(s) dans la liste, aucun sélectionné.</source>
         <translation>{count} tệp trong danh sách, không có tệp nào được chọn.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="633"/>
+        <location filename="../../modules/tags/window.py" line="638"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>{count} tệp đã chọn</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="634"/>
+        <location filename="../../modules/tags/window.py" line="639"/>
         <source> : édition par lot.</source>
         <translation> : chỉnh sửa hàng loạt.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="170"/>
-        <location filename="../../modules/tags/window.py" line="666"/>
+        <location filename="../../modules/tags/window.py" line="175"/>
+        <location filename="../../modules/tags/window.py" line="671"/>
         <source>En attente</source>
         <translation>Đang chờ</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="666"/>
+        <location filename="../../modules/tags/window.py" line="671"/>
         <source>Lecture seule</source>
         <translation>Chỉ đọc</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="674"/>
+        <location filename="../../modules/tags/window.py" line="679"/>
         <source>{name} — {count} tag(s)</source>
         <translation>{name} — {count} thẻ</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="708"/>
+        <location filename="../../modules/tags/window.py" line="713"/>
         <source>Des modifications sont en attente pour {count} fichier(s) cible(s). Appliquez-les ou retirez-les avant de modifier une autre sélection.</source>
         <translation>Các thay đổi đang chờ xử lý đối với (các) tệp mục tiêu {count}. Áp dụng hoặc loại bỏ chúng trước khi chỉnh sửa lựa chọn khác.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="773"/>
+        <location filename="../../modules/tags/window.py" line="778"/>
         <source>Aucun fichier sélectionné.</source>
         <translation>Không có tập tin nào được chọn.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="799"/>
+        <location filename="../../modules/tags/window.py" line="804"/>
         <source>Modification refusée</source>
         <translation>Thay đổi bị từ chối</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="804"/>
+        <location filename="../../modules/tags/window.py" line="816"/>
         <source>Modifier la valeur</source>
         <translation>Thay đổi giá trị</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="821"/>
-        <location filename="../../modules/tags/window.py" line="836"/>
+        <location filename="../../modules/tags/window.py" line="842"/>
+        <location filename="../../modules/tags/window.py" line="857"/>
         <source>Suppression refusée</source>
         <translation>Việc xóa bị từ chối</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="837"/>
+        <location filename="../../modules/tags/window.py" line="858"/>
         <source>{count} tag(s) en lecture seule ou binaires n&apos;ont pas été retenus : seuls les tags EXIF, IPTC et XMP sont modifiables.</source>
         <translation>{count} thẻ chỉ đọc hoặc nhị phân không được giữ lại: chỉ có thẻ EXIF, IPTC và XMP là sửa được.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="851"/>
-        <location filename="../../modules/tags/window.py" line="988"/>
+        <location filename="../../modules/tags/window.py" line="872"/>
+        <location filename="../../modules/tags/window.py" line="1009"/>
         <source>Aucun fichier modifiable sélectionné pour ces modifications.</source>
         <translation>Không có tệp có thể chỉnh sửa nào được chọn cho các chỉnh sửa này.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="852"/>
+        <location filename="../../modules/tags/window.py" line="873"/>
         <source>Aucun fichier cible</source>
         <translation>Không có tập tin mục tiêu</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="870"/>
-        <location filename="../../modules/tags/window.py" line="996"/>
+        <location filename="../../modules/tags/window.py" line="891"/>
+        <location filename="../../modules/tags/window.py" line="1017"/>
         <source>… et {count} autre(s)</source>
         <translation>…và {count} người khác</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="872"/>
+        <location filename="../../modules/tags/window.py" line="893"/>
         <source>Fichiers cibles ({count}) : {names}</source>
         <translation>Tệp mục tiêu ({count}): {names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="879"/>
+        <location filename="../../modules/tags/window.py" line="900"/>
         <source>Modifications en attente ({count})</source>
         <translation>Các thay đổi đang chờ xử lý ({count})</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="909"/>
+        <location filename="../../modules/tags/window.py" line="930"/>
         <source>Supprimer toutes les métadonnées</source>
         <translation>Xóa tất cả siêu dữ liệu</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="910"/>
+        <location filename="../../modules/tags/window.py" line="931"/>
         <source>Cette modification supprimera TOUTES les métadonnées modifiables (EXIF, IPTC, XMP) des fichiers sélectionnés au moment de « Appliquer les modifications ».
 
 Elle reste annulable avec « Annuler la dernière application » (hors valeurs binaires).
@@ -6254,172 +6384,177 @@ Vẫn có thể hoàn tác bằng « Hoàn tác lần áp dụng cuối » (tr�
 Thêm thay đổi đang chờ này?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="921"/>
+        <location filename="../../modules/tags/window.py" line="942"/>
         <source>Définir la date de prise de vue</source>
         <translation>Đặt ngày chụp</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="921"/>
+        <location filename="../../modules/tags/window.py" line="942"/>
         <source>Date (AAAA-MM-JJ HH:MM:SS) :</source>
         <translation>Ngày (YYYY-MM-DD HH:MM:SS):</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="928"/>
+        <location filename="../../modules/tags/window.py" line="949"/>
         <source>Date invalide</source>
         <translation>Ngày không hợp lệ</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="969"/>
+        <location filename="../../modules/tags/window.py" line="990"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>Không thể áp dụng mà không có ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="972"/>
+        <location filename="../../modules/tags/window.py" line="993"/>
         <source>Rien à appliquer</source>
         <translation>Không có gì để áp dụng</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="972"/>
+        <location filename="../../modules/tags/window.py" line="993"/>
         <source>Aucune modification en attente.</source>
         <translation>Không có thay đổi đang chờ xử lý.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="990"/>
+        <location filename="../../modules/tags/window.py" line="1011"/>
         <source>Sélectionnez au moins un fichier modifiable dans la liste.</source>
         <translation>Chọn ít nhất một tệp có thể chỉnh sửa từ danh sách.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="991"/>
+        <location filename="../../modules/tags/window.py" line="1012"/>
         <source>Aucun fichier</source>
         <translation>Không có tập tin</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="997"/>
+        <location filename="../../modules/tags/window.py" line="1018"/>
         <source>{changes} modification(s) vont être écrites dans {files} fichier(s) :
 {names}</source>
         <translation>(Các) sửa đổi {changes} sẽ được ghi vào (các) tệp {files}:
 {names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1000"/>
+        <location filename="../../modules/tags/window.py" line="1021"/>
         <source>Attention : TOUTES les métadonnées modifiables seront supprimées.</source>
         <translation>Cảnh báo: TẤT CẢ siêu dữ liệu có thể chỉnh sửa sẽ bị xóa.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1002"/>
+        <location filename="../../modules/tags/window.py" line="1023"/>
         <source>{count} fichier(s) non modifiable(s) seront ignorés.</source>
         <translation>(Các) tệp không thể chỉnh sửa {count} sẽ bị bỏ qua.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1003"/>
+        <location filename="../../modules/tags/window.py" line="1024"/>
         <source>L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
         <translation>Trạng thái trước đó được lưu để cho phép hoàn tác.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1005"/>
+        <location filename="../../modules/tags/window.py" line="1026"/>
         <source>Une copie « _original » de chaque fichier sera conservée.</source>
         <translation>Một bản sao “_origin” của mỗi tập tin sẽ được giữ lại.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1006"/>
+        <location filename="../../modules/tags/window.py" line="1027"/>
         <source>Continuer ?</source>
         <translation>Tiếp tục ?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1129"/>
+        <location filename="../../modules/tags/window.py" line="1124"/>
         <source>{count} fichier(s) non restauré(s) : voir le journal.</source>
         <translation>{count} (các) tệp chưa được khôi phục: xem nhật ký.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="976"/>
+        <location filename="../../modules/tags/window.py" line="997"/>
         <source>Modifications refusées</source>
         <translation>Thay đổi bị từ chối</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1007"/>
+        <location filename="../../modules/tags/window.py" line="1028"/>
         <source>Confirmer l&apos;application</source>
         <translation>Xác nhận áp dụng</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1038"/>
+        <location filename="../../modules/tags/window.py" line="1059"/>
         <source>Lot partiel : {done} / {total} fichier(s) modifié(s). Les modifications en attente restent liées aux {left} fichier(s) restant(s).</source>
         <translation>Lô một phần: (các) tệp đã sửa đổi {done} / {total}. Các thay đổi đang chờ xử lý vẫn được liên kết với (các) tệp {left} còn lại.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1078"/>
+        <location filename="../../modules/tags/window.py" line="1096"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>Không thể hoàn tác mà không có ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1107"/>
+        <location filename="../../modules/tags/window.py" line="1101"/>
         <source>Rien à annuler</source>
         <translation>Không có gì để hủy</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1107"/>
+        <location filename="../../modules/tags/window.py" line="1101"/>
         <source>Aucune application à annuler.</source>
         <translation>Không có ứng dụng nào để hủy.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1114"/>
+        <location filename="../../modules/tags/window.py" line="1109"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>Khôi phục trạng thái trước khi áp dụng ngày {date} trên {count} tệp?</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="815"/>
+        <source>Un élément par ligne (les virgules sont conservées).</source>
+        <translation>Mỗi dòng một mục (dấu phẩy được giữ nguyên).</translation>
     </message>
 </context>
 <context>
     <name>TakeoutEngine</name>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="435"/>
+        <location filename="../../modules/takeout/engine.py" line="449"/>
         <source>Aucun JSON compagnon trouvé.</source>
         <translation>Không tìm thấy JSON đồng hành.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="440"/>
+        <location filename="../../modules/takeout/engine.py" line="454"/>
         <source>JSON illisible : {name}</source>
         <translation>JSON không thể đọc được: {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="445"/>
+        <location filename="../../modules/takeout/engine.py" line="459"/>
         <source>Le JSON ne contient ni date ni position.</source>
         <translation>JSON không chứa ngày hoặc vị trí.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="538"/>
+        <location filename="../../modules/takeout/engine.py" line="552"/>
         <source>Fichier introuvable.</source>
         <translation>Không tìm thấy tệp.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="540"/>
+        <location filename="../../modules/takeout/engine.py" line="554"/>
         <source>Lien symbolique ou fichier spécial refusé : aucune écriture.</source>
         <translation>Liên kết tượng trưng hoặc tệp đặc biệt bị từ chối: không ghi.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="544"/>
+        <location filename="../../modules/takeout/engine.py" line="558"/>
         <source>Dossier en lecture seule : aucune écriture.</source>
         <translation>Thư mục chỉ đọc: không ghi.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="550"/>
+        <location filename="../../modules/takeout/engine.py" line="564"/>
         <source>Espace disque insuffisant pour réécrire le fichier.</source>
         <translation>Không đủ dung lượng đĩa để ghi lại tệp.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="631"/>
+        <location filename="../../modules/takeout/engine.py" line="645"/>
         <source>Format non modifiable ici : seule la date du fichier est mise à jour.</source>
         <translation>Không thể sửa định dạng tại đây: chỉ cập nhật ngày của tệp.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="649"/>
+        <location filename="../../modules/takeout/engine.py" line="663"/>
         <source>Date déjà présente : conservée.</source>
         <translation>Ngày đã có: giữ lại.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="656"/>
+        <location filename="../../modules/takeout/engine.py" line="670"/>
         <source>Certaines dates déjà présentes : conservées.</source>
         <translation>Một số ngày đã có: giữ lại.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="665"/>
+        <location filename="../../modules/takeout/engine.py" line="679"/>
         <source>Position déjà présente : conservée.</source>
         <translation>Vị trí đã có: giữ lại.</translation>
     </message>
@@ -6427,324 +6562,324 @@ Thêm thay đổi đang chờ này?</translation>
 <context>
     <name>TakeoutWindow</name>
     <message>
-        <location filename="../../modules/takeout/window.py" line="202"/>
+        <location filename="../../modules/takeout/window.py" line="203"/>
         <source>Fichier</source>
         <translation>Tài liệu</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="203"/>
+        <location filename="../../modules/takeout/window.py" line="204"/>
         <source>JSON</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="130"/>
-        <location filename="../../modules/takeout/window.py" line="204"/>
+        <location filename="../../modules/takeout/window.py" line="131"/>
+        <location filename="../../modules/takeout/window.py" line="205"/>
         <source>Date de prise de vue</source>
         <translation>Ngày chụp</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="205"/>
+        <location filename="../../modules/takeout/window.py" line="206"/>
         <source>Position</source>
         <translation>Chức vụ</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="206"/>
+        <location filename="../../modules/takeout/window.py" line="207"/>
         <source>État</source>
         <translation>Tình trạng</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="207"/>
+        <location filename="../../modules/takeout/window.py" line="208"/>
         <source>Détail</source>
         <translation>Chi tiết</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="28"/>
+        <location filename="../../modules/takeout/window.py" line="29"/>
         <source>Prêt</source>
         <translation>Sẵn sàng</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="29"/>
+        <location filename="../../modules/takeout/window.py" line="30"/>
         <source>Sans JSON</source>
         <translation>Không có JSON</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="30"/>
+        <location filename="../../modules/takeout/window.py" line="31"/>
         <source>JSON sans date ni GPS</source>
         <translation>JSON không có ngày hoặc GPS</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="31"/>
+        <location filename="../../modules/takeout/window.py" line="32"/>
         <source>JSON illisible</source>
         <translation>JSON không thể đọc được</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="32"/>
+        <location filename="../../modules/takeout/window.py" line="33"/>
         <source>Mis à jour</source>
         <translation>Đã cập nhật</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="33"/>
+        <location filename="../../modules/takeout/window.py" line="34"/>
         <source>Déjà renseigné</source>
         <translation>Đã thông báo</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="34"/>
+        <location filename="../../modules/takeout/window.py" line="35"/>
         <source>Date du fichier seule</source>
         <translation>Chỉ ngày của tệp</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="35"/>
+        <location filename="../../modules/takeout/window.py" line="36"/>
         <source>Erreur</source>
         <translation>Lỗi</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="71"/>
-        <location filename="../../modules/takeout/window.py" line="637"/>
+        <location filename="../../modules/takeout/window.py" line="72"/>
+        <location filename="../../modules/takeout/window.py" line="631"/>
         <source>Annuler la dernière application</source>
         <translation>Hoàn tác ứng dụng cuối cùng</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="72"/>
+        <location filename="../../modules/takeout/window.py" line="73"/>
         <source>Rétablit les valeurs d&apos;avant la dernière application de Takeout</source>
         <translation>Khôi phục giá trị trước lần áp dụng Takeout cuối</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="86"/>
+        <location filename="../../modules/takeout/window.py" line="87"/>
         <source>Glissez ici le dossier de l&apos;export Google Photos
 (les médias et leurs fichiers .json)</source>
         <translation>Kéo thả thư mục bản xuất Google Photos vào đây
 (media và các tệp .json của chúng)</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="92"/>
+        <location filename="../../modules/takeout/window.py" line="93"/>
         <source>Afficher :</source>
         <translation>Trưng bày :</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="94"/>
+        <location filename="../../modules/takeout/window.py" line="95"/>
         <source>Tout</source>
         <translation>Tất cả</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="95"/>
+        <location filename="../../modules/takeout/window.py" line="96"/>
         <source>Fichiers prêts</source>
         <translation>Tập tin sẵn sàng</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="96"/>
+        <location filename="../../modules/takeout/window.py" line="97"/>
         <source>Fichiers sans JSON</source>
         <translation>Tệp không có JSON</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="97"/>
+        <location filename="../../modules/takeout/window.py" line="98"/>
         <source>Fichiers en erreur</source>
         <translation>Tệp lỗi</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="98"/>
+        <location filename="../../modules/takeout/window.py" line="99"/>
         <source>Fichiers retirés</source>
         <translation>Đã xóa tệp</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="102"/>
+        <location filename="../../modules/takeout/window.py" line="103"/>
         <source>Retirer la sélection</source>
         <translation>Xóa lựa chọn</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="103"/>
+        <location filename="../../modules/takeout/window.py" line="104"/>
         <source>Retire les lignes sélectionnées de la liste, sans modifier les fichiers.</source>
         <translation>Xóa các dòng đã chọn khỏi danh sách mà không sửa đổi tệp.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="107"/>
+        <location filename="../../modules/takeout/window.py" line="108"/>
         <source>Vider la liste</source>
         <translation>Xóa danh sách</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="108"/>
+        <location filename="../../modules/takeout/window.py" line="109"/>
         <source>Vide la liste et les dossiers analysés, sans modifier les fichiers.</source>
         <translation>Làm trống danh sách và các thư mục được quét mà không sửa đổi các tập tin.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="114"/>
-        <location filename="../../modules/takeout/window.py" line="456"/>
+        <location filename="../../modules/takeout/window.py" line="115"/>
+        <location filename="../../modules/takeout/window.py" line="453"/>
         <source>Aucun fichier : déposez un export Google Photos.</source>
         <translation>Không có tệp: bỏ xuất Google Photos.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="118"/>
-        <location filename="../../modules/takeout/window.py" line="462"/>
+        <location filename="../../modules/takeout/window.py" line="119"/>
+        <location filename="../../modules/takeout/window.py" line="459"/>
         <source>Aucun dossier analysé.</source>
         <translation>Không có tập tin nào được phân tích.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="127"/>
+        <location filename="../../modules/takeout/window.py" line="128"/>
         <source>Réglages</source>
         <translation>Cài đặt</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="128"/>
+        <location filename="../../modules/takeout/window.py" line="129"/>
         <source>Écrire dans les fichiers</source>
         <translation>Ghi vào tập tin</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="131"/>
+        <location filename="../../modules/takeout/window.py" line="132"/>
         <source>Position GPS</source>
         <translation>Vị trí GPS</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="132"/>
+        <location filename="../../modules/takeout/window.py" line="133"/>
         <source>Écraser les valeurs déjà présentes</source>
         <translation>Ghi đè các giá trị đã có</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="133"/>
+        <location filename="../../modules/takeout/window.py" line="134"/>
         <source>Décoché : un fichier qui a déjà une date (ou une position) la garde.</source>
         <translation>Bỏ chọn: một tập tin đã có ngày (hoặc vị trí) sẽ giữ nó.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="134"/>
+        <location filename="../../modules/takeout/window.py" line="135"/>
         <source>Aligner la date de modification du fichier</source>
         <translation>Căn chỉnh ngày sửa đổi tập tin</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="135"/>
+        <location filename="../../modules/takeout/window.py" line="136"/>
         <source>Conserver une copie binaire de l&apos;original</source>
         <translation>Giữ một bản sao nhị phân của bản gốc</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="136"/>
+        <location filename="../../modules/takeout/window.py" line="137"/>
         <source>ExifTool conserve le fichier tel quel sous « nom.ext_original » avant modification. Une copie déjà présente n&apos;est pas remplacée. Cette copie n&apos;est pas supprimée par l&apos;annulation.</source>
         <translation>ExifTool giữ nguyên tập tin trong “Tên.ext_original” trước khi sửa đổi. Một bản sao đã có sẽ không được thay thế. Bản sao này không bị xóa bằng cách hủy bỏ.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="272"/>
+        <location filename="../../modules/takeout/window.py" line="273"/>
         <source>ExifTool est introuvable : « Démarrer » est désactivé. Indiquez son chemin dans les Préférences.</source>
         <translation>Không tìm thấy ExifTool: “Bắt đầu” bị tắt. Chỉ ra đường dẫn của nó trong Tùy chọn.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="466"/>
+        <location filename="../../modules/takeout/window.py" line="463"/>
         <source>{total} média(s) · {ready} prêt(s) · {done} mis à jour · {unchanged} déjà renseigné(s) · {mtime} date du fichier seule · {nodata} sans date ni position · {nojson} sans JSON · {illisible} JSON illisible · {errors} erreur(s) · {orphans} JSON sans média.</source>
         <translation>(Các) phương tiện {total} · {ready} đã sẵn sàng · {done} đã cập nhật · {unchanged} đã được nhập · Chỉ ngày của tệp {mtime} · {nodata} không có ngày hoặc vị trí · {nojson} không có JSON · {illisible} JSON không thể đọc được · Lỗi {errors} · {orphans} JSON không có phương tiện truyền thông.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="139"/>
+        <location filename="../../modules/takeout/window.py" line="140"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Bao gồm các thư mục con</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="146"/>
+        <location filename="../../modules/takeout/window.py" line="147"/>
         <source>Fuseau des dates des images</source>
         <translation>Vùng ngày của hình ảnh</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="148"/>
+        <location filename="../../modules/takeout/window.py" line="149"/>
         <source>UTC (recommandé, identique à Google)</source>
         <translation>UTC (được khuyến nghị, giống như Google)</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="149"/>
+        <location filename="../../modules/takeout/window.py" line="150"/>
         <source>Heure locale de cet ordinateur</source>
         <translation>Giờ địa phương của máy tính này</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="150"/>
+        <location filename="../../modules/takeout/window.py" line="151"/>
         <source>Google enregistre l&apos;heure en UTC. Le fuseau est aussi écrit dans le fichier (OffsetTime), donc la date reste exacte pour les logiciels qui le lisent. Les vidéos QuickTime sont toujours écrites en UTC.</source>
         <translation>Google ghi giờ theo UTC. Múi giờ cũng được ghi vào tệp (OffsetTime), nên ngày vẫn chính xác với phần mềm đọc được. Video QuickTime luôn được ghi theo UTC.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="282"/>
+        <location filename="../../modules/takeout/window.py" line="283"/>
         <source>Importer des fichiers</source>
         <translation>Nhập tệp</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="290"/>
+        <location filename="../../modules/takeout/window.py" line="291"/>
         <source>Importer le dossier de l&apos;export Google Photos</source>
         <translation>Nhập thư mục bản xuất Google Photos</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="318"/>
+        <location filename="../../modules/takeout/window.py" line="315"/>
         <source>Un traitement est en cours : réessayez dans un instant.</source>
         <translation>Đang xử lý: hãy thử lại sau giây lát.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="333"/>
+        <location filename="../../modules/takeout/window.py" line="330"/>
         <source>Fichier ignoré (format non pris en charge) : {name}</source>
         <translation>Tệp bị bỏ qua (định dạng không được hỗ trợ): {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="448"/>
+        <location filename="../../modules/takeout/window.py" line="445"/>
         <source>Aucun fichier retiré.</source>
         <translation>Không có tập tin nào bị xóa.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="450"/>
+        <location filename="../../modules/takeout/window.py" line="447"/>
         <source>Aucun fichier sans JSON.</source>
         <translation>Không có tệp nào không có JSON.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="452"/>
+        <location filename="../../modules/takeout/window.py" line="449"/>
         <source>Aucun fichier prêt.</source>
         <translation>Không có tập tin nào sẵn sàng.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="454"/>
+        <location filename="../../modules/takeout/window.py" line="451"/>
         <source>Aucun fichier en erreur.</source>
         <translation>Không có tập tin nào bị lỗi.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="460"/>
+        <location filename="../../modules/takeout/window.py" line="457"/>
         <source>{n} fichier(s) retiré(s) de la liste.</source>
         <translation>{n} tệp đã bị xóa khỏi danh sách.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="479"/>
+        <location filename="../../modules/takeout/window.py" line="476"/>
         <source>Aucun JSON compagnon trouvé.</source>
         <translation>Không tìm thấy JSON đồng hành.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="481"/>
+        <location filename="../../modules/takeout/window.py" line="478"/>
         <source>Le JSON ne contient ni date ni position.</source>
         <translation>JSON không chứa ngày hoặc vị trí.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="484"/>
+        <location filename="../../modules/takeout/window.py" line="481"/>
         <source>JSON illisible : {name}</source>
         <translation>JSON không thể đọc được: {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="562"/>
-        <location filename="../../modules/takeout/window.py" line="624"/>
+        <location filename="../../modules/takeout/window.py" line="559"/>
+        <location filename="../../modules/takeout/window.py" line="618"/>
         <source>ExifTool introuvable</source>
         <translation>Không tìm thấy ExifTool</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="563"/>
+        <location filename="../../modules/takeout/window.py" line="560"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>Không thể áp dụng mà không có ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="567"/>
+        <location filename="../../modules/takeout/window.py" line="564"/>
         <source>Rien à écrire</source>
         <translation>Không có gì để viết</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="568"/>
+        <location filename="../../modules/takeout/window.py" line="565"/>
         <source>Cochez au moins une option d&apos;écriture.</source>
         <translation>Hãy chọn ít nhất một tuỳ chọn ghi.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="572"/>
+        <location filename="../../modules/takeout/window.py" line="569"/>
         <source>Rien à appliquer</source>
         <translation>Không có gì để áp dụng</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="573"/>
+        <location filename="../../modules/takeout/window.py" line="570"/>
         <source>Aucun média prêt : ajoutez un dossier d&apos;export.</source>
         <translation>Chưa có media sẵn sàng: hãy thêm thư mục xuất.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="576"/>
+        <location filename="../../modules/takeout/window.py" line="573"/>
         <source>Les dates et positions de {count} fichier(s) vont être écrites dans les fichiers eux-mêmes.
 
 L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
@@ -6753,42 +6888,42 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 Trạng thái trước đó được lưu để cho phép hoàn tác.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="580"/>
+        <location filename="../../modules/takeout/window.py" line="577"/>
         <source>Une copie binaire de chaque original sera conservée à côté du fichier.</source>
         <translation>Một bản sao nhị phân của mỗi bản gốc sẽ được lưu giữ cùng với tập tin.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="584"/>
+        <location filename="../../modules/takeout/window.py" line="581"/>
         <source>Attention : {count} fichier(s) RAW seront modifiés sur place sans copie binaire. Cochez « Conserver une copie binaire de l&apos;original » pour garder l&apos;original.</source>
         <translation>Cảnh báo: (Các) tệp RAW {count} sẽ được sửa đổi tại chỗ mà không có bản sao nhị phân. Chọn “Giữ bản sao nhị phân của bản gốc” để giữ bản gốc.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="587"/>
+        <location filename="../../modules/takeout/window.py" line="584"/>
         <source>Continuer ?</source>
         <translation>Tiếp tục ?</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="588"/>
+        <location filename="../../modules/takeout/window.py" line="585"/>
         <source>Confirmer l&apos;application</source>
         <translation>Xác nhận áp dụng</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="625"/>
+        <location filename="../../modules/takeout/window.py" line="619"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>Không thể hoàn tác mà không có ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="631"/>
+        <location filename="../../modules/takeout/window.py" line="624"/>
         <source>Rien à annuler</source>
         <translation>Không có gì để hủy</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="632"/>
+        <location filename="../../modules/takeout/window.py" line="625"/>
         <source>Aucune application à annuler.</source>
         <translation>Không có ứng dụng nào để hủy.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="638"/>
+        <location filename="../../modules/takeout/window.py" line="632"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>Khôi phục trạng thái trước khi áp dụng ngày {date} trên {count} tệp?</translation>
     </message>
@@ -6796,12 +6931,12 @@ Trạng thái trước đó được lưu để cho phép hoàn tác.</translati
 <context>
     <name>TipsDialog</name>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="316"/>
+        <location filename="../../launcher/tips_dialog.py" line="424"/>
         <source>Conseils</source>
         <translation>Mẹo</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="327"/>
+        <location filename="../../launcher/tips_dialog.py" line="435"/>
         <source>Fermer</source>
         <translation>Đóng</translation>
     </message>
@@ -6809,133 +6944,129 @@ Trạng thái trước đó được lưu để cho phép hoàn tác.</translati
 <context>
     <name>TipsPage</name>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="94"/>
+        <location filename="../../launcher/tips_dialog.py" line="170"/>
         <source>Conseils</source>
+        <extracomment>Ordre conseillé des modules pour traiter un export Google Photos. Les étapes affichées suivent toujours cet ordre.</extracomment>
         <translation>Mẹo</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="95"/>
+        <location filename="../../launcher/tips_dialog.py" line="171"/>
         <source>Préparez, traitez et vérifiez vos photos sans perdre l&apos;original.</source>
         <translation>Chuẩn bị, xử lý và kiểm tra ảnh mà không mất bản gốc.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="102"/>
+        <location filename="../../launcher/tips_dialog.py" line="178"/>
         <source>Sections des conseils</source>
         <translation>Phần mẹo</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="107"/>
+        <location filename="../../launcher/tips_dialog.py" line="183"/>
         <source>Google Photos Takeout</source>
         <translation>Trích xuất trên Google Photos</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="108"/>
-        <location filename="../../launcher/tips_dialog.py" line="173"/>
+        <location filename="../../launcher/tips_dialog.py" line="184"/>
+        <location filename="../../launcher/tips_dialog.py" line="269"/>
         <source>Précautions</source>
         <translation>Các biện pháp phòng ngừa</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="141"/>
+        <location filename="../../launcher/tips_dialog.py" line="233"/>
         <source>De Google Photos à vos dossiers</source>
         <translation>Từ Google Photos tới các thư mục của bạn</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="142"/>
+        <location filename="../../launcher/tips_dialog.py" line="234"/>
         <source>L&apos;ordre recommandé pour traiter un export Google Photos :</source>
         <translation>Thứ tự khuyến nghị để xử lý bản xuất Google Photos:</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="148"/>
-        <source>Demandez l&apos;export à Google (Takeout), décompressez-le, puis réinjectez les dates et les positions GPS dans vos fichiers.</source>
-        <translation>Yêu cầu Google xuất (Takeout), giải nén, rồi đưa ngày và vị trí GPS trở lại tệp.</translation>
-    </message>
-    <message>
-        <location filename="../../launcher/tips_dialog.py" line="149"/>
+        <location filename="../../launcher/tips_dialog.py" line="242"/>
         <source>Écartez d&apos;abord les doublons : les étapes suivantes seront plus rapides et plus sûres.</source>
         <translation>Loại bỏ trùng lặp trước: các bước sau sẽ nhanh và an toàn hơn.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="150"/>
+        <location filename="../../launcher/tips_dialog.py" line="244"/>
         <source>Convertissez ensuite au format et à la qualité souhaités, par lots.</source>
         <translation>Sau đó chuyển đổi hàng loạt sang định dạng và chất lượng mong muốn.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="151"/>
+        <location filename="../../launcher/tips_dialog.py" line="245"/>
         <source>Comparez les effectifs des dossiers. « Vérifier le contenu » compare les octets et peut reconnaître les images réencodées ; les vidéos se comparent à la main.</source>
         <translation>So sánh số lượng tập tin. “Kiểm tra nội dung” so sánh byte và có thể nhận ra hình ảnh được mã hóa lại; các video được so sánh bằng tay.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="154"/>
+        <location filename="../../launcher/tips_dialog.py" line="248"/>
         <source>Inscrivez la date de prise de vue dans les noms pour classer les fichiers chronologiquement.</source>
         <translation>Viết ngày chụp vào tên để sắp xếp các tập tin theo thứ tự thời gian.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="182"/>
+        <location filename="../../launcher/tips_dialog.py" line="280"/>
         <source>Toujours garder une copie</source>
         <translation>Luôn giữ một bản sao</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="186"/>
+        <location filename="../../launcher/tips_dialog.py" line="284"/>
         <source>Vérifier l&apos;espace disque</source>
         <translation>Kiểm tra dung lượng ổ đĩa</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="190"/>
+        <location filename="../../launcher/tips_dialog.py" line="288"/>
         <source>Tester sur un petit lot</source>
         <translation>Thử nghiệm trên một lô nhỏ</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="194"/>
+        <location filename="../../launcher/tips_dialog.py" line="292"/>
         <source>Laisser la synchronisation tranquille</source>
         <translation>Để yên đồng bộ hóa</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="198"/>
+        <location filename="../../launcher/tips_dialog.py" line="296"/>
         <source>Ne pas interrompre brutalement</source>
         <translation>Đừng ngắt lời đột ngột</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="202"/>
+        <location filename="../../launcher/tips_dialog.py" line="300"/>
         <source>Comparer source et destination</source>
         <translation>So sánh nguồn và đích</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="203"/>
+        <location filename="../../launcher/tips_dialog.py" line="301"/>
         <source>Après une copie, comparez le contenu. Pour une conversion d&apos;image, activez « Vérifier le contenu » : le dHash reconnaît le JPEG et son AVIF ou WebP. Pour les vidéos, comparez la structure et les effectifs. Gardez le rapport jusqu&apos;à validation.</source>
         <translation>Sau khi sao chép, hãy so sánh nội dung. Để chuyển đổi hình ảnh, hãy kích hoạt “Kiểm tra nội dung”: dHash nhận dạng JPEG và AVIF hoặc WebP của nó. Đối với video, hãy so sánh cơ cấu và trình độ nhân sự. Giữ báo cáo cho đến khi được xác nhận.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="155"/>
+        <location filename="../../launcher/tips_dialog.py" line="249"/>
         <source>Terminez par les métadonnées : lecture, complément ou suppression des EXIF, IPTC et XMP.</source>
         <translation>Kết thúc với siêu dữ liệu: đọc, bổ sung hoặc xóa EXIF, IPTC và XMP.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="175"/>
+        <location filename="../../launcher/tips_dialog.py" line="271"/>
         <source>Quelques réflexes suffisent pour éviter la plupart des mauvaises surprises lors d&apos;un traitement en lot.</source>
         <translation>Vài thói quen là đủ để tránh phần lớn bất ngờ khi xử lý hàng loạt.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="183"/>
+        <location filename="../../launcher/tips_dialog.py" line="281"/>
         <source>Travaillez sur une copie et conservez l&apos;original intact jusqu&apos;à la vérification finale. En cas d&apos;erreur, il reste toujours récupérable.</source>
         <translation>Làm việc trên bản sao và giữ bản gốc nguyên vẹn cho đến khi kiểm tra cuối. Nếu có lỗi, vẫn luôn khôi phục được.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="187"/>
+        <location filename="../../launcher/tips_dialog.py" line="285"/>
         <source>Un export, ses conversions et ses sauvegardes peuvent occuper beaucoup de place. Libérez de l&apos;espace avant de lancer un gros lot.</source>
         <translation>Một bản xuất, các chuyển đổi và sao lưu có thể chiếm nhiều chỗ. Hãy giải phóng dung lượng trước khi chạy lô lớn.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="191"/>
+        <location filename="../../launcher/tips_dialog.py" line="289"/>
         <source>Commencez par quelques fichiers représentatifs, vérifiez le résultat, puis traitez le reste de la bibliothèque.</source>
         <translation>Bắt đầu với một vài tệp đại diện, kiểm tra kết quả, sau đó xử lý phần còn lại của thư viện.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="195"/>
+        <location filename="../../launcher/tips_dialog.py" line="293"/>
         <source>Évitez OneDrive, iCloud ou Dropbox pendant le traitement : une synchronisation en cours peut verrouiller ou modifier des fichiers.</source>
         <translation>Tránh OneDrive, iCloud hoặc Dropbox trong khi xử lý: quá trình đồng bộ hóa đang diễn ra có thể khóa hoặc sửa đổi tệp.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="199"/>
+        <location filename="../../launcher/tips_dialog.py" line="297"/>
         <source>Utilisez « Annuler » plutôt que de fermer l&apos;application ou de débrancher un disque pendant une écriture.</source>
         <translation>Dùng « Huỷ » thay vì đóng ứng dụng hoặc rút ổ đĩa khi đang ghi.</translation>
     </message>
@@ -6943,13 +7074,13 @@ Trạng thái trước đó được lưu để cho phép hoàn tác.</translati
 <context>
     <name>UndoWorker</name>
     <message>
-        <location filename="../../modules/dedup/workers.py" line="171"/>
+        <location filename="../../modules/dedup/workers.py" line="170"/>
         <source>Restauration depuis le journal…</source>
         <translation>Đang khôi phục từ nhật ký…</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="77"/>
-        <location filename="../../modules/dedup/workers.py" line="183"/>
+        <location filename="../../modules/dedup/workers.py" line="182"/>
         <source>{restored} fichier(s) restauré(s), {skipped} ignoré(s), {errors} erreur(s)</source>
         <translation>Đã khôi phục {restored} tệp, bỏ qua {skipped}, {errors} lỗi</translation>
     </message>
@@ -6958,16 +7089,16 @@ Trạng thái trước đó được lưu để cho phép hoàn tác.</translati
         <location filename="../../modules/rename/workers.py" line="316"/>
         <location filename="../../modules/rename/workers.py" line="330"/>
         <location filename="../../modules/rename/workers.py" line="337"/>
-        <location filename="../../modules/tags/workers.py" line="889"/>
+        <location filename="../../modules/tags/workers.py" line="891"/>
         <location filename="../../modules/takeout/workers.py" line="599"/>
         <source>{ok} fichier(s) restauré(s), {errors} erreur(s)</source>
         <translation>Đã khôi phục {ok} tệp, {errors} lỗi</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="80"/>
-        <location filename="../../modules/tags/workers.py" line="815"/>
-        <location filename="../../modules/tags/workers.py" line="821"/>
-        <location filename="../../modules/tags/workers.py" line="833"/>
+        <location filename="../../modules/tags/workers.py" line="817"/>
+        <location filename="../../modules/tags/workers.py" line="823"/>
+        <location filename="../../modules/tags/workers.py" line="835"/>
         <source>Aucune sauvegarde d&apos;annulation exploitable</source>
         <translation>Không có bản sao hoàn tác dùng được</translation>
     </message>
@@ -6975,27 +7106,27 @@ Trạng thái trước đó được lưu để cho phép hoàn tác.</translati
 <context>
     <name>Units</name>
     <message>
-        <location filename="../../core/fsutil.py" line="38"/>
+        <location filename="../../core/fsutil.py" line="40"/>
         <source>o</source>
         <translation>B</translation>
     </message>
     <message>
-        <location filename="../../core/fsutil.py" line="39"/>
+        <location filename="../../core/fsutil.py" line="41"/>
         <source>Ko</source>
         <translation>KB</translation>
     </message>
     <message>
-        <location filename="../../core/fsutil.py" line="40"/>
+        <location filename="../../core/fsutil.py" line="42"/>
         <source>Mo</source>
         <translation>MB</translation>
     </message>
     <message>
-        <location filename="../../core/fsutil.py" line="41"/>
+        <location filename="../../core/fsutil.py" line="43"/>
         <source>Go</source>
         <translation>GB</translation>
     </message>
     <message>
-        <location filename="../../core/fsutil.py" line="42"/>
+        <location filename="../../core/fsutil.py" line="44"/>
         <source>To</source>
         <translation>TB</translation>
     </message>
@@ -7004,45 +7135,45 @@ Trạng thái trước đó được lưu để cho phép hoàn tác.</translati
     <name>UpdateController</name>
     <message>
         <location filename="../../ui/updates_ui.py" line="99"/>
-        <location filename="../../ui/updates_ui.py" line="1601"/>
-        <location filename="../../ui/updates_ui.py" line="1612"/>
-        <location filename="../../ui/updates_ui.py" line="1617"/>
-        <location filename="../../ui/updates_ui.py" line="1697"/>
-        <location filename="../../ui/updates_ui.py" line="1701"/>
+        <location filename="../../ui/updates_ui.py" line="1600"/>
+        <location filename="../../ui/updates_ui.py" line="1611"/>
+        <location filename="../../ui/updates_ui.py" line="1616"/>
+        <location filename="../../ui/updates_ui.py" line="1696"/>
+        <location filename="../../ui/updates_ui.py" line="1700"/>
         <source>Mises à jour</source>
         <translation>Cập nhật</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1602"/>
+        <location filename="../../ui/updates_ui.py" line="1601"/>
         <source>Azimut utilise maintenant la version {version}.</source>
         <translation>Azimut hiện dùng phiên bản {version}.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1613"/>
+        <location filename="../../ui/updates_ui.py" line="1612"/>
         <source>L&apos;installation de la version {version} a échoué : {message}</source>
         <translation>Cài đặt phiên bản {version} thất bại: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1618"/>
+        <location filename="../../ui/updates_ui.py" line="1617"/>
         <source>L&apos;installation de la version {version} a été lancée.</source>
         <translation>Quá trình cài đặt phiên bản {version} đã bắt đầu.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1698"/>
+        <location filename="../../ui/updates_ui.py" line="1697"/>
         <source>Aucune mise à jour n&apos;a été retenue : la release publiée a été ignorée (date ou version incohérente).</source>
         <translation>Không có bản cập nhật nào được giữ lại: bản phát hành đã bị bỏ qua (ngày hoặc phiên bản không nhất quán).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1702"/>
+        <location filename="../../ui/updates_ui.py" line="1701"/>
         <source>Azimut est à jour.</source>
         <translation>Azimut đã được cập nhật.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="542"/>
-        <location filename="../../ui/updates_ui.py" line="1457"/>
-        <location filename="../../ui/updates_ui.py" line="1505"/>
-        <location filename="../../ui/updates_ui.py" line="1610"/>
-        <location filename="../../ui/updates_ui.py" line="1739"/>
+        <location filename="../../ui/updates_ui.py" line="1456"/>
+        <location filename="../../ui/updates_ui.py" line="1504"/>
+        <location filename="../../ui/updates_ui.py" line="1609"/>
+        <location filename="../../ui/updates_ui.py" line="1738"/>
         <source>Erreur inconnue.</source>
         <translation>Lỗi không xác định.</translation>
     </message>
@@ -7072,87 +7203,87 @@ Trạng thái trước đó được lưu để cho phép hoàn tác.</translati
         <translation>Mở thư mục</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="695"/>
-        <location filename="../../ui/updates_ui.py" line="981"/>
-        <location filename="../../ui/updates_ui.py" line="991"/>
-        <location filename="../../ui/updates_ui.py" line="1030"/>
-        <location filename="../../ui/updates_ui.py" line="1052"/>
-        <location filename="../../ui/updates_ui.py" line="1068"/>
-        <location filename="../../ui/updates_ui.py" line="1088"/>
-        <location filename="../../ui/updates_ui.py" line="1100"/>
-        <location filename="../../ui/updates_ui.py" line="1123"/>
-        <location filename="../../ui/updates_ui.py" line="1133"/>
-        <location filename="../../ui/updates_ui.py" line="1144"/>
-        <location filename="../../ui/updates_ui.py" line="1166"/>
-        <location filename="../../ui/updates_ui.py" line="1179"/>
-        <location filename="../../ui/updates_ui.py" line="1185"/>
-        <location filename="../../ui/updates_ui.py" line="1196"/>
-        <location filename="../../ui/updates_ui.py" line="1205"/>
-        <location filename="../../ui/updates_ui.py" line="1292"/>
-        <location filename="../../ui/updates_ui.py" line="1305"/>
+        <location filename="../../ui/updates_ui.py" line="694"/>
+        <location filename="../../ui/updates_ui.py" line="980"/>
+        <location filename="../../ui/updates_ui.py" line="990"/>
+        <location filename="../../ui/updates_ui.py" line="1029"/>
+        <location filename="../../ui/updates_ui.py" line="1051"/>
+        <location filename="../../ui/updates_ui.py" line="1067"/>
+        <location filename="../../ui/updates_ui.py" line="1087"/>
+        <location filename="../../ui/updates_ui.py" line="1099"/>
+        <location filename="../../ui/updates_ui.py" line="1122"/>
+        <location filename="../../ui/updates_ui.py" line="1132"/>
+        <location filename="../../ui/updates_ui.py" line="1143"/>
+        <location filename="../../ui/updates_ui.py" line="1165"/>
+        <location filename="../../ui/updates_ui.py" line="1178"/>
+        <location filename="../../ui/updates_ui.py" line="1184"/>
+        <location filename="../../ui/updates_ui.py" line="1195"/>
+        <location filename="../../ui/updates_ui.py" line="1204"/>
+        <location filename="../../ui/updates_ui.py" line="1291"/>
+        <location filename="../../ui/updates_ui.py" line="1304"/>
         <source>Mise à jour d&apos;Azimut</source>
         <translation>cập nhật Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="704"/>
+        <location filename="../../ui/updates_ui.py" line="703"/>
         <source>La version {version} est disponible.</source>
         <translation>Phiên bản {version} có sẵn.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="710"/>
+        <location filename="../../ui/updates_ui.py" line="709"/>
         <source>Version installée : {version}</source>
         <translation>Phiên bản đã cài đặt: {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="722"/>
+        <location filename="../../ui/updates_ui.py" line="721"/>
         <source>Cette version doit être installée manuellement.</source>
         <translation>Phiên bản này phải được cài đặt thủ công.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="727"/>
+        <location filename="../../ui/updates_ui.py" line="726"/>
         <source>Aucun paquet n&apos;est proposé pour cette installation. Ouvrez la page de téléchargement.</source>
         <translation>Không có gói nào được cung cấp cho cài đặt này. Mở trang tải xuống.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="731"/>
+        <location filename="../../ui/updates_ui.py" line="730"/>
         <source>Voir les nouveautés</source>
         <translation>Xem có gì mới</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="744"/>
+        <location filename="../../ui/updates_ui.py" line="743"/>
         <source>Progression du téléchargement</source>
         <translation>Tiến trình tải xuống</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="762"/>
+        <location filename="../../ui/updates_ui.py" line="761"/>
         <source>Ignorer cette version</source>
         <translation>Bỏ qua phiên bản này</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="765"/>
+        <location filename="../../ui/updates_ui.py" line="764"/>
         <source>Plus tard</source>
         <translation>Sau đó</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="768"/>
+        <location filename="../../ui/updates_ui.py" line="767"/>
         <source>Télécharger la mise à jour</source>
         <translation>Tải xuống bản cập nhật</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="771"/>
+        <location filename="../../ui/updates_ui.py" line="770"/>
         <source>Annuler</source>
         <translation>Hủy</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="779"/>
-        <location filename="../../ui/updates_ui.py" line="1381"/>
+        <location filename="../../ui/updates_ui.py" line="778"/>
+        <location filename="../../ui/updates_ui.py" line="1380"/>
         <source>Fermer</source>
         <translation>Đóng</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="108"/>
-        <location filename="../../ui/updates_ui.py" line="800"/>
-        <location filename="../../ui/updates_ui.py" line="1374"/>
+        <location filename="../../ui/updates_ui.py" line="799"/>
+        <location filename="../../ui/updates_ui.py" line="1373"/>
         <source>Ouvrir la page de téléchargement</source>
         <translation>Mở trang tải xuống</translation>
     </message>
@@ -7168,145 +7299,145 @@ Trạng thái trước đó được lưu để cho phép hoàn tác.</translati
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="533"/>
-        <location filename="../../ui/updates_ui.py" line="1124"/>
+        <location filename="../../ui/updates_ui.py" line="1123"/>
         <source>L&apos;installation n&apos;a pas pu démarrer. Ouvrez le dossier et installez le paquet manuellement.</source>
         <translation>Không thể bắt đầu cài đặt. Hãy mở thư mục và cài đặt gói thủ công.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="694"/>
-        <location filename="../../ui/updates_ui.py" line="1344"/>
+        <location filename="../../ui/updates_ui.py" line="693"/>
+        <location filename="../../ui/updates_ui.py" line="1343"/>
         <source>Installer une ancienne version</source>
         <translation>Cài đặt phiên bản cũ hơn</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="703"/>
+        <location filename="../../ui/updates_ui.py" line="702"/>
         <source>La version {version} est antérieure à la version installée.</source>
         <translation>Phiên bản {version} cũ hơn phiên bản đã cài đặt.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="829"/>
+        <location filename="../../ui/updates_ui.py" line="828"/>
         <source>{size} · publiée le {date}</source>
         <translation>{size} · được xuất bản trên {date}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="833"/>
+        <location filename="../../ui/updates_ui.py" line="832"/>
         <source>Publiée le {date}</source>
         <translation>Xuất bản trên {date}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="853"/>
+        <location filename="../../ui/updates_ui.py" line="852"/>
         <source>Terminez le traitement en cours avant d&apos;installer la mise à jour.</source>
         <translation>Hoàn tất quá trình xử lý hiện tại trước khi cài đặt bản cập nhật.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="872"/>
+        <location filename="../../ui/updates_ui.py" line="871"/>
         <source>Téléchargement en cours…</source>
         <translation>Đang tải xuống…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="925"/>
+        <location filename="../../ui/updates_ui.py" line="924"/>
         <source>Téléchargement terminé et vérifié.</source>
         <translation>Tải xuống hoàn tất và được xác minh.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="954"/>
-        <location filename="../../ui/updates_ui.py" line="1303"/>
+        <location filename="../../ui/updates_ui.py" line="953"/>
+        <location filename="../../ui/updates_ui.py" line="1302"/>
         <source>Erreur inconnue.</source>
         <translation>Lỗi không xác định.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="955"/>
+        <location filename="../../ui/updates_ui.py" line="954"/>
         <source>Téléchargement impossible : {message}</source>
         <translation>Không thể tải xuống: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="966"/>
+        <location filename="../../ui/updates_ui.py" line="965"/>
         <source>Téléchargement annulé ; il reprendra à cet endroit.</source>
         <translation>Tải xuống bị hủy; nó sẽ tiếp tục ở vị trí này.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="982"/>
+        <location filename="../../ui/updates_ui.py" line="981"/>
         <source>Le dossier de téléchargement n&apos;a pas pu être ouvert.</source>
         <translation>Không thể mở được thư mục tải xuống.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="992"/>
-        <location filename="../../ui/updates_ui.py" line="1053"/>
+        <location filename="../../ui/updates_ui.py" line="991"/>
+        <location filename="../../ui/updates_ui.py" line="1052"/>
         <source>Un traitement est en cours. Terminez-le avant d&apos;installer la mise à jour.</source>
         <translation>Việc điều trị đang được tiến hành. Hoàn thành nó trước khi cài đặt bản cập nhật.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1002"/>
+        <location filename="../../ui/updates_ui.py" line="1001"/>
         <source>Vérification du fichier…</source>
         <translation>Đang kiểm tra tệp…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1031"/>
+        <location filename="../../ui/updates_ui.py" line="1030"/>
         <source>Le fichier téléchargé est incomplet ou a changé. Téléchargez à nouveau la mise à jour.</source>
         <translation>Tệp đã tải xuống không đầy đủ hoặc đã thay đổi. Tải xuống bản cập nhật một lần nữa.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1306"/>
+        <location filename="../../ui/updates_ui.py" line="1305"/>
         <source>L&apos;installation n&apos;a pas pu être terminée : {message}</source>
         <translation>Không thể hoàn tất cài đặt: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1101"/>
+        <location filename="../../ui/updates_ui.py" line="1100"/>
         <source>L&apos;installation va demander le mot de passe administrateur, remplacer Azimut et le redémarrer. Continuer ?</source>
         <translation>Quá trình cài đặt sẽ hỏi mật khẩu quản trị viên, thay thế Azimut và khởi động lại nó. Tiếp tục?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1145"/>
+        <location filename="../../ui/updates_ui.py" line="1144"/>
         <source>L&apos;installeur va s&apos;ouvrir et fermer Azimut. Continuer ?</source>
         <translation>Trình cài đặt sẽ mở và đóng Azimut. Tiếp tục ?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1215"/>
+        <location filename="../../ui/updates_ui.py" line="1214"/>
         <source>Installation de la mise à jour…</source>
         <translation>Đang cài đặt bản cập nhật…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1278"/>
+        <location filename="../../ui/updates_ui.py" line="1277"/>
         <source>Mise à jour installée. Redémarrage…</source>
         <translation>Đã cài đặt bản cập nhật. Khởi động lại…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1293"/>
+        <location filename="../../ui/updates_ui.py" line="1292"/>
         <source>Mise à jour installée. Redémarrez Azimut.</source>
         <translation>Đã cài đặt bản cập nhật. Khởi động lại Azimut.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="525"/>
-        <location filename="../../ui/updates_ui.py" line="1089"/>
-        <location filename="../../ui/updates_ui.py" line="1167"/>
+        <location filename="../../ui/updates_ui.py" line="1088"/>
+        <location filename="../../ui/updates_ui.py" line="1166"/>
         <source>L&apos;installeur n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>Trình cài đặt không thể mở được. Mở thư mục và khởi chạy nó bằng tay.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="529"/>
-        <location filename="../../ui/updates_ui.py" line="1180"/>
+        <location filename="../../ui/updates_ui.py" line="1179"/>
         <source>Le DMG n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>DMG không thể mở được. Mở thư mục và khởi chạy nó bằng tay.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1069"/>
-        <location filename="../../ui/updates_ui.py" line="1134"/>
+        <location filename="../../ui/updates_ui.py" line="1068"/>
+        <location filename="../../ui/updates_ui.py" line="1133"/>
         <source>Cette version va remplacer Azimut et le redémarrer. Continuer ?</source>
         <translation>Phiên bản này sẽ thay thế Azimut và khởi động lại nó. Tiếp tục?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1206"/>
+        <location filename="../../ui/updates_ui.py" line="1205"/>
         <source>Fermez Azimut avant de remplacer l&apos;ancienne version.</source>
         <translation>Đóng Azimut trước khi thay thế phiên bản cũ.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="537"/>
-        <location filename="../../ui/updates_ui.py" line="1197"/>
+        <location filename="../../ui/updates_ui.py" line="1196"/>
         <source>Le paquet a été téléchargé. Installez-le avec le centre de logiciels de votre système.</source>
         <translation>Gói đã được tải xuống. Cài đặt nó với trung tâm phần mềm của hệ thống của bạn.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1186"/>
+        <location filename="../../ui/updates_ui.py" line="1185"/>
         <source>Le paquet va s&apos;ouvrir dans le centre de logiciels. Continuer ?</source>
         <translation>Gói sẽ mở trong Trung tâm phần mềm. Tiếp tục ?</translation>
     </message>
@@ -7869,58 +8000,58 @@ Trạng thái trước đó được lưu để cho phép hoàn tác.</translati
 <context>
     <name>VideoPreview</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="659"/>
-        <location filename="../../ui/media_preview.py" line="660"/>
+        <location filename="../../ui/media_preview.py" line="624"/>
+        <location filename="../../ui/media_preview.py" line="625"/>
         <source>Lire ou mettre en pause</source>
         <translation>Chơi hoặc tạm dừng</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="663"/>
+        <location filename="../../ui/media_preview.py" line="628"/>
         <source>Position dans le média</source>
         <translation>Vị trí trong tệp media</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="688"/>
+        <location filename="../../ui/media_preview.py" line="653"/>
         <source>Couper ou rétablir le son</source>
         <translation>Tắt tiếng hoặc bật tiếng</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="691"/>
-        <location filename="../../ui/media_preview.py" line="698"/>
+        <location filename="../../ui/media_preview.py" line="656"/>
+        <location filename="../../ui/media_preview.py" line="663"/>
         <source>Volume</source>
         <translation>Âm lượng</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="744"/>
+        <location filename="../../ui/media_preview.py" line="709"/>
         <source>Lecture vidéo indisponible
 (installez PySide6-Addons)</source>
         <translation>Tính năng phát lại video không khả dụng
 (cài đặt PySide6-Addons)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="785"/>
+        <location filename="../../ui/media_preview.py" line="750"/>
         <source>Chargement…</source>
         <translation>Đang tải…</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="974"/>
+        <location filename="../../ui/media_preview.py" line="939"/>
         <source>Mettre en pause</source>
         <translation>Tạm dừng</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="974"/>
+        <location filename="../../ui/media_preview.py" line="939"/>
         <source>Lire</source>
         <translation>Đọc</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="984"/>
+        <location filename="../../ui/media_preview.py" line="949"/>
         <source>Lecture impossible
 {reason}</source>
         <translation>Không thể phát
 {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="951"/>
+        <location filename="../../ui/media_preview.py" line="916"/>
         <source>Aperçu vidéo limité (codec non pris en charge)</source>
         <translation>Xem trước video giới hạn (codec không được hỗ trợ)</translation>
     </message>
@@ -7931,41 +8062,41 @@ Trạng thái trước đó được lưu để cho phép hoàn tác.</translati
         <location filename="../../launcher/welcome_dialog.py" line="736"/>
         <location filename="../../launcher/welcome_dialog.py" line="765"/>
         <location filename="../../launcher/welcome_dialog.py" line="886"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1295"/>
         <location filename="../../launcher/welcome_dialog.py" line="1296"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1313"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1297"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1314"/>
         <source>Bienvenue dans Azimut</source>
         <translation>Chào mừng đến với Azimut</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="766"/>
         <location filename="../../launcher/welcome_dialog.py" line="888"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1298"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1314"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1299"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1315"/>
         <source>Quelques réglages, puis vous êtes prêt.</source>
         <translation>Vài cài đặt là bạn đã sẵn sàng.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1044"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1302"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1367"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1045"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1303"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1369"/>
         <source>Vos outils</source>
         <translation>Công cụ của bạn</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1045"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1307"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1369"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1046"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1308"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1371"/>
         <source>Six modules pour préparer, convertir, vérifier et ranger vos médias.</source>
         <translation>Sáu mô-đun để chuẩn bị, chuyển đổi, kiểm tra và sắp xếp phương tiện của bạn.</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="883"/>
-        <location filename="../../launcher/welcome_dialog.py" line="958"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1011"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1312"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1345"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1361"/>
+        <location filename="../../launcher/welcome_dialog.py" line="959"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1012"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1313"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1347"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1363"/>
         <source>Aperçu en direct</source>
         <translation>Xem trước trực tiếp</translation>
     </message>
@@ -7973,76 +8104,76 @@ Trạng thái trước đó được lưu để cho phép hoàn tác.</translati
         <location filename="../../launcher/welcome_dialog.py" line="857"/>
         <location filename="../../launcher/welcome_dialog.py" line="892"/>
         <location filename="../../launcher/welcome_dialog.py" line="909"/>
-        <location filename="../../launcher/welcome_dialog.py" line="975"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1303"/>
+        <location filename="../../launcher/welcome_dialog.py" line="976"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1304"/>
         <source>Chaque choix s&apos;applique immédiatement ; l&apos;aperçu en tient compte.</source>
         <translation>Mỗi lựa chọn được áp dụng ngay; phần xem trước sẽ phản ánh.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1380"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1382"/>
         <source>Ignorer</source>
         <translation>Bỏ qua</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1382"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1384"/>
         <source>Fermer l&apos;accueil ; les réglages choisis sont conservés.</source>
         <translation>Đóng màn hình chào mừng; các cài đặt đã chọn được giữ lại.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1277"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1278"/>
         <source>Commencer</source>
         <translation>Bắt đầu</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="908"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1300"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1301"/>
         <source>Apparence</source>
         <translation>Vẻ bề ngoài</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="974"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1301"/>
+        <location filename="../../launcher/welcome_dialog.py" line="975"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1302"/>
         <source>Icônes</source>
         <translation>Biểu tượng</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1279"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1280"/>
         <source>Ouvrir Azimut avec ces réglages. Vous pourrez les modifier dans Préférences.</source>
         <translation>Mở Azimut với các cài đặt này. Bạn có thể thay đổi sau trong Tùy chọn.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1344"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1346"/>
         <source>Aperçu de la sélection de ligne</source>
         <translation>Xem trước đánh dấu hàng</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1403"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1405"/>
         <source>Les icônes Papicons restent fixes ; choisissez Lucide Animées pour les voir s&apos;animer.</source>
         <translation>Biểu tượng Papicons đứng yên; chọn Lucide Động để thấy chúng chuyển động.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1407"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1409"/>
         <source>Les animations sont réduites : l&apos;icône reste fixe. Désactivez « Réduire les animations » pour la voir bouger.</source>
         <translation>Hoạt ảnh đang được giảm: biểu tượng đứng yên. Tắt “Giảm hình ảnh động” để thấy nó chuyển động.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1411"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1413"/>
         <source>Survolez l&apos;icône : elle s&apos;anime lorsque les animations sont actives.</source>
         <translation>Di chuột qua biểu tượng: nó chuyển động khi hoạt ảnh được bật.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1435"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1437"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: danh mục sắp ra mắt, dự phòng sang tiếng Anh rồi tiếng Pháp.</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="856"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1299"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1300"/>
         <source>Choisissez votre langue</source>
         <translation>Chọn ngôn ngữ của bạn</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1277"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1278"/>
         <source>Suivant</source>
         <translation>Tiếp theo</translation>
     </message>
@@ -8050,42 +8181,42 @@ Trạng thái trước đó được lưu để cho phép hoàn tác.</translati
 <context>
     <name>Widgets</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="38"/>
+        <location filename="../../ui/media_preview.py" line="37"/>
         <source>Aperçu indisponible</source>
         <translation>Xem trước không có sẵn</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="350"/>
+        <location filename="../../ui/widgets.py" line="302"/>
         <source>disponible</source>
         <translation>có sẵn</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="350"/>
+        <location filename="../../ui/widgets.py" line="302"/>
         <source>facultatif ou incomplet</source>
         <translation>tùy chọn hoặc không đầy đủ</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="351"/>
+        <location filename="../../ui/widgets.py" line="303"/>
         <source>introuvable ou en erreur</source>
         <translation>không tìm thấy hoặc có lỗi</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="351"/>
+        <location filename="../../ui/widgets.py" line="303"/>
         <source>information</source>
         <translation>thông tin</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="352"/>
+        <location filename="../../ui/widgets.py" line="304"/>
         <source>état inconnu</source>
         <translation>trạng thái không xác định</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="2177"/>
+        <location filename="../../ui/table_widgets.py" line="227"/>
         <source>Aucun élément</source>
         <translation>Không có mục nào</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="259"/>
+        <location filename="../../ui/media_preview.py" line="224"/>
         <source>{label}
 {name}
 (ffmpeg requis pour l&apos;aperçu)</source>
@@ -8094,7 +8225,7 @@ Trạng thái trước đó được lưu để cho phép hoàn tác.</translati
 (cần ffmpeg để xem trước)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="376"/>
+        <location filename="../../ui/media_preview.py" line="341"/>
         <source>PDF
 {name}
 (aperçu indisponible : installez poppler ou Ghostscript)</source>
@@ -8103,14 +8234,14 @@ Trạng thái trước đó được lưu để cho phép hoàn tác.</translati
 (xem trước không khả dụng: cài poppler hoặc Ghostscript)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="393"/>
+        <location filename="../../ui/media_preview.py" line="358"/>
         <source>Audio
 {name}</source>
         <translation>Âm thanh
 {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="423"/>
+        <location filename="../../ui/media_preview.py" line="388"/>
         <source>Vidéo
 {name}
 (ffmpeg requis pour l&apos;aperçu)</source>
@@ -8119,7 +8250,7 @@ Trạng thái trước đó được lưu để cho phép hoàn tác.</translati
 (cần ffmpeg để xem trước)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="445"/>
+        <location filename="../../ui/media_preview.py" line="410"/>
         <source>Vidéo
 {name}
 ({reason})</source>
@@ -8128,7 +8259,7 @@ Trạng thái trước đó được lưu để cho phép hoàn tác.</translati
 ({reason})</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="475"/>
+        <location filename="../../ui/media_preview.py" line="440"/>
         <source>Image</source>
         <translation>Hình ảnh</translation>
     </message>
@@ -8137,13 +8268,13 @@ Trạng thái trước đó được lưu để cho phép hoàn tác.</translati
     <name>WriteWorker</name>
     <message>
         <location filename="../../core/history.py" line="94"/>
-        <location filename="../../modules/tags/workers.py" line="577"/>
+        <location filename="../../modules/tags/workers.py" line="578"/>
         <source>Modifications refusées : {reason}</source>
         <translation>Thay đổi bị từ chối: {reason}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="95"/>
-        <location filename="../../modules/tags/workers.py" line="618"/>
+        <location filename="../../modules/tags/workers.py" line="619"/>
         <source>{ok} fichier(s) modifié(s), {errors} erreur(s)</source>
         <translation>Đã sửa {ok} tệp, {errors} lỗi</translation>
     </message>
@@ -8151,47 +8282,47 @@ Trạng thái trước đó được lưu để cho phép hoàn tác.</translati
 <context>
     <name>_GpsDialog</name>
     <message>
-        <location filename="../../modules/tags/window.py" line="48"/>
+        <location filename="../../modules/tags/window.py" line="46"/>
         <source>Définir la position GPS</source>
         <translation>Đặt vị trí GPS</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="52"/>
+        <location filename="../../modules/tags/window.py" line="50"/>
         <source>ex. 48.8584 (entre -90 et 90)</source>
         <translation>bán tại. 48,8584 (từ -90 đến 90)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="53"/>
+        <location filename="../../modules/tags/window.py" line="51"/>
         <source>ex. 2.2945 (entre -180 et 180)</source>
         <translation>bán tại. 2,2945 (từ -180 đến 180)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="54"/>
+        <location filename="../../modules/tags/window.py" line="52"/>
         <source>facultative, en mètres</source>
         <translation>không bắt buộc, tính bằng mét</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="55"/>
+        <location filename="../../modules/tags/window.py" line="53"/>
         <source>Latitude :</source>
         <translation>Vĩ độ:</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="56"/>
+        <location filename="../../modules/tags/window.py" line="54"/>
         <source>Longitude :</source>
         <translation>Kinh độ:</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="57"/>
+        <location filename="../../modules/tags/window.py" line="55"/>
         <source>Altitude :</source>
         <translation>Độ cao:</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="64"/>
+        <location filename="../../modules/tags/window.py" line="62"/>
         <source>Ajouter</source>
         <translation>Thêm vào</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="65"/>
+        <location filename="../../modules/tags/window.py" line="63"/>
         <source>Annuler</source>
         <translation>Hủy bỏ</translation>
     </message>

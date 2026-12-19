@@ -1,11 +1,14 @@
 """Boîte de préférences : langue, thème, taille du texte, chemins personnalisés des binaires."""
 from __future__ import annotations
 
+import os
+import sys
 import threading
 from pathlib import Path
 
-from PySide6.QtCore import QCoreApplication, QElapsedTimer, QTimer, Qt, Signal
+from PySide6.QtCore import QCoreApplication, QElapsedTimer, QProcess, QTimer, Qt, Signal
 from PySide6.QtWidgets import (
+    QApplication,
     QDialog,
     QFrame,
     QGridLayout,
@@ -150,21 +153,22 @@ class PreferencesPage(QWidget):
             min(range(len(ZOOM_CHOICES)), key=lambda i: abs(ZOOM_CHOICES[i] - current)))
         appearance.addWidget(QLabel(self.tr("Thème")), 0, 0)
         appearance.addWidget(self.theme_combo, 0, 1)
-        self.kit_combo = SegmentedControl()
+        self.kit_combo = SegmentedControl(fit_width=True)
         self.kit_combo.addItem(self.tr("Azimut"), "azimut")
         self.kit_combo.addItem(self.tr("Dune"), "dune")
         self.kit_combo.addItem(self.tr("Boréale"), "boreale")
         self.kit_combo.addItem(self.tr("Graphite"), "graphite")
+        self.kit_combo.addItem(self.tr("Améthyste"), "amethyste")
         self.kit_combo.setCurrentIndex(max(0, self.kit_combo.findData(self._theme.kit())))
         self.kit_combo.setToolTip(self.tr(
             "Kit de couleurs de l'interface. Le mode clair ou sombre reste réglé par « Thème »."))
         kit_label = QLabel(self.tr("Kit de couleurs"))
         kit_label.setBuddy(self.kit_combo)
         self.kit_combo.setAccessibleName(kit_label.text())
-        appearance.addWidget(kit_label, 1, 0)
-        appearance.addWidget(self.kit_combo, 1, 1)
-        appearance.addWidget(QLabel(self.tr("Taille du texte")), 2, 0)
-        appearance.addWidget(self.zoom_combo, 2, 1, Qt.AlignmentFlag.AlignLeft)
+        appearance.addWidget(kit_label, 1, 0, 1, 3)
+        appearance.addWidget(self.kit_combo, 2, 0, 1, 3)
+        appearance.addWidget(QLabel(self.tr("Taille du texte")), 3, 0)
+        appearance.addWidget(self.zoom_combo, 3, 1, Qt.AlignmentFlag.AlignLeft)
         self.icon_combo = SegmentedControl()
         self.icon_combo.addItem(self.tr("Papicons"), "papicons")
         self.icon_combo.addItem(self.tr("Lucide Animées"), "animated")
@@ -172,8 +176,8 @@ class PreferencesPage(QWidget):
         self.icon_combo.setToolTip(self.tr(
             "Papicons : icônes pleines historiques. Lucide Animées : icônes au trait, animées au "
             "survol (sans animation si « Réduire les animations » est actif)."))
-        appearance.addWidget(QLabel(self.tr("Icônes")), 3, 0)
-        appearance.addWidget(self.icon_combo, 3, 1)
+        appearance.addWidget(QLabel(self.tr("Icônes")), 4, 0)
+        appearance.addWidget(self.icon_combo, 4, 1)
         self.selection_combo = SegmentedControl()
         self.selection_combo.addItem(self.tr("Barre"), "bar")
         self.selection_combo.addItem(self.tr("Encadré"), "outline")
@@ -182,8 +186,8 @@ class PreferencesPage(QWidget):
         self.selection_combo.setToolTip(self.tr(
             "Marque la ligne choisie dans les tableaux et les arbres : barre orange à gauche, "
             "ou fin encadrement orange."))
-        appearance.addWidget(QLabel(self.tr("Sélection de ligne")), 4, 0)
-        appearance.addWidget(self.selection_combo, 4, 1)
+        appearance.addWidget(QLabel(self.tr("Sélection de ligne")), 5, 0)
+        appearance.addWidget(self.selection_combo, 5, 1)
         # La troisième colonne absorbe la largeur restante : les contrôles restent
         # collés à leur libellé au lieu de flotter au milieu de la carte.
         appearance.setColumnStretch(2, 1)
@@ -271,6 +275,17 @@ class PreferencesPage(QWidget):
         self.old_version_button.setProperty("kind", "secondary")
         self.old_version_button.clicked.connect(self._choose_old_version)
         updates_card.body_layout.addWidget(self.old_version_button, 0, Qt.AlignmentFlag.AlignLeft)
+        self.uninstall_button = QPushButton(self.tr("Désinstaller Azimut…"))
+        self.uninstall_button.setProperty("kind", "secondary")
+        self.uninstall_button.clicked.connect(self._uninstall_azimut)
+        updates_card.body_layout.addWidget(self.uninstall_button, 0, Qt.AlignmentFlag.AlignLeft)
+        uninstall_hint = QLabel(self.tr(
+            "Retire Azimut de cet ordinateur (paquet, AppImage, archive, Windows, macOS ou "
+            "Microsoft Store). Vos préférences, votre historique et vos fichiers ne sont pas "
+            "supprimés."))
+        uninstall_hint.setWordWrap(True)
+        uninstall_hint.setProperty("role", "muted")
+        updates_card.body_layout.addWidget(uninstall_hint)
         updates_layout.addWidget(updates_card)
         updates_layout.addStretch(1)
         self.content_stack.addWidget(updates_page)
@@ -893,6 +908,155 @@ class PreferencesPage(QWidget):
         finally:
             dialog.deleteLater()
 
+    def _uninstall_error_text(self, exc: object) -> str:
+        """Message affichable d'une erreur de désinstallation, traduit par code stable."""
+        code = getattr(exc, "code", "")
+        tool_message = self.tr(
+            "Le gestionnaire de paquets requis ou l'autorisation administrateur est indisponible. "
+            "Désinstallez Azimut avec votre gestionnaire de paquets.")
+        failed_message = self.tr("Le gestionnaire de paquets n'a pas pu désinstaller Azimut.")
+        messages = {
+            "uninstall_unsupported": self.tr(
+                "La désinstallation automatique n'est pas disponible pour cette installation. "
+                "Supprimez Azimut avec l'outil prévu par votre système ou manuellement."),
+            "uninstall_target_invalid": self.tr(
+                "L'emplacement de l'installation n'a pas pu être vérifié. Supprimez Azimut manuellement."),
+            "uninstall_read_only": self.tr(
+                "Azimut se trouve dans un dossier non modifiable par votre compte. Supprimez-le avec "
+                "les droits administrateur."),
+            "uninstall_package_unknown": self.tr(
+                "Le paquet système de cette installation n'a pas pu être identifié. Désinstallez Azimut "
+                "avec votre gestionnaire de paquets."),
+            "uninstall_package_tool_missing": tool_message,
+            "uninstall_package_auth_unavailable": tool_message,
+            "uninstall_package_auth_cancelled": self.tr(
+                "L'autorisation administrateur a été refusée ou annulée."),
+            "uninstall_package_timeout": self.tr(
+                "La désinstallation a dépassé le délai imparti."),
+            "uninstall_package_failed": failed_message,
+            "uninstall_package_invalid": failed_message,
+            "uninstall_store_managed": self.tr(
+                "Azimut est installé depuis le Microsoft Store : désinstallez-le dans "
+                "Paramètres → Applications."),
+        }
+        known = messages.get(code) if isinstance(code, str) else None
+        if known:
+            return known
+        fallback = str(exc)
+        return fallback or self.tr("La désinstallation a échoué.")
+
+    def _uninstall_blocked_by_busy(self) -> bool:
+        """Vrai si la fenêtre hôte signale un traitement en cours."""
+        widget: QWidget | None = self
+        seen: set[int] = set()
+        while widget is not None and id(widget) not in seen:
+            seen.add(id(widget))
+            controller = getattr(widget, "_update_controller", None)
+            provider = getattr(controller, "_busy_provider", None)
+            if callable(provider) and provider():
+                return True
+            busy = getattr(widget, "is_busy", None)
+            if callable(busy) and busy():
+                return True
+            tab_busy = getattr(widget, "_tab_busy", None)
+            if isinstance(tab_busy, set) and tab_busy:
+                return True
+            widget = widget.parentWidget()
+        return False
+
+    def _uninstall_azimut(self) -> None:
+        """Désinstalle l'installation courante (paquet, archive, Windows ou macOS)."""
+        if self._uninstall_blocked_by_busy():
+            QMessageBox.warning(
+                self, self.tr("Désinstaller Azimut"),
+                self.tr("Un traitement est en cours. Terminez-le avant de désinstaller Azimut."))
+            return
+        from azimut.core.updates.install import detect_install_target
+        from azimut.core.updates.uninstall import (
+            UninstallError,
+            prepare_uninstall,
+            remove_system_package_plan,
+        )
+
+        try:
+            plan = prepare_uninstall(detect_install_target())
+        except UninstallError as exc:
+            QMessageBox.information(
+                self, self.tr("Désinstaller Azimut"), self._uninstall_error_text(exc))
+            return
+        if plan.method == "package":
+            question = self.tr(
+                "Désinstaller le paquet « {package} » avec le gestionnaire de paquets de votre "
+                "système ? Une autorisation administrateur sera demandée. Vos préférences et vos "
+                "fichiers ne seront pas supprimés.").format(package=plan.package_name or "azimut")
+        elif plan.method == "appimage":
+            question = self.tr(
+                "Supprimer le fichier AppImage « {path} » ? "
+                "Vos préférences et vos fichiers ne seront pas supprimés.").format(path=plan.path)
+        elif plan.method == "inno":
+            question = self.tr(
+                "Lancer le désinstalleur Windows d'Azimut ? Azimut va se fermer. "
+                "Vos préférences et vos fichiers ne seront pas supprimés.")
+        elif plan.method == "dmg":
+            question = self.tr(
+                "Déplacer « {path} » dans la Corbeille ? "
+                "Vos préférences et vos fichiers ne seront pas supprimés.").format(path=plan.path)
+        else:
+            question = self.tr(
+                "Supprimer le dossier d'installation « {path} » ? "
+                "Vos préférences et vos fichiers ne seront pas supprimés.").format(path=plan.path)
+        answer = QMessageBox.question(
+            self, self.tr("Désinstaller Azimut"), question,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No)
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        if plan.method == "package":
+            try:
+                remove_system_package_plan(plan)
+            except UninstallError as exc:
+                QMessageBox.warning(
+                    self, self.tr("Désinstaller Azimut"),
+                    self.tr("La désinstallation a échoué : {message}").format(
+                        message=self._uninstall_error_text(exc)))
+                return
+            QMessageBox.information(
+                self, self.tr("Désinstaller Azimut"),
+                self.tr("Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés."))
+            QApplication.quit()
+            return
+        if not self._start_uninstall_helper(plan):
+            QMessageBox.warning(
+                self, self.tr("Désinstaller Azimut"),
+                self.tr("La suppression n'a pas pu être lancée. Supprimez Azimut manuellement : {path}")
+                .format(path=plan.path))
+            return
+        QApplication.quit()
+
+    def _start_uninstall_helper(self, plan) -> bool:
+        """Lance le processus détaché de désinstallation et retourne vrai s'il a démarré."""
+        from azimut.core.updates.uninstall import (
+            UninstallError,
+            removal_command,
+            windows_portable_removal_command,
+        )
+        try:
+            if plan.method == "inno":
+                argv = [sys.executable]
+                if not getattr(sys, "frozen", False):
+                    argv.append(str(Path(sys.argv[0]).resolve()))
+                argv += ["--apply-uninstall-inno", str(os.getpid()),
+                         str(plan.path), str(plan.executable)]
+                program, args = argv[0], argv[1:]
+            elif plan.method == "portable":
+                program, args = windows_portable_removal_command(plan, pid=os.getpid())
+            else:
+                program, args = removal_command(plan, pid=os.getpid())
+            detached = QProcess.startDetached(program, args)
+            return detached[0] if isinstance(detached, tuple) else bool(detached)
+        except (OSError, RuntimeError, UninstallError):
+            return False
+
     def _on_pref_save_failed(self, reason: str) -> None:
         """Une écriture de préférence a échoué : ne jamais annoncer un faux succès."""
         self._save_failed = True
@@ -985,7 +1149,8 @@ class PreferencesDialog(GlassDialog):
                      "appearance_preview", "language_combo", "save_button",
                      "fields", "chips", "detect_buttons", "reduce_motion",
                      "reduce_transparency", "high_contrast", "notification_sound",
-                     "updates_check", "check_updates_button", "old_version_button"):
+                     "updates_check", "check_updates_button", "old_version_button",
+                     "uninstall_button"):
             setattr(self, name, getattr(self.page, name))
         self.fit_to_content(self.page.scroll, min_width=680)
 

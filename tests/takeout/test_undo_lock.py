@@ -140,3 +140,25 @@ def test_takeout_undo_missing_record_reports_error_without_locking(tmp_path, sto
     """Clé inconnue : UndoWorker rend son résultat d'erreur habituel, sans exception."""
     result = _run(tw.TakeoutUndoWorker(Path("/nonexistent/exiftool"), "cle-absente"))
     assert result == {"restored": [], "failed": 0, "failed_paths": [], "remaining": 0}
+
+
+def test_takeout_window_lists_and_undoes_orphan_parts(tmp_path, store, qapp, monkeypatch):
+    """Un lot Takeout sans document principal reste visible et annulable par sa clé de partie."""
+    from azimut.modules.takeout import window as win
+    from azimut.modules.takeout.window import TakeoutWindow
+
+    key = "20260102-030405-000001"
+    item = {"path": str(tmp_path / "a.jpg"), "index": 1, "before": {"XMP-dc:Title": "A"}}
+    store.save(tags.undo_parts_collection(eng.UNDO_COLLECTION), tags.undo_part_key(key, 1),
+               {"file": item})
+    monkeypatch.setattr(win.binaries, "require", lambda _name: Path("/usr/bin/exiftool"))
+    w = TakeoutWindow()
+    try:
+        assert w._undo_btn.isEnabled()
+        started: list[object] = []
+        monkeypatch.setattr(w, "run_worker", lambda worker, **kwargs: started.append(worker))
+        monkeypatch.setattr(w, "_confirm", lambda *args, **kwargs: True)
+        w._undo_last()
+        assert started and started[0]._key == key
+    finally:
+        w.close()

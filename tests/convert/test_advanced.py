@@ -16,6 +16,7 @@ from azimut.modules.convert.advanced import Overrides, apply_overrides
 
 ALL_ENC = frozenset({"libsvtav1", "libaom-av1", "libx264", "mjpeg", "libwebp",
                      "h264_nvenc", "hevc_nvenc", "h264_qsv", "hevc_qsv", "h264_vaapi", "hevc_vaapi",
+                     "h264_amf", "hevc_amf",
                      "libmp3lame", "aac", "libopus", "flac", "pcm_s16be", "pcm_s24le"})
 
 
@@ -41,6 +42,33 @@ def _dispose_convert_windows():
             widget.deleteLater()
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     app.processEvents()
+
+
+def _forbid_memory_wait(monkeypatch):
+    """Échoue vite si la garde mémoire s'active alors que la case est décochée."""
+    from azimut.core.workers import BaseWorker
+
+    def forbid(_self):
+        raise AssertionError("La garde mémoire ne doit pas être appelée quand l'option est désactivée.")
+
+    monkeypatch.setattr(BaseWorker, "wait_for_memory", forbid)
+
+
+def _wait_until_idle(win, timeout=180.0):
+    """Attend la fin du worker en traitant les événements Qt ; échoue avec le journal."""
+    import time
+
+    from PySide6.QtTest import QTest
+
+    deadline = time.monotonic() + timeout
+    while win.is_busy() and time.monotonic() < deadline:
+        QTest.qWait(20)
+    if win.is_busy():
+        try:
+            logs = win.log_panel.toPlainText()
+        except Exception:  # noqa: BLE001 - diagnostic seulement
+            logs = ""
+        pytest.fail(f"Traitement toujours en cours après {timeout:.0f} s.\nJournal :\n{logs}")
 
 
 def probe_result(encoders, failed=frozenset()):
@@ -106,6 +134,8 @@ def test_presets_follow_available_encoder():
     assert advanced.preset_choices(profiles.get_profile("video_mp4_h264_nvenc")) == advanced.NVENC_PRESETS
     assert advanced.preset_choices(profiles.get_profile("video_mp4_h265_qsv")) == advanced.QSV_PRESETS
     assert advanced.preset_choices(profiles.get_profile("video_mp4_h264_vaapi")) == ()
+    assert advanced.preset_choices(profiles.get_profile("video_mp4_h264_amf")) == advanced.AMF_PRESETS
+    assert advanced.preset_choices(profiles.get_profile("video_mp4_h265_amf")) == advanced.AMF_PRESETS
 
 
 def test_overrides_roundtrip_and_tolerance():
@@ -209,6 +239,7 @@ def test_every_codec_gets_the_right_sliders(window):
     assert names["video_mp4_av1_nvenc"] == names["video_mp4_av1_qsv"] == {"crf", "preset"}
     assert names["video_mp4_h264_vaapi"] == names["video_mp4_h265_vaapi"] == {"crf"}
     assert names["video_mp4_av1_vaapi"] == {"crf"}
+    assert names["video_mp4_h264_amf"] == names["video_mp4_h265_amf"] == {"crf", "preset"}
     assert names["video_webm_vp9"] == {"crf", "preset"}
     assert names["video_mp4_mpeg4"] == names["video_mpg_mpeg2"] == names["video_ogv_theora"] == {"quality"}
     assert names["video_mov_prores"] == {"preset"}
@@ -372,9 +403,6 @@ def test_on_run_applies_the_deinterlace_option(qapp, tmp_path, monkeypatch, dein
     """Chemin réel fenêtre → worker → sortie : une source entrelacée passe à 50 i/s, ou reste à 25 i/s."""
     import shutil
     import subprocess
-    import time
-
-    from PySide6.QtTest import QTest
 
     from azimut.modules.convert import engine
     from azimut.modules.convert.window import ConvertWindow
@@ -405,11 +433,11 @@ def test_on_run_applies_the_deinterlace_option(qapp, tmp_path, monkeypatch, dein
         monkeypatch.setattr(engine, "disk_shortfalls", lambda *args, **kwargs: [])
         win.chk_takeout.setChecked(False)              # pas de JSON compagnon à chercher
         win.codec_tree.chk_memory.setChecked(False)    # la garde mémoire dépend de la RAM libre de l'hôte
+        assert win._convert_options().memory_guard is False
+        _forbid_memory_wait(monkeypatch)
         win.chk_deinterlace.setChecked(deinterlace)
         win.on_run()
-        deadline = time.monotonic() + 90
-        while win.is_busy() and time.monotonic() < deadline:
-            QTest.qWait(20)
+        _wait_until_idle(win)
         assert not win.is_busy()
         produced = list(out.glob("*.webm"))
         assert len(produced) == 1, produced
@@ -429,10 +457,8 @@ def test_on_run_applies_the_deinterlace_option(qapp, tmp_path, monkeypatch, dein
 def test_on_run_applies_the_name_ext_option(qapp, tmp_path, monkeypatch, keep_ext, expected):
     """Le chemin réel fenêtre → worker → sortie suit l'option, dans les deux états."""
     import shutil
-    import time
 
     from PIL import Image
-    from PySide6.QtTest import QTest
 
     from azimut.modules.convert import engine
     from azimut.modules.convert.window import ConvertWindow
@@ -469,10 +495,10 @@ def test_on_run_applies_the_name_ext_option(qapp, tmp_path, monkeypatch, keep_ex
             win.chk_name_ext.setChecked(False)
         win.chk_takeout.setChecked(False)              # pas de rapport SANS_JSON parasite
         win.codec_tree.chk_memory.setChecked(False)    # la garde mémoire dépend de la RAM libre de l'hôte
+        assert win._convert_options().memory_guard is False
+        _forbid_memory_wait(monkeypatch)
         win.on_run()
-        deadline = time.monotonic() + 20
-        while win.is_busy() and time.monotonic() < deadline:
-            QTest.qWait(20)
+        _wait_until_idle(win)
         assert not win.is_busy()
         assert (out / expected).is_file()
         assert not (out / ("photo.png" if keep_ext else "photo_jpg.png")).exists()
@@ -673,6 +699,28 @@ def test_probe_hardware_only_tests_listed_hardware_encoders(qapp, monkeypatch):
                                    {"h264_nvenc", "hevc_nvenc", "h264_qsv", "h264_vaapi", "libx264"})
     assert failed == frozenset({"hevc_nvenc", "h264_qsv", "h264_vaapi"})
     assert len(calls) == 4 and all(cmd[0] == "ffmpeg" for cmd in calls)
+
+
+def test_probe_hardware_tests_amf_like_other_drivers(qapp, monkeypatch):
+    from azimut.core.workers import BaseWorker, ProcessResult
+    from azimut.modules.convert import workers
+
+    class FakeWorker(BaseWorker):
+        pass
+
+    w = FakeWorker()
+    calls: list[list[str]] = []
+
+    def fake_run(cmd, **_kwargs):
+        calls.append(cmd)
+        encoder = cmd[cmd.index("-c:v") + 1]
+        return ProcessResult(0 if encoder == "h264_amf" else -1, "", "AMF failed")
+
+    monkeypatch.setattr(w, "run_process", fake_run)
+    monkeypatch.setattr(w, "emit_log", lambda *_args, **_kwargs: None)
+    failed = workers.probe_hardware(w, Path("ffmpeg"), {"h264_amf", "hevc_amf", "libx264"})
+    assert failed == frozenset({"hevc_amf"})
+    assert [cmd[cmd.index("-c:v") + 1] for cmd in calls] == ["h264_amf", "hevc_amf"]
 
 
 def test_probe_hardware_skips_vaapi_without_a_device(qapp, monkeypatch):

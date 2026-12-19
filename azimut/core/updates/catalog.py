@@ -72,8 +72,15 @@ def _parse_utc(value: str, *, field: str) -> datetime:
 def parse_catalog(catalog_bytes: bytes, signature_bytes: bytes, *,
                   now: datetime, expected_manifest_url: str,
                   expected_repository: str = REPOSITORY,
-                  max_age: timedelta = MAX_CATALOG_AGE) -> Catalog:
-    """Vérifie la signature, le schéma, le dépôt, le manifeste lié et la fraîcheur."""
+                  max_age: timedelta = MAX_CATALOG_AGE,
+                  require_fresh: bool = True) -> Catalog:
+    """Vérifie la signature, le schéma, le dépôt et le manifeste lié.
+
+    Si ``require_fresh`` est vrai (défaut), la date du catalogue doit aussi être fraîche
+    (ni trop ancienne ni dans le futur). Si faux, seuls la signature et les champs liés
+    sont contrôlés : le mode automatique peut alors vérifier la liaison d'un catalogue
+    périmé au manifeste.
+    """
     if not isinstance(catalog_bytes, bytes):
         raise ManifestError("Catalogue de mise à jour illisible.", code="catalog_unreadable")
     if not catalog_bytes or len(catalog_bytes) > MAX_CATALOG_BYTES:
@@ -122,15 +129,16 @@ def parse_catalog(catalog_bytes: bytes, signature_bytes: bytes, *,
     if tag != f"v{version}":
         raise ManifestError("Le tag du catalogue ne correspond pas à sa version.",
                             code="catalog_tag_mismatch")
-    now_utc = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
-    now_utc = now_utc.astimezone(timezone.utc)
-    if generated_dt > now_utc + MAX_CATALOG_FUTURE_SKEW:
-        raise UpdateError("Le catalogue de mise à jour est daté dans le futur.",
-                          code="catalog_future")
-    allowed_age = min(timedelta(seconds=max_age_seconds), max_age)
-    if now_utc - generated_dt > allowed_age:
-        raise UpdateError("Le catalogue de mise à jour est trop ancien.",
-                          code="catalog_stale")
+    if require_fresh:
+        now_utc = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
+        now_utc = now_utc.astimezone(timezone.utc)
+        if generated_dt > now_utc + MAX_CATALOG_FUTURE_SKEW:
+            raise UpdateError("Le catalogue de mise à jour est daté dans le futur.",
+                              code="catalog_future")
+        allowed_age = min(timedelta(seconds=max_age_seconds), max_age)
+        if now_utc - generated_dt > allowed_age:
+            raise UpdateError("Le catalogue de mise à jour est trop ancien.",
+                              code="catalog_stale")
     return Catalog(
         schema=schema,
         generated_at=generated_at,

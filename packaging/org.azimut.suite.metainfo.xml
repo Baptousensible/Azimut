@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.azimut.suite</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Azimut</name>
+  <summary>Suite d'utilitaires pour fichiers photo, vidéo et audio</summary>
+  <summary xml:lang="en">Toolkit for photo, video and audio files</summary>
+  <description>
+    <p>Azimut réunit Dedup, Takeout, Convert, Scope, Rename et Tags dans une seule interface pour comparer, traiter, renommer et ranger vos fichiers photo, vidéo et audio.</p>
+    <p xml:lang="en">Azimut brings together Dedup, Takeout, Convert, Scope, Rename and Tags in one interface to compare, process, rename and organize your photo, video and audio files.</p>
+  </description>
+  <developer id="io.github.baptousensible">
+    <name>Azimut</name>
+  </developer>
+  <launchable type="desktop-id">azimut.desktop</launchable>
+  <url type="homepage">https://github.com/Baptousensible/Azimut</url>
+  <url type="bugtracker">https://github.com/Baptousensible/Azimut/issues</url>
+  <pkgname>azimut</pkgname>
+  <provides>
+    <binary>Azimut</binary>
+    <binary>azimut</binary>
+  </provides>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Graphics</category>
+    <category>Utility</category>
+  </categories>
+  <keywords>
+    <keyword>photo</keyword>
+    <keyword>video</keyword>
+    <keyword>audio</keyword>
+    <keyword>conversion</keyword>
+    <keyword>dedup</keyword>
+    <keyword>rename</keyword>
+  </keywords>
+  <content_rating type="oars-1.1"/>
+</component>

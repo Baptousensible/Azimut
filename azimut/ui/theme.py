@@ -264,6 +264,32 @@ _KIT_SOURCE: dict[str, dict[str, dict[str, str]]] = {
             "action": "#5b9bf8", "action_hover": "#8bbaff",
         },
     },
+    "amethyste": {
+        "light": {
+            "bg": "#d9d2e2", "surface": "#faf7fd", "surface_alt": "#ede7f4",
+            "surface_sunken": "#e7dfef", "border": "#b8a9c9", "text": "#2a1b3d",
+            "muted": "#5f526d", "primary": "#6d28d9", "primary_hover": "#5b21b6",
+            "success": "#2f7554", "success_hover": "#276346", "danger": "#b83a48",
+            "danger_hover": "#9f2f3c", "accent": "#6d28d9", "accent_hover": "#5b21b6",
+            "focus": "#5b21b6", "secondary": "#e9e1f2", "secondary_hover": "#dcd1e9",
+            "ok_txt": "#24573c", "warn_txt": "#683f07", "err_txt": "#7b1f2c",
+            "info_txt": "#254760", "ok_bg": "#c3d9c9", "warn_bg": "#d1b99a",
+            "err_bg": "#e5bcc4", "info_bg": "#bdd1e3",
+            "action": "#5b21b6", "action_hover": "#4c1d95",
+        },
+        "dark": {
+            "bg": "#100d15", "surface": "#1b1624", "surface_alt": "#1b1624",
+            "surface_sunken": "#292136", "border": "#3d3150", "text": "#f4effa",
+            "muted": "#b6a9c7", "primary": "#b18cff", "primary_hover": "#c9adff",
+            "success": "#4aa774", "success_hover": "#62bd8b", "danger": "#e06a88",
+            "danger_hover": "#eb8aa2", "accent": "#b18cff", "accent_hover": "#c9adff",
+            "focus": "#c9adff", "secondary": "#261e33", "secondary_hover": "#332846",
+            "ok_txt": "#86d9b0", "warn_txt": "#ffc58a", "err_txt": "#ff9bb0",
+            "info_txt": "#a8c9ee", "ok_bg": "#16372a", "warn_bg": "#3d2b18",
+            "err_bg": "#3e1f2a", "info_bg": "#172e45",
+            "action": "#b18cff", "action_hover": "#c9adff",
+        },
+    },
 }
 
 
@@ -301,6 +327,7 @@ _KIT_HIGH_CONTRAST: dict[str, dict[str, tuple[str, str]]] = {
     "dune": {"border": ("#8d7761", "#8f8176"), "focus": ("#7d3007", "#ffb877")},
     "boreale": {"border": ("#5d7d85", "#6f8b94"), "focus": ("#075964", "#8ff5e6")},
     "graphite": {"border": ("#71777e", "#7f848b"), "focus": ("#173f8c", "#a9caff")},
+    "amethyste": {"border": ("#7a6792", "#7b6b90"), "focus": ("#4c1d95", "#d7c3ff")},
 }
 
 
@@ -383,6 +410,10 @@ _KIT_AURORA: dict[str, dict[str, tuple[tuple[float, float, float, str, int], ...
     "graphite": {
         "light": ((0.30, -0.20, 1.0, "#5b8fd8", 12),),
         "dark": ((0.30, -0.20, 1.0, "#5b9bf8", 12),),
+    },
+    "amethyste": {
+        "light": ((0.25, -0.16, 0.95, "#8b5cf6", 17), (0.84, -0.12, 0.70, "#ec6f9a", 10)),
+        "dark": ((0.25, -0.16, 0.95, "#8b5cf6", 24), (0.84, -0.12, 0.70, "#d9468f", 12)),
     },
 }
 
@@ -832,7 +863,7 @@ class ThemeManager(QObject):
         return self._theme
 
     def kit(self) -> str:
-        """Kit de couleurs courant : « azimut », « dune », « boreale » ou « graphite »."""
+        """Kit de couleurs courant : « azimut », « dune », « boreale », « graphite » ou « amethyste »."""
         return self._kit
 
     def resolved_theme(self, appearance: str | None = None) -> str:

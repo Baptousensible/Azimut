@@ -1,0 +1,396 @@
+"""Désinstallation d'Azimut : paquets, archives, Windows et macOS, sans Qt.
+
+La désinstallation ne supprime jamais les données utilisateur (préférences, historique,
+journaux). Chaque cible est vérifiée avant toute action :
+
+- paquet `.deb` / `.rpm` : seul le paquet « azimut » qui possède l'exécutable est retiré ;
+- AppImage : seul un fichier exécutable régulier est supprimé, après la fermeture d'Azimut ;
+- archive portable Linux : seul un dossier `Azimut` / `Azimut-…` contenant l'application est
+  supprimé, après la fermeture d'Azimut ;
+- Windows Inno : le désinstalleur `unins000.exe` du dossier d'installation est lancé après la
+  fermeture d'Azimut ;
+- Windows portable : le dossier `Azimut…` contenant `Azimut.exe` est supprimé après la
+  fermeture d'Azimut par une commande PowerShell détachée ;
+- macOS : le bundle `Azimut.app` vérifié est déplacé dans la Corbeille après la fermeture ;
+- Microsoft Store : Azimut est géré par Windows, la désinstallation passe par Paramètres.
+"""
+from __future__ import annotations
+
+import base64
+import os
+import stat
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+
+from azimut.core.logs import get_logger
+from azimut.core.updates.apply import UpdateApplyError
+from azimut.core.updates.install import (
+    InstallKind,
+    InstallTarget,
+    linux_package_name,
+)
+from azimut.core.updates.manifest import UpdateError
+from azimut.core.updates.package_install import (
+    can_remove_package,
+    remove_system_package,
+)
+
+log = get_logger(__name__)
+
+
+class UninstallError(UpdateError):
+    """Une désinstallation n'a pas pu être préparée ou exécutée."""
+
+
+@dataclass(frozen=True)
+class UninstallPlan:
+    """Cible vérifiée prête à être désinstallée."""
+
+    kind: InstallKind
+    method: str                     # « package », « appimage », « tar », « inno », « portable » ou « dmg »
+    package_name: str | None = None
+    path: Path | None = None
+    executable: Path | None = None
+
+
+def _fail(message: str, code: str) -> None:
+    raise UninstallError(message, code=code)
+
+
+def _invalid_target() -> None:
+    _fail("L'emplacement de l'installation n'a pas pu être vérifié.",
+          "uninstall_target_invalid")
+
+
+def _unsupported() -> None:
+    _fail("La désinstallation automatique n'est pas disponible pour cette installation.",
+          "uninstall_unsupported")
+
+
+def _is_real_directory(path: Path) -> bool:
+    try:
+        info = os.lstat(path)
+    except OSError:
+        return False
+    return stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode)
+
+
+def _is_regular_file(path: Path) -> bool:
+    try:
+        info = os.lstat(path)
+    except OSError:
+        return False
+    return stat.S_ISREG(info.st_mode) and not stat.S_ISLNK(info.st_mode)
+
+
+def _resolved_pair(root: Path, executable: Path) -> tuple[Path, Path, Path]:
+    """Résout racine, exécutable et dossier personnel, ou refuse la cible."""
+    try:
+        root_real = root.resolve(strict=True)
+        executable_real = executable.resolve(strict=True)
+        home = Path.home().resolve()
+    except (OSError, RuntimeError):
+        _invalid_target()
+    if root_real == Path(root_real.anchor) or root_real == home or root_real in home.parents:
+        _invalid_target()
+    return root_real, executable_real, home
+
+
+def _plan_package(target: InstallTarget) -> UninstallPlan:
+    if not can_remove_package(target.kind):
+        _fail("Le gestionnaire de paquets requis ou l'autorisation administrateur est indisponible.",
+              "uninstall_package_tool_missing")
+    executable = target.install_path
+    if executable is None:
+        _invalid_target()
+    package_name = linux_package_name(target.kind, Path(executable))
+    if package_name is None:
+        _fail("Le paquet système de cette installation n'a pas pu être identifié.",
+              "uninstall_package_unknown")
+    return UninstallPlan(target.kind, "package", package_name=package_name)
+
+
+def _plan_appimage(target: InstallTarget) -> UninstallPlan:
+    path = target.install_path
+    if path is None:
+        _invalid_target()
+    path = Path(path)
+    if not path.is_absolute():
+        _invalid_target()
+    try:
+        info = os.lstat(path)
+        if not stat.S_ISREG(info.st_mode) or not os.access(path, os.X_OK):
+            _invalid_target()
+        real = path.resolve(strict=True)
+    except (OSError, RuntimeError):
+        _invalid_target()
+    parent = real.parent
+    if not _is_real_directory(parent):
+        _invalid_target()
+    if not os.access(parent, os.W_OK | os.X_OK):
+        _fail("Azimut se trouve dans un dossier non modifiable par votre compte.",
+              "uninstall_read_only")
+    return UninstallPlan(InstallKind.APPIMAGE, "appimage", path=real)
+
+
+def _plan_tar(target: InstallTarget) -> UninstallPlan:
+    root = target.install_root
+    executable = target.install_path
+    if root is None or executable is None:
+        _invalid_target()
+    root = Path(root)
+    executable = Path(executable)
+    if not root.is_absolute() or not executable.is_absolute():
+        _invalid_target()
+    if not _is_real_directory(root):
+        _invalid_target()
+    root_real, executable_real, _home = _resolved_pair(root, executable)
+    if root_real not in executable_real.parents:
+        _invalid_target()
+    archive_layout = (
+        root.name.startswith("Azimut-")
+        and (root_real / "LISEZMOI.txt").is_file()
+        and (root_real / "Azimut" / "Azimut").is_file()
+    )
+    folder_layout = root.name == "Azimut" and (root_real / "Azimut").is_file()
+    if not (archive_layout or folder_layout):
+        _invalid_target()
+    try:
+        expected = ((root_real / "Azimut" / "Azimut") if archive_layout
+                    else (root_real / "Azimut")).resolve(strict=True)
+    except (OSError, RuntimeError):
+        _invalid_target()
+    if executable_real != expected:
+        _invalid_target()
+    if not os.access(root_real.parent, os.W_OK | os.X_OK):
+        _fail("Azimut se trouve dans un dossier non modifiable par votre compte.",
+              "uninstall_read_only")
+    return UninstallPlan(InstallKind.TAR, "tar", path=root_real)
+
+
+def _plan_inno(target: InstallTarget) -> UninstallPlan:
+    root = target.install_root
+    executable = target.install_path
+    if root is None or executable is None:
+        _invalid_target()
+    root = Path(root)
+    executable = Path(executable)
+    if not root.is_absolute() or not executable.is_absolute():
+        _invalid_target()
+    if not _is_real_directory(root):
+        _invalid_target()
+    root_real, executable_real, _home = _resolved_pair(root, executable)
+    if (executable_real.parent != root_real
+            or executable_real.name.lower() != "azimut.exe"
+            or not _is_regular_file(executable_real)):
+        _invalid_target()
+    if not _is_regular_file(root_real / "unins000.exe"):
+        _invalid_target()
+    return UninstallPlan(InstallKind.INNO, "inno", path=root_real,
+                         executable=executable_real)
+
+
+def _plan_portable(target: InstallTarget) -> UninstallPlan:
+    root = target.install_root
+    executable = target.install_path
+    if root is None or executable is None:
+        _invalid_target()
+    root = Path(root)
+    executable = Path(executable)
+    if not root.is_absolute() or not executable.is_absolute():
+        _invalid_target()
+    if not _is_real_directory(root):
+        _invalid_target()
+    root_real, executable_real, _home = _resolved_pair(root, executable)
+    if (not root_real.name.casefold().startswith("azimut")
+            or executable_real.parent != root_real
+            or executable_real.name.lower() != "azimut.exe"
+            or not _is_regular_file(executable_real)
+            or not _is_real_directory(root_real / "_internal")):
+        _invalid_target()
+    if not os.access(root_real.parent, os.W_OK | os.X_OK):
+        _fail("Azimut se trouve dans un dossier non modifiable par votre compte.",
+              "uninstall_read_only")
+    return UninstallPlan(InstallKind.PORTABLE, "portable", path=root_real,
+                         executable=executable_real)
+
+
+def _plan_dmg(target: InstallTarget) -> UninstallPlan:
+    root = target.install_root
+    executable = target.install_path
+    if root is None or executable is None:
+        _invalid_target()
+    root = Path(root)
+    executable = Path(executable)
+    if not root.is_absolute() or not executable.is_absolute():
+        _invalid_target()
+    if not _is_real_directory(root):
+        _invalid_target()
+    root_real, executable_real, home = _resolved_pair(root, executable)
+    if not root_real.name.lower().endswith(".app"):
+        _invalid_target()
+    if not (root_real / "Contents" / "Info.plist").is_file():
+        _invalid_target()
+    macos_dir = root_real / "Contents" / "MacOS"
+    try:
+        macos_real = macos_dir.resolve(strict=True)
+    except (OSError, RuntimeError):
+        _invalid_target()
+    if not _is_real_directory(macos_dir) or executable_real.parent != macos_real:
+        _invalid_target()
+    if not os.access(root_real.parent, os.W_OK | os.X_OK) \
+            or not os.access(home, os.W_OK | os.X_OK):
+        _fail("Azimut se trouve dans un dossier non modifiable par votre compte.",
+              "uninstall_read_only")
+    return UninstallPlan(InstallKind.DMG, "dmg", path=root_real,
+                         executable=executable_real)
+
+
+def prepare_uninstall(target: InstallTarget) -> UninstallPlan:
+    """Vérifie la cible détectée et prépare sa désinstallation.
+
+    Lève :class:`UninstallError` avec un code stable si la forme d'installation n'est pas
+    prise en charge ou si les chemins ne correspondent pas à une installation connue.
+    """
+    kind = target.kind
+    if kind in (InstallKind.DEB, InstallKind.RPM):
+        return _plan_package(target)
+    if kind is InstallKind.APPIMAGE:
+        return _plan_appimage(target)
+    if kind is InstallKind.TAR:
+        return _plan_tar(target)
+    if kind is InstallKind.INNO:
+        return _plan_inno(target)
+    if kind is InstallKind.PORTABLE:
+        return _plan_portable(target)
+    if kind is InstallKind.DMG:
+        return _plan_dmg(target)
+    if kind is InstallKind.STORE:
+        _fail("Azimut est installé depuis le Microsoft Store : désinstallez-le dans "
+              "Paramètres → Applications.", "uninstall_store_managed")
+    _unsupported()
+
+
+def remove_system_package_plan(plan: UninstallPlan, *, runner=None, timeout: float | None = None) -> None:
+    """Retire le paquet système associé au plan via le gestionnaire de la distribution."""
+    if plan.method != "package" or plan.kind not in (InstallKind.DEB, InstallKind.RPM) \
+            or not plan.package_name:
+        _unsupported()
+    try:
+        if timeout is None:
+            remove_system_package(plan.kind, plan.package_name, runner=runner)
+        else:
+            remove_system_package(plan.kind, plan.package_name, runner=runner, timeout=timeout)
+    except UpdateApplyError as exc:
+        code = exc.code if isinstance(exc.code, str) and exc.code.startswith("uninstall_") \
+            else "uninstall_package_failed"
+        raise UninstallError(str(exc), code=code) from exc
+
+
+def inno_uninstaller_path(plan: UninstallPlan) -> Path:
+    """Chemin vérifié de ``unins000.exe`` pour un plan Inno."""
+    if plan.method != "inno" or plan.path is None:
+        _unsupported()
+    uninstaller = plan.path / "unins000.exe"
+    if not _is_regular_file(uninstaller):
+        _invalid_target()
+    return uninstaller
+
+
+def launch_inno_uninstaller(plan: UninstallPlan) -> None:
+    """Lance le désinstalleur Inno en mode silencieux (sans confirmation supplémentaire)."""
+    uninstaller = inno_uninstaller_path(plan)
+    try:
+        subprocess.Popen(
+            [str(uninstaller), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            close_fds=True, cwd=str(Path.home()))
+    except (OSError, ValueError) as exc:
+        raise UninstallError("Le désinstalleur Windows d'Azimut n'a pas pu être lancé.",
+                             code="uninstall_remove_failed") from exc
+
+
+def windows_portable_removal_command(plan: UninstallPlan, *, pid: int) -> tuple[str, list[str]]:
+    """Commande PowerShell détachée qui supprime un dossier portable après la sortie d'Azimut.
+
+    Le script attend la fin du processus ``pid``, réessaie la suppression quelques secondes
+    (fichiers encore verrouillés) puis affiche un message natif si le dossier reste présent.
+    Le chemin est encodé dans la commande, sans interpolation de shell.
+    """
+    if plan.method != "portable" or plan.path is None:
+        _unsupported()
+    if not isinstance(pid, int) or pid <= 0:
+        _invalid_target()
+    quoted = str(plan.path).replace("'", "''")
+    script = (
+        "$path = '" + quoted + "'; "
+        "Wait-Process -Id " + str(pid) + " -ErrorAction SilentlyContinue; "
+        "for ($i = 0; $i -lt 40; $i++) { "
+        "try { if (Test-Path -LiteralPath $path) { "
+        "Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction Stop }; break } "
+        "catch { Start-Sleep -Milliseconds 250 } }; "
+        "if (Test-Path -LiteralPath $path) { "
+        "try { Add-Type -AssemblyName PresentationFramework; "
+        "[System.Windows.MessageBox]::Show(\"La suppression d'Azimut a échoué. "
+        "Supprimez manuellement : $path\", \"Azimut\", \"OK\", \"Warning\") | Out-Null } "
+        "catch {} }"
+    )
+    encoded = base64.b64encode(script.encode("utf-16le")).decode("ascii")
+    return "powershell.exe", [
+        "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+        "-WindowStyle", "Hidden", "-EncodedCommand", encoded,
+    ]
+
+
+def removal_command(plan: UninstallPlan, *, pid: int,
+                    trash_dir: Path | None = None) -> tuple[str, list[str]]:
+    """Commande POSIX détachée qui supprime ou met à la corbeille après la sortie d'Azimut.
+
+    Le chemin est passé en argument positionnel et cité par le shell : aucune interpolation
+    de chemin dans le script. Le script attend la fin du processus ``pid`` avant d'agir.
+    """
+    if not isinstance(pid, int) or pid <= 0:
+        _invalid_target()
+    if plan.path is None:
+        _unsupported()
+    if plan.method in ("appimage", "tar"):
+        if os.name != "posix":
+            _unsupported()
+        remove = "rm -f --" if plan.method == "appimage" else "rm -rf --"
+        script = (f'cd / 2>/dev/null || cd /tmp; i=0; '
+                  f'while kill -0 "$1" 2>/dev/null && [ "$i" -lt 600 ]; do sleep 0.2; i=$((i+1)); done; '
+                  f'{remove} "$2"')
+        return "/bin/sh", ["-c", script, "azimut-uninstall", str(pid), str(plan.path)]
+    if plan.method == "dmg":
+        if os.name != "posix":
+            _unsupported()
+        trash = Path(trash_dir) if trash_dir is not None else Path.home() / ".Trash"
+        if not trash.is_absolute():
+            _invalid_target()
+        alert = ('display alert "Azimut" message "Le déplacement vers la Corbeille a '
+                 'échoué. Déplacez Azimut.app dans la Corbeille manuellement."')
+        script = (
+            'cd / 2>/dev/null || cd /tmp; '
+            'i=0; while kill -0 "$1" 2>/dev/null && [ "$i" -lt 600 ]; do sleep 0.2; i=$((i+1)); done; '
+            "alert='" + alert + "'; "
+            'if ! mkdir -p "$3"; then osascript -e "$alert" >/dev/null 2>&1 || true; exit 1; fi; '
+            'name="${2##*/}"; dest="$3/$name"; n=1; '
+            'while [ -e "$dest" ]; do dest="$3/$name-$n"; n=$((n+1)); done; '
+            'if ! mv "$2" "$dest"; then osascript -e "$alert" >/dev/null 2>&1 || true; fi'
+        )
+        return "/bin/sh", ["-c", script, "azimut-uninstall", str(pid),
+                           str(plan.path), str(trash)]
+    _unsupported()
+
+
+__all__ = [
+    "UninstallError",
+    "UninstallPlan",
+    "inno_uninstaller_path",
+    "launch_inno_uninstaller",
+    "prepare_uninstall",
+    "remove_system_package_plan",
+    "removal_command",
+    "windows_portable_removal_command",
+]

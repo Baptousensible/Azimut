@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import platform
+import re
 import shutil
 import stat
 import subprocess
@@ -195,6 +196,64 @@ def _find_package_tool(name: str) -> str | None:
     return None
 
 
+def _bundled_library_dirs() -> tuple[str, ...]:
+    """Dossiers de bibliothèques de l'application empaquetée (PyInstaller), résolus."""
+    candidates: list[Path] = []
+    meipass = getattr(sys, "_MEIPASS", None)
+    if isinstance(meipass, str) and meipass:
+        candidates.append(Path(meipass))
+    executable = Path(sys.executable)
+    candidates.append(executable.parent / "_internal")
+    try:
+        resolved_executable = executable.resolve()
+    except (OSError, RuntimeError):
+        resolved_executable = executable
+    candidates.append(resolved_executable.parent / "_internal")
+    result: list[str] = []
+    for candidate in candidates:
+        try:
+            resolved = candidate.resolve()
+        except (OSError, RuntimeError):
+            resolved = candidate
+        for value in (str(candidate), str(resolved)):
+            if value not in result:
+                result.append(value)
+    return tuple(result)
+
+
+def system_tool_env() -> dict[str, str]:
+    """Environnement propre pour un outil système lancé depuis l'application empaquetée.
+
+    PyInstaller ajoute les bibliothèques embarquées à ``LD_LIBRARY_PATH`` (et garde la
+    valeur précédente dans ``LD_LIBRARY_PATH_ORIG`` seulement si elle existait). Un outil
+    système comme ``rpm`` ou ``dpkg`` lancé avec ce chemin charge la bibliothèque C++ de
+    l'application, parfois plus ancienne que celle du système, puis échoue : la détection
+    croit alors à une archive et l'installation automatique n'est plus proposée. On retire
+    donc les dossiers de l'application de ``LD_LIBRARY_PATH``, en repartant de la valeur
+    d'origine lorsque PyInstaller l'a conservée ; la variable disparaît si rien ne reste.
+    """
+    env = dict(os.environ)
+    bundled = _bundled_library_dirs()
+    original = env.pop("LD_LIBRARY_PATH_ORIG", None)
+    source = original if original is not None else env.get("LD_LIBRARY_PATH", "")
+    kept: list[str] = []
+    for entry in source.split(os.pathsep):
+        if not entry or entry in kept:
+            continue
+        try:
+            forms = (entry, str(Path(entry).resolve()))
+        except (OSError, RuntimeError):
+            forms = (entry,)
+        if any(form in bundled for form in forms):
+            continue
+        kept.append(entry)
+    if kept:
+        env["LD_LIBRARY_PATH"] = os.pathsep.join(kept)
+    else:
+        env.pop("LD_LIBRARY_PATH", None)
+    return env
+
+
 def _linux_executable_candidates(executable: Path) -> list[Path]:
     """Chemins à interroger : lancé par /usr/bin/azimut (lien), le vrai binaire est dans /opt/azimut."""
     candidates: list[Path] = []
@@ -220,7 +279,8 @@ def _owns_package(tool_names: tuple[str, ...], base_args: tuple[str, ...],
             try:
                 result = subprocess.run([tool, *base_args, str(candidate)],
                                         capture_output=True, text=True,
-                                        timeout=_PACKAGE_QUERY_TIMEOUT, check=False)
+                                        timeout=_PACKAGE_QUERY_TIMEOUT, check=False,
+                                        env=system_tool_env())
             except (OSError, subprocess.SubprocessError):
                 continue
             if result.returncode == 0 and "azimut" in (result.stdout or "").lower():
@@ -243,6 +303,64 @@ def _linux_package_kind(executable: Path) -> InstallKind:
     if _owns_package(("rpm",), ("-qf",), candidates):
         return InstallKind.RPM
     return InstallKind.UNKNOWN
+
+
+_DEB_OWNER_LINE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9+.-]*)(?::[A-Za-z0-9-]+)?:\s")
+_PACKAGE_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9+.-]*\Z")
+
+
+def _package_name_from_output(kind: InstallKind, stdout: str) -> str | None:
+    """Nom de paquet extrait de la sortie de dpkg-query -S ou rpm -qf."""
+    for line in (stdout or "").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if kind is InstallKind.DEB:
+            match = _DEB_OWNER_LINE.match(line)
+            name = match.group(1) if match else ""
+        else:
+            name = line
+        if name and _PACKAGE_NAME_RE.fullmatch(name):
+            return name
+    return None
+
+
+def linux_package_name(kind: InstallKind, executable: Path, *, runner=None) -> str | None:
+    """Nom du paquet système qui possède l'exécutable, ou None.
+
+    Seul le paquet « azimut » est reconnu : la désinstallation automatique ne doit
+    jamais retirer un autre paquet qui posséderait ce chemin par erreur.
+    """
+    if kind not in (InstallKind.DEB, InstallKind.RPM):
+        return None
+    candidates = _linux_executable_candidates(Path(executable))
+    if kind is InstallKind.DEB:
+        tools = (("dpkg-query", ("-S",)), ("dpkg", ("-S",)))
+    else:
+        tools = (("rpm", ("-qf", "--qf", "%{NAME}\n")),)
+    for tool_name, base_args in tools:
+        tool = _find_package_tool(tool_name)
+        if tool is None:
+            continue
+        for candidate in candidates:
+            command = [tool, *base_args, str(candidate)]
+            try:
+                if runner is None:
+                    result = subprocess.run(command, capture_output=True, text=True,
+                                            timeout=_PACKAGE_QUERY_TIMEOUT, check=False,
+                                            env=system_tool_env())
+                else:
+                    result = runner(command, capture_output=True, text=True,
+                                    timeout=_PACKAGE_QUERY_TIMEOUT, check=False,
+                                    env=system_tool_env())
+            except (OSError, subprocess.SubprocessError):
+                continue
+            if getattr(result, "returncode", 1) != 0:
+                continue
+            name = _package_name_from_output(kind, str(getattr(result, "stdout", "") or ""))
+            if name is not None and name.lower() == "azimut":
+                return name
+    return None
 
 
 def _windows_target(executable: Path) -> InstallTarget:

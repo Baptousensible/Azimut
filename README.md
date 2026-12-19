@@ -19,14 +19,14 @@ des binaires.
 
 | Module | Rôle |
 |---|---|
-| **Takeout** (`takeout`) | Réinjecte dates et positions GPS d'un export Google Photos (JSON compagnons) dans les photos et vidéos, avec annulation. |
 | **Dedup** (`dedup`) | Détection et suppression des doublons : hachage du contenu, similarité visuelle, Live Photos (photo + courte vidéo), fichiers modifiés entre deux dossiers, comparaison par prévisualisation avec **lecteur audio et vidéo intégré** (lecture, déplacement, volume, sans ouvrir d'application externe). Un mode plein écran (F11) replie l'en-tête, les dossiers et le sélecteur : l'arbre, l'aperçu et les corrections prennent tout l'écran. |
-| **Convert** (`convert`) | Conversion audio, vidéo et images via FFmpeg, par lots. L'extension d'origine reste ajoutée au nouveau nom par défaut (« photo_jpg.avif ») ; une option permet de l'omettre (« photo.avif ») pour garder des noms alignés dans Scope. Format de sortie au choix par famille (AVIF, WebP, H.264, Opus, FLAC…), qualité réglée à la main par curseurs (CRF, preset, débit). Chaque fichier produit est contrôlé (une sortie vide n'est jamais comptée comme réussie) ; option pour ne pas recopier les JSON Takeout déjà réinjectés. Les vidéos entrelacées (VRO de camescope, DVD, DV) sont désentrelacées automatiquement en double rythme, ce qui supprime les hachures horizontales des mouvements rapides ; une vidéo de ces formats déjà convertie par Azimut est refaite une fois au passage suivant, pour perdre ses hachures. Une sortie plus ancienne que le journal de reprise du dossier reste « Déjà convertie » : pour la refaire, choisissez un autre dossier de sortie ou supprimez l'ancienne sortie. |
+| **Takeout** (`takeout`) | Réinjecte dates et positions GPS d'un export Google Photos (JSON compagnons) dans les photos et vidéos, avec annulation. |
+| **Convert** (`convert`) | Conversion audio, vidéo et images via FFmpeg, par lots. L'extension d'origine reste ajoutée au nouveau nom par défaut (« photo_jpg.avif ») ; une option permet de l'omettre (« photo.avif ») pour garder des noms alignés dans Scope. Format de sortie au choix par famille (AVIF, WebP, H.264, Opus, FLAC…), qualité réglée à la main par curseurs (CRF, preset, débit). Chaque fichier produit est contrôlé (une sortie vide n'est jamais comptée comme réussie) ; option pour ne pas recopier les JSON Takeout déjà réinjectés. Les vidéos entrelacées (VRO de camescope, DVD, DV) sont désentrelacées automatiquement en double rythme, ce qui supprime les hachures horizontales des mouvements rapides ; une vidéo de ces formats déjà convertie par Azimut est refaite une fois au passage suivant, pour perdre ses hachures. Une sortie plus ancienne que le journal de reprise du dossier reste « Déjà convertie » : pour la refaire, choisissez un autre dossier de sortie ou supprimez l'ancienne sortie. La position GPS des vidéos MP4/QuickTime est recopiée de la source via ExifTool, sauf avec « Retirer les métadonnées ». Les profils matériels couvrent NVENC, QSV, VA-API, VideoToolbox et AMD AMF (H.264/H.265). |
 | **Scope** (`scope`) | Compare deux dossiers (arborescence et effectifs par type), en lecture seule : compare la structure et les effectifs d'une copie ou d'une conversion. Les noms restent listés à l'ouverture des familles ; l'audit optionnel « Vérifier le contenu » compare les empreintes BLAKE2b des images, des fichiers audio, des documents et des autres fichiers dans chaque dossier et signale les contenus manquants ou modifiés. Un contenu identique retrouvé sous un autre nom n'est pas compté ; un même nom dont le contenu change n'est pas automatiquement une différence, le contenu étant d'abord recherché ailleurs. L'audit compare les octets exacts ; pour les images lisibles par Pillow, un dHash complète l'empreinte et reconnaît un réencodage (JPEG → AVIF ou WebP) dans un même dossier et une même famille. Les vidéos ne sont pas vérifiées : leurs noms et effectifs restent listés, et un double-clic ouvre le fichier dans l'application associée pour une comparaison manuelle. Pendant l'audit, la barre de progression est découpée en deux phases légendées : empreintes exactes (rapide), puis analyse visuelle des images (plus lente). Les fichiers audio, les documents et les autres fichiers restent comparés octet par octet. Un JSON Takeout reste un document : avec « Tous les types », son absence est signalée séparément du média ; décochez « Documents et code » pour ne comparer que les médias. Le mode « Plein écran » (F11) replie la préparation et donne tout l'écran à l'arborescence et aux options de tri ; les actions et la progression restent accessibles, Échap en sort. |
 | **Rename** (`rename`) | Inscrit la date de prise de vue (lue dans les métadonnées) dans le nom des photos, vidéos et fichiers audio, avec confirmation détaillée et annulation. |
 | **Tags** (`tags`) | Lecture, modification et suppression des métadonnées (EXIF, IPTC, XMP) via ExifTool. Un mode « Plein écran » (F11) replie l'en-tête, la barre d'outils et la zone de dépôt pour donner la place aux tableaux, à l'aperçu et aux préréglages ; F11, Échap ou le bouton en sortent. |
 
-L'interface est livrée en 27 langues (catalogues Qt, français = langue source ; voir `tools/update_translations.py`). Les 27 catalogues sont complets ; la liste par langue est dans `docs/traductions/`.
+L'interface est livrée en 27 langues (catalogues Qt, français = langue source ; voir `tools/update_translations.py`). Le catalogue anglais est complet et sert de repli ; la liste par langue et les chaînes restant à traduire sont dans `docs/traductions/`.
 
 Chaque module fonctionne seul (`python -m azimut.modules.<id>`) ou depuis Azimut.
 
@@ -73,15 +73,54 @@ Les releases GitHub proposent, en plus des paquets Windows et macOS :
 FFmpeg, FFprobe et ExifTool sont inclus dans tous ces paquets. La construction est décrite dans
 [BUILD.md](BUILD.md) et la publication dans [RELEASING.md](RELEASING.md).
 
+### Installer un paquet local et désinstaller Azimut
+
+Pour installer un paquet téléchargé à la main, ouvrir le fichier avec Discover peut ne rien
+faire pour un RPM local (limite de Discover/PackageKit) : passez par la ligne de commande.
+
+```bash
+sudo apt install ./Azimut-…-linux-x86_64.deb        # Debian/Ubuntu/Mint
+sudo dnf install ./Azimut-…-linux-x86_64.rpm        # Fedora/RHEL/openSUSE avec dnf
+sudo rpm -Uvh --replacepkgs --nosignature Azimut-…-linux-x86_64.rpm   # paquet non signé, sans dnf
+```
+
+Quand ce bouton est présent, *Préférences → Mises à jour → « Désinstaller Azimut… »* retire
+l'application de cet ordinateur : paquet `.deb`/`.rpm` via le gestionnaire de la distribution
+(`apt-get`, `dnf`, `zypper` ou `rpm` avec la fenêtre polkit), AppImage ou dossier `.tar.gz`,
+installeur Windows (lance `unins000.exe` en mode silencieux), dossier portable Windows ou
+application macOS (déplacée dans la Corbeille). Les préférences, l'historique, les journaux et
+vos fichiers ne sont pas supprimés. Une installation Microsoft Store se désinstalle dans
+*Paramètres → Applications*. Sur une version antérieure ou en cas de souci :
+
+| Format | Désinstallation |
+|---|---|
+| Debian / Ubuntu / Mint | `sudo apt remove azimut` |
+| Fedora / RHEL | `sudo dnf remove azimut` (repli : `sudo rpm -e azimut`) |
+| openSUSE | `sudo zypper remove azimut` |
+| AppImage | supprimer le fichier `.AppImage` |
+| Archive portable | supprimer le dossier extrait |
+| Windows (installeur Inno ou Microsoft Store) | *Paramètres → Applications → Azimut → Désinstaller* |
+| Windows portable | supprimer le dossier extrait |
+| macOS | glisser `Azimut.app` dans la Corbeille |
+
+Les paquets `.deb`, `.rpm`, l'archive portable et l'AppImage embarquent les métadonnées
+AppStream (`org.azimut.suite.metainfo.xml`) pour l'icône et la description dans les centres de
+logiciels ; la désinstallation d'un paquet local depuis Discover dépend de Discover et n'est
+pas garantie, d'où le bouton intégré et les commandes ci-dessus.
+
 ## Mises à jour
 
 Azimut vérifie les releases **au plus une fois par 24 h** : au démarrage, puis
 périodiquement tant que l'application reste ouverte. La vérification lit sur GitHub le
 manifeste `update.json`. Le **catalogue signé de fraîcheur** `update-catalog.json` est
-optionnel et n'est pas interrogé par défaut : le catalogue publié avec une release expire au
-bout de 24 h et bloquerait ensuite toute vérification. Il peut être activé en définissant
-`AZIMUT_UPDATE_CATALOG_URL` (URL du catalogue) ; il lie alors le manifeste à son SHA-256
-exact et borne son âge à 24 h. Aucune télémétrie, aucune donnée
+interrogé par défaut ; quand il est frais, il lie le manifeste à son SHA-256 exact, à sa
+version et à son tag, et borne son âge à 24 h. Une release ancienne sans catalogue, une
+signature de catalogue absente ou un catalogue périmé (le catalogue publié avec une release
+expire au bout de 24 h) ne bloquent pas la vérification : le manifeste signé est alors
+utilisé seul, avec une trace dans le journal ; une signature ou une liaison invalide reste
+refusée. Définir `AZIMUT_UPDATE_CATALOG_URL` (ou `catalog_url` en Python) impose une URL
+précise en mode strict : catalogue ou signature absents, périmé ou futur font échouer la
+vérification. Une valeur vide désactive le catalogue. Aucune télémétrie, aucune donnée
 d'utilisation et aucun identifiant de suivi ne sont envoyés. GitHub voit l'adresse IP et
 l'agent utilisateur `Azimut/<version>`, comme pour tout accès HTTPS. La vérification peut être désactivée dans
 *Préférences → Mises à jour* ; « Vérifier maintenant » reste alors disponible. Le bouton
@@ -89,7 +128,7 @@ l'agent utilisateur `Azimut/<version>`, comme pour tout accès HTTPS. La vérifi
 manifeste signé avant de proposer le paquet adapté au type d'installation ; l'installation
 remplace la version courante de la même façon qu'une mise à jour.
 
-Le manifeste est **signé Ed25519** (`.sig`), ainsi que le catalogue s'il est utilisé ;
+Le manifeste est **signé Ed25519** (`.sig`), ainsi que le catalogue lorsqu'il est consulté ;
 l'application vérifie la signature avant d'en lire le moindre champ. Le type de paquet correspond toujours à
 l'installation détectée (RPM pour une installation RPM, `.deb` pour Debian/Ubuntu,
 AppImage pour une AppImage, installeur Windows, DMG macOS, archive portable). Le téléchargement :
@@ -165,7 +204,7 @@ azimut/
   core/updates/            manifeste signé, téléchargement vérifié, détection d'installation
   ui/                      thème, widgets, fenêtre de module, préférences, dialogue de mise à jour
   launcher/                Azimut : registry, cli, atlas_window, dashboard
-  modules/                 takeout, dedup, convert, scope, rename, tags
+  modules/                 dedup, takeout, convert, scope, rename, tags
   resources/               ressources embarquées
 bin/                       binaires par plateforme (README.md seulement dans le dépôt)
 native/                    extension Rust optionnelle (PyO3) et son script de build

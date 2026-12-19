@@ -10,7 +10,7 @@ from typing import Sequence
 
 from PySide6.QtCore import QObject, QT_TRANSLATE_NOOP
 
-from azimut.core.fsutil import FolderLockError, folder_lock
+from azimut.core.fsutil import FolderLockError, folder_lock, path_key
 from azimut.core.logs import get_logger
 from azimut.core.storage import get_storage
 from azimut.core.workers import BaseWorker
@@ -65,7 +65,7 @@ def _pair_folders(pairs: Sequence[tuple[int, Path, Path]]) -> list[Path]:
                 folder = Path(os.path.abspath(str(path.parent)))
             except (OSError, ValueError):
                 continue
-            folders.setdefault(os.path.normcase(str(folder)), folder)
+            folders.setdefault(path_key(folder), folder)
     return [folders[key] for key in sorted(folders)]
 
 

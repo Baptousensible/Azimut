@@ -14,7 +14,6 @@ from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFormLayout, QFrame,
 from azimut.core import binaries
 from azimut.core.binaries import BinaryNotFoundError
 from azimut.core.fsutil import format_size
-from azimut.core.logs import get_logger
 from azimut.core.module_spec import ModuleSpec
 from azimut.core.prefs import Preferences
 from azimut.core.storage import get_storage
@@ -28,7 +27,6 @@ from azimut.ui.module_window import ModuleWindow
 from azimut.ui.theme import ThemeManager, scaled, token
 from azimut.ui.widgets import Card, Column, DataTable, DropZone, MediaPreview, plain_message
 
-log = get_logger(__name__)
 
 OP_LABELS = {"set": QT_TRANSLATE_NOOP("TagsWindow", "Définir"),
              "delete": QT_TRANSLATE_NOOP("TagsWindow", "Supprimer")}
@@ -74,6 +72,13 @@ class _GpsDialog(QDialog):
             self._error.setText(str(exc))
             return
         self.accept()
+
+
+def _same_text(candidate: str, reference: str) -> bool:
+    """Vrai si deux textes sont égaux, aux fins de ligne près (normalisées par la saisie)."""
+    return (candidate == reference
+            or candidate.replace("\r\n", "\n").replace("\r", "\n")
+            == reference.replace("\r\n", "\n").replace("\r", "\n"))
 
 
 class TagsWindow(ModuleWindow):
@@ -801,15 +806,31 @@ class TagsWindow(ModuleWindow):
             return
         if self._refuse_pending_mismatch():
             return
-        text, ok = QInputDialog.getText(self, self.tr("Modifier la valeur"), f"{entry.full_name} :",
-                                        QLineEdit.EchoMode.Normal, entry.value)
-        if not ok or text == entry.value:
+        # Saisie multiligne : une valeur scalaire conserve ses retours à la ligne et ses espaces ;
+        # un tag « liste » affiche un élément par ligne, afin que les virgules d'un élément
+        # restent dans sa valeur au lieu de la découper.
+        initial = "\n".join(entry.items) if entry.items else entry.value
+        label = f"{entry.full_name} :"
+        if entry.items:
+            label += "\n" + self.tr("Un élément par ligne (les virgules sont conservées).")
+        text, ok = QInputDialog.getMultiLineText(self, self.tr("Modifier la valeur"), label, initial)
+        if not ok:
+            return
+        # Le champ multiligne normalise les fins de ligne : ne pas créer de modification
+        # pour un texte inchangé qui ne différait que par « \r\n ».
+        if entry.items:
+            if _same_text(text, initial):
+                return
+            parts = [line.strip() for line in text.splitlines() if line.strip()]
+            if not parts:
+                self._add_pending([eng.TagChange("delete", entry.full_name)])
+            else:
+                self._add_pending([eng.TagChange("set", entry.full_name, p) for p in parts])
+            return
+        if _same_text(text, entry.value):
             return
         if text.strip() == "":
             self._add_pending([eng.TagChange("delete", entry.full_name)])
-        elif entry.items:                                # tag « liste » : un élément par valeur séparée par une virgule
-            parts = [p.strip() for p in text.split(",") if p.strip()]
-            self._add_pending([eng.TagChange("set", entry.full_name, p) for p in parts])
         else:
             self._add_pending([eng.TagChange("set", entry.full_name, text)])
 
@@ -1064,10 +1085,7 @@ class TagsWindow(ModuleWindow):
 
     # ── Annulation ───────────────────────────────────────────────────────
     def _refresh_undo_button(self) -> None:
-        try:
-            keys = get_storage().list_keys(eng.UNDO_COLLECTION)
-        except Exception:
-            keys = []
+        keys = eng.list_undo_keys(get_storage(), eng.UNDO_COLLECTION)
         self._undo_btn.setEnabled(bool(keys))
 
     def _undo_last(self) -> None:
@@ -1078,35 +1096,12 @@ class TagsWindow(ModuleWindow):
             QMessageBox.warning(self, self.tr("ExifTool introuvable"), self.tr("Impossible d'annuler sans ExifTool."))
             return
         storage = get_storage()
-        key, rec = None, None
-        try:
-            candidates = sorted(storage.list_keys(eng.UNDO_COLLECTION), reverse=True)
-        except Exception as exc:
-            candidates = []
-            self.log_panel.append_log("ERR", f"Sauvegarde d'annulation illisible : {exc}")
-        for candidate in candidates:
-            try:
-                loaded = eng.load_undo_record(storage, eng.UNDO_COLLECTION, candidate)
-            except Exception as exc:
-                # Un document illisible est ignoré sans être supprimé : une clé plus ancienne
-                # reste tentable.
-                log.debug("Lot d'annulation illisible (%s) : %s", candidate, exc)
-                continue
-            if loaded and loaded.get("files"):
-                key, rec = candidate, loaded
-                break
-            if (isinstance(loaded, dict) and not loaded.get("files")
-                    and loaded.get("complete") is not False):
-                # Un lot marqué incomplet peut avoir des parties illisibles (stockage
-                # momentanément indisponible) : ne jamais supprimer sa sauvegarde à l'aveugle.
-                try:                           # lot vide laissé par un plantage avant toute écriture
-                    eng.delete_undo_batch(storage, eng.UNDO_COLLECTION, candidate)
-                except Exception as exc:
-                    log.debug("Lot d'annulation vide non supprimé (%s) : %s", candidate, exc)
-        if not key or not rec or not rec.get("files"):
+        found = eng.next_undo_batch(storage, eng.UNDO_COLLECTION)
+        if found is None:
             QMessageBox.information(self, self.tr("Rien à annuler"), self.tr("Aucune application à annuler."))
             self._refresh_undo_button()
             return
+        key, rec = found
         n = len(rec.get("files", []))
         quand = str(rec.get("timestamp", "")).replace("T", " ")
         if plain_message(

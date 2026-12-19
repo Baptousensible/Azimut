@@ -71,7 +71,7 @@ STEP_LEGEND = {
 }
 LARGE_MB_DEFAULT = 50
 HARDWARE_NAMES = {"nvenc": "NVIDIA NVENC", "qsv": "Intel Quick Sync", "vaapi": "VA-API",
-                  "videotoolbox": "Apple VideoToolbox"}
+                  "videotoolbox": "Apple VideoToolbox", "amf": "AMD AMF"}
 LARGE_MB_PRESETS = (10, 25, 50, 100, 250, 500, 1024, 5120)
 
 

@@ -755,6 +755,12 @@ class DedupWindow(ModuleWindow):
             self.chk_live_drop.isChecked() if live else None,
         )
 
+    def _results_are_stale(self) -> bool:
+        """Vrai si les résultats ne correspondent plus aux dossiers ou options actuels."""
+        if self._result is None:
+            return False
+        return self._scan_signature is None or self._options_signature() != self._scan_signature
+
     def _on_scan_options_changed(self, *_args: object) -> None:
         self._refresh_run_state()
         if hasattr(self, "lbl_stats"):
@@ -1257,7 +1263,7 @@ class DedupWindow(ModuleWindow):
         if self._result.stats.small_skipped:
             text += self.tr(" · {count} fichier(s) ignoré(s) (taille)").format(
                 count=self._result.stats.small_skipped)
-        if self._scan_signature is not None and self._options_signature() != self._scan_signature:
+        if self._results_are_stale():
             text += self.tr(" · résultats obsolètes : relancez l'analyse")
         visible = sum(1 for row in range(len(self._groups))
                       if not self.tree.isRowHidden(row, QModelIndex()))
@@ -1591,6 +1597,9 @@ class DedupWindow(ModuleWindow):
         """Bouton « Appliquer les modifications »."""
         if self.is_busy():
             return
+        if self._results_are_stale():
+            self._say("ERR", self.tr("Les options ou dossiers ont changé depuis l'analyse : relancez l'analyse pour des résultats à jour."))
+            return
         plan = plan_deletions(self._groups)
         if not plan:
             self._say("INFO", self.tr("Aucun fichier proposé à la suppression."))
@@ -1604,12 +1613,6 @@ class DedupWindow(ModuleWindow):
                 "Aucun fichier ne sera conservé dans {groups} groupe(s) ({files} fichier(s)).\n"
                 "Tous les fichiers de ces groupes seront supprimés.\n\n").format(
                     groups=len(keeperless), files=sum(len(g.to_delete()) for g in keeperless))
-        stale = (self._scan_signature is not None
-                 and self._options_signature() != self._scan_signature)
-        if stale:
-            warning += self.tr(
-                "Les options ou dossiers ont changé depuis l'analyse : relancez l'analyse pour des "
-                "résultats à jour.\n\n")
         mode = self.cmb_mode.currentData()
         quarantine_parent: Path | None = None
         if mode == MODE_QUARANTINE:
@@ -1648,7 +1651,7 @@ class DedupWindow(ModuleWindow):
                 "Cette opération est irréversible.").format(count=count, size=format_size(size))
         title = self.tr("Aucun fichier conservé") if keeperless else self.tr("Appliquer les modifications")
         if not self._ask(title, warning + question + "\n\n" + self.tr("Continuer ?"),
-                         danger=mode == MODE_DELETE or bool(keeperless) or stale):
+                         danger=mode == MODE_DELETE or bool(keeperless)):
             return
         if mode == MODE_DELETE and not self._ask(
                 self.tr("Dernière confirmation"),

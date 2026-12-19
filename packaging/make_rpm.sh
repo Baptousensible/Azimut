@@ -4,8 +4,8 @@
 # Usage : bash packaging/make_rpm.sh        (après python packaging/build.py)
 #
 # Prérequis : rpmbuild (paquet « rpm-build » sous Fedora/RHEL ; « rpm » sous Debian/Ubuntu).
-# Même disposition que le .deb : /opt/azimut, lanceur /usr/bin/azimut, icônes hicolor (16 → 512) et
-# entrée de menu.
+# Même disposition que le .deb : /opt/azimut, lanceur /usr/bin/azimut, icônes hicolor (16 → 512),
+# entrée de menu et métadonnées AppStream (/usr/share/metainfo).
 set -euo pipefail
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/linux_common.sh"
@@ -63,7 +63,7 @@ Requires:       glibc >= 2.35
 Recommends:     google-noto-sans-cjk-fonts
 
 %description
-Azimut réunit Takeout, Dedup, Convert, Scope, Rename et Tags dans une seule
+Azimut réunit Dedup, Takeout, Convert, Scope, Rename et Tags dans une seule
 interface. FFmpeg, FFprobe et ExifTool sont inclus : rien d'autre à installer.
 
 %prep
@@ -76,10 +76,12 @@ mkdir -p %{buildroot}/opt/azimut \\
          %{buildroot}/usr/bin \\
          %{buildroot}/usr/share/applications \\
          %{buildroot}/usr/share/icons \\
+         %{buildroot}/usr/share/metainfo \\
          %{buildroot}/usr/share/doc/azimut
 cp -a "$ROOT/$DIST/." %{buildroot}/opt/azimut/
 ln -s /opt/azimut/Azimut %{buildroot}/usr/bin/azimut
 install -m 0644 "$ROOT/$TOPDIR/azimut.desktop" %{buildroot}/usr/share/applications/azimut.desktop
+install -m 0644 "$ROOT/packaging/org.azimut.suite.metainfo.xml" %{buildroot}/usr/share/metainfo/org.azimut.suite.metainfo.xml
 cp -a "$ROOT/$TOPDIR/usr/share/icons/hicolor" %{buildroot}/usr/share/icons/
 install -m 0644 "$ROOT/THIRD_PARTY_NOTICES.md" %{buildroot}/usr/share/doc/azimut/THIRD_PARTY_NOTICES.md
 install -m 0644 "$ROOT/README.md" %{buildroot}/usr/share/doc/azimut/README.md
@@ -90,6 +92,7 @@ install -m 0644 "$ROOT/LICENSE" %{buildroot}/usr/share/doc/azimut/LICENSE
 /opt/azimut
 /usr/bin/azimut
 /usr/share/applications/azimut.desktop
+/usr/share/metainfo/org.azimut.suite.metainfo.xml
 /usr/share/icons/hicolor/*/apps/azimut.png
 $SCALABLE_FILE
 /usr/share/doc/azimut/THIRD_PARTY_NOTICES.md

@@ -6,14 +6,17 @@ import math
 import os
 import re
 import shutil
+import stat
 import tempfile
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable, Iterator, Sequence
 
 from PySide6.QtCore import QCoreApplication, QT_TRANSLATE_NOOP
 
+from azimut.core import fsutil
 from azimut.core.logs import get_logger
 
 _log = get_logger("tags.engine")
@@ -48,7 +51,8 @@ _EDITABLE_GROUP_RE = re.compile(
 _TAG_RE = re.compile(r"^(?!-)(?:[\w\-]+:)?[\w\-\.]+$")   # un nom de tag ne commence jamais par « - »
 _DUP_SUFFIX = re.compile(r"\s*\(\d+\)$")
 _DT_RE = re.compile(r"^\s*(\d{4})[-:](\d{2})[-:](\d{2})[ T](\d{2}):(\d{2}):(\d{2})\s*$")
-_WRITE_OK_RE = re.compile(r"\b[1-9]\d*\s+(?:image\s+)?files?\s+(?:updated|unchanged)", re.I)
+_WRITE_OK_RE = re.compile(r"\b[1-9]\d*\s+(?:image\s+)?files?\s+updated\b", re.I)
+_WRITE_UNCHANGED_RE = re.compile(r"\b[1-9]\d*\s+(?:image\s+)?files?\s+unchanged\b", re.I)
 
 
 # ── Modèle ───────────────────────────────────────────────────────────────────
@@ -91,7 +95,7 @@ def _ext(path: str | Path) -> str:
 
 
 def path_key(path: str | Path) -> str:
-    return os.path.normcase(os.path.abspath(str(path)))
+    return fsutil.path_key(path)
 
 
 def chunks(seq: Sequence[Any], size: int = READ_CHUNK) -> Iterator[Sequence[Any]]:
@@ -163,16 +167,26 @@ def has_editable_metadata(entries: Iterable[TagEntry]) -> bool:
     return any(entry_refusal(e) is None for e in entries)
 
 
+def _write_refusal_message(path: str | Path, message: str) -> str:
+    nom = Path(str(path)).name
+    prefixe = f"{nom} : " if nom and not str(path).startswith(".") else ""
+    return prefixe + message
+
+
 def write_refusal(path: str | Path) -> str | None:
     ext = _ext(path)
-    if ext in MATROSKA_EXTENSIONS:
-        nom = Path(str(path)).name
-        prefixe = f"{nom} : " if nom and not str(path).startswith(".") else ""
-        return prefixe + QCoreApplication.translate("TagsEngine", "format non modifiable ici (WebM / Matroska).")
     if ext not in SUPPORTED_EXTENSIONS:
-        nom = Path(str(path)).name
-        prefixe = f"{nom} : " if nom and not str(path).startswith(".") else ""
-        return prefixe + QCoreApplication.translate("TagsEngine", "format non pris en charge par Tags.")
+        return _write_refusal_message(
+            path, QCoreApplication.translate("TagsEngine", "format non pris en charge par Tags."))
+    real = effective_extension(path)
+    if real in MATROSKA_EXTENSIONS:
+        # Un contenu d'un autre format (JPEG nommé « .mkv ») reste modifiable via une copie
+        # portant la bonne extension ; seul un vrai WebM/Matroska est refusé ici.
+        return _write_refusal_message(
+            path, QCoreApplication.translate("TagsEngine", "format non modifiable ici (WebM / Matroska)."))
+    if real not in SUPPORTED_EXTENSIONS:
+        return _write_refusal_message(
+            path, QCoreApplication.translate("TagsEngine", "format non pris en charge par Tags."))
     return None
 
 
@@ -201,9 +215,12 @@ def record_error(path: str | Path, record: dict) -> str | None:
         wanted = aliases.get(ext, ext)
         if real == wanted:
             return None
-        # Un export mal étiqueté (JPEG nommé .heic) reste utile : l'écriture sait le corriger.
+        # Un export mal étiqueté (JPEG nommé .heic, MP4 nommé .mov…) reste utile :
+        # l'écriture sait le corriger via une copie portant la vraie extension.
         sniffed = sniff_extension(path)
         if sniffed is not None and sniffed in SUPPORTED_EXTENSIONS:
+            if sniffed in MATROSKA_EXTENSIONS:
+                return QCoreApplication.translate("TagsEngine", "format non modifiable ici (WebM / Matroska).")
             return None
         return QCoreApplication.translate(
             "TagsEngine", "format du contenu incohérent ou non pris en charge ({ftype})."
@@ -213,8 +230,9 @@ def record_error(path: str | Path, record: dict) -> str | None:
 
 # ── Formats mal étiquetés ────────────────────────────────────────────────────
 # ExifTool choisit son écrivain d'après l'extension : un export dont le contenu ne correspond pas au nom
-# (JPEG nommé « .HEIC », cas fréquent des exports Google Photos) est refusé. On reconnaît le vrai format
-# à ses premiers octets pour écrire via une copie portant la bonne extension.
+# (JPEG nommé « .HEIC », MP4 nommé « .mov », etc.) est refusé. On reconnaît le vrai format à ses
+# premiers octets pour écrire via une copie portant la bonne extension.
+_HEAD_BYTES = 4096
 _IMAGE_MAGIC = (
     (b"\xff\xd8\xff", ".jpg"),
     (b"\x89PNG\r\n\x1a\n", ".png"),
@@ -222,30 +240,165 @@ _IMAGE_MAGIC = (
     (b"GIF89a", ".gif"),
     (b"II*\x00", ".tif"),
     (b"MM\x00*", ".tif"),
+    (b"IIRO\x08\x00\x00\x00", ".orf"),
+    (b"IIRS\x08\x00\x00\x00", ".orf"),
+    (b"MMOR", ".orf"),
+    (b"IIU\x00", ".rw2"),
+    (b"FUJIFILMCCD-RAW ", ".raf"),
+    (b"\x00\x00\x00\x0cjP  \r\n\x87\n", ".jp2"),
+    (b"\x00\x00\x00\x0cJXL \r\n\x87\n", ".jxl"),
+    (b"\xff\x0a", ".jxl"),
 )
-_HEIF_BRANDS = frozenset({b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1"})
+_HEIF_BRANDS = frozenset({b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis",
+                          b"hevm", b"hevs", b"mif1", b"msf1"})
 _AVIF_BRANDS = frozenset({b"avif", b"avis"})
+_MP4_BRANDS = frozenset({
+    b"isom", b"iso2", b"iso3", b"iso4", b"iso5", b"iso6", b"iso7", b"iso8", b"iso9",
+    b"mp41", b"mp42", b"mp71", b"avc1", b"dash", b"msnv", b"f4v ", b"f4p ", b"mmp4",
+    b"ndas", b"ndsc", b"ndsh", b"ndsm", b"ndsp", b"ndss", b"ndxc", b"ndxh", b"ndxm",
+    b"ndxp", b"ndxs",
+})
+_ASF_GUID = b"0&\xb2u\x8ef\xcf\x11\xa6\xd9\x00\xaa\x00b\xcel"
+_ASF_VIDEO = b"\xc0\xef\x19\xbcM[\xcf\x11\xa8\xfd\x00\x80_\\D+"
+_ASF_AUDIO = b"@\x9ei\xf8M[\xcf\x11\xa8\xfd\x00\x80_\\D+"
+
+
+def _is_bmp(head: bytes) -> bool:
+    """En-tête BMP strict : évite de prendre un texte commençant par « BM » pour une image."""
+    if len(head) < 18 or head[:2] != b"BM" or head[6:10] != b"\x00\x00\x00\x00":
+        return False
+    return int.from_bytes(head[14:18], "little") in (12, 40, 52, 56, 64, 108, 124)
+
+
+def _sniff_ftyp(head: bytes) -> str | None:
+    """Sous-type ISO BMFF (MP4, MOV, M4A, 3GP, HEIC/AVIF, CR3) d'après la boîte ftyp."""
+    major = head[8:12]
+    size = int.from_bytes(head[0:4], "big")
+    end = min(len(head), size) if 16 <= size <= len(head) else len(head)
+    compat = [head[pos:pos + 4] for pos in range(16, end - 3, 4)]
+    low = major.lower()
+    if low in _AVIF_BRANDS:
+        return ".avif"
+    if low in _HEIF_BRANDS:
+        if low in (b"mif1", b"msf1") and any(brand.lower() in _AVIF_BRANDS for brand in compat):
+            return ".avif"
+        return ".heic"
+    if low == b"qt  ":
+        return ".mov"
+    if low in (b"m4a ", b"m4b "):
+        return ".m4a"
+    if low in (b"m4v ", b"m4vh", b"m4vp"):
+        return ".m4v"
+    if low.startswith(b"3gp"):
+        return ".3gp"
+    if low.startswith(b"3g2"):
+        return ".3g2"
+    if low == b"crx ":
+        return ".cr3"
+    if low in _MP4_BRANDS:
+        return ".mp4"
+    return None
+
+
+def _is_id3(head: bytes) -> bool:
+    """En-tête ID3v2 valide (version 2 à 4, taille syncsafe) : évite un faux MP3 sur du texte."""
+    return (len(head) >= 10 and head[:3] == b"ID3" and head[3] in (2, 3, 4)
+            and all(byte < 0x80 for byte in head[6:10]))
+
+
+def _is_mpeg_transport_stream(head: bytes) -> bool:
+    """Paquets M2TS (192 octets, en-tête de 4 octets) ou TS (188 octets) réguliers."""
+    if len(head) >= 389 and all(head[4 + i * 192] == 0x47 for i in range(3)):
+        return True
+    return len(head) >= 377 and all(head[i * 188] == 0x47 for i in range(3))
+
+
+@lru_cache(maxsize=1024)
+def _sniff_cached(path: str, _dev: int, _ino: int, _size: int, _mtime_ns: int,
+                  _ctime_ns: int) -> str | None:
+    # La clé d'état (identité, taille, dates) invalide le cache dès que le fichier change.
+    return _sniff_path(path)
+
+
+def _sniff_path(path: str) -> str | None:
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(_HEAD_BYTES)
+    except (OSError, ValueError):
+        return None
+    for magic, ext in _IMAGE_MAGIC:
+        if head.startswith(magic):
+            return ext
+    if _is_bmp(head):
+        return ".bmp"
+    if len(head) >= 12 and head[:4] == b"RIFF":
+        form = head[8:12]
+        if form == b"WEBP":
+            return ".webp"
+        if form == b"AVI ":
+            return ".avi"
+        if form == b"WAVE":
+            return ".wav"
+    if len(head) >= 12 and head[:4] == b"FORM" and head[8:12] in (b"AIFF", b"AIFC"):
+        return ".aiff"
+    if len(head) >= 12 and head[4:8] == b"ftyp":
+        return _sniff_ftyp(head)
+    if len(head) >= 28 and head[:4] == b"OggS" and head[4] == 0:
+        return ".opus" if b"OpusHead" in head[:128] else ".ogg"
+    if head.startswith(b"fLaC"):
+        return ".flac"
+    if head.startswith(b"%PDF-"):
+        return ".pdf"
+    if head.startswith(b"FLV\x01"):
+        return ".flv"
+    if head.startswith(b"\x1a\x45\xdf\xa3"):
+        return ".webm" if b"webm" in head[:64].lower() else ".mkv"
+    if head.startswith(b"\x00\x00\x01\xba") or head.startswith(b"\x00\x00\x01\xb3"):
+        return ".mpg"
+    if _is_id3(head):
+        return ".mp3"
+    if len(head) >= 2 and head[0] == 0xFF:
+        b1 = head[1]
+        if b1 & 0xF6 == 0xF0:
+            return ".aac"
+        if b1 & 0xE0 == 0xE0 and b1 & 0x06 and (b1 & 0x18) != 0x08:
+            return ".mp3"
+    if head.startswith(_ASF_GUID):
+        if _ASF_VIDEO in head:
+            return ".wmv"
+        if _ASF_AUDIO in head:
+            return ".wma"
+        return None
+    if _is_mpeg_transport_stream(head):
+        return ".mts"
+    return None
 
 
 def sniff_extension(path: str | Path) -> str | None:
     """Extension réelle d'après les premiers octets, ou None si le format n'est pas reconnu."""
     try:
-        with open(path, "rb") as fh:
-            head = fh.read(16)
-    except OSError:
+        raw = os.fspath(path)
+        st = os.stat(raw)
+    except (OSError, TypeError, ValueError):
         return None
-    for magic, ext in _IMAGE_MAGIC:
-        if head.startswith(magic):
-            return ext
-    if len(head) >= 12 and head.startswith(b"RIFF") and head[8:12] == b"WEBP":
-        return ".webp"
-    if len(head) >= 12 and head[4:8] == b"ftyp":
-        brand = head[8:12]
-        if brand in _HEIF_BRANDS:
-            return ".heic"
-        if brand in _AVIF_BRANDS:
-            return ".avif"
-    return None
+    if not stat.S_ISREG(st.st_mode):
+        return None                                  # répertoire, FIFO ou périphérique : pas de lecture
+    return _sniff_cached(raw, int(st.st_dev), int(st.st_ino), int(st.st_size),
+                         int(st.st_mtime_ns), int(st.st_ctime_ns))
+
+
+def effective_extension(path_or_ext: str | Path) -> str:
+    """Extension décrivant le contenu réel : format reconnu aux octets, sinon extension du nom.
+
+    Une chaîne d'extension seule (« .mp4 ») est rendue telle quelle sans accès disque.
+    """
+    if (isinstance(path_or_ext, str) and path_or_ext.startswith(".")
+            and path_or_ext.count(".") == 1 and "/" not in path_or_ext and "\\" not in path_or_ext):
+        return path_or_ext.lower()
+    sniffed = sniff_extension(path_or_ext)
+    if sniffed is not None and sniffed in SUPPORTED_EXTENSIONS:
+        return sniffed
+    return _ext(path_or_ext)
 
 
 def is_type_mismatch(message: str) -> bool:
@@ -499,21 +652,27 @@ def change_args_exact(changes: Iterable[TagChange], temp_files: list[Path]) -> l
 
 
 def gps_image_changes(lat: float, lon: float, alt: float) -> list[TagChange]:
+    # Groupe EXIF explicite : sans « GPS: », ExifTool écrit aussi dans XMP-exif (qui recrée
+    # les anciennes balises GPS XMP qu'on vient de supprimer) quand le fichier en contenait.
     return [
-        TagChange("set", "GPSLatitude", format_number(abs(lat))),
-        TagChange("set", "GPSLatitudeRef", "N" if lat >= 0 else "S"),
-        TagChange("set", "GPSLongitude", format_number(abs(lon))),
-        TagChange("set", "GPSLongitudeRef", "E" if lon >= 0 else "W"),
-        TagChange("set", "GPSAltitude", format_number(abs(alt))),
-        TagChange("set", "GPSAltitudeRef", "0" if alt >= 0 else "1"),
+        TagChange("set", "GPS:GPSLatitude", format_number(abs(lat))),
+        TagChange("set", "GPS:GPSLatitudeRef", "N" if lat >= 0 else "S"),
+        TagChange("set", "GPS:GPSLongitude", format_number(abs(lon))),
+        TagChange("set", "GPS:GPSLongitudeRef", "E" if lon >= 0 else "W"),
+        TagChange("set", "GPS:GPSAltitude", format_number(abs(alt))),
+        TagChange("set", "GPS:GPSAltitudeRef", "0" if alt >= 0 else "1"),
     ]
+
+
+_GPS_LOCATION_NAMES = frozenset({"locationinformation"})      # QuickTime/UserData ISO 6709
 
 
 def _gps_entry_is_real(entry: TagEntry) -> bool:
     group = entry.group.lower()
     if group in _SNAPSHOT_SKIP:
         return False
-    return group.startswith("gps") or entry.name.lower().startswith("gps")
+    name = entry.name.lower()
+    return group.startswith("gps") or name.startswith("gps") or name in _GPS_LOCATION_NAMES
 
 
 def _gps_extra_deletes(entries: Iterable[TagEntry] | None, qt: bool) -> list[TagChange]:
@@ -536,6 +695,11 @@ def _gps_extra_deletes(entries: Iterable[TagEntry] | None, qt: bool) -> list[Tag
         name = e.name.lower()
         if group == "gps" and not qt:
             continue                               # couvert par GPS:All
+        if name in _GPS_LOCATION_NAMES:
+            # Tag non préfixé « GPS » (UserData:LocationInformation) : le nom non qualifié
+            # évite un avertissement ExifTool si le conteneur le range dans un autre groupe.
+            add("LocationInformation")
+            continue
         if name == "gpscoordinates":
             if not qt:
                 add("GPSCoordinates")
@@ -551,7 +715,7 @@ def resolve_changes(path_or_ext: str | Path, changes: Iterable[TagChange],
                     entries: Iterable[TagEntry] | None = None) -> list[TagChange]:
     """Adapte les modifications « virtuelles » au format du fichier (GPS image ou QuickTime)."""
     changes = list(changes)
-    qt = _ext(path_or_ext) in QT_EXTENSIONS
+    qt = effective_extension(path_or_ext) in QT_EXTENSIONS
     out: list[TagChange] = []
     for ch in changes:
         low = ch.tag.lower()
@@ -564,6 +728,7 @@ def resolve_changes(path_or_ext: str | Path, changes: Iterable[TagChange],
             if qt:
                 out.append(ch)
             else:
+                out.append(TagChange("delete", "GPS:All"))
                 out.extend(gps_image_changes(*parse_coordinates_text(ch.value)))
         else:
             out.append(ch)
@@ -582,8 +747,14 @@ def build_tag_args(path_or_ext: str | Path, changes: Iterable[TagChange]) -> lis
     return change_args(resolve_changes(path_or_ext, changes))
 
 
-def parse_write_result(returncode: int, stdout: str, stderr: str) -> tuple[bool, str]:
-    """Analyse la sortie ExifTool d'une écriture (succès éventuel avec avertissements)."""
+def parse_write_result(returncode: int, stdout: str, stderr: str, *,
+                       unchanged_ok: bool = False) -> tuple[bool, str]:
+    """Analyse la sortie ExifTool d'une écriture (succès éventuel avec avertissements).
+
+    « unchanged » est un échec par défaut : une écriture qui n'altère pas le fichier masque
+    souvent des tags inadaptés au format. L'annulation passe ``unchanged_ok=True`` : atteindre
+    un état déjà restauré est alors un succès.
+    """
     text = f"{stdout}\n{stderr}"
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     errors = [ln for ln in lines if ln.lower().startswith("error")]
@@ -597,6 +768,10 @@ def parse_write_result(returncode: int, stdout: str, stderr: str) -> tuple[bool,
         return True, "; ".join(warnings)[:300]
     if warnings:
         return False, warnings[0][:300]
+    if _WRITE_UNCHANGED_RE.search(text):
+        if unchanged_ok:
+            return True, ""
+        return False, QCoreApplication.translate("TagsEngine", "aucune écriture effectuée")
     if returncode:
         return False, QCoreApplication.translate(
             "TagsEngine", "aucune écriture (code de sortie {returncode})").format(returncode=returncode)
@@ -825,6 +1000,57 @@ def undo_part_prefix(batch_key: str) -> str:
     return f"{batch_key}__part_"
 
 
+def undo_batch_key_from_part(part_key: str) -> str | None:
+    """Clé du lot dont ``part_key`` est une partie (« lot__part_00001 »), ou None."""
+    if not isinstance(part_key, str):
+        return None
+    batch, sep, index = part_key.rpartition("__part_")
+    if not sep or not batch or not (index.isascii() and index.isdigit()):
+        return None
+    return batch
+
+
+_UNDO_KEY_RE = re.compile(r"^(\d{8})-(\d{6})-\d{6}$")
+
+
+def undo_key_timestamp(key: str) -> str:
+    """Horodatage ISO d'une clé de lot (« 20260101-101500-000001 »), ou « » si inconnu."""
+    match = _UNDO_KEY_RE.match(str(key or ""))
+    if not match:
+        return ""
+    try:
+        moment = datetime.strptime(f"{match.group(1)}{match.group(2)}", "%Y%m%d%H%M%S")
+    except ValueError:
+        return ""
+    return moment.isoformat(timespec="seconds")
+
+
+def list_undo_keys(storage: Any, collection: str = UNDO_COLLECTION) -> list[str]:
+    """Clés des lots d'annulation, documents principaux et parties orphelines confondus.
+
+    Le document principal peut manquer après une suppression interrompue ou une finalisation
+    incomplète : les parties « lot__part_NNNNN » permettent encore de reconstruire le lot.
+    """
+    keys: set[str] = set()
+    try:
+        for key in storage.list_keys(collection) or ():
+            if isinstance(key, str) and key:
+                keys.add(key)
+    except Exception as exc:
+        _log.warning("Liste des lots d'annulation impossible : %s", exc)
+    parts_coll = undo_parts_collection(collection)
+    try:
+        parts = storage.list_keys(parts_coll) or ()
+    except Exception as exc:
+        _log.warning("Liste des parties d'annulation impossible : %s", exc)
+        parts = ()
+    for part_key in parts:
+        batch = undo_batch_key_from_part(part_key)
+        if batch is not None:
+            keys.add(batch)
+    return sorted(keys)
+
+
 def load_undo_record(storage: Any, collection: str, key: str) -> dict | None:
     """Charge un lot d'annulation, en récupérant les parties d'un lot interrompu."""
     raw = storage.load(collection, key)
@@ -832,27 +1058,34 @@ def load_undo_record(storage: Any, collection: str, key: str) -> dict | None:
     if synthetic:
         # Document principal perdu ou illisible (suppression interrompue) : les parties
         # peuvent encore contenir les seules sauvegardes exploitables du lot.
-        rec = {"version": UNDO_VERSION, "complete": False, "timestamp": "", "changes": [], "files": []}
+        rec = {"version": UNDO_VERSION, "complete": False,
+               "timestamp": undo_key_timestamp(key), "changes": [], "files": []}
     elif isinstance(raw, dict):
         rec = raw
     else:
         return None
     parts_coll = undo_parts_collection(collection)
-    if rec.get("complete") is not False and rec.get("files"):
+    raw_files = rec.get("files")
+    if rec.get("complete") is not False and isinstance(raw_files, list) and raw_files:
         return rec
-    files = list(rec.get("files") or [])
+    files = list(raw_files) if isinstance(raw_files, list) else []
     seen: set[tuple[Any, Any]] = set()
     for idx, f in enumerate(files):
         if isinstance(f, dict):
             seen.add((f.get("path"), f.get("index", idx)))
     prefix = undo_part_prefix(key)
     try:
-        part_keys = sorted(k for k in storage.list_keys(parts_coll) if k.startswith(prefix))
+        part_keys = sorted(k for k in (storage.list_keys(parts_coll) or ())
+                           if isinstance(k, str) and k.startswith(prefix))
     except Exception as exc:                                   # stockage indisponible
         _log.debug("Liste des parties d'annulation impossible : %s", exc)
         part_keys = []
     for pk in part_keys:
-        doc = storage.load(parts_coll, pk)
+        try:
+            doc = storage.load(parts_coll, pk)
+        except Exception as exc:
+            _log.debug("Partie d'annulation illisible (%s) : %s", pk, exc)
+            continue
         if not isinstance(doc, dict):
             continue
         item = doc.get("file") if isinstance(doc.get("file"), dict) else doc
@@ -866,6 +1099,71 @@ def load_undo_record(storage: Any, collection: str, key: str) -> dict | None:
     if synthetic and not files:
         return None
     return {**rec, "files": files}
+
+
+def _undo_batch_unreadable(storage: Any, collection: str, key: str) -> bool:
+    """Vrai si le lot ne contient aucun document ni partie exploitable, avec preuve matérielle.
+
+    Une absence ou une erreur de stockage sans partie listée reste considérée comme incertaine :
+    un lot valide momentanément inaccessible ne doit jamais être supprimé à l'aveugle.
+    """
+    try:
+        raw = storage.load(collection, key)
+    except Exception:
+        return False
+    if isinstance(raw, dict):
+        if raw.get("files") or raw.get("complete") is not False:
+            return False
+        incomplete_empty_main = True
+        main_invalid = False
+    else:
+        incomplete_empty_main = False
+        main_invalid = raw is not None
+    parts_coll = undo_parts_collection(collection)
+    prefix = undo_part_prefix(key)
+    try:
+        part_keys = [k for k in (storage.list_keys(parts_coll) or ())
+                     if isinstance(k, str) and k.startswith(prefix)]
+    except Exception:
+        return False
+    for pk in part_keys:
+        try:
+            doc = storage.load(parts_coll, pk)
+        except Exception:
+            return False
+        if isinstance(doc, dict):
+            item = doc.get("file") if isinstance(doc.get("file"), dict) else doc
+            if isinstance(item, dict):
+                return False
+    return main_invalid or incomplete_empty_main or bool(part_keys)
+
+
+def next_undo_batch(storage: Any, collection: str = UNDO_COLLECTION) -> tuple[str, dict] | None:
+    """Lot d'annulation le plus récent exploitable, en nettoyant les lots vides ou illisibles.
+
+    Un lot vide laissé par un plantage avant écriture est supprimé. Un lot dont il ne reste
+    que des parties illisibles est aussi nettoyé pour ne pas bloquer le bouton « Annuler ».
+    """
+    for candidate in reversed(list_undo_keys(storage, collection)):
+        try:
+            loaded = load_undo_record(storage, collection, candidate)
+        except Exception as exc:
+            _log.warning("Lot d'annulation illisible (%s) : %s", candidate, exc)
+            continue
+        if loaded and isinstance(loaded.get("files"), list) and loaded["files"]:
+            return candidate, loaded
+        empty_complete = (isinstance(loaded, dict) and not loaded.get("files")
+                          and loaded.get("complete") is not False)
+        empty_incomplete = (isinstance(loaded, dict) and not loaded.get("files")
+                            and loaded.get("complete") is False)
+        if (empty_complete
+                or ((loaded is None or empty_incomplete)
+                    and _undo_batch_unreadable(storage, collection, candidate))):
+            try:
+                delete_undo_batch(storage, collection, candidate)
+            except Exception as exc:
+                _log.warning("Lot d'annulation vide ou illisible non supprimé (%s) : %s", candidate, exc)
+    return None
 
 
 def delete_undo_batch(storage: Any, collection: str, key: str) -> None:

@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QComboBox, QFrame, QGridLayout, QLabel, QMessageB
 
 from azimut.core import binaries
 from azimut.core.binaries import BinaryNotFoundError
+from azimut.core.fsutil import path_key
 from azimut.core.module_spec import ModuleSpec
 from azimut.core.prefs import Preferences
 from azimut.core.storage import get_storage
@@ -298,17 +299,13 @@ class TakeoutWindow(ModuleWindow):
 
     @staticmethod
     def _path_key(path: Path) -> str:
-        try:
-            real = os.path.realpath(str(path))
-        except OSError:
-            real = str(path)
-        return os.path.normcase(real)
+        return path_key(path, resolve=True)
 
     @staticmethod
     def _is_under(path: Path, folder: Path) -> bool:
         try:
-            real_path = os.path.normcase(os.path.realpath(str(path)))
-            real_folder = os.path.normcase(os.path.realpath(str(folder)))
+            real_path = path_key(path, resolve=True)
+            real_folder = path_key(folder, resolve=True)
             return os.path.commonpath([real_path, real_folder]) == real_folder
         except ValueError:
             return False
@@ -610,10 +607,7 @@ class TakeoutWindow(ModuleWindow):
 
     # ── Annulation ──────────────────────────────────────────────────────────
     def _refresh_undo_button(self) -> None:
-        try:
-            keys = get_storage().list_keys(eng.UNDO_COLLECTION)
-        except Exception:
-            keys = []
+        keys = tags.list_undo_keys(get_storage(), eng.UNDO_COLLECTION)
         self._undo_btn.setEnabled(bool(keys))
 
     def _undo_last(self) -> None:
@@ -625,13 +619,13 @@ class TakeoutWindow(ModuleWindow):
                          self.tr("Impossible d'annuler sans ExifTool."))
             return
         storage = get_storage()
-        key = tags.latest_undo_key(storage.list_keys(eng.UNDO_COLLECTION))
-        rec = storage.load(eng.UNDO_COLLECTION, key) if key else None
-        if not key or not rec:
+        found = tags.next_undo_batch(storage, eng.UNDO_COLLECTION)
+        if found is None:
             self._notice(QMessageBox.Icon.Information, self.tr("Rien à annuler"),
                          self.tr("Aucune application à annuler."))
             self._refresh_undo_button()
             return
+        key, rec = found
         quand = str(rec.get("timestamp", "")).replace("T", " ")
         if not self._confirm(
                 self.tr("Annuler la dernière application"),

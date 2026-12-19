@@ -32,6 +32,13 @@ def _neutral_system_accessibility(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _neutralize_memory_guard(monkeypatch):
+    """Les tests ne dépendent pas de la RAM réelle de la machine hôte : garde mémoire inactive par défaut."""
+    from azimut.core import sysinfo
+    monkeypatch.setattr(sysinfo, "memory_status", lambda: None)
+
+
+@pytest.fixture(autouse=True)
 def _disable_sleep_guard(monkeypatch):
     """Les tests ne doivent jamais retenir la machine éveillée."""
     from azimut.core import power

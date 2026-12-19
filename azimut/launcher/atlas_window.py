@@ -5,8 +5,8 @@ from __future__ import annotations
 import html
 import math
 from functools import partial
-from PySide6.QtCore import QCoreApplication, QEasingCurve, QEvent, QSize, Qt, QTimer, QVariantAnimation
-from PySide6.QtGui import QAction, QColor, QCursor, QGuiApplication, QKeySequence, QPalette, QShortcut
+from PySide6.QtCore import QCoreApplication, QEasingCurve, QEvent, QPoint, QSize, Qt, QTimer, QVariantAnimation
+from PySide6.QtGui import QAction, QColor, QGuiApplication, QKeySequence, QPalette, QShortcut
 from PySide6.QtWidgets import QApplication, QButtonGroup, QGridLayout, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QTabBar, QTabWidget, QVBoxLayout, QWidget
 from azimut import __version__
 from azimut.core import power
@@ -90,6 +90,9 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         self._note_open_timer.setSingleShot(True)
         self._note_open_timer.timeout.connect(self._open_personal_note)
         self._hovered_tab = -1
+        self._hover_tab_inside = False
+        self._hover_tab_pos: QPoint | None = None
+        self._pointer_window_pos: QPoint | None = None
         self._restoring_tab_order = False
         self._tab_zoom_step = 0
         self._tab_icon_timer = QTimer(self)
@@ -138,7 +141,7 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         self._header_host_layout.setContentsMargins(0, 0, 0, 0)
         self._header_host_layout.setSpacing(0)
         self._header_host_layout.addWidget(self.header_bar)
-        self.header_host.installEventFilter(self)
+        self._track_pointer(self.header_host)
         root.addWidget(self.header_host)
         root.addSpacing(12)
         self._build_page_bar()
@@ -254,6 +257,9 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
             "Suppr : fermer l'onglet actif ou la sélection. "
             "Glissez un onglet sélectionné pour déplacer le groupe."))
         tab_bar.installEventFilter(self)
+        # Suit la position locale du pointeur sur les cartes (recalage du halo au défilement,
+        # sans position globale) : installé une fois la page d'onglets prête.
+        self._track_pointer(self.tools_home)
         self.tools_page.addTab(self.tools_home, self.tr("Tous les outils"))
         tab_bar.setTabButton(0, QTabBar.ButtonPosition.RightSide, None)
         self.tools_page.tabCloseRequested.connect(self._close_module_tab)
@@ -795,9 +801,54 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         cards = getattr(self, "cards", None)
         if not cards:
             return
-        under = QApplication.widgetAt(QCursor.pos())
+        under = self._widget_under_pointer() if getattr(self, "_pointer_window_pos", None) is not None else None
         for card in cards.values():
             card.sync_hover(under)
+
+    def _track_pointer(self, root: QWidget) -> None:
+        """Suit la position locale du pointeur dans tout un sous-arbre (sans position globale)."""
+        try:
+            widgets = [root, *root.findChildren(QWidget)]
+        except RuntimeError:
+            return
+        for widget in widgets:
+            try:
+                widget.installEventFilter(self)
+                widget.setMouseTracking(True)
+            except RuntimeError:
+                continue
+
+    def _widget_under_pointer(self) -> QWidget | None:
+        """Widget sous la dernière position locale connue du pointeur (sans position globale)."""
+        pos = getattr(self, "_pointer_window_pos", None)
+        root = self.centralWidget()
+        if pos is None or root is None:
+            return None
+        local = root.mapFrom(self, pos)
+        if not root.rect().contains(local):
+            return None
+        widget: QWidget = root
+        while True:
+            child = widget.childAt(local)
+            if child is None or child is widget:
+                return widget
+            local = child.mapFrom(widget, local)
+            widget = child
+
+    def _remember_pointer(self, watched: object, event: QEvent) -> None:
+        """Mémorise la position du pointeur dans la fenêtre (Wayland : pas de position globale)."""
+        if not isinstance(watched, QWidget):
+            return
+        local = self._event_point(event)
+        if local is None:
+            return
+        try:
+            if watched is self:
+                self._pointer_window_pos = local
+            elif self.isAncestorOf(watched):
+                self._pointer_window_pos = watched.mapTo(self, local)
+        except RuntimeError:
+            return
 
     def _golden_grid(self, count: int, cap: int, space: int) -> tuple[int, int, int] | None:
         """Choisit (colonnes, largeur, hauteur) au nombre d'or pour `count` cartes.
@@ -1138,12 +1189,21 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
             bar.setTabTextColor(index, QColor(token("text")) if selected else QColor())
 
     def _refresh_hover_from_cursor(self) -> None:
-        """Recalcule l'onglet sous le curseur, y compris quand la souris passe sur la croix."""
+        """Recalcule l'onglet survolé d'après le dernier Enter/MouseMove local (AZ-C15).
+
+        Aucune position globale n'est lue : sous Wayland, la position du pointeur peut être périmée
+        ou rester à (0, 0). Le minuteur différé laisse d'abord arriver l'Enter du bouton voisin ou
+        le Leave final, puis applique le dernier état connu.
+        """
         if self._shutting_down:
             return
         bar = self.tools_page.tabBar()
-        local = bar.mapFromGlobal(QCursor.pos())
-        self._set_hovered_tab(bar.tabAt(local) if bar.rect().contains(local) else -1)
+        local = getattr(self, "_hover_tab_pos", None)
+        if (not getattr(self, "_hover_tab_inside", False) or local is None
+                or not bar.rect().contains(local)):
+            self._set_hovered_tab(-1)
+            return
+        self._set_hovered_tab(bar.tabAt(local))
 
     def showEvent(self, event) -> None:  # noqa: N802 - API Qt
         """Démarre la garde de veille et la vérification différée des mises à jour."""
@@ -1176,8 +1236,18 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         """Témoin de veille courant, créé à la première activation du garde-fou."""
         return self._sleep_guard_notification
 
+    @staticmethod
+    def _event_point(event: QEvent) -> QPoint | None:
+        """Position locale d'un événement (QEnterEvent, QMouseEvent), ou None s'il n'en porte pas."""
+        try:
+            return event.position().toPoint()
+        except (AttributeError, TypeError):
+            return None
+
     def eventFilter(self, watched: object, event: QEvent) -> bool:  # noqa: N802
         """Suit le survol des onglets et recale la barre compacte au redimensionnement."""
+        if event.type() in (QEvent.Type.MouseMove, QEvent.Type.Enter) and isinstance(watched, QWidget):
+            self._remember_pointer(watched, event)
         if watched is getattr(self, "logo_label", None) or watched is getattr(self, "title_label", None):
             if (event.type() == QEvent.Type.MouseButtonRelease
                     and event.button() == Qt.MouseButton.LeftButton
@@ -1195,13 +1265,38 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
             if event.type() == QEvent.Type.Resize:
                 QTimer.singleShot(0, self._fit_tools_cards)
             return super().eventFilter(watched, event)
-        bar = self.tools_page.tabBar()
+        tools_page = getattr(self, "tools_page", None)
+        if tools_page is None:
+            return super().eventFilter(watched, event)
+        bar = tools_page.tabBar()
         if watched is bar:
             if event.type() == QEvent.Type.MouseMove:
-                self._set_hovered_tab(bar.tabAt(event.position().toPoint()))
-            elif event.type() in (QEvent.Type.Enter, QEvent.Type.Leave):
+                point = self._event_point(event)
+                if point is not None:
+                    self._hover_tab_inside = True
+                    self._hover_tab_pos = point
+                    self._set_hovered_tab(bar.tabAt(point))
+            elif event.type() == QEvent.Type.Enter:
+                self._hover_tab_inside = True
+                point = self._event_point(event)
+                if point is not None:
+                    self._hover_tab_pos = point
+                QTimer.singleShot(0, self._refresh_hover_from_cursor)
+            elif event.type() == QEvent.Type.Leave:
+                self._hover_tab_inside = False
                 QTimer.singleShot(0, self._refresh_hover_from_cursor)
         elif isinstance(watched, _TabCloseButton) and event.type() in (QEvent.Type.Enter, QEvent.Type.Leave):
+            if event.type() == QEvent.Type.Enter:
+                point = self._event_point(event)
+                try:
+                    local = watched.mapTo(bar, point if point is not None else watched.rect().center())
+                except RuntimeError:
+                    local = None
+                if local is not None:
+                    self._hover_tab_inside = True
+                    self._hover_tab_pos = local
+            else:
+                self._hover_tab_inside = False
             QTimer.singleShot(0, self._refresh_hover_from_cursor)
         return super().eventFilter(watched, event)
 

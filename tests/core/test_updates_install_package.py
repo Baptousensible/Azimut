@@ -184,6 +184,107 @@ def test_install_system_package_verifies_hash_and_maps_exit_codes(tmp_path, monk
     assert error.value.code == "apply_package_timeout"
 
 
+def test_remove_commands_prefer_dnf_zypper_rpm_and_apt_get(monkeypatch):
+    _tools(monkeypatch, ["pkexec", "dnf", "zypper", "rpm", "apt-get"])
+    assert pkg.package_remove_command(InstallKind.RPM, "azimut") == [
+        "/usr/bin/pkexec", "/usr/bin/dnf", "remove", "-y", "azimut"]
+    _tools(monkeypatch, ["pkexec", "zypper", "rpm", "apt-get"])
+    assert pkg.package_remove_command(InstallKind.RPM, "azimut") == [
+        "/usr/bin/pkexec", "/usr/bin/zypper", "--non-interactive", "remove", "azimut"]
+    _tools(monkeypatch, ["pkexec", "rpm", "apt-get"])
+    assert pkg.package_remove_command(InstallKind.RPM, "azimut") == [
+        "/usr/bin/pkexec", "/usr/bin/rpm", "-e", "azimut"]
+    _tools(monkeypatch, ["pkexec", "apt-get"])
+    assert pkg.package_remove_command(InstallKind.DEB, "azimut") == [
+        "/usr/bin/pkexec", "/usr/bin/apt-get", "-o", "DPkg::Lock::Timeout=60",
+        "remove", "-y", "azimut"]
+    _tools(monkeypatch, ["dnf"], root=True)
+    assert pkg.package_remove_command(InstallKind.RPM, "azimut") == [
+        "/usr/bin/dnf", "remove", "-y", "azimut"]
+
+
+def test_remove_command_rejects_bad_names_and_unavailable_tools(monkeypatch):
+    _tools(monkeypatch, ["pkexec", "dnf"])
+    for bad in ("", "--all", "azimut;rm", "a b", "../azimut", "azimut\n"):
+        with pytest.raises(UpdateApplyError) as error:
+            pkg.package_remove_command(InstallKind.RPM, bad)
+        assert error.value.code == "uninstall_package_invalid"
+    assert pkg.can_remove_package(InstallKind.RPM) is True
+    assert pkg.can_remove_package(InstallKind.APPIMAGE) is False
+
+    _tools(monkeypatch, ["dnf"])
+    assert pkg.can_remove_package(InstallKind.RPM) is False
+    with pytest.raises(UpdateApplyError) as error:
+        pkg.package_remove_command(InstallKind.RPM, "azimut")
+    assert error.value.code == "uninstall_package_auth_unavailable"
+
+    _tools(monkeypatch, ["pkexec"])
+    assert pkg.can_remove_package(InstallKind.RPM) is False
+    with pytest.raises(UpdateApplyError) as error:
+        pkg.package_remove_command(InstallKind.RPM, "azimut")
+    assert error.value.code == "uninstall_package_tool_missing"
+
+    _tools(monkeypatch, ["pkexec", "dnf"])
+    monkeypatch.setattr(pkg, "_immutable_ostree", lambda: True)
+    assert pkg.can_remove_package(InstallKind.RPM) is False
+    with pytest.raises(UpdateApplyError) as error:
+        pkg.package_remove_command(InstallKind.RPM, "azimut")
+    assert error.value.code == "uninstall_package_tool_missing"
+
+
+def test_remove_system_package_maps_exit_codes_and_timeout(monkeypatch):
+    _tools(monkeypatch, ["pkexec", "dnf"])
+    seen: list[list[str]] = []
+
+    def success(command, **_kwargs):
+        seen.append(list(command))
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    pkg.remove_system_package(InstallKind.RPM, "azimut", runner=success)
+    assert seen == [pkg.package_remove_command(InstallKind.RPM, "azimut")]
+
+    def run_with(code: int):
+        return lambda command, **_kwargs: SimpleNamespace(returncode=code, stdout="", stderr="")
+
+    for code, expected in ((126, "uninstall_package_auth_cancelled"),
+                           (127, "uninstall_package_auth_cancelled"),
+                           (1, "uninstall_package_failed")):
+        with pytest.raises(UpdateApplyError) as error:
+            pkg.remove_system_package(InstallKind.RPM, "azimut", runner=run_with(code))
+        assert error.value.code == expected
+
+    def timeout(command, **_kwargs):
+        raise subprocess.TimeoutExpired(command, 1)
+
+    with pytest.raises(UpdateApplyError) as error:
+        pkg.remove_system_package(InstallKind.RPM, "azimut", runner=timeout)
+    assert error.value.code == "uninstall_package_timeout"
+
+
+def test_system_package_command_does_not_inherit_bundled_libraries(monkeypatch, tmp_path):
+    """dnf/rpm doivent utiliser les bibliothèques du système, pas celles de l'application."""
+    package = tmp_path / "Azimut-0.4.1-linux-x86_64.rpm"
+    package.write_bytes(b"paquet rpm")
+    digest = hashlib.sha256(package.read_bytes()).hexdigest()
+    _tools(monkeypatch, ["pkexec", "dnf"])
+    monkeypatch.setattr(pkg.sys, "_MEIPASS", "/opt/azimut/_internal", raising=False)
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/opt/azimut/_internal")
+    monkeypatch.delenv("LD_LIBRARY_PATH_ORIG", raising=False)
+    seen: list[dict[str, object]] = []
+
+    def fake_popen(command, **kwargs):
+        seen.append(dict(kwargs))
+        return SimpleNamespace(pid=4321, returncode=0,
+                               communicate=lambda timeout=None: ("", ""))
+
+    monkeypatch.setattr(pkg.subprocess, "Popen", fake_popen)
+    pkg.install_system_package(package, InstallKind.RPM, expected_size=package.stat().st_size,
+                               expected_sha256=digest)
+    assert seen
+    assert "LD_LIBRARY_PATH" not in seen[0]["env"]
+    assert "LD_LIBRARY_PATH_ORIG" not in seen[0]["env"]
+
+
 def test_timeout_kills_the_whole_process_group(monkeypatch, tmp_path):
     package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
     package.write_bytes(b"paquet rpm")

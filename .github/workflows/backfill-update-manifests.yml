@@ -1,0 +1,129 @@
+# Ajoute rétroactivement update.json et sa signature aux releases déjà publiées qui
+# n'en ont pas (0.1.0, 0.2.0 et 0.2.1). Les paquets et les notes ne sont pas modifiés.
+# Lancement manuel uniquement : la préparation/signature utilise l'environnement protégé
+# « release » et ne détient aucun droit d'écriture ; la publication est un job séparé,
+# sans clé de signature, qui téléverse la signature puis le manifeste.
+name: backfill-update-manifests
+
+on:
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: "Tags à compléter, séparés par des espaces (vide = toutes les releases publiées sans manifeste)"
+        required: false
+        default: ""
+      publish:
+        description: "Publier réellement les manifestes signés (sinon simulation)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backfill-update-manifests
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Préparer les manifestes signés
+    runs-on: ubuntu-22.04
+    environment: release
+    permissions:
+      contents: read                # lire les releases et SHA256SUMS.txt
+    steps:
+      # Les scripts lus sont ceux de la branche par défaut, pas d'une branche arbitraire.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803   # v6.1.0
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - name: Préparer l'outil de signature
+        run: |
+          set -euo pipefail
+          python -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
+          python -m venv .release-venv
+          .release-venv/bin/pip install --disable-pip-version-check --no-cache-dir \
+            --only-binary=:all: --require-hashes -r packaging/requirements-signing.txt
+
+      - name: Vérifier le secret de signature
+        env:
+          RELEASE_GATE: ${{ vars.AZIMUT_RELEASE_GATE }}
+          SIGNING_KEY: ${{ secrets.AZIMUT_UPDATE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ "${RELEASE_GATE:-}" != "1" ]; then
+            echo "::error::Environnement « release » non configuré (variable AZIMUT_RELEASE_GATE=1)."
+            exit 1
+          fi
+          if [ -z "${SIGNING_KEY:-}" ]; then
+            echo "::error::Secret AZIMUT_UPDATE_SIGNING_KEY absent : aucun manifeste ne sera publié."
+            exit 1
+          fi
+
+      - name: Préparer et signer les manifestes manquants
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAGS: ${{ inputs.tags }}
+          AZIMUT_UPDATE_SIGNING_KEY: ${{ secrets.AZIMUT_UPDATE_SIGNING_KEY }}
+          AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY: ${{ secrets.AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          KEY_ID="$(.release-venv/bin/python -c 'from azimut.core.updates.keys import PUBLIC_KEYS; print(next(iter(PUBLIC_KEYS)))')"
+          args=(--key-id "$KEY_ID" --output-dir build/manifests)
+          if [ -n "${AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY:-}" ]; then
+            args+=(--key-env AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY
+                   --key-env AZIMUT_UPDATE_SIGNING_KEY)
+          else
+            args+=(--key-env AZIMUT_UPDATE_SIGNING_KEY)
+          fi
+          tags=()
+          if [ -n "${TAGS:-}" ]; then
+            read -r -a tags <<< "$TAGS"
+          fi
+          .release-venv/bin/python packaging/backfill_update_manifests.py \
+            "${args[@]}" "${tags[@]}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: backfilled-manifests
+          path: build/manifests/v*/
+          if-no-files-found: ignore
+          retention-days: 1
+
+  publish:
+    name: Publier les manifestes signés
+    needs: prepare
+    if: ${{ inputs.publish }}
+    runs-on: ubuntu-22.04
+    environment: release
+    permissions:
+      contents: write               # téléverser update.json et sa signature
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131   # v7.0.0
+        with:
+          name: backfilled-manifests
+          path: build/manifests
+
+      - name: Téléverser la signature puis le manifeste
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          dirs=(build/manifests/v*/)
+          if [ "${#dirs[@]}" -eq 0 ]; then
+            echo "Aucun manifeste à publier."
+            exit 0
+          fi
+          for dir in "${dirs[@]}"; do
+            tag="$(basename "$dir")"
+            test -f "${dir}update.json"
+            test -f "${dir}update.json.sig"
+            gh release upload "$tag" "${dir}update.json.sig" --repo "$GITHUB_REPOSITORY"
+            gh release upload "$tag" "${dir}update.json" --repo "$GITHUB_REPOSITORY"
+          done

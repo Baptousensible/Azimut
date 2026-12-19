@@ -147,14 +147,15 @@ def test_preset_date_tags_and_validation():
 def test_gps_image_vs_quicktime_exact_tags():
     changes = eng.preset_set_gps(48.85, 2.35, 35)
     assert eng.build_tag_args("photo.jpg", changes) == [
-        "-GPSLatitude=48.85", "-GPSLatitudeRef=N", "-GPSLongitude=2.35", "-GPSLongitudeRef=E",
-        "-GPSAltitude=35", "-GPSAltitudeRef=0"]
+        "-GPS:All=", "-GPS:GPSLatitude=48.85", "-GPS:GPSLatitudeRef=N",
+        "-GPS:GPSLongitude=2.35", "-GPS:GPSLongitudeRef=E",
+        "-GPS:GPSAltitude=35", "-GPS:GPSAltitudeRef=0"]
     for ext in (".mp4", ".MOV", "clip.m4v", ".3gp"):
         assert eng.build_tag_args(ext, changes) == ["-GPSCoordinates=48.85, 2.35, 35"]
     sud_ouest = eng.preset_set_gps(-33.9, -70.6, -12)
     args = eng.build_tag_args(".jpg", sud_ouest)
-    assert "-GPSLatitude=33.9" in args and "-GPSLatitudeRef=S" in args
-    assert "-GPSLongitudeRef=W" in args and "-GPSAltitude=12" in args and "-GPSAltitudeRef=1" in args
+    assert "-GPS:GPSLatitude=33.9" in args and "-GPS:GPSLatitudeRef=S" in args
+    assert "-GPS:GPSLongitudeRef=W" in args and "-GPS:GPSAltitude=12" in args and "-GPS:GPSAltitudeRef=1" in args
     assert eng.build_tag_args(".mp4", sud_ouest) == ["-GPSCoordinates=-33.9, -70.6, -12"]
 
 
@@ -235,7 +236,10 @@ def test_snapshot_set_on_missing_explicit_tag():
 
 def test_parse_write_result():
     assert eng.parse_write_result(0, "    1 image files updated\n", "") == (True, "")
-    assert eng.parse_write_result(0, "    1 image files unchanged\n", "")[0] is True
+    ok, msg = eng.parse_write_result(0, "    0 image files updated\n    1 image files unchanged\n", "")
+    assert not ok and "aucune écriture" in msg
+    assert eng.parse_write_result(0, "    1 image files unchanged\n", "")[0] is False
+    assert eng.parse_write_result(0, "    1 image files unchanged\n", "", unchanged_ok=True)[0] is True
     ok, msg = eng.parse_write_result(0, "    1 image files updated\n", "Warning: Sorry, X is not writable\n")
     assert ok and "Sorry" in msg
     ok, msg = eng.parse_write_result(1, "", "Error: File format error - a.jpg\n")
@@ -295,6 +299,103 @@ def test_sniff_extension_from_magic_bytes(tmp_path):
     txt.write_bytes(b"pas une image")
     assert eng.sniff_extension(txt) is None
     assert eng.sniff_extension(tmp_path / "absent.heic") is None
+
+
+def test_sniff_extension_recognizes_media_containers(tmp_path):
+    cases = {
+        "clip.mp4": b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 12,
+        "clip.mov": b"\x00\x00\x00\x14ftypqt  " + b"\x00" * 8,
+        "clip.m4a": b"\x00\x00\x00\x18ftypM4A " + b"\x00" * 12,
+        "clip.m4v": b"\x00\x00\x00\x18ftypM4V " + b"\x00" * 12,
+        "clip.3gp": b"\x00\x00\x00\x18ftyp3gp4" + b"\x00" * 12,
+        "clip.cr3": b"\x00\x00\x00\x18ftypcrx " + b"\x00" * 12,
+        "clip.avif": b"\x00\x00\x00\x18ftypmif1\x00\x00\x00\x00avif",
+        "clip.mkv": b"\x1a\x45\xdf\xa3" + b"\x00" * 16 + b"matroska",
+        "clip.webm": b"\x1a\x45\xdf\xa3" + b"\x00" * 16 + b"webm",
+        "clip.mp3": b"ID3\x04\x00\x00\x00\x00\x00\x00",
+        "clip2.mp3": b"\xff\xfb\x90\x64",
+        "clip.aac": b"\xff\xf1\x50\x80",
+        "clip.flac": b"fLaC" + b"\x00" * 12,
+        "clip.wav": b"RIFF\x24\x00\x00\x00WAVEfmt ",
+        "clip.avi": b"RIFF\x24\x00\x00\x00AVI LIST",
+        "clip.aiff": b"FORM\x00\x00\x00\x24AIFF",
+        "clip.ogg": b"OggS\x00\x02" + b"\x00" * 22,
+        "clip.opus": b"OggS\x00\x02" + b"\x00" * 22 + b"OpusHead",
+        "clip.pdf": b"%PDF-1.7\n",
+        "clip.flv": b"FLV\x01" + b"\x00" * 12,
+        "clip.mpg": b"\x00\x00\x01\xba" + b"\x00" * 12,
+        "clip.wmv": eng._ASF_GUID + b"\x00" * 16 + eng._ASF_VIDEO,
+        "clip.wma": eng._ASF_GUID + b"\x00" * 16 + eng._ASF_AUDIO,
+        "clip.bmp": b"BM\x24\x00\x00\x00\x00\x00\x00\x00\x36\x00\x00\x00\x28\x00\x00\x00",
+        "clip.mts": bytes(4) + b"\x47" + bytes(191) + b"\x47" + bytes(191) + b"\x47",
+    }
+    for name, payload in cases.items():
+        path = tmp_path / name
+        path.write_bytes(payload)
+        expected = "." + name.rsplit(".", 1)[1]
+        assert eng.sniff_extension(path) == expected, name
+    text = tmp_path / "texte.jpg"
+    text.write_bytes(b"BM pas une image")
+    assert eng.sniff_extension(text) is None
+
+
+def test_write_refusal_follows_content_for_matroska_names(tmp_path):
+    jpeg_named_mkv = tmp_path / "photo.mkv"
+    jpeg_named_mkv.write_bytes(b"\xff\xd8\xff\xe0" + b"\x00" * 12)
+    assert eng.write_refusal(jpeg_named_mkv) is None
+    real_mkv = tmp_path / "film.mkv"
+    real_mkv.write_bytes(b"\x1a\x45\xdf\xa3" + b"\x00" * 16 + b"matroska")
+    assert "format non modifiable ici" in (eng.write_refusal(real_mkv) or "")
+    assert "format non modifiable ici" in (eng.write_refusal(tmp_path / "absent.mkv") or "")
+    hidden_mkv = tmp_path / "cache.jpg"
+    hidden_mkv.write_bytes(b"\x1a\x45\xdf\xa3" + b"\x00" * 16 + b"matroska")
+    assert "format non modifiable ici" in (eng.write_refusal(hidden_mkv) or "")
+
+
+def test_effective_extension_uses_content_before_suffix(tmp_path):
+    jpg = tmp_path / "photo.mp4"
+    jpg.write_bytes(b"\xff\xd8\xff\xe0" + b"\x00" * 12)
+    assert eng.effective_extension(jpg) == ".jpg"
+    mp4 = tmp_path / "clip.heic"
+    mp4.write_bytes(b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 12)
+    assert eng.effective_extension(mp4) == ".mp4"
+    assert eng.effective_extension(".MP4") == ".mp4"
+    assert eng.effective_extension(tmp_path / "absent.jpg") == ".jpg"
+    gps = eng.preset_set_gps(48.85, 2.35, 35)
+    assert eng.resolve_changes(str(jpg), gps)[0].tag == "GPS:All"
+    assert eng.resolve_changes(str(mp4), gps) == [TagChange("set", "GPSCoordinates", "48.85, 2.35, 35")]
+
+
+def test_sniff_extension_cache_invalidates_and_special_files_do_not_block(tmp_path):
+    path = tmp_path / "change.heic"
+    path.write_bytes(b"\xff\xd8\xff\xe0" + b"\x00" * 12)
+    assert eng.sniff_extension(path) == ".jpg"
+    path.write_bytes(b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 12)
+    assert eng.sniff_extension(path) == ".mp4"
+    if not hasattr(os, "mkfifo"):
+        pytest.skip("mkfifo indisponible")
+    fifo = tmp_path / "flux.heic"
+    os.mkfifo(fifo)
+    assert eng.sniff_extension(fifo) is None
+
+
+def test_list_undo_keys_includes_orphan_parts_and_synthetic_timestamp(tmp_path):
+    from azimut.core.storage import LocalJsonStorage
+
+    storage = LocalJsonStorage(tmp_path / "storage")
+    main = "20260101-100000-000001"
+    orphan = "20260102-110000-000002"
+    storage.save(eng.UNDO_COLLECTION, main, eng.undo_record([], []))
+    item = {"path": "/x/a.jpg", "index": 1, "before": {"XMP-dc:Title": "A"}}
+    storage.save(eng.UNDO_PARTS_COLLECTION, eng.undo_part_key(orphan, 1), {"file": item})
+    storage.save(eng.UNDO_PARTS_COLLECTION, "partie-sans-lot", {"file": item})
+    storage.save(eng.UNDO_PARTS_COLLECTION, "__part_00001", {"file": item})
+    assert eng.list_undo_keys(storage, eng.UNDO_COLLECTION) == [main, orphan]
+    loaded = eng.load_undo_record(storage, eng.UNDO_COLLECTION, orphan)
+    assert loaded and loaded["timestamp"] == "2026-01-02T11:00:00"
+    assert loaded["complete"] is False and [f["path"] for f in loaded["files"]] == ["/x/a.jpg"]
+    assert eng.undo_key_timestamp("pas-une-cle") == ""
+    assert eng.undo_key_timestamp("20261399-999999-000001") == ""
 
 
 def test_type_mismatch_detection():

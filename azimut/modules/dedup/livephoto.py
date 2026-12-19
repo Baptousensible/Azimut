@@ -10,9 +10,8 @@ la conversion : le nom et la durée sont donc les seuls indices fiables.
 """
 from __future__ import annotations
 
-import os
+import os  # noqa: F401 - les tests peuvent remplacer livephoto.os
 import re
-import signal
 import subprocess
 import sys
 import threading
@@ -22,8 +21,9 @@ from collections import defaultdict
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from azimut.core import native
+from azimut.core import native, proctree
 from azimut.core.ffmpeg_args import SAFE_INPUT_FLAGS, input_spec
+from azimut.core.fsutil import fold_path_case
 from azimut.core.logs import get_logger
 
 _log = get_logger("dedup.livephoto")
@@ -48,7 +48,7 @@ def _fold_folder(text: str) -> str:
     `Album/IMG_1.HEIC` avec `album/IMG_1.MOV` proposait une fausse Live Photo (LOG-012). Les deux fichiers d'une
     vraie paire sont dans le même dossier et en portent la même graphie.
     """
-    return os.path.normcase(unicodedata.normalize("NFC", text))
+    return fold_path_case(unicodedata.normalize("NFC", text))
 
 
 def original_name(filename: str) -> tuple[str, str]:
@@ -111,52 +111,10 @@ _CHUNK = 8192                                        # taille de lecture unitair
 _TASKKILL_TIMEOUT = 5.0                              # délai laissé à taskkill pour tuer le sous-arbre
 
 
-def _kill_tree_windows(proc: subprocess.Popen) -> None:
-    """Sous Windows, TerminateProcess ne tue que l'enfant direct : ``taskkill /T`` couvre le sous-arbre."""
-    try:
-        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], timeout=_TASKKILL_TIMEOUT,
-                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                       check=False, **_NO_WINDOW)
-    except (OSError, subprocess.SubprocessError) as exc:
-        _log.debug("taskkill a échoué pour la sonde %s : %s", proc.pid, exc)
-    try:
-        proc.wait(timeout=_KILL_GRACE)
-        return
-    except subprocess.TimeoutExpired as exc:
-        _log.debug("La sonde %s ignore taskkill : %s", proc.pid, exc)
-    try:
-        proc.kill()
-    except OSError as exc:
-        _log.debug("kill() impossible sur la sonde %s : %s", proc.pid, exc)
-
-
 def _kill_tree(proc: subprocess.Popen) -> None:
     """Arrête ffprobe et son groupe : un wrapper a pu lancer le vrai binaire (DEDUP-004)."""
-    if proc.poll() is not None:
-        return
-    if _IS_WINDOWS:
-        _kill_tree_windows(proc)
-        return
-    else:
-        try:
-            os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
-        except OSError as exc:
-            _log.debug("SIGTERM au groupe de la sonde %s impossible : %s", proc.pid, exc)
-        else:
-            try:
-                proc.wait(timeout=_KILL_GRACE)
-                return
-            except subprocess.TimeoutExpired as exc:
-                _log.debug("La sonde %s ignore le SIGTERM du groupe : %s", proc.pid, exc)
-        try:
-            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-            return
-        except OSError as exc:
-            _log.debug("SIGKILL au groupe de la sonde %s impossible : %s", proc.pid, exc)
-    try:
-        proc.kill()
-    except OSError as exc:
-        _log.debug("kill() impossible après le groupe (%s) : %s", proc.pid, exc)
+    proctree.kill_process_tree(proc, is_windows=_IS_WINDOWS, grace=_KILL_GRACE,
+                               taskkill_timeout=_TASKKILL_TIMEOUT)
 
 
 def _read_capped(stream, kept: bytearray, limit: int) -> None:

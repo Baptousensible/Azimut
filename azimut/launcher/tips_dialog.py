@@ -1,9 +1,10 @@
 """Page « Conseils » : parcours Google Photos et réflexes de prévention."""
 from __future__ import annotations
 
-from typing import Iterable
+from collections.abc import Iterable, Mapping
+import re
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QCoreApplication, Qt
 from PySide6.QtWidgets import (
     QDialogButtonBox,
     QFrame,
@@ -21,6 +22,81 @@ from azimut.ui import icons
 from azimut.ui.glass import GlassDialog, GlassTabBar
 from azimut.ui.theme import ThemeManager, connect_weak, scaled
 from azimut.ui.widgets import Card, DialogHeader, IconLabel
+
+#: Ordre conseillé des modules pour traiter un export Google Photos.
+#: Les étapes affichées suivent toujours cet ordre.
+RECOMMENDED_ORDER: tuple[str, ...] = ("dedup", "takeout", "convert", "scope", "rename", "tags")
+_WRAP_CHUNK = 24
+# Description Takeout réutilisée depuis le contexte « Modules » : sa traduction existe
+# déjà dans les 27 catalogues (contrairement à une nouvelle chaîne dans « TipsPage »).
+_TAKEOUT_STEP_DESCRIPTION = "Réinjecter dates et positions GPS d'un export Google Photos dans vos fichiers"
+
+
+def _wrappable(text: str) -> str:
+    """Ajoute des points de coupure discrets dans les mots trop longs pour être repliés.
+
+    QLabel ne coupe pas un mot insécable : un nom de module très long ferait déborder la
+    page horizontalement. Les espaces de largeur nulle laissent le texte inchangé à l'œil.
+    """
+    if not isinstance(text, str) or not text:
+        return ""
+
+    def split_token(match: re.Match[str]) -> str:
+        token = match.group(0)
+        if len(token) <= _WRAP_CHUNK:
+            return token
+        return "\u200b".join(token[start:start + _WRAP_CHUNK]
+                             for start in range(0, len(token), _WRAP_CHUNK))
+
+    return re.sub(r"\S+", split_token, text)
+
+
+def _safe_attr(obj: object, name: str, default: object = None) -> object:
+    """Attribut d'un objet externe sans laisser une propriété défaillante casser la page."""
+    try:
+        return getattr(obj, name, default)
+    except Exception:
+        return default
+
+
+def _has_readable_name(spec: object) -> bool:
+    name = _safe_attr(spec, "name")
+    return isinstance(name, str) and bool(name.strip())
+
+
+def _specs_by_id(specs: Iterable[ModuleSpec] | Mapping[str, ModuleSpec] | None
+                 ) -> dict[str, ModuleSpec]:
+    """Indexe les modules par identifiant, en ignorant les entrées inutilisables.
+
+    Une liste vide, un itérable qui échoue en cours de route ou des entrées sans
+    identifiant ne doivent jamais empêcher l'affichage du parcours conseillé. Un
+    doublon ne remplace une entrée lisible que s'il porte lui-même un nom lisible.
+    """
+    if specs is None:
+        return {}
+    if isinstance(specs, Mapping):
+        specs = specs.values()
+    try:
+        iterator = iter(specs)
+    except TypeError:
+        return {}
+    by_id: dict[str, ModuleSpec] = {}
+    while True:
+        try:
+            spec = next(iterator)
+        except StopIteration:
+            break
+        except Exception:
+            break
+        if spec is None:
+            continue
+        module_id = _safe_attr(spec, "id")
+        if not isinstance(module_id, str) or not module_id:
+            continue
+        existing = by_id.get(module_id)
+        if existing is None or _has_readable_name(spec) or not _has_readable_name(existing):
+            by_id[module_id] = spec
+    return by_id
 
 
 class _TipsTabBar(GlassTabBar):
@@ -46,11 +122,11 @@ class TipsPage(QWidget):
     # de texte restent courtes, sans pour autant rétrécir dans une fenêtre étroite.
     CONTENT_MAX_WIDTH = 760
 
-    def __init__(self, specs: Iterable[ModuleSpec] | None = None,
+    def __init__(self, specs: Iterable[ModuleSpec] | Mapping[str, ModuleSpec] | None = None,
                  parent: QWidget | None = None, *, dialog_mode: bool = False) -> None:
         super().__init__(parent)
         self._dialog_mode = bool(dialog_mode)
-        by_id = {spec.id: spec for spec in specs or ()}
+        by_id = _specs_by_id(specs)
 
         self.steps: list[tuple[str, str, str]] = []
         self.precautions: list[tuple[str, str]] = []
@@ -135,29 +211,49 @@ class TipsPage(QWidget):
                 tab_index, icons.icon(icon_name, "text" if active else "muted", scaled(16)))
 
     # ── Pages ─────────────────────────────────────────────────────────────
+    @staticmethod
+    def _step_name(module_id: str, spec: ModuleSpec | None) -> str:
+        """Nom du module, ou nom de repli lisible si le module manque ou est invalide."""
+        name = _safe_attr(spec, "name") if spec is not None else None
+        if isinstance(name, str):
+            name = name.strip()
+            if name:
+                return name
+        return module_id[:1].upper() + module_id[1:] or "?"
+
+    @staticmethod
+    def _step_icon(spec: ModuleSpec | None) -> str:
+        """Nom d'icône exploitable, ou chaîne vide si l'icône est absente ou invalide."""
+        icon = _safe_attr(spec, "icon", "") if spec is not None else ""
+        return icon.strip() if isinstance(icon, str) else ""
+
     def _build_takeout_page(self, by_id: dict[str, ModuleSpec]) -> QWidget:
-        """Le parcours historique, conservé dans son ordre."""
+        """Le parcours conseillé, dans l'ordre de :data:`RECOMMENDED_ORDER`."""
         page, layout = self._page()
         card = self._card(self.tr("De Google Photos à vos dossiers"))
-        intro = QLabel(self.tr("L'ordre recommandé pour traiter un export Google Photos :"))
+        intro = QLabel(_wrappable(self.tr("L'ordre recommandé pour traiter un export Google Photos :")))
         intro.setWordWrap(True)
+        intro.setTextFormat(Qt.TextFormat.PlainText)
+        intro.setMinimumWidth(0)
         intro.setProperty("role", "muted")
         card.body_layout.addWidget(intro)
 
-        steps: tuple[tuple[str, str], ...] = (
-            ("takeout", self.tr("Demandez l'export à Google (Takeout), décompressez-le, puis réinjectez les dates et les positions GPS dans vos fichiers.")),
-            ("dedup", self.tr("Écartez d'abord les doublons : les étapes suivantes seront plus rapides et plus sûres.")),
-            ("convert", self.tr("Convertissez ensuite au format et à la qualité souhaités, par lots.")),
-            ("scope", self.tr("Comparez les effectifs des dossiers. "
-                              "« Vérifier le contenu » compare les octets et peut reconnaître les images "
-                              "réencodées ; les vidéos se comparent à la main.")),
-            ("rename", self.tr("Inscrivez la date de prise de vue dans les noms pour classer les fichiers chronologiquement.")),
-            ("tags", self.tr("Terminez par les métadonnées : lecture, complément ou suppression des EXIF, IPTC et XMP.")),
-        )
-        for number, (module_id, description) in enumerate(steps, start=1):
+        descriptions: dict[str, str] = {
+            "dedup": self.tr("Écartez d'abord les doublons : les étapes suivantes seront plus rapides et plus sûres."),
+            "takeout": QCoreApplication.translate("Modules", _TAKEOUT_STEP_DESCRIPTION),
+            "convert": self.tr("Convertissez ensuite au format et à la qualité souhaités, par lots."),
+            "scope": self.tr("Comparez les effectifs des dossiers. "
+                             "« Vérifier le contenu » compare les octets et peut reconnaître les images "
+                             "réencodées ; les vidéos se comparent à la main."),
+            "rename": self.tr("Inscrivez la date de prise de vue dans les noms pour classer les fichiers chronologiquement."),
+            "tags": self.tr("Terminez par les métadonnées : lecture, complément ou suppression des EXIF, IPTC et XMP."),
+        }
+        self.steps.clear()
+        for number, module_id in enumerate(RECOMMENDED_ORDER, start=1):
             spec = by_id.get(module_id)
-            name = spec.name if spec is not None else module_id.capitalize()
-            icon = spec.icon if spec is not None else ""
+            description = descriptions[module_id]
+            name = self._step_name(module_id, spec)
+            icon = self._step_icon(spec)
             self.steps.append((module_id, name, description))
             if number > 1:
                 card.body_layout.addWidget(self._divider())
@@ -171,10 +267,12 @@ class TipsPage(QWidget):
         """Les gestes simples qui protègent les fichiers pendant un traitement."""
         page, layout = self._page()
         card = self._card(self.tr("Précautions"))
-        intro = QLabel(self.tr(
+        intro = QLabel(_wrappable(self.tr(
             "Quelques réflexes suffisent pour éviter la plupart des mauvaises surprises "
-            "lors d'un traitement en lot."))
+            "lors d'un traitement en lot.")))
         intro.setWordWrap(True)
+        intro.setTextFormat(Qt.TextFormat.PlainText)
+        intro.setMinimumWidth(0)
         intro.setProperty("role", "muted")
         card.body_layout.addWidget(intro)
 
@@ -205,6 +303,7 @@ class TipsPage(QWidget):
                      "vidéos, comparez la structure et les effectifs. Gardez le rapport jusqu'à validation."),
              "search"),
         )
+        self.precautions.clear()
         for index, (title, description, icon_name) in enumerate(precautions):
             self.precautions.append((title, description))
             if index:
@@ -260,14 +359,19 @@ class TipsPage(QWidget):
         row.setSpacing(scaled(10))
         row.addWidget(self._badge(number), 0, Qt.AlignmentFlag.AlignTop)
         # Pas d'animation du pictogramme de l'outil dans Conseils.
-        title = (IconLabel(name, icon, "text", animate=False)
-                 if icon and icons.available(icon) else QLabel(name))
+        display_name = _wrappable(name)
+        title = (IconLabel(display_name, icon, "text", animate=False)
+                 if icon and icons.available(icon) else QLabel(display_name))
         title.setObjectName("TipsStepTitle")
         title.setWordWrap(True)
+        title.setTextFormat(Qt.TextFormat.PlainText)
+        title.setMinimumWidth(0)
         text = QVBoxLayout()
         text.setSpacing(2)
-        label = QLabel(description)
+        label = QLabel(_wrappable(description))
         label.setWordWrap(True)
+        label.setTextFormat(Qt.TextFormat.PlainText)
+        label.setMinimumWidth(0)
         label.setProperty("role", "muted")
         text.addWidget(title)
         text.addWidget(label)
@@ -288,11 +392,15 @@ class TipsPage(QWidget):
 
         text = QVBoxLayout()
         text.setSpacing(2)
-        title_label = QLabel(title)
+        title_label = QLabel(_wrappable(title))
         title_label.setObjectName("TipsPrecautionTitle")
         title_label.setWordWrap(True)
-        label = QLabel(description)
+        title_label.setTextFormat(Qt.TextFormat.PlainText)
+        title_label.setMinimumWidth(0)
+        label = QLabel(_wrappable(description))
         label.setWordWrap(True)
+        label.setTextFormat(Qt.TextFormat.PlainText)
+        label.setMinimumWidth(0)
         label.setProperty("role", "muted")
         text.addWidget(title_label)
         text.addWidget(label)

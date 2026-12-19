@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import stat
 import tempfile
+import threading
 import uuid
 from pathlib import Path
 
@@ -20,6 +21,10 @@ from azimut.modules.convert.profiles import RAW_EXTS
 HEIF_EXTS = frozenset({".heic", ".heif"})
 MULTIFRAME_EXTS = frozenset({".gif", ".tif", ".tiff", ".png", ".webp", ".avif"})
 ORIENTATION_TAG = 0x0112
+# Au plus deux décodages/écritures Pillow lourds en même temps (CVT-11) : une image de 100 Mpx
+# occupe ~300 Mo en RGB, quatre en parallèle dépassaient la RAM d'une machine de 8 Go.
+PILLOW_MAX_PARALLEL = 2
+_PILLOW_SLOTS = threading.BoundedSemaphore(PILLOW_MAX_PARALLEL)
 # La borne MAX_IMAGE_PIXELS vient de ``azimut.core.image_limits`` (partagée avec les aperçus).
 # Marques ISO BMFF d'un HEIF/HEIC ; AVIF partage « mif1 » et ne doit jamais être pris pour un HEIC.
 _HEIF_BRANDS = frozenset({b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis", b"hevm", b"hevs", b"mif1", b"msf1"})
@@ -124,9 +129,10 @@ def is_multiframe(path: Path) -> bool:
     try:
         from PIL import Image
         _configure_pillow(Image)
-        with Image.open(path) as im:
-            _check_image_pixels(Image, im.size)
-            return int(getattr(im, "n_frames", 1) or 1) > 1
+        with _PILLOW_SLOTS:
+            with Image.open(path) as im:
+                _check_image_pixels(Image, im.size)
+                return int(getattr(im, "n_frames", 1) or 1) > 1
     except Exception:  # noqa: BLE001 - fichier illisible : ffmpeg tranchera
         return False
 
@@ -174,13 +180,14 @@ def verify_image(path: Path, *, deep: bool = False) -> str | None:
     try:
         from PIL import Image
         _configure_pillow(Image)
-        with Image.open(path) as im:
-            _check_image_pixels(Image, im.size)
-            im.verify()
-        if deep:
+        with _PILLOW_SLOTS:
             with Image.open(path) as im:
                 _check_image_pixels(Image, im.size)
-                im.load()
+                im.verify()
+            if deep:
+                with Image.open(path) as im:
+                    _check_image_pixels(Image, im.size)
+                    im.load()
     except NotImplementedError:
         return None
     except Exception as exc:  # noqa: BLE001 - fichier corrompu ou tronqué
@@ -225,19 +232,28 @@ def save_heic(source: Path, target: Path, quality: int = 80) -> None:
     from PIL import Image, ImageOps
 
     _configure_pillow(Image)
-    with Image.open(source) as src:
-        _check_image_pixels(Image, src.size)
-        im = ImageOps.exif_transpose(src)
-        im.load()
-        if im.mode not in ("RGB", "L"):
-            im = im.convert("RGB")
-        if im.mode == "L":
-            im = im.convert("RGB")
-        im.save(target, format="HEIF", quality=max(0, min(100, int(quality))))
+    with _PILLOW_SLOTS:
+        with Image.open(source) as src:
+            _check_image_pixels(Image, src.size)
+            im = ImageOps.exif_transpose(src)
+            im.load()
+            if im.mode not in ("RGB", "L"):
+                im = im.convert("RGB")
+            if im.mode == "L":
+                im = im.convert("RGB")
+            im.save(target, format="HEIF", quality=max(0, min(100, int(quality))))
 
 
 def prepare_png(path: Path, tmp_dir: Path | None = None) -> Path:
-    """Développe `path` en PNG temporaire (à supprimer par l'appelant). RuntimeError si impossible."""
+    """Développe `path` en PNG temporaire (à supprimer par l'appelant). RuntimeError si impossible.
+
+    Un sémaphore global limite à deux décodages Pillow simultanés (CVT-11).
+    """
+    with _PILLOW_SLOTS:
+        return _prepare_png(path, tmp_dir)
+
+
+def _prepare_png(path: Path, tmp_dir: Path | None = None) -> Path:
     from PIL import Image, ImageOps
 
     _configure_pillow(Image)
@@ -277,10 +293,18 @@ def prepare_png(path: Path, tmp_dir: Path | None = None) -> Path:
     token = uuid.uuid4().hex[:12]
     fd, tmp = tempfile.mkstemp(prefix=".azimut-png-", suffix=f".{token}.part.png",
                                dir=str(tmp_dir) if tmp_dir else None)
-    os.close(fd)
+    # Écriture sur le descripteur déjà ouvert (jamais par le chemin) : un lien planté entre
+    # la création et l'enregistrement ne peut pas détourner l'écriture.
     try:
-        im.save(tmp, format="PNG")
-    except Exception:
+        handle = os.fdopen(fd, "wb")
+    except BaseException:
+        os.close(fd)
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    try:
+        with handle:
+            im.save(handle, format="PNG")
+    except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
     return Path(tmp)

@@ -816,6 +816,57 @@ def test_linux_package_kind_requires_actual_package_ownership(monkeypatch):
     assert install_mod._linux_package_kind(Path("/opt/azimut/Azimut")) is InstallKind.UNKNOWN
 
 
+def test_system_tool_env_removes_bundled_libraries(monkeypatch):
+    monkeypatch.setattr(install_mod.sys, "_MEIPASS", "/opt/azimut/_internal", raising=False)
+    # Cas réel : l'utilisateur n'avait pas de LD_LIBRARY_PATH, donc pas de *_ORIG.
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/opt/azimut/_internal")
+    monkeypatch.delenv("LD_LIBRARY_PATH_ORIG", raising=False)
+    env = install_mod.system_tool_env()
+    assert "LD_LIBRARY_PATH" not in env
+    assert "LD_LIBRARY_PATH_ORIG" not in env
+
+
+def test_system_tool_env_restores_the_library_path_of_the_user(monkeypatch):
+    monkeypatch.setattr(install_mod.sys, "_MEIPASS", "/opt/azimut/_internal", raising=False)
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/opt/azimut/_internal:/usr/local/lib")
+    monkeypatch.setenv("LD_LIBRARY_PATH_ORIG", "/usr/local/lib")
+    env = install_mod.system_tool_env()
+    assert env["LD_LIBRARY_PATH"] == "/usr/local/lib"
+    assert "LD_LIBRARY_PATH_ORIG" not in env
+    # Processus d'aide relancé depuis l'application : l'« origine » est le dossier embarqué.
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/opt/azimut/_internal")
+    monkeypatch.setenv("LD_LIBRARY_PATH_ORIG", "/opt/azimut/_internal")
+    env = install_mod.system_tool_env()
+    assert "LD_LIBRARY_PATH" not in env
+    # Hors environnement PyInstaller, le chemin de l'utilisateur est conservé tel quel.
+    monkeypatch.delenv("LD_LIBRARY_PATH_ORIG")
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/usr/local/lib")
+    assert install_mod.system_tool_env()["LD_LIBRARY_PATH"] == "/usr/local/lib"
+
+
+def test_package_ownership_query_does_not_inherit_bundled_libraries(monkeypatch):
+    """PyInstaller met sa libstdc++ dans LD_LIBRARY_PATH ; rpm/dpkg doivent voir celle du système."""
+    monkeypatch.setattr(install_mod.sys, "_MEIPASS", "/opt/azimut/_internal", raising=False)
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/opt/azimut/_internal")
+    monkeypatch.delenv("LD_LIBRARY_PATH_ORIG", raising=False)
+    monkeypatch.setattr(install_mod, "_find_package_tool",
+                        lambda name: "/usr/bin/rpm" if name == "rpm" else None)
+    seen: list[dict[str, str]] = []
+
+    class Result:
+        returncode = 0
+        stdout = "azimut-0.5.0-1.x86_64\n"
+
+    def fake_run(argv, **kwargs):
+        seen.append(dict(kwargs["env"]))
+        return Result()
+
+    monkeypatch.setattr(install_mod.subprocess, "run", fake_run)
+    assert install_mod._linux_package_kind(Path("/opt/azimut/Azimut")) is InstallKind.RPM
+    assert seen and all("LD_LIBRARY_PATH" not in env for env in seen)
+    assert all("LD_LIBRARY_PATH_ORIG" not in env for env in seen)
+
+
 def test_is_under_accepts_equal_windows_paths_and_rejects_prefixes():
     root = Path("C:/Program Files/Azimut")
     assert install_mod._is_under(root, root, case_insensitive=True)

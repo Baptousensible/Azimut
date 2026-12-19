@@ -260,8 +260,8 @@ def test_drop_zone_bounces_continuously_while_hovered(qt_app, monkeypatch):
     QTest.qWait(80)                          # plus de deux cycles : la boucle continue
     assert anim.state() == QAbstractAnimation.State.Running
 
-    # Sortie réelle : le contrôle différé de GlassFrame arrête le rebond.
-    monkeypatch.setattr(QApplication, "widgetAt", staticmethod(lambda *_args: None))
+    # Sortie réelle : le contrôle différé de GlassFrame arrête le rebond, sans position globale.
+    monkeypatch.setattr(DropZone, "underMouse", lambda _self: False)
     zone.leaveEvent(QEvent(QEvent.Type.Leave))
     QTest.qWait(20)
     assert anim.state() == QAbstractAnimation.State.Stopped

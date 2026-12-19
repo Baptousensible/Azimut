@@ -4,8 +4,9 @@ from __future__ import annotations
 import importlib
 from dataclasses import dataclass
 
-# Ordre de chargement uniquement : l'ordre affiché vient de ModuleSpec.order (tri dans le registre).
-MODULE_IDS: tuple[str, ...] = ("convert", "tags", "takeout", "dedup", "rename", "scope")
+# Ordre conseillé des modules (même ordre que RECOMMENDED_ORDER de la page Conseils) :
+# l'ordre affiché vient de ModuleSpec.order (tri dans le registre), ces deux ordres concordent.
+MODULE_IDS: tuple[str, ...] = ("dedup", "takeout", "convert", "scope", "rename", "tags")
 
 
 @dataclass(frozen=True)

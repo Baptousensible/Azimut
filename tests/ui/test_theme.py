@@ -574,7 +574,7 @@ def test_borders_and_selection_marker_meet_non_text_contrast(manager):
     """En contraste élevé, les kits gardent un liseré perceptible ; la marque de sélection reste lisible."""
     from azimut.core.prefs import KITS
     from azimut.ui.theme import selection_color
-    for kit in ("dune", "boreale", "graphite"):
+    for kit in ("dune", "boreale", "graphite", "amethyste"):
         for theme in ("light", "dark"):
             pal = palette(theme, high_contrast=True, kit=kit)
             assert _wcag(pal["border"], pal["surface"]) >= 3.0, (kit, theme)

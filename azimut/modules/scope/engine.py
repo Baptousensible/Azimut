@@ -18,12 +18,9 @@ les effectifs, sans rien modifier.
 """
 from __future__ import annotations
 
-import errno
-import hashlib
 import os
 import platform
 import re
-import stat
 import unicodedata
 import urllib.parse
 from collections import deque
@@ -33,7 +30,7 @@ from pathlib import Path
 
 from azimut.core import native
 from azimut.core.csvutil import csv_safe
-from azimut.core.fsutil import file_suffix
+from azimut.core.fsutil import blake2b_file, file_suffix, open_regular
 from azimut.core.imagehash import dhash_file
 
 EXCLUDED_EXTS = frozenset({
@@ -353,7 +350,6 @@ def scan_structure(root: Path | str, cancel: Callable[[], bool] | None = None,
     return result
 
 
-CONTENT_BLOCK = 1024 * 1024
 
 # Un dHash de 64 bits supporte quelques bits de bruit de compression. La valeur
 # 3 est celle que Dedup utilise par défaut pour « images similaires » : assez
@@ -391,32 +387,7 @@ def image_signature(path: Path | str) -> ImageSignature:
     le fichier entre le contrôle et la lecture.
     """
     try:
-        initial = os.lstat(path)
-    except OSError:
-        initial = None                   # laisse l'ouverture produire l'erreur système exacte
-    if initial is not None:
-        if stat.S_ISLNK(initial.st_mode):
-            raise OSError(f"lien symbolique refusé : {path}")
-        if not stat.S_ISREG(initial.st_mode):
-            raise OSError(f"n'est pas un fichier régulier : {path}")
-    elif os.path.islink(path):
-        raise OSError(f"lien symbolique refusé : {path}")
-    nofollow = getattr(os, "O_NOFOLLOW", 0)
-    try:
-        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
-                     | getattr(os, "O_BINARY", 0) | nofollow)
-    except OSError as exc:
-        if exc.errno == errno.ELOOP:
-            raise OSError(f"lien symbolique refusé : {path}") from exc
-        raise
-    try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
-            raise OSError(f"n'est pas un fichier régulier : {path}")
-    except BaseException:
-        os.close(fd)
-        raise
-    try:
-        with os.fdopen(fd, "rb") as handle:
+        with open_regular(path) as handle:
             dhash, width, height = dhash_file(handle, max_pixels=VISUAL_MAX_PIXELS)
     except OSError:
         raise
@@ -450,44 +421,7 @@ def full_digest(path: Path | str, cancel: Callable[[], bool] | None = None) -> s
     d'être ouvert : ``open()`` sur un tube nommé bloque tant qu'aucun écrivain n'écrit, ce qui
     figerait l'audit sans annulation possible.
     """
-    try:
-        initial = os.lstat(path)
-    except OSError:
-        initial = None                   # laisse l'ouverture produire l'erreur système exacte
-    if initial is not None:
-        if stat.S_ISLNK(initial.st_mode):
-            raise OSError(f"lien symbolique refusé : {path}")
-        if not stat.S_ISREG(initial.st_mode):
-            raise OSError(f"n'est pas un fichier régulier : {path}")
-    elif os.path.islink(path):
-        raise OSError(f"lien symbolique refusé : {path}")
-    nofollow = getattr(os, "O_NOFOLLOW", 0)
-    try:
-        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
-                     | getattr(os, "O_BINARY", 0) | nofollow)
-    except OSError as exc:
-        if exc.errno == errno.ELOOP:                # lien apparu entre le contrôle et l'ouverture
-            raise OSError(f"lien symbolique refusé : {path}") from exc
-        raise
-    try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
-            raise OSError(f"n'est pas un fichier régulier : {path}")
-    except BaseException:
-        os.close(fd)
-        raise
-    with os.fdopen(fd, "rb") as f:
-        accelerator = native.load()
-        if accelerator is not None:
-            return accelerator.blake2b_file(f, cancel)
-        h = hashlib.blake2b(digest_size=32)
-        while True:
-            if cancel is not None and cancel():
-                return None
-            block = f.read(CONTENT_BLOCK)
-            if not block:
-                break
-            h.update(block)
-    return h.hexdigest()
+    return blake2b_file(path, cancel)
 
 
 _DEFAULT_FULL_DIGEST = full_digest         # un wrapper remplacé impose le repli fichier par fichier

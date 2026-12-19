@@ -683,7 +683,7 @@ def test_pair_up_does_not_merge_folders_that_differ_only_by_case_on_posix():
     """LOG-012 : « Album » et « album » sont deux dossiers sur un système sensible à la casse (Linux)."""
     import sys
     pairs, _ = livephoto.pair_up([("Album", "IMG_1.HEIC"), ("album", "IMG_1.MOV")])
-    assert len(pairs) == (1 if sys.platform == "win32" else 0)
+    assert len(pairs) == (1 if sys.platform in ("win32", "darwin") else 0)
     same, _ = livephoto.pair_up([("Album", "IMG_1.HEIC"), ("Album", "img_1.MOV")])
     assert len(same) == 1                                    # même dossier : la casse du nom reste sans effet
 

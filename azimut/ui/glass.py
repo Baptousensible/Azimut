@@ -25,7 +25,6 @@ from PySide6.QtCore import (
 from PySide6.QtGui import (
     QBrush,
     QColor,
-    QCursor,
     QGuiApplication,
     QImage,
     QLinearGradient,
@@ -504,6 +503,9 @@ def _paint_hover_sheen(painter: QPainter, rect: QRectF, radius: float, progress:
 # ─────────────────────────────────────────────────────────────────────────────
 # Surface en verre
 # ─────────────────────────────────────────────────────────────────────────────
+_HOVER_UNSET = object()
+
+
 class GlassFrame(QFrame):
     """Cadre en verre : arrière-plan réfracté, voile teinté, liserés et relief.
 
@@ -564,12 +566,13 @@ class GlassFrame(QFrame):
         """Recale le reflet sur le curseur réel après un clic ou un changement de fenêtre."""
         self.sync_hover()
 
-    def sync_hover(self, under: QWidget | None = None) -> None:
+    def sync_hover(self, under: QWidget | None | object = _HOVER_UNSET) -> None:
         """Recale le reflet quand la grille défile ou se remet en page.
 
         Ces mouvements peuvent placer une autre carte sous un curseur immobile, sans
         Enter ni Leave. L'appelant peut fournir ``under`` (le widget sous le curseur),
-        pour ne sonder le curseur qu'une fois pour toutes les cartes.
+        ou explicitement ``None`` quand aucun widget n'est sous le curseur ; sans
+        argument, Qt donne l'état ``underMouse()`` (sans position globale, AZ-C15).
         """
         if not (self._glass_interactive or self._glass_hover_glow):
             return
@@ -580,8 +583,10 @@ class GlassFrame(QFrame):
         if QApplication.activeModalWidget() is not None:
             self._hover.to(0.0)
             return
-        if under is None:
-            under = QApplication.widgetAt(QCursor.pos())
+        if under is _HOVER_UNSET:
+            # Sans position globale (Wayland, AZ-C15), Qt tient déjà l'état « sous le pointeur »
+            # à jour par ses événements Enter/Leave, enfants compris.
+            under = self if self.underMouse() else None
         if under is not None and (under is self or self.isAncestorOf(under)):
             self._hover.to(1.0)
         else:

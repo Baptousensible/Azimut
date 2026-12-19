@@ -1147,7 +1147,7 @@ def test_quarantine_preflight_refuses_file_and_warns_inside_scanned_folder(qapp,
         win.close()
 
 
-def test_apply_warns_when_results_are_obsolete(qapp, tmp_path, monkeypatch):
+def test_apply_refuses_stale_results_without_asking(qapp, tmp_path, monkeypatch):
     from azimut.modules.dedup.engine import ScanOptions, ScanResult
     a = tmp_path / "A"
     a.mkdir()
@@ -1160,18 +1160,26 @@ def test_apply_warns_when_results_are_obsolete(qapp, tmp_path, monkeypatch):
         FileItem(drop, "A", a, 20, drop.stat().st_mtime, action=ACTION_DELETE),
     ])
     win = DedupWindow(MODULE)
+    logs: list[tuple[str, str]] = []
     asks: list[tuple[str, str, bool]] = []
     try:
+        monkeypatch.setattr(win, "_say", lambda level, text: logs.append((level, text)))
         monkeypatch.setattr(win, "_ask",
                             lambda title, text, danger=False: asks.append((title, text, danger)) or False)
         win._groups = [group]
         win._result = ScanResult(groups=[group], options=ScanOptions(folder_a=a))
         win.field_a.set_path(str(a))
         win.cmb_mode.setCurrentIndex(win.cmb_mode.findData(MODE_DELETE))
+        win._scan_signature = None                          # analyse sans signature : bloquée
+        win._on_apply()
+        assert not asks and drop.exists()
+        assert any(level == "ERR" and "relancez l'analyse" in text for level, text in logs)
+        logs.clear()
         win._scan_signature = win._options_signature()
         win.chk_media.setChecked(True)                     # option changée depuis l'analyse
         win._on_apply()
-        assert asks and "relancez l'analyse" in asks[0][1] and asks[0][2] is True
+        assert not asks and drop.exists()
+        assert any(level == "ERR" and "relancez l'analyse" in text for level, text in logs)
     finally:
         win.close()
 

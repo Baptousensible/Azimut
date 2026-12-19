@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QDialog, QDialogButtonBox, QFr
 
 from azimut.core import binaries
 from azimut.core.binaries import BinaryNotFoundError
-from azimut.core.fsutil import atomic_write_text
+from azimut.core.fsutil import atomic_write_text, path_key
 from azimut.core.logs import get_logger
 from azimut.core.module_spec import ModuleSpec
 from azimut.core.prefs import Preferences
@@ -447,7 +447,7 @@ class RenameWindow(ModuleWindow):
             if not (p.is_dir() or p.is_file()):
                 rejected.append(str(p))
                 continue
-            key = os.path.normcase(str(p))
+            key = path_key(p)
             if key in seen:
                 continue
             seen.add(key)
@@ -903,23 +903,23 @@ class RenameWindow(ModuleWindow):
         for entry in eng.undo_entries(record):
             for value in (entry["old"], entry["new"]):
                 try:
-                    folders.add(os.path.normcase(os.path.abspath(str(Path(value).parent))))
+                    folders.add(path_key(Path(value).parent))
                 except (OSError, ValueError):
                     continue
         if not folders:
             return False
-        row_folders = {os.path.normcase(os.path.abspath(str(r.folder))) for r in self._rows}
+        row_folders = {path_key(r.folder) for r in self._rows}
         if folders & row_folders:
             return True
         for scan in self._scan_paths:
             try:
                 if scan.is_dir():
-                    base = os.path.normcase(os.path.abspath(str(scan)))
+                    base = path_key(scan)
                     prefix = base.rstrip(os.sep) + os.sep
                     if any(folder == base or folder.startswith(prefix) for folder in folders):
                         return True
                 else:
-                    parent = os.path.normcase(os.path.abspath(str(scan.parent)))
+                    parent = path_key(scan.parent)
                     if parent in folders:
                         return True
             except OSError:

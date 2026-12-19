@@ -23,6 +23,7 @@ TIFF_COMPRESSION: tuple[str, ...] = ("packbits", "lzw", "deflate")
 PRORES_PROFILES: tuple[str, ...] = ("proxy", "lt", "standard", "hq", "4444")
 NVENC_PRESETS: tuple[str, ...] = tuple(f"p{n}" for n in range(1, 8))
 QSV_PRESETS: tuple[str, ...] = ("veryfast", "faster", "fast", "medium", "slow", "slower", "veryslow")
+AMF_PRESETS: tuple[str, ...] = ("speed", "balanced", "quality")
 
 FLAC_LEVELS: tuple[str, ...] = tuple(str(n) for n in range(0, 13))        # -compression_level : 0 (rapide) … 12
 
@@ -49,8 +50,8 @@ def video_audio_key(profile_id: str) -> str:
 
 _FAMILIES: tuple[tuple[tuple[str, ...], str], ...] = (
     (("libsvtav1", "libaom-av1", "av1_nvenc", "av1_qsv", "av1_vaapi"), "av1"),
-    (("libx264", "h264_nvenc", "h264_qsv", "h264_vaapi"), "h264"),
-    (("libx265", "hevc_nvenc", "hevc_qsv", "hevc_vaapi"), "h265"),
+    (("libx264", "h264_nvenc", "h264_qsv", "h264_vaapi", "h264_amf"), "h264"),
+    (("libx265", "hevc_nvenc", "hevc_qsv", "hevc_vaapi", "hevc_amf"), "h265"),
     (("h264_videotoolbox", "hevc_videotoolbox"), "videotoolbox"),
     (("libvpx-vp9",), "vp9"),
     (("mpeg4",), "mpeg4"),
@@ -69,9 +70,9 @@ _FAMILIES: tuple[tuple[tuple[str, ...], str], ...] = (
 
 
 def hardware_kind(profile: Profile) -> str:
-    """Backend matériel du profil : nvenc | qsv | vaapi | '' (logiciel ou audio)."""
+    """Backend matériel du profil : nvenc | qsv | vaapi | videotoolbox | amf | '' (logiciel ou audio)."""
     for encoder in profile.video_encoders:
-        for suffix in ("nvenc", "qsv", "vaapi", "videotoolbox"):
+        for suffix in ("nvenc", "qsv", "vaapi", "videotoolbox", "amf"):
             if encoder.endswith("_" + suffix):
                 return suffix
     return ""
@@ -172,6 +173,8 @@ def preset_choices(profile: Profile, encoders: Collection[str] | None = None) ->
         return QSV_PRESETS
     if hw == "vaapi":
         return ()
+    if hw == "amf":
+        return AMF_PRESETS
     fam = family(profile)
     if fam in ("h264", "h265"):
         return H264_PRESETS

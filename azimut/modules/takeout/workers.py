@@ -357,7 +357,7 @@ class ApplyWorker(ExifToolWorker):
             return eng.STATE_ERROR, "Données Takeout introuvables."
         try:
             plan = eng.build_plan(path, sc, state.entries, self._options)
-            resolved = tags.resolve_changes(path, plan.changes)
+            resolved = tags.resolve_changes(path, plan.changes, entries=state.entries)
             args = tags.change_args(resolved)
         except ValueError as exc:
             self.error_count += 1
@@ -543,7 +543,7 @@ class ApplyWorker(ExifToolWorker):
                 self.emit_log("WARN", f"Nettoyage des parties d'annulation impossible : {exc}")
             try:
                 storage = get_storage()
-                for old in tags.keys_to_prune(storage.list_keys(eng.UNDO_COLLECTION)):
+                for old in tags.keys_to_prune(tags.list_undo_keys(storage, eng.UNDO_COLLECTION)):
                     if old != key:
                         try:
                             tags.delete_undo_batch(storage, eng.UNDO_COLLECTION, old)

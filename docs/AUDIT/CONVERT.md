@@ -634,24 +634,25 @@ mode « FFmpeg du système ».
 
 | Priorité | Action | Constat |
 |---|---|---|
-| **P0** | Recopier les métadonnées EXIF de la source vers toute image produite (ExifTool), ou avertir explicitement | CVT-01 |
-| **P0** | Choisir le codec de sous-titre selon le conteneur, avec repli automatique | CVT-02 |
-| **P1** | Corriger `parse_filters` (options à 2 ou 3 caractères) et tester avec FFmpeg 8 | CVT-03 |
-| **P1** | Ajouter `-r 1` aux images et traiter APNG/WebP animés comme les GIF | CVT-07 |
-| **P1** | Ajouter VideoToolbox et AMF aux profils matériels | CVT-04 |
-| **P1** | Ne pas ré-encoder silencieusement un AVIF/HEIC/WebM quand la qualité change | CVT-06 |
-| **P1** | Mapper toutes les pistes audio, ou signaler celles qui sont ignorées | CVT-16 |
-| **P2** | Laisser les threads vidéo à « auto » quand un seul fichier tourne | CVT-05 |
-| **P2** | Vérifier les images après encodage (Pillow) | CVT-08 |
-| **P2** | Écrire le manifeste au fil de l'eau | CVT-09 |
-| **P2** | `casefold()` des chemins sous macOS/Windows | CVT-10 |
-| **P2** | Baisser la borne Pillow et limiter le parallélisme des décodes | CVT-11 |
-| **P3** | Rendre l'annulation interruptible pendant Pillow et les copies | CVT-12 |
-| **P3** | Avertir si la sortie est dans une source | CVT-13 |
-| **P3** | Documenter la perte GPS vidéo et proposer « retirer les métadonnées » | CVT-14, CVT-15 |
+| **P0** | Recopier les métadonnées EXIF de la source vers toute image produite (ExifTool), ou avertir explicitement — **Fait (§12)** | CVT-01 |
+| **P0** | Choisir le codec de sous-titre selon le conteneur, avec repli automatique — **Fait (§12)** | CVT-02 |
+| **P1** | Corriger `parse_filters` (options à 2 ou 3 caractères) et tester avec FFmpeg 8 — **Fait (§12)** | CVT-03 |
+| **P1** | Ajouter `-r 1` aux images et traiter APNG/WebP animés comme les GIF — **Fait (§12)** | CVT-07 |
+| **P1** | Ajouter VideoToolbox et AMF aux profils matériels — **Fait : VideoToolbox (§13) et AMF (§14)** | CVT-04 |
+| **P1** | Ne pas ré-encoder silencieusement un AVIF/HEIC/WebM quand la qualité change — **Fait (§12)** | CVT-06 |
+| **P1** | Mapper toutes les pistes audio, ou signaler celles qui sont ignorées — **Fait (§12, §13)** | CVT-16 |
+| **P2** | Laisser les threads vidéo à « auto » quand un seul fichier tourne — **Fait (§13)** | CVT-05 |
+| **P2** | Vérifier les images après encodage (Pillow) — **Fait (§12)** | CVT-08 |
+| **P2** | Écrire le manifeste au fil de l'eau — **Fait (§13)** | CVT-09 |
+| **P2** | `casefold()` des chemins sous macOS/Windows — **Fait (§13)** | CVT-10 |
+| **P2** | Baisser la borne Pillow et limiter le parallélisme des décodes — **Fait (§14)** | CVT-11 |
+| **P3** | Rendre l'annulation interruptible pendant Pillow et les copies — **Fait (§13)** | CVT-12 |
+| **P3** | Avertir si la sortie est dans une source — **Fait (§13)** | CVT-13 |
+| **P3** | Documenter la perte GPS vidéo et proposer « retirer les métadonnées » — **Fait (§13, §14)** | CVT-14, CVT-15 |
 
 Les quatre premiers points couvrent l'essentiel du risque utilisateur : perte de métadonnées,
-échec d'un fichier entier, qualité HDR et images animées.
+échec d'un fichier entier, qualité HDR et images animées. **Toutes les recommandations du §9
+sont désormais traitées** ; la dernière passe est au §14.
 
 ---
 
@@ -739,6 +740,8 @@ Défauts corrigés dans cette passe, avec leur preuve. Les autres constats reste
 
 Restent ouverts après cette passe : CVT-11 (borne Pillow), CVT-14 (GPS vidéo), CVT-15
 (documentation). CVT-04, CVT-05, CVT-09, CVT-10, CVT-12 et CVT-13 sont traités au §13.
+Depuis, CVT-15 est traité au §13 (ci-dessous), et le reste de CVT-04 (AMF), CVT-11 et CVT-14
+au §14.
 
 ---
 
@@ -764,6 +767,20 @@ Suite des recommandations du §9.
 
 Le banc rapide donne, sur cette machine : AVIF 3,90 s, JPEG 0,37 s, H.264 0,22×, H.265 0,10×,
 AV1 preset 8 0,19×, Opus 10,94×, MP3 9,76×.
+
+---
+
+---
+
+## 14. Troisième passe (19 décembre 2026)
+
+Derniers points du §9 : limite Pillow, GPS vidéo et profils AMD AMF.
+
+| Demande | État | Détail |
+|---|---|---|
+| Profils AMD AMF (CVT-04) | Fait, non vérifié sur GPU réel | `HARDWARE_ENCODERS["amf"]` expose `h264_amf` et `hevc_amf` ; profils `video_mp4_h264_amf` et `video_mp4_h265_amf`, proposés seulement si FFmpeg expose l'encodeur et si la sonde matérielle 512×512 réussit. La qualité utilise `-rc cqp -qp_i/-qp_p` et le preset AMF (`speed`, `balanced`, `quality`). Preuves : commandes et sondes testées avec de faux encodeurs (`tests/convert/test_engine.py`, `test_advanced.py`, `test_restoration.py`) ; **aucun encodage réel sur carte AMD n'a pu être exécuté dans cet environnement Linux x86_64**. |
+| Parallélisme Pillow (CVT-11) | Fait | `azimut/modules/convert/imaging.py` limite à deux opérations Pillow simultanées (`PILLOW_MAX_PARALLEL = 2`, `BoundedSemaphore`) : `prepare_png`, `save_heic`, `verify_image` et `is_multiframe`. La borne Pillow reste `Pillow>=13.0.0`. Test : `tests/convert/test_pillow_parallel.py` vérifie que le plafond de 2 est atteint et respecté avec des appels concurrents à `prepare_png` et `verify_image`. |
+| GPS vidéo (CVT-14) | Fait (MP4/QuickTime) | Avant la publication, ExifTool recopie les balises de lieu de la source vers la sortie vidéo (`QuickTime:GPSCoordinates`, `Keys:GPSCoordinates`, `UserData:LocationInformation`, XMP GPS), uniquement pour les conteneurs `.mp4 .m4v .mov .m4a .qt` et si `strip_metadata` est désactivé. Une source sans lieu ne déclenche rien (détection « 0 image files updated ») ; un échec ExifTool est un avertissement non bloquant ; compteurs `_metadata_copied` / `_metadata_skipped`. MKV/WebM ne sont pas modifiables par ExifTool et restent hors de ce mécanisme. Si la sortie frôle la taille de la source, le garde anti-grossissement peut conserver l'original après l'ajout du GPS : comportement sûr, la source reste intacte. Tests : `tests/convert/test_location.py` (unités avec et sans GPS, échec ExifTool non bloquant, conversions réelles avec GPS et avec « Retirer les métadonnées »). |
 
 ---
 

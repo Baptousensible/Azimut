@@ -16,6 +16,9 @@ HASH_WORKERS = 4
 # Le décodage d'images consomme beaucoup plus de mémoire que la lecture par blocs :
 # deux images à la fois suffisent, avec l'attente mémoire de BaseWorker.
 VISUAL_WORKERS = 2
+# La RAM peut rester saturée durablement (navigateur, machine de 8 Go…) : après cette attente
+# bornée, la phase visuelle continue avec un avertissement au lieu de rester bloquée.
+VISUAL_MEMORY_MAX_WAIT = 20.0
 # Lots du hachage natif : bornés pour publier la progression et s'arrêter vite à l'annulation.
 BATCH_FILES = 64
 BATCH_BYTES = 16 * 1024 * 1024
@@ -318,7 +321,7 @@ class CompareWorker(BaseWorker):
 
     def _visual_task(self, task: tuple[eng.Structure, str, str, str]) -> object | None:
         structure, folder, _kind, name = task
-        self.wait_for_memory()                     # annulable ; protège contre une grosse image
+        self.wait_for_memory(max_wait=VISUAL_MEMORY_MAX_WAIT)   # annulable ; protège contre une grosse image
         try:
             return eng.image_signature(eng.file_path(structure, folder, name))
         except OSError:

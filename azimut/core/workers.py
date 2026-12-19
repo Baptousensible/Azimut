@@ -2,9 +2,8 @@
 from __future__ import annotations
 
 import logging
-import os
+import os  # noqa: F401 - les tests remplacent workers.os.getpgid / workers.os.killpg
 import queue
-import signal
 import subprocess
 import sys
 import threading
@@ -18,6 +17,7 @@ from typing import Callable, Sequence, TypeVar
 
 from PySide6.QtCore import QObject, QThread, Signal
 
+from azimut.core import proctree
 from azimut.core.history import render_summary_spec
 from azimut.core.logs import get_logger
 from azimut.core.power import keep_awake
@@ -40,7 +40,6 @@ _KILL_DELAY = 2.0               # terminate → kill
 _POLL = 0.1
 _NOTHING = object()
 _IS_WINDOWS = sys.platform == "win32"
-_NO_WINDOW = {"creationflags": subprocess.CREATE_NO_WINDOW} if _IS_WINDOWS else {}
 _TASKKILL_TIMEOUT = 5.0         # délai laissé à taskkill pour tuer le sous-arbre Windows
 
 
@@ -155,74 +154,23 @@ def _drain_stderr(stream, buf: bytearray) -> None:
 
 
 def _taskkill(proc: subprocess.Popen, *, force: bool) -> bool:
-    """Tue le sous-arbre Windows (``taskkill /T``) ; True si la commande a réussi.
-
-    ``TerminateProcess`` ne voit que l'enfant direct : un script qui lance le vrai outil laisserait
-    son petit-fils vivant (CORE-1, côté Windows).
-    """
-    args = ["taskkill", "/T", "/PID", str(proc.pid)]
-    if force:
-        args.insert(2, "/F")
-    try:
-        result = subprocess.run(args, timeout=_TASKKILL_TIMEOUT, stdin=subprocess.DEVNULL,
-                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                check=False, **_NO_WINDOW)
-    except (OSError, subprocess.SubprocessError):
-        return False
-    return result.returncode == 0
+    """Tue le sous-arbre Windows (``taskkill /T``) ; True si la commande a réussi."""
+    return proctree.taskkill(proc, force=force, is_windows=_IS_WINDOWS,
+                              timeout=_TASKKILL_TIMEOUT)
 
 
 def _terminate_tree(proc: subprocess.Popen) -> bool:
-    """Arrêt doux du sous-arbre : SIGTERM au groupe (POSIX), ``taskkill /T`` (Windows).
-
-    False si le processus est déjà terminé.
-    """
-    if proc.poll() is not None:
-        return False
-    if _IS_WINDOWS and _taskkill(proc, force=False):
-        return True
-    if not _IS_WINDOWS:
-        try:
-            os.killpg(os.getpgid(proc.pid), signal.SIGTERM)   # petit-fils d'un script compris
-            return True
-        except OSError as exc:                               # groupe déjà disparu : viser le processus
-            _log.debug("SIGTERM au groupe impossible (groupe déjà disparu ?) : %s", exc)
-    try:
-        proc.terminate()
-    except OSError:
-        return False
-    return True
+    """Arrêt doux du sous-arbre : SIGTERM au groupe (POSIX), ``taskkill /T`` (Windows)."""
+    return proctree.terminate_tree(proc, is_windows=_IS_WINDOWS)
 
 
 def _kill_tree(procs: list[subprocess.Popen]) -> None:
-    for proc in procs:
-        if proc.poll() is not None:
-            continue
-        killed = _taskkill(proc, force=True) if _IS_WINDOWS else False
-        if not _IS_WINDOWS:
-            try:
-                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-                killed = True
-            except OSError as exc:
-                _log.debug("SIGKILL au groupe impossible (groupe déjà disparu ?) : %s", exc)
-        if not killed:
-            try:
-                proc.kill()
-            except OSError as exc:
-                _log.debug("kill() impossible (processus déjà terminé ?) : %s", exc)
+    proctree.kill_tree(procs, is_windows=_IS_WINDOWS)
 
 
 def _stop_and_reap(proc: subprocess.Popen) -> None:
     """SIGTERM au groupe, puis SIGKILL après ``_KILL_DELAY`` s, puis attend la fin du processus."""
-    _terminate_tree(proc)
-    try:
-        proc.wait(timeout=_KILL_DELAY)
-    except subprocess.TimeoutExpired:
-        _kill_tree([proc])
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            _log.warning("Processus %s toujours vivant après SIGKILL", proc.pid)
+    proctree.stop_and_reap(proc, is_windows=_IS_WINDOWS, kill_delay=_KILL_DELAY)
 
 
 class BaseWorker(QThread):
@@ -248,6 +196,7 @@ class BaseWorker(QThread):
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._cancel_flag = threading.Event()
+        self._memory_waiver = False             # garde mémoire suspendue jusqu'au retour à la normale
         self._pause_gate = threading.Event()
         self._pause_gate.set()
         self._procs: set[subprocess.Popen] = set()
@@ -571,14 +520,25 @@ class BaseWorker(QThread):
                 self._procs.discard(proc)
 
     # ── Mémoire ──────────────────────────────────────────────────────────
-    def wait_for_memory(self, threshold_pct: float = 75.0, reserve_pct: float = 20.0) -> None:
-        """Attend que la pression mémoire redevienne raisonnable (annulable). Sans mesure possible : ne bloque pas."""
+    def wait_for_memory(self, threshold_pct: float = 75.0, reserve_pct: float = 20.0,
+                        max_wait: float | None = None) -> None:
+        """Attend que la pression mémoire redevienne raisonnable (annulable). Sans mesure possible : ne bloque pas.
+
+        ``max_wait`` borne l'attente en secondes (``None`` : illimité). Si la pression persiste
+        au-delà, la garde est suspendue pour la suite du lot avec un avertissement, puis réarmée
+        dès que la mémoire redevient disponible : une machine durablement chargée ne bloque
+        jamais la tâche indéfiniment.
+        """
         from azimut.core.sysinfo import memory_ok, memory_status
         warned = False
+        deadline = None if max_wait is None else time.monotonic() + max(0.0, float(max_wait))
         while True:
             self.check_cancelled()
             status = memory_status()
             if memory_ok(status, threshold_pct, reserve_pct):
+                self._memory_waiver = False
+                return
+            if self._memory_waiver:                       # pression chronique déjà signalée : ne pas réattendre
                 return
             if not warned and status is not None:
                 warned = True
@@ -588,6 +548,15 @@ class BaseWorker(QThread):
             for _ in range(20):                           # ~2 s, interrompu dès l'annulation
                 self.check_cancelled()
                 time.sleep(_POLL)
+                if deadline is not None and time.monotonic() >= deadline:
+                    break
+            if deadline is not None and time.monotonic() >= deadline:
+                self._memory_waiver = True
+                detail = (f"RAM utilisée {status.used_pct:.0f} %, disponible {status.available_pct:.0f} %"
+                          if status is not None else "mesure indisponible")
+                self.emit_log("WARN", f"Pression mémoire persistante ({detail}) : la garde est suspendue "
+                                      f"jusqu'au retour à la normale, la tâche continue avec prudence.")
+                return
 
     # ── Parallélisme ─────────────────────────────────────────────────────
     def map_parallel(self, fn: Callable[[T], R], items: Sequence[T], *, workers: int = 4,

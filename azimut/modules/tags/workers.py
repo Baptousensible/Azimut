@@ -348,7 +348,8 @@ class ExifToolWorker(BaseWorker):
             return False, "délai dépassé"
         if res.returncode != 0:
             return False, (res.stderr.strip() or "écriture ExifTool impossible")
-        return eng.parse_write_result(0, res.stdout, res.stderr)
+        return eng.parse_write_result(0, res.stdout, res.stderr,
+                                      unchanged_ok=bool(getattr(self, "_unchanged_ok", False)))
 
     def _write_mislabelled(self, path: Path, tag_args: list[str], reason: str, *,
                            numeric: bool, backup: bool) -> tuple[bool, str]:
@@ -357,8 +358,8 @@ class ExifToolWorker(BaseWorker):
         L'original reste intact jusqu'au remplacement : une erreur d'écriture ne l'altère pas.
         """
         real = eng.sniff_extension(path)
-        if real is None:
-            return False, f"{reason} — contenu non reconnu, extension à corriger."
+        if real is None or real not in eng.SUPPORTED_EXTENSIONS or real in eng.MATROSKA_EXTENSIONS:
+            return False, f"{reason} — contenu non reconnu ou format non modifiable, extension à corriger."
         temp = path.with_name(f".azimut-tmp-{uuid4().hex}{real}")
         try:
             shutil.copy2(path, temp)
@@ -778,7 +779,7 @@ class WriteWorker(ExifToolWorker):
             return key
         _delete_parts(storage, eng.UNDO_COLLECTION, key)
         try:
-            old_keys = eng.keys_to_prune(storage.list_keys(eng.UNDO_COLLECTION))
+            old_keys = eng.keys_to_prune(eng.list_undo_keys(storage, eng.UNDO_COLLECTION))
             for old in old_keys:
                 if old != key:
                     try:
@@ -804,6 +805,7 @@ class UndoWorker(ExifToolWorker):
         self._key = key
         self._collection = collection
         self._lock_folders = lock_folders
+        self._unchanged_ok = True              # restaurer un état déjà atteint est un succès
         self.result: dict | None = None
 
     def do_work(self) -> dict:

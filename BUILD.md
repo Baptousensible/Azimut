@@ -132,11 +132,13 @@ bash packaging/make_tarball.sh   # Azimut-<version>-linux-<arch>.tar.gz
 ```
 
 Les trois paquets partagent la même disposition : application dans `/opt/azimut`, lanceur
-`/usr/bin/azimut`, entrée de menu `azimut.desktop` et jeu d'icônes hicolor (13 crans, 16 → 512 px ;
-voir « Icônes » plus bas), pour que chaque bureau prenne le cran exact. L'archive portable se lance
-directement depuis son dossier (`./Azimut/Azimut`) et contient les instructions d'intégration.
-L'AppImage reste produite par `packaging/make_appimage.sh`. Les scripts adaptent l'architecture
-(`x86_64`/`amd64` ou `aarch64`/`arm64`) à partir de `uname -m`.
+`/usr/bin/azimut`, entrée de menu `azimut.desktop`, métadonnées AppStream
+`/usr/share/metainfo/org.azimut.suite.metainfo.xml` et jeu d'icônes hicolor (13 crans,
+16 → 512 px ; voir « Icônes » plus bas), pour que chaque bureau prenne le cran exact. L'archive
+portable se lance directement depuis son dossier (`./Azimut/Azimut`) et contient les instructions
+d'intégration. L'AppImage embarque la même métadonnée sous `usr/share/metainfo/` et reste produite
+par `packaging/make_appimage.sh`. Les scripts adaptent l'architecture (`x86_64`/`amd64` ou
+`aarch64`/`arm64`) à partir de `uname -m`.
 
 ## Icônes : une variante par taille et par système
 
@@ -246,6 +248,18 @@ au-delà de **300 Mo**. Les paquets Linux sont écrits dans `release/` (voir « 
 Le paquet est une application à fenêtres (sans console) : `Azimut --list` n'affiche rien
 dans un terminal sous Windows. Pour vérifier la liste des modules, utiliser
 `python main.py --list` depuis les sources, ou lancer l'application et regarder les cartes d'Azimut.
+Pour une automatisation sous Windows, `Azimut.exe --selftest rapport.json` reste utilisable :
+l'auto-test écrit son rapport JSON dans le fichier demandé, indépendamment de la console.
+
+## Chemins longs sous Windows
+
+Windows n'accepte les chemins de plus de 260 caractères que si deux conditions sont réunies :
+la stratégie `LongPathsEnabled` vaut `1` (`HKLM\SYSTEM\CurrentControlSet\Control\FileSystem`,
+Windows 10 1607+ et Windows 11) et l'exécutable est déclaré `longPathAware` dans son manifeste.
+PyInstaller ≥ 6.6 (épinglé dans `requirements-build.txt`) ajoute `longPathAware` par défaut au
+manifeste généré ; `packaging/azimut.spec` ne le remplace pas. Pour les exports Takeout profonds,
+activer la clé sur les postes concernés. `tests/core/test_long_paths.py` vérifie un chemin de plus
+de 320 caractères et s'ignore proprement si Windows refuse la création (stratégie désactivée).
 
 ## Points de vigilance : la taille
 

@@ -39,6 +39,7 @@ import argparse
 import hashlib
 import json
 import logging
+import lzma
 import os
 import platform
 import re
@@ -49,10 +50,12 @@ import sys
 import tarfile
 import tempfile
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
+import zlib
 from datetime import date
 from pathlib import Path
 
@@ -399,9 +402,156 @@ def download_entry(entry: dict, tmp: Path) -> Path:
     return target
 
 
+MAX_ZIP_MEMBERS = 20_000
+MAX_ZIP_BYTES = 4 * 1024 * 1024 * 1024      # 4 Gio décompressés : très au-delà des binaires publiés
+
+
+def _is_link(path: Path) -> bool:
+    """Vrai pour un lien symbolique ou une jonction Windows (évasion du dossier cible)."""
+    return path.is_symlink() or (hasattr(path, "is_junction") and path.is_junction())
+
+
+_WINDOWS_RESERVED = frozenset(
+    {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"}
+    | {f"COM{i}" for i in range(1, 10)} | {f"LPT{i}" for i in range(1, 10)})
+
+
+def _zip_entry_target(name: str, root: Path) -> Path:
+    """Chemin cible d'une entrée ZIP ; refuse les noms ambigus, absolus ou hors de `root`."""
+    if (not name or name.startswith(("/", "\\")) or "\\" in name or ":" in name
+            or "//" in name or any(ord(char) < 32 for char in name)):
+        raise IntegrityError(f"Nom d'entrée ZIP invalide : {name!r}.")
+    segments = name.rstrip("/").split("/")
+    if not segments or any(segment in ("", ".", "..") for segment in segments):
+        raise IntegrityError(f"Chemin d'entrée ZIP interdit : {name!r}.")
+    for segment in segments:
+        if segment.endswith((".", " ")):
+            raise IntegrityError(f"Nom d'entrée ZIP ambigu (point ou espace final) : {name!r}.")
+        if segment.split(".", 1)[0].upper() in _WINDOWS_RESERVED:
+            raise IntegrityError(f"Nom d'entrée ZIP réservé sous Windows : {name!r}.")
+    target = Path(os.path.normpath(str(root / name)))
+    if target == root or root not in target.parents:
+        raise IntegrityError(f"Chemin d'entrée ZIP hors du dossier cible : {name!r}.")
+    return target
+
+
+def _zip_check_links(root: Path, target: Path, *, include_leaf: bool = False) -> None:
+    """Refuse tout lien préexistant dans le chemin d'extraction (dossier cible réutilisé)."""
+    parts = target.relative_to(root).parts
+    current = root
+    for part in (parts if include_leaf else parts[:-1]):
+        current = current / part
+        if _is_link(current):
+            raise IntegrityError(f"Lien interdit dans le dossier d'extraction : {current}.")
+
+
+def safe_zip_members(zf: zipfile.ZipFile, target: Path) -> list[tuple[zipfile.ZipInfo, Path, bool]]:
+    """Entrées ZIP sûres, destination et type dossier : ni traversée, ni lien, ni doublon, taille bornée."""
+    root = target.resolve()
+    seen: set[str] = set()
+    out: list[tuple[zipfile.ZipInfo, Path, bool]] = []
+    total = 0
+    infos = zf.infolist()
+    if len(infos) > MAX_ZIP_MEMBERS:
+        raise IntegrityError(f"Archive ZIP avec trop d'entrées ({len(infos)} > {MAX_ZIP_MEMBERS}).")
+    for info in infos:
+        if info.flag_bits & 0x1:
+            raise IntegrityError(f"Entrée ZIP chiffrée non prise en charge : {info.filename!r}.")
+        dest = _zip_entry_target(info.filename, root)
+        is_dir = info.is_dir() or info.filename.endswith("/")
+        mode = (info.external_attr >> 16) & 0o170000
+        if mode == stat.S_IFLNK:
+            raise IntegrityError(f"Lien symbolique interdit dans l'archive ZIP : {info.filename!r}.")
+        if mode not in (0, stat.S_IFREG, stat.S_IFDIR):
+            raise IntegrityError(f"Fichier spécial interdit dans l'archive ZIP : {info.filename!r}.")
+        if is_dir and mode not in (0, stat.S_IFDIR):
+            raise IntegrityError(f"Type de dossier ZIP incohérent : {info.filename!r}.")
+        if not is_dir and mode == stat.S_IFDIR:
+            raise IntegrityError(f"Type de fichier ZIP incohérent : {info.filename!r}.")
+        folded = unicodedata.normalize("NFC", str(dest)).casefold()
+        if folded in seen:
+            raise IntegrityError(f"Entrée ZIP en double : {info.filename!r}.")
+        seen.add(folded)
+        if not is_dir:
+            if info.file_size < 0:
+                raise IntegrityError(f"Taille d'entrée ZIP invalide : {info.filename!r}.")
+            total += info.file_size
+            if total > MAX_ZIP_BYTES:
+                raise IntegrityError(
+                    f"Archive ZIP trop volumineuse une fois décompressée (> {MAX_ZIP_BYTES} octets).")
+        out.append((info, dest, is_dir))
+    return out
+
+
 def extract_zip(archive: Path, target: Path) -> None:
-    with zipfile.ZipFile(archive) as zf:
-        zf.extractall(target)
+    """Extrait un ZIP dans un dossier temporaire puis le publie : aucun fichier partiel en cas d'échec."""
+    target = Path(target)
+    staging: Path | None = None
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        staging = Path(tempfile.mkdtemp(prefix=".azimut-unzip-", dir=target.parent))
+        root = staging.resolve()
+        with zipfile.ZipFile(archive) as zf:
+            for info, dest, is_dir in safe_zip_members(zf, root):
+                _zip_check_links(root, dest)
+                if is_dir:
+                    if _is_link(dest) or (dest.exists() and not dest.is_dir()):
+                        raise IntegrityError(f"Destination de dossier invalide : {dest.name!r}.")
+                    dest.mkdir(parents=True, exist_ok=True)
+                    continue
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                _zip_check_links(root, dest, include_leaf=True)
+                if dest.exists() and not dest.is_file():
+                    raise IntegrityError(f"Destination de fichier invalide : {dest.name!r}.")
+                with zf.open(info) as source:
+                    fd, tmp_name = tempfile.mkstemp(prefix=".azimut-extract-", dir=dest.parent)
+                    tmp_path = Path(tmp_name)
+                    try:
+                        with os.fdopen(fd, "wb") as output:
+                            written = 0
+                            while True:
+                                chunk = source.read(1024 * 1024)
+                                if not chunk:
+                                    break
+                                written += len(chunk)
+                                if written > info.file_size:
+                                    raise IntegrityError(
+                                        f"Entrée ZIP plus grande qu'annoncé : {info.filename!r}.")
+                                output.write(chunk)
+                        if written != info.file_size:
+                            raise IntegrityError(
+                                f"Taille extraite inattendue pour {info.filename!r}.")
+                        permissions = (info.external_attr >> 16) & 0o777
+                        if permissions:
+                            try:
+                                os.chmod(tmp_path, permissions)
+                            except OSError as exc:
+                                _log.debug("Droits de l'entrée ZIP non appliqués (%s) : %s", tmp_path, exc)
+                        os.replace(tmp_path, dest)
+                    except BaseException:
+                        try:
+                            tmp_path.unlink(missing_ok=True)
+                        except OSError as exc:
+                            _log.debug("Fichier temporaire d'extraction non supprimé (%s) : %s", tmp_path, exc)
+                        raise
+        if target.exists() or _is_link(target):
+            if _is_link(target) or not target.is_dir():
+                raise IntegrityError(f"Destination d'extraction invalide : {target}.")
+            if any(target.iterdir()):
+                raise IntegrityError(f"Dossier d'extraction non vide : {target}.")
+            target.rmdir()
+        os.replace(staging, target)
+        staging = None
+    except IntegrityError:
+        raise
+    except (zipfile.BadZipFile, zipfile.LargeZipFile, EOFError, RuntimeError,
+            NotImplementedError, zlib.error, lzma.LZMAError) as exc:
+        raise IntegrityError(f"{archive.name} : archive ZIP illisible ou corrompue ({exc}).") from exc
+    except OSError as exc:
+        raise IntegrityError(f"{archive.name} : extraction ZIP impossible ({exc}).") from exc
+    finally:
+        if staging is not None:
+            shutil.rmtree(staging, ignore_errors=True)
 
 
 def safe_members(tf: tarfile.TarFile, target: Path) -> list[tarfile.TarInfo]:
@@ -425,15 +575,28 @@ def safe_members(tf: tarfile.TarFile, target: Path) -> list[tarfile.TarInfo]:
 
 
 def extract_tar(archive: Path, target: Path) -> None:
-    with tarfile.open(archive) as tf:
-        if hasattr(tarfile, "data_filter"):     # Python ≥ 3.10.12 / 3.11.4 / 3.12 : extraction sûre
-            tf.extractall(target, filter="data")
-        else:                                   # Python 3.11.0–3.11.3 : pas de filtre intégré
-            tf.extractall(target, members=safe_members(tf, target))
+    target = Path(target)
+    if _is_link(target) or (target.exists() and not target.is_dir()):
+        raise IntegrityError(f"Destination d'extraction invalide : {target}.")
+    created = not target.exists()
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(archive) as tf:
+            if hasattr(tarfile, "data_filter"):     # Python ≥ 3.10.12 / 3.11.4 / 3.12 : extraction sûre
+                tf.extractall(target, filter="data")
+            else:                                   # Python 3.11.0–3.11.3 : pas de filtre intégré
+                tf.extractall(target, members=safe_members(tf, target))
+    except tarfile.TarError as exc:
+        if created:
+            shutil.rmtree(target, ignore_errors=True)
+        raise IntegrityError(f"{archive.name} : archive TAR illisible ou dangereuse ({exc}).") from exc
+    except (EOFError, OSError, zlib.error, lzma.LZMAError) as exc:
+        if created:
+            shutil.rmtree(target, ignore_errors=True)
+        raise IntegrityError(f"{archive.name} : extraction TAR impossible ({exc}).") from exc
 
 
 def extract(archive: Path, target: Path) -> None:
-    target.mkdir(parents=True, exist_ok=True)
     if archive.suffix == ".zip":
         extract_zip(archive, target)
     else:

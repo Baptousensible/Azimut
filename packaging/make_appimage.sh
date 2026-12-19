@@ -26,7 +26,8 @@ fi
 
 echo "==> Préparation de $APPDIR"
 rm -rf "$APPDIR"
-mkdir -p "$APPDIR/usr/lib" "$APPDIR/usr/share/applications" "$OUT_DIR"
+mkdir -p "$APPDIR/usr/lib" "$APPDIR/usr/share/applications" \
+  "$APPDIR/usr/share/metainfo" "$OUT_DIR"
 cp -a "$DIST" "$APPDIR/usr/lib/azimut"
 install -m 0644 LICENSE THIRD_PARTY_NOTICES.md "$APPDIR/"
 
@@ -84,6 +85,8 @@ Categories=Utility;Graphics;AudioVideo;
 X-AppImage-Version=$VERSION
 EOF
 cp "$APPDIR/azimut.desktop" "$APPDIR/usr/share/applications/azimut.desktop"
+install -m 0644 packaging/org.azimut.suite.metainfo.xml \
+  "$APPDIR/usr/share/metainfo/org.azimut.suite.metainfo.xml"
 
 if [ "${1:-}" = "--appdir-only" ]; then
   echo "==> AppDir prête : $APPDIR (--appdir-only : AppImage non générée)"

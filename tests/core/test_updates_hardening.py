@@ -36,6 +36,7 @@ from azimut.core.updates.apply import (
     verify_macos_bundle,
 )
 from azimut.core.updates.catalog import (
+    LATEST_CATALOG_URL,
     build_catalog,
     parse_catalog,
     verify_catalog_manifest,
@@ -355,13 +356,14 @@ def test_service_fails_closed_when_configured_catalog_is_stale(tmp_path, signing
     assert error.value.code == "catalog_stale"
 
 
-def test_service_does_not_request_catalog_when_not_configured(tmp_path, signing_key):
+def test_service_does_not_request_catalog_when_disabled(tmp_path, signing_key):
     manifest_bytes, signature = _signed_manifest(signing_key)
     routes = Routes({
         LATEST_MANIFEST_URL: manifest_bytes,
         LATEST_MANIFEST_URL + ".sig": signature,
     })
     service = _service(tmp_path, routes)
+    assert service.catalog_url is None
     assert service.check(manual=True) is not None
     assert [url for url, _headers in routes.requests] == [
         LATEST_MANIFEST_URL, LATEST_MANIFEST_URL + ".sig"]
@@ -384,9 +386,138 @@ def test_service_uses_catalog_configured_by_environment(tmp_path, signing_key, m
         CATALOG_URL, CATALOG_URL + ".sig", LATEST_MANIFEST_URL, LATEST_MANIFEST_URL + ".sig"]
 
 
-def test_service_does_not_request_catalog_by_default_without_env(tmp_path, signing_key,
+def test_service_requests_default_catalog_without_env(tmp_path, signing_key, monkeypatch):
+    monkeypatch.delenv(service_mod.CATALOG_URL_ENV, raising=False)
+    manifest_bytes, signature = _signed_manifest(signing_key)
+    catalog_raw, catalog_sig = _signed_catalog(signing_key, manifest_bytes)
+    routes = Routes({
+        LATEST_MANIFEST_URL: manifest_bytes,
+        LATEST_MANIFEST_URL + ".sig": signature,
+        LATEST_CATALOG_URL: catalog_raw,
+        LATEST_CATALOG_URL + ".sig": catalog_sig,
+    })
+    service = _service(tmp_path, routes, catalog_url=None)
+    assert service.catalog_url == LATEST_CATALOG_URL
+    result = service.check(manual=True)
+    assert result is not None and result.manifest.version_text == "0.3.0"
+    assert [url for url, _headers in routes.requests] == [
+        LATEST_CATALOG_URL, LATEST_CATALOG_URL + ".sig",
+        LATEST_MANIFEST_URL, LATEST_MANIFEST_URL + ".sig"]
+
+
+def test_service_accepts_stale_default_catalog_after_binding_check(tmp_path, signing_key,
                                                                   monkeypatch):
     monkeypatch.delenv(service_mod.CATALOG_URL_ENV, raising=False)
+    manifest_bytes, signature = _signed_manifest(signing_key)
+    stale_raw, stale_sig = _signed_catalog(
+        signing_key, manifest_bytes, generated_at="2026-12-04T12:00:00Z")
+    routes = Routes({
+        LATEST_MANIFEST_URL: manifest_bytes,
+        LATEST_MANIFEST_URL + ".sig": signature,
+        LATEST_CATALOG_URL: stale_raw,
+        LATEST_CATALOG_URL + ".sig": stale_sig,
+    })
+    service = _service(tmp_path, routes, catalog_url=None)
+    result = service.check(manual=True)
+    assert result is not None and result.manifest.version_text == "0.3.0"
+    assert [url for url, _headers in routes.requests] == [
+        LATEST_CATALOG_URL, LATEST_CATALOG_URL + ".sig",
+        LATEST_MANIFEST_URL, LATEST_MANIFEST_URL + ".sig"]
+
+
+def test_service_accepts_future_default_catalog_after_binding_check(tmp_path, signing_key,
+                                                                    monkeypatch):
+    monkeypatch.delenv(service_mod.CATALOG_URL_ENV, raising=False)
+    manifest_bytes, signature = _signed_manifest(signing_key)
+    future_raw, future_sig = _signed_catalog(
+        signing_key, manifest_bytes, generated_at="2026-12-06T12:10:00Z")
+    routes = Routes({
+        LATEST_MANIFEST_URL: manifest_bytes,
+        LATEST_MANIFEST_URL + ".sig": signature,
+        LATEST_CATALOG_URL: future_raw,
+        LATEST_CATALOG_URL + ".sig": future_sig,
+    })
+    service = _service(tmp_path, routes, catalog_url=None)
+    assert service.check(manual=True) is not None
+
+
+@pytest.mark.parametrize("missing", ["catalog", "signature"])
+def test_service_falls_back_to_signed_manifest_when_default_catalog_is_missing(
+        tmp_path, signing_key, monkeypatch, missing):
+    monkeypatch.delenv(service_mod.CATALOG_URL_ENV, raising=False)
+    manifest_bytes, signature = _signed_manifest(signing_key)
+    routes = Routes({
+        LATEST_MANIFEST_URL: manifest_bytes,
+        LATEST_MANIFEST_URL + ".sig": signature,
+    })
+    if missing == "signature":
+        raw, _sig = _signed_catalog(signing_key, manifest_bytes)
+        routes.routes[LATEST_CATALOG_URL] = raw
+    service = _service(tmp_path, routes, catalog_url=None)
+    result = service.check(manual=True)
+    assert result is not None and result.manifest.version_text == "0.3.0"
+    requested = [url for url, _headers in routes.requests]
+    expected_prefix = [LATEST_CATALOG_URL]
+    if missing == "signature":
+        expected_prefix.append(LATEST_CATALOG_URL + ".sig")
+    assert requested == expected_prefix + [LATEST_MANIFEST_URL, LATEST_MANIFEST_URL + ".sig"]
+
+
+def test_service_auto_catalog_still_rejects_invalid_signature(tmp_path, signing_key, monkeypatch):
+    monkeypatch.delenv(service_mod.CATALOG_URL_ENV, raising=False)
+    manifest_bytes, signature = _signed_manifest(signing_key)
+    stale_raw, _stale_sig = _signed_catalog(
+        signing_key, manifest_bytes, generated_at="2026-12-04T12:00:00Z")
+    other_key = Ed25519PrivateKey.generate()
+    _bad_sig = _signature(other_key, stale_raw)
+    routes = Routes({
+        LATEST_MANIFEST_URL: manifest_bytes,
+        LATEST_MANIFEST_URL + ".sig": signature,
+        LATEST_CATALOG_URL: stale_raw,
+        LATEST_CATALOG_URL + ".sig": _bad_sig,
+    })
+    service = _service(tmp_path, routes, catalog_url=None)
+    with pytest.raises(UpdateError):
+        service.check(manual=True)
+    assert not any(url.startswith(LATEST_MANIFEST_URL) for url, _headers in routes.requests)
+
+
+def test_service_auto_catalog_still_rejects_manifest_binding_mismatch(tmp_path, signing_key,
+                                                                     monkeypatch):
+    monkeypatch.delenv(service_mod.CATALOG_URL_ENV, raising=False)
+    manifest_bytes, signature = _signed_manifest(signing_key)
+    other_manifest, other_signature = _signed_manifest(signing_key, version="0.4.0")
+    stale_raw, stale_sig = _signed_catalog(
+        signing_key, other_manifest, generated_at="2026-12-04T12:00:00Z")
+    routes = Routes({
+        LATEST_MANIFEST_URL: manifest_bytes,
+        LATEST_MANIFEST_URL + ".sig": signature,
+        LATEST_CATALOG_URL: stale_raw,
+        LATEST_CATALOG_URL + ".sig": stale_sig,
+    })
+    service = _service(tmp_path, routes, catalog_url=None)
+    with pytest.raises(ManifestError) as error:
+        service.check(manual=True)
+    assert error.value.code == "catalog_manifest_mismatch"
+
+
+def test_service_fails_closed_when_explicit_catalog_signature_is_missing(tmp_path, signing_key):
+    manifest_bytes, signature = _signed_manifest(signing_key)
+    catalog_raw, _catalog_sig = _signed_catalog(signing_key, manifest_bytes)
+    routes = Routes({
+        LATEST_MANIFEST_URL: manifest_bytes,
+        LATEST_MANIFEST_URL + ".sig": signature,
+        CATALOG_URL: catalog_raw,
+    })
+    service = _service(tmp_path, routes, catalog_url=CATALOG_URL)
+    with pytest.raises(UpdateError) as error:
+        service.check(manual=True)
+    assert error.value.code == "catalog_missing"
+    assert not any(url.startswith(LATEST_MANIFEST_URL) for url, _headers in routes.requests)
+
+
+def test_service_empty_env_disables_catalog(tmp_path, signing_key, monkeypatch):
+    monkeypatch.setenv(service_mod.CATALOG_URL_ENV, "   ")
     manifest_bytes, signature = _signed_manifest(signing_key)
     routes = Routes({
         LATEST_MANIFEST_URL: manifest_bytes,

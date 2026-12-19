@@ -263,6 +263,48 @@ def test_cancel_kills_grandchild_of_a_wrapper(qapp):
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="groupes de processus POSIX (CORE-1)")
+@pytest.mark.parametrize("stop", ["stop_and_reap", "kill_process_tree"])
+def test_tree_stop_kills_a_grandchild_that_ignores_sigterm_when_the_leader_exits(stop):
+    """Le wrapper meurt sur SIGTERM, son petit-fils l'ignore : le groupe doit quand même être tué."""
+    from azimut.core import proctree
+
+    grandchild_code = ("import signal, time\n"
+                       "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+                       "print('ready', flush=True)\n"
+                       "time.sleep(60)\n")
+    # Le leader n'annonce le pid qu'une fois SIG_IGN réellement installé par le petit-fils :
+    # sans cette synchronisation, SIGTERM tuerait un petit-fils encore non préparé et le
+    # test passerait même avec l'ancien code bogué.
+    leader_code = ("import subprocess, sys, time\n"
+                   "child = subprocess.Popen([sys.executable, '-c', "
+                   + repr(grandchild_code) + "], stdout=subprocess.PIPE, text=True)\n"
+                   "child.stdout.readline()\n"
+                   "print(child.pid, flush=True)\n"
+                   "time.sleep(60)\n")
+    proc = subprocess.Popen([PY, "-c", leader_code], stdout=subprocess.PIPE, text=True,
+                            start_new_session=True)
+    grandchild = 0
+    try:
+        assert proc.stdout is not None
+        grandchild = int(proc.stdout.readline().strip())
+        if stop == "stop_and_reap":
+            proctree.stop_and_reap(proc, is_windows=False, kill_delay=0.2, wait_after_kill=2.0)
+        else:
+            proctree.kill_process_tree(proc, is_windows=False, grace=0.2)
+        assert proc.poll() is not None
+        assert wait_until(lambda: not _process_alive(grandchild), timeout=3), \
+            "le petit-fils qui ignore SIGTERM a survécu à l'arrêt du sous-arbre"
+    finally:
+        if grandchild:
+            with contextlib.suppress(OSError):
+                os.kill(grandchild, signal.SIGKILL)
+        with contextlib.suppress(OSError):
+            proc.kill()
+        with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+            proc.wait(timeout=5)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="groupes de processus POSIX (CORE-1)")
 def test_run_process_returns_when_a_detached_grandchild_holds_the_pipe(qapp, tmp_path):
     """Un petit-fils détaché (setsid) échappe au groupe et garde stdout ouvert : run_process ne doit pas
     rester bloqué à la fermeture des flux, sinon le worker ne rend jamais la main (CORE-1)."""
@@ -513,6 +555,75 @@ def test_memory_guard_helpers():
     assert status is None or (0 <= status.used_pct <= 100 and 0 <= status.available_pct <= 100)
 
 
+class _FakeClock:
+    """Horloge déterministe : ``sleep`` avance ``monotonic`` sans attendre réellement."""
+
+    def __init__(self) -> None:
+        self.ticks = 0
+
+    def monotonic(self) -> float:
+        return self.ticks / 10.0
+
+    def sleep(self, seconds: float) -> None:
+        self.ticks += max(1, round(seconds * 10))
+
+
+def test_wait_for_memory_waits_until_memory_frees(monkeypatch, qapp):
+    """La garde attend tant que la RAM est saturée, puis reprend dès qu'elle redescend."""
+    from azimut.core import sysinfo
+    clock = _FakeClock()
+    monkeypatch.setattr(workers, "time", clock)
+    states = [sysinfo.MemoryStatus(80.0, 15.0), sysinfo.MemoryStatus(80.0, 15.0),
+              sysinfo.MemoryStatus(40.0, 60.0)]
+    monkeypatch.setattr(sysinfo, "memory_status",
+                        lambda: states.pop(0) if len(states) > 1 else states[0])
+    w = BaseWorker()
+    rec = Recorder(w)
+    w.wait_for_memory()
+    assert clock.ticks >= 30                                 # deux attentes de 2 s avant le retour à la normale
+    assert [level for level, _text in rec.logs] == ["WARN"]
+    assert any("mémoire disponible" in s for s in rec.statuses)
+
+
+def test_wait_for_memory_bounded_gives_up_then_rearms(monkeypatch, qapp):
+    """Une pression qui persiste au-delà de max_wait ne bloque pas ; la garde se réarme ensuite."""
+    from azimut.core import sysinfo
+    clock = _FakeClock()
+    monkeypatch.setattr(workers, "time", clock)
+    saturated = sysinfo.MemoryStatus(82.0, 17.0)
+    monkeypatch.setattr(sysinfo, "memory_status", lambda: saturated)
+    w = BaseWorker()
+    rec = Recorder(w)
+    w.wait_for_memory(max_wait=5.0)
+    assert 4.9 <= clock.ticks / 10.0 <= 5.2
+    assert [level for level, _text in rec.logs] == ["WARN", "WARN"]
+    assert "persistante" in rec.logs[-1][1] and "82" in rec.logs[-1][1]
+    waited = clock.ticks
+    w.wait_for_memory(max_wait=5.0)                          # pression chronique : plus d'attente
+    assert clock.ticks == waited and len(rec.logs) == 2
+    monkeypatch.setattr(sysinfo, "memory_status", lambda: sysinfo.MemoryStatus(40.0, 60.0))
+    w.wait_for_memory(max_wait=5.0)                          # retour à la normale : garde réarmée
+    monkeypatch.setattr(sysinfo, "memory_status", lambda: saturated)
+    w.wait_for_memory(max_wait=1.0)                          # nouvelle attente bornée, pas un oubli définitif
+    assert clock.ticks > waited and len(rec.logs) == 4
+
+
+def test_wait_for_memory_can_be_cancelled(monkeypatch, qapp):
+    """L'attente mémoire reste annulable, même sous pression persistante."""
+    from azimut.core import sysinfo
+    w = BaseWorker()
+
+    class CancellingClock(_FakeClock):
+        def sleep(self, seconds: float) -> None:
+            super().sleep(seconds)
+            w.cancel()
+
+    monkeypatch.setattr(workers, "time", CancellingClock())
+    monkeypatch.setattr(sysinfo, "memory_status", lambda: sysinfo.MemoryStatus(82.0, 17.0))
+    with pytest.raises(CancelledError):
+        w.wait_for_memory()
+
+
 def test_stream_read_and_close_failures_are_logged(caplog):
     """Un flux déjà cassé reste ignoré, mais laisse une trace au lieu d'un `pass` muet (LINT-001)."""
 
@@ -578,10 +689,12 @@ def test_process_tree_failures_are_logged(monkeypatch, caplog):
 
     monkeypatch.setattr(workers.os, "killpg", groupe_disparu, raising=False)
 
+    from azimut.core import proctree
+
     with caplog.at_level(logging.DEBUG, logger="azimut"):
         assert workers._terminate_tree(proc) is True
         workers._kill_tree([proc])
-        workers._stop_and_reap(proc)
+        proctree.stop_and_reap(proc, is_windows=False, kill_delay=0.01, wait_after_kill=0.01)
 
     messages = [record.getMessage() for record in caplog.records]
     assert any("SIGTERM" in m for m in messages)

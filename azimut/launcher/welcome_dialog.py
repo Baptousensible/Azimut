@@ -923,11 +923,12 @@ class WelcomeDialog(GlassDialog):
         body.addWidget(self.theme_control)
         self.kit_label = QLabel("")
         self.kit_label.setProperty("role", "muted")
-        self.kit_combo = SegmentedControl()
+        self.kit_combo = SegmentedControl(fit_width=True)
         self.kit_combo.addItem("", "azimut")
         self.kit_combo.addItem("", "dune")
         self.kit_combo.addItem("", "boreale")
         self.kit_combo.addItem("", "graphite")
+        self.kit_combo.addItem("", "amethyste")
         self.kit_combo.setCurrentIndex(
             max(0, self.kit_combo.findData(self._theme.kit())), animate=False)
         self.kit_combo.currentIndexChanged.connect(self._on_kit_changed)
@@ -1327,6 +1328,7 @@ class WelcomeDialog(GlassDialog):
         self.kit_combo.setItemText(1, QCoreApplication.translate("PreferencesPage", "Dune"))
         self.kit_combo.setItemText(2, QCoreApplication.translate("PreferencesPage", "Boréale"))
         self.kit_combo.setItemText(3, QCoreApplication.translate("PreferencesPage", "Graphite"))
+        self.kit_combo.setItemText(4, QCoreApplication.translate("PreferencesPage", "Améthyste"))
         self.kit_combo.setToolTip(QCoreApplication.translate(
             "PreferencesPage",
             "Kit de couleurs de l'interface. Le mode clair ou sombre reste réglé par « Thème »."))
@@ -1450,7 +1452,9 @@ class WelcomeDialog(GlassDialog):
 
     def _apply_responsive_layout(self, *, force: bool = False) -> None:
         """Empile les colonnes et passe les outils de trois à deux colonnes."""
-        narrow = self.width() < scaled(760)
+        # Cinq libellés de kits demandent ~485 px dans leur carte : sous 860 px,
+        # les colonnes s'empilent pour que le sélecteur ne soit jamais tronqué.
+        narrow = self.width() < scaled(860)
         if force or narrow != self._narrow_layout:
             self._narrow_layout = narrow
             for grid, left, right in self._two_columns:

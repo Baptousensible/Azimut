@@ -1,7 +1,6 @@
 """Moteur d'Azimut Dedup : inventaire, empreintes, dHash, regroupement (logique pure, sans Qt)."""
 from __future__ import annotations
 
-import errno
 import hashlib
 import os
 import stat
@@ -14,7 +13,9 @@ from typing import Any
 from PySide6.QtCore import QT_TRANSLATE_NOOP
 
 from azimut.core import native
-from azimut.core.fsutil import format_size, iter_files
+from azimut.core.fsutil import (
+    blake2b_file, fold_path_case, format_size, iter_files, open_regular, path_key,
+)
 from azimut.core.history import render_summary_spec
 from azimut.core.imagehash import dhash_file, native_dimensions_many, read_dimensions
 from azimut.core.logs import get_logger
@@ -218,6 +219,7 @@ class ScanStats:
     grouped_files: int = 0
     reclaimable: int = 0
     unreadable_dirs: int = 0
+    cloud_skipped: int = 0
     _unreadable_seen: set[int] = field(default_factory=set, repr=False, compare=False)
 
     @property
@@ -280,15 +282,15 @@ def build_inventory(options: ScanOptions, hooks: Hooks, stats: ScanStats) -> lis
     unreadable_dirs: set[str] = set()
 
     def count_dir_error(folder: Path, exc: OSError) -> None:
-        try:
-            key = os.path.normcase(os.path.realpath(folder))
-        except OSError:
-            key = os.path.normcase(os.path.abspath(str(folder)))
+        key = path_key(folder, resolve=True)
         if key in unreadable_dirs:
             return
         unreadable_dirs.add(key)
         stats.unreadable_dirs += 1
         hooks.log("WARN", f"Dossier illisible, ignoré : {folder} ({exc})")
+
+    def count_cloud(_path: Path) -> None:
+        stats.cloud_skipped += 1                          # fichier non téléchargé (AZ-C13)
 
     if os.scandir is _OS_SCANDIR and os.lstat is _OS_LSTAT:
         native_result = native.dedup_inventory(
@@ -304,6 +306,8 @@ def build_inventory(options: ScanOptions, hooks: Hooks, stats: ScanStats) -> lis
                 except (ValueError, OverflowError):
                     detail = f"erreur système {code}"
                 count_dir_error(folder, OSError(code, detail, str(folder)) if code else OSError(detail))
+            # L'inventaire natif est réservé à Unix (None sous Windows) : sur Windows, le
+            # parcours Python ci-dessous applique skip_cloud_only (OneDrive, AZ-C13).
             scanned, empty, small, repeated, symlinks, unreadable = counts
             stats.scanned += scanned
             stats.empty += empty
@@ -322,7 +326,8 @@ def build_inventory(options: ScanOptions, hooks: Hooks, stats: ScanStats) -> lis
     for side, root, protected in roots:
         for path in iter_files(root, recursive=options.recursive, extensions=extensions,
                                skip_hidden=options.skip_hidden, follow_symlinks=False,
-                               cancel=hooks.cancel, on_link=count_link, on_error=count_dir_error):
+                               cancel=hooks.cancel, on_link=count_link, on_error=count_dir_error,
+                               skip_cloud_only=True, on_cloud=count_cloud):
             try:
                 st = os.lstat(path)
             except OSError:
@@ -348,7 +353,7 @@ def build_inventory(options: ScanOptions, hooks: Hooks, stats: ScanStats) -> lis
                     continue
                 seen_inodes.add(inode)
             else:                               # système de fichiers sans inode : repli sur le chemin réel
-                real = os.path.normcase(os.path.realpath(path))
+                real = path_key(path, resolve=True)
                 if real in seen:
                     stats.repeated += 1
                     continue
@@ -362,44 +367,13 @@ def build_inventory(options: ScanOptions, hooks: Hooks, stats: ScanStats) -> lis
 
 # ── 2. Doublons exacts ────────────────────────────────────────────────
 
-def _open_regular(path: Path):
-    """Ouvre un fichier régulier sans suivre de lien symbolique ni bloquer sur un tube."""
-    try:
-        initial = os.lstat(path)
-    except OSError:
-        initial = None                   # laisse l'ouverture produire l'erreur système exacte
-    if initial is not None:
-        if stat.S_ISLNK(initial.st_mode):
-            raise OSError(f"lien symbolique refusé : {path}")
-        if not stat.S_ISREG(initial.st_mode):
-            raise OSError(f"n'est pas un fichier régulier : {path}")
-    elif os.path.islink(path):
-        raise OSError(f"lien symbolique refusé : {path}")
-    nofollow = getattr(os, "O_NOFOLLOW", 0)
-    flags = (os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
-             | getattr(os, "O_BINARY", 0) | nofollow)
-    try:
-        fd = os.open(path, flags)
-    except OSError as exc:
-        if exc.errno == errno.ELOOP:                # lien apparu entre le contrôle et l'ouverture
-            raise OSError(f"lien symbolique refusé : {path}") from exc
-        raise
-    try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
-            raise OSError(f"n'est pas un fichier régulier : {path}")
-    except BaseException:
-        os.close(fd)
-        raise
-    return os.fdopen(fd, "rb")
-
-
 def quick_digest(path: Path, size: int) -> tuple[str, bool]:
     """Empreinte rapide. (hex, True) si elle couvre tout le fichier (≤ 128 Ko), sinon (hex, False).
 
     L'extension Rust calcule la même empreinte (BLAKE2b-256 ou condensat tronqué à 16 octets) ;
     sans elle, le repli Python ci-dessous s'applique.
     """
-    with _open_regular(path) as f:
+    with open_regular(path) as f:
         accelerator = native.load()
         if accelerator is not None:
             digest, full = accelerator.quick_digest(f, size, QUICK_LIMIT, SAMPLE)
@@ -418,19 +392,7 @@ def quick_digest(path: Path, size: int) -> tuple[str, bool]:
 
 def full_digest(path: Path, cancel: Callable[[], bool] = _never) -> str | None:
     """Empreinte complète (BLAKE2b 32 octets, blocs de 1 Mio) ; None si annulé en cours de lecture."""
-    with _open_regular(path) as f:
-        accelerator = native.load()
-        if accelerator is not None:
-            return accelerator.blake2b_file(f, cancel)
-        h = hashlib.blake2b(digest_size=32)
-        while True:
-            if cancel():
-                return None
-            block = f.read(BLOCK)
-            if not block:
-                break
-            h.update(block)
-        return h.hexdigest()
+    return blake2b_file(path, cancel, block_size=BLOCK)
 
 
 _DEFAULT_QUICK_DIGEST = quick_digest        # un wrapper remplacé (test, personnalisation) impose le repli
@@ -1007,7 +969,7 @@ def _modified_pairs(items: list[FileItem]) -> list[tuple[FileItem, FileItem]]:
     """Couples A/B au même chemin relatif, avant toute comparaison de contenu."""
     by_rel: dict[str, dict[str, FileItem]] = {}
     for it in items:
-        by_rel.setdefault(os.path.normcase(str(it.relative_path)), {}).setdefault(it.side, it)
+        by_rel.setdefault(fold_path_case(str(it.relative_path)), {}).setdefault(it.side, it)
     return [(sides[SIDE_A], sides[SIDE_B]) for sides in by_rel.values()
             if SIDE_A in sides and SIDE_B in sides]
 
@@ -1062,6 +1024,7 @@ def _run_digest_phase(work: dict[int, tuple[FileItem, str]], hooks: Hooks,
         hooks.check()
         for (item, mode), result in zip(jobs, results, strict=False):
             if result is None:
+                item.digest, item.digest_full = "", False
                 _mark_unreadable(stats, item)
                 continue
             if mode == "full":
@@ -1072,6 +1035,7 @@ def _run_digest_phase(work: dict[int, tuple[FileItem, str]], hooks: Hooks,
         hooks.check()
         for (item, mode), (digest, full, error) in zip(jobs, outcomes, strict=True):
             if error is not None or digest is None:
+                item.digest, item.digest_full = "", False
                 _log_unreadable(hooks, item, error)
                 _mark_unreadable(stats, item)
                 continue
@@ -1158,8 +1122,15 @@ def scan(options: ScanOptions, hooks: Hooks | None = None) -> ScanResult:
 
     hooks.status("Inventaire des fichiers…")
     items = build_inventory(options, hooks, stats)
+    cloud_note = (f", {stats.cloud_skipped} fichier(s) uniquement dans le cloud ignoré(s)"
+                  if stats.cloud_skipped else "")
     hooks.log("INFO", f"Inventaire : {stats.scanned} fichier(s) retenu(s), {stats.empty} vide(s), "
-                      f"{stats.symlinks} lien(s) et {stats.repeated} fichier(s) déjà vu(s) ignoré(s).")
+                      f"{stats.symlinks} lien(s) et {stats.repeated} fichier(s) déjà vu(s) ignoré(s)"
+                      f"{cloud_note}.")
+    if stats.cloud_skipped:
+        hooks.log("WARN", f"{stats.cloud_skipped} fichier(s) uniquement dans le cloud ou hors ligne "
+                          "(OneDrive, iCloud Drive…) ignoré(s) pour éviter de les télécharger. "
+                          "Rendez-les disponibles hors ligne pour les analyser.")
 
     live: list[list[FileItem]] = []
     if options.live:

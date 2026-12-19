@@ -7,11 +7,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import collections
 import dataclasses
+import errno
 import json
 import logging
 import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -279,9 +281,253 @@ def test_iter_files_missing_root(tmp_path):
     assert list(iter_files(tmp_path / "absent")) == []
 
 
+def test_blake2b_and_open_regular_helpers(tmp_path):
+    path = tmp_path / "data.bin"
+    path.write_bytes(b"abc" * 1000)
+    assert fsutil.blake2b_file(path) == fsutil.hashlib.blake2b(b"abc" * 1000, digest_size=32).hexdigest()
+    assert fsutil.blake2b_file(path, lambda: True) is None
+    with pytest.raises(OSError):
+        fsutil.open_regular_fd(path, max_bytes=10)
+    with fsutil.open_regular(path) as handle:
+        assert handle.read() == b"abc" * 1000
+    if os.name != "nt":
+        link = tmp_path / "link.bin"
+        link.symlink_to(path)
+        with pytest.raises(fsutil.NonRegularFileError, match="lien symbolique"):
+            fsutil.open_regular_fd(link)
+        with pytest.raises(fsutil.NonRegularFileError):
+            fsutil.open_regular_fd(link)
+        fifo = tmp_path / "fifo"
+        os.mkfifo(fifo)
+        with pytest.raises(fsutil.NonRegularFileError, match="pas un fichier régulier"):
+            fsutil.open_regular_fd(fifo)
+
+
+def test_path_matches_stat_fallback_without_inode(tmp_path):
+    path = tmp_path / "token.bin"
+    path.write_bytes(b"0123456789abcdef")
+    st = path.stat()
+    same = SimpleNamespace(st_ino=0, st_dev=0, st_size=st.st_size,
+                           st_mtime_ns=st.st_mtime_ns, st_ctime_ns=st.st_ctime_ns)
+    assert fsutil._path_matches_stat(path, same)
+    wrong_size = SimpleNamespace(**{**same.__dict__, "st_size": 0})
+    assert not fsutil._path_matches_stat(path, wrong_size)
+    wrong_time = SimpleNamespace(**{**same.__dict__, "st_mtime_ns": st.st_mtime_ns + 1})
+    assert not fsutil._path_matches_stat(path, wrong_time)
+
+
+def test_move_no_replace_same_and_existing(tmp_path):
+    src = tmp_path / "a.bin"
+    src.write_bytes(b"payload")
+    st = src.stat()
+    dst = tmp_path / "b.bin"
+    fsutil.move_no_replace(src, dst)
+    assert not src.exists() and dst.read_bytes() == b"payload"
+    assert dst.stat().st_mtime_ns == st.st_mtime_ns
+    other = tmp_path / "c.bin"
+    other.write_bytes(b"other")
+    with pytest.raises(FileExistsError):
+        fsutil.move_no_replace(other, dst)
+    assert other.read_bytes() == b"other" and dst.read_bytes() == b"payload"
+
+
+def test_move_no_replace_fallback_without_links(tmp_path, monkeypatch):
+    src = tmp_path / "a.bin"
+    src.write_bytes(b"payload")
+    dst = tmp_path / "sub" / "b.bin"
+    dst.parent.mkdir()
+    real_link = os.link
+
+    def no_link(a, b, *args, **kwargs):
+        raise OSError(errno.EPERM, "liens indisponibles")
+
+    monkeypatch.setattr(fsutil.os, "link", no_link)
+    try:
+        fsutil.move_no_replace(src, dst)
+    finally:
+        monkeypatch.setattr(fsutil.os, "link", real_link)
+    assert not src.exists() and dst.read_bytes() == b"payload"
+    assert not [p for p in dst.parent.iterdir() if p.name != "b.bin"]
+
+
+def test_move_no_replace_cross_volume_copies_and_cleans_up(tmp_path, monkeypatch):
+    src = tmp_path / "a.bin"
+    src.write_bytes(b"payload")
+    st = src.stat()
+    dst = tmp_path / "b.bin"
+    real_link, real_replace = os.link, os.replace
+
+    def no_link(a, b, *args, **kwargs):
+        raise OSError(errno.EXDEV, "volumes différents")
+
+    def exdev_src(a, b, *args, **kwargs):
+        if Path(a) == src:
+            raise OSError(errno.EXDEV, "volumes différents")
+        return real_replace(a, b, *args, **kwargs)
+
+    monkeypatch.setattr(fsutil.os, "link", no_link)
+    monkeypatch.setattr(fsutil.os, "replace", exdev_src)
+    fsutil.move_no_replace(src, dst)
+    monkeypatch.setattr(fsutil.os, "link", real_link)
+    monkeypatch.setattr(fsutil.os, "replace", real_replace)
+    assert not src.exists() and dst.read_bytes() == b"payload"
+    assert dst.stat().st_mtime_ns == st.st_mtime_ns
+    assert not [p for p in tmp_path.iterdir() if p.name != "b.bin"]
+
+
+def test_move_no_replace_cross_volume_failure_leaves_source_intact(tmp_path, monkeypatch):
+    src = tmp_path / "a.bin"
+    src.write_bytes(b"payload")
+    dst = tmp_path / "b.bin"
+    real_link, real_replace = os.link, os.replace
+
+    def no_link(a, b, *args, **kwargs):
+        raise OSError(errno.EXDEV, "volumes différents")
+
+    def exdev_src(a, b, *args, **kwargs):
+        if Path(a) == src:
+            raise OSError(errno.EXDEV, "volumes différents")
+        return real_replace(a, b, *args, **kwargs)
+
+    def fail_copy(*_args, **_kwargs):
+        raise OSError(errno.ENOSPC, "disque plein")
+
+    monkeypatch.setattr(fsutil.os, "link", no_link)
+    monkeypatch.setattr(fsutil.os, "replace", exdev_src)
+    monkeypatch.setattr(fsutil.shutil, "copyfileobj", fail_copy)
+    with pytest.raises(OSError):
+        fsutil.move_no_replace(src, dst)
+    monkeypatch.setattr(fsutil.os, "link", real_link)
+    monkeypatch.setattr(fsutil.os, "replace", real_replace)
+    assert src.read_bytes() == b"payload" and not dst.exists()
+    assert not [p for p in tmp_path.iterdir() if p.name != "a.bin"]
+
+
+def test_move_no_replace_cross_volume_unlink_failure_rolls_back(tmp_path, monkeypatch):
+    src = tmp_path / "a.bin"
+    src.write_bytes(b"payload")
+    dst = tmp_path / "b.bin"
+    real_link, real_replace, real_unlink = os.link, os.replace, os.unlink
+
+    def no_link(a, b, *args, **kwargs):
+        raise OSError(errno.EXDEV, "volumes différents")
+
+    def exdev_src(a, b, *args, **kwargs):
+        if Path(a) == src:
+            raise OSError(errno.EXDEV, "volumes différents")
+        return real_replace(a, b, *args, **kwargs)
+
+    def fail_unlink(path, *args, **kwargs):
+        if Path(path) == src:
+            raise OSError(errno.EACCES, "refus supprimé")
+        return real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(fsutil.os, "link", no_link)
+    monkeypatch.setattr(fsutil.os, "replace", exdev_src)
+    monkeypatch.setattr(fsutil.os, "unlink", fail_unlink)
+    with pytest.raises(OSError):
+        fsutil.move_no_replace(src, dst)
+    monkeypatch.setattr(fsutil.os, "link", real_link)
+    monkeypatch.setattr(fsutil.os, "replace", real_replace)
+    monkeypatch.setattr(fsutil.os, "unlink", real_unlink)
+    assert src.read_bytes() == b"payload" and not dst.exists()
+    assert not [p for p in tmp_path.iterdir() if p.name != "a.bin"]
+
+
+def test_move_and_publish_refuse_symlinks_and_specials(tmp_path, monkeypatch):
+    real = tmp_path / "a.bin"
+    real.write_bytes(b"payload")
+    link = tmp_path / "l.bin"
+    link.symlink_to(real)
+    with pytest.raises(fsutil.NonRegularFileError):
+        fsutil.move_no_replace(link, tmp_path / "dst.bin")
+    assert real.exists() and link.exists()
+    with pytest.raises(fsutil.NonRegularFileError):
+        fsutil.publish_no_replace(link, tmp_path / "dst.bin")
+    if hasattr(os, "mkfifo"):
+        fifo = tmp_path / "fifo"
+        os.mkfifo(fifo)
+        with pytest.raises(fsutil.NonRegularFileError):
+            fsutil.move_no_replace(fifo, tmp_path / "dst.bin")
+        with pytest.raises(fsutil.NonRegularFileError):
+            fsutil.publish_no_replace(fifo, tmp_path / "dst.bin")
+    dst = tmp_path / "exists.bin"
+    dst.write_bytes(b"keep")
+    with pytest.raises(FileExistsError):
+        fsutil.move_no_replace(real, dst)
+    assert dst.read_bytes() == b"keep" and real.read_bytes() == b"payload"
+
+
+def test_publish_no_replace_same_volume_and_cross_volume_fallback(tmp_path, monkeypatch):
+    part = tmp_path / "part.bin"
+    part.write_bytes(b"payload")
+    target = tmp_path / "out.bin"
+    fsutil.publish_no_replace(part, target)
+    assert not part.exists() and target.read_bytes() == b"payload"
+
+    part2 = tmp_path / "part2.bin"
+    part2.write_bytes(b"payload2")
+    published = fsutil.publish_no_replace(part2, target)
+    assert published == tmp_path / "out__1.bin" and published.read_bytes() == b"payload2"
+    assert target.read_bytes() == b"payload"
+
+    part3 = tmp_path / "part3.bin"
+    part3.write_bytes(b"payload3")
+    dst3 = tmp_path / "out3.bin"
+    real_link, real_replace = os.link, os.replace
+
+    def no_link(a, b, *args, **kwargs):
+        raise OSError(errno.EPERM, "liens indisponibles")
+
+    def exdev_part(a, b, *args, **kwargs):
+        if Path(a) == part3:
+            raise OSError(errno.EXDEV, "volumes différents")
+        return real_replace(a, b, *args, **kwargs)
+
+    monkeypatch.setattr(fsutil.os, "link", no_link)
+    monkeypatch.setattr(fsutil.os, "replace", exdev_part)
+    fsutil.publish_no_replace(part3, dst3)
+    monkeypatch.setattr(fsutil.os, "link", real_link)
+    monkeypatch.setattr(fsutil.os, "replace", real_replace)
+    assert not part3.exists() and dst3.read_bytes() == b"payload3"
+    assert not [p for p in tmp_path.iterdir() if p.name.startswith(".azimut-part-")]
+
+
+def test_publish_no_replace_copy_failure_cleans_marker_and_temp(tmp_path, monkeypatch):
+    part = tmp_path / "part.bin"
+    part.write_bytes(b"payload")
+    part2 = tmp_path / "part2.bin"
+    part2.write_bytes(b"payload2")
+    target = tmp_path / "out.bin"
+    fsutil.publish_no_replace(part, target)
+    real_link, real_replace = os.link, os.replace
+
+    def no_link(a, b, *args, **kwargs):
+        raise OSError(errno.EPERM, "liens indisponibles")
+
+    def exdev_part(a, b, *args, **kwargs):
+        if Path(a) == part2:
+            raise OSError(errno.EXDEV, "volumes différents")
+        return real_replace(a, b, *args, **kwargs)
+
+    def fail_copy(*_args, **_kwargs):
+        raise OSError(errno.ENOSPC, "disque plein")
+
+    monkeypatch.setattr(fsutil.os, "link", no_link)
+    monkeypatch.setattr(fsutil.os, "replace", exdev_part)
+    monkeypatch.setattr(fsutil.shutil, "copyfileobj", fail_copy)
+    with pytest.raises(OSError):
+        fsutil.publish_no_replace(part2, tmp_path / "out2.bin")
+    monkeypatch.setattr(fsutil.os, "link", real_link)
+    monkeypatch.setattr(fsutil.os, "replace", real_replace)
+    assert part2.read_bytes() == b"payload2"
+    assert not (tmp_path / "out2.bin").exists()
+    assert not [p for p in tmp_path.iterdir() if p.name.startswith(".azimut-part-")]
+
+
 # ── module_spec ──────────────────────────────────────────────────────────
 def test_module_spec_and_loader():
-    assert MODULE_IDS == ("convert", "tags", "takeout", "dedup", "rename", "scope")
+    assert MODULE_IDS == ("dedup", "takeout", "convert", "scope", "rename", "tags")
     spec = ModuleSpec(id="x", name="Azimut X", tagline="Test.", icon="🧪", entry="collections:OrderedDict")
     assert spec.requires == () and spec.optional == () and spec.order == 100
     assert load_window_class(spec) is collections.OrderedDict

@@ -1111,11 +1111,15 @@ class SegmentedControl(QWidget):
     currentIndexChanged = Signal(int)
     WHEEL_STEP = 60.0                 # un cran de molette (120) ou un petit geste de trackpad
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, *, fit_width: bool = False) -> None:
         super().__init__(parent)
+        self._fit_width = bool(fit_width)
         self.setProperty("focusRing", True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        if self._fit_width:
+            self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        else:
+            self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setMouseTracking(True)
         self._items: list[tuple[str, object]] = []
@@ -1124,6 +1128,8 @@ class SegmentedControl(QWidget):
         self._from = 0.0
         self._target = 0.0
         self._segment = scaled(78)
+        self._preferred_segment = self._segment
+        self._minimum_segment = scaled(56)
         self._height = scaled(34)
         self._clock = QElapsedTimer()
         self._timer = QTimer(self)
@@ -1201,16 +1207,55 @@ class SegmentedControl(QWidget):
         font.setWeight(weight)
         return font
 
+    def sizeHint(self) -> QSize:  # noqa: N802 - API Qt
+        count = max(1, len(self._items))
+        return QSize(self._preferred_segment * count, self._height)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 - API Qt
+        count = max(1, len(self._items))
+        return QSize(self._minimum_segment * count, self._height)
+
+    def _slot_width(self) -> float:
+        """Largeur réelle d'un segment, réduite si ``fit_width`` manque de place."""
+        if not self._items:
+            return float(self._segment)
+        if self._fit_width and self.width() > 0:
+            return self.width() / len(self._items)
+        return float(self._segment)
+
     def _apply_metrics(self) -> None:
         # Le segment actif est un cran plus appuyé : la largeur doit être calculée avec
         # cette graisse, sinon les libellés longs touchent le bord de la capsule.
         widest = max((QFontMetricsF(self._label_font(SEGMENT_ACTIVE_WEIGHT)).horizontalAdvance(text)
                       for text, _data in self._items), default=0.0)
-        self._segment = max(scaled(78), round(widest + scaled(30)))
+        preferred = max(scaled(78), round(widest + scaled(30)))
+        minimum = min(preferred, max(scaled(56), round(widest + scaled(12))))
+        self._preferred_segment = int(preferred)
+        self._minimum_segment = int(minimum)
         self._height = scaled(34)
-        self.setFixedSize(self._segment * max(1, len(self._items)), self._height)
+        count = max(1, len(self._items))
+        if self._fit_width:
+            self.setFixedHeight(self._height)
+            self.setMinimumWidth(self._minimum_segment * count)
+            self.setMaximumWidth(self._preferred_segment * count)
+            if self.isVisible() and self.width() > 0:
+                width = max(self._minimum_segment * count,
+                            min(self._preferred_segment * count, self.width()))
+            else:
+                width = self._preferred_segment * count
+            self.resize(width, self._height)
+            self._segment = max(1, round(width / count))
+        else:
+            self._segment = self._preferred_segment
+            self.setFixedSize(self._segment * count, self._height)
         if not self._timer.isActive():
             self._position = self._target = float(self._index)
+        self.updateGeometry()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - API Qt
+        super().resizeEvent(event)
+        if self._fit_width and self._items and self.width() > 0:
+            self._segment = max(1, round(self.width() / len(self._items)))
 
     def _on_theme(self, _name: str = "") -> None:
         self._apply_metrics()
@@ -1254,7 +1299,7 @@ class SegmentedControl(QWidget):
     def _hover_segment_at(self, x: float) -> int:
         if not self._items or not 0.0 <= x < self.width():
             return -1
-        slot = max(0, min(len(self._items) - 1, int(x // self._segment)))
+        slot = max(0, min(len(self._items) - 1, int(x // self._slot_width())))
         return self._index_at_slot(slot)
 
     def mouseMoveEvent(self, event) -> None:  # noqa: N802
@@ -1312,10 +1357,11 @@ class SegmentedControl(QWidget):
         painter.drawRoundedRect(track, radius, radius)
 
         # Pouce : écrêté dans la piste, liseré clair et ombre courte.
+        segment = self._slot_width()
         position = max(0.0, min(float(len(self._items) - 1), self._position))
         visual_position = self._visual_position(position)
-        thumb = QRectF(self._segment * visual_position + 3.0, 3.5,
-                       self._segment - 6.0, self.height() - 7.0)
+        thumb = QRectF(segment * visual_position + 3.0, 3.5,
+                       segment - 6.0, self.height() - 7.0)
         soft_ellipse(painter, thumb.center().x(), thumb.center().y() + 2.0,
                      thumb.width() / 2.0, thumb.height() / 3.0, QColor(0, 0, 0, 60),
                      6.0, layers=6)
@@ -1331,8 +1377,8 @@ class SegmentedControl(QWidget):
         hover_index = self._hover_paint_index
         if (self._hover_value > 0.01 and 0 <= hover_index < len(self._items)
                 and not ThemeManager.instance().reduce_transparency()):
-            box = QRectF(self._segment * self._visual_position(hover_index), 0.0,
-                         float(self._segment), float(self.height()))
+            box = QRectF(segment * self._visual_position(hover_index), 0.0,
+                         float(segment), float(self.height()))
             painter.save()
             painter.setClipPath(rounded_path(box.adjusted(2.0, 2.0, -2.0, -2.0), radius - 1.0))
             tint = QColor(255, 255, 255) if dark else QColor(token("text"))
@@ -1351,8 +1397,8 @@ class SegmentedControl(QWidget):
         # Libellés : gris régulier → texte un peu plus appuyé à mesure que le pouce arrive.
         for index, (text, _data) in enumerate(self._items):
             contrast = clamp01(1.0 - abs(position - index))
-            box = QRectF(self._segment * self._visual_position(index), 0.0,
-                         float(self._segment), float(self.height()))
+            box = QRectF(segment * self._visual_position(index), 0.0,
+                         float(segment), float(self.height()))
             if contrast < 1.0:
                 painter.setOpacity(1.0 - contrast)
                 painter.setFont(self._label_font(SEGMENT_TEXT_WEIGHT))
@@ -1402,7 +1448,7 @@ class SegmentedControl(QWidget):
     def mousePressEvent(self, event) -> None:  # noqa: N802
         if self._items and event.button() == Qt.MouseButton.LeftButton:
             slot = max(0, min(len(self._items) - 1,
-                               int(event.position().x() // self._segment)))
+                               int(event.position().x() // self._slot_width())))
             self.setCurrentIndex(self._index_at_slot(slot))
         super().mousePressEvent(event)
 

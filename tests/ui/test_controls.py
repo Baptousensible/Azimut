@@ -327,6 +327,37 @@ def test_segmented_control_follows_a_zoom_reduction(qapp) -> None:
         manager.set_zoom(original_zoom)
 
 
+def test_segmented_control_fit_width_uses_available_width(qapp) -> None:
+    """Un sélecteur à cinq choix se resserre au lieu de déborder de sa carte."""
+    manager = ThemeManager.instance()
+    original_zoom = manager.zoom()
+    try:
+        for zoom, available in ((1.0, 430), (1.5, 660)):
+            manager.set_zoom(zoom)
+            control = SegmentedControl(fit_width=True)
+            for text, data in (("Azimut", "azimut"), ("Dune", "dune"),
+                               ("Boréale", "boreale"), ("Graphite", "graphite"),
+                               ("Améthyste", "amethyste")):
+                control.addItem(text, data)
+            container = QWidget()
+            layout = QVBoxLayout(container)
+            layout.setContentsMargins(0, 0, 0, 0)
+            layout.addWidget(control)
+            container.resize(available, 80)
+            container.show()
+            qapp.processEvents()
+            assert control.sizeHint().width() > available
+            assert control.minimumWidth() <= control.width() <= available
+            assert abs(control._slot_width() * 5 - control.width()) < 0.01
+            QTest.mouseClick(control, Qt.MouseButton.LeftButton,
+                             pos=QPoint(round(control._slot_width() * 4.5),
+                                        control.height() // 2))
+            assert control.currentIndex() == 4
+            container.close()
+    finally:
+        manager.set_zoom(original_zoom)
+
+
 def _contrast(first: QColor, second: QColor) -> float:
     """Rapport de contraste WCAG entre deux couleurs opaques."""
     def luminance(value: QColor) -> float:

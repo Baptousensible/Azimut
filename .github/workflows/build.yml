@@ -457,6 +457,7 @@ jobs:
     environment: release
     permissions:
       contents: write                   # créer la release et y joindre les fichiers
+      actions: read                     # télécharger l'artefact DMG Intel de la 0.5.0
     steps:
       # Les scripts de manifeste et de signature viennent du dépôt ; ils ne sont pas
       # dans les artefacts de build. Les outils de release sont lus depuis la branche
@@ -489,6 +490,29 @@ jobs:
           pattern: Azimut-*
           path: release
           merge-multiple: true
+
+      # Exception 0.5.1 : le DMG Intel de la 0.5.0 n'avait pas pu être construit lors de sa
+      # release (panne réseau du job macos-x64). L'artefact du run main 50424769187 est joint
+      # ici pour que les personnes sous macOS Intel disposent d'un DMG 0.5.0. Le fichier
+      # garde le nom de la 0.5.0 : il n'entre pas dans le manifeste signé 0.5.1, mais figure
+      # dans SHA256SUMS.txt. Son attestation SLSA vient de ce run main, pas du run de tag.
+      - name: Joindre le DMG macOS Intel de la 0.5.0
+        if: github.ref_name == 'v0.5.1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          gh run download 50424769187 --name Azimut-macos-x64 --dir "$tmp"
+          dmg="$(find "$tmp" -type f -name 'Azimut-0.5.0-macos-x64.dmg' -print -quit)"
+          if [ -z "$dmg" ]; then
+            echo "::error::DMG Intel 0.5.0 introuvable dans l'artefact Azimut-macos-x64 du run 50424769187."
+            exit 1
+          fi
+          cp "$dmg" release/
+          test -s release/Azimut-0.5.0-macos-x64.dmg
+          ls -l release/Azimut-0.5.0-macos-x64.dmg
 
       # Les empreintes de requirements-signing.txt sont celles de Python 3.12 :
       # sans cette étape, le python3 d'ubuntu-22.04 (3.10) refuse les roues et la
@@ -595,55 +619,62 @@ jobs:
         run: |
           set -euo pipefail
           cat > notes.md <<'EOF'
-          ## Nouveautés de la 0.5.0
+          ## Nouveautés de la 0.5.1
 
-          ### Mises à jour installées après confirmation
+          ### Désinstallation depuis les Préférences
 
-          Azimut peut désormais installer une mise à jour vérifiée, sans copier un fichier
-          à la main :
+          Un bouton « Désinstaller Azimut… » dans *Préférences → Mises à jour* retire
+          l'application de cet ordinateur : paquet `.deb` / `.rpm` par le gestionnaire de la
+          distribution (avec la fenêtre d'autorisation polkit), fichier AppImage ou dossier
+          `.tar.gz`, installeur Windows (`unins000.exe`), dossier portable Windows, ou
+          application macOS déplacée dans la Corbeille. Les préférences, l'historique, les
+          journaux et vos fichiers ne sont pas supprimés. Une installation Microsoft Store se
+          désinstalle dans *Paramètres → Applications*.
 
-          - **Linux `.deb` / `.rpm`** : le paquet est confié au gestionnaire de la
-            distribution (`apt-get` ; `dnf`, `zypper` ou `rpm`) avec la fenêtre
-            d'autorisation administrateur de polkit (`pkexec`). Azimut se ferme, laisse le
-            gestionnaire remplacer la version installée, puis redémarre. Sans `pkexec` ou
-            sans gestionnaire adapté, le centre de logiciels ou le dossier reste proposé.
-          - **Linux AppImage / `.tar.gz`** : remplacement transactionnel du fichier ou du
-            dossier, avec sauvegarde et retour arrière en cas d'échec.
-          - **Windows** : l'installeur Inno s'ouvre après confirmation ; le dossier portable
-            est remplacé après la fermeture d'Azimut.
-          - **macOS** : le DMG vérifié est monté et remplace l'ancienne application dans
-            *Applications* s'il est accessible en écriture ; sinon le DMG s'ouvre.
+          ### Compatibilité et fiabilité
 
-          Le bouton « Choisir une ancienne version… » liste les versions publiées
-          antérieures, vérifie leur manifeste signé et propose le paquet adapté au type
-          d'installation (retour arrière compris). Le téléchargement reprend après une
-          coupure et se met en pause après plusieurs échecs réseau. Chaque installation ne
-          reçoit que le format de paquet qui lui correspond.
+          - **macOS** : version minimale déclarée 14.4 (limite de Qt 6.12) ; barre de menus
+            « Azimut » avec À propos, Préférences… et Quitter.
+          - **Windows** : chemins longs (> 260 caractères) pris en charge avec la stratégie
+            `LongPathsEnabled` ; Dedup ignore les fichiers uniquement dans le cloud (OneDrive,
+            iCloud Drive) sans les télécharger et le signale ; PySide6 reste borné à la
+            série 6.12 pour garder Windows 10.
+          - **Wayland** : le survol des onglets et des cartes, et les menus contextuels,
+            n'utilisent plus la position globale du pointeur.
+          - **Noms de fichiers** : normalisation Unicode (NFC) et comparaison adaptée à la
+            casse sous Windows et macOS.
+          - **Processus** : arrêt complet des sous-arbres de processus (groupes POSIX,
+            `taskkill /T` sous Windows) pour les sondes, aperçus et traitements.
+          - **Scope** : l'attente liée à la mémoire occupée est bornée (20 s) ; le lot
+            continue au lieu de rester bloqué.
+          - **Tags** : un fichier mal étiqueté (JPEG nommé `.heic`, MP4 nommé `.mov`…) est
+            écrit via une copie portant la bonne extension ; le format réel est reconnu à
+            ses premiers octets.
+          - **Convert** : la position GPS des vidéos MP4/QuickTime est recopiée de la source ;
+            profils AMD AMF (H.264/H.265) ; au plus deux images lourdes traitées à la fois.
+          - **Takeout** : la réinjection des JSON compagnons est partagée avec Convert ; un
+            JSON aux coordonnées invalides reste copié avec un avertissement.
+          - **Sécurité** : ouverture des fichiers sans suivre de lien symbolique ; extraction
+            des archives de `fetch_binaries.py` durcie (traversée, liens, doublons, taille).
 
-          Le catalogue signé de fraîcheur `update-catalog.json` est publié avec la release.
-          Il lie le manifeste à son SHA-256 et borne son âge quand la variable
-          `AZIMUT_UPDATE_CATALOG_URL` le configure ; il reste désactivé par défaut.
+          ### Mises à jour, paquets et apparence
 
-          ### Licence
+          - Le catalogue signé de fraîcheur `update-catalog.json` est interrogé par défaut :
+            frais, il lie le manifeste à son SHA-256 et borne son âge à 24 h. Une release
+            sans catalogue ou un catalogue périmé laisse vérifier le manifeste signé seul ;
+            une signature ou une liaison invalide reste refusée. Une URL explicite via
+            `AZIMUT_UPDATE_CATALOG_URL` impose le mode strict ; une valeur vide le désactive.
+          - Les paquets Linux (`.deb`, `.rpm`, `.tar.gz`, AppImage) embarquent les métadonnées
+            AppStream `org.azimut.suite.metainfo.xml`.
+          - Nouveau kit de couleurs « Améthyste ».
 
-          Azimut passe sous **GPL-3.0-or-later**. Le texte `LICENSE` et
-          `THIRD_PARTY_NOTICES.md` accompagnent le dépôt, la roue Python et tous les
-          paquets (`.deb`, `.rpm`, archive portable, AppImage, DMG, installeur Windows).
+          ### macOS Intel
 
-          ### Corrections et fiabilité
-
-          - Takeout : l'annulation reprend les verrous des dossiers enregistrés et refuse
-            proprement si un autre traitement les utilise, au lieu de restaurer sans verrou.
-          - Un JSON Takeout illisible a son propre état (« JSON illisible ») dans le tableau.
-          - Les aperçus et la conversion refusent les images de plus de 100 millions de pixels.
-          - Les exports (rapports Dedup, Scope, Rename, liste des problèmes Convert) sont
-            lisibles par les autres (0644) ; préférences, historique et journaux restent
-            privés (0600).
-          - L'auto-test signale l'état réel de Qt au lieu de toujours réussir.
-          - Les jonctions NTFS ne sont plus suivies pendant les parcours récursifs.
-          - La CI installe des dépendances Python verrouillées par empreinte SHA-256
-            (`requirements-build.lock.txt`) et produit l'attestation de provenance dans un
-            job séparé.
+          Le DMG Intel `Azimut-0.5.1-macos-x64.dmg` est publié si le runner a pu le construire.
+          Le DMG Intel de la 0.5.0, `Azimut-0.5.0-macos-x64.dmg`, est exceptionnellement joint
+          à cette release : il n'avait pas pu être produit lors de la 0.5.0 (panne réseau du
+          runner). Il ne figure pas dans le manifeste signé 0.5.1 ; son attestation de
+          provenance est celle de l'exécution `main` du 19 décembre 2026 (`50424769187`).
 
           ## Téléchargements
 
@@ -651,7 +682,7 @@ jobs:
           |---|---|
           | Windows | `Azimut-…-windows-x64-setup.exe` (installeur) ou `…-portable.zip` |
           | macOS (Apple Silicon) | `Azimut-…-macos-arm64.dmg` |
-          | macOS (Intel) | `Azimut-…-macos-x64.dmg` (si présent) |
+          | macOS (Intel) | `Azimut-…-macos-x64.dmg` (si présent), ou `Azimut-0.5.0-macos-x64.dmg` pour la 0.5.0 |
           | Linux — Debian, Ubuntu, Mint | `Azimut-…-linux-x86_64.deb` |
           | Linux — Fedora, RHEL 10+, openSUSE | `Azimut-…-linux-x86_64.rpm` |
           | Linux — portable (Arch, Gentoo…) | `Azimut-…-linux-x86_64.tar.gz` |
