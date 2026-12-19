@@ -5,6 +5,7 @@ import base64
 import hashlib
 import importlib
 import importlib.util
+import sys
 from pathlib import Path
 
 import pytest
@@ -15,10 +16,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def _load(name: str):
+    module_name = f"_azimut_test_{name}"
     spec = importlib.util.spec_from_file_location(
-        f"_azimut_test_{name}", ROOT / "packaging" / f"{name}.py")
+        module_name, ROOT / "packaging" / f"{name}.py")
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
+    # dataclasses (Python ≤ 3.12) relit sys.modules[cls.__module__] pendant le décorateur.
+    sys.modules[module_name] = module
     spec.loader.exec_module(module)
     return module
 
