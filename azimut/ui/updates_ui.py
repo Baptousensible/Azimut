@@ -662,8 +662,7 @@ class UpdateDialog(GlassDialog):
             # Le paquet système est installé par le gestionnaire de la distribution, avec
             # la demande d'autorisation de polkit ; le remplacement de l'ancienne version
             # est alors fait par le gestionnaire lui-même (mise à niveau du paquet).
-            return (target.install_path is not None and sys.platform.startswith("linux")
-                    and can_install_package(target.kind))
+            return target.install_path is not None and can_install_package(target.kind)
         return False
 
     def __init__(self, parent: QWidget | None, service: UpdateService,

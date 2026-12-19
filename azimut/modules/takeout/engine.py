@@ -141,14 +141,28 @@ def load_sidecar(path: Path) -> Sidecar | None:
     # Ouverture non bloquante et sans suivre de lien, puis contrôle sur le descripteur
     # réellement ouvert : le fichier ne peut pas être remplacé entre le contrôle et la
     # lecture par un FIFO (blocage) ou un lien détourné (REV-S3).
-    flags = (os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    flags = (os.O_RDONLY | nofollow | getattr(os, "O_NONBLOCK", 0)
              | getattr(os, "O_BINARY", 0))
     fd = -1
     try:
+        if not nofollow:
+            # Windows ne connaît pas O_NOFOLLOW : refuser soi-même liens et fichiers spéciaux.
+            before = os.lstat(path)
+            if not stat.S_ISREG(before.st_mode):
+                return None
         fd = os.open(path, flags)
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode):
             return None
+        if not nofollow:
+            # Le chemin n'a pas été remplacé par un lien entre le contrôle et l'ouverture.
+            after = os.lstat(path)
+            if not stat.S_ISREG(after.st_mode):
+                return None
+            if (after.st_ino and st.st_ino
+                    and (after.st_dev, after.st_ino) != (st.st_dev, st.st_ino)):
+                return None
         if st.st_size > MAX_SIDECAR_BYTES:
             return None
         with os.fdopen(fd, "rb") as fh:

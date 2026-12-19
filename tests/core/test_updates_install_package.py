@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -11,6 +12,11 @@ import pytest
 from azimut.core.updates import package_install as pkg
 from azimut.core.updates.apply import UpdateApplyError
 from azimut.core.updates.install import InstallKind
+
+pytestmark = pytest.mark.skipif(
+    sys.platform != "linux",
+    reason="Installation de paquets .deb/.rpm : gestionnaires Linux uniquement",
+)
 
 
 def _tools(monkeypatch, names: list[str], *, root: bool = False) -> None:

@@ -713,7 +713,7 @@ def test_rpm_auto_handoff_falls_back_to_software_center_without_install_path(
         dialog._auto_apply = True
         dialog._downloaded = package
         dialog._handoff()
-        assert opened == [str(package)]
+        assert len(opened) == 1 and Path(opened[0]) == package
         outcome = read_update_outcome(tmp_path / "cache")
         assert outcome is not None and outcome["status"] == "started"
     finally:
@@ -1018,6 +1018,9 @@ def test_rpm_downgrade_handoff_asks_the_package_manager_to_downgrade(
     monkeypatch.setattr(updates_ui, "can_install_package", lambda _kind: True)
     monkeypatch.setattr(updates_ui.QMessageBox, "question",
                         lambda *_args, **_kwargs: QMessageBox.StandardButton.Yes)
+    opened: list[str] = []
+    monkeypatch.setattr(updates_ui.QDesktopServices, "openUrl",
+                        lambda url: opened.append(url.toLocalFile()) or True)
     calls: dict[str, object] = {}
 
     def fake_start(program, args):
@@ -1035,6 +1038,7 @@ def test_rpm_downgrade_handoff_asks_the_package_manager_to_downgrade(
         assert calls["argv"][-9:] == [
             "--apply-package-update", str(package), str(os.getpid()), "3", "0" * 64,
             "0.2.0", "rpm", str(executable), "downgrade"]
+        assert opened == []
         outcome = read_update_outcome(tmp_path / "cache")
         assert outcome is not None and outcome["status"] == "started"
     finally:

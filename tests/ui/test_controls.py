@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import time
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -27,6 +28,15 @@ from azimut.ui.controls import (
 )
 from azimut.ui.theme import ThemeManager, token
 from azimut.ui.widgets import SeekSlider
+
+
+def _wait_until(condition, timeout: float = 2.0) -> bool:
+    """Attend qu'une condition devienne vraie sans supposer un runner rapide."""
+    deadline = time.monotonic() + timeout
+    while not condition() and time.monotonic() < deadline:
+        QTest.qWait(10)
+    QApplication.processEvents()
+    return bool(condition())
 
 
 def test_switch_toggles_and_keeps_the_liquid_face(qapp) -> None:
@@ -440,8 +450,6 @@ def test_copy_button_confirms_then_restores(qapp) -> None:
 
 
 def test_hold_confirm_button_requires_a_full_hold(qapp) -> None:
-    import time
-
     button = HoldConfirmButton("Effacer", hold_ms=240)
     hits: list[bool] = []
     button.clicked.connect(lambda _checked=False: hits.append(True))
@@ -451,27 +459,20 @@ def test_hold_confirm_button_requires_a_full_hold(qapp) -> None:
     assert button.accessibleDescription() == button.toolTip()
     centre = button.rect().center()
 
-    def wait_until(condition, timeout: float = 2.0) -> bool:
-        deadline = time.monotonic() + timeout
-        while not condition() and time.monotonic() < deadline:
-            QTest.qWait(10)
-        qapp.processEvents()
-        return condition()
-
     QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=centre)
-    assert wait_until(lambda: button._hold_progress > 0.0)
+    assert _wait_until(lambda: button._hold_progress > 0.0)
     assert not hits and 0.0 < button._hold_progress < 1.0
     assert not button.grab().isNull()
     QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=centre)
-    assert wait_until(lambda: button._hold_progress == 0.0)
+    assert _wait_until(lambda: button._hold_progress == 0.0)
     assert not hits
 
     QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=centre)
-    assert wait_until(lambda: bool(hits), 3.0)
+    assert _wait_until(lambda: bool(hits), 3.0)
     assert hits == [True]
     assert button._hold_progress == 1.0
     QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=centre)
-    assert wait_until(lambda: button._hold_progress == 0.0)
+    assert _wait_until(lambda: button._hold_progress == 0.0)
     assert hits == [True]
     button.close()
 
@@ -615,6 +616,7 @@ def test_search_field_expands_on_click_and_collapses_when_empty(qapp) -> None:
         layout.addWidget(other)
         host.resize(560, 60)
         host.show()
+        host.activateWindow()
         qapp.processEvents()
         other.setFocus()
         field.collapse(animate=False)
@@ -630,44 +632,36 @@ def test_search_field_expands_on_click_and_collapses_when_empty(qapp) -> None:
         QTest.mouseClick(field, Qt.MouseButton.LeftButton, pos=field.rect().center())
         qapp.processEvents()
         assert field.is_expanded() and field.hasFocus() and not field.isReadOnly()
-        QTest.qWait(SearchField.EXPAND_MS + 60)
-        qapp.processEvents()
-        assert field.width() == field.expanded_width()
+        assert _wait_until(lambda: field.width() == field.expanded_width())
 
         QTest.keyClicks(field, "voyage")
         assert field.text() == "voyage"
         other.setFocus()
         qapp.processEvents()
-        QTest.qWait(SearchField.EXPAND_MS + 60)
-        assert field.is_expanded() and field.width() == field.expanded_width()
+        assert _wait_until(lambda: field.is_expanded() and field.width() == field.expanded_width())
 
         field.setFocus()
         qapp.processEvents()
         QTest.keyClick(field, Qt.Key.Key_Escape)
         qapp.processEvents()
-        QTest.qWait(SearchField.EXPAND_MS + 60)
-        assert field.text() == "" and not field.is_expanded()
-        assert field.width() == collapsed and field.hasFocus()
+        assert _wait_until(lambda: not field.is_expanded() and field.width() == collapsed)
+        assert field.text() == "" and field.hasFocus()
 
         QTest.keyClick(field, Qt.Key.Key_Space)
         qapp.processEvents()
-        QTest.qWait(SearchField.EXPAND_MS + 60)
-        assert field.is_expanded() and field.width() == field.expanded_width()
+        assert _wait_until(lambda: field.is_expanded() and field.width() == field.expanded_width())
 
         # Un clic sur le fond, sans changement de focus, replie aussi le champ vide.
         QTest.mouseClick(host, Qt.MouseButton.LeftButton, pos=QPoint(2, 2))
         qapp.processEvents()
-        QTest.qWait(SearchField.EXPAND_MS + 60)
-        assert not field.is_expanded() and field.width() == collapsed
+        assert _wait_until(lambda: not field.is_expanded() and field.width() == collapsed)
 
         field.setFocus()
         qapp.processEvents()
-        QTest.qWait(SearchField.EXPAND_MS + 60)
-        assert field.is_expanded()
+        assert _wait_until(lambda: field.is_expanded())
         other.setFocus()
         qapp.processEvents()
-        QTest.qWait(SearchField.EXPAND_MS + 60)
-        assert not field.is_expanded() and field.width() == collapsed
+        assert _wait_until(lambda: not field.is_expanded() and field.width() == collapsed)
         host.close()
     finally:
         manager.set_reduce_motion(previous)

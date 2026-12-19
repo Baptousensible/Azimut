@@ -107,7 +107,7 @@ def can_install_package(kind: InstallKind) -> bool:
     """
     if kind not in (InstallKind.DEB, InstallKind.RPM):
         return False
-    if os.name != "posix" or sys.platform.startswith(("win", "darwin")):
+    if os.name != "posix" or not sys.platform.startswith("linux"):
         return False
     if _immutable_ostree():
         return False
