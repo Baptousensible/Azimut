@@ -87,7 +87,11 @@ def test_extract_zip_rejects_unsafe_paths(tmp_path, name):
     module = load_fetch_binaries()
     archive = tmp_path / "bad.zip"
     with zipfile.ZipFile(archive, "w") as zf:
-        zf.writestr(name, b"x")
+        info = zipfile.ZipInfo("entree")
+        # Nom brut : ZipInfo remplace « \ » par « / » sous Windows, ce qui rendrait
+        # l'entrée sûre et masquerait le cas testé.
+        info.filename = name
+        zf.writestr(info, b"x")
     with pytest.raises(module.IntegrityError):
         module.extract_zip(archive, tmp_path / "out")
     assert not (tmp_path / "evade.txt").exists()

@@ -1590,8 +1590,14 @@ def test_page_switch_slides_content_with_the_spring(make_atlas):
     assert win.pages.currentIndex() == win.PAGE_ACTIVITY
     assert win.pages.currentWidget() is win.dashboard
     assert win.pages.is_animating()
-    QTest.qWait(100)
-    assert 0.0 < win.pages.position() < 1.0
+    # Le premier tick du QTimer (33 ms) peut être retardé sur une machine chargée :
+    # attendre qu'il ait eu lieu, au lieu de supposer qu'il tombe dans les 100 ms.
+    deadline = time.monotonic() + 0.5
+    while win.pages.position() == 0.0 and time.monotonic() < deadline:
+        QTest.qWait(5)
+    assert win.pages.position() > 0.0
+    assert win.pages.is_animating()
+    assert win.dashboard.x() != 0          # pas encore posée sur la page
     QTest.qWait(850)
     QApplication.processEvents()
     assert not win.pages.is_animating()

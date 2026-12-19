@@ -923,16 +923,17 @@ def test_read_entries_falls_back_on_exiftool_failure_and_propagates_cancel(tmp_p
     from azimut.modules.convert.workers import ConvertWorker
 
     final = tmp_path / "final.jpg"
+    tool = Path("/faux/exiftool")
 
     class Stub:
-        _exiftool = Path("/faux/exiftool")
+        _exiftool = tool
 
         def __init__(self, result):
             self.result = result
             self.discarded: list[Path] = []
 
         def run_process(self, cmd, timeout):
-            assert cmd[0] == "/faux/exiftool" and "-json" in cmd
+            assert cmd[0] == str(tool) and "-json" in cmd
             return self.result
 
         def _discard(self, path):
