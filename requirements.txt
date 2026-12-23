@@ -14,7 +14,7 @@ cryptography>=50      # vérification Ed25519 du manifeste de mise à jour (aucu
 packaging>=24         # comparaison de versions PEP 440, indépendante de la version courante
 # Fonctions complètes par défaut : HEIC/HEIF, corbeille système, RAW et garde-fou mémoire.
 # Le paquet les embarque déjà ; une installation depuis les sources doit faire de même.
-pillow-heif>=1.8      # HEIC / HEIF
+pillow-heif>=1.9.0      # HEIC / HEIF
 send2trash>=1.8       # corbeille système
 rawpy>=0.19           # lecture des RAW (NEF, CR2, DNG…)
 psutil>=5.9           # garde-fou mémoire plus précis
