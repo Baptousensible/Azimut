@@ -26,8 +26,10 @@ EXIFTOOL_URL = "https://github.com/exiftool/exiftool/archive/refs/tags/13.59.tar
 PERL_URL = "https://github.com/skaji/relocatable-perl/releases/latest/download/perl-linux-amd64.tar.xz"
 WIN_FFMPEG_URL = ("https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-06-13-02/"
                   "ffmpeg-n9.0-latest-win64-gpl-9.0.zip")
-WIN_ARM64_FFMPEG_URL = ("https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-06-13-02/"
-                        "ffmpeg-n9.0-latest-winarm64-gpl-9.0.zip")
+WIN_ARM64_FFMPEG_URL = ("https://github.com/System233/ffmpeg-msvc-prebuilt/releases/download/"
+                        "ffmpeg-9.1/ffmpeg-9.1_arm64-windows-static-gpl.zip")
+WIN_ARM64_RELEASE_API = ("https://api.github.com/repos/System233/ffmpeg-msvc-prebuilt/"
+                         "releases/tags/ffmpeg-9.1")
 WIN_EXIFTOOL_URL = "https://sourceforge.net/projects/exiftool/files/exiftool-13.59_64.zip/download"
 
 
@@ -66,6 +68,11 @@ PERL_PAYLOAD = _tar({
 WIN_FFMPEG_PAYLOAD = _zip({
     "ffmpeg-9.0-full_build/bin/ffmpeg.exe": b"MZ",
     "ffmpeg-9.0-full_build/bin/ffprobe.exe": b"MZ",
+})
+# System233 place les exécutables à la racine de l'archive (pas de dossier bin/).
+WIN_ARM64_FFMPEG_PAYLOAD = _zip({
+    "ffmpeg.exe": b"MZ",
+    "ffprobe.exe": b"MZ",
 })
 WIN_EXIFTOOL_PAYLOAD = _zip({
     "exiftool-13.59_64/exiftool(-k).exe": b"MZ",
@@ -346,11 +353,12 @@ def test_windows_perl_entry_is_refused(fb, tmp_path):
         fb.load_lock(write_lock(tmp_path, windows_lock(with_perl=True)))
 
 
-def test_windows_arm64_plan_uses_native_ffmpeg_and_exiftool(fb):
+def test_windows_arm64_plan_uses_system233_ffmpeg_and_exiftool(fb):
+    """BtbN winarm64 omet libvpx : le paquet ARM64 épingle le build statique GPL System233."""
     assert fb.ASSETS_BY_PLATFORM["windows-arm64"] == {"ffmpeg", "exiftool"}
     assert fb._planned_assets("windows-arm64", "n9.0") == [{
-        "asset": "ffmpeg", "version": "n9.0", "magic": "zip",
-        "candidates": [f"{BTBN_LATEST}/ffmpeg-n9.0-latest-winarm64-gpl-9.0.zip"],
+        "asset": "ffmpeg", "version": "9.1", "magic": "zip",
+        "candidates": [WIN_ARM64_FFMPEG_URL],
     }]
     exiftool = fb._exiftool_plan("windows-arm64", "13.59")
     assert exiftool["asset"] == "exiftool"
@@ -360,16 +368,19 @@ def test_windows_arm64_plan_uses_native_ffmpeg_and_exiftool(fb):
 def test_windows_arm64_lock_installs_native_binaries(fb, monkeypatch, tmp_path):
     lock = build_lock([
         entry("windows-arm64", "exiftool", WIN_EXIFTOOL_URL, WIN_EXIFTOOL_PAYLOAD, "zip"),
-        entry("windows-arm64", "ffmpeg", WIN_ARM64_FFMPEG_URL, WIN_FFMPEG_PAYLOAD, "zip", "n9.0"),
+        entry("windows-arm64", "ffmpeg", WIN_ARM64_FFMPEG_URL, WIN_ARM64_FFMPEG_PAYLOAD, "zip", "9.1"),
     ])
     write_lock(tmp_path, lock)
     monkeypatch.setattr(fb, "platform_tag", lambda: "windows-arm64")
-    serve(monkeypatch, fb, {WIN_ARM64_FFMPEG_URL: WIN_FFMPEG_PAYLOAD,
+    serve(monkeypatch, fb, {WIN_ARM64_FFMPEG_URL: WIN_ARM64_FFMPEG_PAYLOAD,
                             WIN_EXIFTOOL_URL: WIN_EXIFTOOL_PAYLOAD})
     assert fb.main(["--no-selftest"]) == 0
     dest = tmp_path / "bin" / "windows-arm64"
     for name in ("ffmpeg.exe", "ffprobe.exe", "exiftool.exe", "exiftool_files", "BINARIES-SOURCES.txt"):
         assert (dest / name).exists(), name
+    sources = (dest / "BINARIES-SOURCES.txt").read_text(encoding="utf-8")
+    assert "System233" in sources
+    assert "Builds ARM64 Windows System233 : https://github.com/System233/ffmpeg-msvc-prebuilt" in sources
 
 
 def test_moving_url_requires_flag_and_note(fb, tmp_path):
@@ -409,6 +420,37 @@ def test_update_lock_writes_a_sorted_lock_then_leaves_it_untouched(fb, monkeypat
     assert fb.main(["--update-lock", "--platform", "linux-x64"]) == 0
     assert "Verrou inchangé" in capsys.readouterr().out
     assert json.loads(path.read_text(encoding="utf-8"))["generated_at"] == "2000-01-01"
+
+
+def test_update_lock_windows_arm64_checks_github_digest(fb, monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("AZIMUT_EXIFTOOL_VERSION", "13.59")
+    digest = hashlib.sha256(WIN_ARM64_FFMPEG_PAYLOAD).hexdigest()
+    release = json.dumps({"assets": [{"name": filename_of(WIN_ARM64_FFMPEG_URL),
+                                     "digest": f"sha256:{digest}"}]}).encode()
+    payloads = {WIN_ARM64_FFMPEG_URL: WIN_ARM64_FFMPEG_PAYLOAD,
+                WIN_EXIFTOOL_URL: WIN_EXIFTOOL_PAYLOAD, WIN_ARM64_RELEASE_API: release}
+    serve(monkeypatch, fb, payloads)
+    assert fb.main(["--update-lock", "--platform", "windows-arm64"]) == 0
+    out = capsys.readouterr().out
+    assert "digest SHA-256 de l'API GitHub" in out
+    lock = json.loads((tmp_path / LOCK_RELPATH).read_text(encoding="utf-8"))
+    ffmpeg_entry = next(item for item in lock["artifacts"] if item["asset"] == "ffmpeg")
+    assert ffmpeg_entry["version"] == "9.1"
+    assert ffmpeg_entry["url"] == WIN_ARM64_FFMPEG_URL
+    assert ffmpeg_entry["sha256"] == digest
+    assert "url_immutable" not in ffmpeg_entry
+
+
+def test_update_lock_windows_arm64_refuses_bad_github_digest(fb, monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("AZIMUT_EXIFTOOL_VERSION", "13.59")
+    release = json.dumps({"assets": [{"name": filename_of(WIN_ARM64_FFMPEG_URL),
+                                     "digest": "sha256:" + "0" * 64}]}).encode()
+    payloads = {WIN_ARM64_FFMPEG_URL: WIN_ARM64_FFMPEG_PAYLOAD,
+                WIN_EXIFTOOL_URL: WIN_EXIFTOOL_PAYLOAD, WIN_ARM64_RELEASE_API: release}
+    serve(monkeypatch, fb, payloads)
+    assert fb.main(["--update-lock", "--platform", "windows-arm64"]) == 3
+    assert "Somme de contrôle incorrecte" in capsys.readouterr().out
+    assert not (tmp_path / LOCK_RELPATH).exists()
 
 
 def test_update_lock_refuses_allow_unpinned(fb, monkeypatch):

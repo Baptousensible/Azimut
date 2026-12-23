@@ -96,6 +96,36 @@ def test_missing_rawpy_fails(tmp_path, monkeypatch, capsys):
     assert "rawpy" in capsys.readouterr().out
 
 
+def test_windows_arm64_without_pillow_avif_is_only_a_warning(tmp_path, monkeypatch, capsys):
+    """La roue Pillow win_arm64 n'a pas _avif.pyd : Convert encode l'AVIF via FFmpeg."""
+    module = _load()
+    report = json.loads(_report(tmp_path).read_text(encoding="utf-8"))
+    report["binaries"]["tag"] = "windows-arm64"
+    report["pillow"]["avif_save"] = False
+    path = tmp_path / "selftest-arm64.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    encoders = (*module.REQUIRED_ENCODERS, "libsvtav1")
+    monkeypatch.setattr(module.subprocess, "run",
+                        _fake_run("\n".join(f" V....D {name} x" for name in encoders)))
+    assert module.main(["check_selftest", str(path)]) == 0
+    out = capsys.readouterr().out
+    assert "AVIF" in out and "windows-arm64" in out
+
+
+def test_missing_pillow_avif_fails_on_other_windows(tmp_path, monkeypatch, capsys):
+    module = _load()
+    report = json.loads(_report(tmp_path).read_text(encoding="utf-8"))
+    report["binaries"]["tag"] = "windows-x64"
+    report["pillow"]["avif_save"] = False
+    path = tmp_path / "selftest-x64.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    encoders = (*module.REQUIRED_ENCODERS, "libsvtav1")
+    monkeypatch.setattr(module.subprocess, "run",
+                        _fake_run("\n".join(f" V....D {name} x" for name in encoders)))
+    assert module.main(["check_selftest", str(path)]) == 1
+    assert "écriture AVIF indisponible" in capsys.readouterr().out
+
+
 def test_macos_missing_jxl_is_only_a_warning(tmp_path, monkeypatch, capsys):
     """Aucun build macOS public ne fournit libjxl : la sortie macOS ne doit pas être bloquée."""
     module = _load()

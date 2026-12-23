@@ -172,7 +172,7 @@ générique dans un paquet.
 `packaging/binaries.lock.json`, qui fige pour les cinq plateformes (`linux-x64`, `macos-arm64`,
 `macos-x64`, `windows-arm64`, `windows-x64`) l'URL exacte, la taille et l'empreinte SHA-256 de
 chaque archive téléchargée (15 archives, une par téléchargement réellement effectué : FFmpeg
-`winarm64` pour `windows-arm64`, même archive ExifTool que `windows-x64`).
+System233 ARM64 pour `windows-arm64`, même archive ExifTool que `windows-x64`).
 
 Sans option, le script :
 
@@ -204,9 +204,10 @@ python packaging/fetch_binaries.py --update-lock --ffmpeg-branch master
 python packaging/fetch_binaries.py --update-lock --exiftool-version 13.59
 ```
 
-La commande utilise les sources de découverte habituelles (BtbN, Martin Riedl, SourceForge/GitHub,
-relocatable-perl), recoupe les listes de sommes amont quand elles existent, affiche un diff par entrée et
-réécrit le fichier trié par `platform` puis `asset`. Sans changement, elle n'écrit rien. Une URL sans chemin
+La commande utilise les sources de découverte habituelles (BtbN, System233 pour Windows ARM64,
+Martin Riedl, SourceForge/GitHub, relocatable-perl), recoupe les listes de sommes amont quand elles
+existent (checksums BtbN/ExifTool, digest SHA-256 de l'API GitHub pour System233), affiche un diff
+par entrée et réécrit le fichier trié par `platform` puis `asset`. Sans changement, elle n'écrit rien. Une URL sans chemin
 versionné (`/download/latest/`, `/redirect/latest/`, `/releases/latest/`) est consignée avec
 `url_immutable: false` et une `note` : l'empreinte reste alors la seule garantie d'identité.
 
@@ -285,6 +286,12 @@ Exception macOS : aucun build public complet ne fournit `libjxl` pour macOS Inte
 donc un avertissement sur macOS, pas un échec. Les autres encodeurs restent obligatoires. Pour
 supprimer cette exception, il faut produire un FFmpeg macOS avec `--enable-libjxl`.
 
+Exception Windows ARM64 : la roue officielle Pillow `win_arm64` n'embarque pas `_avif.pyd`
+(vérifié avec Pillow 13.0.0). `check_selftest.py` émet un avertissement pour l'écriture AVIF par
+Pillow sur `windows-arm64` ; Convert encode l'AVIF avec FFmpeg, et `libvpx-vp9` reste obligatoire.
+Le FFmpeg ARM64 vient de System233 (`ffmpeg-msvc-prebuilt`, build MSVC statique GPL 9.1), car BtbN
+désactive `libvpx` sur `winarm64` ; il fournit `libvpx-vp9`, `libjxl` et `libsvtav1`.
+
 Pistes de réduction de la taille, sans retirer de codec :
 
 - compléter la liste d'exclusions Qt dans `packaging/azimut.spec` si de nouveaux modules Qt ne sont pas utilisés ;
@@ -312,8 +319,8 @@ texte intégral est dans `LICENSE`, joint au dépôt, aux roues Python et à cha
 complet des composants tiers est dans `THIRD_PARTY_NOTICES.md`, copié ou installé avec `LICENSE`
 par `packaging/build.py` et les scripts de paquet.
 
-- **FFmpeg** (binaire embarqué) : **GPL** — les builds épinglés (BtbN, Martin Riedl) compilent des
-  composants GPL (x264, x265, etc.) ; sources et empreintes dans `BINARIES-SOURCES.txt` ;
+- **FFmpeg** (binaire embarqué) : **GPL** — les builds épinglés (BtbN, System233, Martin Riedl)
+  compilent des composants GPL (x264, x265, etc.) ; sources et empreintes dans `BINARIES-SOURCES.txt` ;
 - **PySide6 / Qt** : LGPL v3 (respecter les obligations de relink et d'information) ;
 - **ExifTool** et **Perl portable** : licence Perl / Artistic ;
 - **Papicons** : MIT (thème d'icônes historique) et **lucide-animated** : MIT (thème « Lucide Animées ») ;

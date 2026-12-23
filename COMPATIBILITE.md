@@ -56,7 +56,9 @@ Voir §8 et §11.
 tests sur le runner natif `windows-11-arm`, clés `windows-arm64-installer`/`windows-arm64-portable`
 dans le manifeste signé et choix des paquets selon l'architecture du binaire installé. ExifTool
 (Perl x64) reste exécuté par émulation x64. Les paquets ARM64 sont optionnels pour cette première
-release.
+release. FFmpeg ARM64 vient du build MSVC statique GPL System233 (BtbN désactive `libvpx` sur
+`winarm64`) ; le wheel Pillow ARM64 n'embarque pas le greffon AVIF (`_avif.pyd`), sans conséquence
+sur Convert qui encode l'AVIF avec FFmpeg.
 
 ---
 

@@ -14,6 +14,9 @@ Un encodeur absent n'est plus une simple annotation : le paquet n'est pas « cl�
 contrôle échoue. Les encodeurs matériels (NVENC, QSV, VA-API, VideoToolbox) restent facultatifs :
 ils dépendent de la machine, pas du paquet. Exception : sur macOS, `libjxl` manque dans tous les
 builds publics (Intel comme Apple Silicon) ; son absence est un avertissement, pas un échec.
+Exception Windows ARM64 : la roue officielle Pillow `win_arm64` n'embarque pas `_avif.pyd`
+(vérifié avec Pillow 13.0.0) ; l'écriture AVIF par Pillow y est un avertissement, car Convert
+encode l'AVIF avec FFmpeg.
 """
 from __future__ import annotations
 
@@ -59,7 +62,8 @@ def main(argv: list[str]) -> int:
     if not report.get("frozen"):
         errors.append("l'auto-test n'a pas été exécuté depuis un paquet figé")
 
-    items = report.get("binaries", {}).get("items", {})
+    binaries = report.get("binaries", {})
+    items = binaries.get("items", {})
     for name in ("ffmpeg", "ffprobe", "exiftool"):
         item = items.get(name)
         if not item or not item.get("available"):
@@ -75,7 +79,12 @@ def main(argv: list[str]) -> int:
     if not pillow.get("heif"):
         errors.append("HEIC/HEIF indisponible (pillow-heif absent du paquet)")
     if not pillow.get("avif_save"):
-        errors.append("écriture AVIF indisponible (Pillow ≥ 11.3 requis)")
+        if binaries.get("tag") == "windows-arm64":
+            # Roue officielle win_arm64 sans _avif.pyd : Convert encode l'AVIF avec FFmpeg.
+            annotate("warning", "écriture AVIF par Pillow indisponible sur windows-arm64 "
+                                "(roue officielle sans _avif.pyd) ; Convert encode l'AVIF avec FFmpeg")
+        else:
+            errors.append("écriture AVIF indisponible (Pillow ≥ 11.3 requis)")
     if not report.get("send2trash", {}).get("ok"):
         errors.append("send2trash absent du paquet (corbeille système)")
     extras = report.get("extras", {})

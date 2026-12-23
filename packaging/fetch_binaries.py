@@ -10,9 +10,11 @@ Sous Linux et macOS, ExifTool est un script Perl : on embarque donc un Perl « r
 lanceur `exiftool`, pour que le paquet fonctionne sans aucun Perl installé sur la machine de l'utilisateur.
 
 Sources (toutes gratuites, téléchargées depuis des URL publiques) :
-    FFmpeg Windows / Linux : https://github.com/BtbN/FFmpeg-Builds   (variante GPL statique, avec libx264,
+    FFmpeg Windows x64/Linux : https://github.com/BtbN/FFmpeg-Builds  (variante GPL statique, avec libx264,
                               libsvtav1, libaom, libopus, libmp3lame, libwebp… ; somme de contrôle vérifiée)
-    FFmpeg macOS           : https://ffmpeg.martin-riedl.de            (builds statiques arm64 / amd64)
+    FFmpeg Windows ARM64    : https://github.com/System233/ffmpeg-msvc-prebuilt (build MSVC statique GPL 9.1,
+                              avec libvpx-vp9, libjxl, libsvtav1… ; BtbN désactive libvpx sur winarm64)
+    FFmpeg macOS            : https://ffmpeg.martin-riedl.de          (builds statiques arm64 / amd64)
     ExifTool               : SourceForge / GitHub (exiftool.org n'héberge plus les archives)
     Perl portable          : https://github.com/skaji/relocatable-perl
 
@@ -66,6 +68,15 @@ from azimut.core.arch import platform_tag  # noqa: E402 - ROOT ajouté avant
 
 BTBN_BASE = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest"
 MARTIN_RIEDL = "https://ffmpeg.martin-riedl.de/redirect/latest/macos/{arch}/{build}/{name}"
+# BtbN désactive libvpx sur winarm64 (50-libvpx.sh) ; Convert a besoin de libvpx-vp9 (WebM VP9).
+# System233 publie une archive ZIP MSVC statique GPL complète pour Windows ARM64.
+SYSTEM233_FFMPEG_VERSION = "9.1"
+SYSTEM233_BASE = "https://github.com/System233/ffmpeg-msvc-prebuilt"
+SYSTEM233_API = "https://api.github.com/repos/System233/ffmpeg-msvc-prebuilt"
+SYSTEM233_ARM64_URL = (
+    f"{SYSTEM233_BASE}/releases/download/ffmpeg-{SYSTEM233_FFMPEG_VERSION}/"
+    f"ffmpeg-{SYSTEM233_FFMPEG_VERSION}_arm64-windows-static-gpl.zip"
+)
 EXIFTOOL_HOME = "https://exiftool.org"                 # n'héberge plus les archives : liens vers SourceForge
 EXIFTOOL_SF = "https://sourceforge.net/projects/exiftool/files/{name}/download"
 EXIFTOOL_GITHUB = "https://github.com/exiftool/exiftool/archive/refs/tags/{version}.tar.gz"
@@ -669,15 +680,54 @@ def _verify_btbn(name: str, digest: str) -> None:
     log(f"  AVERTISSEMENT : {name} absent de checksums.sha256 ; empreinte non vérifiée.")
 
 
+def _verify_system233(name: str, digest: str) -> None:
+    """Compare avec le digest SHA-256 publié par l'API GitHub pour l'asset (avertit si indisponible)."""
+    api = f"{SYSTEM233_API}/releases/tags/ffmpeg-{SYSTEM233_FFMPEG_VERSION}"
+    try:
+        release = json.loads(fetch_text(api))
+    except Exception as exc:  # noqa: BLE001
+        log(f"  AVERTISSEMENT : API GitHub de System233 indisponible ({exc}) ; empreinte non vérifiée.")
+        return
+    assets = release.get("assets") if isinstance(release, dict) else None
+    for asset in assets if isinstance(assets, list) else []:
+        if isinstance(asset, dict) and asset.get("name") == name:
+            declared = asset.get("digest")
+            if isinstance(declared, str) and declared.lower().startswith("sha256:"):
+                expected = declared.split(":", 1)[1]
+                if expected.lower() != digest.lower():
+                    raise RuntimeError(
+                        f"Somme de contrôle incorrecte pour {name} (attendu {expected}, obtenu {digest}).")
+                log("  somme de contrôle conforme au digest SHA-256 de l'API GitHub")
+                return
+            log(f"  AVERTISSEMENT : {name} sans digest SHA-256 publié ; empreinte non vérifiée.")
+            return
+    log(f"  AVERTISSEMENT : {name} absent de la release GitHub ; empreinte non vérifiée.")
+
+
 def install_ffmpeg_archive(archive: Path, windows: bool, dest: Path, tmp: Path) -> None:
-    """Installe ffmpeg et ffprobe depuis une archive BtbN (une archive pour les deux outils)."""
+    """Installe ffmpeg et ffprobe depuis une archive unique (BtbN, ou System233 sans dossier bin/)."""
     extracted = tmp / "ffmpeg-extract"
     extract(archive, extracted)
     suffix = ".exe" if windows else ""
     for tool in ("ffmpeg", "ffprobe"):
-        src = find_file(extracted, tool + suffix, "bin")
-        shutil.copy2(src, dest / (tool + suffix))
-        make_executable(dest / (tool + suffix))
+        name = tool + suffix
+        try:
+            src = find_file(extracted, name, "bin")
+        except FileNotFoundError:
+            src = find_file(extracted, name)
+        shutil.copy2(src, dest / name)
+        make_executable(dest / name)
+
+
+def install_ffmpeg_system233_arm64(dest: Path, tmp: Path) -> None:
+    """FFmpeg ARM64 Windows : build MSVC statique GPL System233 (BtbN winarm64 omet libvpx)."""
+    name = _url_filename(SYSTEM233_ARM64_URL)
+    archive = tmp / name
+    digest = download(SYSTEM233_ARM64_URL, archive)
+    _verify_system233(name, digest)
+    install_ffmpeg_archive(archive, True, dest, tmp)
+    sources.append((f"FFmpeg + FFprobe (System233, variante GPL, {SYSTEM233_FFMPEG_VERSION})",
+                    SYSTEM233_ARM64_URL, digest))
 
 
 def install_ffmpeg_tool_archive(archive: Path, tool: str, dest: Path, tmp: Path) -> None:
@@ -852,6 +902,7 @@ def write_sources(dest: Path, tag: str) -> None:
         "",
         "FFmpeg (variante GPL) : https://ffmpeg.org/ — code source : https://github.com/FFmpeg/FFmpeg",
         "Scripts de compilation BtbN : https://github.com/BtbN/FFmpeg-Builds",
+        "Builds ARM64 Windows System233 : https://github.com/System233/ffmpeg-msvc-prebuilt",
         "Scripts de compilation Martin Riedl : https://git.martin-riedl.de/ffmpeg/build-script",
         "ExifTool (licence Perl / Artistic) : https://exiftool.org/",
         "Perl (licence Perl / Artistic) : https://github.com/skaji/relocatable-perl",
@@ -894,6 +945,8 @@ def verify(dest: Path, tag: str) -> bool:
 def _locked_label(tag: str, entry: dict) -> str:
     asset = entry["asset"]
     if asset == "ffmpeg":
+        if tag == "windows-arm64":
+            return "FFmpeg + FFprobe (System233, verrouillé)"
         return "FFmpeg (verrouillé, macOS)" if tag.startswith("macos") else "FFmpeg + FFprobe (verrouillé)"
     if asset == "ffprobe":
         return "FFprobe (verrouillé, macOS)"
@@ -926,9 +979,11 @@ def install_from_lock(tag: str, entries: list[dict], dest: Path, tmp: Path) -> N
 
 def _planned_assets(tag: str, branch: str) -> list[dict]:
     """Archives FFmpeg à épingler pour `tag`, avec les sources de découverte actuelles."""
+    if tag == "windows-arm64":
+        return [{"asset": "ffmpeg", "version": SYSTEM233_FFMPEG_VERSION, "magic": "zip",
+                 "candidates": [SYSTEM233_ARM64_URL]}]
     if tag.startswith("windows"):
-        target = "winarm64" if tag == "windows-arm64" else "win64"
-        name = _btbn_asset(branch, target, "zip")
+        name = _btbn_asset(branch, "win64", "zip")
         return [{"asset": "ffmpeg", "version": branch, "magic": "zip", "candidates": [f"{BTBN_BASE}/{name}"]}]
     if tag == "linux-x64":
         name = _btbn_asset(branch, "linux64", "tar.xz")
@@ -978,7 +1033,10 @@ def _cross_check(tag: str, asset: str, url: str, digest: str, version: str) -> N
     """Recoupe avec les listes de sommes amont quand elles existent (désaccord = arrêt)."""
     name = _url_filename(url)
     if asset == "ffmpeg" and not tag.startswith("macos"):
-        _verify_btbn(name, digest)
+        if url.startswith(SYSTEM233_BASE):
+            _verify_system233(name, digest)
+        elif url.startswith("https://github.com/BtbN/FFmpeg-Builds/"):
+            _verify_btbn(name, digest)
     elif asset == "exiftool" and "github.com" not in url:
         _verify_exiftool(name, digest, version)
 
@@ -1157,9 +1215,11 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 version = exiftool_version()
                 log(f"ExifTool {version} ; FFmpeg branche « {FFMPEG_BRANCH} »")
-                if tag in ("windows-x64", "windows-arm64"):
-                    install_ffmpeg_btbn("winarm64" if tag == "windows-arm64" else "win64",
-                                       "zip", dest, tmp)
+                if tag == "windows-arm64":
+                    install_ffmpeg_system233_arm64(dest, tmp)
+                    install_exiftool_windows(dest, tmp, version)
+                elif tag == "windows-x64":
+                    install_ffmpeg_btbn("win64", "zip", dest, tmp)
                     install_exiftool_windows(dest, tmp, version)
                 elif tag == "linux-x64":
                     install_ffmpeg_btbn("linux64", "tar.xz", dest, tmp)

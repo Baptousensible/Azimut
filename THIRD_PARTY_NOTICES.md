@@ -23,7 +23,7 @@ diffusion particulière, vérifiez les textes de licence amont.
 | psutil | Garde-fou mémoire | BSD-3-Clause | inclus par défaut |
 | Extension native `azimut._native` (Rust) | Accélérateur optionnel (hachage, sondes, inventaire) | GPL-3.0-or-later (code Azimut, `native/azimut_core/Cargo.toml`) | Dépendances Rust : `pyo3`, `pyo3-build-config`, `pyo3-ffi`, `pyo3-macros`, `pyo3-macros-backend` (MIT ou Apache-2.0), `blake2b_simd` (MIT), `libc` (MIT ou Apache-2.0) et crates transitives listées dans `native/azimut_core/Cargo.lock` (MIT/Apache-2.0, `target-lexicon` sous Apache-2.0 WITH LLVM-exception). |
 | PyInstaller (construction) | Paquets | GPL v2+ avec exception de distribution | L'exception autorise la redistribution du paquet sous une autre licence. |
-| FFmpeg (binaire embarqué) | Conversion audio/vidéo/image | **GPL** (variante GPL des builds BtbN ; builds macOS Martin Riedl de même nature) | Les builds embarqués sont GPL (x264, x265, etc.) ; leurs sources sont indiquées dans `BINARIES-SOURCES.txt`. |
+| FFmpeg (binaire embarqué) | Conversion audio/vidéo/image | **GPL** (builds BtbN pour Windows x64 et Linux, System233 pour Windows ARM64, Martin Riedl pour macOS) | Les builds embarqués sont GPL (x264, x265, etc.) ; leurs sources sont indiquées dans `BINARIES-SOURCES.txt`. |
 | ExifTool | Métadonnées | Licence Perl (Artistic ou GPL) | |
 | Perl portable (relocatable-perl) | Exécute ExifTool sous Linux/macOS | Licence Perl (Artistic ou GPL) | |
 | Papicons | Icônes de l'interface (thème historique) | MIT (Association Papillon) | Voir `azimut/resources/icons/`. |
