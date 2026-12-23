@@ -12,7 +12,9 @@
   (voir plus bas). Le build échoue si le téléchargement est impossible : jamais de paquet incomplet.
   Pour un build de développement sans binaires : `AZIMUT_SKIP_BINARIES=1`.
 - Le build se fait **sur la plateforme visée** : PyInstaller ne compile pas en croisé.
-  Sous macOS, les builds `arm64` et `x64` sont distincts.
+  Sous macOS, les builds `arm64` et `x64` sont distincts. Sous Windows aussi : le paquet ARM64
+  se construit sur Windows 11 ARM64 avec un Python ARM64 (`platform.machine()` vaut `ARM64`),
+  et l'ExifTool embarqué (Perl x64) y tourne par émulation x64.
 - Pour les paquets Linux : `dpkg-deb` (paquet `dpkg` sous Debian/Ubuntu, `dnf install dpkg` sous Fedora)
   et `rpmbuild` (paquet `rpm-build` sous Fedora/RHEL, `apt-get install rpm` sous Debian/Ubuntu).
 
@@ -167,8 +169,10 @@ générique dans un paquet.
 ## Binaires tiers : le verrou `packaging/binaries.lock.json`
 
 `python packaging/fetch_binaries.py` n'installe plus un fichier qu'il n'a pas relu : le dépôt contient
-`packaging/binaries.lock.json`, qui fige pour les quatre plateformes l'URL exacte, la taille et l'empreinte
-SHA-256 de chaque archive téléchargée (13 archives, une par téléchargement réellement effectué).
+`packaging/binaries.lock.json`, qui fige pour les cinq plateformes (`linux-x64`, `macos-arm64`,
+`macos-x64`, `windows-arm64`, `windows-x64`) l'URL exacte, la taille et l'empreinte SHA-256 de
+chaque archive téléchargée (15 archives, une par téléchargement réellement effectué : FFmpeg
+`winarm64` pour `windows-arm64`, même archive ExifTool que `windows-x64`).
 
 Sans option, le script :
 
@@ -189,7 +193,7 @@ mise à jour. `BINARIES-SOURCES.txt`, joint au paquet, consigne l'URL, l'emprein
 le verrou n'est pas une signature.
 
 ```bash
-# les quatre plateformes (13 archives)
+# les cinq plateformes (15 archives)
 python packaging/fetch_binaries.py --update-lock
 
 # une seule plateforme (diff qu'on peut tester localement)
@@ -238,7 +242,7 @@ La clé privée doit rester hors du dépôt. La clé publique correspondante est
 
 | Plateforme | Produit |
 |---|---|
-| Windows | `dist/Azimut/Azimut.exe` (dossier) ou `dist/Azimut.exe` (fichier unique) |
+| Windows (x64 ou ARM64 natif) | `dist/Azimut/Azimut.exe` (dossier) ou `dist/Azimut.exe` (fichier unique) |
 | Linux | `dist/Azimut/Azimut` (dossier) ou `dist/Azimut` (fichier unique) |
 | macOS | `dist/Azimut.app` |
 

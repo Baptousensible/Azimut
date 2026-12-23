@@ -463,6 +463,46 @@ def convert(tmp_path, files, profile_ids, qapp, profile_map=None, **opts):
     return out, worker
 
 
+def stream_hash(path: Path, selector: str) -> str:
+    """Empreinte des paquets d'un flux, sans réencodage : identique si le flux est copié tel quel."""
+    res = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-map", selector, "-c", "copy",
+                          "-f", "streamhash", "-hash", "sha256", "-"], capture_output=True, text=True)
+    assert res.returncode == 0, res.stderr
+    return res.stdout.strip().rsplit("=", 1)[-1].strip()
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("video_id,audio_id,out_name,video_codec,audio_codec,same_video,same_audio", [
+    ("video_mkv_original", "audio_mp3", "clip.mkv", "h264", "mp3", True, False),
+    ("video_mp4_h264", "audio_copy", "clip.mp4", "h264", "aac", False, True),
+    ("video_mkv_original", "audio_copy", "clip.mkv", "h264", "aac", True, True),
+    ("video_webm_vp9", "audio_copy", "clip.mkv", "vp9", "aac", False, True),
+    ("video_ogv_theora", "audio_copy", "clip.mkv", "theora", "aac", False, True),
+    ("video_mpg_mpeg2", "audio_copy", "clip.mkv", "mpeg2video", "aac", False, True),
+])
+def test_e2e_keep_original_video_or_audio(tmp_path, qapp, video_id, audio_id, out_name,
+                                          video_codec, audio_codec, same_video, same_audio):
+    """Sans réencodage, le flux garde exactement ses paquets ; l'autre flux est bien traité."""
+    needed = {"video_webm_vp9": "libvpx-vp9", "video_ogv_theora": "libtheora"}.get(video_id)
+    if needed and needed not in ffmpeg_encoders():
+        pytest.skip(f"{needed} requis")
+    src = tmp_path / "in"
+    src.mkdir()
+    source = src / "clip.mkv"
+    ff("-f", "lavfi", "-i", "testsrc=size=160x96:rate=10:duration=1", "-f", "lavfi",
+       "-i", "sine=frequency=440:duration=1", "-c:v", "libx264", "-c:a", "aac", "-shortest", str(source))
+    original_video, original_audio = stream_hash(source, "0:v:0"), stream_hash(source, "0:a:0")
+    eff = replace(profiles.compose_video(profiles.get_profile(video_id), profiles.get_profile(audio_id)),
+                  guard_growth=False)                    # échantillon minuscule : l'anti-grossissement garderait la source
+    out, worker = convert(tmp_path, ["clip.mkv"], [], qapp, profile_map={"video": eff}, memory_guard=False)
+    dest = out / out_name
+    assert dest.exists(), worker.summary
+    kinds = {s["codec_type"]: s for s in stream_info(dest)}
+    assert kinds["video"]["codec_name"] == video_codec and kinds["audio"]["codec_name"] == audio_codec
+    assert (stream_hash(dest, "0:v:0") == original_video) is same_video
+    assert (stream_hash(dest, "0:a:0") == original_audio) is same_audio
+
+
 @needs_ffmpeg
 @needs_av1
 def test_e2e_video_mono_audio_and_subtitles(tmp_path, qapp):

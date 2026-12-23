@@ -1,4 +1,4 @@
-"""Page « Conseils » : parcours Google Photos et réflexes de prévention."""
+"""Page « Conseils » : parcours Google Photos, précautions et guide des outils."""
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QScrollArea,
     QSizePolicy,
-    QStackedWidget,
+    QStackedLayout,
     QVBoxLayout,
     QWidget,
 )
@@ -99,6 +99,63 @@ def _specs_by_id(specs: Iterable[ModuleSpec] | Mapping[str, ModuleSpec] | None
     return by_id
 
 
+class _TipsStackLayout(QStackedLayout):
+    """Mise en page de la pile : sa hauteur suit la page affichée seulement.
+
+    ``QStackedLayout`` additionne volontairement la hauteur de toutes les pages ;
+    dans un ``QScrollArea``, le guide des outils, plus long, imposerait alors sa
+    hauteur aux deux autres onglets et ferait défiler ceux-ci inutilement.
+    """
+
+    def sizeHint(self):  # noqa: N802 - API Qt
+        current = self.currentWidget()
+        return current.sizeHint() if current is not None else super().sizeHint()
+
+    def minimumSize(self):  # noqa: N802 - API Qt
+        current = self.currentWidget()
+        return current.minimumSizeHint() if current is not None else super().minimumSize()
+
+    def heightForWidth(self, width: int) -> int:  # noqa: N802 - API Qt
+        current = self.currentWidget()
+        if current is not None and current.hasHeightForWidth():
+            return current.heightForWidth(width)
+        return super().heightForWidth(width)
+
+    def hasHeightForWidth(self) -> bool:  # noqa: N802 - API Qt
+        current = self.currentWidget()
+        return bool(current is not None and current.hasHeightForWidth())
+
+
+class _TipsStack(QFrame):
+    """Pile de pages des conseils, pilotée par :class:`_TipsStackLayout`."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._stack = _TipsStackLayout(self)
+
+    def addWidget(self, widget: QWidget) -> int:  # noqa: N802 - API Qt
+        return self._stack.addWidget(widget)
+
+    def setCurrentIndex(self, index: int) -> None:  # noqa: N802 - API Qt
+        self._stack.setCurrentIndex(index)
+
+    def currentIndex(self) -> int:  # noqa: N802 - API Qt
+        return self._stack.currentIndex()
+
+    def currentWidget(self) -> QWidget | None:  # noqa: N802 - API Qt
+        return self._stack.currentWidget()
+
+    def count(self) -> int:
+        return self._stack.count()
+
+    def widget(self, index: int) -> QWidget | None:  # noqa: N802 - API Qt
+        return self._stack.widget(index)
+
+    def updateGeometry(self) -> None:  # noqa: N802 - API Qt
+        super().updateGeometry()
+        self._stack.invalidate()
+
+
 class _TipsTabBar(GlassTabBar):
     """Barre de sections de Conseils, avec la capsule glissante des autres onglets."""
 
@@ -114,10 +171,11 @@ class _TipsTabBar(GlassTabBar):
 
 
 class TipsPage(QWidget):
-    """Conseils d'export Google Photos et précautions pour les traitements en lot."""
+    """Conseils d'export Google Photos, précautions et guide complet des outils."""
 
     TAKEOUT = 0
     PRECAUTIONS = 1
+    TOOLS = 2
     # Largeur de lecture : la carte ne s'étire plus sur toute la page quand les lignes
     # de texte restent courtes, sans pour autant rétrécir dans une fenêtre étroite.
     CONTENT_MAX_WIDTH = 760
@@ -130,38 +188,57 @@ class TipsPage(QWidget):
 
         self.steps: list[tuple[str, str, str]] = []
         self.precautions: list[tuple[str, str]] = []
+        self.tools: list[tuple[str, str, str]] = []
         self._tab_icon_names: list[str] = []
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(16, 10, 16, 0)
-        root.setSpacing(14)
+        root.setContentsMargins(16, 10, 16, 12)
+        root.setSpacing(12)
         self.header = self._build_header()
         root.addWidget(self.header)
-        root.addWidget(self._build_tabs(), 0, Qt.AlignmentFlag.AlignLeft)
+        root.addWidget(self._build_tabs())
 
-        self.content_stack = QStackedWidget()
+        self.content_stack = _TipsStack()
         self.content_stack.setFrameShape(QFrame.Shape.NoFrame)
+        self.content_stack.setMaximumWidth(self.CONTENT_MAX_WIDTH)
         self.content_stack.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.content_stack.addWidget(self._build_takeout_page(by_id))
         self.content_stack.addWidget(self._build_precautions_page())
+        self.content_stack.addWidget(self._build_tools_page(by_id))
         self.scroll = QScrollArea()
         self.scroll.setObjectName("TipsScroll")
         self.scroll.setWidgetResizable(True)
         self.scroll.setFrameShape(QFrame.Shape.NoFrame)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.scroll.setWidget(self.content_stack)
-        # Comme « Journaux et historique » : la page laisse voir le fond de la fenêtre ;
+        # Comme « Préférences » : la page laisse voir le fond de la fenêtre ;
         # seules les cartes portent la couleur de zone (surface).
         for target in (self, self.scroll, self.scroll.viewport(), self.content_stack):
             target.setAutoFillBackground(False)
         root.addWidget(self.scroll, 1)
 
         self._show_tab(self.TAKEOUT, animate=False)
+        self._center_column()
         # Les pictogrammes sont des images teintées à la génération : une bascule de thème
         # (ou de zoom) doit les redessiner, comme le fait la barre des onglets d'outils.
         theme = ThemeManager.instance()
         connect_weak(theme.changed, self, self._refresh_tab_icons)
         connect_weak(theme.accessibility_changed, self, self._refresh_tab_icons)
+
+    def _center_column(self, *_args: object) -> None:
+        """Garde la même colonne de lecture centrée que la page Préférences."""
+        layout = self.layout()
+        if layout is None:
+            return
+        width = max(self.CONTENT_MAX_WIDTH, self.tab_switch.sizeHint().width())
+        side = max(16, (self.width() - width) // 2)
+        margins = layout.contentsMargins()
+        if margins.left() != side or margins.right() != side:
+            layout.setContentsMargins(side, margins.top(), side, margins.bottom())
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - API Qt
+        super().resizeEvent(event)
+        self._center_column()
 
     # ── En-tête et navigation ─────────────────────────────────────────────
     def _build_header(self) -> DialogHeader:
@@ -172,16 +249,18 @@ class TipsPage(QWidget):
             "info")
 
     def _build_tabs(self) -> _TipsTabBar:
-        """Deux sections avec les mêmes onglets à capsule que les autres pages."""
+        """Trois sections avec les mêmes onglets à capsule que les autres pages."""
         self.tab_switch = _TipsTabBar(animate_icons=False)
         self.tab_switch.setObjectName("TipsTabs")
         self.tab_switch.setAccessibleName(self.tr("Sections des conseils"))
         self.tab_switch.setDrawBase(False)
         self.tab_switch.setExpanding(False)
-        self.tab_switch.setUsesScrollButtons(False)
+        self.tab_switch.setUsesScrollButtons(True)
+        self.tab_switch.setElideMode(Qt.TextElideMode.ElideNone)
         for label, icon_name in (
             (self.tr("Google Photos Takeout"), "gallery"),
             (self.tr("Précautions"), "lock"),
+            (self.tr("Les outils"), "grid"),
         ):
             self.tab_switch.addTab(
                 icons.icon(icon_name, "muted", scaled(16)), label)
@@ -196,7 +275,11 @@ class TipsPage(QWidget):
         index = max(0, min(index, self.tab_switch.count() - 1))
         if self.tab_switch.currentIndex() != index:
             self.tab_switch.setCurrentIndex(index)
+        changed = self.content_stack.currentIndex() != index
         self.content_stack.setCurrentIndex(index)
+        if changed:
+            self.scroll.verticalScrollBar().setValue(0)
+        self.content_stack.updateGeometry()
         del animate
         self._refresh_tab_icons()
 
@@ -231,12 +314,8 @@ class TipsPage(QWidget):
         """Le parcours conseillé, dans l'ordre de :data:`RECOMMENDED_ORDER`."""
         page, layout = self._page()
         card = self._card(self.tr("De Google Photos à vos dossiers"))
-        intro = QLabel(_wrappable(self.tr("L'ordre recommandé pour traiter un export Google Photos :")))
-        intro.setWordWrap(True)
-        intro.setTextFormat(Qt.TextFormat.PlainText)
-        intro.setMinimumWidth(0)
-        intro.setProperty("role", "muted")
-        card.body_layout.addWidget(intro)
+        card.body_layout.addWidget(self._intro_label(
+            self.tr("L'ordre recommandé pour traiter un export Google Photos :")))
 
         descriptions: dict[str, str] = {
             "dedup": self.tr("Écartez d'abord les doublons : les étapes suivantes seront plus rapides et plus sûres."),
@@ -267,14 +346,9 @@ class TipsPage(QWidget):
         """Les gestes simples qui protègent les fichiers pendant un traitement."""
         page, layout = self._page()
         card = self._card(self.tr("Précautions"))
-        intro = QLabel(_wrappable(self.tr(
+        card.body_layout.addWidget(self._intro_label(self.tr(
             "Quelques réflexes suffisent pour éviter la plupart des mauvaises surprises "
             "lors d'un traitement en lot.")))
-        intro.setWordWrap(True)
-        intro.setTextFormat(Qt.TextFormat.PlainText)
-        intro.setMinimumWidth(0)
-        intro.setProperty("role", "muted")
-        card.body_layout.addWidget(intro)
 
         precautions: tuple[tuple[str, str, str], ...] = (
             (self.tr("Toujours garder une copie"),
@@ -315,11 +389,73 @@ class TipsPage(QWidget):
         layout.addStretch(1)
         return page
 
+    def _build_tools_page(self, by_id: dict[str, ModuleSpec]) -> QWidget:
+        """Guide des outils : rôle, traitement des fichiers et protections."""
+        page, layout = self._page()
+        card = self._card(self.tr("Les outils"))
+        card.body_layout.addWidget(self._intro_label(self.tr(
+            "Ce que fait chaque outil, comment il traite vos fichiers et ce qui protège "
+            "vos originaux.")))
+
+        descriptions: dict[str, str] = {
+            "dedup": self.tr(
+                "Repère les doublons exacts (empreinte BLAKE2b), les images similaires "
+                "(dHash), les Live Photos et les fichiers modifiés entre deux dossiers A et B. "
+                "Chaque groupe reste sous votre contrôle : quarantaine réversible par son "
+                "journal, corbeille système ou suppression définitive, qui revérifie le contenu "
+                "avant chaque retrait."),
+            "takeout": self.tr(
+                "Lit les fichiers JSON compagnons d'un export Google Photos pour rétablir la "
+                "date de prise de vue et la position GPS dans les photos et vidéos, via "
+                "ExifTool. L'analyse affiche l'état de chaque média avant toute écriture ; "
+                "l'état précédent est enregistré pour permettre l'annulation et une copie "
+                "binaire de l'original peut être conservée."),
+            "convert": self.tr(
+                "Convertit par lots images, vidéos et audio avec FFmpeg, au format et à la "
+                "qualité choisis, avec profils processeur ou GPU et parallélisme réglable. "
+                "Chaque sortie est contrôlée et le journal permet de reprendre après un arrêt ; "
+                "options de nommage, réinjection des JSON Takeout, retrait des métadonnées, "
+                "désentrelacement des vidéos anciennes et passage en mono des bandes-son d'un "
+                "seul côté."),
+            "scope": self.tr(
+                "Compare deux dossiers en lecture seule : arborescence et effectifs par type de "
+                "fichier, puis, en option, contenu par empreinte BLAKE2b et dHash pour les "
+                "images. Les vidéos ne sont pas analysées et s'ouvrent au double-clic pour une "
+                "vérification manuelle ; la recherche et l'export du rapport facilitent le "
+                "contrôle."),
+            "rename": self.tr(
+                "Lit la date de prise de vue dans les métadonnées des photos, vidéos et fichiers "
+                "audio, puis propose un nom (format prêt à l'emploi ou motif personnalisé avec "
+                "préfixe, type et numéro) avant de l'appliquer. Le contenu et les métadonnées ne "
+                "changent pas ; les conflits sont signalés, le plan s'exporte en CSV et le "
+                "dernier renommage peut être annulé."),
+            "tags": self.tr(
+                "Affiche et modifie les métadonnées EXIF, IPTC et XMP des fichiers via ExifTool : "
+                "ajout ou suppression de tags par lot, préréglages et aperçu ; les autres champs "
+                "restent en lecture seule. Rien n'est écrit avant « Appliquer les modifications » ; "
+                "l'état précédent est enregistré pour l'annulation et une copie « _original » peut "
+                "être conservée par ExifTool."),
+        }
+        self.tools.clear()
+        for index, module_id in enumerate(RECOMMENDED_ORDER):
+            spec = by_id.get(module_id)
+            name = self._step_name(module_id, spec)
+            icon = self._step_icon(spec)
+            description = descriptions[module_id]
+            self.tools.append((module_id, name, description))
+            if index:
+                card.body_layout.addWidget(self._divider())
+            card.body_layout.addLayout(
+                self._text_block(name, description, icon, "TipsToolTitle"))
+
+        layout.addWidget(card)
+        layout.addStretch(1)
+        return page
+
     @staticmethod
     def _card(title: str) -> Card:
         """Carte de conseils : son titre garde sa hauteur naturelle."""
         card = Card(title)
-        card.setMaximumWidth(TipsPage.CONTENT_MAX_WIDTH)
         if card.title_label is not None:
             card.title_label.setSizePolicy(
                 QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
@@ -334,6 +470,16 @@ class TipsPage(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         return page, layout
+
+    @staticmethod
+    def _intro_label(text: str) -> QLabel:
+        """Texte d'introduction discret, replié et en texte brut."""
+        label = QLabel(_wrappable(text))
+        label.setWordWrap(True)
+        label.setTextFormat(Qt.TextFormat.PlainText)
+        label.setMinimumWidth(0)
+        label.setProperty("role", "muted")
+        return label
 
     # ── Lignes de contenu ─────────────────────────────────────────────────
     @staticmethod
@@ -353,16 +499,15 @@ class TipsPage(QWidget):
         badge.setFixedSize(scaled(24), scaled(24))
         return badge
 
-    def _step_row(self, number: int, name: str, description: str, icon: str) -> QHBoxLayout:
-        """Une étape : numéro, pictogramme du module, nom et explication courte."""
-        row = QHBoxLayout()
-        row.setSpacing(scaled(10))
-        row.addWidget(self._badge(number), 0, Qt.AlignmentFlag.AlignTop)
+    @staticmethod
+    def _text_block(name: str, description: str, icon: str,
+                    object_name: str) -> QVBoxLayout:
+        """Nom du module (avec son pictogramme) et explication, en texte brut."""
         # Pas d'animation du pictogramme de l'outil dans Conseils.
         display_name = _wrappable(name)
         title = (IconLabel(display_name, icon, "text", animate=False)
                  if icon and icons.available(icon) else QLabel(display_name))
-        title.setObjectName("TipsStepTitle")
+        title.setObjectName(object_name)
         title.setWordWrap(True)
         title.setTextFormat(Qt.TextFormat.PlainText)
         title.setMinimumWidth(0)
@@ -375,7 +520,14 @@ class TipsPage(QWidget):
         label.setProperty("role", "muted")
         text.addWidget(title)
         text.addWidget(label)
-        row.addLayout(text, 1)
+        return text
+
+    def _step_row(self, number: int, name: str, description: str, icon: str) -> QHBoxLayout:
+        """Une étape : numéro, pictogramme du module, nom et explication courte."""
+        row = QHBoxLayout()
+        row.setSpacing(scaled(10))
+        row.addWidget(self._badge(number), 0, Qt.AlignmentFlag.AlignTop)
+        row.addLayout(self._text_block(name, description, icon, "TipsStepTitle"), 1)
         return row
 
     def _precaution_row(self, title: str, description: str, icon_name: str) -> QHBoxLayout:
@@ -417,6 +569,7 @@ class TipsDialog(GlassDialog):
 
     TAKEOUT = TipsPage.TAKEOUT
     PRECAUTIONS = TipsPage.PRECAUTIONS
+    TOOLS = TipsPage.TOOLS
 
     def __init__(self, specs: Iterable[ModuleSpec] | None = None,
                  parent: QWidget | None = None) -> None:
@@ -440,6 +593,7 @@ class TipsDialog(GlassDialog):
         # Attributs pratiques, utilisés par les tests et les appelants existants.
         self.steps = self.page.steps
         self.precautions = self.page.precautions
+        self.tools = self.page.tools
         self.content_stack = self.page.content_stack
         self.tab_switch = self.page.tab_switch
         self.fit_to_content(self.page.scroll, min_width=680)

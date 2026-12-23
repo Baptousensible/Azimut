@@ -3,7 +3,7 @@
 
 Le résultat respecte ce qu'attend azimut.core.binaries (voir bin/README.md) :
 
-    Windows : ffmpeg.exe, ffprobe.exe, exiftool.exe + exiftool_files/
+    Windows (x64 et ARM64) : ffmpeg.exe, ffprobe.exe, exiftool.exe + exiftool_files/
     Linux / macOS : ffmpeg, ffprobe, exiftool (lanceur), exiftool-perl/ (script + lib/), perl/ (Perl portable)
 
 Sous Linux et macOS, ExifTool est un script Perl : on embarque donc un Perl « relocatable » et un petit
@@ -72,9 +72,10 @@ PERL_BASE = "https://github.com/skaji/relocatable-perl/releases/latest/download"
 # Verrou des binaires tiers (PKG-001). Une entrée par archive réellement téléchargée.
 LOCK_RELPATH = Path("packaging") / "binaries.lock.json"
 LOCK_SCHEMA = 1
-PLATFORMS = ("linux-x64", "macos-arm64", "macos-x64", "windows-x64")
+PLATFORMS = ("linux-x64", "macos-arm64", "macos-x64", "windows-arm64", "windows-x64")
 ASSETS_BY_PLATFORM = {
     "windows-x64": {"ffmpeg", "exiftool"},          # Perl est intégré à exiftool.exe
+    "windows-arm64": {"ffmpeg", "exiftool"},        # ExifTool (Perl x64) tourne par émulation x64
     "linux-x64": {"ffmpeg", "exiftool", "perl"},
     "macos-arm64": {"ffmpeg", "ffprobe", "exiftool", "perl"},
     "macos-x64": {"ffmpeg", "ffprobe", "exiftool", "perl"},
@@ -932,8 +933,9 @@ def install_from_lock(tag: str, entries: list[dict], dest: Path, tmp: Path) -> N
 
 def _planned_assets(tag: str, branch: str) -> list[dict]:
     """Archives FFmpeg à épingler pour `tag`, avec les sources de découverte actuelles."""
-    if tag == "windows-x64":
-        name = _btbn_asset(branch, "win64", "zip")
+    if tag.startswith("windows"):
+        target = "winarm64" if tag == "windows-arm64" else "win64"
+        name = _btbn_asset(branch, target, "zip")
         return [{"asset": "ffmpeg", "version": branch, "magic": "zip", "candidates": [f"{BTBN_BASE}/{name}"]}]
     if tag == "linux-x64":
         name = _btbn_asset(branch, "linux64", "tar.xz")
@@ -1162,8 +1164,9 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 version = exiftool_version()
                 log(f"ExifTool {version} ; FFmpeg branche « {FFMPEG_BRANCH} »")
-                if tag == "windows-x64":
-                    install_ffmpeg_btbn("win64", "zip", dest, tmp)
+                if tag in ("windows-x64", "windows-arm64"):
+                    install_ffmpeg_btbn("winarm64" if tag == "windows-arm64" else "win64",
+                                       "zip", dest, tmp)
                     install_exiftool_windows(dest, tmp, version)
                 elif tag == "linux-x64":
                     install_ffmpeg_btbn("linux64", "tar.xz", dest, tmp)

@@ -22,7 +22,12 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey,
 from azimut.core.updates import install as install_mod
 from azimut.core.updates import manifest as manifest_mod
 from azimut.core.updates import service as service_mod
-from azimut.core.updates.install import InstallKind, InstallTarget, detect_install_target
+from azimut.core.updates.install import (
+    InstallKind,
+    InstallTarget,
+    asset_key_matches_kind,
+    detect_install_target,
+)
 from azimut.core.updates.manifest import (
     MAX_MANIFEST_BYTES,
     ManifestError,
@@ -750,6 +755,8 @@ def test_cancelled_download_keeps_the_part_for_next_time(tmp_prefs, tmp_path, si
 def test_windows_portable_and_inno_are_distinguished(tmp_path, monkeypatch):
     monkeypatch.setattr(install_mod, "_windows_package_full_name", lambda: "")
     monkeypatch.setattr(install_mod, "_windows_inno_location", lambda: None)
+    # Python x64, émulé ou non, rapporte AMD64 : il garde les paquets x64.
+    monkeypatch.setattr(install_mod.platform, "machine", lambda: "AMD64")
     portable = detect_install_target(system="win32", executable=tmp_path / "Azimut.exe")
     assert portable.kind is InstallKind.PORTABLE
     assert portable.asset_key == "windows-x64-portable"
@@ -757,6 +764,49 @@ def test_windows_portable_and_inno_are_distinguished(tmp_path, monkeypatch):
     inno = detect_install_target(system="win32", executable=tmp_path / "Azimut.exe")
     assert inno.kind is InstallKind.INNO
     assert inno.asset_key == "windows-x64-installer"
+
+
+def test_windows_arm64_native_selects_arm64_packages(tmp_path, monkeypatch):
+    """Un binaire ARM64 natif demande les paquets ARM64 ; les clés x64 ne sont pas admises."""
+    monkeypatch.setattr(install_mod, "_windows_package_full_name", lambda: "")
+    monkeypatch.setattr(install_mod, "_windows_inno_location", lambda: None)
+    monkeypatch.setattr(install_mod.platform, "machine", lambda: "ARM64")
+    portable = detect_install_target(system="win32", executable=tmp_path / "Azimut.exe")
+    assert portable.kind is InstallKind.PORTABLE
+    assert portable.asset_key == "windows-arm64-portable"
+    assert asset_key_matches_kind(portable.kind, portable.asset_key)
+    assert not asset_key_matches_kind(InstallKind.INNO, portable.asset_key)
+    (tmp_path / "unins000.exe").write_bytes(b"uninstaller")
+    inno = detect_install_target(system="win32", executable=tmp_path / "Azimut.exe")
+    assert inno.kind is InstallKind.INNO
+    assert inno.asset_key == "windows-arm64-installer"
+    assert asset_key_matches_kind(inno.kind, inno.asset_key)
+    assert not asset_key_matches_kind(InstallKind.PORTABLE, inno.asset_key)
+
+
+def test_signed_manifest_accepts_windows_arm64_assets(signing_key):
+    raw = json.dumps({
+        "schema": 1,
+        "version": "0.6.0",
+        "tag": "v0.6.0",
+        "published_at": "2026-12-23T12:00:00Z",
+        "notes_url": "https://github.com/Baptousensible/Azimut/releases/tag/v0.6.0",
+        "assets": {
+            "windows-arm64-installer": {
+                "name": "Azimut-0.6.0-windows-arm64-setup.exe",
+                "size": 10,
+                "sha256": "a" * 64,
+            },
+            "windows-arm64-portable": {
+                "name": "Azimut-0.6.0-windows-arm64-portable.zip",
+                "size": 10,
+                "sha256": "b" * 64,
+            },
+        },
+    }, ensure_ascii=False, indent=2).encode("utf-8")
+    manifest = parse_manifest(raw, _signature(signing_key, raw))
+    assert manifest.assets["windows-arm64-installer"].name == "Azimut-0.6.0-windows-arm64-setup.exe"
+    assert manifest.assets["windows-arm64-portable"].name == "Azimut-0.6.0-windows-arm64-portable.zip"
 
 
 def test_windows_store_is_detected_without_asset(tmp_path, monkeypatch):

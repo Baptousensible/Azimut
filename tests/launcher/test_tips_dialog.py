@@ -162,6 +162,11 @@ def test_long_unbreakable_module_name_never_overflows_the_page(qt_app):
         assert title.width() <= page.scroll.viewport().width()
         assert page.scroll.horizontalScrollBar().maximum() == 0
         assert dict((module_id, name) for module_id, name, _d in page.steps)["takeout"] == long_name
+        tool_titles = [label for label in page.findChildren(QLabel)
+                       if label.objectName() == "TipsToolTitle"]
+        tool_title = next(label for label in tool_titles if len(label.text()) > 100)
+        assert "\u200b" in tool_title.text()
+        assert dict((module_id, name) for module_id, name, _d in page.tools)["takeout"] == long_name
     finally:
         page.close()
 
@@ -182,23 +187,64 @@ def test_close_button_is_labelled(qt_app):
     assert box.button(QDialogButtonBox.StandardButton.Close).text() == "Fermer"
 
 
-def test_tabs_expose_takeout_and_precautions(qt_app):
+def test_tabs_expose_takeout_precautions_and_tools(qt_app):
     dlg = tips_dialog.TipsDialog([_spec(module_id) for module_id in ORDER])
     assert isinstance(dlg.tab_switch, GlassTabBar)
     assert dlg.tab_switch.objectName() == "TipsTabs"
     assert [dlg.tab_switch.tabText(index) for index in range(dlg.tab_switch.count())] == [
-        "Google Photos Takeout", "Précautions"]
-    assert dlg.content_stack.count() == 2
+        "Google Photos Takeout", "Précautions", "Les outils"]
+    assert dlg.content_stack.count() == 3
     assert dlg.content_stack.currentIndex() == dlg.TAKEOUT
     assert dlg.tab_switch.current_index() == dlg.TAKEOUT
 
-    dlg.tab_switch.setCurrentIndex(dlg.PRECAUTIONS)
-    assert dlg.content_stack.currentIndex() == dlg.PRECAUTIONS
-    assert dlg.tab_switch.current_index() == dlg.PRECAUTIONS
+    for index in (dlg.PRECAUTIONS, dlg.TOOLS, dlg.TAKEOUT):
+        dlg.tab_switch.setCurrentIndex(index)
+        assert dlg.content_stack.currentIndex() == index
+        assert dlg.tab_switch.current_index() == index
 
-    dlg.tab_switch.setCurrentIndex(dlg.TAKEOUT)
-    assert dlg.content_stack.currentIndex() == dlg.TAKEOUT
-    assert dlg.tab_switch.current_index() == dlg.TAKEOUT
+
+def test_tools_guide_explains_every_tool_in_order(qt_app):
+    dlg = tips_dialog.TipsDialog([_spec(module_id) for module_id in ORDER])
+    assert [module_id for module_id, _name, _desc in dlg.tools] == ORDER
+    assert [name for _module_id, name, _desc in dlg.tools] == [
+        module_id.capitalize() for module_id in ORDER]
+    descriptions = {module_id: description for module_id, _name, description in dlg.tools}
+    assert all(description for description in descriptions.values())
+    assert "BLAKE2b" in descriptions["dedup"]
+    assert "quarantaine" in descriptions["dedup"].lower()
+    assert "ExifTool" in descriptions["takeout"] and "GPS" in descriptions["takeout"]
+    assert "FFmpeg" in descriptions["convert"] and "métadonnées" in descriptions["convert"].lower()
+    assert "lecture seule" in descriptions["scope"].lower()
+    assert "date" in descriptions["rename"].lower() and "annul" in descriptions["rename"].lower()
+    assert "EXIF" in descriptions["tags"] and "ExifTool" in descriptions["tags"]
+    assert "peut être conservée" in descriptions["tags"]
+
+
+def test_tools_guide_handles_missing_or_odd_specs(qt_app):
+    page = tips_dialog.TipsPage([])
+    assert [module_id for module_id, _name, _desc in page.tools] == ORDER
+    assert [name for _module_id, name, _desc in page.tools] == [
+        module_id.capitalize() for module_id in ORDER]
+    broken = tips_dialog.TipsPage([
+        None,
+        SimpleNamespace(id="takeout", name="   ", icon=object()),
+        SimpleNamespace(id="dedup", name=None, icon=None),
+    ])
+    assert [name for _module_id, name, _desc in broken.tools] == [
+        module_id.capitalize() for module_id in ORDER]
+
+
+def test_tools_titles_are_plain_text_and_do_not_animate(qt_app):
+    spec = ModuleSpec(id="takeout", name="<b>Takeout</b>", tagline="…",
+                      icon="info", entry="x:takeout", order=10)
+    dlg = tips_dialog.TipsDialog([spec])
+    titles = [label for label in dlg.findChildren(QLabel)
+              if label.objectName() == "TipsToolTitle"]
+    assert len(titles) == len(ORDER)
+    assert all(label.textFormat() == Qt.TextFormat.PlainText for label in titles)
+    assert any(label.text() == "<b>Takeout</b>" for label in titles)
+    icon_titles = [label for label in titles if isinstance(label, IconLabel)]
+    assert icon_titles and all(not title._animate for title in icon_titles)
 
 
 def test_tips_tool_icons_do_not_animate(qt_app):
@@ -239,6 +285,26 @@ def test_tips_tabs_reuse_the_glass_capsule_animation(qt_app):
     dlg.close()
 
 
+def test_only_the_visible_tab_drives_the_scroll_area(qt_app):
+    """Le guide plus long ne fait pas défiler les deux autres onglets."""
+    dlg = tips_dialog.TipsDialog([])
+    dlg.show()
+    qt_app.processEvents()
+    scroll = dlg.findChild(QScrollArea, "TipsScroll")
+    assert scroll is not None
+    assert scroll.verticalScrollBar().maximum() == 0
+
+    dlg.tab_switch.setCurrentIndex(dlg.TOOLS)
+    qt_app.processEvents()
+    assert scroll.verticalScrollBar().maximum() > 0
+    scroll.verticalScrollBar().setValue(20)
+    dlg.tab_switch.setCurrentIndex(dlg.TAKEOUT)
+    qt_app.processEvents()
+    assert scroll.verticalScrollBar().maximum() == 0
+    assert scroll.verticalScrollBar().value() == 0
+    dlg.close()
+
+
 def test_cards_follow_their_content_height(qt_app):
     """Sans les deux notes supprimées, la carte ne doit plus s'étirer dans le vide."""
     dlg = tips_dialog.TipsDialog([])
@@ -248,7 +314,7 @@ def test_cards_follow_their_content_height(qt_app):
     assert scroll is not None
     assert scroll.verticalScrollBar().maximum() == 0
 
-    for index in (dlg.TAKEOUT, dlg.PRECAUTIONS):
+    for index in (dlg.TAKEOUT, dlg.PRECAUTIONS, dlg.TOOLS):
         page = dlg.content_stack.widget(index)
         card = page.findChild(Card)
         assert card is not None
@@ -264,12 +330,54 @@ def test_cards_keep_a_readable_width_on_a_wide_window(qt_app):
     dlg.resize(1400, 900)
     dlg.show()
     qt_app.processEvents()
-    for index in (dlg.TAKEOUT, dlg.PRECAUTIONS):
+    for index in (dlg.TAKEOUT, dlg.PRECAUTIONS, dlg.TOOLS):
         page = dlg.content_stack.widget(index)
         card = page.findChild(Card)
         assert card is not None
         assert card.width() <= tips_dialog.TipsPage.CONTENT_MAX_WIDTH
     dlg.close()
+
+
+def test_page_content_uses_the_same_centered_column_as_preferences(qt_app):
+    """En-tête, onglets et cartes partagent la colonne centrée de la page Préférences."""
+    page = tips_dialog.TipsPage([])
+    page.resize(1400, 800)
+    page.show()
+    qt_app.processEvents()
+    try:
+        side = (page.width() - page.CONTENT_MAX_WIDTH) // 2
+        margins = page.layout().contentsMargins()
+        assert margins.left() == margins.right() == side
+        assert page.header.x() == page.tab_switch.x() == page.scroll.x() == side
+        assert page.header.width() == page.CONTENT_MAX_WIDTH
+        assert page.tab_switch.width() == page.CONTENT_MAX_WIDTH
+        assert page.scroll.width() == page.CONTENT_MAX_WIDTH
+        for index in (page.TAKEOUT, page.PRECAUTIONS, page.TOOLS):
+            page.content_stack.setCurrentIndex(index)
+            qt_app.processEvents()
+            card = page.content_stack.currentWidget().findChild(Card)
+            assert card is not None
+            assert card.x() == 0 and card.width() == page.CONTENT_MAX_WIDTH
+    finally:
+        page.close()
+
+    page = tips_dialog.TipsPage([])
+    page.resize(600, 500)
+    page.show()
+    qt_app.processEvents()
+    try:
+        margins = page.layout().contentsMargins()
+        assert margins.left() == margins.right() == 16
+        assert page.scroll.width() == page.width() - 32
+        for index in (page.TAKEOUT, page.PRECAUTIONS, page.TOOLS):
+            page.content_stack.setCurrentIndex(index)
+            qt_app.processEvents()
+            card = page.content_stack.currentWidget().findChild(Card)
+            assert card is not None
+            assert card.x() == 0
+            assert card.width() == page.scroll.viewport().width()
+    finally:
+        page.close()
 
 
 def test_precautions_include_the_copy_advice(qt_app):
@@ -289,5 +397,9 @@ def test_guide_follows_the_language(qt_app):
         descriptions = {module_id: desc for module_id, _name, desc in dlg.steps}
         assert ("Restore dates and GPS positions from a Google Photos export into your files"
                 == descriptions["takeout"])
+        assert dlg.tab_switch.tabText(dlg.TOOLS) == "Tools"
+        tools = {module_id: desc for module_id, _name, desc in dlg.tools}
+        assert "BLAKE2b" in tools["dedup"]
+        assert "ExifTool" in tools["tags"] and "can be kept" in tools["tags"]
     finally:
         i18n.uninstall(qt_app)

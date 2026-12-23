@@ -58,8 +58,8 @@ class InstallTarget:
 # chaque clé à un suffixe de fichier ; ce tableau empêche aussi qu'un type d'installation
 # reçoive le paquet d'une autre plateforme (un RPM ne doit jamais recevoir un .deb, etc.).
 KIND_ASSET_KEYS: dict[InstallKind, frozenset[str]] = {
-    InstallKind.INNO: frozenset({"windows-x64-installer"}),
-    InstallKind.PORTABLE: frozenset({"windows-x64-portable"}),
+    InstallKind.INNO: frozenset({"windows-x64-installer", "windows-arm64-installer"}),
+    InstallKind.PORTABLE: frozenset({"windows-x64-portable", "windows-arm64-portable"}),
     InstallKind.DMG: frozenset({"macos-arm64-dmg", "macos-x64-dmg"}),
     InstallKind.APPIMAGE: frozenset({"linux-x64-appimage"}),
     InstallKind.DEB: frozenset({"linux-x64-deb"}),
@@ -363,6 +363,16 @@ def linux_package_name(kind: InstallKind, executable: Path, *, runner=None) -> s
     return None
 
 
+def _windows_arch() -> str:
+    """« arm64 » pour un Python natif ARM64, « x64 » sinon (y compris x64 émulé sous ARM64).
+
+    Un Python x64 émulé sur Windows 11 ARM64 rapporte « AMD64 » : le paquet x64 reste alors
+    demandé, comme avant. Seul un binaire natif ARM64 reçoit les fichiers ARM64.
+    """
+    machine = platform.machine().lower()
+    return "arm64" if machine in ("arm64", "aarch64") else "x64"
+
+
 def _windows_target(executable: Path) -> InstallTarget:
     if _windows_package_full_name():
         return InstallTarget(InstallKind.STORE, None)
@@ -370,10 +380,11 @@ def _windows_target(executable: Path) -> InstallTarget:
     installed_at = _windows_inno_location()
     is_inno = (app_dir / "unins000.exe").is_file() or (
         installed_at is not None and _is_under(app_dir, installed_at, case_insensitive=True))
+    arch = _windows_arch()
     if is_inno:
-        return InstallTarget(InstallKind.INNO, "windows-x64-installer",
+        return InstallTarget(InstallKind.INNO, f"windows-{arch}-installer",
                              install_path=executable, install_root=app_dir)
-    return InstallTarget(InstallKind.PORTABLE, "windows-x64-portable",
+    return InstallTarget(InstallKind.PORTABLE, f"windows-{arch}-portable",
                          install_path=executable, install_root=app_dir)
 
 

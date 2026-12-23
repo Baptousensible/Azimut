@@ -1250,11 +1250,16 @@ def test_dedup_caption_height_adapts_to_long_text(qapp, tmp_path):
 
 
 def test_action_bar_stays_visible_below_the_scrolling_content(qapp, tmp_path):
-    from azimut.ui.controls import HoldConfirmButton
+    from azimut.ui.controls import CountdownButton, HoldConfirmButton
     win = _window(qapp, [_group(1, tmp_path)])
     try:
         assert isinstance(win.btn_undo, HoldConfirmButton)
         assert "Maintenez" in win.btn_undo.toolTip()
+        assert isinstance(win.run_button, CountdownButton)
+        assert isinstance(win.btn_apply, CountdownButton)
+        from azimut.ui import icons
+        assert icons.icon_name(win.btn_apply.icon()) == "trash"
+        assert "10 secondes" in win.run_button.toolTip()
         assert not win.central_scroll.isAncestorOf(win.action_bar)
         win.resize(1250, 800)
         win.show()
@@ -1270,6 +1275,19 @@ def test_action_bar_stays_visible_below_the_scrolling_content(qapp, tmp_path):
         assert win.action_bar.geometry().bottom() <= win.centralWidget().height()
         for button in (win.run_button, win.cancel_button, win.btn_apply, win.btn_undo, win.btn_export):
             assert button.geometry().right() <= win.action_bar.width()
+        win.btn_apply.setEnabled(True)
+        qapp.processEvents()
+        apply_before = win.btn_apply.geometry()
+        export_before = win.btn_export.geometry()
+        win.btn_apply.click()
+        qapp.processEvents()
+        assert win.btn_apply.is_counting_down()
+        assert win.btn_apply.geometry() == apply_before
+        assert win.btn_export.geometry() == export_before
+        win.btn_apply.cancel_countdown()
+        qapp.processEvents()
+        assert not win.btn_apply.is_counting_down()
+        assert win.btn_apply.geometry() == apply_before
     finally:
         win.close()
 

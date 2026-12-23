@@ -29,7 +29,7 @@ from azimut.core.storage import LocalJsonStorage
 from azimut.core import workers as workers_mod
 from azimut.core.workers import BaseWorker
 from azimut.ui import module_window as mw
-from azimut.ui.controls import HoldConfirmButton
+from azimut.ui.controls import CountdownButton, HoldConfirmButton
 from azimut.ui.flow_layout import FlowLayout
 from azimut.ui.module_window import ModuleWindow
 from azimut.ui.preferences_dialog import PreferencesDialog, PreferencesPage, describe_binary
@@ -213,6 +213,9 @@ def test_standard_toolbar_buttons_and_shortcuts(make_window):
 
     action_buttons = {win.run_button: ("Démarrer", "Ctrl+Return"),
                       win.cancel_button: ("Annuler", "Esc")}
+    assert isinstance(win.run_button, CountdownButton)
+    assert "10 secondes" in win.run_button.toolTip() and "maintenez" in win.run_button.toolTip()
+    assert win.run_button.accessibleDescription() == win.run_button.toolTip()
     for btn, (text, shortcut) in action_buttons.items():
         assert win.action_layout.indexOf(btn) >= 0
         assert not win.toolbar.isAncestorOf(btn)
@@ -272,13 +275,33 @@ def test_default_state_and_run_controls(make_window):
     assert win.windowTitle() == "Azimut Fake"
 
 
-def test_buttons_call_hooks(make_window):
+def test_buttons_call_hooks(make_window, qt_app):
     win = make_window()
+    win.run_button._countdown_ms = 100
     win.run_button.click()
-    assert win.calls == ["run"]
+    assert win.calls == [] and win.run_button.is_counting_down()
+    assert wait_until(qt_app, lambda: win.calls == ["run"])
+    assert not win.run_button.is_counting_down()
     win.set_run_enabled(False)
     win.run_button.click()
+    assert not win.run_button.is_counting_down()
+    QTest.qWait(30)
     assert win.calls == ["run"]
+
+
+def test_run_button_shortcut_and_menu_wait_for_the_countdown(make_window, qt_app):
+    win = make_window()
+    win.run_button._countdown_ms = 100
+    win.show()
+    win.activateWindow()
+    qt_app.processEvents()
+    win._run_action.trigger()
+    assert win.calls == [] and win.run_button.is_counting_down()
+    assert wait_until(qt_app, lambda: win.calls == ["run"])
+    QTest.keyClick(win, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
+    assert win.calls == ["run"] and win.run_button.is_counting_down()
+    assert wait_until(qt_app, lambda: win.calls == ["run", "run"])
+    assert not win.run_button.is_counting_down()
 
 
 def test_clear_list_confirmation_is_safe_by_default(make_window, monkeypatch):

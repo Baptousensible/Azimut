@@ -8,7 +8,9 @@ import re
 from types import SimpleNamespace
 
 import pytest
+from PySide6.QtCore import QPoint
 from PySide6.QtGui import QColor, QFont
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTabBar, QVBoxLayout, QWidget
 
 from azimut.core import binaries, system_accessibility
@@ -321,6 +323,34 @@ def test_selected_table_row_keeps_semantic_colors(manager, qt_app):
         table.close()
 
 
+@pytest.mark.parametrize("style", ["bar", "outline"])
+def test_selected_table_row_keeps_its_alternate_background(manager, qt_app, style):
+    """Une ligne sélectionnée garde sa bande alternée, en barre comme en encadré."""
+    from azimut.ui.widgets import Column, DataTable
+
+    manager.set_theme("light")
+    manager.apply(qt_app)
+    manager.set_selection_style(style)
+    table = DataTable([Column("name", "Nom", width=420)])
+    table.data_model.set_rows([{"name": "a"}, {"name": "b"}, {"name": "c"}])
+    table.resize(520, 160)
+    table.show()
+    try:
+        for row, expected in ((0, "surface"), (1, "surface_alt")):
+            table.selectRow(row)
+            qt_app.processEvents()
+            image = table.viewport().grab().toImage()
+            selected = table.visualRect(table.model().index(row, 0))
+            assert _same_pixel(image, 320, selected.center().y(), token(expected))
+        QTest.mouseMove(table.viewport(), QPoint(320, selected.center().y()))
+        qt_app.processEvents()
+        image = table.viewport().grab().toImage()
+        assert _same_pixel(image, 320, selected.center().y(), token("surface_alt"))
+    finally:
+        manager.set_selection_style("bar")
+        table.close()
+
+
 def test_tree_current_row_marker_handles_the_branch_column(manager, qt_app):
     """Un arbre indenté marque sa ligne courante même si x = 0 est la colonne des chevrons."""
     from PySide6.QtGui import QStandardItem, QStandardItemModel
@@ -566,18 +596,19 @@ def test_regular_cards_keep_their_opaque_surface():
 
 def test_high_contrast_uses_stronger_border():
     assert palette("light")["border"] == "#9fb3c6"
-    assert palette("light", high_contrast=True)["border"] == "#94a3b8"
-    assert "#94a3b8" in build_qss("light", high_contrast=True)
+    assert palette("light", high_contrast=True)["border"] == "#64748b"
+    assert "#64748b" in build_qss("light", high_contrast=True)
 
 
 def test_borders_and_selection_marker_meet_non_text_contrast(manager):
     """En contraste élevé, les kits gardent un liseré perceptible ; la marque de sélection reste lisible."""
     from azimut.core.prefs import KITS
     from azimut.ui.theme import selection_color
-    for kit in ("dune", "boreale", "graphite", "amethyste"):
+    for kit in KITS:
         for theme in ("light", "dark"):
             pal = palette(theme, high_contrast=True, kit=kit)
-            assert _wcag(pal["border"], pal["surface"]) >= 3.0, (kit, theme)
+            for background in ("surface", "bg", "surface_sunken"):
+                assert _wcag(pal["border"], pal[background]) >= 3.0, (kit, theme, background)
     for kit in KITS:
         for theme in ("light", "dark"):
             manager.set_theme(theme)

@@ -30,7 +30,7 @@ from azimut.modules.convert import advanced
 from azimut.ui.controls import MirroredSlider, NoWheelComboBox, SwitchRow, attach_value_bubble, fit_combo_to_panel
 from azimut.ui.theme import scaled
 from azimut.modules.convert.profiles import (
-    AUDIO_CODECS, PROFILES, Profile, audio_codecs_for, get_profile, profiles_for,
+    AUDIO_CODECS, AUDIO_COPY, PROFILES, Profile, audio_codecs_for, get_profile, profiles_for,
 )
 
 DEFAULT_MISSING_REASON = "encodeur manquant"
@@ -198,8 +198,9 @@ class CodecPanel(QWidget):
         self._containers: dict[str, QWidget] = {}
         self._video_audio_containers: dict[str, QWidget] = {}
         self._reset_buttons: dict[str, QPushButton] = {}
-        self._labels: dict[str, str] = {p.id: p.label for p in PROFILES}
-        self._descriptions: dict[str, str] = {p.id: p.description for p in PROFILES}
+        all_profiles = (*PROFILES, AUDIO_COPY)
+        self._labels: dict[str, str] = {p.id: p.label for p in all_profiles}
+        self._descriptions: dict[str, str] = {p.id: p.description for p in all_profiles}
         self._unavailable: dict[str, str] = {}
         self._encoders: Collection[str] | None = None
         self._build()
@@ -450,11 +451,11 @@ class CodecPanel(QWidget):
             row.set_choices(range(1, advanced.max_parallel(kind) + 1), 1)
             row.valueChanged.connect(lambda value, k=kind: self._on_parallel_value(k, value))
             controls_lay.addWidget(row)
-        hint = QLabel(self.tr("Chaque fichier utilise le réglage Threads ci-dessus : en manuel, gardez "
-                              "« fichiers simultanés × threads » dans la limite des cœurs de la machine."))
-        hint.setProperty("role", "muted")
-        hint.setWordWrap(True)
-        controls_lay.addWidget(hint)
+        self.parallel_hint = QLabel(self.tr("Chaque fichier utilise le réglage Threads ci-dessus : en manuel, gardez "
+                                        "« fichiers simultanés × threads » dans la limite des cœurs de la machine."))
+        self.parallel_hint.setProperty("role", "muted")
+        self.parallel_hint.setWordWrap(True)
+        controls_lay.addWidget(self.parallel_hint)
         for chk in (self.chk_low_priority, self.chk_memory):
             chk.toggled.connect(lambda _c: self.performanceChanged.emit())
             controls_lay.addWidget(chk)
@@ -491,14 +492,16 @@ class CodecPanel(QWidget):
                 and bool(advanced.hardware_kind(profile)))
 
     def _refresh_parallel_rows(self) -> None:
-        """Auto : valeurs calculées et curseurs bloqués ; manuel : les valeurs choisies reviennent."""
+        """Auto : réglages par famille masqués et valeurs calculées ; manuel : ils réapparaissent."""
         auto = self.chk_parallel_auto.isChecked()
         threads = advanced.clamp_threads(self.slider_threads.value())
         hardware = self._hardware_video_selected()
         for kind, row in self.parallel_rows.items():
+            row.setVisible(not auto)
             row.set_read_only(auto)
             row.set_value(advanced.auto_parallel(kind, threads, hardware_video=hardware) if auto
                           else self._manual_parallel.get(kind, 1))
+        self.parallel_hint.setVisible(not auto)
 
     def set_parallel(self, mode: str, values: Mapping[str, Any] | None = None) -> None:
         """Charge le mode et les valeurs manuelles depuis les préférences, sans émettre de signal."""
@@ -650,6 +653,8 @@ class CodecPanel(QWidget):
     def _sync_hdr(self) -> None:
         """Autorise « HDR natif » seulement avec AV1 logiciel ; le matériel reste en tone-mapping SDR."""
         profile = self._current_video_profile()
+        # Vidéo copiée telle quelle : le HDR d'origine est conservé, le réglage HDR ne s'applique pas.
+        self.hdr.setVisible(not (profile is not None and profile.video_copy))
         allowed = (profile is not None and advanced.family(profile) == "av1"
                    and not advanced.hardware_kind(profile))
         self.hdr.set_native_allowed(allowed)

@@ -31,8 +31,9 @@ REPOSITORY = "Baptousensible/Azimut"
 NOTES_URL = f"https://github.com/{REPOSITORY}/releases/tag/"
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$")
 TAG_RE = re.compile(r"^v\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$")
-# macOS Intel est construit quand le runner le permet ; les autres plateformes sont exigées.
-OPTIONAL_ASSETS = frozenset({"macos-x64-dmg"})
+# macOS Intel et Windows ARM64 sont construits quand le runner le permet ; les autres
+# plateformes sont exigées. Les paquets ARM64 deviendront obligatoires une fois le job stable.
+OPTIONAL_ASSETS = frozenset({"macos-x64-dmg", "windows-arm64-installer", "windows-arm64-portable"})
 
 
 class ManifestBuildError(Exception):

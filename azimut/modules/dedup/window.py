@@ -22,7 +22,7 @@ from azimut.modules.dedup.livephoto import DEFAULT_MAX_SECONDS
 from azimut.modules.dedup.model import ACTION_DELETE, ACTION_KEEP, KIND_LABELS, STRATEGY_LABELS, FileItem, Group, Strategy, keep_only, resolve_selection, set_actions, strategy_from_key, totals
 from azimut.modules.dedup.workers import ApplyWorker, ScanWorker, UndoWorker
 from azimut.ui import icons
-from azimut.ui.controls import CHECK_TEXT_GAP, OPTION_GAP, CheckBox, HoldConfirmButton, NoWheelComboBox, NoWheelSpinBox, SearchField, SegmentedControl, fit_combo_to_panel, set_action_available
+from azimut.ui.controls import CHECK_TEXT_GAP, OPTION_GAP, CheckBox, CountdownButton, HoldConfirmButton, NoWheelComboBox, NoWheelSpinBox, SearchField, SegmentedControl, fit_combo_to_panel, set_action_available
 from azimut.ui.file_dialog import choose_directory, choose_file, choose_save_file
 from azimut.ui.flow_layout import FlowLayout
 from azimut.ui.module_window import ModuleWindow
@@ -79,8 +79,9 @@ class DedupWindow(ModuleWindow):
         self._update_stats()
 
         self.btn_apply = self.add_action_button(
-            self.tr("Appliquer les modifications"), self._on_apply, kind="success",
+            self.tr("Appliquer les modifications"), self._on_apply, kind="success", button_class=CountdownButton,
             tooltip=self.tr("Retire les fichiers marqués « Supprimer » selon le mode choisi"))
+        self.btn_apply.set_action_icon("trash")
         self.btn_undo = self.add_action_button(
             self.tr("Annuler une application…"), self._on_undo, kind="secondary",
             tooltip=self.tr("Remet en place les fichiers d'une quarantaine à partir de son journal.csv"),

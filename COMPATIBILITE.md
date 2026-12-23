@@ -22,7 +22,7 @@ est traité en fin de document.
 |---|---|---|---|
 | Windows 10 1809 → 22H2 (x64) | Qt 6.12 : **dernière version supportant Windows 10** | `setup.exe` + `portable.zip` x64 | Fonctionne ; PySide6 borné < 6.13 (AZ-C02) |
 | Windows 11 (x64) | Qt 6.12 | idem | Fonctionne |
-| Windows 11 ARM64 | Qt 6.12 ARM64 existe, Azimut ne construit qu'en x64 | x64 | Fonctionne par **émulation x64** ; plus lent, pas de build natif |
+| Windows 11 ARM64 | Qt 6.12 ARM64, PyInstaller et Rust ARM64 | `setup.exe` + `portable.zip` x64 et ARM64 (ARM64 optionnel en 0.6.0) | Fonctionne nativement depuis la 0.6.0 ; ExifTool (Perl x64) reste émulé ; tests natifs `windows-11-arm` |
 | macOS 14.4+ Apple Silicon | PySide6 6.12 : roue `macOS 14.0+` | DMG `arm64` | Fonctionne |
 | macOS 14.4+ Intel | idem | DMG `x64` (optionnel) | Fonctionne ; runners Intel retirés en 2027 |
 | macOS 12 / 13 | **non supporté par PySide6 6.12** | bundle déclaré `14.4` | **Non supporté** ; cible déclarée conforme (AZ-C01) |
@@ -51,6 +51,12 @@ est traité en fin de document.
 borné < 6.13 (AZ-C02), fenêtres adaptées à `availableGeometry()` (AZ-C03/C14), aperçu PDF par
 moteur externe avec repli (AZ-C06), plancher glibc 2.35 assumé avec `.deb`/`.rpm` (AZ-C05/C17).
 Voir §8 et §11.
+
+**Ajout 0.6.0 — Windows 11 ARM64** : paquets natifs ARM64 (installeur et archive portable),
+tests sur le runner natif `windows-11-arm`, clés `windows-arm64-installer`/`windows-arm64-portable`
+dans le manifeste signé et choix des paquets selon l'architecture du binaire installé. ExifTool
+(Perl x64) reste exécuté par émulation x64. Les paquets ARM64 sont optionnels pour cette première
+release.
 
 ---
 
@@ -756,11 +762,11 @@ ait un sens aujourd'hui.
 
 4. ~~Dimensionner les fenêtres et dialogues selon `availableGeometry()`.~~ **Fait (AZ-C03, AZ-C14).**
 5. ~~Corriger `platform_tag()` (ARM64 Linux/Windows) et décider du support ARM64.~~
-   **Fait (AZ-C04) : tags `windows-arm64`/`linux-arm64`, paquets ARM64 non produits.**
+   **Fait (AZ-C04) : tags `windows-arm64`/`linux-arm64` ; paquets natifs Windows ARM64 ajoutés en 0.6.0 ; Linux ARM64 sans paquet.**
 6. ~~Décider du plancher Linux : build `manylinux_2_34` ou Flatpak.~~ **Décidé (AZ-C05) :
    plancher glibc 2.35 assumé, `.deb`/`.rpm` fournis, Flatpak en idée.**
 7. ~~Vérifier et tester les chemins longs Windows.~~ **Fait (AZ-C07).**
-8. Ajouter les jobs CI Wayland, X11 et ARM64. *Non fait : nécessite de modifier la CI.*
+8. Ajouter les jobs CI Wayland, X11 et ARM64. **Windows ARM64 fait en 0.6.0 (tests `windows-11-arm` + paquets natifs) ; Wayland, X11 et Linux ARM64 restent à faire.**
 
 ### Moyen terme (P2)
 

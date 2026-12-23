@@ -330,6 +330,48 @@ def test_arabic_language_reflows_all_pages_without_scrollbar(qt_app, prefs, mana
     dlg.close()
 
 
+@pytest.mark.parametrize("theme", ("light", "dark"))
+def test_appearance_tracks_keep_the_same_contrast_on_the_glass_card(
+        qt_app, prefs, manager, specs, theme):
+    """Le reflet de la carte ne doit pas éclaircir la piste du bas par rapport aux autres."""
+    manager.set_theme(theme)
+    manager.set_kit("azimut")
+    dlg = WelcomeDialog(prefs=prefs, specs=specs)
+    dlg._available_screen = lambda: (1600, 1000)
+    dlg._fit_welcome()
+    dlg.resize(1000, 800)
+    dlg.show()
+    qt_app.processEvents()
+    dlg._go_to(1, animate=False)
+    QTest.mouseMove(dlg, QPoint(5, 5))
+    qt_app.processEvents()
+    QTest.qWait(30)
+    try:
+        page = dlg.theme_page
+        image = page.grab().toImage()
+        tracks: list[str] = []
+        around: list[QColor] = []
+        for ctrl in (dlg.theme_control, dlg.kit_combo, dlg.selection_control):
+            origin = ctrl.mapTo(page, QPoint(0, 0))
+            grab = ctrl.grab().toImage()
+            slot = ctrl.width() / ctrl.count()
+            slot_index = 0 if ctrl.currentIndex() != 0 else ctrl.count() - 1
+            track = grab.pixelColor(round(slot * (slot_index + 0.5)), ctrl.height() - 5)
+            tracks.append(track.name())
+            around.append(image.pixelColor(origin.x() - 4, origin.y() + ctrl.height() // 2))
+        assert set(tracks) == {token("surface_sunken")}
+        # Un écart infime du fond de carte est normal (verre) ; avant le correctif,
+        # la piste du bas perdait plus de 10 niveaux et semblait d'une autre couleur.
+        spans = [max(getattr(color, canal)() for color in around)
+                 - min(getattr(color, canal)() for color in around)
+                 for canal in ("red", "green", "blue")]
+        assert max(spans) <= 8, ([color.name() for color in around], spans)
+    finally:
+        dlg.close()
+        dlg.deleteLater()
+        qt_app.processEvents()
+
+
 def test_zoom_change_refits_a_visible_welcome(qt_app, prefs, manager, specs):
     dlg = WelcomeDialog(prefs=prefs, specs=specs)
     dlg._available_screen = lambda: (1920, 1080)

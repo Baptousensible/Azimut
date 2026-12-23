@@ -13,7 +13,7 @@ from PySide6.QtCore import (QCoreApplication, QEvent, QItemSelectionModel, QPoin
                             Qt, QTimer)
 from PySide6.QtGui import QAction, QCloseEvent, QColor, QKeySequence, QPainter, QShortcut
 from PySide6.QtWidgets import (
-    QAbstractButton, QApplication, QDockWidget, QHBoxLayout, QInputDialog, QLabel, QMenu,
+    QAbstractButton, QApplication, QDockWidget, QFrame, QHBoxLayout, QInputDialog, QLabel, QMenu,
     QMessageBox, QPushButton, QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
 )
 
@@ -30,11 +30,14 @@ from azimut.modules.convert.engine import (
 )
 from azimut.modules.convert.codec_tree import CodecPanel
 from azimut.modules.convert.profiles import (
-    ALL_EXTS, COPY_PROFILE, KIND_LABELS, KINDS, LEGACY_PROFILES, OTHER_KIND, PROFILES, Profile, audio_codecs_for, audio_fits,
+    ALL_EXTS, AUDIO_COPY, COPY_PROFILE, KIND_LABELS, KINDS, LEGACY_PROFILES, OTHER_KIND, PROFILES, Profile,
+    audio_codecs_for, audio_fits,
     compose_video, default_profile, get_profile,
 )
+from azimut.modules.convert.probe import ChannelAnalysis
 from azimut.modules.convert.workers import (
-    ConvertOptions, ConvertWorker, EncoderProbe, ProbeWorker, ScanWorker, VerifyResult, VerifyWorker,
+    ChannelScanResult, ChannelScanWorker, ConvertOptions, ConvertWorker, EncoderProbe, ProbeWorker,
+    ScanWorker, VerifyResult, VerifyWorker,
 )
 from azimut.ui import icons
 from azimut.ui.controls import NoWheelComboBox, SwitchRow, set_action_available
@@ -259,6 +262,10 @@ class ConvertWindow(ModuleWindow):
         # changements de filtre ou de réglage : un fichier terminé reste terminé.
         self._row_states: dict[str, str] = {}
         self._row_progress: dict[str, int] = {}
+        # Son sur un seul côté : clés des vidéos à passer en mono et cache d'analyse par fichier.
+        self._mono_repair: dict[str, tuple[tuple[float, float], ...]] = {}
+        self._mono_cache: dict[str, tuple[tuple[int, int, int, int] | None, ChannelAnalysis | None]] = {}
+        self._mono_scan_pending = False                   # analyse reportée faute de FFmpeg
         # Sélection et ligne courante mémorisées par identité de fichier : un rendu
         # (filtre, réglage, ajout, conversion) ne les perd pas, même si le filtre masque
         # temporairement certaines lignes.
@@ -374,6 +381,7 @@ class ConvertWindow(ModuleWindow):
         self._sync_progress_bar_height()
         connect_theme(self, self._sync_progress_bar_height)
         lay.addWidget(self.action_bar)
+        self._build_output_prompt()
         self.pause_button = self._make_button(self.tr("Pause"), self._toggle_pause, "secondary",
                                               tooltip=self.tr("Suspendre le lancement des prochains fichiers"))
         self.pause_button.hide()
@@ -395,6 +403,9 @@ class ConvertWindow(ModuleWindow):
 
         card_o = Card(self.tr("Sortie"))
         self.chk_recursive = SwitchRow(self.tr("Sous-dossiers"))
+        self.chk_recursive.setToolTip(self.tr(
+            "Inclut aussi les fichiers des sous-dossiers quand vous ajoutez un dossier ; décoché, "
+            "seuls les fichiers directement dans le dossier sont analysés."))
         self.chk_recursive.setChecked(bool(self.prefs.get("recursive", True)))
         self.chk_recursive.toggled.connect(lambda v: self.prefs.set("recursive", bool(v)))
         self._out_dir = ""
@@ -427,6 +438,12 @@ class ConvertWindow(ModuleWindow):
             "modifiées. Décochez pour conserver l'entrelacement d'origine."))
         self.chk_deinterlace.setChecked(bool(self.prefs.get("deinterlace", True)))
         self.chk_deinterlace.toggled.connect(lambda v: self.prefs.set("deinterlace", bool(v)))
+        self.chk_mono = SwitchRow(self.tr("Passer en mono"))
+        self.chk_mono.setToolTip(self.tr(
+            "Analyse le son des vidéos de la file : les passages dont le son n'est que d'un côté sont "
+            "recentrés en mono, le reste garde sa stéréo ; un second clic annule."))
+        self.chk_mono.setChecked(bool(self.prefs.get("mono_repair", True)))
+        self.chk_mono.toggled.connect(self._on_mono_toggled)
         self.chk_takeout = SwitchRow(self.tr("Réinjecter date et GPS des JSON Google Takeout"))
         self.chk_takeout.setToolTip(self.tr("Si un JSON compagnon est trouvé à côté du fichier, sa date de prise de vue et "
                                     "sa position sont écrites dans le fichier converti (ExifTool)."))
@@ -440,15 +457,16 @@ class ConvertWindow(ModuleWindow):
         self.chk_strip_metadata.toggled.connect(lambda v: self.prefs.set("strip_metadata", bool(v)))
         card_o.body_layout.addWidget(self.chk_recursive)
         card_o.body_layout.addWidget(self.chk_deinterlace)
+        card_o.body_layout.addWidget(self.chk_mono)
         self.chk_copy_others = SwitchRow(self.tr("Copier aussi les autres fichiers (PDF, documents…)"))
         self.chk_copy_others.setToolTip(self.tr("Les fichiers qui ne sont ni des images, ni des audios, ni des vidéos sont "
                                         "copiés tels quels dans le dossier de sortie, à la même place que dans la "
                                         "source. Sans cette case, ils sont ignorés."))
-        self.chk_copy_others.setChecked(bool(self.prefs.get("copy_others", False)))
+        self.chk_copy_others.setChecked(bool(self.prefs.get("copy_others", True)))
         self.chk_copy_others.toggled.connect(self._on_copy_others_toggled)
         self.chk_skip_json = SwitchRow(self.tr("Ne pas recopier les JSON Takeout déjà réinjectés"))
         self.chk_skip_json.setToolTip(self._skip_json_base_tooltip())
-        self.chk_skip_json.setChecked(bool(self.prefs.get("skip_takeout_json", False)))
+        self.chk_skip_json.setChecked(bool(self.prefs.get("skip_takeout_json", True)))
         self.chk_skip_json.toggled.connect(lambda v: self.prefs.set("skip_takeout_json", bool(v)))
         self.chk_takeout.toggled.connect(self._sync_skip_json_enabled)
         self.chk_copy_others.toggled.connect(self._sync_skip_json_enabled)
@@ -468,9 +486,9 @@ class ConvertWindow(ModuleWindow):
         self.set_side_panel(scroll, self.tr("Réglages"))
         self._build_settings_rail()
         self._lockables: list[QWidget] = [self.codec_tree, self.chk_recursive, self.btn_out, self.btn_verify,
-                                          self.btn_preview,
+                                          self.btn_preview, self.output_prompt,
                                           self.cmb_filter, self.btn_large, self.btn_remove, self.btn_clear,
-                                          self.chk_name_ext, self.chk_deinterlace, self.chk_takeout,
+                                          self.chk_name_ext, self.chk_deinterlace, self.chk_mono, self.chk_takeout,
                                           self.chk_strip_metadata, self.chk_copy_others, self.chk_skip_json]
         self._sync_skip_json_enabled()
         self._update_large_filter()
@@ -478,6 +496,55 @@ class ConvertWindow(ModuleWindow):
         self._load_advanced()
         self._refresh_queue_actions()
         self._refresh_hardware_status()
+
+    def _build_output_prompt(self) -> None:
+        """Zone interactive proposée au démarrage quand aucun dossier de sortie n'est choisi."""
+        prompt = self.output_prompt = QFrame()
+        prompt.setObjectName("OutputPrompt")
+        prompt.setAccessibleName(self.tr("Choisir une destination de sortie"))
+        prompt.setVisible(False)
+        layout = QVBoxLayout(prompt)
+        layout.setContentsMargins(scaled(12), scaled(8), scaled(12), scaled(10))
+        layout.setSpacing(scaled(6))
+        header = QHBoxLayout()
+        header.setContentsMargins(0, 0, 0, 0)
+        header.setSpacing(scaled(6))
+        title = self.output_prompt_title = QLabel(self.tr("Choisir une destination de sortie"))
+        title.setProperty("role", "title")
+        title.setWordWrap(True)
+        header.addWidget(title, 1)
+        close = self.output_prompt_close = QToolButton()
+        close.setObjectName("OutputPromptClose")
+        close.setAutoRaise(True)
+        close.setCursor(Qt.CursorShape.PointingHandCursor)
+        close.setIcon(icons.icon("cross", "muted", scaled(14)))
+        close.setIconSize(QSize(scaled(14), scaled(14)))
+        close.setToolTip(self.tr("Fermer"))
+        close.setAccessibleName(self.tr("Fermer"))
+        close.clicked.connect(self._dismiss_output_prompt)
+        header.addWidget(close)
+        layout.addLayout(header)
+        text = self.output_prompt_text = QLabel(self.tr(
+            "Aucun dossier de sortie n'est choisi. Choisissez un dossier, ou utilisez le dossier par défaut "
+            "« <source>_Converted » à côté de chaque dossier ajouté. Un dossier est obligatoire pour les "
+            "fichiers ajoutés isolément."))
+        text.setWordWrap(True)
+        text.setProperty("role", "muted")
+        layout.addWidget(text)
+        buttons = QHBoxLayout()
+        buttons.setContentsMargins(0, 0, 0, 0)
+        buttons.setSpacing(scaled(8))
+        choose = self.output_prompt_choose = QPushButton(self.tr("Choisir un dossier…"))
+        choose.setProperty("kind", "primary")
+        choose.clicked.connect(self._choose_output_from_prompt)
+        buttons.addWidget(choose)
+        default = self.output_prompt_default = QPushButton(self.tr("Utiliser le dossier par défaut"))
+        default.setProperty("kind", "secondary")
+        default.clicked.connect(self._use_default_output)
+        buttons.addWidget(default)
+        buttons.addStretch(1)
+        layout.addLayout(buttons)
+        self.action_bar.layout().insertWidget(0, prompt)
 
     # ── Format et qualité ───────────────────────────────────────────────────
     def _build_format_card(self) -> QWidget:
@@ -964,6 +1031,9 @@ class ConvertWindow(ModuleWindow):
                 self.codec_tree.set_hardware_status(
                     self.tr("FFmpeg introuvable : matériel GPU indéterminable."))
         self._refresh_run_state()
+        if self._bins_ok and self._mono_scan_pending:
+            self._mono_scan_pending = False
+            QTimer.singleShot(0, self._resume_mono_scan)
         return self._bins_ok
 
     def _available_backends(self) -> list[tuple[str, list[str]]]:
@@ -1223,10 +1293,11 @@ class ConvertWindow(ModuleWindow):
     def _prune_tracking(self) -> None:
         """Oublie l'état, la progression et la sélection des fichiers retirés de la file."""
         keys = {path_key(item.path) for item in self._items}
-        for mapping in (self._row_states, self._row_progress, self._sizes_out):
+        for mapping in (self._row_states, self._row_progress, self._sizes_out, self._mono_cache):
             for key in list(mapping):
                 if key not in keys:
                     mapping.pop(key, None)
+        self._mono_repair = {key: value for key, value in self._mono_repair.items() if key in keys}
         self._selection_keys = [key for key in self._selection_keys if key in keys]
         if self._current_key not in keys:
             self._current_key = None
@@ -1268,14 +1339,11 @@ class ConvertWindow(ModuleWindow):
         set_action_available(self.btn_clear, bool(self._items) and not busy)
         self._sync_focus_controls()
         self._refresh_run_state()
+        self._sync_output_prompt()
 
     def _refresh_run_state(self) -> None:
-        """« Démarrer la conversion » n'est actif que si la file et les prérequis sont prêts."""
-        output = self._out_dir.strip()
-        isolated = any(item.root is None for item in self._items)
-        output_ok = not isolated or (bool(output) and not Path(
-            os.path.abspath(os.path.expanduser(output))).is_file())
-        self.set_run_enabled(bool(self._items) and self._bins_ok and output_ok)
+        """« Démarrer la conversion » reste actif dès que la file et FFmpeg sont prêts."""
+        self.set_run_enabled(bool(self._items) and self._bins_ok)
 
     def _view_row(self, item_index: int) -> int | None:
         """Ligne affichée pour un fichier de la file, ou None s'il est masqué par le filtre."""
@@ -1318,11 +1386,16 @@ class ConvertWindow(ModuleWindow):
         key = path_key(item.path)
         size_out = self._sizes_out.get(key)
         progress = self._row_progress.get(key)
+        profile_text = _format_text(profiles[item.kind])
+        if (item.kind == "video" and key in self._mono_repair
+                and self.codec_tree.selected("video_audio") != AUDIO_COPY.id):
+            mono_marker = self.tr("Mono")
+            profile_text = f"{profile_text} · {mono_marker}"
         return {"file": shown, "kind": _translate_in("ConvertWindow", KIND_TEXT.get(item.kind, KIND_LABELS[item.kind])),
                 "date": _format_file_date(item.mtime), "_sort_date": item.mtime,
                 "size": format_size(item.size), "_sort_size": item.size,
                 "size_out": format_size(size_out) if size_out else "", "_sort_size_out": size_out or 0,
-                "profile": _format_text(profiles[item.kind]),
+                "profile": profile_text,
                 "state": _translate_in("ConvertWindow", STATE_TEXT.get(state, state)),
                 "progress": "" if progress is None else f"{progress} %", "_tag": state_tag(state)}
 
@@ -1348,6 +1421,149 @@ class ConvertWindow(ModuleWindow):
                         on_failed=lambda _m: self._after_worker(), on_cancelled=self._after_worker,
                         import_progress=self.drop.import_progress)
 
+    # ── Son sur un seul côté : passage en mono ────────────────────────────
+    def _mono_enabled(self) -> bool:
+        """Vrai si le passage automatique en mono est activé dans la carte Sortie."""
+        return bool(self.chk_mono.isChecked())
+
+    @staticmethod
+    def _mono_signature(path: Path) -> tuple[int, int, int, int] | None:
+        """Empreinte légère d'un fichier (taille, dates et inode), ou None s'il est illisible."""
+        try:
+            st = path.stat()
+        except OSError:
+            return None
+        return (st.st_size, st.st_mtime_ns, st.st_ctime_ns, st.st_ino)
+
+    def _mono_cache_lookup(self, item: SourceItem) -> tuple[bool, ChannelAnalysis | None]:
+        entry = self._mono_cache.get(path_key(item.path))
+        if entry is None:
+            return False, None
+        signature, analysis = entry
+        if signature is None or self._mono_signature(item.path) != signature:
+            return False, None
+        return True, analysis
+
+    def _apply_mono_from_cache(self) -> None:
+        """Marque les vidéos dont l'analyse en cache signale un passage sur un seul côté."""
+        mapping: dict[str, tuple[tuple[float, float], ...]] = {}
+        if self._mono_enabled():
+            for item in self._items:
+                if item.kind != "video":
+                    continue
+                cached, analysis = self._mono_cache_lookup(item)
+                if cached and analysis is not None and analysis.has_issue:
+                    mapping[path_key(item.path)] = analysis.intervals
+        self._mono_repair = mapping
+
+    def _on_mono_toggled(self, checked: bool) -> None:
+        """Active ou coupe le passage en mono depuis la carte Sortie."""
+        if self.is_busy():
+            self.chk_mono.blockSignals(True)
+            try:
+                self.chk_mono.setChecked(not checked)
+            finally:
+                self.chk_mono.blockSignals(False)
+            return
+        self.prefs.set("mono_repair", bool(checked))
+        self._mono_scan_pending = False
+        if not checked:
+            had_repair = bool(self._mono_repair)
+            self._mono_repair = {}
+            self._render_queue()
+            if had_repair:
+                self.log_panel.append_log(
+                    "INFO", "Recentrage en mono désactivé : les vidéos gardent leur son d'origine.")
+            return
+        self._start_mono_scan()
+
+    def _start_mono_scan(self) -> None:
+        """Analyse le son des vidéos de la file (cache d'abord, puis FFmpeg en fond)."""
+        if self.is_busy() or not self._mono_enabled():
+            return
+        if not self._bins_ok:
+            self._mono_scan_pending = False
+            if not self._locate_binaries(log=True):
+                self._mono_scan_pending = True
+                return
+        if self._ffmpeg is None or self._ffprobe is None:
+            self._mono_scan_pending = True
+            return
+        self._mono_scan_pending = False
+        videos = [item for item in self._items if item.kind == "video"]
+        if not videos:
+            self.log_panel.append_log("INFO", "Aucune vidéo dans la file : ajoutez des vidéos à analyser.")
+            return
+        pending: list[SourceItem] = []
+        for item in videos:
+            cached, _analysis = self._mono_cache_lookup(item)
+            if not cached:
+                pending.append(item)
+        if not pending:
+            self._apply_mono_from_cache()
+            self._log_mono_summary(0, had_analysis=True)
+            self._render_queue()
+            return
+        self.log_panel.append_log("INFO", f"Analyse du son de {len(pending)} vidéo(s)…")
+        snapshot = {path_key(item.path): self._mono_signature(item.path) for item in pending}
+        worker = ChannelScanWorker(pending, self._ffmpeg, self._ffprobe)
+        self.run_worker(worker,
+                        on_completed=lambda result: self._on_mono_scanned(result, snapshot),
+                        on_failed=self._on_mono_scan_ended,
+                        on_cancelled=self._on_mono_scan_ended,
+                        lock_widgets=self._lockables)
+
+    def _on_mono_scanned(self, result: object,
+                         snapshot: dict[str, tuple[int, int, int, int] | None]) -> None:
+        if isinstance(result, ChannelScanResult):
+            for key in result.analyzed:
+                signature = snapshot.get(key)
+                if signature is not None:
+                    self._mono_cache[key] = (signature, result.flagged.get(key))
+            for key in result.skipped_keys:
+                signature = snapshot.get(key)
+                if signature is not None:
+                    self._mono_cache[key] = (signature, None)
+            # Un échec d'analyse (délai, erreur FFmpeg) n'est pas mis en cache : il sera retenté.
+            self._apply_mono_from_cache()
+            self._log_mono_summary(result.checked, had_analysis=True, failed=result.failed)
+        self._render_queue()
+        self._after_worker()
+
+    def _on_mono_scan_ended(self, _value: object = None) -> None:
+        self._render_queue()
+        self._after_worker()
+
+    def _log_mono_summary(self, checked: int, *, had_analysis: bool, failed: int = 0) -> None:
+        if not self._mono_enabled():
+            return
+        if self._mono_repair:
+            self.log_panel.append_log(
+                "INFO", f"{len(self._mono_repair)} vidéo(s) avec des passages sur un côté à recentrer en mono.")
+        elif not failed and (checked or had_analysis):
+            self.log_panel.append_log(
+                "INFO", "Aucune vidéo avec un son uniquement d'un côté n'a été trouvée.")
+        if failed:
+            self.log_panel.append_log(
+                "WARN", f"{failed} vidéo(s) : analyse du son impossible ; elles seront réessayées.")
+
+    def _refresh_mono_repair(self) -> None:
+        """Retire les vidéos dont le fichier a changé depuis l'analyse (taille, dates ou inode)."""
+        if not self._mono_enabled():
+            self._mono_repair = {}
+            return
+        if not self._mono_repair:
+            return
+        before = self._mono_repair
+        self._apply_mono_from_cache()
+        if self._mono_repair != before:
+            self._render_queue()
+
+    def _resume_mono_scan(self) -> None:
+        if self.is_busy() or not self._mono_enabled():
+            return
+        self._start_mono_scan()
+
     def _on_scanned(self, result: object) -> None:
         new: list[SourceItem] = []
         dup = 0
@@ -1359,15 +1575,14 @@ class ConvertWindow(ModuleWindow):
             self._keys.add(key)
             new.append(it)
         if new:
-            if not self._out_dir and any(i.root is None for i in new):
-                last = str(self.prefs.get("output_dir", "") or "")
-                if last:
-                    self._set_output_dir(last)          # fichiers isolés : dernier dossier utilisé
             self._items.extend(new)
             self._render_queue()
         self.log_panel.append_log("INFO", f"{len(new)} fichier(s) ajouté(s) à la file"
                                           + (f" ({dup} déjà présent(s))." if dup else "."))
+        rescan_mono = self._mono_enabled() and any(it.kind == "video" for it in new)
         self._after_worker()
+        if rescan_mono:
+            QTimer.singleShot(0, self._resume_mono_scan)
 
     def _skip_json_base_tooltip(self) -> str:
         return self.tr("Les JSON dont la date et la position sont écrites dans le fichier converti "
@@ -1416,6 +1631,7 @@ class ConvertWindow(ModuleWindow):
         self._keys = {path_key(i.path) for i in self._items}
         self._prune_tracking()
         self._render_queue()
+        self._clear_output_if_empty()
 
     def _on_remove(self) -> None:
         if self.is_busy():
@@ -1428,6 +1644,7 @@ class ConvertWindow(ModuleWindow):
         self._keys = {path_key(i.path) for i in self._items}
         self._prune_tracking()
         self._render_queue()
+        self._clear_output_if_empty()
         if self._focus_mode and not self._items:
             self._set_focus_mode(False)
 
@@ -1436,6 +1653,7 @@ class ConvertWindow(ModuleWindow):
             return
         if not self.confirm_clear_list():
             return
+        self._hide_output_prompt()
         self._items.clear()
         self._keys.clear()
         self._visible.clear()
@@ -1443,27 +1661,85 @@ class ConvertWindow(ModuleWindow):
         self._sizes_out.clear()
         self._row_states.clear()
         self._row_progress.clear()
+        self._mono_repair.clear()
+        self._mono_cache.clear()
         self._selection_keys.clear()
         self._current_key = None
         self.table.data_model.clear()
         self._refresh_queue_actions()
+        self._clear_output_if_empty()
         if self._focus_mode:
             self._set_focus_mode(False)
 
-    def _choose_output_dir(self) -> None:
-        """Choisit le dossier de sortie ; vide = « <source>_Converted » à côté des sources."""
-        if self.is_busy():
+    # ── Zone de choix du dossier de sortie ────────────────────────────────
+    def _show_output_prompt(self) -> None:
+        """Affiche la zone interactive qui propose de choisir une destination de sortie."""
+        prompt = getattr(self, "output_prompt", None)
+        if prompt is None:
             return
+        has_default = bool(self._items) and not any(item.root is None for item in self._items)
+        self.output_prompt_default.setVisible(has_default)
+        prompt.setVisible(True)
+        prompt.raise_()
+        self.output_prompt_choose.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    def _hide_output_prompt(self, *, restore_focus: bool = False) -> None:
+        prompt = getattr(self, "output_prompt", None)
+        if prompt is None:
+            return
+        was_visible = not prompt.isHidden()
+        prompt.hide()
+        if restore_focus and was_visible and not self.is_busy():
+            self.btn_out.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    def _dismiss_output_prompt(self, _checked: bool = False) -> None:
+        self._hide_output_prompt(restore_focus=True)
+
+    def _sync_output_prompt(self) -> None:
+        """Met la zone à jour quand la file change pendant qu'elle est affichée."""
+        prompt = getattr(self, "output_prompt", None)
+        if prompt is None or prompt.isHidden():
+            return
+        if not self._items:
+            self._hide_output_prompt()
+            return
+        self.output_prompt_default.setVisible(not any(item.root is None for item in self._items))
+
+    def _choose_output_from_prompt(self, _checked: bool = False) -> None:
+        """Choisit un dossier depuis la zone, puis lance la conversion."""
+        if self._choose_output_dir():
+            self.on_run()
+
+    def _use_default_output(self, _checked: bool = False) -> None:
+        """Continue avec « <source>_Converted » à côté des dossiers ajoutés."""
+        if self.is_busy() or not self._items or any(item.root is None for item in self._items):
+            return
+        self._hide_output_prompt()
+        self.on_run(use_default_output=True)
+
+    def _choose_output_dir(self) -> str:
+        """Choisit le dossier de sortie ; renvoie le chemin choisi, ou vide si annulé."""
+        if self.is_busy():
+            return ""
         start = self._out_dir or str(self.prefs.get("output_dir", "") or "")
         chosen = choose_directory(self, self.tr("Choisir le dossier de sortie"), start)
         if chosen:
             self._set_output_dir(chosen)
+            return str(chosen)
+        return ""
 
     def _set_output_dir(self, path: str) -> None:
         self._out_dir = str(path or "").strip()
         self.prefs.set("output_dir", self._out_dir)
+        if self._out_dir:
+            self._hide_output_prompt()
         self._refresh_out_button()
         self._refresh_run_state()
+
+    def _clear_output_if_empty(self) -> None:
+        """File vidée : oublie la sortie choisie pour que le prochain ajout reparte vide."""
+        if not self._items and self._out_dir:
+            self._set_output_dir("")
 
     def _refresh_out_button(self, _theme: str = "") -> None:
         hint = self.tr("Laisser vide : « <source>_Converted » à côté de chaque dossier ajouté. "
@@ -1522,6 +1798,7 @@ class ConvertWindow(ModuleWindow):
     # ── Conversion ──────────────────────────────────────────────────────────
     def _convert_options(self) -> ConvertOptions:
         """Options hors profil, construites depuis les réglages visibles."""
+        self._refresh_mono_repair()
         tree = self.codec_tree
         strip = self.chk_strip_metadata.isChecked()
         return ConvertOptions(name_ext=self.chk_name_ext.isChecked(), takeout=self.chk_takeout.isChecked(),
@@ -1530,13 +1807,15 @@ class ConvertWindow(ModuleWindow):
                               deinterlace=self.chk_deinterlace.isChecked(),
                               strip_metadata=strip,
                               low_priority=tree.chk_low_priority.isChecked(),
-                              memory_guard=tree.chk_memory.isChecked())
+                              memory_guard=tree.chk_memory.isChecked(),
+                              mono_repair=dict(self._mono_repair))
 
     def _on_preview(self) -> None:
         """Aperçu sans écriture : sorties prévues, taille des sources, espace libre."""
         if not self._items:
             self.log_panel.append_log("WARN", "La file est vide : ajoutez des fichiers ou des dossiers.")
             return
+        self._refresh_mono_repair()
         profiles = self._profiles()
         txt = self._out_dir.strip()
         out_dir = Path(os.path.abspath(os.path.expanduser(txt))) if txt else None
@@ -1548,7 +1827,8 @@ class ConvertWindow(ModuleWindow):
                                 check_disk=True, name_ext=self.chk_name_ext.isChecked(),
                                 manifests=manifests, hardware_failed=self._hardware_failed,
                                 deinterlace=self.chk_deinterlace.isChecked(),
-                                strip_metadata=self.chk_strip_metadata.isChecked())
+                                strip_metadata=self.chk_strip_metadata.isChecked(),
+                                mono_repair=set(self._mono_repair))
         todo = [j for j in jobs if j.state == STATE_PENDING and j.dest is not None]
         total = sum(j.item.size for j in todo)
         lines = [self.tr("{count} fichier(s) à convertir, {size} de sources.").format(
@@ -1573,22 +1853,21 @@ class ConvertWindow(ModuleWindow):
             lines.append(self.tr("… et {count} autre(s).").format(count=len(todo) - 40))
         plain_message(self, QMessageBox.Icon.Information, self.tr("Aperçu"), "\n".join(lines))
 
-    def on_run(self) -> None:
+    def on_run(self, *, use_default_output: bool = False) -> None:
         if self.is_busy():
             return
         self._flush_pending_prefs()
         if not self._items:
+            self._hide_output_prompt()
             self.log_panel.append_log("WARN", "La file est vide : ajoutez des fichiers ou des dossiers.")
             return
         if not self._locate_binaries(log=True) or self._ffmpeg is None or self._ffprobe is None:
             return
         # Une seule décision pour le contrôle et pour le worker : une liste de détection qui
         # appartient à un autre FFmpeg ne doit ni bloquer le départ ni filtrer les profils.
-        self._probe_timer.stop()              # une sonde en attente ne doit pas partir pendant le lot
+        # Le contrôle est fait avant d'arrêter la sonde : un simple rappel de dossier de sortie
+        # ne doit pas l'interrompre.
         was_probing = self._probe_worker is not None
-        if was_probing:
-            self._cancel_probe()
-        # Si une sonde était en cours, le worker sonde lui-même : aucune liste partielle ou périmée.
         encoders = self._encoders if not was_probing and self._encoders_for == self._ffmpeg else None
         hardware_failed = self._hardware_failed if encoders is not None else frozenset()
         profiles = self._profiles()
@@ -1601,6 +1880,9 @@ class ConvertWindow(ModuleWindow):
             if reason:
                 blocked.append((profiles[kind], reason))
         if blocked:
+            self._probe_timer.stop()
+            if was_probing:
+                self._cancel_probe()
             details = "\n".join(f"• {_profile_label(profile.label)} — {self._reason_text(reason)}"
                                for profile, reason in blocked)
             # Contenu constant (libellés de profils et raisons internes, jamais de nom de fichier) :
@@ -1612,13 +1894,19 @@ class ConvertWindow(ModuleWindow):
                 .format(details=details))
             return
         txt = self._out_dir.strip()
+        if not txt:
+            has_default = not any(item.root is None for item in self._items)
+            if not (use_default_output and has_default):
+                self._show_output_prompt()
+                return
+        self._hide_output_prompt()
+        self._probe_timer.stop()              # une sonde en attente ne doit pas partir pendant le lot
+        if was_probing:
+            self._cancel_probe()
+        # Si une sonde était en cours, le worker sonde lui-même : aucune liste partielle ou périmée.
         # Un chemin relatif saisi à la main serait refusé par les fichiers d'arguments ExifTool :
         # on le fixe ici, une fois pour toutes, avant de lancer le worker.
         out_dir = Path(os.path.abspath(os.path.expanduser(txt))) if txt else None
-        if out_dir is None and any(i.root is None for i in self._items):
-            self.log_panel.append_log("ERR", "Choisissez un dossier de sortie : il est obligatoire pour les "
-                                             "fichiers ajoutés isolément.")
-            return
         if out_dir is not None and out_dir.exists() and not out_dir.is_dir():
             self.log_panel.append_log("ERR", f"Le dossier de sortie est un fichier : {out_dir}")
             return

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Collection
@@ -129,6 +130,188 @@ def parse_media_probe(text: str) -> MediaProbe | None:
             else:
                 probe.subs.append(s)
     return probe
+
+
+# ── Analyse des canaux : repérer un son présent d'un seul côté ───────────────
+# Le son est rééchantillonné à 8 kHz et découpé en fenêtres de 0,25 s ; `astats` mesure le niveau RMS
+# de chaque voie. Un côté est considéré comme muet quand il est très bas (< -45 dBFS) et au moins 25 dB
+# sous l'autre voie : un simple déséquilibre de balance stéréo ne déclenche donc rien.
+CHANNEL_SCAN_RATE = 8000
+CHANNEL_SCAN_FRAME_SAMPLES = 2000
+CHANNEL_SCAN_FRAME_SECONDS = 0.25
+ONE_SIDED_QUIET_DB = -45.0
+ONE_SIDED_GAP_DB = 25.0
+#: Durée minimale d'un passage sur un côté pour être recentré : de brefs déséquilibres dans un vrai stéréo
+#: (instrument isolé, réplique pannée) restent donc intacts.
+ONE_SIDED_MIN_SECONDS = 2.0
+#: Silence maximal à l'intérieur d'un passage : au-delà, deux fragments courts séparés par une longue pause
+#: ne se cumulent pas pour atteindre la durée minimale.
+ONE_SIDED_MAX_GAP_SECONDS = 0.75
+CHANNEL_SCAN_FILTER = (
+    f"aresample={CHANNEL_SCAN_RATE},asetnsamples=n={CHANNEL_SCAN_FRAME_SAMPLES}:p=0,"
+    "astats=metadata=1:reset=1:measure_perchannel=RMS_level:measure_overall=none,"
+    "ametadata=mode=print:file=-"
+)
+_CHANNEL_PTS_RE = re.compile(r"pts_time:([^\s]+)")
+_CHANNEL_LEVEL_RE = re.compile(r"^lavfi\.astats\.(\d+)\.RMS_level=(.*)$")
+
+
+@dataclass(frozen=True)
+class ChannelAnalysis:
+    """Résultat de l'analyse des deux voies : passages retenus (≥ 2 s sur un côté) et leur durée cumulée."""
+    intervals: tuple[tuple[float, float], ...] = ()
+    one_sided_seconds: float = 0.0
+    duration: float = 0.0
+
+    @property
+    def has_issue(self) -> bool:
+        return bool(self.intervals)
+
+
+def build_channel_scan_command(ffmpeg: str | Path, source: str | Path, *,
+                               audio_index: int | None = None) -> list[str]:
+    """Commande ffmpeg qui mesure le niveau RMS de chaque voie sans écrire de fichier.
+
+    `audio_index` cible la piste audio choisie par la sonde (index de flux ffprobe) ; sans lui, la première.
+    """
+    target = f"0:{int(audio_index)}" if audio_index is not None else "0:a:0"
+    return [str(ffmpeg), "-hide_banner", "-nostdin", "-v", "error", *input_flags(0, source),
+            "-i", input_spec(source), "-map", target, "-vn", "-sn", "-dn",
+            "-af", CHANNEL_SCAN_FILTER, "-f", "null", "-"]
+
+
+class ChannelLevelMeter:
+    """Analyse incrémentale de la sortie ``ametadata`` d'``astats`` (une instance par fichier)."""
+
+    def __init__(self) -> None:
+        self._pts: float | None = None
+        self._levels: dict[int, float] = {}
+        self._index = 0
+        self._last_start: float | None = None
+        self._frames = 0
+        self._channels: set[int] = set()
+        self._duration = 0.0
+        self._active_seconds = 0.0
+        self._intervals: list[tuple[float, float]] = []
+        self._open_start: float | None = None
+        self._open_end: float | None = None
+        self._open_active = 0.0
+
+        self._closed = False
+        self._result: ChannelAnalysis | None = None
+
+    @staticmethod
+    def _parse_db(raw: str) -> float | None:
+        value = raw.strip().lower()
+        if value == "-inf":
+            return -300.0
+        if value in ("inf", "+inf"):
+            return 300.0
+        try:
+            number = float(value)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if math.isnan(number):
+            return None
+        if number == float("-inf"):
+            return -300.0
+        if number == float("inf"):
+            return 300.0
+        return number
+
+    def feed(self, line: str) -> None:
+        """Consomme une ligne de métadonnées ; une nouvelle frame finalise la précédente."""
+        if self._closed:
+            return
+        text = str(line).strip()
+        if not text:
+            return
+        if text.startswith("frame:"):
+            self._finish_frame()
+            match = _CHANNEL_PTS_RE.search(text)
+            self._pts = None
+            if match:
+                try:
+                    value = float(match.group(1))
+                except (TypeError, ValueError, OverflowError):
+                    value = None
+                if value is not None and math.isfinite(value):
+                    self._pts = value
+            self._levels = {}
+            return
+        match = _CHANNEL_LEVEL_RE.match(text)
+        if not match:
+            return
+        try:
+            channel = int(match.group(1))
+        except (TypeError, ValueError):
+            return
+        level = self._parse_db(match.group(2))
+        if level is not None:
+            self._levels[channel] = level
+
+    def _close_open(self) -> None:
+        if (self._open_start is not None and self._open_end is not None
+                and self._open_end > self._open_start
+                and self._open_active >= ONE_SIDED_MIN_SECONDS):
+            self._intervals.append((self._open_start, self._open_end))
+            self._active_seconds += self._open_active
+        self._open_start = self._open_end = None
+        self._open_active = 0.0
+
+    def _finish_frame(self) -> None:
+        if not self._levels:
+            return
+        index = self._index
+        self._index += 1
+        start = self._pts
+        if start is None or not math.isfinite(start) or start < 0:
+            start = index * CHANNEL_SCAN_FRAME_SECONDS
+        if self._last_start is not None and start < self._last_start:
+            start = self._last_start + CHANNEL_SCAN_FRAME_SECONDS
+        self._last_start = start
+        if 1 in self._levels:
+            self._channels.add(1)
+        if 2 in self._levels:
+            self._channels.add(2)
+        if 1 not in self._levels or 2 not in self._levels:
+            return
+        left, right = self._levels[1], self._levels[2]
+        end = start + CHANNEL_SCAN_FRAME_SECONDS
+        self._frames += 1
+        self._duration = max(self._duration, end)
+        loud = max(left, right)
+        quiet = min(left, right)
+        one_sided = (quiet <= ONE_SIDED_QUIET_DB and loud >= ONE_SIDED_QUIET_DB
+                     and loud - quiet >= ONE_SIDED_GAP_DB)
+        if one_sided:
+            if (self._open_start is not None and self._open_end is not None
+                    and start - self._open_end > ONE_SIDED_MAX_GAP_SECONDS + 1e-6):
+                self._close_open()       # silence trop long : le passage précédent est terminé
+            if self._open_start is None:
+                self._open_start = start
+                self._open_active = 0.0
+            self._open_active += CHANNEL_SCAN_FRAME_SECONDS
+            self._open_end = end
+            return
+        if loud < ONE_SIDED_QUIET_DB:
+            return                         # silence des deux côtés : prolonge brièvement le passage en cours
+        self._close_open()
+
+    def close(self) -> ChannelAnalysis | None:
+        """Termine l'analyse ; None si la piste n'a pas livré deux voies exploitables."""
+        if self._closed:
+            return self._result
+        self._closed = True
+        self._finish_frame()
+        self._close_open()
+        self._levels = {}
+        if self._frames == 0 or self._channels != {1, 2}:
+            self._result = None
+        else:
+            self._result = ChannelAnalysis(tuple(self._intervals), round(self._active_seconds, 3),
+                                           round(self._duration, 3))
+        return self._result
 
 
 def hdr_to_sdr_filter(trc: str | None, filters: Collection[str] | None) -> str:

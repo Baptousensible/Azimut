@@ -1,6 +1,6 @@
 # Publier Azimut (GitHub Actions)
 
-Une release se fabrique toute seule : on pousse un tag `vX.Y.Z`, GitHub compile sur Linux, Windows et macOS,
+Une release se fabrique toute seule : on pousse un tag `vX.Y.Z`, GitHub compile sur Linux, Windows (x64 et ARM64) et macOS,
 teste chaque paquet, puis joint les fichiers à la page « Releases ». Tout est gratuit (voir « Coût » plus bas).
 
 | Plateforme | Fichier produit | Contenu |
@@ -9,10 +9,11 @@ teste chaque paquet, puis joint les fichiers à la page « Releases ». Tout est
 | Linux — Fedora, RHEL 10+, openSUSE | `Azimut-X.Y.Z-linux-x86_64.rpm` | idem, au format RPM |
 | Linux — portable (Arch, Gentoo…) | `Azimut-X.Y.Z-linux-x86_64.tar.gz` | idem, à extraire et lancer sans installation |
 | Linux — toutes distributions | `Azimut-X.Y.Z-linux-x86_64.AppImage` | idem, exécutable unique sans installation |
-| Windows | `Azimut-X.Y.Z-windows-x64-setup.exe` (installeur) et `…-portable.zip` | application + Qt + FFmpeg + ExifTool |
+| Windows (x64) | `Azimut-X.Y.Z-windows-x64-setup.exe` (installeur) et `…-windows-x64-portable.zip` | application + Qt + FFmpeg + ExifTool |
+| Windows 11 ARM64 | `Azimut-X.Y.Z-windows-arm64-setup.exe` (installeur) et `…-windows-arm64-portable.zip` | application + Qt + FFmpeg/FFprobe natifs ARM64 ; ExifTool (Perl x64) émulé ; optionnel pour l'instant |
 | macOS | `Azimut-X.Y.Z-macos-arm64.dmg` (Apple Silicon) et `…-macos-x64.dmg` (Intel) | application + Qt + FFmpeg + ExifTool + Perl portable |
 
-**Systèmes minimaux** : macOS 14.4 (Sonoma) ou plus récent (limite de Qt 6.12, déclarée dans `LSMinimumSystemVersion`), Windows 10 1809 ou plus récent, Linux x86_64 avec glibc ≥ 2.35. Windows et Linux ARM64 : pas de paquet ; l'application détecte l'architecture et utilise alors FFmpeg et ExifTool du système.
+**Systèmes minimaux** : macOS 14.4 (Sonoma) ou plus récent (limite de Qt 6.12, déclarée dans `LSMinimumSystemVersion`), Windows 10 1809 ou plus récent (x64), Windows 11 ARM64 (paquets natifs ARM64, optionnels pour la première release ; le paquet x64 reste utilisable par émulation), Linux x86_64 avec glibc ≥ 2.35. Linux ARM64 : pas de paquet ; l'application détecte l'architecture et utilise alors FFmpeg et ExifTool du système.
 
 L'utilisateur final n'a **rien** à installer : FFmpeg, FFprobe, ExifTool (et le Perl dont ExifTool a besoin sous
 Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.
@@ -210,7 +211,7 @@ Apple Developer (99 $/an, signature + notarisation) : ce n'est pas gratuit, donc
 
 ## Ce que fait le workflow
 
-1. **test** : `pytest` sous Ubuntu (Python 3.11 et 3.12), Windows et macOS (Python 3.12).
+1. **test** : `pytest` sous Ubuntu (Python 3.11 et 3.12), Windows x64, Windows 11 ARM64 et macOS (Python 3.12).
 2. **lint** : `ruff check` sur `main.py`, `azimut`, `tests`, `tools` et `packaging` ; il est
    bloquant pour `package`.
 3. **audit** : `pip-audit` sur les dépendances distribuées ; il est bloquant pour `package`.
@@ -236,21 +237,18 @@ le brouillon existant est supprimé et recréé proprement. Une release **déjà
 jamais modifiée par ce workflow : pour corriger une release publique, incrémentez la version
 (le manifeste et les assets publiés ne doivent pas être remplacés sous les clients).
 
-La version Intel de macOS est marquée « optionnelle » : si sa construction ou son test échoue, la release
-peut partir sans elle (Apple a abandonné Intel et GitHub retirera ses runners Intel en 2027) ; vérifiez la
-liste des artefacts avant d'approuver. En revanche, une **panne de l'attestation SLSA** ne supprime plus le
-DMG : l'upload est conservé dès que le test du paquet a réussi, et le DMG Intel est alors publié sans
-attestation. `SHA256SUMS.txt` et la signature du manifeste restent la référence d'intégrité. Pour supprimer
-Intel, effacez sa ligne dans la matrice de `build.yml`.
+La version Intel de macOS et les paquets Windows ARM64 sont marqués « optionnels » : si leur
+construction ou leur test échoue, la release peut partir sans eux (Apple a abandonné Intel et GitHub
+retirera ses runners Intel en 2027 ; Windows ARM64 démarre et deviendra obligatoire une fois son job
+stable) ; vérifiez la liste des artefacts avant d'approuver. En revanche, une **panne de l'attestation
+SLSA** ne supprime plus un paquet : l'upload est conservé dès que le test du paquet a réussi, et le
+paquet est alors publié sans attestation. `SHA256SUMS.txt` et la signature du manifeste restent la
+référence d'intégrité. Pour supprimer Intel, effacez sa ligne dans la matrice de `build.yml`.
 
-**Exception 0.5.1** : le job `release` télécharge aussi l'artefact `Azimut-macos-x64` du run `main`
-`50424769187` (celui de la 0.5.0) et joint `Azimut-0.5.0-macos-x64.dmg` à la release 0.5.1, car ce DMG
-n'avait pas pu être construit lors de la 0.5.0 (panne réseau du job). L'étape est limitée au tag
-`v0.5.1` (`if: github.ref_name == 'v0.5.1'`). Le fichier n'entre pas dans le manifeste signé (le
-générateur ne lit que les fichiers de la version publiée), mais il figure dans `SHA256SUMS.txt` ; son
-attestation de provenance est celle du run `main` 50424769187, pas celle du run de tag. L'artefact
-GitHub expire après 14 jours ; relancer la release au-delà échouerait à cette étape. Après la 0.5.1,
-supprimez l'étape « Joindre le DMG macOS Intel de la 0.5.0 » du job `release`.
+Les paquets Windows ARM64 (`windows-arm64-installer`, `windows-arm64-portable`) sont optionnels
+dans `packaging/make_update_manifest.py` tant que leur job n'est pas déclaré stable : une release
+sans eux reste valide. Un binaire ARM64 natif demande ces clés ; le paquet x64 (y compris émulé sur
+ARM64) continue de demander `windows-x64-installer` / `windows-x64-portable`.
 
 ## Réglages
 

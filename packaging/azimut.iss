@@ -1,10 +1,22 @@
 ; Installeur Windows d'Azimut (Inno Setup 6.3+, gratuit).
 ; Compilation : ISCC.exe /DAppVersion=1.2.3 packaging\azimut.iss   (depuis la racine du dépôt)
+;               ARM64 : ajouter /DAzimutArm64=1 (même script, exécutables ARM64)
 ; Prérequis : dist\Azimut\ (python packaging\build.py) et packaging\azimut.ico (python packaging\make_icons.py).
-; Résultat : release\Azimut-<version>-windows-x64-setup.exe
+; Résultat : release\Azimut-<version>-windows-x64-setup.exe (ou -windows-arm64-setup.exe)
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
+#endif
+
+; Architecture : x64 par défaut ; /DAzimutArm64=1 produit l'installeur ARM64 (Windows 11 ARM64).
+#ifdef AzimutArm64
+  #define ArchAllowed "arm64"
+  #define ArchInstallMode "arm64"
+  #define ArchSuffix "windows-arm64"
+#else
+  #define ArchAllowed "x64compatible"
+  #define ArchInstallMode "x64compatible"
+  #define ArchSuffix "windows-x64"
 #endif
 
 [Setup]
@@ -20,14 +32,14 @@ DefaultDirName={autopf}\Azimut
 DefaultGroupName=Azimut
 DisableProgramGroupPage=yes
 OutputDir=..\release
-OutputBaseFilename=Azimut-{#AppVersion}-windows-x64-setup
+OutputBaseFilename=Azimut-{#AppVersion}-{#ArchSuffix}-setup
 SetupIconFile=azimut.ico
 UninstallDisplayIcon={app}\Azimut.exe
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
+ArchitecturesAllowed={#ArchAllowed}
+ArchitecturesInstallIn64BitMode={#ArchInstallMode}
 ; Installation sans droits administrateur par défaut (dans le profil de l'utilisateur) ; la boîte de
 ; dialogue propose l'installation pour tous les utilisateurs si la personne le souhaite.
 PrivilegesRequired=lowest

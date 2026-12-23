@@ -43,6 +43,30 @@ def _present(name: str, prefs=None) -> binaries.BinaryInfo:
     return binaries.BinaryInfo(name, Path("/x") / name, "system", "1.0")
 
 
+def _rect_in(widget: QWidget, ancestor: QWidget) -> tuple[int, int, int, int]:
+    point = widget.mapTo(ancestor, QPoint(0, 0))
+    return (point.x(), point.y(), widget.width(), widget.height())
+
+
+def _toast_pill_rect(toast, ancestor: QWidget) -> tuple[float, float, float, float]:
+    """Rectangle cible de la capsule, dans les coordonnées de ``ancestor``."""
+    z, width, height, center_y = toast._metrics()
+    if toast.inline:
+        left, span = toast._available_span(z)
+        center_x = left + span / 2.0
+    else:
+        center_x = toast.width() / 2.0
+    origin = toast.mapTo(ancestor, QPoint(0, 0))
+    return (origin.x() + center_x - width / 2.0, origin.y() + center_y - height / 2.0,
+            width, height)
+
+
+def _overlaps(a: tuple[float, float, float, float],
+              b: tuple[float, float, float, float]) -> bool:
+    return (min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]) > 0.5
+            and min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]) > 0.5)
+
+
 class FakeWindow(QMainWindow):
     busyChanged = Signal(bool)
 
@@ -1071,6 +1095,204 @@ def test_sleep_guard_notification_follows_the_power_state(make_atlas, monkeypatc
         assert _wait_until(lambda: not notice.isVisible())
         assert not notice.is_closing()
     finally:
+        win.close()
+
+
+@pytest.mark.parametrize(("width", "height", "zoom", "open_module", "sleep_stays_open"), [
+    (1250, 900, 1.0, False, False),
+    (1200, 900, 1.25, True, False),
+    (1250, 900, 1.0, True, True),
+])
+def test_toast_and_sleep_guard_never_overlap(make_atlas, themed_app, monkeypatch,
+                                              width, height, zoom, open_module,
+                                              sleep_stays_open):
+    """Le toast et le témoin de veille partagent le couloir sans jamais se recouvrir."""
+    state = {"active": False}
+    monkeypatch.setattr(atlas_window.power, "is_active", lambda: state["active"])
+    monkeypatch.setattr(atlas_window, "load_window_class", lambda spec: FakeWindow)
+    themed_app.set_zoom(zoom)
+    win = make_atlas([_spec("fa")])
+    win.resize(width, height)
+    win.show()
+    QApplication.processEvents()
+    win._sleep_guard_timer.stop()
+    try:
+        if open_module:
+            win.open_module("fa")
+            QTest.qWait(win.HEADER_ANIMATION_MS + 30)
+        lane = win.notification_lane
+        assert _wait_until(lambda: lane.isVisible() and lane.width() > 0)
+        state["active"] = True
+        win._sync_sleep_guard()
+        QApplication.processEvents()
+        notice = win.sleep_guard_notification
+        assert notice is not None
+        notice.auto_collapse_ms = 60000
+        assert _wait_until(lambda: not notice._entering and notice._progress >= 0.999)
+
+        origin = win._windows["fa"] if open_module else win
+        toast = notify_window(origin, "Traitement terminé",
+                              "12 fichier(s) traité(s) · 0 erreur(s)")
+        QApplication.processEvents()
+        assert _wait_until(lambda: not notice._entering and (
+            notice._progress >= 0.999 if sleep_stays_open else notice._progress == 0.0))
+        assert notice.is_expanded() is sleep_stays_open
+
+        central = win.centralWidget()
+        lane_rect = _rect_in(lane, central)
+        notice_rect = _rect_in(notice, central)
+        pill = _toast_pill_rect(toast, central)
+        for rect in (notice_rect, pill):
+            assert rect[0] >= lane_rect[0] - 1
+            assert rect[0] + rect[2] <= lane_rect[0] + lane_rect[2] + 1
+            assert rect[1] >= lane_rect[1] - 1
+            assert rect[1] + rect[3] <= lane_rect[1] + lane_rect[3] + 1
+        assert not _overlaps(pill, notice_rect)
+    finally:
+        state["active"] = False
+        win._sync_sleep_guard()
+        toast = getattr(win, "_azimut_notification", None)
+        if toast is not None:
+            toast.dismiss()
+        win.close()
+
+
+def test_sleep_guard_uses_the_right_of_its_anchor_in_rtl(make_atlas, monkeypatch):
+    """En lecture droite-gauche, le témoin et le toast passent de l'autre côté du bouton."""
+    state = {"active": False}
+    monkeypatch.setattr(atlas_window.power, "is_active", lambda: state["active"])
+    win = make_atlas([_spec("fa")])
+    win.resize(1250, 900)
+    win.show()
+    QApplication.processEvents()
+    win._sleep_guard_timer.stop()
+    try:
+        win.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        QTest.qWait(120)
+        lane = win.notification_lane
+        assert _wait_until(lambda: lane.isVisible() and lane.width() > 0)
+        state["active"] = True
+        win._sync_sleep_guard()
+        QApplication.processEvents()
+        notice = win.sleep_guard_notification
+        assert notice is not None
+        notice.auto_collapse_ms = 60000
+        assert _wait_until(lambda: not notice._entering and notice._progress >= 0.999)
+
+        central = win.centralWidget()
+        anchor_rect = _rect_in(win.page_buttons[win.PAGE_TOOLS], central)
+        lane_rect = _rect_in(lane, central)
+        notice_rect = _rect_in(notice, central)
+        assert notice._inline
+        assert anchor_rect[0] + anchor_rect[2] <= lane_rect[0]
+        assert notice_rect[0] >= anchor_rect[0] + anchor_rect[2]
+        assert notice_rect[0] <= anchor_rect[0] + anchor_rect[2] + 12
+        assert notice_rect[0] + notice_rect[2] <= lane_rect[0] + lane_rect[2]
+        assert lane_rect[0] <= notice_rect[0]
+
+        toast = notify_window(win, "Traitement terminé",
+                              "12 fichier(s) traité(s) · 0 erreur(s)")
+        QApplication.processEvents()
+        assert _wait_until(lambda: not notice._entering)
+        notice_rect = _rect_in(notice, central)
+        pill = _toast_pill_rect(toast, central)
+        assert not _overlaps(pill, notice_rect)
+        assert pill[0] >= lane_rect[0] - 1
+        assert pill[0] + pill[2] <= lane_rect[0] + lane_rect[2] + 1
+    finally:
+        state["active"] = False
+        win._sync_sleep_guard()
+        toast = getattr(win, "_azimut_notification", None)
+        if toast is not None:
+            toast.dismiss()
+        win.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+        win.close()
+
+
+def test_sleep_guard_bounce_stays_inside_the_lane(make_atlas, monkeypatch):
+    """Le rebond d'ouverture du témoin ne déborde jamais du couloir de notification."""
+    state = {"active": False}
+    monkeypatch.setattr(atlas_window.power, "is_active", lambda: state["active"])
+    win = make_atlas([_spec("fa")])
+    win.resize(1250, 900)
+    win.show()
+    QApplication.processEvents()
+    win._sleep_guard_timer.stop()
+    try:
+        lane = win.notification_lane
+        assert _wait_until(lambda: lane.isVisible() and lane.width() > 0)
+        state["active"] = True
+        win._sync_sleep_guard()
+        notice = win.sleep_guard_notification
+        assert notice is not None
+        central = win.centralWidget()
+        lane_rect = _rect_in(lane, central)
+        peak = 0.0
+        deadline = time.monotonic() + 1.5
+        while time.monotonic() < deadline:
+            QApplication.processEvents()
+            QTest.qWait(10)
+            if notice.isVisible():
+                peak = max(peak, notice._progress)
+                rect = _rect_in(notice, central)
+                assert rect[0] >= lane_rect[0] - 1
+                assert rect[0] + rect[2] <= lane_rect[0] + lane_rect[2] + 1
+                assert rect[1] >= lane_rect[1] - 1
+                assert rect[1] + rect[3] <= lane_rect[1] + lane_rect[3] + 1
+            if peak > 1.02 and not notice._entering:
+                break
+        assert peak > 1.02, "le ressort d'ouverture doit dépasser sa cible"
+    finally:
+        state["active"] = False
+        win._sync_sleep_guard()
+        win.close()
+
+
+def test_narrow_module_stacks_sleep_card_and_free_toast_below_header(
+        make_atlas, monkeypatch):
+    """Sans place dans le couloir, la carte de veille et le toast libérés passent sous l'en-tête."""
+    state = {"active": False}
+    monkeypatch.setattr(atlas_window.power, "is_active", lambda: state["active"])
+    monkeypatch.setattr(atlas_window, "load_window_class", lambda spec: FakeWindow)
+    win = make_atlas([_spec("fa")])
+    win.resize(776, 744)
+    win.show()
+    QApplication.processEvents()
+    win._sleep_guard_timer.stop()
+    try:
+        win.open_module("fa")
+        QTest.qWait(win.HEADER_ANIMATION_MS + 30)
+        assert _wait_until(lambda: win.notification_lane.isVisible())
+        assert win.notification_lane.width() < 120
+        state["active"] = True
+        win._sync_sleep_guard()
+        QApplication.processEvents()
+        notice = win.sleep_guard_notification
+        assert notice is not None
+        notice.auto_collapse_ms = 60000
+        assert _wait_until(lambda: not notice._entering and notice._progress >= 0.999)
+
+        central = win.centralWidget()
+        header_bottom = win.header_bar.mapTo(central, QPoint(0, win.header_bar.height())).y()
+        assert not notice._inline and notice.is_expanded()
+        notice_rect = _rect_in(notice, central)
+        assert notice_rect[1] >= header_bottom + 8
+
+        toast = notify_window(win._windows["fa"], "Convert",
+                              "3 fichier(s) traité(s) · 0 erreur(s)")
+        QApplication.processEvents()
+        assert toast.parentWidget() is central and not toast.inline
+        pill = _toast_pill_rect(toast, central)
+        z = toast._metrics()[0]
+        assert pill[1] - toast.SPOUT * z >= notice_rect[1] + notice_rect[3] + 12 - 0.5
+        assert not _overlaps(pill, notice_rect)
+        assert win.grab() is not None
+    finally:
+        state["active"] = False
+        win._sync_sleep_guard()
+        toast = getattr(win, "_azimut_notification", None)
+        if toast is not None:
+            toast.dismiss()
         win.close()
 
 

@@ -487,3 +487,12 @@ def test_native_windows_inno_builds_real_script_unsigned_and_signed(tmp_path):
     signed_bytes = output.read_bytes()
     assert signed_bytes != unsigned_bytes
     assert len(signed_bytes) > len(unsigned_bytes)
+
+    # Même script, cible ARM64 : l'installeur ARM64 porte son propre nom et n'écrase pas le x64.
+    arm_output = tmp_path / "release" / "Azimut-0.3.0-windows-arm64-setup.exe"
+    arm = subprocess.run(
+        [iscc, "/DAppVersion=0.3.0", "/DAzimutArm64=1", str(project)],
+        cwd=tmp_path, capture_output=True, text=True, timeout=120)
+    assert arm.returncode == 0, arm.stdout + arm.stderr
+    assert arm_output.is_file() and arm_output.stat().st_size > 0
+    assert output.read_bytes() == signed_bytes

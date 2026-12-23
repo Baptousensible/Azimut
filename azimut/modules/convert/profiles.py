@@ -81,6 +81,8 @@ class Profile:
     sub_codec: str = ""                         # sous-titres texte conservés : webvtt (WebM), mov_text (MP4), copy
     hdr_mode: str = "T"                         # vidéos HDR : « T » tone-mapping vers SDR, « H » HDR natif (AV1)
     only_if_encoder: bool = False               # proposé seulement si FFmpeg expose l'un des encodeurs
+    video_copy: bool = False                    # vidéo gardée telle quelle (-c:v copy), sans filtre ni réencodage
+    audio_copy: bool = False                    # audio gardé tel quel (-c:a copy), sans filtre ni réencodage
 
 
 # Profil des fichiers « autres » : aucune conversion, simple copie (option « Copier aussi les autres fichiers »).
@@ -253,6 +255,10 @@ VIDEO_CODECS: tuple[Profile, ...] = (
             VIDEO_EXTS, video_encoders=("prores_ks",), audio_encoders=("aac",), preset="hq",
             audio_bitrate="160k", even_dims=True, extra_out=("-movflags", "+faststart"),
             sub_codec="mov_text"),
+    Profile("video_mkv_original", QT_TRANSLATE_NOOP("Profiles", "Original (MKV)"), "video", ".mkv",
+            QT_TRANSLATE_NOOP("Profiles", "Garde le flux vidéo d'origine sans le réencoder, dans un conteneur MKV ; "
+            "l'audio se règle séparément."),
+            VIDEO_EXTS, video_copy=True, audio_encoders=("aac",), audio_bitrate="160k", sub_codec="copy"),
 )
 
 AUDIO_CODECS: tuple[Profile, ...] = (
@@ -291,6 +297,18 @@ AUDIO_CODECS: tuple[Profile, ...] = (
             QT_TRANSLATE_NOOP("Profiles", "WAV : PCM 24 bits non compressé, pour le montage et l'archivage audio."),
             AUDIO_EXTS, audio_encoders=("pcm_s24le",)),
 )
+
+# Conteneurs qui n'acceptent qu'une petite liste de codecs audio (WebM, OGV, MPG) : avec « Original
+# (copie) », la sortie passe en MKV pour garder la piste d'origine sans échec.
+AUDIO_COPY_MKV_EXTS: frozenset[str] = frozenset({".webm", ".ogv", ".mpg"})
+
+
+# Piste audio gardée telle quelle : proposée seulement dans la liste Audio d'une vidéo (voir audio_codecs_for).
+AUDIO_COPY = Profile(
+    "audio_copy", QT_TRANSLATE_NOOP("Profiles", "Original (copie)"), "audio", "",
+    QT_TRANSLATE_NOOP("Profiles", "Garde la piste audio d'origine sans la réencoder ; le conteneur de sortie doit "
+    "accepter son codec."),
+    frozenset(), audio_copy=True)
 
 PROFILES: tuple[Profile, ...] = IMAGE_CODECS + VIDEO_CODECS + AUDIO_CODECS
 
@@ -344,6 +362,8 @@ def profiles_for(kind: str) -> list[Profile]:
 
 def get_profile(profile_id: str) -> Profile:
     """Profil par identifiant ; KeyError si inconnu."""
+    if profile_id == AUDIO_COPY.id:
+        return AUDIO_COPY
     for p in PROFILES:
         if p.id == profile_id:
             return p
@@ -369,7 +389,10 @@ def audio_codecs_for(video: Profile | str) -> list[Profile]:
             out.append(get_profile(pid))
         except KeyError:
             continue
-    return out or list(AUDIO_CODECS)
+    out = out or list(AUDIO_CODECS)
+    if not any(p.id == AUDIO_COPY.id for p in out):
+        out.append(AUDIO_COPY)                    # « garder l'original » : toujours proposé pour une vidéo
+    return out
 
 
 def audio_fits(video: Profile | str, audio_id: str) -> bool:
@@ -378,8 +401,21 @@ def audio_fits(video: Profile | str, audio_id: str) -> bool:
 
 
 def compose_video(video: Profile, audio: Profile) -> Profile:
-    """Profil vidéo effectif : encodeurs et débit audio du codec audio choisi, réglages vidéo inchangés."""
+    """Profil vidéo effectif : encodeurs et débit audio du codec audio choisi, réglages vidéo inchangés.
+
+    Avec ``AUDIO_COPY``, le drapeau ``audio_copy`` est posé et les réglages audio sont vidés : la piste
+    d'origine est copiée telle quelle, sans filtre ni débit.
+    """
+    label = f"{video.label} + {audio.label}"
+    if audio.audio_copy:
+        changes: dict[str, object] = {"label": label, "audio_copy": True, "audio_encoders": (),
+                                       "audio_bitrate": "", "audio_filter": "", "audio_preset": ""}
+        if video.out_ext.lower() in AUDIO_COPY_MKV_EXTS:
+            base = video.label.rsplit(" (", 1)[0]
+            changes.update(label=f"{base} (MKV) + {audio.label}", out_ext=".mkv",
+                           extra_out=(), sub_codec="copy")
+        return replace(video, **changes)
     audio_preset = audio.preset if "flac" in audio.audio_encoders else ""
-    return replace(video, label=f"{video.label} + {audio.label}",
+    return replace(video, label=label, audio_copy=False,
                    audio_encoders=audio.audio_encoders, audio_bitrate=audio.audio_bitrate,
                    audio_filter=audio.audio_filter, audio_preset=audio_preset)

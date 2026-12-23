@@ -696,11 +696,13 @@ class GlassFrame(QFrame):
             painter.restore()
 
         # 4. Relief : lumière en haut, ombre portée interne en bas, sans frange colorée.
+        # Le voile reste léger : un bas de carte trop assombri change le contraste des
+        # contrôles posés dessus (les sélecteurs segmentés du bas paraissent plus pâles).
         shade = QLinearGradient(rect.topLeft(), rect.bottomLeft())
-        shade.setColorAt(0.0, QColor(255, 255, 255, 18 if dark else 34))
+        shade.setColorAt(0.0, QColor(255, 255, 255, 10 if dark else 16))
         shade.setColorAt(0.30, QColor(255, 255, 255, 0))
         shade.setColorAt(0.70, QColor(0, 0, 0, 0))
-        shade.setColorAt(1.0, QColor(0, 0, 0, 28 if dark else 18))
+        shade.setColorAt(1.0, QColor(0, 0, 0, 8 if dark else 6))
         painter.fillPath(path, QBrush(shade))
 
         # 5. Reflet de survol. Une surface interactive suit le curseur ; une carte

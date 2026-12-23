@@ -243,6 +243,7 @@ def test_every_codec_gets_the_right_sliders(window):
     assert names["video_webm_vp9"] == {"crf", "preset"}
     assert names["video_mp4_mpeg4"] == names["video_mpg_mpeg2"] == names["video_ogv_theora"] == {"quality"}
     assert names["video_mov_prores"] == {"preset"}
+    assert names["video_mkv_original"] == set()                 # flux vidéo copié : aucun réglage vidéo
     assert names["audio_mp3"] == names["audio_aac"] == names["audio_opus"] == {"bitrate"}
     assert names["audio_vorbis"] == names["audio_ac3"] == names["audio_mp2"] == {"bitrate"}
     assert names["audio_flac"] == {"preset"}                      # niveau de compression
@@ -302,14 +303,36 @@ def test_audio_choices_are_curated_per_video_codec(window):
         return [str(tree._audio_combo.itemData(i)) for i in range(tree._audio_combo.count())]
 
     tree.choose("video", "video_mp4_av1")
-    assert audio_ids() == ["audio_aac", "audio_opus", "audio_mp3"]
+    assert audio_ids() == ["audio_aac", "audio_opus", "audio_mp3", "audio_copy"]
     tree.choose("video", "video_mp4_mpeg4")
-    assert audio_ids() == ["audio_aac", "audio_mp3"]
+    assert audio_ids() == ["audio_aac", "audio_mp3", "audio_copy"]
     tree.choose("video", "video_ogv_theora")                    # Theora : Vorbis, comme décrit dans le profil
-    assert audio_ids() == ["audio_vorbis"] and tree.selected("video_audio") == "audio_vorbis"
+    assert audio_ids() == ["audio_vorbis", "audio_copy"]
+    assert tree.selected("video_audio") == "audio_vorbis"
     tree.choose("video", "video_mov_prores")                    # montage : PCM 24 bits par défaut
-    assert audio_ids() == ["audio_pcm24", "audio_wav", "audio_aac", "audio_alac"]
+    assert audio_ids() == ["audio_pcm24", "audio_wav", "audio_aac", "audio_alac", "audio_copy"]
     assert tree.selected("video_audio") == "audio_pcm24"
+
+
+def test_original_choices_keep_streams(window):
+    w, tree = window, window.codec_tree
+    video_ids = [str(tree._combos["video"].itemData(i)) for i in range(tree._combos["video"].count())]
+    assert "video_mkv_original" in video_ids
+    tree.choose("video", "video_mkv_original")
+    assert tree.selected("video_audio") == "audio_opus"           # conservé : compatible MKV
+    tree._audio_combo.setCurrentIndex(tree._audio_combo.findData("audio_copy"))
+    assert w.prefs.get("profile_video_audio") == "audio_copy"
+    eff = w._profile("video")
+    assert eff.video_copy and eff.audio_copy and eff.audio_encoders == () and eff.audio_bitrate == ""
+    assert eff.out_ext == ".mkv" and eff.label == "Original (MKV) + Original (copie)"
+    assert tree.hdr.isHidden()                                # le HDR d'origine est conservé tel quel
+    tree.choose("video", "video_mp4_h264")
+    assert tree.selected("video_audio") == "audio_copy"          # l'original reste proposé avec MP4
+    assert not w._profile("video").video_copy and w._profile("video").audio_copy
+    assert not tree.hdr.isHidden()
+    tree._audio_combo.setCurrentIndex(tree._audio_combo.findData("audio_aac"))
+    eff = w._profile("video")
+    assert not eff.audio_copy and eff.audio_encoders == ("aac",) and eff.audio_bitrate == "160k"
 
 
 def test_video_audio_slider_does_not_change_standalone_audio(window):
@@ -375,6 +398,46 @@ def test_name_ext_is_an_option_defaulting_on(qapp):
     assert not w2.chk_name_ext.isChecked()
     assert w2._convert_options().name_ext is False
     w2.close()
+
+
+def test_subfolders_option_explains_its_role_in_tooltip(qapp):
+    """Le survol de « Sous-dossiers » explique brièvement son rôle."""
+    from azimut.modules.convert.window import ConvertWindow
+
+    w = ConvertWindow()
+    w._probe_timer.stop()
+    try:
+        assert w.chk_recursive.isChecked()
+        tip = w.chk_recursive.toolTip()
+        assert "sous-dossiers" in tip and "décoché" in tip
+        assert w.chk_recursive.label.toolTip() == tip
+        assert w.chk_recursive.switch.toolTip() == tip
+    finally:
+        w.close()
+        w.deleteLater()
+        qapp.processEvents()
+
+
+def test_documents_copy_and_skip_injected_json_default_on(qapp):
+    """« Copier aussi les autres fichiers » et « Ne pas recopier les JSON… » sont actifs par défaut."""
+    from azimut.modules.convert.window import ConvertWindow
+
+    w = ConvertWindow()
+    w._probe_timer.stop()
+    try:
+        assert w.chk_copy_others.isChecked()
+        assert w.chk_skip_json.isChecked() and w.chk_skip_json.isEnabled()
+        assert w._convert_options().skip_takeout_json is True
+        w.chk_copy_others.setChecked(False)
+        assert w.prefs.get("copy_others") is False
+        assert not w.chk_skip_json.isEnabled() and w.chk_skip_json.isChecked()
+        assert w._convert_options().skip_takeout_json is False
+        w.chk_copy_others.setChecked(True)
+        assert w.chk_skip_json.isEnabled() and w._convert_options().skip_takeout_json is True
+    finally:
+        w.close()
+        w.deleteLater()
+        qapp.processEvents()
 
 
 def test_deinterlace_is_an_option_defaulting_on(qapp):
@@ -795,9 +858,18 @@ def test_window_auto_parallel_tracks_hardware_video_profile(qapp):
 def test_window_defaults_to_automatic_parallelism(qapp):
     from azimut.modules.convert.window import ConvertWindow
     w = ConvertWindow()
-    assert w.codec_tree.parallel_mode() == "auto"
-    assert w.codec_tree.parallel_values()["video"] == 1
-    assert not w.codec_tree.parallel_rows["image"].slider.isEnabled()   # valeurs calculées
+    tree = w.codec_tree
+    assert tree.parallel_mode() == "auto"
+    assert tree.parallel_values()["video"] == 1
+    assert not tree.parallel_rows["image"].slider.isEnabled()            # valeurs calculées
+    assert all(row.isHidden() for row in tree.parallel_rows.values())   # réglages masqués en auto
+    assert tree.parallel_hint.isHidden()
+    tree.chk_parallel_auto.setChecked(False)                             # manuel : ils réapparaissent
+    assert all(not row.isHidden() for row in tree.parallel_rows.values())
+    assert not tree.parallel_hint.isHidden()
+    tree.chk_parallel_auto.setChecked(True)
+    assert all(row.isHidden() for row in tree.parallel_rows.values())
+    assert tree.parallel_hint.isHidden()
     w.close()
 
 
@@ -808,6 +880,8 @@ def test_window_migrates_the_old_single_parallel_setting(qapp):
     w = ConvertWindow()
     assert w.codec_tree.parallel_mode() == "manual"
     assert w.codec_tree.parallel_values() == {"copy": 4, "image": 4, "audio": 4, "video": 4}
+    assert all(not row.isHidden() for row in w.codec_tree.parallel_rows.values())
+    assert not w.codec_tree.parallel_hint.isHidden()
     w.close()
 
 
@@ -920,8 +994,19 @@ def test_clear_queue_asks_for_confirmation(window, monkeypatch):
     assert window._items == [] and window._keys == set() and window._visible == []
 
 
-def test_run_button_waits_for_queue_and_output(window, tmp_path):
-    """« Démarrer la conversion » reste inactif tant que la file ou la sortie manque."""
+def test_convert_process_buttons_use_the_countdown_guard(window):
+    from azimut.ui.controls import CountdownButton
+    from azimut.ui.glass import LiquidButton
+
+    assert isinstance(window.run_button, CountdownButton)
+    assert isinstance(window.btn_verify, LiquidButton)
+    assert not isinstance(window.btn_verify, CountdownButton)
+    assert "10 secondes" in window.run_button.toolTip()
+    assert "10 secondes" not in window.btn_verify.toolTip()
+
+
+def test_run_button_waits_for_queue_and_binaries(window, tmp_path):
+    """« Démarrer la conversion » reste inactif sans file ou sans FFmpeg ; sans sortie, il reste cliquable."""
     from azimut.modules.convert.engine import SourceItem, path_key
 
     window._bins_ok = True
@@ -930,13 +1015,169 @@ def test_run_button_waits_for_queue_and_output(window, tmp_path):
     item = SourceItem(Path("/tmp/a.jpg"), None, "image", 1_000)
     window._items = [item]
     window._keys = {path_key(item.path)}
+    window._out_dir = ""
     window._render_queue()
-    assert not window.run_button.isEnabled()          # fichier isolé : dossier de sortie requis
+    assert window.run_button.isEnabled()               # le clic proposera de choisir une sortie
     window._set_output_dir(str(tmp_path))
     assert window.run_button.isEnabled()
+    window._bins_ok = False
+    window._refresh_run_state()
+    assert not window.run_button.isEnabled()          # FFmpeg manquant
+    window._bins_ok = True
     window._items, window._keys = [], set()
     window._render_queue()
     assert not window.run_button.isEnabled()
+
+
+def test_run_without_output_shows_interactive_output_prompt(window, monkeypatch, tmp_path):
+    """Sans sortie choisie, « Démarrer » affiche une zone interactive ; choisir un dossier lance la conversion."""
+    from azimut.modules.convert.engine import SourceItem, path_key
+
+    window._probe_timer.stop()
+    window._bins_ok = True
+    window._ffmpeg, window._ffprobe = Path("ffmpeg"), Path("ffprobe")
+    window._locate_binaries = lambda log=True: True
+    window._out_dir = ""
+    item = SourceItem(Path("/tmp/a.jpg"), None, "image", 1_000)
+    window._items = [item]
+    window._keys = {path_key(item.path)}
+    window._render_queue()
+    started: list[object] = []
+    monkeypatch.setattr(window, "run_worker", lambda worker, **_k: started.append(worker))
+    monkeypatch.setattr(engine, "disk_shortfalls", lambda *a, **k: [])
+    assert window.output_prompt.isHidden()
+
+    window.run_button.click()
+    assert not started and window.output_prompt.isHidden()
+    assert window.run_button.is_counting_down()
+    window.run_button._finish_countdown()
+    assert not started
+    assert not window.output_prompt.isHidden()
+    assert window.output_prompt_title.text() == "Choisir une destination de sortie"
+    assert window.output_prompt_choose.text() == "Choisir un dossier…"
+    assert window.output_prompt_default.isHidden()     # fichier isolé : pas de dossier par défaut
+
+    # Annuler le sélecteur laisse la zone ouverte et ne démarre rien.
+    monkeypatch.setattr("azimut.modules.convert.window.choose_directory", lambda *a, **k: "")
+    window.output_prompt_choose.click()
+    assert not started and not window.output_prompt.isHidden()
+
+    # La croix referme la zone ; un nouveau clic sur Démarrer la rouvre.
+    window.output_prompt_close.click()
+    assert window.output_prompt.isHidden() and not started
+    window.run_button.click()
+    assert window.run_button.is_counting_down() and window.output_prompt.isHidden()
+    window.run_button._finish_countdown()
+    assert not window.output_prompt.isHidden()
+
+    out = tmp_path / "out"
+    out.mkdir()
+    monkeypatch.setattr("azimut.modules.convert.window.choose_directory", lambda *a, **k: str(out))
+    window.output_prompt_choose.click()
+    assert started and window._out_dir == str(out)
+    assert window.output_prompt.isHidden()
+    assert started[0]._out_dir == out
+
+
+def test_output_prompt_offers_the_default_folder_for_folder_sources(window, monkeypatch, tmp_path):
+    """Pour des dossiers ajoutés, la zone propose le dossier par défaut « <source>_Converted »."""
+    from azimut.modules.convert.engine import SourceItem, path_key
+
+    window._probe_timer.stop()
+    window._bins_ok = True
+    window._ffmpeg, window._ffprobe = Path("ffmpeg"), Path("ffprobe")
+    window._locate_binaries = lambda log=True: True
+    window._out_dir = ""
+    src = tmp_path / "Album"
+    src.mkdir()
+    item = SourceItem(src / "photo.jpg", src, "image", 1_000)
+    window._items = [item]
+    window._keys = {path_key(item.path)}
+    window._render_queue()
+    started: list[object] = []
+    monkeypatch.setattr(window, "run_worker", lambda worker, **_k: started.append(worker))
+    monkeypatch.setattr(engine, "disk_shortfalls", lambda *a, **k: [])
+    window.on_run()
+    assert not started and not window.output_prompt.isHidden()
+    assert not window.output_prompt_default.isHidden()
+    assert window.output_prompt_default.text() == "Utiliser le dossier par défaut"
+    window.output_prompt_default.click()
+    assert started and window.output_prompt.isHidden()
+    assert started[0]._out_dir is None                  # moteur : <source>_Converted à côté du dossier
+
+
+def test_output_prompt_follows_queue_changes(window, tmp_path):
+    """La zone ouverte suit la file : option par défaut masquée en file mixte, zone fermée si vidée."""
+    from azimut.modules.convert.engine import SourceItem, path_key
+
+    window._probe_timer.stop()
+    window._out_dir = ""
+    album = tmp_path / "Album"
+    album.mkdir()
+    folder_item = SourceItem(album / "photo.jpg", album, "image", 1_000)
+    window._items = [folder_item]
+    window._keys = {path_key(folder_item.path)}
+    window._render_queue()
+    window._show_output_prompt()
+    assert not window.output_prompt.isHidden() and not window.output_prompt_default.isHidden()
+
+    isolated = SourceItem(tmp_path / "seul.jpg", None, "image", 1_000)
+    window._items = [folder_item, isolated]
+    window._keys = {path_key(folder_item.path), path_key(isolated.path)}
+    window._render_queue()
+    assert not window.output_prompt.isHidden() and window.output_prompt_default.isHidden()
+
+    window._items, window._keys = [], set()
+    window._render_queue()
+    assert window.output_prompt.isHidden()
+
+
+def test_adding_folder_and_file_keeps_output_empty(window, tmp_path, monkeypatch):
+    """Un ancien dossier mémorisé ne doit pas préremplir la sortie après un ajout."""
+    old = tmp_path / "Ancien"
+    old.mkdir()
+    window.prefs.set("output_dir", str(old))
+    window._out_dir = ""
+    window._refresh_out_button()
+    folder = tmp_path / "Album"
+    folder.mkdir()
+    (folder / "photo.jpg").write_bytes(b"x")
+    single = tmp_path / "seul.jpg"
+    single.write_bytes(b"x")
+    for path in (folder, single):
+        items = engine.scan_inputs([str(path)]).items
+        assert items
+        window._on_scanned(items)
+        assert window._out_dir == ""
+        assert window.btn_out.text() == "Sortie…"
+    assert window.prefs.get("output_dir") == str(old)
+    # Un choix explicite ne reste pas après un vidage complet de la file.
+    chosen = tmp_path / "Choisi"
+    chosen.mkdir()
+    window._set_output_dir(str(chosen))
+    monkeypatch.setattr(window, "confirm_clear_list", lambda: True)
+    window._on_clear()
+    assert window._items == []
+    assert window._out_dir == "" and window.btn_out.text() == "Sortie…"
+    assert window.prefs.get("output_dir") == ""
+    window._on_scanned(engine.scan_inputs([str(folder)]).items)
+    assert window._out_dir == "" and window.btn_out.text() == "Sortie…"
+    # Retirer le dernier élément vide aussi la sortie.
+    window._set_output_dir(str(chosen))
+    window.table.selectRow(0)
+    window._on_remove()
+    assert window._items == []
+    assert window._out_dir == "" and window.btn_out.text() == "Sortie…"
+    # Décocher « Copier aussi les autres fichiers » peut aussi vider la file.
+    window._set_output_dir(str(chosen))
+    other = folder / "notes.pdf"
+    other.write_bytes(b"x")
+    window._items = [engine.SourceItem(other, folder, engine.OTHER_KIND, 1)]
+    window._keys = {engine.path_key(other)}
+    window._render_queue()
+    window._on_copy_others_toggled(False)
+    assert window._items == []
+    assert window._out_dir == "" and window.btn_out.text() == "Sortie…"
 
 
 def test_output_dir_button_sets_and_resets_path(window, monkeypatch, tmp_path):

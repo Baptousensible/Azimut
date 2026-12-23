@@ -97,26 +97,64 @@ def test_every_kit_palette_has_all_tokens(kit, theme):
 
 @pytest.mark.parametrize(("kit", "theme", "expected"), [
     ("dune", "light", {"bg": "#e6dccb", "surface": "#fbf7ef", "border": "#c4ad91",
-                       "accent": "#b45309", "accent_hover": "#9a3f0c", "text": "#3a2618"}),
-    ("dune", "dark", {"bg": "#17120f", "surface": "#241c17", "border": "#49382c",
-                      "accent": "#e8863a", "accent_hover": "#f6a35c", "text": "#f7efe6"}),
+                       "primary": "#0b6e7a", "primary_hover": "#095963",
+                       "accent": "#0b6e7a", "accent_hover": "#095963", "focus": "#095963",
+                       "text": "#3a2618", "warn_txt": "#715000", "warn_bg": "#ead0a0",
+                       "info_txt": "#2f5263", "info_bg": "#c8d7dc"}),
+    ("dune", "dark", {"bg": "#17120f", "surface": "#241c17", "border": "#564334",
+                      "primary": "#3ecfcf", "primary_hover": "#66dfdf",
+                      "accent": "#3ecfcf", "accent_hover": "#66dfdf", "focus": "#66dfdf",
+                      "text": "#f7efe6", "warn_txt": "#ffd592", "warn_bg": "#3f2c12",
+                      "info_txt": "#a7c7d4", "info_bg": "#1d3038"}),
     ("boreale", "light", {"bg": "#ccdbe0", "surface": "#f2f8f9", "border": "#93b3bc",
-                          "accent": "#0c7c8b", "accent_hover": "#0a6f7d", "text": "#0b2b33"}),
-    ("boreale", "dark", {"bg": "#07161c", "surface": "#0f252d", "border": "#1d4350",
-                         "accent": "#2ec4b6", "accent_hover": "#5eead4", "text": "#eaf7f9"}),
+                          "primary": "#b03473", "primary_hover": "#93285d",
+                          "accent": "#b03473", "accent_hover": "#93285d", "focus": "#93285d",
+                          "text": "#0b2b33", "danger": "#bc353c", "danger_hover": "#a02a31",
+                          "err_txt": "#7a1b21", "err_bg": "#e1b7b8",
+                          "info_txt": "#1f4666", "info_bg": "#b8cde2"}),
+    ("boreale", "dark", {"bg": "#07161c", "surface": "#0f252d", "border": "#26525f",
+                         "primary": "#ff7bc0", "primary_hover": "#ff9bd0",
+                         "accent": "#ff7bc0", "accent_hover": "#ff9bd0", "focus": "#ff9bd0",
+                         "text": "#eaf7f9", "danger": "#de565d", "danger_hover": "#eb757d",
+                         "err_txt": "#ff8f8c", "err_bg": "#3f2022",
+                         "info_txt": "#a6c4e6", "info_bg": "#142f43"}),
     ("graphite", "light", {"bg": "#d4d7db", "surface": "#f6f7f8", "border": "#a9b0b8",
-                           "accent": "#2b63d9", "accent_hover": "#1f4fae", "text": "#1c2228"}),
-    ("graphite", "dark", {"bg": "#0f1114", "surface": "#191c21", "border": "#333a44",
-                          "accent": "#5b9bf8", "accent_hover": "#8bbaff", "text": "#f0f2f5"}),
+                           "primary": "#946200", "primary_hover": "#7a5000",
+                           "accent": "#946200", "accent_hover": "#7a5000", "focus": "#7a5000",
+                           "text": "#1c2228", "info_txt": "#265464", "info_bg": "#c2d3d8"}),
+    ("graphite", "dark", {"bg": "#0f1114", "surface": "#191c21", "border": "#3f4753",
+                          "primary": "#ffd43b", "primary_hover": "#ffe066",
+                          "accent": "#ffd43b", "accent_hover": "#ffe066", "focus": "#ffe066",
+                          "text": "#f0f2f5", "info_txt": "#9bc7d2", "info_bg": "#17333d"}),
     ("amethyste", "light", {"bg": "#d9d2e2", "surface": "#faf7fd", "border": "#b8a9c9",
-                           "accent": "#6d28d9", "accent_hover": "#5b21b6", "text": "#2a1b3d"}),
-    ("amethyste", "dark", {"bg": "#100d15", "surface": "#1b1624", "border": "#3d3150",
-                          "accent": "#b18cff", "accent_hover": "#c9adff", "text": "#f4effa"}),
+                           "primary": "#5a7300", "primary_hover": "#485d00",
+                           "accent": "#5a7300", "accent_hover": "#485d00", "focus": "#485d00",
+                           "text": "#2a1b3d"}),
+    ("amethyste", "dark", {"bg": "#100d15", "surface": "#1d1728", "border": "#4e3f66",
+                          "primary": "#c7ed4f", "primary_hover": "#d8f773",
+                          "accent": "#c7ed4f", "accent_hover": "#d8f773", "focus": "#d8f773",
+                          "text": "#f4effa", "danger": "#e0656b", "danger_hover": "#ec8286",
+                          "err_txt": "#ff9b93", "err_bg": "#3e2124"}),
 ])
 def test_kit_palettes_match_the_approved_previews(kit, theme, expected):
     pal = palette(theme, kit=kit)
     for name, value in expected.items():
         assert pal[name] == value, (kit, theme, name)
+
+
+@pytest.mark.parametrize(("kit", "theme", "expected"), [
+    ("dune", "light", {"action": "#095963", "action_hover": "#074a52"}),
+    ("dune", "dark", {"action": "#3ecfcf", "action_hover": "#66dfdf"}),
+    ("boreale", "light", {"action": "#93285d", "action_hover": "#7a214d"}),
+    ("boreale", "dark", {"action": "#ff7bc0", "action_hover": "#ff9bd0"}),
+    ("graphite", "light", {"action": "#7a5000", "action_hover": "#654200"}),
+    ("graphite", "dark", {"action": "#ffd43b", "action_hover": "#ffe066"}),
+    ("amethyste", "light", {"action": "#485d00", "action_hover": "#3b4d00"}),
+    ("amethyste", "dark", {"action": "#c7ed4f", "action_hover": "#d8f773"}),
+])
+def test_kit_action_colors_match_the_approved_accents(kit, theme, expected):
+    glass = glass_style(theme, kit=kit)
+    assert {name: glass[name] for name in expected} == expected
 
 
 @pytest.mark.parametrize("theme", THEMES)
@@ -125,6 +163,13 @@ def test_segments_are_shared_with_the_original_kit(theme):
                  ("seg_image", "seg_audio", "seg_video", "seg_copy")}
     for kit in NEW_KITS:
         assert {name: palette(theme, kit=kit)[name] for name in reference} == reference
+
+
+@pytest.mark.parametrize("kit", NEW_KITS)
+def test_dark_borders_keep_cards_distinct_from_surfaces(kit):
+    """En sombre, les cartes gagnent un liseré plus net sans devenir criard."""
+    pal = palette("dark", kit=kit)
+    assert _wcag(pal["border"], pal["surface"]) >= 1.7
 
 
 @pytest.mark.parametrize("kit", NEW_KITS)
@@ -141,15 +186,16 @@ def test_accent_background_is_a_soft_mix_of_surface_and_accent(kit, theme):
     assert pal["accent_bg"] == expected
 
 
-@pytest.mark.parametrize("kit", NEW_KITS)
+@pytest.mark.parametrize("kit", ALL_KITS)
 @pytest.mark.parametrize("theme", THEMES)
 def test_kit_high_contrast_variants_remain_readable(kit, theme):
     low, high = palette(theme, kit=kit), palette(theme, True, kit=kit)
     expected = {
-        "dune": {"light": ("#8d7761", "#7d3007"), "dark": ("#8f8176", "#ffb877")},
-        "boreale": {"light": ("#5d7d85", "#075964"), "dark": ("#6f8b94", "#8ff5e6")},
-        "graphite": {"light": ("#71777e", "#173f8c"), "dark": ("#7f848b", "#a9caff")},
-        "amethyste": {"light": ("#7a6792", "#4c1d95"), "dark": ("#7b6b90", "#d7c3ff")},
+        "azimut": {"light": ("#64748b", "#9a3412"), "dark": ("#6683a3", "#ffb067")},
+        "dune": {"light": ("#8d7761", "#074a52"), "dark": ("#8f8176", "#9af0ee")},
+        "boreale": {"light": ("#5d7d85", "#7a214d"), "dark": ("#6f8b94", "#ffc4df")},
+        "graphite": {"light": ("#71777e", "#654200"), "dark": ("#7f848b", "#fff0a8")},
+        "amethyste": {"light": ("#7a6792", "#3b4d00"), "dark": ("#7b6b90", "#e9ffa6")},
     }
     assert (high["border"], high["focus"]) == expected[kit][theme]
     for surface in ("surface", "bg", "surface_sunken"):
@@ -187,7 +233,7 @@ def test_palette_unknown_kit_and_helpers_validate_inputs():
         build_qss("dark", kit="inconnu")
 
 
-def test_original_kit_output_is_unchanged():
+def test_original_kit_remains_default_reference():
     for theme in THEMES:
         assert build_qss(theme) == build_qss(theme, kit="azimut")
         assert build_qss(theme, high_contrast=True, reduce_transparency=True) == \
@@ -197,8 +243,8 @@ def test_original_kit_output_is_unchanged():
         assert palette(theme, kit="azimut") == palette(theme)
     assert palette("light")["border"] == "#9fb3c6"
     assert palette("dark")["border"] == "#1e3552"
-    assert palette("light", high_contrast=True)["border"] == "#94a3b8"
-    assert palette("dark", high_contrast=True)["border"] == "#54708f"
+    assert palette("light", high_contrast=True)["border"] == "#64748b"
+    assert palette("dark", high_contrast=True)["border"] == "#6683a3"
     qss = build_qss("dark")
     assert "selection-color: #ffffff" in qss
     assert "QPushButton[kind=\"primary\"] { background-color: #e8590c; color: #10171a;" in qss

@@ -269,6 +269,87 @@ def test_video_audio_codec_composition():
     assert value(cmd, "-b:a") == "192k"
 
 
+def test_video_original_copies_video_and_encodes_audio():
+    video = profiles.get_profile("video_mkv_original")
+    eff = profiles.compose_video(video, profiles.get_profile("audio_mp3"))
+    info = MediaProbe(hdr_trc="smpte2084", field_order="tt",
+                      audio=[{"index": 1, "codec_name": "aac", "channels": 2}])
+    cmd = engine.build_command(eff, Path("/in/a.mkv"), Path("/out/.a.part.mkv"), ffmpeg="ffmpeg",
+                               encoders=ALL_ENC, probe=info, hdr_filter="zscale=X")
+    assert eff.video_copy and not eff.audio_copy and eff.out_ext == ".mkv"
+    assert value(cmd, "-c:v") == "copy" and value(cmd, "-c:a") == "libmp3lame"
+    assert value(cmd, "-b:a") == "192k"
+    assert "-vf" not in cmd and "-color_trc" not in cmd and "-crf" not in cmd and "-preset" not in cmd
+    assert "-af" not in cmd and "-/filter_complex" not in cmd and "asetnsamples" not in " ".join(cmd)
+    repaired = engine.build_command(eff, Path("/in/a.mkv"), Path("/out/.a.part.mkv"), ffmpeg="ffmpeg",
+                                    encoders=ALL_ENC, probe=info, mono_intervals=[(0.0, 2.0)])
+    assert value(repaired, "-c:v") == "copy" and "asetnsamples" in value(repaired, "-af")
+    bare = engine.build_command(video, Path("/in/a.mp4"), Path("/out/.a.part.mkv"), ffmpeg="ffmpeg",
+                                encoders=ALL_ENC)
+    assert value(bare, "-c:v") == "copy" and "-vf" not in bare and value(bare, "-c:a") == "aac"
+
+
+def test_audio_original_keeps_audio_stream_and_encodes_video():
+    video = profiles.compose_video(profiles.get_profile("video_mp4_h264"), profiles.AUDIO_COPY)
+    info = MediaProbe(audio=[{"index": 1, "codec_name": "aac", "channels": 1}])
+    cmd = engine.build_command(video, Path("/in/a.mkv"), Path("/out/.a.part.mp4"), ffmpeg="ffmpeg",
+                               encoders=ALL_ENC, probe=info, mono_intervals=[(0.0, 2.0)])
+    assert video.audio_copy and not video.video_copy and video.audio_encoders == ()
+    assert value(cmd, "-c:v") == "libx264" and value(cmd, "-c:a") == "copy"
+    assert "-b:a" not in cmd and "-af" not in cmd and "-filter:a" not in cmd
+    assert "asetnsamples" not in " ".join(cmd) and "[az_mono]" not in " ".join(cmd)
+    assert "0:1" in cmd                                                     # piste audio copiée mappée
+    both = profiles.compose_video(profiles.get_profile("video_mkv_original"), profiles.AUDIO_COPY)
+    cmd = engine.build_command(both, Path("/in/a.mkv"), Path("/out/.a.part.mkv"), ffmpeg="ffmpeg",
+                               encoders=frozenset(), probe=info)
+    assert value(cmd, "-c:v") == "copy" and value(cmd, "-c:a") == "copy"
+    assert "-vf" not in cmd and "-af" not in cmd and "-b:a" not in cmd
+    assert engine.profile_unavailable_reason(both, frozenset()) is None
+    # WebM, OGV et MPG n'acceptent qu'une petite liste de codecs audio : la copie passe en MKV.
+    for pid, label in (("video_webm_av1", "AV1 (MKV)"), ("video_webm_vp9", "VP9 (MKV)"),
+                       ("video_ogv_theora", "Theora (MKV)"), ("video_mpg_mpeg2", "MPEG-2 (MKV)")):
+        restricted = profiles.compose_video(profiles.get_profile(pid), profiles.AUDIO_COPY)
+        assert restricted.audio_copy and restricted.out_ext == ".mkv"
+        assert restricted.sub_codec == "copy" and restricted.label == f"{label} + Original (copie)"
+        cmd = engine.build_command(restricted, Path("/in/a.webm"), Path("/out/.a.part.mkv"),
+                                   ffmpeg="ffmpeg", encoders=ALL_ENC, probe=info)
+        assert value(cmd, "-c:a") == "copy" and value(cmd, "-c:v") != "copy"
+
+
+def test_container_refusal_hint_wins_over_empty_output():
+    webm = ("Could not find tag for codec aac in stream #1, codec not currently supported in container\n"
+            "Could not write header for output file #0\nNothing was written into output file, because at "
+            "least one of its streams received no packets.")
+    assert engine.container_refusal(webm)
+    hint = engine.failure_hint(webm) or ""
+    assert "conteneur" in hint and "source vide" not in hint
+    for text in ("Unsupported audio codec. Must be one of mp1, mp2, mp3, ac3.",
+                 "Unsupported codec id in stream 1"):
+        assert engine.container_refusal(text) and "conteneur" in (engine.failure_hint(text) or "")
+
+
+def test_original_choices_are_not_passthrough_and_change_fingerprint():
+    video = profiles.get_profile("video_mp4_h264")
+    default = profiles.compose_video(video, profiles.get_profile("audio_aac"))
+    copied = profiles.compose_video(video, profiles.AUDIO_COPY)
+    assert advanced.settings_are_default(default)
+    assert not advanced.settings_are_default(copied)
+    assert engine.profile_fingerprint(default) == engine.profile_fingerprint(video)
+    assert engine.profile_fingerprint(copied) != engine.profile_fingerprint(video)
+    item = SourceItem(Path("/in/a.mp4"), None, "video", 10)
+    assert not engine.is_passthrough(item, copied)
+    original = profiles.compose_video(profiles.get_profile("video_mkv_original"), profiles.AUDIO_COPY)
+    assert not engine.is_passthrough(item, original)
+    by_kind = {k: profiles.default_profile(k) for k in profiles.KINDS}
+    by_kind["video"] = copied
+    jobs = engine.plan_jobs([item], by_kind, Path("/out"), ALL_ENC, check_disk=False,
+                            mono_repair={engine.path_key(item.path)})
+    assert not jobs[0].mono_repair and not jobs[0].passthrough
+    assert all(p.id != "audio_copy" for p in profiles.profiles_for("audio"))
+    assert profiles.get_profile("audio_copy") is profiles.AUDIO_COPY
+    assert profiles.audio_fits(video, "audio_copy")
+
+
 def test_passthrough_respects_changed_quality():
     """Un AVIF réglé sur un autre CRF doit être ré-encodé, pas recopié (CVT-06)."""
     avif = profiles.get_profile("image_avif")
@@ -737,8 +818,9 @@ def test_growth_guard():
     # Les formats sans perte et ProRes grossissent presque toujours : le garde les annulerait.
     lossless = {"image_png", "image_tiff", "image_bmp", "image_qoi", "image_jp2", "video_mov_prores"}
     assert all(p.guard_growth for p in profiles.PROFILES
-               if p.kind in ("image", "video") and p.id not in lossless)
+               if p.kind in ("image", "video") and p.id not in lossless and not p.video_copy)
     assert not any(p.guard_growth for p in profiles.PROFILES if p.id in lossless)
+    assert not profiles.get_profile("video_mkv_original").guard_growth
     assert not any(p.guard_growth for p in profiles.PROFILES if p.kind == "audio")
     # JPEG XL à distance 0 : sans perte, donc exempté même si le profil garde le garde par défaut.
     jxl = profiles.get_profile("image_jxl")

@@ -7,9 +7,10 @@ import time
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt
+from PySide6.QtGui import QFont, QFontMetrics
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from azimut.core.prefs import Preferences
 from azimut.ui.notification import (
@@ -59,6 +60,38 @@ def _wait_for(qt_app, predicate, timeout: float = 1.0) -> bool:
             return True
         time.sleep(0.01)
     return predicate()
+
+
+def _pill_rect(toast: LiquidNotification, host: QWidget) -> tuple[float, float, float, float]:
+    """Rectangle cible de la capsule peinte, dans les coordonnées de ``host``."""
+    z, width, height, center_y = toast._metrics()
+    if toast.inline:
+        left, span = toast._available_span(z)
+        center_x = left + span / 2.0
+    else:
+        center_x = toast.width() / 2.0
+    origin = toast.mapTo(host, QPoint(0, 0))
+    return (origin.x() + center_x - width / 2.0, origin.y() + center_y - height / 2.0,
+            width, height)
+
+
+def _overlaps(a: tuple[float, float, float, float],
+              b: tuple[float, float, float, float]) -> bool:
+    return (min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]) > 0.5
+            and min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]) > 0.5)
+
+
+class _PaintCounter(QObject):
+    """Compte les événements de peinture reçus par un widget."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.count = 0
+
+    def eventFilter(self, watched: object, event: QEvent) -> bool:  # noqa: N802
+        if event.type() == QEvent.Type.Paint:
+            self.count += 1
+        return False
 
 
 def test_toast_appears_with_its_content_and_can_be_dismissed(qt_app):
@@ -352,6 +385,255 @@ def test_sleep_guard_notification_sits_just_left_of_its_anchor(qt_app):
         assert abs(notice.geometry().center().y() - anchor.geometry().center().y()) <= 2
     finally:
         notice.show_inactive()
+        host.close()
+
+
+def test_sleep_guard_and_toast_never_overlap_in_a_narrow_lane(qt_app):
+    """Dans un couloir étroit, le témoin se replie et laisse toute la place au toast."""
+    host = _host(qt_app)
+    lane = QWidget(host)
+    lane.setGeometry(250, 60, 200, 40)
+    lane.show()
+    anchor = QPushButton("Outils", host)
+    anchor.setGeometry(460, 62, 80, 36)
+    anchor.show()
+    host.notification_lane = lane
+    notice = SleepGuardNotification(host)
+    notice.set_anchor(anchor)
+    notice.auto_collapse_ms = 60000
+    host.sleep_guard_notification = notice
+    qt_app.processEvents()
+    try:
+        notice.show_active()
+        qt_app.processEvents()
+        assert _wait_for(qt_app, lambda: notice._inline and not notice._entering
+                        and notice._progress >= 0.999)
+        assert notice.is_expanded() and notice.width() > notice.height()
+
+        toast = notify_window(lane, "Traitement terminé",
+                              "12 fichier(s) traité(s) · 0 erreur(s)")
+        qt_app.processEvents()
+        assert toast.inline
+        assert _wait_for(qt_app, lambda: not notice.is_expanded() and notice._progress == 0.0)
+
+        n = QRect(notice.mapTo(host, QPoint(0, 0)), notice.size())
+        lane_rect = lane.geometry()
+        assert lane_rect.contains(n)
+        pill = _pill_rect(toast, host)
+        assert pill[0] >= lane_rect.left() - 1
+        assert pill[0] + pill[2] <= lane_rect.left() + lane_rect.width() + 1
+        assert not _overlaps(pill, (n.x(), n.y(), n.width(), n.height()))
+
+        # Le clic sur la pastille ne déplie pas le témoin tant que le toast est là.
+        QTest.mouseClick(notice, Qt.MouseButton.LeftButton, pos=notice.rect().center())
+        qt_app.processEvents()
+        assert not notice.is_expanded() and notice._progress == 0.0
+        # Toast retiré, le témoin peut à nouveau s'ouvrir.
+        toast.dismiss()
+        qt_app.processEvents()
+        notice.expand()
+        assert _wait_for(qt_app, lambda: notice.is_expanded() and not notice._entering
+                        and notice._progress > 0.95)
+    finally:
+        notice.show_inactive()
+        host.close()
+
+
+def test_sleep_guard_and_toast_stay_open_side_by_side_in_a_wide_lane(qt_app):
+    """Quand le couloir est assez large, le témoin déplié et la capsule cohabitent."""
+    host = _host(qt_app)
+    host.resize(900, 360)
+    lane = QWidget(host)
+    lane.setGeometry(150, 60, 460, 40)
+    lane.show()
+    anchor = QPushButton("Outils", host)
+    anchor.setGeometry(620, 62, 80, 36)
+    anchor.show()
+    host.notification_lane = lane
+    notice = SleepGuardNotification(host)
+    notice.set_anchor(anchor)
+    notice.auto_collapse_ms = 60000
+    host.sleep_guard_notification = notice
+    qt_app.processEvents()
+    try:
+        notice.show_active()
+        qt_app.processEvents()
+        assert _wait_for(qt_app, lambda: notice._inline and not notice._entering
+                        and notice._progress >= 0.999)
+        assert notice.is_expanded() and notice.width() > notice.height()
+
+        toast = notify_window(lane, "Traitement terminé",
+                              "12 fichier(s) traité(s) · 0 erreur(s)")
+        qt_app.processEvents()
+        assert toast.inline
+        assert notice.is_expanded() and notice._progress >= 0.999
+
+        n = QRect(notice.mapTo(host, QPoint(0, 0)), notice.size())
+        pill = _pill_rect(toast, host)
+        lane_rect = lane.geometry()
+        assert lane_rect.contains(n)
+        assert not _overlaps(pill, (n.x(), n.y(), n.width(), n.height()))
+        assert pill[0] + pill[2] < n.x()
+    finally:
+        notice.show_inactive()
+        host.close()
+
+
+def test_free_toast_rests_below_the_header_with_its_spout_and_full_message(qt_app):
+    """Le toast libre laisse le bec sous l'en-tête et n'élide pas son message."""
+    host = _host(qt_app)
+    header = QWidget(host)
+    header.setGeometry(0, 0, 800, 80)
+    header.show()
+    host.header = header
+    qt_app.processEvents()
+    message = "3 fichier(s) traité(s) · 0 erreur(s)"
+    toast = notify_window(host, "Convert", message)
+    qt_app.processEvents()
+    try:
+        assert not toast.inline
+        z, width, height, center_y = toast._metrics()
+        top = center_y - height / 2.0
+        header_bottom = header.mapTo(host, QPoint(0, header.height())).y()
+        assert top - toast.SPOUT * z >= header_bottom + 12 - 0.5
+        font = QFont(toast.font())
+        font.setPixelSize(max(9, round(12 * z)))
+        needed = QFontMetrics(font).horizontalAdvance(message)
+        assert width - 76 * z >= needed + 2
+        assert not toast.grab().isNull()
+        # Pendant la chute comme au retrait, le bec reste sous l'en-tête.
+        for moment in (0.0, 0.1, 0.25, 3.45, 3.65):
+            _, frame_h, frame_cy, _, _ = toast._layout(moment)
+            assert frame_cy - frame_h / 2.0 - toast.SPOUT * z >= header_bottom - 0.5, moment
+    finally:
+        toast.dismiss()
+        host.close()
+
+
+def test_reduced_motion_repaints_the_inline_toast_when_the_guard_reappears(qt_app, manager):
+    """Toast immobile déjà affiché : la pastille qui revient doit le faire se redessiner."""
+    manager.set_reduce_motion(True)
+    host = _host(qt_app)
+    lane = QWidget(host)
+    lane.setGeometry(250, 60, 200, 40)
+    lane.show()
+    anchor = QPushButton("Outils", host)
+    anchor.setGeometry(460, 62, 80, 36)
+    anchor.show()
+    host.notification_lane = lane
+    notice = SleepGuardNotification(host)
+    notice.set_anchor(anchor)
+    notice.auto_collapse_ms = 60000
+    host.sleep_guard_notification = notice
+    qt_app.processEvents()
+    toast = None
+    counter = _PaintCounter()
+    try:
+        notice.show_active()
+        qt_app.processEvents()
+        assert notice._inline and notice.is_expanded()
+        toast = notify_window(lane, "Traitement terminé",
+                              "12 fichier(s) traité(s) · 0 erreur(s)")
+        qt_app.processEvents()
+        assert toast.inline and toast._reduced
+        assert not notice.is_expanded() and notice._progress == 0.0
+        QTest.qWait(40)
+        qt_app.processEvents()
+
+        notice.show_inactive()             # disparaît immédiatement en mouvement réduit
+        qt_app.processEvents()
+        assert not notice.isVisible()
+        QTest.qWait(40)
+        qt_app.processEvents()
+
+        toast.installEventFilter(counter)
+        notice.show_active()               # même géométrie repliée, mais le toast doit suivre
+        qt_app.processEvents()
+        assert notice.isVisible() and not notice.is_expanded() and notice._progress == 0.0
+        QTest.qWait(60)
+        qt_app.processEvents()
+        assert counter.count > 0, "le toast doit se redessiner pour laisser la place à la pastille"
+        n = QRect(notice.mapTo(host, QPoint(0, 0)), notice.size())
+        assert not _overlaps(_pill_rect(toast, host), (n.x(), n.y(), n.width(), n.height()))
+    finally:
+        if toast is not None:
+            toast.removeEventFilter(counter)
+            toast.dismiss()
+        notice.show_inactive()
+        host.close()
+        manager.set_reduce_motion(False)
+
+
+def test_reduced_motion_repaints_the_free_toast_below_a_sleep_card(qt_app, manager):
+    """Toast libre immobile : la carte de veille apparue après lui le replace et le redessine."""
+    manager.set_reduce_motion(True)
+    host = _host(qt_app)
+    header = QWidget(host)
+    header.setGeometry(0, 0, 800, 80)
+    header.show()
+    host.header = header
+    host.header_host = header
+    anchor = QPushButton("Outils", host)
+    anchor.setGeometry(620, 200, 80, 36)
+    anchor.show()
+    qt_app.processEvents()
+    toast = notify_window(host, "Convert", "3 fichier(s) traité(s) · 0 erreur(s)")
+    qt_app.processEvents()
+    QTest.qWait(30)
+    qt_app.processEvents()
+    notice = SleepGuardNotification(host)
+    notice.set_anchor(anchor)
+    notice.auto_collapse_ms = 60000
+    host.sleep_guard_notification = notice
+    counter = _PaintCounter()
+    toast.installEventFilter(counter)
+    try:
+        notice.show_active()
+        qt_app.processEvents()
+        QTest.qWait(40)
+        qt_app.processEvents()
+        assert notice.isVisible() and notice.is_expanded() and not notice._inline
+        z, _, height, center_y = toast._metrics()
+        n = QRect(notice.mapTo(host, QPoint(0, 0)), notice.size())
+        assert center_y - height / 2.0 >= n.y() + n.height() + 12 - 0.5
+        assert not _overlaps(_pill_rect(toast, host), (n.x(), n.y(), n.width(), n.height()))
+        assert counter.count > 0, "le toast libre doit se redessiner sous la carte"
+
+        # En mode normal, la chute et le retrait restent eux aussi sous la carte.
+        manager.set_reduce_motion(False)
+        toast._reduced = False
+        for moment in (0.0, 0.1, 0.25, 3.45, 3.65):
+            _, frame_h, frame_cy, _, _ = toast._layout(moment)
+            assert frame_cy - frame_h / 2.0 - toast.SPOUT * z >= n.y() + n.height() - 0.5, moment
+    finally:
+        toast.removeEventFilter(counter)
+        toast.dismiss()
+        notice.show_inactive()
+        host.close()
+        manager.set_reduce_motion(False)
+
+
+def test_inline_toast_ignores_a_floating_sleep_card_outside_the_lane(qt_app):
+    """Seul un témoin réellement intégré au couloir réduit la bande utile du toast."""
+    host = _host(qt_app)
+    lane = QWidget(host)
+    lane.setGeometry(100, 20, 500, 40)
+    lane.show()
+    host.notification_lane = lane
+    notice = SleepGuardNotification(host)
+    host.sleep_guard_notification = notice
+    notice.show()
+    qt_app.processEvents()
+    assert notice.isVisible() and not notice._inline
+    toast = notify_window(lane, "Convert", "3 fichier(s) traité(s) · 0 erreur(s)")
+    qt_app.processEvents()
+    try:
+        assert toast.inline
+        left, span = toast._available_span(toast._zoom())
+        assert left == 0.0 and span == float(lane.width())
+    finally:
+        toast.dismiss()
+        notice.hide()
         host.close()
 
 

@@ -16,6 +16,7 @@ htmlcov/
 # Construction
 dist/
 build/
+native/azimut_core/target/
 packaging/icons/
 dist-nuitka/
 *.spec

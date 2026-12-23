@@ -28,7 +28,8 @@ Ce paquet n'est alors pas « clé en main » : il dépend du `PATH` ou des préf
 ```
 bin/
 ├── README.md
-├── windows-x64/
+├── windows-x64/               ← ffmpeg.exe, ffprobe.exe, exiftool.exe, exiftool_files/
+├── windows-arm64/             ← FFmpeg/FFprobe ARM64 natifs + ExifTool x64 (émulé)
 │   ├── ffmpeg.exe
 │   ├── ffprobe.exe
 │   ├── exiftool.exe

@@ -60,6 +60,18 @@ def test_optional_macos_x64_is_accepted_when_present(release_dir):
     assert data["assets"]["macos-x64-dmg"]["name"] == path.name
 
 
+def test_optional_windows_arm64_is_accepted_when_present(release_dir):
+    for suffix in ("windows-arm64-setup.exe", "windows-arm64-portable.zip"):
+        (release_dir / f"Azimut-{VERSION}-{suffix}").write_bytes(b"payload-arm64")
+    data = make.build_manifest(release_dir, VERSION)
+    assert data["assets"]["windows-arm64-installer"]["name"] == f"Azimut-{VERSION}-windows-arm64-setup.exe"
+    assert data["assets"]["windows-arm64-portable"]["name"] == f"Azimut-{VERSION}-windows-arm64-portable.zip"
+    # Absents, ils ne bloquent pas la release (job ARM64 optionnel).
+    for suffix in ("windows-arm64-setup.exe", "windows-arm64-portable.zip"):
+        (release_dir / f"Azimut-{VERSION}-{suffix}").unlink()
+    assert make.build_manifest(release_dir, VERSION)["assets"].keys() == set(REQUIRED)
+
+
 def test_missing_required_asset_fails(release_dir):
     (release_dir / f"Azimut-{VERSION}-linux-x86_64.rpm").unlink()
     with pytest.raises(make.ManifestBuildError, match="linux-x64-rpm"):

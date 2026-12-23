@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-18",
-  "generator": "python packaging/fetch_binaries.py --update-lock",
+  "generated_at": "2026-12-23",
+  "generator": "python packaging/fetch_binaries.py --update-lock --platform windows-arm64 --exiftool-version 13.68",
   "exiftool_version": "13.68",
   "ffmpeg_branch": "n9.1",
   "artifacts": [
@@ -141,6 +141,30 @@
       "sha256": "b41bf95b7bfa36e48995ae1968bad7002d13f7c088f2a76a83ea5d549f619bdc",
       "size": 11289420,
       "magic": "xz"
+    },
+    {
+      "platform": "windows-arm64",
+      "asset": "exiftool",
+      "component": "exiftool",
+      "version": "13.68",
+      "url": "https://sourceforge.net/projects/exiftool/files/exiftool-13.68_64.zip/download",
+      "filename": "exiftool-13.68_64.zip",
+      "sha256": "5a8826d52ecbf52147ad97326b00b35e00168b83fa068931f11be3984295b7bf",
+      "size": 11282226,
+      "magic": "zip"
+    },
+    {
+      "platform": "windows-arm64",
+      "asset": "ffmpeg",
+      "component": "ffmpeg",
+      "version": "n9.1",
+      "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.1-latest-winarm64-gpl-9.1.zip",
+      "url_immutable": false,
+      "note": "Aucun chemin versionné connu ; l'empreinte seule garantit l'identité.",
+      "filename": "ffmpeg-n9.1-latest-winarm64-gpl-9.1.zip",
+      "sha256": "07a9cc3759e5d3e4981a0614481c293c66c07bbcbde9185efb874ea6723c224d",
+      "size": 145253077,
+      "magic": "zip"
     },
     {
       "platform": "windows-x64",

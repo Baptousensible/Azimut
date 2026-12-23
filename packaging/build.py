@@ -51,7 +51,7 @@ def platform_tag() -> str:
     except Exception:
         machine = platform.machine().lower()
         if sys.platform.startswith("win"):
-            return "windows-x64"
+            return "windows-arm64" if machine in ("arm64", "aarch64") else "windows-x64"
         if sys.platform == "darwin":
             return "macos-arm64" if machine in ("arm64", "aarch64") else "macos-x64"
         return "linux-x64"

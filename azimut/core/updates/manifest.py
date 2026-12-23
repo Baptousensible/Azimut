@@ -45,6 +45,8 @@ _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 ASSET_SUFFIXES: dict[str, str] = {
     "windows-x64-installer": "windows-x64-setup.exe",
     "windows-x64-portable": "windows-x64-portable.zip",
+    "windows-arm64-installer": "windows-arm64-setup.exe",
+    "windows-arm64-portable": "windows-arm64-portable.zip",
     "macos-arm64-dmg": "macos-arm64.dmg",
     "macos-x64-dmg": "macos-x64.dmg",
     "linux-x64-appimage": "linux-x86_64.AppImage",

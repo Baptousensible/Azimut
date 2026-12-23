@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QApplication, QHBoxLayout, QSlider, QVBoxLayout, Q
 from azimut.ui.controls import (
     CheckBox,
     CopyFeedbackButton,
+    CountdownButton,
     HoldConfirmButton,
     MirroredSlider,
     NoWheelComboBox,
@@ -629,6 +630,121 @@ def test_hold_confirm_button_cancels_on_leave_focus_out_and_auto_repeat(qapp) ->
     QTest.qWait(120)
     assert hits == []
     button.close()
+
+
+def test_countdown_button_click_runs_after_the_delayed_timer_icon(qapp) -> None:
+    from azimut.ui import icons
+
+    button = CountdownButton("Démarrer", countdown_ms=220)
+    hits: list[bool] = []
+    button.clicked.connect(lambda _checked=False: hits.append(True))
+    button.setIcon(icons.icon("play", "#ffffff", CountdownButton.ICON_SIZE))
+    button.show()
+    qapp.processEvents()
+    try:
+        assert "10 secondes" in button.toolTip() and "maintenez" in button.toolTip()
+        assert "Cliquez à nouveau" in button.toolTip()
+        assert button.accessibleDescription() == button.toolTip()
+        assert icons.icon_name(button.icon()) == "play"
+        QTest.mouseClick(button, Qt.MouseButton.LeftButton, pos=button.rect().center())
+        assert button.is_counting_down() and hits == []
+        assert icons.icon_name(button.icon()) == ""
+        assert button.accessibleDescription() == "Temps restant : 1 s"
+        assert 0 < button.countdown_remaining_ms() <= 220
+        first = button.icon().pixmap(button.iconSize()).toImage()
+        assert not first.isNull()
+        assert _wait_until(lambda: button.countdown_remaining_ms() < 120, 1.0)
+        second = button.icon().pixmap(button.iconSize()).toImage()
+        assert first != second                       # l'anneau et le chiffre avancent
+        assert _wait_until(lambda: hits == [True], 2.0)
+        assert not button.is_counting_down()
+        assert icons.icon_name(button.icon()) == "play"
+        assert "maintenez" in button.accessibleDescription()
+    finally:
+        button.close()
+
+
+def test_countdown_button_reserves_its_icon_slot_and_announces(qapp) -> None:
+    button = CountdownButton("Appliquer les modifications", countdown_ms=10_000)
+    button.show()
+    qapp.processEvents()
+    try:
+        before = button.sizeHint()
+        assert not button.icon().isNull()         # emplacement réservé par une icône transparente
+        blank = button.icon().pixmap(button.iconSize()).toImage()
+        assert all(blank.pixelColor(x, y).alpha() == 0
+                   for y in range(blank.height()) for x in range(blank.width()))
+        button.click()
+        qapp.processEvents()
+        assert button.is_counting_down()
+        assert button.sizeHint() == before
+        timer = button.icon().pixmap(button.iconSize()).toImage()
+        assert timer != blank
+        assert button.accessibleDescription() == "Temps restant : 10 s"
+        button.cancel_countdown()
+        qapp.processEvents()
+        assert not button.is_counting_down() and button.sizeHint() == before
+        assert button.accessibleDescription() == button.toolTip()
+    finally:
+        button.close()
+
+
+def test_countdown_button_hold_click_cancels_without_relaunching(qapp) -> None:
+    button = CountdownButton("Démarrer", countdown_ms=10_000)
+    hits: list[bool] = []
+    button.clicked.connect(lambda _checked=False: hits.append(True))
+    button.show()
+    qapp.processEvents()
+    try:
+        centre = button.rect().center()
+        QTest.mouseClick(button, Qt.MouseButton.LeftButton, pos=centre)
+        assert button.is_counting_down()
+        QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=centre)
+        assert not button.is_counting_down() and hits == []
+        QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=centre)
+        qapp.processEvents()
+        assert not button.is_counting_down() and hits == []
+
+        button.click()
+        assert button.is_counting_down()
+        button.click()
+        assert not button.is_counting_down() and hits == []
+
+        button.click()
+        button.setEnabled(False)
+        assert not button.is_counting_down()
+        assert button.accessibleDescription() == button.toolTip()
+        button.setEnabled(True)
+        button.click()
+        assert button.is_counting_down()
+        button.hide()
+        assert not button.is_counting_down()
+        QTest.qWait(40)
+        assert hits == []
+    finally:
+        button.close()
+
+
+def test_countdown_button_keyboard_and_shortcut_use_the_same_guard(qapp) -> None:
+    button = CountdownButton("Démarrer", countdown_ms=100)
+    button.setShortcut("Ctrl+Return")
+    hits: list[bool] = []
+    button.clicked.connect(lambda _checked=False: hits.append(True))
+    button.show()
+    button.setFocus()
+    qapp.processEvents()
+    try:
+        QTest.keyClick(button, Qt.Key.Key_Space)
+        assert button.is_counting_down() and hits == []
+        QTest.keyClick(button, Qt.Key.Key_Space)
+        assert not button.is_counting_down() and hits == []
+
+        QTest.keyClick(button, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
+        assert button.is_counting_down() and hits == []
+        assert _wait_until(lambda: hits == [True], 2.0)
+        assert not button.is_counting_down()
+    finally:
+        button.close()
 
 
 def test_search_field_expands_on_click_and_collapses_when_empty(qapp) -> None:

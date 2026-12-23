@@ -3,6 +3,7 @@
 # Tests sur 3 systèmes, puis fabrication des distributions « clé en main » :
 #   Linux   → Azimut-<version>-linux-x86_64.AppImage, .deb, .rpm et .tar.gz
 #   Windows → Azimut-<version>-windows-x64-setup.exe  (+ Azimut-<version>-windows-x64-portable.zip)
+#             Azimut-<version>-windows-arm64-setup.exe (+ …-windows-arm64-portable.zip, optionnel)
 #   macOS   → Azimut-<version>-macos-arm64.dmg        (+ Azimut-<version>-macos-x64.dmg, Intel)
 # Publication automatique sur la page « Releases » quand un tag « v* » est poussé.
 # Ne créez pas la release depuis l'interface GitHub : le workflow la trouverait déjà
@@ -52,6 +53,7 @@ jobs:
           - { os: ubuntu-22.04,   python: "3.11" }
           - { os: windows-latest, python: "3.12" }
           - { os: windows-latest, python: "3.11" }   # jonctions NTFS : repli API Windows sans is_junction
+          - { os: windows-11-arm, python: "3.12" }   # ARM64 natif (Qt, binaires, extension Rust)
           - { os: macos-15,       python: "3.12" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -194,7 +196,8 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-22.04,   tag: linux-x64 }      # glibc 2.35 : Ubuntu 22.04+, Debian 12+, Fedora 36+…
-          - { os: windows-latest, tag: windows-x64 }
+          - { os: windows-latest, tag: windows-x64, arch: x64 }
+          - { os: windows-11-arm, tag: windows-arm64, arch: arm64, optional: true }   # ARM64 : n'empêche pas la release s'il échoue
           - { os: macos-15,       tag: macos-arm64 }    # Apple Silicon
           - { os: macos-15-intel, tag: macos-x64, optional: true }   # Intel : n'empêche pas la release s'il échoue
     runs-on: ${{ matrix.os }}
@@ -343,13 +346,16 @@ jobs:
           $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
           if (-not $iscc) { $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe' }
           $isccArgs = @("/DAppVersion=${{ steps.ver.outputs.version }}")
+          if ("${{ matrix.arch }}" -eq "arm64") {
+            $isccArgs += "/DAzimutArm64=1"
+          }
           if ($env:AZIMUT_WINDOWS_SIGN_COMMAND) {
             $isccArgs += "/Sazimut=$($env:AZIMUT_WINDOWS_SIGN_COMMAND)"
             $isccArgs += "/DAppSignTool=1"
           }
           & $iscc @isccArgs packaging\azimut.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC a échoué (code $LASTEXITCODE)" }
-          Compress-Archive -Path dist\Azimut -DestinationPath "release\Azimut-${{ steps.ver.outputs.version }}-windows-x64-portable.zip"
+          Compress-Archive -Path dist\Azimut -DestinationPath "release\Azimut-${{ steps.ver.outputs.version }}-windows-${{ matrix.arch }}-portable.zip"
           Get-ChildItem release | Format-Table Name, Length
 
       - name: Test de l'installeur (installation silencieuse puis auto-test)
@@ -423,6 +429,7 @@ jobs:
         include:
           - { tag: linux-x64 }
           - { tag: windows-x64 }
+          - { tag: windows-arm64, optional: true }
           - { tag: macos-arm64 }
           - { tag: macos-x64, optional: true }
     continue-on-error: ${{ matrix.optional || false }}
@@ -457,7 +464,6 @@ jobs:
     environment: release
     permissions:
       contents: write                   # créer la release et y joindre les fichiers
-      actions: read                     # télécharger l'artefact DMG Intel de la 0.5.0
     steps:
       # Les scripts de manifeste et de signature viennent du dépôt ; ils ne sont pas
       # dans les artefacts de build. Les outils de release sont lus depuis la branche
@@ -490,29 +496,6 @@ jobs:
           pattern: Azimut-*
           path: release
           merge-multiple: true
-
-      # Exception 0.5.1 : le DMG Intel de la 0.5.0 n'avait pas pu être construit lors de sa
-      # release (panne réseau du job macos-x64). L'artefact du run main 50424769187 est joint
-      # ici pour que les personnes sous macOS Intel disposent d'un DMG 0.5.0. Le fichier
-      # garde le nom de la 0.5.0 : il n'entre pas dans le manifeste signé 0.5.1, mais figure
-      # dans SHA256SUMS.txt. Son attestation SLSA vient de ce run main, pas du run de tag.
-      - name: Joindre le DMG macOS Intel de la 0.5.0
-        if: github.ref_name == 'v0.5.1'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          tmp="$(mktemp -d)"
-          gh run download 50424769187 --name Azimut-macos-x64 --dir "$tmp"
-          dmg="$(find "$tmp" -type f -name 'Azimut-0.5.0-macos-x64.dmg' -print -quit)"
-          if [ -z "$dmg" ]; then
-            echo "::error::DMG Intel 0.5.0 introuvable dans l'artefact Azimut-macos-x64 du run 50424769187."
-            exit 1
-          fi
-          cp "$dmg" release/
-          test -s release/Azimut-0.5.0-macos-x64.dmg
-          ls -l release/Azimut-0.5.0-macos-x64.dmg
 
       # Les empreintes de requirements-signing.txt sont celles de Python 3.12 :
       # sans cette étape, le python3 d'ubuntu-22.04 (3.10) refuse les roues et la
@@ -619,70 +602,59 @@ jobs:
         run: |
           set -euo pipefail
           cat > notes.md <<'EOF'
-          ## Nouveautés de la 0.5.1
+          ## Nouveautés de la 0.6.0
 
-          ### Désinstallation depuis les Préférences
+          ### Windows 11 ARM64 : paquets natifs
 
-          Un bouton « Désinstaller Azimut… » dans *Préférences → Mises à jour* retire
-          l'application de cet ordinateur : paquet `.deb` / `.rpm` par le gestionnaire de la
-          distribution (avec la fenêtre d'autorisation polkit), fichier AppImage ou dossier
-          `.tar.gz`, installeur Windows (`unins000.exe`), dossier portable Windows, ou
-          application macOS déplacée dans la Corbeille. Les préférences, l'historique, les
-          journaux et vos fichiers ne sont pas supprimés. Une installation Microsoft Store se
-          désinstalle dans *Paramètres → Applications*.
+          Azimut propose désormais des paquets **natifs Windows ARM64** (Windows 11 ARM64) :
+          `Azimut-0.6.0-windows-arm64-setup.exe` et l'archive portable
+          `Azimut-0.6.0-windows-arm64-portable.zip`, avec Qt, FFmpeg/FFprobe et l'accélérateur
+          Rust compilés pour ARM64. Seul ExifTool (Perl x64) reste exécuté par émulation x64.
+          Les paquets x64 ne changent pas et continuent de fonctionner par émulation sur ARM64.
+          L'installeur ARM64 utilise le même identifiant qu'Azimut : il met à jour sur place une
+          installation x64 existante. La vérification des mises à jour suit l'architecture du
+          binaire installé (ARM64 natif ou x64), et le job de test tourne sur un runner GitHub
+          `windows-11-arm`. Pour cette première version, les paquets ARM64 sont optionnels : si
+          leur construction échoue, la release est publiée sans eux.
 
-          ### Compatibilité et fiabilité
+          ### Convert
 
-          - **macOS** : version minimale déclarée 14.4 (limite de Qt 6.12) ; barre de menus
-            « Azimut » avec À propos, Préférences… et Quitter.
-          - **Windows** : chemins longs (> 260 caractères) pris en charge avec la stratégie
-            `LongPathsEnabled` ; Dedup ignore les fichiers uniquement dans le cloud (OneDrive,
-            iCloud Drive) sans les télécharger et le signale ; PySide6 reste borné à la
-            série 6.12 pour garder Windows 10.
-          - **Wayland** : le survol des onglets et des cartes, et les menus contextuels,
-            n'utilisent plus la position globale du pointeur.
-          - **Noms de fichiers** : normalisation Unicode (NFC) et comparaison adaptée à la
-            casse sous Windows et macOS.
-          - **Processus** : arrêt complet des sous-arbres de processus (groupes POSIX,
-            `taskkill /T` sous Windows) pour les sondes, aperçus et traitements.
-          - **Scope** : l'attente liée à la mémoire occupée est bornée (20 s) ; le lot
-            continue au lieu de rester bloqué.
-          - **Tags** : un fichier mal étiqueté (JPEG nommé `.heic`, MP4 nommé `.mov`…) est
-            écrit via une copie portant la bonne extension ; le format réel est reconnu à
-            ses premiers octets.
-          - **Convert** : la position GPS des vidéos MP4/QuickTime est recopiée de la source ;
-            profils AMD AMF (H.264/H.265) ; au plus deux images lourdes traitées à la fois.
-          - **Takeout** : la réinjection des JSON compagnons est partagée avec Convert ; un
-            JSON aux coordonnées invalides reste copié avec un avertissement.
-          - **Sécurité** : ouverture des fichiers sans suivre de lien symbolique ; extraction
-            des archives de `fetch_binaries.py` durcie (traversée, liens, doublons, taille).
+          - **« Passer en mono »** pour les vidéos à piste stéréo unique dont le son n'est que
+            d'un côté (en tout ou par passages, comme une compilation de camescope) : le bouton
+            analyse le son de la file, marque les vidéos concernées (« Mono ») et recentre en
+            mono les passages d'au moins 2 s sur un côté (même signal sur les deux canaux) tout
+            en gardant le reste en stéréo et le volume d'origine ; les vidéos sans anomalie ne
+            sont pas modifiées, un second clic annule.
+          - **Codec « Original »** dans les listes « Vidéo » et « Audio » des réglages : garder
+            le codec d'origine et ne réencoder que l'autre flux ; la vidéo d'origine est copiée
+            dans un MKV et son HDR est conservé.
+          - Les autres fichiers (PDF, documents…) sont **copiés par défaut** ; les JSON Takeout
+            déjà réinjectés ne sont plus recopiés par défaut.
+          - En **parallélisme automatique**, les curseurs par famille et leur texte d'aide sont
+            masqués ; ils réapparaissent quand on décoche le mode automatique.
+          - Sans dossier de sortie choisi, « Démarrer la conversion » affiche une zone pour en
+            choisir un ou utiliser « `<source>_Converted` » à côté des dossiers ajoutés.
 
-          ### Mises à jour, paquets et apparence
+          ### Interface et apparence
 
-          - Le catalogue signé de fraîcheur `update-catalog.json` est interrogé par défaut :
-            frais, il lie le manifeste à son SHA-256 et borne son âge à 24 h. Une release
-            sans catalogue ou un catalogue périmé laisse vérifier le manifeste signé seul ;
-            une signature ou une liaison invalide reste refusée. Une URL explicite via
-            `AZIMUT_UPDATE_CATALOG_URL` impose le mode strict ; une valeur vide le désactive.
-          - Les paquets Linux (`.deb`, `.rpm`, `.tar.gz`, AppImage) embarquent les métadonnées
-            AppStream `org.azimut.suite.metainfo.xml`.
-          - Nouveau kit de couleurs « Améthyste ».
-
-          ### macOS Intel
-
-          Le DMG Intel `Azimut-0.5.1-macos-x64.dmg` est publié si le runner a pu le construire.
-          Le DMG Intel de la 0.5.0, `Azimut-0.5.0-macos-x64.dmg`, est exceptionnellement joint
-          à cette release : il n'avait pas pu être produit lors de la 0.5.0 (panne réseau du
-          runner). Il ne figure pas dans le manifeste signé 0.5.1 ; son attestation de
-          provenance est celle de l'exécution `main` du 19 décembre 2026 (`50424769187`).
+          - **Dedup** : le bouton « Appliquer les modifications » demande maintenant une
+            confirmation par décompte de 10 secondes avant d'appliquer les suppressions.
+          - **Notifications** : les toasts se placent dans l'espace libre à côté du témoin de
+            garde-veille, qui se replie si nécessaire ; disposition adaptée aux langues de
+            droite à gauche.
+          - **Conseils** : nouvelle page « Guide des outils » et parcours recommandé pour
+            traiter un export Google Photos, en trois sections.
+          - **Contrastes** : bordures du mode contraste élevé renforcées (au moins 3:1) ; voile
+            des cartes allégé et palettes des kits de couleurs ajustées.
 
           ## Téléchargements
 
           | Système | Fichier |
           |---|---|
-          | Windows | `Azimut-…-windows-x64-setup.exe` (installeur) ou `…-portable.zip` |
+          | Windows (x64) | `Azimut-…-windows-x64-setup.exe` (installeur) ou `…-windows-x64-portable.zip` |
+          | Windows 11 ARM64 | `Azimut-…-windows-arm64-setup.exe` (installeur) ou `…-windows-arm64-portable.zip` (si présents) |
           | macOS (Apple Silicon) | `Azimut-…-macos-arm64.dmg` |
-          | macOS (Intel) | `Azimut-…-macos-x64.dmg` (si présent), ou `Azimut-0.5.0-macos-x64.dmg` pour la 0.5.0 |
+          | macOS (Intel) | `Azimut-…-macos-x64.dmg` (si présent) |
           | Linux — Debian, Ubuntu, Mint | `Azimut-…-linux-x86_64.deb` |
           | Linux — Fedora, RHEL 10+, openSUSE | `Azimut-…-linux-x86_64.rpm` |
           | Linux — portable (Arch, Gentoo…) | `Azimut-…-linux-x86_64.tar.gz` |
@@ -722,8 +694,9 @@ jobs:
           gh attestation verify Azimut-* --repo @REPO@
           ```
 
-          L'attestation SLSA peut manquer pour le DMG macOS Intel si le service GitHub
-          échoue ; `SHA256SUMS.txt` et la signature du manifeste restent la référence.
+          L'attestation SLSA peut manquer pour le DMG macOS Intel ou les paquets Windows ARM64
+          s'ils sont optionnels ou si le service GitHub échoue ; `SHA256SUMS.txt` et la
+          signature du manifeste restent la référence.
           EOF
           # Le heredoc est quoté (aucune commande exécutée) : on remplace le marqueur
           # par le dépôt réel pour que la commande publiée soit utilisable telle quelle.

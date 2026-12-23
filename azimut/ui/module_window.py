@@ -41,7 +41,7 @@ from azimut.core.screenfit import fit_to_screen
 from azimut.core.workers import BaseWorker
 from azimut.ui import icons
 from azimut.ui.about import about_html
-from azimut.ui.controls import HoldConfirmButton
+from azimut.ui.controls import CountdownButton, HoldConfirmButton
 from azimut.ui.flow_layout import FlowLayout
 from azimut.ui.glass import AuroraWindowMixin, GlassDialog, GlassFrame, LiquidButton
 from azimut.ui.notification import notify_window
@@ -297,7 +297,7 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
             shown = seq.toString(QKeySequence.SequenceFormat.NativeText)
             tip = f"{tooltip} ({shown})" if tooltip else f"({shown})"
         if tip:
-            if isinstance(btn, HoldConfirmButton):
+            if isinstance(btn, (HoldConfirmButton, CountdownButton)):
                 hint = btn.accessibleDescription()
                 if hint and hint not in tip:
                     tip = f"{tip}\n{hint}"
@@ -335,7 +335,7 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         lay.addLayout(self.action_layout)
 
         self.run_button = self._make_button(self.tr("Démarrer"), lambda: self.on_run(), "primary",
-                                            "Ctrl+Return", self.tr("Démarrer le traitement"))
+                                            "Ctrl+Return", self.tr("Démarrer le traitement"), button_class=CountdownButton)
         # « Annuler » n'est pas destructeur : le rouge reste réservé aux actions
         # irréversibles, mais un maintien du bouton évite d'interrompre un traitement
         # par erreur. Échap et le menu « Traitement > Annuler » restent immédiats.
@@ -527,7 +527,8 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
             if btn is not None:
                 manager = ThemeManager.instance()
                 tint = color or ink_on(glass_style(manager.theme(), kit=manager.kit())["action"])
-                btn.setIcon(icons.icon(name, tint, scaled(18)))
+                size = getattr(type(btn), "ICON_SIZE", 18)
+                btn.setIcon(icons.icon(name, tint, scaled(size)))
 
     def _build_bottom(self) -> None:
         self.log_panel = LogPanel()

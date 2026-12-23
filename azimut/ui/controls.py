@@ -27,16 +27,16 @@ from PySide6.QtCore import (
     Signal,
 )
 from PySide6.QtGui import (
+    QAccessible, QAccessibleAnnouncementEvent,
     QBrush,
     QColor,
     QFont,
     QFontMetricsF,
-    QIcon,
+    QIcon, QImage,
     QLinearGradient,
     QPainter,
     QPainterPath,
-    QPen,
-    QRadialGradient,
+    QPen, QPixmap, QRadialGradient,
 )
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -67,7 +67,7 @@ from azimut.ui.motion import (
     soft_ellipse,
     spring,
 )
-from azimut.ui.theme import (FILLED_BUTTON_KINDS, ThemeManager, accent_ink, connect_theme, connect_weak,
+from azimut.ui.theme import (FILLED_BUTTON_KINDS, ThemeManager, accent_ink, connect_theme, connect_weak, glass_style,
                              ink_on, normalize_selection_style, scaled, selection_color, token)
 
 
@@ -1950,3 +1950,292 @@ class HoldConfirmButton(LiquidButton):
         x = fill.left() if rtl else fill.right()
         painter.drawLine(QPointF(x, frame.top()), QPointF(x, frame.bottom()))
         painter.end()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Bouton de lancement : un clic arme un compte à rebours de 10 secondes
+# ─────────────────────────────────────────────────────────────────────────────
+class CountdownButton(LiquidButton):
+    """Bouton d'action qui attend 10 secondes avant de lancer le traitement.
+
+    Un clic (souris, clavier, raccourci ou ``click()``) ne déclenche pas l'action
+    tout de suite : une icône circulaire animée affiche le temps restant et son
+    chiffre. Maintenir le bouton appuyé pendant le décompte l'annule ; un clic
+    pendant le décompte l'annule aussi. À la fin, ``clicked`` est émis une fois.
+    Un bouton désactivé ou masqué annule le décompte.
+    """
+
+    COUNTDOWN_MS = 10_000
+    ICON_SIZE = 22
+
+    def __init__(self, *args: object, countdown_ms: int | None = None,
+                 **kwargs: object) -> None:
+        super().__init__(*args, **kwargs)
+        self._countdown_ms = max(1, int(countdown_ms if countdown_ms is not None
+                                       else self.COUNTDOWN_MS))
+        self._countdown_active = False
+        self._countdown_elapsed_ms = 0
+        self._countdown_clock = QElapsedTimer()
+        self._base_icon = QIcon()
+        self._action_icon = ""
+        self._idle_description = ""
+        self._announced_seconds = -1
+        self._swallow_mouse_release = False
+        self._countdown_timer = QTimer(self)
+        self._countdown_timer.setTimerType(Qt.TimerType.PreciseTimer)
+        self._countdown_timer.timeout.connect(self._tick_countdown)
+        self.setIconSize(QSize(scaled(self.ICON_SIZE), scaled(self.ICON_SIZE)))
+        hint = self.tr("Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez "
+                       "le bouton appuyé pour annuler le compte à rebours.")
+        self.setToolTip(hint)
+        self.setAccessibleDescription(hint)
+        self.setIcon(self._blank_icon())
+        connect_theme(self, self._on_countdown_theme)
+        connect_theme(self, self._on_countdown_accessibility, "accessibility_changed")
+
+    # ── État ────────────────────────────────────────────────────────────────
+    def is_counting_down(self) -> bool:
+        return self._countdown_active
+
+    def countdown_remaining_ms(self) -> int:
+        if not self._countdown_active:
+            return 0
+        return max(0, self._countdown_ms - self._countdown_elapsed_ms)
+
+    def setIcon(self, icon: QIcon) -> None:  # noqa: N802 - API Qt
+        """Mémorise l'icône de repos ; le décompte garde la sienne à l'écran."""
+        self._base_icon = QIcon(icon)
+        if not getattr(self, "_countdown_active", False):
+            super().setIcon(icon)
+
+    def _blank_icon(self) -> QIcon:
+        """Icône transparente : réserve la place de l'anneau pour éviter tout décalage."""
+        side = max(16, scaled(self.ICON_SIZE))
+        pixmap = QPixmap(side, side)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        return QIcon(pixmap)
+
+    def set_action_icon(self, name: str) -> None:
+        """Pose une icône SVG assortie au bouton, reconvertie à chaque changement de thème."""
+        self._action_icon = name
+        self.setIcon(icons.icon(name, self._icon_ink(), scaled(self.ICON_SIZE)))
+
+    def _theme_action_icon(self) -> QIcon | None:
+        if not self._action_icon:
+            return None
+        return icons.icon(self._action_icon, self._icon_ink(), scaled(self.ICON_SIZE))
+
+    def _configure_countdown_timer(self) -> None:
+        reduced = ThemeManager.instance().reduce_motion()
+        step = max(FRAME_MS, self._countdown_ms // 10)
+        self._countdown_timer.setInterval(step if reduced else FRAME_MS)
+
+    def _start_countdown(self) -> None:
+        if not self.isEnabled() or self._countdown_active:
+            return
+        self._countdown_active = True
+        self._countdown_elapsed_ms = 0
+        self._idle_description = self.accessibleDescription()
+        self._announced_seconds = -1
+        self._countdown_clock.restart()
+        self._configure_countdown_timer()
+        self._update_countdown_icon()
+        self._countdown_timer.start()
+
+    def cancel_countdown(self) -> None:
+        if not self._countdown_active:
+            return
+        self._countdown_timer.stop()
+        self._countdown_active = False
+        self._countdown_elapsed_ms = 0
+        if self.isDown():
+            self.setDown(False)
+        self.setAccessibleDescription(self._idle_description)
+        self._announced_seconds = -1
+        super().setIcon(self._base_icon)
+        self.update()
+
+    def _finish_countdown(self) -> None:
+        if not self._countdown_active:
+            return
+        self.cancel_countdown()
+        super().click()
+
+    def _tick_countdown(self) -> None:
+        if not self._countdown_active:
+            self._countdown_timer.stop()
+            return
+        elapsed = int(self._countdown_clock.elapsed())
+        if elapsed >= self._countdown_ms:
+            self._finish_countdown()
+            return
+        self._countdown_elapsed_ms = elapsed
+        self._update_countdown_icon()
+
+    # ── Icône circulaire : anneau restant + chiffre ─────────────────────────
+    def _icon_ink(self) -> QColor:
+        kind = str(self.property("kind") or "secondary")
+        if kind in FILLED_BUTTON_KINDS:
+            if kind == "primary":
+                manager = ThemeManager.instance()
+                return QColor(ink_on(glass_style(manager.theme(), kit=manager.kit())["action"]))
+            return QColor(ink_on(token(kind)))
+        return QColor(token("text"))
+
+    def _timer_icon(self, fraction: float, seconds: int) -> QIcon:
+        side = max(16, scaled(self.ICON_SIZE))
+        ratio = 2
+        canvas = side * ratio
+        image = QImage(canvas, canvas, QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(image)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)
+        painter.scale(canvas / float(side), canvas / float(side))
+        stroke = max(1.5, side * 0.085)
+        inset = stroke / 2.0 + 0.4
+        ring = QRectF(inset, inset, side - 2.0 * inset, side - 2.0 * inset)
+        ink = self._icon_ink()
+        track = QColor(ink)
+        track.setAlpha(78)
+        painter.setPen(QPen(track, stroke))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawEllipse(ring)
+        remaining = clamp01(fraction)
+        if remaining > 0.002:
+            arc_pen = QPen(ink, stroke)
+            arc_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+            painter.setPen(arc_pen)
+            painter.drawArc(ring, 90 * 16, int(-360 * 16 * remaining))
+        digit_px = max(6, int(round(side * (0.33 if seconds >= 10 else 0.42))))
+        font = QFont()
+        font.setPixelSize(digit_px)
+        font.setWeight(QFont.Weight.Bold)
+        painter.setFont(font)
+        painter.setPen(ink)
+        painter.drawText(ring, Qt.AlignmentFlag.AlignCenter, str(seconds))
+        painter.end()
+        pixmap = QPixmap.fromImage(image)
+        pixmap.setDevicePixelRatio(float(ratio))
+        return QIcon(pixmap)
+
+    def _update_countdown_icon(self) -> None:
+        if not self._countdown_active:
+            return
+        remaining = max(0, self._countdown_ms - self._countdown_elapsed_ms)
+        fraction = clamp01(remaining / float(self._countdown_ms))
+        seconds = max(1, math.ceil(remaining / 1000.0))
+        super().setIcon(self._timer_icon(fraction, seconds))
+        if seconds != self._announced_seconds:
+            self._announced_seconds = seconds
+            announcement = self.tr("Temps restant : {seconds} s").format(seconds=seconds)
+            self.setAccessibleDescription(announcement)
+            QAccessible.updateAccessibility(QAccessibleAnnouncementEvent(self, announcement))
+
+    def _on_countdown_theme(self, *_args: object) -> None:
+        side = scaled(self.ICON_SIZE)
+        self.setIconSize(QSize(side, side))
+        themed = self._theme_action_icon()
+        if themed is not None:
+            if self._countdown_active:
+                self._base_icon = themed
+            else:
+                super().setIcon(themed)
+                self._base_icon = QIcon(themed)
+        if self._countdown_active:
+            self._update_countdown_icon()
+
+    def _on_countdown_accessibility(self) -> None:
+        if not self._countdown_active:
+            return
+        self._configure_countdown_timer()
+        self._update_countdown_icon()
+
+    # ── Activation : clic, clavier, raccourci ───────────────────────────────
+    def click(self) -> None:
+        if self._countdown_active:
+            self.cancel_countdown()
+            return
+        if self.isEnabled():
+            self._start_countdown()
+
+    def _is_activation_key(self, key: Qt.Key) -> bool:
+        return key in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter)
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.MouseButton.LeftButton and self.isEnabled():
+            if self._countdown_active:
+                # Maintenir le bouton appuyé annule le décompte ; le relâchement
+                # est absorbé pour ne pas relancer un nouveau décompte.
+                self.cancel_countdown()
+                self._swallow_mouse_release = True
+                super().mousePressEvent(event)
+                event.accept()
+                return
+            self._swallow_mouse_release = False
+        super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.MouseButton.LeftButton:
+            if self._swallow_mouse_release:
+                self._swallow_mouse_release = False
+                self.setDown(False)
+                event.accept()
+                return
+            if (self.isEnabled() and self.isDown()
+                    and self.rect().contains(event.position().toPoint())):
+                self.setDown(False)
+                self._start_countdown()
+                event.accept()
+                return
+        self._swallow_mouse_release = False
+        super().mouseReleaseEvent(event)
+
+    def mouseDoubleClickEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.MouseButton.LeftButton and self.isEnabled():
+            if self._countdown_active:
+                self.cancel_countdown()
+                self._swallow_mouse_release = True
+                event.accept()
+                return
+            self.mousePressEvent(event)
+            return
+        super().mouseDoubleClickEvent(event)
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802
+        if self._is_activation_key(event.key()):
+            if not event.isAutoRepeat() and self.isEnabled():
+                if self._countdown_active:
+                    self.cancel_countdown()
+                else:
+                    self._start_countdown()
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+    def keyReleaseEvent(self, event) -> None:  # noqa: N802
+        if self._is_activation_key(event.key()):
+            event.accept()
+            return
+        super().keyReleaseEvent(event)
+
+    def event(self, event: QEvent) -> bool:  # noqa: N802 - API Qt
+        if event.type() == QEvent.Type.Shortcut and self.isEnabled():
+            if self._countdown_active:
+                self.cancel_countdown()
+            else:
+                self._start_countdown()
+            event.accept()
+            return True
+        return super().event(event)
+
+    def hideEvent(self, event) -> None:  # noqa: N802
+        self._swallow_mouse_release = False
+        self.cancel_countdown()
+        super().hideEvent(event)
+
+    def changeEvent(self, event) -> None:  # noqa: N802
+        if event.type() == QEvent.Type.EnabledChange and not self.isEnabled():
+            self._swallow_mouse_release = False
+            self.cancel_countdown()
+        super().changeEvent(event)

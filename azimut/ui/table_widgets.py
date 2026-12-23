@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QStyle,
     QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTableView,
     QWidget,
 )
@@ -158,17 +159,26 @@ class RowTableModel(QAbstractTableModel):
 
 
 class _ColoredRowDelegate(QStyledItemDelegate):
-    """Garde le fond et le texte sémantiques d'une ligne quand elle est sélectionnée."""
+    """Garde le fond et le texte d'origine d'une ligne quand elle est sélectionnée."""
 
     def paint(self, painter, option, index) -> None:  # noqa: N802 - API Qt
         if option.state & QStyle.StateFlag.State_Selected:
             background = index.data(Qt.ItemDataRole.BackgroundRole)
-            if isinstance(background, QBrush):
-                painter.fillRect(option.rect, background)
+            if not isinstance(background, QBrush):
+                # Qt perd la bande alternee d'une ligne selectionnee et la repeint
+                # avec le fond de base, plus clair. On repose la couleur de la ligne.
+                background = QBrush(QColor(token(
+                    "surface_alt" if index.row() % 2 else "surface")))
+            painter.fillRect(option.rect, background)
             foreground = index.data(Qt.ItemDataRole.ForegroundRole)
             if isinstance(foreground, QBrush):
                 option.palette.setBrush(QPalette.ColorRole.Text, foreground)
                 option.palette.setBrush(QPalette.ColorRole.HighlightedText, foreground)
+            quiet = QStyleOptionViewItem(option)
+            quiet.state &= ~(QStyle.StateFlag.State_Selected
+                             | QStyle.StateFlag.State_MouseOver)
+            super().paint(painter, quiet, index)
+            return
         super().paint(painter, option, index)
 
 

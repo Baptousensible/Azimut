@@ -32,9 +32,13 @@ QLabel#DialogIcon { background-color: $surface; border: 1px solid $glass_stroke_
 QLabel#TipsBadge { background-color: $accent_bg; color: $text; border: 1px solid $border;
                    border-radius: 12px; font-weight: 600; }
 QLabel#TipsMarker { background-color: $accent_bg; border: 1px solid $border; border-radius: 13px; }
-QLabel#TipsStepTitle, QLabel#TipsPrecautionTitle { font-weight: 600; }
+QLabel#TipsStepTitle, QLabel#TipsPrecautionTitle, QLabel#TipsToolTitle { font-weight: 600; }
 QFrame#TipsDivider { background-color: $border; border: none; }
 QFrame#ActionBar { background-color: $surface; border: 1px solid $border; border-radius: 8px; }
+QFrame#OutputPrompt { background-color: $accent_bg; border: 1px solid $accent; border-radius: 8px; }
+QToolButton#OutputPromptClose { background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 0; min-width: 24px; min-height: 24px; }
+QToolButton#OutputPromptClose:hover { background-color: $secondary; }
+QToolButton#OutputPromptClose:focus[keyboardFocus="true"] { border-color: $focus; }
 QGroupBox { background-color: $surface; border: 1px solid $border; border-radius: 8px;
             margin-top: $p12; padding: $p10; font-weight: 600; }
 QGroupBox::title { subcontrol-origin: margin; left: $p10; padding: 0 $p4; color: $text; }

@@ -26,6 +26,8 @@ EXIFTOOL_URL = "https://github.com/exiftool/exiftool/archive/refs/tags/13.59.tar
 PERL_URL = "https://github.com/skaji/relocatable-perl/releases/latest/download/perl-linux-amd64.tar.xz"
 WIN_FFMPEG_URL = ("https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-06-13-02/"
                   "ffmpeg-n9.0-latest-win64-gpl-9.0.zip")
+WIN_ARM64_FFMPEG_URL = ("https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-06-13-02/"
+                        "ffmpeg-n9.0-latest-winarm64-gpl-9.0.zip")
 WIN_EXIFTOOL_URL = "https://sourceforge.net/projects/exiftool/files/exiftool-13.59_64.zip/download"
 
 
@@ -342,6 +344,32 @@ def test_windows_without_perl_is_accepted(fb, tmp_path):
 def test_windows_perl_entry_is_refused(fb, tmp_path):
     with pytest.raises(fb.LockError, match="asset"):
         fb.load_lock(write_lock(tmp_path, windows_lock(with_perl=True)))
+
+
+def test_windows_arm64_plan_uses_native_ffmpeg_and_exiftool(fb):
+    assert fb.ASSETS_BY_PLATFORM["windows-arm64"] == {"ffmpeg", "exiftool"}
+    assert fb._planned_assets("windows-arm64", "n9.0") == [{
+        "asset": "ffmpeg", "version": "n9.0", "magic": "zip",
+        "candidates": [f"{BTBN_LATEST}/ffmpeg-n9.0-latest-winarm64-gpl-9.0.zip"],
+    }]
+    exiftool = fb._exiftool_plan("windows-arm64", "13.59")
+    assert exiftool["asset"] == "exiftool"
+    assert exiftool["candidates"][0].endswith("exiftool-13.59_64.zip/download")
+
+
+def test_windows_arm64_lock_installs_native_binaries(fb, monkeypatch, tmp_path):
+    lock = build_lock([
+        entry("windows-arm64", "exiftool", WIN_EXIFTOOL_URL, WIN_EXIFTOOL_PAYLOAD, "zip"),
+        entry("windows-arm64", "ffmpeg", WIN_ARM64_FFMPEG_URL, WIN_FFMPEG_PAYLOAD, "zip", "n9.0"),
+    ])
+    write_lock(tmp_path, lock)
+    monkeypatch.setattr(fb, "platform_tag", lambda: "windows-arm64")
+    serve(monkeypatch, fb, {WIN_ARM64_FFMPEG_URL: WIN_FFMPEG_PAYLOAD,
+                            WIN_EXIFTOOL_URL: WIN_EXIFTOOL_PAYLOAD})
+    assert fb.main(["--no-selftest"]) == 0
+    dest = tmp_path / "bin" / "windows-arm64"
+    for name in ("ffmpeg.exe", "ffprobe.exe", "exiftool.exe", "exiftool_files", "BINARIES-SOURCES.txt"):
+        assert (dest / name).exists(), name
 
 
 def test_moving_url_requires_flag_and_note(fb, tmp_path):

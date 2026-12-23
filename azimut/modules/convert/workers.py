@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import os
 import shutil
-from collections.abc import Callable, Collection
+import tempfile
+from collections.abc import Callable, Collection, Mapping
 from contextlib import ExitStack
 import threading
 import time
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -58,6 +59,8 @@ class ConvertOptions:
     tz: str = tk.TZ_UTC           # fuseau des dates EXIF des images écrites
     low_priority: bool = True          # ffmpeg en priorité basse
     memory_guard: bool = True          # attendre si la mémoire est saturée avant le fichier suivant
+    mono_repair: Mapping[str, tuple[tuple[float, float], ...]] = field(default_factory=dict)
+    # vidéos à recentrer en mono par passages : clé path_key → intervalles où le son n'est que d'un côté
 
 
 def conversion_notification(*, ok: int, errors: int, skipped: int = 0, unsupported: int = 0,
@@ -166,6 +169,105 @@ class ScanWorker(BaseWorker):
         self.ok_count = len(result.items)
         self.emit_log("INFO", f"{len(result.items)} fichier(s) trouvé(s).")
         return result.items
+
+
+@dataclass(frozen=True)
+class ChannelScanResult:
+    """Vidéos analysées : celles avec des passages à recentrer en mono et clés des vidéos contrôlées, ignorées ou en échec."""
+    flagged: dict[str, probing.ChannelAnalysis]
+    analyzed: frozenset[str]
+    checked: int = 0
+    skipped: int = 0
+    failed: int = 0
+    skipped_keys: frozenset[str] = frozenset()
+    failed_keys: frozenset[str] = frozenset()
+
+
+class ChannelScanWorker(BaseWorker):
+    """Analyse le son des vidéos pour repérer les passages présents d'un seul côté."""
+
+    def __init__(self, items: list[SourceItem], ffmpeg: Path, ffprobe: Path,
+                 parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self._items = [it for it in items if it.kind == "video"]
+        self._ffmpeg = Path(ffmpeg)
+        self._ffprobe = Path(ffprobe)
+        self.ok_count = 0
+        self.error_count = 0
+        self.summary = ""
+
+    def do_work(self) -> ChannelScanResult:
+        flagged: dict[str, probing.ChannelAnalysis] = {}
+        analyzed: set[str] = set()
+        skipped_keys: set[str] = set()
+        failed_keys: set[str] = set()
+        checked = skipped = failed = 0
+        total = len(self._items)
+        for n, item in enumerate(self._items, 1):
+            self.check_cancelled()
+            self.emit_progress(n - 1, total, item.path.name)
+            key = engine.path_key(item.path)
+            res = self.run_process(probing.build_media_probe_command(self._ffprobe, item.path), timeout=60)
+            if res.cancelled or self.is_cancelled():
+                raise CancelledError()
+            info = probing.parse_media_probe(res.stdout) if res.returncode == 0 else None
+            if info is None:
+                failed += 1
+                failed_keys.add(key)
+                self.emit_log("WARN", f"{item.path.name} : sonde audio illisible, analyse ignorée.")
+                continue
+            if not info.audio:
+                skipped += 1
+                skipped_keys.add(key)
+                self.emit_log("INFO", f"{item.path.name} : aucune piste audio décodable ; ignorée.")
+                continue
+            if len(info.audio) != 1:
+                skipped += 1
+                skipped_keys.add(key)
+                self.emit_log("INFO", f"{item.path.name} : {len(info.audio)} pistes audio décodables ; "
+                                      "ignorée (une seule piste stéréo requise).")
+                continue
+            channels = int(info.audio[0].get("channels") or 0)
+            if channels != 2:
+                skipped += 1
+                skipped_keys.add(key)
+                self.emit_log("INFO", f"{item.path.name} : audio à {channels} canal(aux) ; "
+                                      "ignorée (stéréo 2 canaux requise).")
+                continue
+            meter = probing.ChannelLevelMeter()
+            timeout = max(120.0, min(3600.0, (info.duration or 600.0) * 2.0))
+            res = self.run_process(
+                probing.build_channel_scan_command(
+                    self._ffmpeg, item.path, audio_index=int(info.audio[0].get("index") or 0)),
+                on_stdout_line=meter.feed, timeout=timeout, capture_stdout=False, nice=NICE_VALUE)
+            if res.cancelled or self.is_cancelled():
+                raise CancelledError()
+            analysis = None if (res.returncode != 0 or res.timed_out) else meter.close()
+            if analysis is None:
+                failed += 1
+                failed_keys.add(key)
+                detail = ("analyse trop longue" if res.timed_out
+                          else engine.stderr_digest(res.stderr, 160))
+                self.emit_log("WARN", f"{item.path.name} : analyse du son impossible "
+                                      f"({detail or 'échec'}) ; ignorée.")
+                continue
+            checked += 1
+            analyzed.add(key)
+            if analysis.has_issue:
+                flagged[key] = analysis
+                self.emit_log("INFO", f"{item.path.name} : son sur un seul côté pendant "
+                                      f"{format_duration(analysis.one_sided_seconds)} ; passages recentrés "
+                                      "en mono, le reste en stéréo.")
+        self.emit_progress(total, total, "")
+        self.ok_count, self.error_count = checked, failed
+        details = [f"{checked} vidéo(s) analysée(s)", f"{len(flagged)} à recentrer en mono"]
+        if skipped:
+            details.append(f"{skipped} ignorée(s)")
+        if failed:
+            details.append(f"{failed} échec(s)")
+        self.emit_log("INFO", "Analyse du son : " + ", ".join(details) + ".")
+        return ChannelScanResult(flagged, frozenset(analyzed), checked, skipped, failed,
+                                 frozenset(skipped_keys), frozenset(failed_keys))
 
 
 # Contrôle d'ouverture après un arrêt forcé : FFprobe lit vidéos et audios, Pillow vérifie les images
@@ -324,6 +426,9 @@ class ConvertWorker(BaseWorker):
         self._hardware_failed = frozenset(hardware_failed or ())
         self._filters: frozenset[str] | None = None
         self._filters_loaded = False
+        self._mono_script_lock = threading.Lock()  # option FFmpeg pour lire un graphe depuis un fichier
+        self._mono_script_option_loaded = False
+        self._mono_script_option_value: str | None = None
         self._lp_lock = threading.Lock()          # _lp_ok est lu/écrit par plusieurs fichiers en parallèle
         self._lp_ok = True
         self._indexes: dict[Path, tk.DirIndex] = {}
@@ -537,6 +642,41 @@ class ConvertWorker(BaseWorker):
         filters = self._available_filters()
         return filters is None or "bwdif" in filters
 
+    def _mono_script_option(self) -> str | None:
+        """Option qui fait lire un graphe de filtre depuis un fichier, ou None si aucune ne marche.
+
+        FFmpeg 6 et 7 acceptent `-filter_complex_script`, FFmpeg 9 l'a retirée au profit de
+        `-/filter_complex`. Une sonde minuscule (0,05 s de silence) tranche pour ce binaire ; le résultat
+        est gardé pour ce lot.
+        """
+        with self._mono_script_lock:
+            if self._mono_script_option_loaded:
+                return self._mono_script_option_value
+            chosen: str | None = None
+            probe: Path | None = None
+            try:
+                handle, name = tempfile.mkstemp(prefix="azimut_filter_probe_", suffix=".txt")
+                os.close(handle)
+                probe = Path(name)
+                probe.write_text("[0:a]anull[a]", encoding="utf-8")
+                for option in engine.FILTER_SCRIPT_OPTIONS:
+                    self.check_cancelled()
+                    res = self.run_process(
+                        engine.build_filter_script_probe_command(self._ffmpeg, option, probe), timeout=30)
+                    if res.cancelled or self.is_cancelled():
+                        raise CancelledError()
+                    if res.returncode == 0:
+                        chosen = option
+                        break
+            except OSError as exc:
+                _log.debug("Sonde du graphe de filtre impossible : %s", exc)
+            finally:
+                if probe is not None:
+                    self._discard(probe)
+            self._mono_script_option_loaded = True
+            self._mono_script_option_value = chosen
+            return chosen
+
     def do_work(self) -> object:
         """Verrouille les dossiers de sortie puis convertit ; un dossier occupé arrête le lot proprement."""
         multi = len({str(i.root) for i in self._items if i.root is not None}) > 1
@@ -581,11 +721,17 @@ class ConvertWorker(BaseWorker):
         bases = {engine._output_base(i, self._out_dir, multi) for i in self._items}
         bases.discard(None)
         manifests = {base: engine.load_manifest(base) for base in bases}
+        mono_map = self._options.mono_repair if isinstance(self._options.mono_repair, Mapping) else {}
+        mono_keys = {key for key, intervals in mono_map.items() if engine.clean_mono_intervals(intervals)}
+        video_profile = self._profiles.get("video")
+        if video_profile is not None and video_profile.audio_copy:
+            mono_keys = set()                          # piste copiée : aucun recentrage possible
         jobs = engine.plan_jobs(self._items, self._profiles, self._out_dir, self._encoders,
                                 name_ext=self._options.name_ext, manifests=manifests,
                                 hardware_failed=self._hardware_failed,
                                 deinterlace=self._deinterlace,
-                                strip_metadata=self._options.strip_metadata)
+                                strip_metadata=self._options.strip_metadata,
+                                mono_repair=mono_keys)
         self._verify_passthrough_jobs(jobs)
         companions = self._json_companions(jobs)
         deferred_ids = set(companions)
@@ -981,7 +1127,7 @@ class ConvertWorker(BaseWorker):
         sidecar = self._sidecar_for(job.item) if self._options.takeout and not is_other else None
         if is_other:
             outcome = self._copy(job, dest, "ni image, ni vidéo, ni audio")
-        elif job.passthrough:
+        elif job.passthrough and not job.mono_repair:
             problem = self._passthrough_problem(job)
             if problem is not None:
                 job.passthrough = False
@@ -1235,7 +1381,7 @@ class ConvertWorker(BaseWorker):
         tmp = engine.part_path(dest)
         is_video = profile.kind == "video"
         info = self._media_probe(src)
-        if info is not None:
+        if info is not None and not profile.video_copy:
             small = engine.av1_small_media_encoder(profile, self._encoders, info.width, info.height)
             if small:
                 profile = replace(profile, video_encoders=(small,))
@@ -1246,7 +1392,7 @@ class ConvertWorker(BaseWorker):
         first_audio_only = False
         plain_audio = False
         if info is not None:
-            if info.hdr_trc:
+            if info.hdr_trc and not profile.video_copy:
                 native_hdr = (profile.hdr_mode == "H" and advanced.family(profile) == "av1"
                               and not advanced.hardware_kind(profile))
                 mode = "HDR natif" if native_hdr else "tone-mapping SDR"
@@ -1275,9 +1421,25 @@ class ConvertWorker(BaseWorker):
                     self.emit_log("WARN", f"{src.name} : {ignored_subs} sous-titre(s) ignoré(s) "
                                           f"({', '.join(details)}) ; ils ne sont pas copiables dans "
                                           f"{profile.out_ext} avec ce réglage.")
-            if info.interlaced and self._deinterlace:
+            if info.interlaced and self._deinterlace and not profile.video_copy:
                 self.emit_log("INFO", f"{src.name} : vidéo entrelacée ({info.field_order}) ; une image par "
                                       "demi-image (50/60 i/s) pour supprimer les hachures en mouvement.")
+        mono_intervals: tuple[tuple[float, float], ...] | None = None
+        mono_audio_index = 0
+        if job.mono_repair and is_video:
+            mono_map = self._options.mono_repair if isinstance(self._options.mono_repair, Mapping) else {}
+            raw_intervals = mono_map.get(engine.path_key(src), ())
+            cleaned = engine.clean_mono_intervals(raw_intervals)
+            if (info is not None and len(info.audio) == 1
+                    and int(info.audio[0].get("channels") or 0) == 2):
+                if cleaned:
+                    mono_intervals = tuple(cleaned)
+                    mono_audio_index = int(info.audio[0].get("index") or 0)
+                    self.emit_log("INFO", f"{src.name} : passages sur un côté recentrés en mono ; le reste reste en stéréo.")
+                else:
+                    self.emit_log("WARN", f"{src.name} : aucun passage valide à recentrer ; son d'origine conservé.")
+            else:
+                self.emit_log("WARN", f"{src.name} : piste audio inattendue ; recentrage en mono ignoré.")
         size_mb = job.item.size / (1024 * 1024)
         creation = sidecar.taken.strftime("%Y-%m-%dT%H:%M:%SZ") if sidecar and sidecar.taken else None
         attempts = probing.VIDEO_ATTEMPTS if is_video else probing.audio_attempts(src)
@@ -1302,17 +1464,45 @@ class ConvertWorker(BaseWorker):
                 size = -1
             return (last_pct["key"], size)
 
+        mono_script: Path | None = None
+        mono_script_text: str | None = None
+
         try:
             t0 = time.monotonic()
             for attempt in range(attempts):
                 self.check_cancelled()
+                mono_script_arg: Path | None = None
+                mono_script_option = engine.FILTER_SCRIPT_OPTIONS[0]
+                if mono_intervals is not None:
+                    chain = engine.mono_repair_filter(mono_intervals, layout=not plain_audio)
+                    if len(chain) > engine.MONO_FILTER_INLINE_LIMIT:
+                        option = self._mono_script_option()
+                        if option is not None:
+                            graph = engine.mono_filter_graph(mono_intervals, mono_audio_index,
+                                                             layout=not plain_audio)
+                            try:
+                                if mono_script is None:
+                                    handle, name = tempfile.mkstemp(prefix="azimut_mono_", suffix=".txt")
+                                    os.close(handle)
+                                    mono_script = Path(name)
+                                if mono_script_text != graph:
+                                    mono_script.write_text(graph, encoding="utf-8")
+                                    mono_script_text = graph
+                                mono_script_arg = mono_script
+                                mono_script_option = option
+                            except OSError as exc:
+                                self.emit_log("WARN", f"{src.name} : graphe mono en fichier impossible ({exc}) ; "
+                                                      "filtre laissé sur la ligne de commande.")
                 try:
                     cmd = engine.build_command(profile, src, tmp, ffmpeg=self._ffmpeg, encoders=self._encoders,
                                                probe=info, attempt=attempt, hdr_filter=hdr_filter,
                                                creation_time=creation, lp_ok=self._lp_ok_value(),
                                                first_audio_only=first_audio_only, plain_audio=plain_audio,
                                                deinterlace=self._deinterlace,
-                                               strip_metadata=self._options.strip_metadata)
+                                               strip_metadata=self._options.strip_metadata,
+                                               mono_intervals=mono_intervals,
+                                               mono_script_path=mono_script_arg,
+                                               mono_script_option=mono_script_option)
                 except engine.EncoderMissingError:
                     self.emit_log("ERR", self._missing_encoder_message(profile))
                     self._set_state(job, STATE_NO_ENCODER)
@@ -1364,8 +1554,9 @@ class ConvertWorker(BaseWorker):
                     self._set_state(job, STATE_ERROR)
                     return "error"
                 low = res.stderr.lower()
-                if engine.classify_failure(res.stderr, src.suffix) in (STATE_NO_ENCODER, STATE_UNSUPPORTED):
-                    break
+                if (engine.classify_failure(res.stderr, src.suffix) in (STATE_NO_ENCODER, STATE_UNSUPPORTED)
+                        or engine.container_refusal(res.stderr)):
+                    break                                  # refus définitif : une seule tentative suffit
                 if attempt + 1 < attempts:
                     self.emit_log("WARN", f"{src.name} : tentative {attempt + 1}/{attempts} échouée — "
                                           f"{engine.stderr_digest(res.stderr, 300)}")
@@ -1389,6 +1580,8 @@ class ConvertWorker(BaseWorker):
             return self._fail(job, res)
         finally:
             self._discard(tmp)
+            if mono_script is not None:
+                self._discard(mono_script)
 
     def _probe_duration(self, source: Path) -> float | None:
         res = self.run_process(engine.build_probe_command(self._ffprobe, source), timeout=30)

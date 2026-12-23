@@ -95,6 +95,9 @@ def family(profile: Profile) -> str:
 _OUTPUT_FIELDS = ("crf", "preset", "quality", "audio_bitrate", "video_encoders", "audio_encoders",
                   "audio_preset", "out_ext", "sub_codec", "hdr_mode", "even_dims", "extra_out",
                   "audio_filter", "guard_growth")
+# Copie d'un flux : n'entre dans l'empreinte que lorsqu'elle est active, pour ne pas invalider les
+# sorties déjà converties avec les profils ordinaires (où les deux drapeaux restent faux).
+_COPY_FIELDS = ("video_copy", "audio_copy")
 
 _FINGERPRINT_VERSION = 2
 
@@ -110,6 +113,9 @@ def fingerprint_payload(profile: Profile, *, deinterlace: bool = False) -> dict[
     for name in _OUTPUT_FIELDS:
         value = getattr(profile, name)
         data[name] = list(value) if isinstance(value, tuple) else value
+    for name in _COPY_FIELDS:
+        if getattr(profile, name):
+            data[name] = True
     if deinterlace:
         data["deinterlace"] = True
     return data
@@ -126,7 +132,7 @@ def settings_are_default(profile: Profile) -> bool:
         base = get_profile(profile.id)
     except KeyError:
         return True
-    return all(getattr(profile, name) == getattr(base, name) for name in _OUTPUT_FIELDS)
+    return all(getattr(profile, name) == getattr(base, name) for name in (*_OUTPUT_FIELDS, *_COPY_FIELDS))
 
 
 def audio_family(profile: Profile) -> str:

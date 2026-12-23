@@ -76,6 +76,7 @@ class LiquidNotification(QWidget):
     TARGET_WIDTH = 380
     TARGET_HEIGHT = 78
     TOP = 16
+    SPOUT = 16
     INLINE_MAX_WIDTH = 380
     INLINE_HEIGHT = 34
     FRAME_MS = 16
@@ -210,18 +211,77 @@ class LiquidNotification(QWidget):
     def _zoom(self) -> float:
         return ThemeManager.instance().zoom()
 
+    def _inline_sleep_span(self) -> tuple[float, float] | None:
+        """Emprise du témoin de veille dans le couloir, en coordonnées locales."""
+        if not self._inline:
+            return None
+        notice = getattr(self.window(), "sleep_guard_notification", None)
+        if (not isinstance(notice, SleepGuardNotification) or not notice.isVisible()
+                or not getattr(notice, "_inline", False)):
+            return None
+        try:
+            left = self.mapFromGlobal(notice.mapToGlobal(QPoint(0, 0))).x()
+        except RuntimeError:
+            return None
+        return float(left), float(left + notice.width())
+
+    def _available_span(self, z: float) -> tuple[float, float]:
+        """Bande horizontale utile à la capsule, hors témoin de veille."""
+        width = float(self.width())
+        span = self._inline_sleep_span()
+        if span is None:
+            return 0.0, width
+        x1, x2 = span
+        gap = 8.0 * z
+        if x1 >= width / 2.0:
+            return 0.0, max(0.0, min(width, x1 - gap))
+        if x2 <= width / 2.0:
+            left = max(0.0, min(width, x2 + gap))
+            return left, max(0.0, width - left)
+        # Témoin centré (cas dégradé) : on garde le côté le plus large.
+        if x1 > width - x2:
+            return 0.0, max(0.0, x1 - gap)
+        left = max(0.0, x2 + gap)
+        return left, max(0.0, width - left)
+
+    def _fallback_top(self, z: float) -> float:
+        """Ordonnée du toast libre : sous l'en-tête et le témoin de veille s'ils existent."""
+        top = self.TOP * z
+        parent = self.parentWidget()
+        if parent is None:
+            return top
+        host = self.window()
+        bottoms: list[float] = []
+        for attr in ("header", "header_bar"):
+            header = getattr(host, attr, None)
+            if (isinstance(header, QWidget) and header.isVisible()
+                    and (header is parent or parent.isAncestorOf(header))):
+                bottoms.append(float(header.mapTo(parent, QPoint(0, header.height())).y()))
+        notice = getattr(host, "sleep_guard_notification", None)
+        if (isinstance(notice, SleepGuardNotification) and notice.isVisible()
+                and notice.parentWidget() is parent):
+            bottoms.append(float(notice.y() + notice.height()))
+        if bottoms:
+            # Le bec dépasse au-dessus de la capsule : la marge de 12 px reste
+            # visible entre lui et l'en-tête ou le témoin de veille.
+            spout = 0.0 if self._reduced else float(self.SPOUT)
+            top = max(top, max(bottoms) + (12.0 + spout) * z)
+        return top
+
     def _metrics(self) -> tuple[float, float, float, float]:
         """Échelle, largeur cible, hauteur cible et centre au repos."""
         z = self._zoom()
         if self._inline:
-            max_w = max(0.0, min(self.INLINE_MAX_WIDTH * z, self.width() - 8.0 * z))
+            _, available = self._available_span(z)
+            max_w = max(0.0, min(self.INLINE_MAX_WIDTH * z, available - 8.0 * z))
             target_w = self._fitted_width(z, max_w, inline=True)
             target_h = min(self.INLINE_HEIGHT * z, max(18.0 * z, self.height() - 4.0 * z))
             return z, target_w, target_h, self.height() / 2.0
         max_w = min(self.TARGET_WIDTH * z, max(180.0 * z, self.width() - 32.0 * z))
         target_w = self._fitted_width(z, max_w, inline=False)
         target_h = self.TARGET_HEIGHT * z
-        top = self.TOP * z
+        top = self._fallback_top(z)
+        top = min(top, max(self.TOP * z, self.height() - target_h - 8.0 * z))
         return z, target_w, target_h, top + target_h / 2.0
 
     def _fitted_width(self, z: float, maximum: float, *, inline: bool) -> float:
@@ -232,9 +292,9 @@ class LiquidNotification(QWidget):
         title_font.setPixelSize(max(9, round((12.0 if inline else 14.0) * z)))
         title_font.setWeight(QFont.Weight.DemiBold)
         title_w = QFontMetrics(title_font).horizontalAdvance(self._title)
-        # Un peu d'air à droite : évite qu'un texte calculé au pixel près soit
-        # élidé pendant l'ouverture ressortie de la capsule.
-        padding = (52.0 if inline else 76.0) * z
+        # Un peu d'air : évite qu'un texte calculé au pixel près soit élidé
+        # pendant l'ouverture ou la sortie de la capsule.
+        padding = (52.0 if inline else 80.0) * z
         desired = title_w
         if self._message:
             if inline:
@@ -260,14 +320,22 @@ class LiquidNotification(QWidget):
         drop_w = 40.0 * z
         drop_h = 40.0 * z
 
+        # Un toast repoussé sous l'en-tête ou le témoin de veille ne retombe que
+        # de quelques pixels : sa chute ne traverse jamais ce qui le précède.
+        rest_top = rest_y - target_h / 2.0
+        if rest_top > self.TOP * z + 1.0:
+            start_y = rest_y - 10.0 * z
+        else:
+            start_y = -20.0 * z
+        drop = rest_y - start_y
         if a < 3.36:
             k = seg(a, 0.0, 0.36)
-            center_y = -20.0 * z + (rest_y + 20.0 * z) * k * k
-            trail_y = -20.0 * z + (rest_y + 20.0 * z) * seg(a - 0.07, 0.0, 0.36) ** 2
+            center_y = start_y + drop * k * k
+            trail_y = start_y + drop * seg(a - 0.07, 0.0, 0.36) ** 2
         else:
             k = seg(a, 3.36, 3.66)
-            center_y = rest_y - (rest_y + 20.0 * z) * k * k
-            trail_y = rest_y - (rest_y + 20.0 * z) * seg(a + 0.07, 3.36, 3.66) ** 2
+            center_y = rest_y - drop * k * k
+            trail_y = rest_y - drop * seg(a + 0.07, 3.36, 3.66) ** 2
 
         if a < 3.15:
             openness = spring(13.0, 0.55, a - 0.33)
@@ -330,7 +398,11 @@ class LiquidNotification(QWidget):
         if width < 1.0 or height < 1.0:
             return
         _, target_w, target_h, rest_y = self._metrics()
-        center_x = self.width() / 2.0
+        if self._inline:
+            span_left, span_width = self._available_span(z)
+            center_x = span_left + span_width / 2.0
+        else:
+            center_x = self.width() / 2.0
         rect = QRectF(center_x - width / 2.0, center_y - height / 2.0, width, height)
         radius = height / 2.0
         start, end = self._colors()
@@ -352,11 +424,14 @@ class LiquidNotification(QWidget):
         shadow = ((48, 6.0 * z, 2.0 * z) if self._inline
                   else (72, 10.0 * z, 4.0 * z))
 
-        # Le bec reste accroché au bord supérieur du toast ; la capsule intégrée, elle,
-        # naît directement au centre de sa barre, sans goutte extérieure.
+        # Le bec fait partie de la capsule : il la suit et reste collé à son bord
+        # supérieur, au lieu de rester coupé au bord de la fenêtre.
         if not self._inline and not self._reduced:
-            spout = QRectF(center_x - 44.0 * z, -24.0 * z, 88.0 * z, 32.0 * z)
-            painter.fillPath(rounded_path(spout, 18.0 * z), QBrush(gradient))
+            spout_w = 52.0 * z
+            spout_h = 30.0 * z
+            spout = QRectF(center_x - spout_w / 2.0, rect.top() - self.SPOUT * z,
+                           spout_w, spout_h)
+            painter.fillPath(rounded_path(spout, min(15.0 * z, spout_h / 2.0)), QBrush(gradient))
             if a < 0.5 or a > 3.3:
                 painter.setPen(Qt.PenStyle.NoPen)
                 painter.setBrush(QBrush(gradient))
@@ -372,7 +447,7 @@ class LiquidNotification(QWidget):
         paint_pill(painter, rect, radius, start, end, gradient=gradient, shine_alpha=58,
                    sweep=sweep, halo=halo, shadow=shadow)
 
-        minimum = 110.0 * z if self._inline else 190.0 * z
+        minimum = 72.0 * z if self._inline else 190.0 * z
         if content_alpha > 0.01 and width >= minimum:
             self._paint_content(painter, rect, center_y, content_alpha, z)
         painter.end()
@@ -382,7 +457,9 @@ class LiquidNotification(QWidget):
         if self._inline:
             self._paint_inline_content(painter, rect, center_y, alpha, z)
             return
-        icon_center = QPointF(rect.left() + 30.0 * z, center_y)
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        icon_center = QPointF(rect.right() - 30.0 * z if rtl else rect.left() + 30.0 * z,
+                              center_y)
         icon_radius = 18.0 * z
         icon_name = ("alert-triangle" if self._kind == "error"
                      else "info" if self._kind == "info" else "check")
@@ -406,29 +483,46 @@ class LiquidNotification(QWidget):
         title_font.setWeight(QFont.Weight.DemiBold)
         message_font = QFont(self.font())
         message_font.setPixelSize(max(9, round(12.0 * z)))
-        text_left = rect.left() + 58.0 * z
-        text_right = rect.right() - 18.0 * z
+        if rtl:
+            text_left = rect.left() + 18.0 * z
+            text_right = rect.right() - 58.0 * z
+        else:
+            text_left = rect.left() + 58.0 * z
+            text_right = rect.right() - 18.0 * z
         available = max(1, round(text_right - text_left))
-        title = QFontMetrics(title_font).elidedText(self._title, Qt.TextElideMode.ElideRight,
-                                                    available)
-        message = QFontMetrics(message_font).elidedText(self._message, Qt.TextElideMode.ElideRight,
-                                                        available)
-        painter.setFont(title_font)
-        painter.setPen(_ink(255))
-        painter.drawText(QPointF(text_left, center_y - 2.0 * z), title)
-        painter.setFont(message_font)
-        painter.setPen(_ink(218))
-        painter.drawText(QPointF(text_left, center_y + 15.0 * z), message)
+        mode = Qt.TextElideMode.ElideLeft if rtl else Qt.TextElideMode.ElideRight
+        title = QFontMetrics(title_font).elidedText(self._title, mode, available)
+        message = QFontMetrics(message_font).elidedText(self._message, mode, available)
+        if rtl:
+            width = max(1.0, text_right - text_left)
+            align = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+            painter.setFont(title_font)
+            painter.setPen(_ink(255))
+            painter.drawText(QRectF(text_left, center_y - 16.0 * z, width, 18.0 * z),
+                             align, title)
+            painter.setFont(message_font)
+            painter.setPen(_ink(218))
+            painter.drawText(QRectF(text_left, center_y + 2.0 * z, width, 20.0 * z),
+                             align, message)
+        else:
+            painter.setFont(title_font)
+            painter.setPen(_ink(255))
+            painter.drawText(QPointF(text_left, center_y - 2.0 * z), title)
+            painter.setFont(message_font)
+            painter.setPen(_ink(218))
+            painter.drawText(QPointF(text_left, center_y + 15.0 * z), message)
         painter.restore()
 
     def _paint_inline_content(self, painter: QPainter, rect: QRectF, center_y: float,
                               alpha: float, z: float) -> None:
         """Une seule ligne : l'icône, puis le titre et le message s'ils tiennent."""
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
         icon_name = ("alert-triangle" if self._kind == "error"
                      else "info" if self._kind == "info" else "check")
         if not icons.available(icon_name):
             icon_name = "info"
-        icon_center = QPointF(rect.left() + 17.0 * z, center_y)
+        icon_center = QPointF(rect.right() - 17.0 * z if rtl else rect.left() + 17.0 * z,
+                              center_y)
         icon_radius = min(10.0 * z, max(7.0 * z, (rect.height() - 4.0 * z) / 2.0))
 
         painter.save()
@@ -447,19 +541,29 @@ class LiquidNotification(QWidget):
         title_font.setPixelSize(max(9, round(12.0 * z)))
         title_font.setWeight(QFont.Weight.DemiBold)
         metrics = QFontMetrics(title_font)
-        text_left = rect.left() + 32.0 * z
-        text_right = rect.right() - 12.0 * z
+        if rtl:
+            text_left = rect.left() + 12.0 * z
+            text_right = rect.right() - 32.0 * z
+        else:
+            text_left = rect.left() + 32.0 * z
+            text_right = rect.right() - 12.0 * z
         available = max(1, round(text_right - text_left))
-        title = metrics.elidedText(self._title, Qt.TextElideMode.ElideRight, available)
+        mode = Qt.TextElideMode.ElideLeft if rtl else Qt.TextElideMode.ElideRight
+        title = metrics.elidedText(self._title, mode, available)
         text = title
         if self._message:
             joined = f"{title} · {self._message}"
             if metrics.horizontalAdvance(joined) <= available:
                 text = joined
-        baseline = center_y + (metrics.ascent() - metrics.descent()) / 2.0
         painter.setFont(title_font)
         painter.setPen(_ink(255))
-        painter.drawText(QPointF(text_left, baseline), text)
+        if rtl:
+            painter.drawText(QRectF(text_left, rect.top(), max(1.0, text_right - text_left),
+                                    rect.height()),
+                             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, text)
+        else:
+            baseline = center_y + (metrics.ascent() - metrics.descent()) / 2.0
+            painter.drawText(QPointF(text_left, baseline), text)
         painter.restore()
 
 
@@ -890,6 +994,11 @@ def notify_window(origin: QWidget, title: str, message: str = "",
         toast = LiquidNotification(parent, inline=inline)
         host._azimut_notification = toast            # attribut dynamique, un toast par fenêtre
     toast.show_notification(title, message, kind=kind)
+    if inline:
+        notice = getattr(host, "sleep_guard_notification", None)
+        if isinstance(notice, SleepGuardNotification):
+            notice.make_room_for_toast()
+            toast.update()
     play_notification_sound()
     return toast
 
