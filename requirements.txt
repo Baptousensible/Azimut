@@ -8,6 +8,8 @@ PySide6-Essentials>=6.11.3,<6.12; python_version < "3.12"
 PySide6-Addons>=6.12.1,<6.13; python_version >= "3.12"   # QtMultimedia : lecture des vidéos dans l'aperçu de Tags
 PySide6-Addons>=6.11.3,<6.12; python_version < "3.12"
 Pillow>=13.0.0        # écriture AVIF ; versions antérieures concernées par des avis de sécurité
+# CVE-2026-137940 (ImageMath) touche 13.0.0, sans correctif au 23/12/2026 : Azimut n'utilise pas
+# ImageMath (risque R-02, docs/AUDIT/SECURITE.md). Relever le plancher dès Pillow 13.1.
 # CVE-2026-69247 (oracle Bleichenbacher de PKCS#7) est corrigé en 50.0.0. Azimut n'utilise que
 # l'Ed25519, mais le plancher ne doit pas autoriser une version vulnérable.
 cryptography>=50      # vérification Ed25519 du manifeste de mise à jour (aucun service payant)

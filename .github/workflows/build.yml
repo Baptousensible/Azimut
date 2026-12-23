@@ -131,7 +131,10 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - run: python -m pip install -U pip pip-audit
       # Échoue sur tout avis de sécurité non justifié dans les dépendances distribuées.
-      - run: pip-audit -r requirements-build.txt
+      # Pillow 13.0.0 porte CVE-2026-137940 (ImageMath), sans version corrigée au 23/12/2026 ;
+      # Azimut n'importe pas ImageMath (risque résiduel R-02, docs/AUDIT/SECURITE.md).
+      # À retirer dès que Pillow 13.1+ est disponible (relever requirements.txt et le verrou).
+      - run: pip-audit -r requirements-build.txt --ignore-vuln CVE-2026-137940
 
   # --------------------------------------------------------------------------------------------
   preflight:

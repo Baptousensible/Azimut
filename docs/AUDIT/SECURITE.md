@@ -254,8 +254,9 @@ futures (lecture d'un WAV choisi par l'utilisateur, ajout d'une autre primitive 
 (Python 3.11) ; `cryptography>=50`. ExifTool 13.64 et FFmpeg n9.1 étaient déjà figés par
 `packaging/binaries.lock.json` avec leur SHA-256.
 
-**Note Pillow.** Pillow 13.0.0 porte CVE-2026-137940 (`ImageMath`), sans version corrigée à la date de
-l'audit. Azimut n'importe pas `ImageMath` : risque résiduel R-02.
+**Note Pillow.** Pillow 13.0.0 porte CVE-2026-137940 (`ImageMath`), sans version corrigée au
+23 décembre 2026. Azimut n'importe pas `ImageMath` : risque résiduel R-02. La CI ignore cet avis
+(`--ignore-vuln CVE-2026-137940`) et cette exception doit être retirée dès la sortie de Pillow 13.1.
 
 ### SEC-112 — Journal ou métadonnées de quarantaine non réguliers (Dedup)
 
@@ -409,7 +410,7 @@ ferment ce cas.
 | ID | Risque | Recommandation |
 |---|---|---|
 | R-01 | Le job de build installe les dépendances PyPI sans empreintes avant de signer les artefacts. Un paquet PyPI compromis entrerait dans le binaire signé. | Ajouter les empreintes (`--require-hashes`) à `requirements-build.txt`, comme pour la signature. |
-| R-02 | Pillow 13.0.0 : CVE-2026-137940 sans version corrigée ; `ImageMath` n'est pas utilisé, mais le décodeur d'images reste exposé aux bombes de décompression (mémoire). | Relever le plancher dès la sortie du correctif ; garder la limite de pixels. |
+| R-02 | Pillow 13.0.0 : CVE-2026-137940 sans version corrigée au 23/12/2026 ; `ImageMath` n'est pas utilisé, mais le décodeur d'images reste exposé aux bombes de décompression (mémoire). La CI ignore cet avis avec `--ignore-vuln CVE-2026-137940`. | Relever le plancher dès la sortie du correctif et retirer l'exception CI ; garder la limite de pixels. |
 | R-03 | L'archive de diagnostic expurge les préférences (chemins remplacés), mais contient les journaux bruts et le chemin des binaires. | Prévenir l'utilisateur avant partage ; proposer une anonymisation des journaux. |
 | R-04 | `AZIMUT_RELEASE_GATE` est une simple variable : elle ne prouve pas une approbation. La barrière réelle est la règle de reviewers de l'environnement GitHub, non auditable depuis le code. De même, un tag `v*` peut modifier le workflow qu'il exécute : le contrôle d'ascendance ne protège que le workflow du dépôt. | **Fait (11/12/2026)** : la protection des tags `v*` est active (ruleset « Tags de version (v*) », création, déplacement et suppression réservés à l'administration du dépôt) et la règle de reviewers est en place sur l'environnement `release` ; les deux sont documentées dans RELEASING.md. |
 | R-05 | Scope lit un fichier atteint par un lien symbolique placé dans un dossier analysé (lecture seule, empreinte). | Refuser les liens symboliques à l'analyse de contenu. |

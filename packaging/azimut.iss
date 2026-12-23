@@ -9,8 +9,9 @@
 #endif
 
 ; Architecture : x64 par défaut ; /DAzimutArm64=1 produit l'installeur ARM64 (Windows 11 ARM64).
+; L'installeur ARM64 embarque ExifTool (Perl x64, émulé) : arm64 et x64compatible (Windows 11).
 #ifdef AzimutArm64
-  #define ArchAllowed "arm64"
+  #define ArchAllowed "arm64 and x64compatible"
   #define ArchInstallMode "arm64"
   #define ArchSuffix "windows-arm64"
 #else

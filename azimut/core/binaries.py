@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from azimut.core import proctree
+from azimut.core.arch import windows_process_arch
 from azimut.core.logs import get_logger
 from azimut.core.paths import app_root
 from azimut.core.prefs import Preferences
@@ -83,12 +84,13 @@ def platform_tag() -> str:
 
     Les deux derniers n'ont pas de binaires embarqués : l'application se rabat alors sur FFmpeg et ExifTool du
     système (PATH). Annoncer « x64 » sur une machine ARM ferait lancer des exécutables du mauvais format
-    (« Exec format error », « n'est pas une application Win32 valide »). Un Python x64 émulé sous Windows ARM
-    rapporte « AMD64 » : il garde le tag x64 et ses binaires x64, qui fonctionnent par émulation (AZ-C04).
+    (« Exec format error », « n'est pas une application Win32 valide »). Sous Windows, l'architecture est
+    celle du processus (voir windows_process_arch) : un Python x64 émulé sur ARM64 garde le tag x64 et ses
+    binaires x64, qui fonctionnent par émulation (AZ-C04).
     """
-    arm = platform.machine().lower() in ("arm64", "aarch64")
     if sys.platform == "win32":
-        return "windows-arm64" if arm else "windows-x64"
+        return f"windows-{windows_process_arch()}"
+    arm = platform.machine().lower() in ("arm64", "aarch64")
     if sys.platform == "darwin":
         return "macos-arm64" if arm else "macos-x64"
     return "linux-arm64" if arm else "linux-x64"

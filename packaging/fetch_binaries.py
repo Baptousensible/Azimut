@@ -31,7 +31,7 @@ verrou fait échouer le script) :
 Usage : python packaging/fetch_binaries.py [--force] [--no-selftest] [--allow-unpinned]
         python packaging/fetch_binaries.py --update-lock [--platform TAG]
                                             [--ffmpeg-branch B] [--exiftool-version V]
-Bibliothèque standard uniquement.
+Sans dépendance tierce : bibliothèque standard et azimut.core.arch.
 """
 from __future__ import annotations
 
@@ -41,7 +41,6 @@ import json
 import logging
 import lzma
 import os
-import platform
 import re
 import shutil
 import stat
@@ -60,6 +59,10 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from azimut.core.arch import platform_tag  # noqa: E402 - ROOT ajouté avant
 
 BTBN_BASE = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest"
 MARTIN_RIEDL = "https://ffmpeg.martin-riedl.de/redirect/latest/macos/{arch}/{build}/{name}"
@@ -120,16 +123,6 @@ _log = logging.getLogger("azimut.packaging.fetch_binaries")
 
 def log(message: str) -> None:
     print(f"[fetch_binaries] {message}", flush=True)
-
-
-def platform_tag() -> str:
-    """Même résultat que azimut.core.binaries.platform_tag()."""
-    arm = platform.machine().lower() in ("arm64", "aarch64")
-    if sys.platform == "win32":
-        return "windows-arm64" if arm else "windows-x64"
-    if sys.platform == "darwin":
-        return "macos-arm64" if arm else "macos-x64"
-    return "linux-arm64" if arm else "linux-x64"
 
 
 # --------------------------------------------------------------------------- verrou (PKG-001)

@@ -17,6 +17,8 @@ from enum import Enum
 from pathlib import Path
 from typing import Mapping
 
+from azimut.core.arch import windows_process_arch
+
 INNO_APP_ID = "{6E2B8C1A-4F37-4D59-A1C8-3B9E7D50F2A4}"
 INNO_UNINSTALL_KEY = rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{INNO_APP_ID}_is1"
 LINUX_INSTALL_DIR = Path("/opt/azimut")
@@ -364,13 +366,13 @@ def linux_package_name(kind: InstallKind, executable: Path, *, runner=None) -> s
 
 
 def _windows_arch() -> str:
-    """« arm64 » pour un Python natif ARM64, « x64 » sinon (y compris x64 émulé sous ARM64).
+    """« arm64 » pour un processus natif ARM64, « x64 » pour un processus x64 (émulé ou non).
 
-    Un Python x64 émulé sur Windows 11 ARM64 rapporte « AMD64 » : le paquet x64 reste alors
-    demandé, comme avant. Seul un binaire natif ARM64 reçoit les fichiers ARM64.
+    platform.machine() interroge WMI sous Windows : un Python x64 émulé sur Windows 11 ARM64
+    y rapporte « ARM64 ». On suit donc l'architecture du processus (windows_process_arch) :
+    un paquet x64 installé sur ARM64 garde les paquets de mise à jour x64.
     """
-    machine = platform.machine().lower()
-    return "arm64" if machine in ("arm64", "aarch64") else "x64"
+    return windows_process_arch()
 
 
 def _windows_target(executable: Path) -> InstallTarget:

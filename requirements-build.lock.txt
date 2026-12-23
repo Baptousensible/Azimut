@@ -1,6 +1,7 @@
 # Dépendances verrouillées du paquet distribué (job CI « package », Python 3.12).
 #
-# Généré depuis l'API PyPI le 2026-12-18 : versions exactes + empreintes SHA-256 de
+# Généré depuis l'API PyPI le 2026-12-18, complété le 2026-12-23 (roues Windows ARM64) :
+# versions exactes + empreintes SHA-256 de
 # toutes les roues compatibles Linux x86_64, Windows x64/ARM64, macOS arm64/x64 et des
 # archives sources (repli de compilation, ex. cryptography/rawpy sur macOS Intel).
 # Installation vérifiée par empreinte :

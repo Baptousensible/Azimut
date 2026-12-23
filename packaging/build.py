@@ -12,7 +12,6 @@ from __future__ import annotations
 import importlib.util
 import logging
 import os
-import platform
 import shutil
 import subprocess
 import sys
@@ -43,18 +42,9 @@ REQUIRE_NATIVE = os.environ.get("AZIMUT_REQUIRE_NATIVE", "").strip() == "1"
 
 
 def platform_tag() -> str:
-    """Même résultat que azimut.core.binaries.platform_tag() (repli local)."""
-    sys.path.insert(0, str(ROOT))
-    try:
-        from azimut.core.binaries import platform_tag as core_tag
-        return core_tag()
-    except Exception:
-        machine = platform.machine().lower()
-        if sys.platform.startswith("win"):
-            return "windows-arm64" if machine in ("arm64", "aarch64") else "windows-x64"
-        if sys.platform == "darwin":
-            return "macos-arm64" if machine in ("arm64", "aarch64") else "macos-x64"
-        return "linux-x64"
+    """Tag de la plateforme du processus (voir azimut.core.arch.platform_tag)."""
+    from azimut.core.arch import platform_tag as process_tag
+    return process_tag()
 
 
 def format_size(n: float) -> str:

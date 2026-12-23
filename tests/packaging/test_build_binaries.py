@@ -20,6 +20,13 @@ def _write(path: Path) -> None:
     path.write_bytes(b"x")
 
 
+def test_platform_tag_uses_the_shared_process_architecture():
+    from azimut.core.arch import platform_tag
+
+    module = _load()
+    assert module.platform_tag() == platform_tag()
+
+
 def test_binary_check_includes_portable_perl(tmp_path, monkeypatch):
     module = _load()
     monkeypatch.setattr(module, "ROOT", tmp_path)

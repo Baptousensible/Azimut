@@ -214,7 +214,10 @@ Apple Developer (99 $/an, signature + notarisation) : ce n'est pas gratuit, donc
 1. **test** : `pytest` sous Ubuntu (Python 3.11 et 3.12), Windows x64, Windows 11 ARM64 et macOS (Python 3.12).
 2. **lint** : `ruff check` sur `main.py`, `azimut`, `tests`, `tools` et `packaging` ; il est
    bloquant pour `package`.
-3. **audit** : `pip-audit` sur les dépendances distribuées ; il est bloquant pour `package`.
+3. **audit** : `pip-audit` sur les dépendances distribuées ; il est bloquant pour `package`. Tant que
+   Pillow 13.0.0 n'a pas de version corrigée pour CVE-2026-137940 (`ImageMath`, inutilisé par
+   Azimut, risque R-02 dans `docs/AUDIT/SECURITE.md`), la CI passe `--ignore-vuln CVE-2026-137940` ;
+   retirez cette exception et relevez le plancher dès la sortie de Pillow 13.1.
 4. **package** (en parallèle pour chaque plateforme) :
    télécharge les binaires (`fetch_binaries.py`, qui exige `packaging/binaries.lock.json` et vérifie chaque
    empreinte) → construit avec PyInstaller (`build.py`, qui échoue si les
@@ -248,7 +251,10 @@ référence d'intégrité. Pour supprimer Intel, effacez sa ligne dans la matric
 Les paquets Windows ARM64 (`windows-arm64-installer`, `windows-arm64-portable`) sont optionnels
 dans `packaging/make_update_manifest.py` tant que leur job n'est pas déclaré stable : une release
 sans eux reste valide. Un binaire ARM64 natif demande ces clés ; le paquet x64 (y compris émulé sur
-ARM64) continue de demander `windows-x64-installer` / `windows-x64-portable`.
+ARM64) continue de demander `windows-x64-installer` / `windows-x64-portable`. Le choix repose sur
+l'architecture du **processus** (`azimut/core/arch.py` : `sysconfig.get_platform()`, puis
+`PROCESSOR_ARCHITECTURE`), jamais sur `platform.machine()` qui interroge WMI et renvoie l'hôte
+ARM64 même dans un processus x64 émulé.
 
 ## Réglages
 

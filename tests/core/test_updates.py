@@ -755,8 +755,9 @@ def test_cancelled_download_keeps_the_part_for_next_time(tmp_prefs, tmp_path, si
 def test_windows_portable_and_inno_are_distinguished(tmp_path, monkeypatch):
     monkeypatch.setattr(install_mod, "_windows_package_full_name", lambda: "")
     monkeypatch.setattr(install_mod, "_windows_inno_location", lambda: None)
-    # Python x64, émulé ou non, rapporte AMD64 : il garde les paquets x64.
-    monkeypatch.setattr(install_mod.platform, "machine", lambda: "AMD64")
+    # Python x64 émulé sur ARM64 : WMI (platform.machine) dit ARM64, mais le processus reste x64.
+    monkeypatch.setattr(install_mod.platform, "machine", lambda: "ARM64")
+    monkeypatch.setattr(install_mod, "windows_process_arch", lambda: "x64")
     portable = detect_install_target(system="win32", executable=tmp_path / "Azimut.exe")
     assert portable.kind is InstallKind.PORTABLE
     assert portable.asset_key == "windows-x64-portable"
@@ -771,6 +772,7 @@ def test_windows_arm64_native_selects_arm64_packages(tmp_path, monkeypatch):
     monkeypatch.setattr(install_mod, "_windows_package_full_name", lambda: "")
     monkeypatch.setattr(install_mod, "_windows_inno_location", lambda: None)
     monkeypatch.setattr(install_mod.platform, "machine", lambda: "ARM64")
+    monkeypatch.setattr(install_mod, "windows_process_arch", lambda: "arm64")
     portable = detect_install_target(system="win32", executable=tmp_path / "Azimut.exe")
     assert portable.kind is InstallKind.PORTABLE
     assert portable.asset_key == "windows-arm64-portable"

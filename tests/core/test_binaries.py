@@ -10,6 +10,7 @@ import io
 import logging
 import subprocess
 import sys
+import sysconfig
 import threading
 import time
 import tracemalloc
@@ -69,9 +70,33 @@ def test_platform_tag_and_bundled_dir(monkeypatch, tmp_path):
         with monkeypatch.context() as m:
             m.setattr(sys, "platform", plat)
             m.setattr(binaries.platform, "machine", lambda mach=machine: mach)
+            m.setattr(binaries, "windows_process_arch",
+                      lambda t=tag: "arm64" if t.endswith("arm64") else "x64")
             assert platform_tag() == tag
     monkeypatch.setattr(binaries, "app_root", lambda: tmp_path)
     assert bundled_dir() == tmp_path / "bin" / platform_tag()
+
+
+def test_windows_process_arch_follows_process_not_host(monkeypatch):
+    """Sur ARM64, platform.machine() (WMI) dit ARM64 même dans un Python x64 émulé."""
+    monkeypatch.setattr(binaries.platform, "machine", lambda: "ARM64")
+    monkeypatch.setattr(sysconfig, "get_platform", lambda: "win-amd64")
+    assert binaries.windows_process_arch() == "x64"
+    monkeypatch.setattr(sysconfig, "get_platform", lambda: "win-arm64")
+    assert binaries.windows_process_arch() == "arm64"
+    # Repli sans sysconfig : sys.version, puis PROCESSOR_ARCHITECTURE, puis platform.machine().
+    monkeypatch.setattr(sysconfig, "get_platform", lambda: "")
+    monkeypatch.setattr(binaries.sys, "version", "3.12.10 [MSC v.1942 64 bit (AMD64)]")
+    assert binaries.windows_process_arch() == "x64"
+    monkeypatch.setattr(binaries.sys, "version", "3.12.10 [MSC v.1942 64 bit (ARM64)]")
+    assert binaries.windows_process_arch() == "arm64"
+    monkeypatch.setattr(binaries.sys, "version", "3.12.10 (unknown)")
+    monkeypatch.setenv("PROCESSOR_ARCHITECTURE", "AMD64")
+    assert binaries.windows_process_arch() == "x64"
+    monkeypatch.setenv("PROCESSOR_ARCHITECTURE", "ARM64")
+    assert binaries.windows_process_arch() == "arm64"
+    monkeypatch.delenv("PROCESSOR_ARCHITECTURE", raising=False)
+    assert binaries.windows_process_arch() == "arm64"
 
 
 def test_binary_versions_outdated():
