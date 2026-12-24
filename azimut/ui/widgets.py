@@ -1053,6 +1053,20 @@ class ImportProgress(QWidget):
             self._animate_done()
         self._hold_timer.start(self.completion_ms)
 
+    def abort_import(self) -> None:
+        """Annule l'import : rend la zone d'origine sans message ni coche de réussite."""
+        if self._state in ("idle", "restoring"):
+            return
+        self._hold_timer.stop()
+        self._end_timer.stop()
+        self._value_timer.stop()
+        self._active = False
+        self._stop_animations()
+        self.done_label.hide()
+        self.bar.hide()
+        self._state = "progress"
+        self._restore()
+
     def _overlay_icon_start(self) -> QPoint:
         """Centre de l'icône au repos, converti pour le canevas de transformation."""
         parent = self.parent()

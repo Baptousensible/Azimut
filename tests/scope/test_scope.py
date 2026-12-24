@@ -2346,8 +2346,9 @@ def test_focus_mode_gives_the_tree_and_options_the_whole_screen(qapp):
         QTest.qWait(30)
         assert w._focus_mode and w.isFullScreen()
         assert w._folders_card.isHidden() and w.header.isHidden()
-        # La barre d'actions reste : progression, annulation, copie et export.
-        assert w.action_bar.isVisible() and w.cancel_button.isVisible()
+        # La barre d'actions reste : progression, copie et export ; Annuler n'apparaît qu'en traitement.
+        assert (w.action_bar.isVisible() and w.copy_button.isVisible()
+                and w.export_button.isVisible() and w.cancel_button.isHidden())
         assert w._options_card.isVisible() and w.tree.isVisible()
         assert w.log_dock.isHidden()              # le journal ne mange pas le plein écran
         assert w.lbl_content_note.isHidden()      # la note longue reste dans l'infobulle

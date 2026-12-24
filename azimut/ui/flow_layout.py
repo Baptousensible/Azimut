@@ -7,6 +7,10 @@ elle répartit les boutons sur plusieurs lignes.
 Les éléments d'une même ligne partagent le même axe vertical : un contrôle plus
 haut (liste déroulante, champ) ne décale plus le texte des cases voisines, qui
 restaient alors quelques pixels plus bas que lui.
+
+Un élément masqué peut être réservé au calcul des lignes (Annuler au repos) : sa
+place et la hauteur de la barre restent stables, tandis que les actions suivantes
+de la même ligne se replient dans l'espace réservé selon une progression animée.
 """
 from __future__ import annotations
 
@@ -20,6 +24,8 @@ class FlowLayout(QLayout):
         self._items: list[QLayoutItem] = []
         self._h_spacing = h_spacing
         self._v_spacing = v_spacing
+        self._reserved: set[QWidget] = set()
+        self._reveal_progress: dict[QWidget, float] = {}
         self.setContentsMargins(0, 0, 0, 0)
 
     # ── API QLayout ─────────────────────────────────────────────────────────
@@ -39,7 +45,12 @@ class FlowLayout(QLayout):
 
     def takeAt(self, index: int) -> QLayoutItem | None:  # noqa: N802 - API Qt
         if 0 <= index < len(self._items):
-            return self._items.pop(index)
+            item = self._items.pop(index)
+            widget = item.widget() if hasattr(item, "widget") else None
+            if widget is not None:
+                self._reserved.discard(widget)
+                self._reveal_progress.pop(widget, None)
+            return item
         return None
 
     def expandingDirections(self) -> Qt.Orientations:  # noqa: N802 - API Qt
@@ -60,13 +71,87 @@ class FlowLayout(QLayout):
 
     def minimumSize(self) -> QSize:
         size = QSize()
-        for item in self._items:
-            if not item.isEmpty():
-                size = size.expandedTo(item.minimumSize())
+        for item in self._active_items():
+            size = size.expandedTo(self._item_size(item))
         margins = self.contentsMargins()
         return size + QSize(margins.left() + margins.right(), margins.top() + margins.bottom())
 
+    # ── Réservation et repli animé ──────────────────────────────────────────
+    def set_reserved(self, widget: QWidget | None, reserved: bool = True) -> None:
+        """Inclut un widget masqué dans le calcul des lignes sans l'afficher."""
+        if widget is None:
+            return
+        if reserved:
+            self._reserved.add(widget)
+        else:
+            self._reserved.discard(widget)
+            self._reveal_progress.pop(widget, None)
+        self.invalidate()
+
+    def set_reveal_progress(self, widget: QWidget, progress: float) -> None:
+        """Part de l'espace réservé occupée par ``widget`` (0 au repos, 1 ouvert)."""
+        value = max(0.0, min(1.0, float(progress)))
+        current = self._reveal_progress.get(widget)
+        if current is not None and abs(current - value) < 0.0001:
+            return
+        self._reveal_progress[widget] = value
+        self.relayout()
+
+    def reveal_progress(self, widget: QWidget) -> float:
+        return self._reveal_progress.get(widget, 0.0)
+
+    def relayout(self) -> None:
+        rect = self.geometry()
+        if rect.width() > 0:
+            self._do_layout(rect, test_only=False)
+
+    def _active_items(self) -> list[QLayoutItem]:
+        return [item for item in self._items
+                if not item.isEmpty()
+                or (hasattr(item, "widget") and item.widget() in self._reserved)]
+
+    def _item_size(self, item: QLayoutItem) -> QSize:
+        """Un QWidgetItem masqué annonce 0×0 : la place réservée lit le widget."""
+        widget = item.widget() if hasattr(item, "widget") else None
+        if (widget is not None and widget.isHidden()
+                and widget in self._reserved):
+            return widget.sizeHint()
+        return item.sizeHint()
+
     # ── Placement ───────────────────────────────────────────────────────────
+    @staticmethod
+    def _keep_with_next(item: QLayoutItem) -> bool:
+        """Un bouton peut demander à rester sur la même ligne que le suivant."""
+        widget = item.widget() if hasattr(item, "widget") else None
+        return bool(widget is not None and widget.property("keep_with_next"))
+
+    def _group_width(self, items: list[QLayoutItem], index: int) -> int:
+        """Largeur de l'élément et des suivants qu'il ne doit pas laisser seuls à la ligne."""
+        total = self._item_size(items[index]).width()
+        following = index
+        while following + 1 < len(items) and self._keep_with_next(items[following]):
+            following += 1
+            total += self._h_spacing + self._item_size(items[following]).width()
+        return total
+
+    def _apply_reveal_shift(self, line: list[tuple[QLayoutItem, QSize, float]],
+                            rtl: bool) -> None:
+        """Replie les éléments suivant un widget réservé sur la même ligne."""
+        for index, (item, hint, _item_x) in enumerate(line):
+            widget = item.widget() if hasattr(item, "widget") else None
+            if widget is None or widget not in self._reveal_progress:
+                continue
+            progress = self._reveal_progress[widget]
+            if progress >= 0.999:
+                continue
+            shift = (1.0 - progress) * (hint.width() + self._h_spacing)
+            if shift <= 0.0:
+                continue
+            direction = 1.0 if rtl else -1.0
+            for following in range(index + 1, len(line)):
+                next_item, next_hint, next_x = line[following]
+                line[following] = (next_item, next_hint, next_x + direction * shift)
+
     def _do_layout(self, rect: QRect, *, test_only: bool) -> int:
         margins = self.contentsMargins()
         area = rect.adjusted(margins.left(), margins.top(), -margins.right(), -margins.bottom())
@@ -77,40 +162,50 @@ class FlowLayout(QLayout):
         parent = self.parentWidget()
         rtl = (parent is not None
                and parent.layoutDirection() == Qt.LayoutDirection.RightToLeft)
-        lines: list[list[tuple[QLayoutItem, QSize, int]]] = []
-        line: list[tuple[QLayoutItem, QSize, int]] = []
-        x = area.x()
-        right = area.right() + 1
-        for item in self._items:
-            if item.isEmpty():
-                continue
-            hint = item.sizeHint()
+        lines: list[list[tuple[QLayoutItem, QSize, float]]] = []
+        line: list[tuple[QLayoutItem, QSize, float]] = []
+        x = float(area.x())
+        right = float(area.right() + 1)
+        items = self._active_items()
+        for index, item in enumerate(items):
+            hint = self._item_size(item)
+            needed = self._group_width(items, index)
             if rtl:
-                if line and right - hint.width() < area.left():
+                if line and right - needed < area.left():
                     lines.append(line)
                     line = []
-                    right = area.right() + 1
+                    right = float(area.right() + 1)
                 item_x = right - hint.width()
                 line.append((item, hint, item_x))
                 right = item_x - self._h_spacing
             else:
-                if line and x + hint.width() > area.right() + 1:
+                if line and x + needed > area.right() + 1:
                     lines.append(line)
                     line = []
-                    x = area.x()
+                    x = float(area.x())
                 line.append((item, hint, x))
                 x += hint.width() + self._h_spacing
         if line:
             lines.append(line)
 
-        # 2. Centrer chaque élément sur la hauteur de sa ligne, puis le placer.
+        # 2. Replier les actions de la ligne qui suivent un élément réservé,
+        # puis centrer verticalement et placer.
         y = area.y()
         for line in lines:
+            self._apply_reveal_shift(line, rtl)
             line_height = max(hint.height() for _item, hint, _x in line)
             for item, hint, item_x in line:
                 if not test_only:
                     top = y + (line_height - hint.height()) // 2
-                    item.setGeometry(QRect(QPoint(item_x, top), hint))
+                    target = QRect(QPoint(round(item_x), top), hint)
+                    widget = item.widget() if hasattr(item, "widget") else None
+                    if (widget is not None and widget.isHidden()
+                            and widget in self._reserved):
+                        # QWidgetItem ignore la géométrie d'un widget masqué ; la
+                        # place réservée doit pourtant rester connue de la capsule.
+                        widget.setGeometry(target)
+                    else:
+                        item.setGeometry(target)
             y += line_height + self._v_spacing
         if not lines:
             return 0

@@ -611,52 +611,37 @@ jobs:
         run: |
           set -euo pipefail
           cat > notes.md <<'EOF'
-          ## Nouveautés de la 0.6.2
-
-          ### Mises à jour et lanceurs (Linux)
-
-          - **Lien fixe `Azimut.AppImage`** : à côté de l'AppImage versionnée (par exemple
-            `Azimut-0.6.2-linux-x86_64.AppImage`), Azimut crée et met à jour un lien symbolique
-            `Azimut.AppImage` qui suit la version installée. Un lanceur personnel qui pointe vers
-            ce lien reste valable après chaque mise à jour. Un fichier ou dossier existant n'est
-            jamais écrasé, et un lien qui vise un autre fichier reste intact.
-          - **Raccourcis `.desktop`** : les raccourcis de votre compte (menu Applications et Bureau,
-            y compris un Bureau renommé dans `user-dirs.dirs`) qui visaient l'ancien fichier
-            versionné sont redirigés vers le lien fixe (ou vers le nouveau fichier si le lien est
-            occupé), en conservant la mise en forme et les options `%U`/`%F`. Une mise à jour
-            interrompue est réparée au démarrage suivant.
-          - **Lancement par le lien** : lancé via `Azimut.AppImage`, Azimut reconnaît l'AppImage
-            versionnée réelle pour se mettre à jour et se désinstaller.
-          - **Désinstallation** : le fichier AppImage et son lien fixe `Azimut.AppImage` sont
-            supprimés ensemble ; un fichier ordinaire qui porte ce nom n'est jamais supprimé.
+          ## Nouveautés de la 0.6.3
 
           ### Interface et apparence
 
-          - **Glisser-déposer** : quand un dépôt est accepté, la carte du module (Atlas) ou la zone
-            de dépôt pulse (halo et liseré d'accent, icône animée). L'effet suit « Réduire les
-            animations », même si le réglage change pendant le glissement ; les URL distantes ne
-            sont pas acceptées.
-          - **Barres de progression** : la capsule du pourcentage est retravaillée (ombre discrète,
-            remplissage teinté, liseré d'accent, reflet intérieur) ; la barre, comme celle de
-            l'import, suit le zoom et le pourcentage s'adapte à la piste, sans rognage à 125 %
-            et 150 %.
-          - **Cartes en verre** : les boutons « Ouvrir » de l'Atlas portent la couleur d'accent du
-            kit dans les deux thèmes, avec une teinte calculée pour rester lisible (au moins
-            4,5:1) sur la carte et au survol ; l'onglet actif du thème clair reste accentué.
+          - **Bouton de lancement animé** : au clic sur « Démarrer », le bouton et « Annuler »
+            fusionnent en une capsule le temps du compte à rebours ; elle affiche le cercle du
+            minuteur et annule le lancement d'un clic. Au départ du traitement, elle se sépare en
+            « Conversion en cours… » (ou « Traitement en cours… » selon le module) et « Annuler ».
+            « Annuler » reste masqué au repos : la barre d'actions garde sa place et les actions
+            suivantes glissent à droite quand il apparaît. L'effet suit « Réduire les animations ».
+          - **Bouton Pause (Convert)** : « Pause » prend une couleur ambre propre à chaque kit,
+            entre le bouton de traitement et « Annuler » ; son icône devient « lecture » quand la
+            conversion est en pause, avec le libellé « Reprendre ».
+          - **Annulation de l'analyse du son (Convert)** : pendant « Passer en mono », un bouton
+            rouge « Annuler l'analyse du son » se déploie à droite de la barre de progression ;
+            Échap annule aussi l'analyse en cours. L'analyse des fichiers ajoutés garde le bouton
+            « Annuler » standard dans la barre d'actions.
+          - **Dossier de sortie (Convert)** : choisir un dossier ou « `<source>_Converted` » dans
+            la zone proposée arme le compte à rebours au lieu de lancer la conversion tout de
+            suite ; le décompte peut être annulé pour changer de dossier.
+          - **Boutons pleins** : les icônes des boutons colorés (Pause, Annuler, actions) sont
+            teintées selon la couleur de leur aplat pour rester lisibles dans chaque thème.
 
-          ### Performances et fiabilité
+          ### Préférences
 
-          - **Garde mémoire** : la pression mémoire tient compte des limites cgroup (conteneurs,
-            environnements isolés, v1 et v2) et du cache récupérable ; la limite la plus stricte
-            entre l'hôte et le processus s'applique. Les threads d'une même phase partagent
-            l'attente : un seul patiente et journalise.
-          - **Files bornées** : les tâches parallèles (modules et Dedup) sont soumises par vagues
-            de deux fois le nombre de threads au lieu d'être toutes mises en file : moins de
-            mémoire sur les très gros lots, progression et annulation réactives.
-          - **Dedup** : la garde mémoire s'applique avant chaque lot et chaque image ; la phase
-            d'empreintes visuelles est limitée à deux threads pour contenir les pics de mémoire ;
-            le plafond de 100 millions de pixels par défaut protège aussi Dedup contre les images
-            géantes ou piégées (l'empreinte exacte reste calculée).
+          - **Un seul bouton « Détecter »** pour les trois binaires, en tête de la carte
+            « Outils externes » ; il reste actif pendant la détection et garde le focus.
+          - **Chemins saisis** : chaque champ est vérifié séparément dès sa validation ; la
+            pastille ne décrit plus l'ancien chemin pendant la saisie, une vérification trop
+            longue expire au bout de 15 s, et l'enregistrement des chemins remet les pastilles
+            sur l'état détecté.
 
           ## Téléchargements
 

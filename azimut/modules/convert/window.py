@@ -40,10 +40,10 @@ from azimut.modules.convert.workers import (
     ScanWorker, VerifyResult, VerifyWorker,
 )
 from azimut.ui import icons
-from azimut.ui.controls import NoWheelComboBox, SwitchRow, set_action_available
+from azimut.ui.controls import ContextCancelButton, NoWheelComboBox, SwitchRow, set_action_available
 from azimut.ui.file_dialog import choose_directory, choose_files, media_filter
 from azimut.ui.module_window import ModuleWindow
-from azimut.ui.theme import connect_theme, scaled, token
+from azimut.ui.theme import connect_theme, ink_on, scaled, token
 from azimut.ui.widgets import Card, Column, DataTable, DropZone, SegmentLegend, plain_message, plain_tooltip
 
 COLUMNS = [
@@ -232,6 +232,10 @@ class SettingsRail(QAbstractButton):
 class ConvertWindow(ModuleWindow):
     """File d'attente de conversion : format de sortie et qualité réglés par famille de fichiers."""
 
+    _BUTTON_ICONS = ModuleWindow._BUTTON_ICONS + (
+        ("_mono_cancel_button", "cross", "text"),
+    )
+
     def _help_tips_target(self) -> tuple[int, str] | None:
         """L'aide de Convert propose d'ouvrir Conseils sur « Qualité et CRF »."""
         from azimut.launcher.tips_dialog import TipsPage
@@ -286,6 +290,7 @@ class ConvertWindow(ModuleWindow):
         # Pendant une conversion, les réglages se replient dans un rail de 30 px ;
         # un clic sur le rail rouvre le panneau, un clic sur son chevron le replie.
         self._conversion_active = False
+        self._analysis_mode: str | None = None
         self._settings_retracted = False
         self._focus_mode = False
         self._focus_switching = False
@@ -295,6 +300,9 @@ class ConvertWindow(ModuleWindow):
         self._focus_prev_normal_geometry = None
         self._focus_log_was_visible = False
         self.set_run_label(self.tr("Démarrer la conversion"))
+        self.set_run_running_label(self.tr("Conversion en cours…"))
+        self._use_default_output_armed = False
+        self.run_button.countdownCancelled.connect(self._reset_default_output_flag)
         self._migrate_legacy_prefs()
         self._migrate_parallel_prefs()
         self._build_ui()
@@ -317,6 +325,12 @@ class ConvertWindow(ModuleWindow):
         self.drop = DropZone(self.tr("Glissez ici des fichiers ou des dossiers à convertir\n(ou cliquez pour parcourir)"))
         self.drop.pathsDropped.connect(self.open_paths)
         lay.addWidget(self.drop)
+        self._mono_cancel_button = self._make_analysis_cancel_button(
+            self.tr("Annuler l'analyse du son"),
+            self.tr("Annuler l'analyse du son en cours"))
+        self._mono_cancel_button.hide()
+        self._progress_layout.addWidget(self._mono_cancel_button, 0)
+        self._refresh_button_icons()
 
         # Même barre que Rename : filtre d'affichage, seuil des fichiers volumineux,
         # puis les deux actions qui agissent sur la liste.
@@ -385,10 +399,19 @@ class ConvertWindow(ModuleWindow):
         self.progress_bar.valueChanged.connect(self._sync_legend_active)
         lay.addWidget(self.action_bar)
         self._build_output_prompt()
-        self.pause_button = self._make_button(self.tr("Pause"), self._toggle_pause, "secondary",
+        self.pause_button = self._make_button(self.tr("Pause"), self._toggle_pause, "pause",
                                               tooltip=self.tr("Suspendre le lancement des prochains fichiers"))
+        self.pause_button.setProperty("paused", False)
+        # Entre « Conversion en cours… » et « Annuler » : la capsule se sépare en trois.
+        self.pause_button.setProperty("keep_with_next", True)
         self.pause_button.hide()
-        self.action_layout.addWidget(self.pause_button)
+        self.action_layout.insertWidget(1, self.pause_button)
+        # L'ordre de tabulation suit l'ordre visuel : Démarrer → Pause → Annuler.
+        QWidget.setTabOrder(self.run_button, self.pause_button)
+        QWidget.setTabOrder(self.pause_button, self.cancel_button)
+        self._action_morph.set_pause_button(self.pause_button)
+        self._refresh_pause_icon()
+        connect_theme(self, self._refresh_pause_icon)
         self.set_content(central)
 
         side = QWidget()
@@ -499,6 +522,12 @@ class ConvertWindow(ModuleWindow):
         self._load_advanced()
         self._refresh_queue_actions()
         self._refresh_hardware_status()
+
+    def _make_analysis_cancel_button(self, text: str, tooltip: str) -> ContextCancelButton:
+        button = self._make_button(text, self.cancel_current, "danger", tooltip=tooltip,
+                                   button_class=ContextCancelButton)
+        button.setAccessibleName(text)
+        return button
 
     def _build_output_prompt(self) -> None:
         """Zone interactive proposée au démarrage quand aucun dossier de sortie n'est choisi."""
@@ -776,11 +805,16 @@ class ConvertWindow(ModuleWindow):
         self._set_focus_mode(False, restore_window=False)
 
     def keyPressEvent(self, event) -> None:  # noqa: N802 - API Qt
-        """Échap quitte le plein écran ; l'annulation reste sur le bouton Annuler."""
-        if event.key() == Qt.Key.Key_Escape and self._focus_mode:
-            self._set_focus_mode(False)
-            event.accept()
-            return
+        """Échap quitte le plein écran ou annule l'analyse en cours."""
+        if event.key() == Qt.Key.Key_Escape:
+            if self._focus_mode:
+                self._set_focus_mode(False)
+                event.accept()
+                return
+            if self._analysis_mode and self.is_busy():
+                self.cancel_current()
+                event.accept()
+                return
         super().keyPressEvent(event)
 
     def _help_shortcuts(self) -> list[tuple[str, str]]:
@@ -1348,6 +1382,34 @@ class ConvertWindow(ModuleWindow):
         """« Démarrer la conversion » reste actif dès que la file et FFmpeg sont prêts."""
         self.set_run_enabled(bool(self._items) and self._bins_ok)
 
+    def _shows_action_bar_cancel(self) -> bool:
+        """Pendant l'analyse du son, Annuler vit près de la barre de progression."""
+        return getattr(self, "_analysis_mode", None) != "mono"
+
+    def _update_buttons(self) -> None:
+        super()._update_buttons()
+        self._sync_context_cancel_controls()
+
+    def _sync_context_cancel_controls(self) -> None:
+        """Pendant l'analyse du son, le bouton contextuel remplace Annuler dans la barre."""
+        if not hasattr(self, "cancel_button"):
+            return
+        busy = self.is_busy()
+        mode = getattr(self, "_analysis_mode", None) if busy else None
+        mono_button = getattr(self, "_mono_cancel_button", None)
+        if mono_button is not None:
+            show_mono = mode == "mono" and not self.progress_bar.isHidden()
+            if show_mono:
+                mono_button.setEnabled(not self._cancel_requested)
+                if mono_button.isHidden():
+                    mono_button.reveal()
+            elif not mono_button.isHidden():
+                mono_button.hide()
+
+    def _on_worker_progress(self, done: int, total: int, _label: str = "") -> None:
+        super()._on_worker_progress(done, total, _label)
+        self._sync_context_cancel_controls()
+
     def _view_row(self, item_index: int) -> int | None:
         """Ligne affichée pour un fichier de la file, ou None s'il est masqué par le filtre."""
         return self._visible_rows.get(item_index)
@@ -1418,6 +1480,7 @@ class ConvertWindow(ModuleWindow):
         self._start_scan(paths)
 
     def _start_scan(self, paths: list[str]) -> None:
+        self._analysis_mode = "scan"
         worker = ScanWorker(paths, self.chk_recursive.isChecked(),
                             include_others=self.chk_copy_others.isChecked())
         self.run_worker(worker, on_completed=self._on_scanned,
@@ -1509,6 +1572,7 @@ class ConvertWindow(ModuleWindow):
             return
         self.log_panel.append_log("INFO", f"Analyse du son de {len(pending)} vidéo(s)…")
         snapshot = {path_key(item.path): self._mono_signature(item.path) for item in pending}
+        self._analysis_mode = "mono"
         worker = ChannelScanWorker(pending, self._ffmpeg, self._ffprobe)
         self.run_worker(worker,
                         on_completed=lambda result: self._on_mono_scanned(result, snapshot),
@@ -1709,16 +1773,20 @@ class ConvertWindow(ModuleWindow):
         self.output_prompt_default.setVisible(not any(item.root is None for item in self._items))
 
     def _choose_output_from_prompt(self, _checked: bool = False) -> None:
-        """Choisit un dossier depuis la zone, puis lance la conversion."""
+        """Choisit un dossier depuis la zone, puis arme le compte à rebours."""
         if self._choose_output_dir():
-            self.on_run()
+            self.run_button.start_countdown()
 
     def _use_default_output(self, _checked: bool = False) -> None:
         """Continue avec « <source>_Converted » à côté des dossiers ajoutés."""
         if self.is_busy() or not self._items or any(item.root is None for item in self._items):
             return
         self._hide_output_prompt()
-        self.on_run(use_default_output=True)
+        self._use_default_output_armed = True
+        self.run_button.start_countdown()
+
+    def _reset_default_output_flag(self) -> None:
+        self._use_default_output_armed = False
 
     def _choose_output_dir(self) -> str:
         """Choisit le dossier de sortie ; renvoie le chemin choisi, ou vide si annulé."""
@@ -1856,9 +1924,34 @@ class ConvertWindow(ModuleWindow):
             lines.append(self.tr("… et {count} autre(s).").format(count=len(todo) - 40))
         plain_message(self, QMessageBox.Icon.Information, self.tr("Aperçu"), "\n".join(lines))
 
+    def before_run(self) -> bool:
+        """Vérifie le dossier de sortie avant d'armer le compte à rebours."""
+        if self.is_busy():
+            return False
+        self._flush_pending_prefs()
+        if not self._items:
+            self._hide_output_prompt()
+            self._use_default_output_armed = False
+            self.log_panel.append_log("WARN", "La file est vide : ajoutez des fichiers ou des dossiers.")
+            return False
+        txt = self._out_dir.strip()
+        if not txt:
+            has_default = not any(item.root is None for item in self._items)
+            if not (self._use_default_output_armed and has_default):
+                self._use_default_output_armed = False
+                self._show_output_prompt()
+                return False
+        else:
+            self._use_default_output_armed = False
+        self._hide_output_prompt()
+        return True
+
     def on_run(self, *, use_default_output: bool = False) -> None:
         if self.is_busy():
             return
+        if self._use_default_output_armed:
+            use_default_output = True
+        self._use_default_output_armed = False
         self._flush_pending_prefs()
         if not self._items:
             self._hide_output_prompt()
@@ -1962,12 +2055,17 @@ class ConvertWindow(ModuleWindow):
         self.stage_label.setText(self.tr("Préparation de la conversion…"))
         self.stage_label.show()
         self._conversion_active = True
+        # Le bouton Pause doit occuper sa place avant la séparation de la capsule :
+        # la superposition le révèle entre « Conversion en cours… » et « Annuler ».
+        self.pause_button.setProperty("paused", False)
+        self.pause_button.setText(self.tr("Pause"))
+        self._refresh_pause_icon()
+        self.pause_button.show()
+        self.action_layout.activate()
         self.run_worker(worker, on_completed=lambda _r: self._after_worker(),
                         on_failed=lambda _m: self._after_worker(), on_cancelled=self._on_cancelled,
                         lock_widgets=self._lockables, determinate_start=True, history_action="Conversion")
         self._retract_settings_panel()
-        self.pause_button.setText(self.tr("Pause"))
-        self.pause_button.show()
 
     def _on_job_updated(self, index: int, values: object) -> None:
         if not isinstance(values, dict) or not 0 <= index < len(self._items):
@@ -2239,6 +2337,14 @@ class ConvertWindow(ModuleWindow):
             self._flush_pending_prefs()
         return super().event(event)
 
+    def _refresh_pause_icon(self, *_args: object) -> None:
+        """Icône lisible sur l'aplat Pause : deux barres, ou lecture pendant la reprise."""
+        if not hasattr(self, "pause_button"):
+            return
+        paused = bool(self.pause_button.property("paused"))
+        self.pause_button.setIcon(icons.icon("play" if paused else "pause",
+                                            ink_on(token("pause")), scaled(18)))
+
     def _toggle_pause(self) -> None:
         """Pause entre deux fichiers : ce qui encode déjà n'est pas interrompu."""
         worker = self._worker
@@ -2246,15 +2352,21 @@ class ConvertWindow(ModuleWindow):
             return
         if worker.is_paused():
             worker.resume()
+            self.pause_button.setProperty("paused", False)
             self.pause_button.setText(self.tr("Pause"))
+            self._refresh_pause_icon()
             self.log_panel.append_log("INFO", self.tr("Reprise de la conversion."))
         else:
             worker.pause()
+            self.pause_button.setProperty("paused", True)
             self.pause_button.setText(self.tr("Reprendre"))
+            self._refresh_pause_icon()
             self.log_panel.append_log("INFO", self.tr(
                 "Pause demandée : les fichiers en cours se terminent, puis le lot attend."))
 
     def _after_worker(self) -> None:
+        self._analysis_mode = None
+        self._sync_context_cancel_controls()
         # Seule la fin de la conversion rend le panneau complet ; une sonde ou une
         # vérification ne doit pas toucher à la mise en page choisie pour la conversion.
         if self._conversion_active:
@@ -2264,7 +2376,9 @@ class ConvertWindow(ModuleWindow):
             if not self._focus_mode:
                 self._restore_settings_panel()
         self.pause_button.hide()
+        self.pause_button.setProperty("paused", False)
         self.pause_button.setText(self.tr("Pause"))
+        self._refresh_pause_icon()
         self.stage_label.clear()
         self.stage_label.hide()
         self.progress_bar.clear_segments()

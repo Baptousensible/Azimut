@@ -51,7 +51,7 @@ def manager(qt_app, prefs, monkeypatch):
 @pytest.mark.parametrize("theme", ["dark", "light"])
 def test_all_tokens_exist_in_both_themes(theme):
     pal = palette(theme)
-    assert len(TOKEN_NAMES) == 31
+    assert len(TOKEN_NAMES) == 33
     assert set(pal) == set(TOKEN_NAMES)
     for name in TOKEN_NAMES:
         assert re.fullmatch(r"#[0-9a-f]{6}", pal[name]), (theme, name)
@@ -119,7 +119,7 @@ def test_filled_button_labels_meet_contrast(theme):
     colours, glass = palette(theme), glass_style(theme)
     qss = build_qss(theme)
     for kind, base in (("primary", "action"), ("success", "success"),
-                       ("danger", "danger"), ("accent", "accent")):
+                       ("danger", "danger"), ("pause", "pause"), ("accent", "accent")):
         rule = re.search(rf'QPushButton\[kind="{kind}"\] \{{[^}}]*\}}', qss)
         assert rule, (theme, kind)
         ink = re.search(r"; color: (#[0-9a-f]{6});", rule.group(0))

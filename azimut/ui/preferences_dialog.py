@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import sys
 import threading
+import time
 from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QElapsedTimer, QProcess, QTimer, Qt, Signal
@@ -37,7 +38,8 @@ log = get_logger(__name__)
 
 # Crans partagés avec le calibrage du premier lancement (theme.ZOOM_STEPS).
 ZOOM_CHOICES: tuple[float, ...] = ZOOM_STEPS
-_DETECT_TIMEOUT_MS = 35_000        # 3 sondes de 10 s au pire, plus la vérification du chemin saisi
+_DETECT_TIMEOUT_MS = 35_000        # 3 sondes de 10 s au pire, puis une marge de sécurité
+_TYPED_PROBE_TIMEOUT = 15.0        # sonde d'un chemin saisi : 10 s côté binaire, plus la lecture
 
 
 # Clés stables des origines de binaires ; les libellés sont traduits à l'affichage.
@@ -57,6 +59,21 @@ def source_labels() -> dict[str, str]:
         "system": QCoreApplication.translate("PreferencesDialog", "système"),
         "missing": QCoreApplication.translate("PreferencesDialog", "introuvable"),
     }
+
+
+class _TypedProbe:
+    """État d'un champ dont le chemin saisi n'est pas encore enregistré.
+
+    ``result`` porte la sonde en cours (dict rempli par le fil), ou None une fois le
+    résultat publié ou avant toute sonde. ``started`` borne l'attente d'une sonde.
+    """
+
+    __slots__ = ("value", "result", "started")
+
+    def __init__(self, value: str, *, result: dict | None = None, started: float = 0.0) -> None:
+        self.value = value
+        self.result = result
+        self.started = started
 
 
 def describe_binary(info: BinaryInfo) -> tuple[str, str, str]:
@@ -321,32 +338,36 @@ class PreferencesPage(QWidget):
             "du système. Les changements sont enregistrés avec « Enregistrer »."))
         hint.setWordWrap(True)
         hint.setProperty("role", "muted")
-        tools.body_layout.addWidget(hint)
         self.fields: dict[str, PathField] = {}
         self.chips: dict[str, StatusChip] = {}
-        self.detect_buttons: dict[str, QPushButton] = {}
+        # Un clic relançait déjà la détection des trois binaires : un seul bouton suffit,
+        # posé en tête de carte. Chaque ligne n'a donc plus son propre « Détecter ».
+        self.detect_button = QPushButton(self.tr("Détecter"))
+        self.detect_button.setProperty("kind", "secondary")
+        self.detect_button.clicked.connect(lambda _checked=False: self._detect())
+        hint_row = QHBoxLayout()
+        hint_row.setSpacing(8)
+        hint_row.addWidget(hint, 1)
+        hint_row.addWidget(self.detect_button, 0, Qt.AlignmentFlag.AlignTop)
+        tools.body_layout.addLayout(hint_row)
         for name in binaries.KNOWN_BINARIES:
             field = PathField(name, mode="file", filter=self.tr("Tous les fichiers (*)"))
             field.label_widget.setMinimumWidth(scaled(70))
             field.set_path(str(self._prefs.get(f"binaries.{name}", "") or ""))
             chip = StatusChip("…", "neutre")
             chip.setMinimumWidth(scaled(190))
-            btn = QPushButton(self.tr("Détecter"))
-            btn.setProperty("kind", "secondary")
-            btn.clicked.connect(lambda _checked=False, n=name: self._detect(n))
-            # Le chemin occupe sa propre ligne : à 150 %, état et bouton restent lisibles
-            # au lieu de comprimer le champ jusqu'à un fragment de texte.
+            # Le chemin occupe sa propre ligne : à 150 %, l'état reste lisible au lieu
+            # de comprimer le champ jusqu'à un fragment de texte.
             row = QVBoxLayout()
             row.setSpacing(4)
             row.addWidget(field)
-            actions = QHBoxLayout()
-            actions.setSpacing(8)
-            actions.addWidget(chip)
-            actions.addStretch(1)
-            actions.addWidget(btn)
-            row.addLayout(actions)
+            chip_row = QHBoxLayout()
+            chip_row.setSpacing(8)
+            chip_row.addWidget(chip)
+            chip_row.addStretch(1)
+            row.addLayout(chip_row)
             tools.body_layout.addLayout(row)
-            self.fields[name], self.chips[name], self.detect_buttons[name] = field, chip, btn
+            self.fields[name], self.chips[name] = field, chip
         # Détection asynchrone : la localisation est publiée tout de suite, les versions arrivent
         # par le fil de ``binaries.refresh(background=True)``. Un chemin saisi est vérifié dans
         # son propre fil, jamais sur le fil de l'interface.
@@ -355,15 +376,14 @@ class PreferencesPage(QWidget):
         self._detect_timer.timeout.connect(self._poll_detection)
         self._detect_started = QElapsedTimer()
         self._detecting = False
-        self._typed_names: set[str] = set()             # pastilles pilotées par le champ, pas par le cache
-        self._typed_name: str | None = None             # ligne en cours de vérification
-        self._typed_target: Path | None = None
-        self._typed_result: dict | None = None
+        self._typed: dict[str, _TypedProbe] = {}         # pastilles pilotées par le champ, pas par le cache
         for name, field in self.fields.items():
             field.pathChanged.connect(lambda text, n=name: self._on_path_changed(n, text))
             # Le texte tapé compte avant la validation du champ (Entrée ou perte de focus) :
             # sinon « Enregistrer » resterait inactif alors qu'un chemin vient d'être saisi.
-            field.edit.textChanged.connect(lambda _text="": self._update_save_button())
+            # Il neutralise aussi la pastille tant que le nouveau chemin n'est pas validé.
+            field.edit.textChanged.connect(
+                lambda text="", n=name: self._on_field_text_changed(n, text))
         tools_layout.addWidget(tools)
         tools_layout.addStretch(1)                 # les cartes gardent leur hauteur naturelle
         self.content_stack.addWidget(tools_page)
@@ -617,101 +637,119 @@ class PreferencesPage(QWidget):
     def _refresh_chips(self, infos: dict[str, BinaryInfo] | None) -> None:
         from azimut.ui.theme import repolish  # import local : évite de charger le QSS plus tôt que nécessaire
         for name, chip in self.chips.items():
-            if name in self._typed_names:
+            if name in self._typed:
                 continue                            # pastille du chemin saisi : gérée par sa vérification
             text, level, tip = describe_binary(self._info_for(name, infos))
             chip.set_state(text, level)
             chip.setToolTip(plain_tooltip(tip))
             repolish(chip)
 
-    def _on_path_changed(self, name: str, text: str) -> None:
-        """Un champ modifié n'affiche plus l'état de l'ancien chemin (ni un résultat périmé)."""
-        saved = str(self._prefs.get(f"binaries.{name}", "") or "")
-        if self._typed_name == name:
-            self._typed_name = None
-            self._typed_target = None
-            self._typed_result = None              # une sonde en cours ne pilote plus cette pastille
+    def _on_field_text_changed(self, name: str, text: str) -> None:
+        """Texte non validé : la pastille ne décrit plus l'ancien chemin."""
+        self._update_save_button()
         value = text.strip()
-        if not value or value == saved:
-            self._typed_names.discard(name)
-            self._refresh_chips(None)
-            self._update_save_button()
+        if self._is_typed(name, text):
+            entry = self._typed.get(name)
+            if entry is None or entry.value != value:
+                self._mark_unverified(name, value)
             return
-        self._typed_names.add(name)
+        if name in self._typed:
+            self._forget_typed(name)
+            self._refresh_chips(None)
+
+    def _on_path_changed(self, name: str, text: str) -> None:
+        """Vérifie un chemin dès sa validation ; un champ vidé reprend l'état enregistré."""
+        if self._is_typed(name, text):
+            self._start_typed_probe(name)
+        else:
+            self._forget_typed(name)
+            self._refresh_chips(None)
+        self._update_save_button()
+
+    def _is_typed(self, name: str, text: str) -> bool:
+        """Vrai si le champ porte un chemin non enregistré, donc à vérifier."""
+        value = (text or "").strip()
+        saved = str(self._prefs.get(f"binaries.{name}", "") or "").strip()
+        return bool(value) and value != saved
+
+    def _mark_unverified(self, name: str, value: str) -> None:
+        """Chemin en cours de saisie : la pastille attend la validation du champ."""
+        self._typed[name] = _TypedProbe(value)
         chip = self.chips.get(name)
         if chip is not None:
             chip.set_state(self.tr("… non vérifié"), "neutre")
-            chip.setToolTip(plain_tooltip(self.tr("Cliquez sur « Détecter » pour vérifier le chemin saisi.")))
-        self._update_save_button()
+            chip.setToolTip("")
 
-    def _detect(self, name: str) -> None:
+    def _forget_typed(self, name: str) -> None:
+        """Abandonne la vérification d'un chemin : vidé, revenu à l'enregistré ou enregistré."""
+        self._typed.pop(name, None)                # une sonde en cours ne pilote plus cette pastille
+
+    def _has_pending_typed(self) -> bool:
+        """Vrai si au moins une sonde de chemin saisi attend encore son résultat."""
+        return any(entry.result is not None for entry in self._typed.values())
+
+    def _start_typed_probe(self, name: str) -> None:
+        """Vérifie le chemin saisi d'une ligne dans son propre fil, sans bloquer l'interface."""
+        field = self.fields.get(name)
+        if field is None:
+            return
+        value = field.path()
+        target = binaries.custom_path(value)
+        if target is None:
+            self._typed[name] = _TypedProbe(value)
+            self._set_typed_chip(name, "", usable=False)
+            return
+        chip = self.chips[name]
+        chip.set_state(self.tr("… vérification"), "neutre")
+        chip.setToolTip(plain_tooltip(self.tr("Exécution du binaire saisi pour lire sa version.")))
+        result: dict = {}
+        self._typed[name] = _TypedProbe(value, result=result, started=time.monotonic())
+        threading.Thread(target=self._probe_typed, args=(name, target, result),
+                         name="azimut-typed-probe", daemon=True).start()
+        if not self._detect_timer.isActive():
+            self._detect_timer.start()
+
+    def _detect(self) -> None:
         """Relance la détection des trois binaires sans bloquer l'interface.
 
         La localisation (rapide) est publiée immédiatement ; les versions sont sondées dans le
         fil d'arrière-plan de ``binaries.refresh(background=True)`` et les pastilles se mettent
-        à jour au fil de l'eau. Le chemin saisi, s'il diffère de l'enregistré, est vérifié dans
-        son propre fil avec les mêmes règles que le résolveur.
+        à jour au fil de l'eau. Chaque chemin saisi non enregistré est vérifié dans son propre
+        fil, avec les mêmes règles que le résolveur.
         """
         if self._detecting:
             return
-        self._detecting = True
         self._detect_started.restart()
-        self._typed_name = None
-        self._typed_target = None
-        self._typed_result = None
-        for button in self.detect_buttons.values():
-            button.setEnabled(False)
+        # Le bouton reste actif : le désactiver ferait passer le focus Qt au premier
+        # champ suivant (ffmpeg), dont le contour de focus restait affiché.
+        self._set_detecting(True)
 
-        # Chaque champ modifié garde son propre état : les autres lignes ne doivent pas
-        # afficher la détection du chemin enregistré à la place du chemin saisi.
-        self._typed_names = {n for n, field in self.fields.items()
-                             if field.path().strip()
-                             and field.path().strip() != str(self._prefs.get(f"binaries.{n}", "") or "")}
-        for typed_name in self._typed_names:
-            if typed_name != name:
-                self._set_typed_chip(typed_name, unverified=True)
-
-        typed = self.fields[name].path()
-        saved = str(self._prefs.get(f"binaries.{name}", "") or "")
-        if typed and typed != saved:
-            self._typed_name = name
-            self._typed_target = binaries.custom_path(typed)
-            if self._typed_target is None:
-                self._set_typed_chip(name, "", usable=False)
+        # Tous les chemins saisis sont revérifiés : un seul bouton ne doit pas en oublier.
+        for name, field in self.fields.items():
+            if self._is_typed(name, field.path()):
+                self._start_typed_probe(name)
             else:
-                chip = self.chips[name]
-                chip.set_state(self.tr("… vérification"), "neutre")
-                chip.setToolTip(plain_tooltip(self.tr("Exécution du binaire saisi pour lire sa version.")))
-                result: dict = {}
-                self._typed_result = result
-                threading.Thread(target=self._probe_typed, args=(name, self._typed_target, result),
-                                 name="azimut-typed-probe", daemon=True).start()
+                self._forget_typed(name)
 
         try:
             infos = binaries.refresh(background=True)
         except Exception:
             log.exception("Détection des outils externes impossible")
-            self._typed_result = None
-            self._typed_name = None
             self._show_detection_failure()
             self._finish_detection()
             return
         self._refresh_chips(infos)
-        if binaries.refresh_in_progress() or self._typed_result is not None:
+        if binaries.refresh_in_progress() or self._has_pending_typed():
             self._detect_timer.start()
         else:
             self._finish_detection()
 
-    def _set_typed_chip(self, name: str, version: str = "", *, usable: bool = False,
-                        unverified: bool = False) -> None:
-        """Pastille du chemin saisi : vérifié (version lue), inutilisable ou pas encore vérifié."""
+    def _set_typed_chip(self, name: str, version: str = "", *, usable: bool = False) -> None:
+        """Pastille du chemin saisi : vérifié (version lue) ou inutilisable."""
         chip = self.chips.get(name)
         if chip is None:
             return
-        if unverified:
-            chip.set_state(self.tr("… non vérifié"), "neutre")
-            chip.setToolTip(plain_tooltip(self.tr("Cliquez sur « Détecter » pour vérifier le chemin saisi.")))
-        elif usable:
+        if usable:
             chip.set_state(self.tr("✔ saisi") + f" · {version}", "info")
             chip.setToolTip(plain_tooltip(self.tr("Chemin saisi, pas encore enregistré.")))
         else:
@@ -728,35 +766,51 @@ class PreferencesPage(QWidget):
             result["version"] = ""
 
     def _poll_detection(self) -> None:
-        """Met les pastilles à jour tant que les sondes tournent, puis rend les boutons."""
+        """Met les pastilles à jour tant que les sondes tournent, puis rend le bouton."""
+        self._collect_typed_results()
+        self._expire_typed_probes()
+        self._refresh_chips(None)
         if not self._detecting:                    # sonde du démarrage : simple suivi des versions
-            self._refresh_chips(None)
-            if not binaries.refresh_in_progress():
+            if not binaries.refresh_in_progress() and not self._has_pending_typed():
                 self._detect_timer.stop()
             return
-        self._refresh_chips(None)
-        if self._typed_name is not None and self._typed_result is not None \
-                and "version" in self._typed_result:
-            version = str(self._typed_result.get("version") or "")
-            self._set_typed_chip(self._typed_name, version, usable=bool(version))
-            self._typed_result = None
-            self._typed_target = None
-            self._typed_name = None
         timed_out = self._detect_started.elapsed() > _DETECT_TIMEOUT_MS
-        if timed_out and self._typed_name is not None and self._typed_result is not None:
-            self._set_typed_chip(self._typed_name, "", usable=False)
-            self._typed_result = None
-            self._typed_target = None
-            self._typed_name = None
-        if (not binaries.refresh_in_progress() and self._typed_result is None) or timed_out:
+        if (not binaries.refresh_in_progress() and not self._has_pending_typed()) or timed_out:
             self._refresh_chips(None)
             self._finish_detection()
 
+    def _collect_typed_results(self) -> None:
+        """Publie les versions lues par les sondes de chemins saisis, une fois prêtes."""
+        for name, entry in self._typed.items():
+            if entry.result is None or "version" not in entry.result:
+                continue
+            version = str(entry.result.get("version") or "")
+            self._set_typed_chip(name, version, usable=bool(version))
+            entry.result = None
+            entry.started = 0.0
+
+    def _expire_typed_probes(self) -> None:
+        """Borne l'attente : une pastille ne reste pas indéfiniment sur « vérification »."""
+        now = time.monotonic()
+        for name, entry in self._typed.items():
+            if entry.result is None or now - entry.started < _TYPED_PROBE_TIMEOUT:
+                continue
+            entry.result = None
+            entry.started = 0.0
+            self._set_typed_chip(name, "", usable=False)
+
+    def _set_detecting(self, active: bool) -> None:
+        """Montre l'attente par le texte, sans désactiver le bouton (qui garde le focus)."""
+        self._detecting = active
+        if active:
+            self.detect_button.setText(self.tr("Détection en cours…"))
+        else:
+            self.detect_button.setText(self.tr("Détecter"))
+
     def _finish_detection(self) -> None:
-        self._detecting = False
-        self._detect_timer.stop()
-        for button in self.detect_buttons.values():
-            button.setEnabled(True)
+        self._set_detecting(False)
+        if not self._has_pending_typed() and not binaries.refresh_in_progress():
+            self._detect_timer.stop()
 
     def _show_detection_failure(self) -> None:
         """Échec de la détection : un état explicite plutôt que des pastilles figées sur « … »."""
@@ -863,6 +917,12 @@ class PreferencesPage(QWidget):
         self._initial_sound = self.notification_sound.isChecked()
         self._initial_updates = self.updates_check.isChecked()
         self._initial_paths = {name: field.path() for name, field in self.fields.items()}
+        # Les chemins sont désormais enregistrés : leurs pastilles reprennent l'état du cache,
+        # et une sonde encore en cours ne doit plus les marquer « saisi ».
+        self._typed.clear()
+        self._refresh_chips(None)
+        if binaries.refresh_in_progress() and not self._detect_timer.isActive():
+            self._detect_timer.start()
 
     def _check_updates_now(self) -> None:
         """Vérifie les mises à jour depuis les préférences, sans bloquer l'interface."""
@@ -1147,7 +1207,7 @@ class PreferencesDialog(GlassDialog):
         # Attributs historiques utilisés par les tests et les appelants existants.
         for name in ("theme_combo", "kit_combo", "zoom_combo", "icon_combo", "selection_combo",
                      "appearance_preview", "language_combo", "save_button",
-                     "fields", "chips", "detect_buttons", "reduce_motion",
+                     "fields", "chips", "detect_button", "reduce_motion",
                      "reduce_transparency", "high_contrast", "notification_sound",
                      "updates_check", "check_updates_button", "old_version_button",
                      "uninstall_button"):

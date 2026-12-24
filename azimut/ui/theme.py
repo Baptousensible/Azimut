@@ -68,6 +68,9 @@ _PALETTE: dict[str, tuple[str, str]] = {
     "success_hover": ("#276346", "#286b4a"),
     "danger": ("#c93b3b", "#c24141"),
     "danger_hover": ("#b13434", "#a03333"),
+    # Pause : ambre distinct de l'action orange et du rouge d'annulation.
+    "pause": ("#946600", "#f0b43c"),
+    "pause_hover": ("#784f00", "#ffc65a"),
     "accent": ("#e34b00", "#e8590c"),
     "focus": ("#b8400a", "#e8590c"),
     "accent_hover": ("#c2410c", "#f97316"),
@@ -184,7 +187,7 @@ _BASE_PALETTE_TOKENS: tuple[str, ...] = tuple(
     name for name in _PALETTE
     if name not in ("accent_bg", "seg_image", "seg_audio", "seg_video", "seg_copy"))
 
-# Données sources des kits ajoutés : les 26 jetons de base, plus action/action_hover
+# Données sources des kits ajoutés : les 28 jetons de base, plus action/action_hover
 # (réservés au verre, comme pour le thème d'origine).
 _KIT_SOURCE: dict[str, dict[str, dict[str, str]]] = {
     "dune": {
@@ -193,7 +196,8 @@ _KIT_SOURCE: dict[str, dict[str, dict[str, str]]] = {
             "surface_sunken": "#e8ddcb", "border": "#c4ad91", "text": "#3a2618",
             "muted": "#6b5543", "primary": "#0b6e7a", "primary_hover": "#095963",
             "success": "#3f6b35", "success_hover": "#33592b", "danger": "#b03a2e",
-            "danger_hover": "#963026", "accent": "#0b6e7a", "accent_hover": "#095963",
+            "danger_hover": "#963026", "pause": "#946600", "pause_hover": "#784f00",
+            "accent": "#0b6e7a", "accent_hover": "#095963",
             "focus": "#095963", "secondary": "#f0e4d3", "secondary_hover": "#e4d3bc",
             "ok_txt": "#2f4f24", "warn_txt": "#715000", "err_txt": "#7d241b",
             "info_txt": "#2c4a74", "ok_bg": "#cbd8b6", "warn_bg": "#ead0a0",
@@ -205,7 +209,8 @@ _KIT_SOURCE: dict[str, dict[str, dict[str, str]]] = {
             "surface_sunken": "#33271f", "border": "#564334", "text": "#f7efe6",
             "muted": "#bda892", "primary": "#3ecfcf", "primary_hover": "#66dfdf",
             "success": "#6f9a4a", "success_hover": "#83ae5c", "danger": "#e07157",
-            "danger_hover": "#ec876f", "accent": "#3ecfcf", "accent_hover": "#66dfdf",
+            "danger_hover": "#ec876f", "pause": "#e8b44a", "pause_hover": "#f7ca68",
+            "accent": "#3ecfcf", "accent_hover": "#66dfdf",
             "focus": "#66dfdf", "secondary": "#2e231c", "secondary_hover": "#3d2f25",
             "ok_txt": "#a8d48a", "warn_txt": "#ffd592", "err_txt": "#ff9b86",
             "info_txt": "#a9c2ea", "ok_bg": "#24351a", "warn_bg": "#3f2c12",
@@ -219,7 +224,8 @@ _KIT_SOURCE: dict[str, dict[str, dict[str, str]]] = {
             "surface_sunken": "#d3e4e9", "border": "#93b3bc", "text": "#0b2b33",
             "muted": "#44606b", "primary": "#b03473", "primary_hover": "#93285d",
             "success": "#1f6f58", "success_hover": "#185b48", "danger": "#8c2a1b",
-            "danger_hover": "#782214", "accent": "#b03473", "accent_hover": "#93285d",
+            "danger_hover": "#782214", "pause": "#9c5d00", "pause_hover": "#804900",
+            "accent": "#b03473", "accent_hover": "#93285d",
             "focus": "#93285d", "secondary": "#d8e7ea", "secondary_hover": "#c4d9df",
             "ok_txt": "#14513f", "warn_txt": "#6e4308", "err_txt": "#77260f",
             "info_txt": "#1f4666", "ok_bg": "#b7d9cc", "warn_bg": "#e6cfae",
@@ -231,7 +237,8 @@ _KIT_SOURCE: dict[str, dict[str, dict[str, str]]] = {
             "surface_sunken": "#193943", "border": "#26525f", "text": "#eaf7f9",
             "muted": "#8fb3ba", "primary": "#ff7bc0", "primary_hover": "#ff9bd0",
             "success": "#34a17a", "success_hover": "#49b992", "danger": "#e05f3f",
-            "danger_hover": "#ec7c60", "accent": "#ff7bc0", "accent_hover": "#ff9bd0",
+            "danger_hover": "#ec7c60", "pause": "#f2be66", "pause_hover": "#ffd285",
+            "accent": "#ff7bc0", "accent_hover": "#ff9bd0",
             "focus": "#ff9bd0", "secondary": "#14343f", "secondary_hover": "#1c4755",
             "ok_txt": "#7fd6b6", "warn_txt": "#ffc07a", "err_txt": "#ff9c84",
             "info_txt": "#a6c4e6", "ok_bg": "#123a30", "warn_bg": "#3b2a15",
@@ -245,7 +252,8 @@ _KIT_SOURCE: dict[str, dict[str, dict[str, str]]] = {
             "surface_sunken": "#dfe2e6", "border": "#a9b0b8", "text": "#1c2228",
             "muted": "#545d67", "primary": "#946200", "primary_hover": "#7a5000",
             "success": "#1f6f4c", "success_hover": "#195b3e", "danger": "#c0392b",
-            "danger_hover": "#a83225", "accent": "#946200", "accent_hover": "#7a5000",
+            "danger_hover": "#a83225", "pause": "#2f6f9f", "pause_hover": "#245a83",
+            "accent": "#946200", "accent_hover": "#7a5000",
             "focus": "#7a5000", "secondary": "#e4e7eb", "secondary_hover": "#d5d9df",
             "ok_txt": "#1a4e36", "warn_txt": "#8a3300", "err_txt": "#7c1d19",
             "info_txt": "#265464", "ok_bg": "#b8d3c4", "warn_bg": "#e3caa8",
@@ -257,7 +265,8 @@ _KIT_SOURCE: dict[str, dict[str, dict[str, str]]] = {
             "surface_sunken": "#262b32", "border": "#3f4753", "text": "#f0f2f5",
             "muted": "#9aa3ae", "primary": "#e9c13a", "primary_hover": "#f7d260",
             "success": "#2f9a6c", "success_hover": "#40ad7e", "danger": "#d95a4a",
-            "danger_hover": "#e87566", "accent": "#e9c13a", "accent_hover": "#f7d260",
+            "danger_hover": "#e87566", "pause": "#5aa9d6", "pause_hover": "#7bbcdf",
+            "accent": "#e9c13a", "accent_hover": "#f7d260",
             "focus": "#f7d260", "secondary": "#21262e", "secondary_hover": "#2c333d",
             "ok_txt": "#7fd0a8", "warn_txt": "#ff9552", "err_txt": "#ff8f83",
             "info_txt": "#9bc7d2", "ok_bg": "#123a2b", "warn_bg": "#3b2914",
@@ -271,7 +280,8 @@ _KIT_SOURCE: dict[str, dict[str, dict[str, str]]] = {
             "surface_sunken": "#e7dfef", "border": "#b8a9c9", "text": "#2a1b3d",
             "muted": "#5f526d", "primary": "#5a7300", "primary_hover": "#485d00",
             "success": "#17605e", "success_hover": "#0f4d4b", "danger": "#b83a48",
-            "danger_hover": "#9f2f3c", "accent": "#5a7300", "accent_hover": "#485d00",
+            "danger_hover": "#9f2f3c", "pause": "#946600", "pause_hover": "#784f00",
+            "accent": "#5a7300", "accent_hover": "#485d00",
             "focus": "#485d00", "secondary": "#e9e1f2", "secondary_hover": "#dcd1e9",
             "ok_txt": "#1b5552", "warn_txt": "#683f07", "err_txt": "#7b1f2c",
             "info_txt": "#254760", "ok_bg": "#bcd8d6", "warn_bg": "#d1b99a",
@@ -283,7 +293,8 @@ _KIT_SOURCE: dict[str, dict[str, dict[str, str]]] = {
             "surface_sunken": "#292136", "border": "#4e3f66", "text": "#f4effa",
             "muted": "#b6a9c7", "primary": "#b4d642", "primary_hover": "#c8e95e",
             "success": "#2f9a8c", "success_hover": "#3db0a1", "danger": "#e0656b",
-            "danger_hover": "#ec8286", "accent": "#b4d642", "accent_hover": "#c8e95e",
+            "danger_hover": "#ec8286", "pause": "#e6b84e", "pause_hover": "#f2ca6a",
+            "accent": "#b4d642", "accent_hover": "#c8e95e",
             "focus": "#c8e95e", "secondary": "#261e33", "secondary_hover": "#332846",
             "ok_txt": "#84d4ca", "warn_txt": "#ffc58a", "err_txt": "#ff9b93",
             "info_txt": "#a8c9ee", "ok_bg": "#123a37", "warn_bg": "#3d2b18",
@@ -665,6 +676,7 @@ _FILLED_KINDS = (
     ("primary", "action", "action_hover"),
     ("success", "success", "success_hover"),
     ("danger", "danger", "danger_hover"),
+    ("pause", "pause", "pause_hover"),
     ("accent", "accent", "accent_hover"),
 )
 # Variantes pleines : même liste que la feuille de style, partagée avec les contrôles.

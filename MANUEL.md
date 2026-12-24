@@ -96,7 +96,7 @@ L'installation se lance après votre confirmation et remplace l'ancienne version
 - **Linux — AppImage / `.tar.gz`** : si le dossier est accessible en écriture, Azimut remplace
   l'ancien fichier ou dossier (avec sauvegarde et retour arrière en cas d'échec) puis redémarre.
   L'AppImage prend le nom de la nouvelle version (par exemple
-  `Azimut-0.6.2-linux-x86_64.AppImage`). Quand ce nom est libre, un lien fixe
+  `Azimut-0.6.3-linux-x86_64.AppImage`). Quand ce nom est libre, un lien fixe
   `Azimut.AppImage`, dans le même dossier, pointe vers la version installée ; les raccourcis
   `.desktop` de votre compte qui visaient l'ancien fichier sont redirigés vers ce lien (ou vers
   le nouveau fichier s'il est déjà occupé par autre chose, ce qui n'est jamais écrasé). Pour

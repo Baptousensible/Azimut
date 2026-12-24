@@ -1273,7 +1273,8 @@ def test_action_bar_stays_visible_below_the_scrolling_content(qapp, tmp_path):
         QTest.qWait(80)
         assert win.action_bar.isVisible()
         assert win.action_bar.geometry().bottom() <= win.centralWidget().height()
-        for button in (win.run_button, win.cancel_button, win.btn_apply, win.btn_undo, win.btn_export):
+        assert win.cancel_button.isHidden()
+        for button in (win.run_button, win.btn_apply, win.btn_undo, win.btn_export):
             assert button.geometry().right() <= win.action_bar.width()
         win.btn_apply.setEnabled(True)
         qapp.processEvents()

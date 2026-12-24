@@ -646,6 +646,36 @@ def test_framed_preview_plate_stays_visible_in_dark_theme(qt_app):
         manager.set_theme(original)
 
 
+def test_import_progress_abort_restores_without_completion_message(qt_app):
+    """Annuler l'analyse rend la zone d'origine sans coche ni « Importation terminée ! »."""
+    zone = DropZone("Déposez ici")
+    zone.resize(460, 130)
+    zone.show()
+    qt_app.processEvents()
+    progress = zone.import_progress
+    progress.entry_ms = progress.morph_ms = progress.restore_ms = 20
+    progress.min_progress_ms = progress.value_ms = progress.completion_ms = 0
+    restored: list[bool] = []
+    progress.restored.connect(lambda: restored.append(True))
+    try:
+        progress.begin_import()
+        qt_app.processEvents()
+        assert progress.is_importing() and progress.bar.isVisible()
+        assert progress.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        assert not hasattr(progress, "set_cancel_button")
+        progress.abort_import()
+        qt_app.processEvents()
+        assert not progress.is_importing() and not progress.is_completed()
+        assert restored == [True]
+        assert progress.isHidden() and progress.done_label.isHidden()
+        assert zone._label.isVisible()
+    finally:
+        progress._stop_animations()
+        zone.close()
+        zone.deleteLater()
+        qt_app.processEvents()
+
+
 def test_import_progress_tracks_counts_and_is_temporary(qt_app):
     p = ImportProgress()
     assert isinstance(p.bar, LiquidProgressBar)

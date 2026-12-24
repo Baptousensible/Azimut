@@ -122,7 +122,7 @@ def test_kit_preference_defaults_and_normalization(tmp_prefs):
 @pytest.mark.parametrize("theme", THEMES)
 def test_every_kit_palette_has_all_tokens(kit, theme):
     pal = palette(theme, kit=kit)
-    assert len(pal) == 31
+    assert len(pal) == 33
     for name, value in pal.items():
         assert re.fullmatch(r"#[0-9a-f]{6}", value), (kit, theme, name)
 
@@ -192,6 +192,35 @@ def test_kit_action_colors_match_the_approved_accents(kit, theme, expected):
     assert {name: glass[name] for name in expected} == expected
 
 
+@pytest.mark.parametrize(("kit", "theme", "pause", "pause_hover"), [
+    ("azimut", "light", "#946600", "#784f00"),
+    ("azimut", "dark", "#f0b43c", "#ffc65a"),
+    ("dune", "light", "#946600", "#784f00"),
+    ("dune", "dark", "#e8b44a", "#f7ca68"),
+    ("boreale", "light", "#9c5d00", "#804900"),
+    ("boreale", "dark", "#f2be66", "#ffd285"),
+    ("graphite", "light", "#2f6f9f", "#245a83"),
+    ("graphite", "dark", "#5aa9d6", "#7bbcdf"),
+    ("amethyste", "light", "#946600", "#784f00"),
+    ("amethyste", "dark", "#e6b84e", "#f2ca6a"),
+])
+def test_pause_colours_are_tailored_to_each_kit(kit, theme, pause, pause_hover):
+    """La pause a sa propre famille d'ambre (bleu chez Signal, dont l'action est déjà dorée)."""
+    pal = palette(theme, kit=kit)
+    assert (pal["pause"], pal["pause_hover"]) == (pause, pause_hover)
+
+
+@pytest.mark.parametrize("kit", ALL_KITS)
+@pytest.mark.parametrize("theme", THEMES)
+def test_pause_stays_distinct_from_start_and_cancel(kit, theme):
+    """La pause ne se confond ni avec l'action de départ ni avec le rouge d'annulation."""
+    pal = palette(theme, kit=kit)
+    assert _hue_gap(pal["pause"], pal["accent"]) >= 30.0, (kit, theme)
+    assert _hue_gap(pal["pause"], pal["danger"]) >= 30.0, (kit, theme)
+    assert _delta_e(pal["pause"], pal["accent"]) >= 0.08, (kit, theme)
+    assert _delta_e(pal["pause"], pal["danger"]) >= 0.08, (kit, theme)
+
+
 @pytest.mark.parametrize("theme", THEMES)
 def test_segments_are_shared_with_the_original_kit(theme):
     reference = {name: palette(theme)[name] for name in
@@ -253,7 +282,8 @@ def test_all_kits_meet_text_and_button_contrast(kit, theme):
         assert _wcag(pal[fg], pal[bg]) >= 4.5, (kit, theme, fg, bg)
     merged = {**pal, **glass}
     for base, hover in (("action", "action_hover"), ("accent", "accent_hover"),
-                        ("success", "success_hover"), ("danger", "danger_hover")):
+                        ("success", "success_hover"), ("danger", "danger_hover"),
+                        ("pause", "pause_hover")):
         for fill in (merged[base], merged[hover]):
             assert _wcag(ink_on(fill), fill) >= 4.5, (kit, theme, base, fill)
 
@@ -308,7 +338,7 @@ def test_new_kits_in_dark_mode_get_a_dark_selection_ink():
         assert ink_on(glass_style("light", kit=kit)["action"]) == "#ffffff"
 
 
-STATE_TOKENS = ("success", "success_hover", "danger", "danger_hover",
+STATE_TOKENS = ("success", "success_hover", "danger", "danger_hover", "pause", "pause_hover",
                 "ok_txt", "warn_txt", "err_txt", "info_txt")
 
 

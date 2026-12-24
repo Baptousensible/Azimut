@@ -1124,7 +1124,7 @@ def test_run_button_waits_for_queue_and_binaries(window, tmp_path):
 
 
 def test_run_without_output_shows_interactive_output_prompt(window, monkeypatch, tmp_path):
-    """Sans sortie choisie, « Démarrer » affiche une zone interactive ; choisir un dossier lance la conversion."""
+    """Sans sortie choisie, « Démarrer » montre la zone avant le décompte ; choisir un dossier arme le décompte."""
     from azimut.modules.convert.engine import SourceItem, path_key
 
     window._probe_timer.stop()
@@ -1140,12 +1140,10 @@ def test_run_without_output_shows_interactive_output_prompt(window, monkeypatch,
     monkeypatch.setattr(window, "run_worker", lambda worker, **_k: started.append(worker))
     monkeypatch.setattr(engine, "disk_shortfalls", lambda *a, **k: [])
     assert window.output_prompt.isHidden()
+    assert window._action_morph._running_text == "Conversion en cours…"
 
     window.run_button.click()
-    assert not started and window.output_prompt.isHidden()
-    assert window.run_button.is_counting_down()
-    window.run_button._finish_countdown()
-    assert not started
+    assert not started and not window.run_button.is_counting_down()
     assert not window.output_prompt.isHidden()
     assert window.output_prompt_title.text() == "Choisir une destination de sortie"
     assert window.output_prompt_choose.text() == "Choisir un dossier…"
@@ -1154,27 +1152,29 @@ def test_run_without_output_shows_interactive_output_prompt(window, monkeypatch,
     # Annuler le sélecteur laisse la zone ouverte et ne démarre rien.
     monkeypatch.setattr("azimut.modules.convert.window.choose_directory", lambda *a, **k: "")
     window.output_prompt_choose.click()
-    assert not started and not window.output_prompt.isHidden()
+    assert not started and not window.run_button.is_counting_down()
+    assert not window.output_prompt.isHidden()
 
-    # La croix referme la zone ; un nouveau clic sur Démarrer la rouvre.
+    # La croix referme la zone ; un nouveau clic sur Démarrer la rouvre sans décompte.
     window.output_prompt_close.click()
     assert window.output_prompt.isHidden() and not started
     window.run_button.click()
-    assert window.run_button.is_counting_down() and window.output_prompt.isHidden()
-    window.run_button._finish_countdown()
+    assert not window.run_button.is_counting_down()
     assert not window.output_prompt.isHidden()
 
     out = tmp_path / "out"
     out.mkdir()
     monkeypatch.setattr("azimut.modules.convert.window.choose_directory", lambda *a, **k: str(out))
     window.output_prompt_choose.click()
-    assert started and window._out_dir == str(out)
+    assert not started and window._out_dir == str(out)
     assert window.output_prompt.isHidden()
-    assert started[0]._out_dir == out
+    assert window.run_button.is_counting_down()
+    window.run_button._finish_countdown()
+    assert started and started[0]._out_dir == out
 
 
 def test_output_prompt_offers_the_default_folder_for_folder_sources(window, monkeypatch, tmp_path):
-    """Pour des dossiers ajoutés, la zone propose le dossier par défaut « <source>_Converted »."""
+    """Pour des dossiers ajoutés, la zone propose le dossier par défaut puis arme le décompte."""
     from azimut.modules.convert.engine import SourceItem, path_key
 
     window._probe_timer.stop()
@@ -1191,13 +1191,404 @@ def test_output_prompt_offers_the_default_folder_for_folder_sources(window, monk
     started: list[object] = []
     monkeypatch.setattr(window, "run_worker", lambda worker, **_k: started.append(worker))
     monkeypatch.setattr(engine, "disk_shortfalls", lambda *a, **k: [])
-    window.on_run()
-    assert not started and not window.output_prompt.isHidden()
+    window.run_button.click()
+    assert not started and not window.run_button.is_counting_down()
+    assert not window.output_prompt.isHidden()
     assert not window.output_prompt_default.isHidden()
     assert window.output_prompt_default.text() == "Utiliser le dossier par défaut"
     window.output_prompt_default.click()
+    assert not started and window.run_button.is_counting_down()
+    assert window.output_prompt.isHidden()
+    window.run_button._finish_countdown()
     assert started and window.output_prompt.isHidden()
     assert started[0]._out_dir is None                  # moteur : <source>_Converted à côté du dossier
+
+
+@pytest.mark.parametrize("width", [960, 1000, 1050, 1100, 1200])
+def test_action_morph_start_and_cancel_stay_together_at_any_width(window, qapp, width):
+    """Annuler est masqué au repos ; sa place réservée pour la capsule tient sur une ligne."""
+    from PySide6.QtTest import QTest
+
+    window._probe_timer.stop()
+    window.resize(width, 700)
+    window.show()
+    qapp.processEvents()
+    QTest.qWait(30)
+    qapp.processEvents()
+    run, cancel = window.run_button, window.cancel_button
+    assert cancel.isHidden()
+    assert window._action_morph._buttons_aligned()
+    cancel.show()
+    window.action_layout.activate()
+    qapp.processEvents()
+    assert abs(run.geometry().center().y() - cancel.geometry().center().y()) <= 2
+    assert cancel.geometry().left() > run.geometry().right()
+    cancel.hide()
+    window.action_layout.activate()
+    qapp.processEvents()
+
+
+def test_convert_window_animates_running_and_cancel_through_real_run_worker(window, qapp, monkeypatch, tmp_path):
+    """La vraie fenêtre Convert affiche « Conversion en cours… », garde Annuler rouge et anime l'annulation."""
+    import threading
+    import time
+
+    from PySide6.QtCore import Signal
+    from PySide6.QtTest import QTest
+
+    from azimut.core.workers import BaseWorker
+    import azimut.modules.convert.window as convert_window_mod
+    from azimut.modules.convert.engine import SourceItem, path_key
+
+    class BlockingConvertWorker(BaseWorker):
+        job_updated = Signal(int, dict)
+        status = Signal(str)
+        steps_planned = Signal(list)
+
+        def __init__(self, *_args, **_kwargs):
+            super().__init__()
+            self.started = threading.Event()
+            self.release = threading.Event()
+
+        def do_work(self):
+            self.started.set()
+            while not self.release.wait(0.02):
+                self.check_cancelled()
+            self.summary = "1 fichier traité"
+            return None
+
+    monkeypatch.setattr(convert_window_mod, "ConvertWorker", BlockingConvertWorker)
+    window._probe_timer.stop()
+    src = tmp_path / "photo.jpg"
+    src.write_bytes(b"x")
+    out = tmp_path / "out"
+    out.mkdir()
+    item = SourceItem(src, None, "image", 1)
+    window.codec_tree.choose("image", "image_png")
+    window._items = [item]
+    window._keys = {path_key(item.path)}
+    window._out_dir = str(out)
+    window._ffmpeg, window._ffprobe = Path("ffmpeg"), Path("ffprobe")
+    window._locate_binaries = lambda log=True: True
+    window._bins_ok = True
+    window._encoders = frozenset({"png"})
+    window._encoders_for = Path("ffmpeg")
+    window._hardware_failed = frozenset()
+    window.chk_takeout.setChecked(False)
+    window.codec_tree.chk_memory.setChecked(False)
+    monkeypatch.setattr(engine, "disk_shortfalls", lambda *a, **k: [])
+    monkeypatch.setattr(engine, "output_inside_source", lambda *a, **k: None)
+    window._render_queue()
+    morph = window._action_morph
+    for name in ("DURATION_INTRO", "DURATION_SPLIT", "DURATION_CANCEL_MERGE",
+                 "DURATION_CANCEL_EXIT", "DURATION_FADE", "FRAME_MS"):
+        setattr(morph, name, 20)
+    morph.CANCEL_MIN_MS = 300
+    idle_description = window.run_button.accessibleDescription()
+    window.resize(1200, 700)
+    window.show()
+    qapp.processEvents()
+    QTest.qWait(30)
+    worker = None
+    try:
+        window.run_button._countdown_ms = 40
+        window.run_button.click()
+        deadline = time.monotonic() + 5
+        while window._worker is None and time.monotonic() < deadline:
+            QTest.qWait(10)
+        worker = window._worker
+        assert isinstance(worker, BlockingConvertWorker)
+        assert worker.started.wait(5)
+        deadline = time.monotonic() + 5
+        while morph.state() != "running" and time.monotonic() < deadline:
+            QTest.qWait(10)
+        assert morph.state() == "running" and window.is_busy()
+        assert morph._running_text == "Conversion en cours…"
+        assert window.run_button.text() == "Démarrer la conversion"
+        assert window.run_button.accessibleName() == "Conversion en cours…"
+        assert window.run_button.accessibleDescription() == "Conversion en cours…"
+        assert not window.run_button.isEnabled() and window.cancel_button.isEnabled()
+        assert window.cancel_button.property("kind") == "danger"
+        pause = window.pause_button
+        assert pause.property("kind") == "pause"
+        assert pause.isVisible() and pause.graphicsEffect() is None
+        assert pause.text() == "Pause" and not pause.icon().isNull()
+        assert window._action_morph._buttons_aligned()
+        assert window.action_layout.indexOf(pause) < window.action_layout.indexOf(window.cancel_button)
+        assert (window.run_button.geometry().right() < pause.geometry().left()
+                and pause.geometry().right() < window.cancel_button.geometry().left())
+
+        window.cancel_current()
+        assert worker.is_cancelled()
+        assert morph.state() in ("cancel_merge", "cancelling")
+        deadline = time.monotonic() + 5
+        while morph.state() != "idle" and time.monotonic() < deadline:
+            QTest.qWait(10)
+        assert morph.state() == "idle" and not window.is_busy()
+        assert window.run_button.isEnabled() and not window.cancel_button.isEnabled()
+        assert window.cancel_button.property("kind") == "secondary"
+        assert window.run_button.accessibleName() == ""
+        assert window.run_button.accessibleDescription() == idle_description
+        assert window.pause_button.isHidden() and window.pause_button.graphicsEffect() is None
+        assert window.pause_button.text() == "Pause"
+        assert "annulé" in window.log_panel.toPlainText().lower()
+    finally:
+        if worker is not None and worker.isRunning():
+            worker.release.set()
+            worker.wait(3000)
+
+
+def test_import_scan_uses_action_bar_cancel_and_has_no_dedicated_button(
+        window, qapp, monkeypatch, tmp_path):
+    """L'analyse des fichiers n'a pas de bouton dédié : Annuler reste dans la barre d'actions."""
+    import threading
+    import time
+
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from azimut.core.workers import BaseWorker
+    import azimut.modules.convert.window as convert_window_mod
+    from azimut.ui.controls import HoldConfirmButton
+
+    class BlockingScanWorker(BaseWorker):
+        def __init__(self, *_args, **_kwargs):
+            super().__init__()
+            self.started = threading.Event()
+            self.release = threading.Event()
+
+        def do_work(self):
+            self.started.set()
+            while not self.release.wait(0.02):
+                self.check_cancelled()
+            return []
+
+    monkeypatch.setattr(convert_window_mod, "ScanWorker", BlockingScanWorker)
+    window._probe_timer.stop()
+    window.resize(1100, 700)
+    window.show()
+    qapp.processEvents()
+    source = tmp_path / "photo.jpg"
+    source.write_bytes(b"x")
+    progress = window.drop.import_progress
+    progress.entry_ms = progress.morph_ms = progress.restore_ms = 20
+    worker = None
+    try:
+        window.open_paths([str(source)])
+        worker = window._worker
+        assert isinstance(worker, BlockingScanWorker)
+        assert worker.started.wait(3)
+        QTest.qWait(10)
+        assert window._analysis_mode == "scan" and progress.is_importing()
+        assert not hasattr(window, "_scan_cancel_button")
+        assert not window.drop.findChildren(HoldConfirmButton)
+        assert progress.bar.isVisible()
+        assert progress.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        cancel = window.cancel_button
+        assert cancel.isVisible() and not cancel.isHidden() and cancel.isEnabled()
+        assert cancel.text() == "Annuler"
+        cancel._hold_ms = 60
+        centre = cancel.rect().center()
+        QTest.mousePress(cancel, Qt.MouseButton.LeftButton, pos=centre)
+        QTest.qWait(180)
+        QTest.mouseRelease(cancel, Qt.MouseButton.LeftButton, pos=centre)
+        deadline = time.monotonic() + 3
+        while window.is_busy() and time.monotonic() < deadline:
+            QTest.qWait(10)
+        assert not window.is_busy() and worker.is_cancelled()
+        assert window._analysis_mode is None
+        assert not progress.is_importing() and not progress.is_completed()
+        assert progress.isHidden() and progress.done_label.isHidden()
+        assert cancel.isHidden() and not cancel.isEnabled()
+        assert "Importation terminée" not in window.log_panel.toPlainText()
+    finally:
+        if worker is not None and worker.isRunning():
+            worker.release.set()
+            worker.wait(3000)
+
+
+def test_import_scan_escape_cancels_with_action_bar_cancel(window, qapp, monkeypatch, tmp_path):
+    """Échap annule aussi le parcours, avec le bouton Annuler standard dans la barre."""
+    import threading
+    import time
+
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from azimut.core.workers import BaseWorker
+    import azimut.modules.convert.window as convert_window_mod
+
+    class BlockingScanWorker(BaseWorker):
+        def __init__(self, *_args, **_kwargs):
+            super().__init__()
+            self.started = threading.Event()
+            self.release = threading.Event()
+
+        def do_work(self):
+            self.started.set()
+            while not self.release.wait(0.02):
+                self.check_cancelled()
+            return []
+
+    monkeypatch.setattr(convert_window_mod, "ScanWorker", BlockingScanWorker)
+    window._probe_timer.stop()
+    window.resize(1100, 700)
+    window.show()
+    qapp.processEvents()
+    source = tmp_path / "photo.jpg"
+    source.write_bytes(b"x")
+    progress = window.drop.import_progress
+    progress.entry_ms = progress.morph_ms = progress.restore_ms = 20
+    worker = None
+    try:
+        window.open_paths([str(source)])
+        worker = window._worker
+        assert isinstance(worker, BlockingScanWorker)
+        assert worker.started.wait(3)
+        QTest.qWait(10)
+        assert window._analysis_mode == "scan" and progress.is_importing()
+        assert window.cancel_button.isVisible() and window.cancel_button.isEnabled()
+        window.table.setFocus()
+        QTest.keyClick(window, Qt.Key.Key_Escape)
+        deadline = time.monotonic() + 3
+        while window.is_busy() and time.monotonic() < deadline:
+            QTest.qWait(10)
+        assert not window.is_busy() and worker.is_cancelled()
+        assert window._analysis_mode is None
+        assert not progress.is_importing() and not progress.is_completed()
+        assert progress.isHidden() and progress.done_label.isHidden()
+        assert window.cancel_button.isHidden() and not window.cancel_button.isEnabled()
+        assert "Importation terminée" not in window.log_panel.toPlainText()
+    finally:
+        if worker is not None and worker.isRunning():
+            worker.release.set()
+            worker.wait(3000)
+
+
+def test_audio_analysis_cancel_button_sits_beside_progress_bar(window, qapp, monkeypatch, tmp_path):
+    """Pendant l'analyse du son, « Annuler l'analyse du son » remplace Annuler à droite de la barre."""
+    import threading
+    import time
+
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from azimut.core.workers import BaseWorker
+    import azimut.modules.convert.window as convert_window_mod
+    from azimut.modules.convert.engine import SourceItem, path_key
+    from azimut.ui.controls import HoldConfirmButton
+
+    class BlockingChannelWorker(BaseWorker):
+        def __init__(self, *_args, **_kwargs):
+            super().__init__()
+            self.started = threading.Event()
+            self.release = threading.Event()
+
+        def do_work(self):
+            self.progress.emit(1, 3, "video.mkv")
+            self.started.set()
+            while not self.release.wait(0.02):
+                self.check_cancelled()
+            return None
+
+    monkeypatch.setattr(convert_window_mod, "ChannelScanWorker", BlockingChannelWorker)
+    window._probe_timer.stop()
+    window.resize(1100, 700)
+    window.show()
+    qapp.processEvents()
+    window._bins_ok = True
+    window._ffmpeg, window._ffprobe = Path("ffmpeg"), Path("ffprobe")
+    source = tmp_path / "video.mkv"
+    source.write_bytes(b"0" * 1000)
+    item = SourceItem(source, None, "video", 1000)
+    window._items = [item]
+    window._keys = {path_key(item.path)}
+    if not window.chk_mono.isChecked():
+        window.chk_mono.blockSignals(True)
+        window.chk_mono.setChecked(True)
+        window.chk_mono.blockSignals(False)
+    window._render_queue()
+    window._mono_cancel_button.REVEAL_MS = 20
+    worker = None
+    try:
+        window._start_mono_scan()
+        worker = window._worker
+        assert isinstance(worker, BlockingChannelWorker)
+        assert worker.started.wait(3)
+        button = window._mono_cancel_button
+        deadline = time.monotonic() + 2
+        while (window.progress_bar.isHidden() or button.isHidden()
+               or button.width() < button.sizeHint().width()) and time.monotonic() < deadline:
+            QTest.qWait(10)
+        assert window._analysis_mode == "mono"
+        assert window.cancel_button.isHidden()
+        assert isinstance(button, HoldConfirmButton)
+        assert button.text() == "Annuler l'analyse du son"
+        assert button.property("kind") == "danger"
+        assert button.accessibleName() == "Annuler l'analyse du son"
+        assert "Maintenez" in button.toolTip()
+        assert button.isVisible() and button.isEnabled() and button.parent() is window.action_bar
+        assert window.progress_bar.isVisible()
+        assert (window.progress_bar.value(), window.progress_bar.maximum()) == (1, 3)
+        assert button.x() >= window.progress_bar.geometry().right() + 1
+        assert abs(button.geometry().center().y() - window.progress_bar.geometry().center().y()) <= 2
+        button._hold_ms = 60
+        QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=button.rect().center())
+        QTest.qWait(180)
+        QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=button.rect().center())
+        deadline = time.monotonic() + 3
+        while window.is_busy() and time.monotonic() < deadline:
+            QTest.qWait(10)
+        assert not window.is_busy() and worker.is_cancelled()
+        assert window._analysis_mode is None
+        assert button.isHidden() and window.progress_bar.isHidden()
+        assert window.cancel_button.isHidden() and not window.cancel_button.isEnabled()
+        assert "annulé" in window.log_panel.toPlainText().lower()
+    finally:
+        if worker is not None and worker.isRunning():
+            worker.release.set()
+            worker.wait(3000)
+
+
+def test_pause_button_uses_pause_colour_and_toggles_icon(window):
+    """Pause garde sa couleur dédiée ; le libellé et l'icône passent à Reprendre/Lecture."""
+    from azimut.ui import icons
+
+    pause = window.pause_button
+    assert pause.property("kind") == "pause"
+    assert not pause.icon().isNull() and icons.icon_name(pause.icon()) == "pause"
+    # L'ordre de tabulation suit l'ordre visuel : Démarrer → Pause → Annuler.
+    chain, widget = [], window.run_button.nextInFocusChain()
+    while widget is not window.run_button and len(chain) < 300:
+        chain.append(widget)
+        widget = widget.nextInFocusChain()
+    assert chain.index(pause) < chain.index(window.cancel_button)
+
+    class PauseProbe:
+        paused = False
+
+        def is_paused(self) -> bool:
+            return self.paused
+
+        def pause(self) -> None:
+            self.paused = True
+
+        def resume(self) -> None:
+            self.paused = False
+
+    probe = PauseProbe()
+    window._worker = probe
+    try:
+        window._toggle_pause()
+        assert probe.is_paused()
+        assert pause.text() == "Reprendre" and pause.property("kind") == "pause"
+        assert icons.icon_name(pause.icon()) == "play"
+        window._toggle_pause()
+        assert not probe.is_paused()
+        assert pause.text() == "Pause" and pause.property("kind") == "pause"
+        assert icons.icon_name(pause.icon()) == "pause"
+    finally:
+        window._worker = None
 
 
 def test_output_prompt_follows_queue_changes(window, tmp_path):

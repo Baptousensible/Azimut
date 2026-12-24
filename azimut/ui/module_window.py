@@ -41,18 +41,21 @@ from azimut.core.screenfit import fit_to_screen
 from azimut.core.workers import BaseWorker
 from azimut.ui import icons
 from azimut.ui.about import about_html
+from azimut.ui.action_morph import ActionMorphOverlay
 from azimut.ui.controls import CountdownButton, HoldConfirmButton
 from azimut.ui.flow_layout import FlowLayout
 from azimut.ui.glass import AuroraWindowMixin, GlassDialog, GlassFrame, LiquidButton
 from azimut.ui.notification import notify_window
 from azimut.ui.preferences_dialog import PreferencesDialog, source_labels
 from azimut.ui.updates_ui import UpdateController, ensure_update_controller
-from azimut.ui.theme import ThemeManager, connect_theme, glass_style, ink_on, repolish, scaled
+from azimut.ui.theme import (
+    FILLED_BUTTON_KINDS, ThemeManager, connect_theme, glass_style, ink_on, repolish, scaled, token,
+)
 from azimut.ui.widgets import Column, DataTable, ImportProgress, LiquidProgressBar, LogPanel, StatusChip, plain_tooltip
 
 log = get_logger(__name__)
 
-BUTTON_KINDS: tuple[str, ...] = ("primary", "success", "danger", "accent", "secondary", "ghost")
+BUTTON_KINDS: tuple[str, ...] = ("primary", "success", "danger", "pause", "accent", "secondary", "ghost")
 
 
 def shortcuts() -> tuple[tuple[str, str], ...]:
@@ -165,6 +168,7 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         self._progress_fill_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._progress_fill_anim.valueChanged.connect(self._on_progress_frame)
         self._run_enabled = True
+        self._run_running_text = self.tr("Traitement en cours…")
         self._binary_names: tuple[str, ...] = ()
         self.binary_chips: list[StatusChip] = []
         self.side_dock: QDockWidget | None = None
@@ -327,7 +331,11 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(0)
         self.progress_bar.hide()
-        lay.addWidget(self.progress_bar)
+        self._progress_layout = QHBoxLayout()
+        self._progress_layout.setContentsMargins(0, 0, 0, 0)
+        self._progress_layout.setSpacing(8)
+        self._progress_layout.addWidget(self.progress_bar, 1)
+        lay.addLayout(self._progress_layout)
 
         # En flux : dans une fenêtre étroite, les boutons passent à la ligne au lieu
         # d'être comprimés sous la largeur de leur libellé.
@@ -342,8 +350,20 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         self.cancel_button = self._make_button(self.tr("Annuler"), self.cancel_current, "secondary", "Esc",
                                                self.tr("Annuler le traitement en cours"),
                                                button_class=HoldConfirmButton)
+        # Démarrer et Annuler restent côte à côte : la capsule fusionnée a toujours sa place.
+        self.run_button.setProperty("keep_with_next", True)
         self.action_layout.addWidget(self.run_button)
         self.action_layout.addWidget(self.cancel_button)
+        # Annuler n'encombre pas la barre au repos : il n'apparaît qu'avec la
+        # séparation de la capsule ou pendant un traitement sans capsule.
+        self.cancel_button.hide()
+        self._action_morph = ActionMorphOverlay(self.run_button, self.cancel_button, self.action_bar,
+                                                action_layout=self.action_layout)
+        self._action_morph.set_running_text(self._run_running_text)
+        self.run_button.set_before_countdown(self.before_run)
+        self.run_button.countdownStarted.connect(self._on_countdown_started)
+        self.run_button.countdownCancelled.connect(self._on_countdown_cancelled)
+        self.run_button.countdownFinished.connect(self._on_countdown_finished)
         QShortcut(QKeySequence("Ctrl+Enter"), self, activated=lambda: self.run_button.click())
 
     def _build_toolbar(self) -> None:
@@ -526,7 +546,13 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
             btn = getattr(self, attr, None)
             if btn is not None:
                 manager = ThemeManager.instance()
-                tint = color or ink_on(glass_style(manager.theme(), kit=manager.kit())["action"])
+                kind = str(btn.property("kind") or "secondary")
+                if attr == "run_button":
+                    tint = ink_on(glass_style(manager.theme(), kit=manager.kit())["action"])
+                elif kind in FILLED_BUTTON_KINDS:
+                    tint = ink_on(token(kind))
+                else:
+                    tint = color or token("text")
                 size = getattr(type(btn), "ICON_SIZE", 18)
                 btn.setIcon(icons.icon(name, tint, scaled(size)))
 
@@ -694,6 +720,16 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         self._run_enabled = bool(enabled)
         self._update_buttons()
 
+    def set_run_running_label(self, text: str) -> None:
+        """Libellé affiché dans la capsule pendant le traitement (après le décompte)."""
+        self._run_running_text = str(text)
+        if hasattr(self, "_action_morph"):
+            self._action_morph.set_running_text(self._run_running_text)
+
+    def before_run(self) -> bool:
+        """Vérification avant d'armer le compte à rebours ; ``False`` l'annule."""
+        return True
+
     def show_binary_status(self, names: Iterable[str]) -> None:
         """Pastilles ✔ / ✖ dans l'en-tête ; version et origine en infobulle."""
         self._binary_names = tuple(names)
@@ -792,10 +828,20 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
                 # La barre du bas reçoit les mêmes valeurs : on retire l'animation propre
                 # de la zone d'import, sinon son pourcentage retarde sur celui du bas.
                 progress.value_ms = 0
+            # Un import annulé ou en échec rend la zone sans afficher « Importation terminée ! ».
+            completed = lambda _result=None, p=progress: p.end_import()
+            cancelled = lambda p=progress: p.abort_import()
+            failed = lambda _message="", p=progress: p.abort_import()
             worker.progress.connect(progress.set_import_progress)
-            worker.finished.connect(progress.end_import)
-            self._connections.append((worker.progress, progress.set_import_progress))
-            self._connections.append((worker.finished, progress.end_import))
+            worker.completed.connect(completed)
+            worker.cancelled.connect(cancelled)
+            worker.failed.connect(failed)
+            self._connections.extend([
+                (worker.progress, progress.set_import_progress),
+                (worker.completed, completed),
+                (worker.cancelled, cancelled),
+                (worker.failed, failed),
+            ])
 
         self._locked = []
         for w in lock_widgets:
@@ -823,18 +869,26 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
             signal.connect(slot)
             self._connections.append((signal, slot))
         self._update_buttons()
+        self._action_morph.on_worker_started()
+        if self._shows_action_bar_cancel():
+            self._action_morph.on_external_work_started()
         if self._announce_busy:
             self.busyChanged.emit(True)
         worker.start()
 
     def cancel_current(self) -> None:
         worker = self._worker
-        if worker is None or self._cancel_requested:
+        if worker is None:
+            if self.run_button.is_counting_down():
+                self.run_button.cancel_countdown()
+            return
+        if self._cancel_requested:
             return
         self._cancel_requested = True
         worker.cancel()
         self.log_panel.append_log("WARN", self.tr("Annulation demandée…"))
         self._update_buttons()
+        self._action_morph.on_cancel_requested()
 
     def _on_worker_progress(self, done: int, total: int, _label: str = "") -> None:
         if total <= 0:
@@ -961,6 +1015,7 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
                     log.debug("Réactivation de widget ignorée : %s", exc)
         self.progress_bar.hide()                     # pas de « Terminé / n sur n » qui traîne en bas
         self._update_buttons()
+        self._action_morph.on_worker_finished(outcome)
         if action:
             self._record_history(worker, action, outcome, failure)
         self.refresh_history()
@@ -1044,15 +1099,45 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
     # ═══════════════════════════════════════════════════════════════════════
     # Actions de la barre d'outils
     # ═══════════════════════════════════════════════════════════════════════
+    def _shows_action_bar_cancel(self) -> bool:
+        """Vrai si le traitement en cours utilise « Annuler » dans la barre d'actions.
+
+        Les modules qui placent leur annulation près d'une barre de progression
+        (analyse du son de Convert) surchargent ce crochet pour garder Annuler masqué.
+        """
+        return True
+
     def _update_buttons(self) -> None:
         busy = self.is_busy()
-        can_run, can_cancel = self._run_enabled and not busy, busy and not self._cancel_requested
+        counting = self.run_button.is_counting_down()
+        can_run = self._run_enabled and not busy
+        can_cancel = not self._cancel_requested and (busy or counting)
         self.run_button.setEnabled(can_run)
         self.cancel_button.setEnabled(can_cancel)
         if hasattr(self, "_run_action"):
             self._run_action.setEnabled(can_run)
         if hasattr(self, "_cancel_action"):
             self._cancel_action.setEnabled(can_cancel)
+
+    def _on_countdown_started(self) -> None:
+        self._update_buttons()
+        self._action_morph.on_countdown_started()
+
+    def _on_countdown_cancelled(self) -> None:
+        self._update_buttons()
+        self._action_morph.on_countdown_cancelled()
+
+    def _on_countdown_finished(self) -> None:
+        self._update_buttons()
+        QTimer.singleShot(0, self._revert_countdown_if_idle)
+
+    def _revert_countdown_if_idle(self) -> None:
+        """Le décompte a fini sans lancer de traitement : la capsule se referme."""
+        if QApplication.activeModalWidget() is not None:
+            QTimer.singleShot(80, self._revert_countdown_if_idle)
+            return
+        if not self.is_busy():
+            self._action_morph.on_run_aborted()
 
     def _toggle_log(self) -> None:
         self.log_dock.setVisible(self.log_dock.isHidden())
@@ -1336,4 +1421,7 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
                 log_panel.append_log("WARN", self.tr("Fermeture reportée : le traitement doit s'arrêter."))
             event.ignore()
             return
+        morph = getattr(self, "_action_morph", None)
+        if morph is not None:
+            morph.stop()
         event.accept()

@@ -16,7 +16,8 @@ from PySide6.QtCore import QMimeData, QPoint, QPointF, QUrl, Qt
 from PySide6.QtGui import QAction, QCloseEvent, QColor, QKeySequence, QPainter, QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
-    QApplication, QLabel, QMainWindow, QPushButton, QScrollArea, QVBoxLayout, QWidget,
+    QApplication, QGraphicsOpacityEffect, QLabel, QMainWindow, QPushButton, QScrollArea,
+    QVBoxLayout, QWidget,
 )
 
 from azimut import __version__
@@ -29,11 +30,12 @@ from azimut.core.storage import LocalJsonStorage
 from azimut.core import workers as workers_mod
 from azimut.core.workers import BaseWorker
 from azimut.ui import module_window as mw
+from azimut.ui import preferences_dialog as preferences_ui
 from azimut.ui.controls import CountdownButton, HoldConfirmButton
 from azimut.ui.flow_layout import FlowLayout
 from azimut.ui.module_window import ModuleWindow
 from azimut.ui.preferences_dialog import PreferencesDialog, PreferencesPage, describe_binary
-from azimut.ui.theme import ThemeManager, scaled
+from azimut.ui.theme import ThemeManager, scaled, token
 from azimut.ui.widgets import Card, Column, DataTable, ImportProgress
 
 SPEC = ModuleSpec(id="fake", name="Azimut Fake", tagline="Module de test.", icon="🧪",
@@ -264,6 +266,7 @@ def test_default_state_and_run_controls(make_window):
     win = make_window()
     assert not win.is_busy()
     assert win.run_button.isEnabled()
+    assert win.cancel_button.isHidden()                     # masqué au repos
     assert not win.cancel_button.isEnabled()                 # actif seulement pendant un traitement
     win.set_run_label("Convertir")
     assert win.run_button.text() == "Convertir"
@@ -1088,6 +1091,608 @@ def test_preferences_cancel_button_remains_immediate(env):
         dlg.close()
 
 
+class MorphProbeWindow(ProbeWindow):
+    """Fenêtre sonde qui place la barre d'actions dans la page, comme les vrais modules."""
+
+    def __init__(self, spec, parent=None):
+        super().__init__(spec, parent)
+        self._content_layout.addWidget(self.action_bar)
+        self._content_layout.addStretch(1)
+
+
+class MorphWorkerWindow(MorphProbeWindow):
+    """Fenêtre de test qui lance un worker bloquant à la fin du décompte."""
+
+    def __init__(self, spec, parent=None):
+        super().__init__(spec, parent)
+        self.worker: BlockingWorker | None = None
+
+    def on_run(self):
+        self.calls.append("run")
+        self.worker = BlockingWorker()
+        self.run_worker(self.worker)
+
+
+class MorphPauseWindow(MorphProbeWindow):
+    """Fenêtre de test avec un bouton Pause entre le traitement et Annuler."""
+
+    def __init__(self, spec, parent=None):
+        super().__init__(spec, parent)
+        self.worker: BlockingWorker | None = None
+        self.pause_button = self._make_button("Pause", lambda: None, "pause")
+        self.pause_button.setProperty("keep_with_next", True)
+        self.pause_button.hide()
+        self.action_layout.insertWidget(1, self.pause_button)
+        self._action_morph.set_pause_button(self.pause_button)
+
+    def on_run(self):
+        self.calls.append("run")
+        self.pause_button.show()
+        self.action_layout.activate()
+        self.worker = BlockingWorker()
+        hide_pause = lambda _value=None: self.pause_button.hide()
+        self.run_worker(self.worker, on_completed=hide_pause, on_failed=hide_pause,
+                        on_cancelled=hide_pause)
+
+
+class MorphActionsWindow(MorphWorkerWindow):
+    """Fenêtre de test avec une action métier placée après Annuler."""
+
+    def __init__(self, spec, parent=None):
+        super().__init__(spec, parent)
+        self.extra_button = self.add_action_button("Exporter", lambda: None)
+
+
+class VetoWindow(MorphProbeWindow):
+    def before_run(self) -> bool:
+        return False
+
+
+def _speed_up_morph(win: ModuleWindow) -> None:
+    morph = win._action_morph
+    for name in ("DURATION_INTRO", "DURATION_UNMERGE", "DURATION_SPLIT",
+                 "DURATION_CANCEL_MERGE", "DURATION_CANCEL_EXIT", "DURATION_FADE",
+                 "FRAME_MS"):
+        setattr(morph, name, 20)
+    morph.CANCEL_MIN_MS = 150
+
+
+def _hidden_by_morph(button: QPushButton) -> bool:
+    effect = button.graphicsEffect()
+    return isinstance(effect, QGraphicsOpacityEffect) and effect.opacity() == 0.0
+
+
+def test_action_morph_merges_the_capsule_and_cancels_the_countdown(make_window, qt_app):
+    """Le clic fusionne Démarrer et Annuler en une capsule ; un clic sur la capsule annule le décompte."""
+    win = make_window(MorphWorkerWindow)
+    _speed_up_morph(win)
+    win.resize(1200, 700)
+    win.show()
+    qt_app.processEvents()
+    morph = win._action_morph
+    assert morph._buttons_aligned()
+    assert morph._running_text == "Traitement en cours…"
+    win.run_button._countdown_ms = 5_000
+
+    win.run_button.click()
+    qt_app.processEvents()
+    assert win.calls == [] and win.run_button.is_counting_down()
+    assert morph.isVisible() and morph.state() == "countdown"
+    assert _hidden_by_morph(win.run_button) and _hidden_by_morph(win.cancel_button)
+    assert win.cancel_button.isEnabled()
+    assert morph.geometry().width() >= win.run_button.width() + win.cancel_button.width()
+    assert not morph.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+    QTest.mouseClick(morph, Qt.MouseButton.LeftButton, pos=morph.rect().center())
+    assert not win.run_button.is_counting_down()
+    assert morph.state() in ("unmerge", "idle")
+    assert wait_until(qt_app, lambda: morph.state() == "idle")
+    assert win.calls == []
+    assert win.run_button.isEnabled() and not win.cancel_button.isEnabled()
+    assert not _hidden_by_morph(win.run_button) and not _hidden_by_morph(win.cancel_button)
+    assert not morph.isVisible()
+
+    # Échap / Annuler pendant le décompte passe par le même garde-fou.
+    win.run_button.click()
+    assert wait_until(qt_app, lambda: morph.state() == "countdown")
+    win.cancel_current()
+    assert not win.run_button.is_counting_down()
+    assert wait_until(qt_app, lambda: morph.state() == "idle")
+    assert win.calls == []
+
+
+def test_action_morph_splits_into_running_and_animates_cancellation(make_window, qt_app):
+    """À la fin du décompte, la capsule se sépare en deux boutons ; l'annulation rejoue la fusion."""
+    win = make_window(MorphWorkerWindow)
+    _speed_up_morph(win)
+    win.resize(1200, 700)
+    win.show()
+    qt_app.processEvents()
+    morph = win._action_morph
+    idle_description = win.run_button.accessibleDescription()
+    worker = None
+    try:
+        win.run_button._countdown_ms = 40
+        win.run_button.click()
+        assert wait_until(qt_app, lambda: bool(win.worker))
+        worker = win.worker
+        assert worker is not None and worker.started.wait(5)
+        assert morph.state() in ("split", "running")
+        assert wait_until(qt_app, lambda: morph.state() == "running")
+        assert win.is_busy()
+        assert not win.run_button.isEnabled() and win.cancel_button.isEnabled()
+        assert win.cancel_button.property("kind") == "danger"
+        assert _hidden_by_morph(win.run_button) and not _hidden_by_morph(win.cancel_button)
+        assert morph.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        assert morph.geometry().width() == win.run_button.width()
+        assert win.run_button.accessibleName() == "Traitement en cours…"
+        assert win.run_button.accessibleDescription() == "Traitement en cours…"
+
+        # Le bouton Annuler réel reste cliquable au-dessus de la superposition (maintien demandé).
+        win.cancel_button._hold_ms = 60
+        centre = win.cancel_button.rect().center()
+        QTest.mousePress(win.cancel_button, Qt.MouseButton.LeftButton, pos=centre)
+        QTest.qWait(140)
+        QTest.mouseRelease(win.cancel_button, Qt.MouseButton.LeftButton, pos=centre)
+        assert worker.is_cancelled()
+        assert morph.state() in ("cancel_merge", "cancelling")
+        assert wait_until(qt_app, lambda: morph.state() == "cancelling")
+        assert not win.is_busy()
+        assert wait_until(qt_app, lambda: morph.state() == "idle", timeout=3)
+        assert win.run_button.isEnabled() and not win.cancel_button.isEnabled()
+        assert win.cancel_button.property("kind") == "secondary"
+        assert not _hidden_by_morph(win.run_button) and not _hidden_by_morph(win.cancel_button)
+        assert not morph.isVisible()
+        assert win.run_button.accessibleName() == ""
+        assert win.run_button.accessibleDescription() == idle_description
+        assert "annulé" in win.log_panel.toPlainText().lower()
+    finally:
+        if worker is not None and worker.isRunning():
+            worker.release.set()
+            worker.wait(3000)
+
+
+def test_action_morph_reveals_pause_between_running_and_cancel(make_window, qt_app, env):
+    """La séparation de la capsule fait éclore Pause entre « en cours » et Annuler."""
+    env.theme.set_theme("light")
+    env.theme.set_kit("azimut")
+    win = make_window(MorphPauseWindow)
+    _speed_up_morph(win)
+    win.resize(1200, 700)
+    win.show()
+    qt_app.processEvents()
+    morph = win._action_morph
+    morph.DURATION_SPLIT = 800
+    pause, run, cancel = win.pause_button, win.run_button, win.cancel_button
+    assert pause.isHidden()
+    worker = None
+    try:
+        win.run_button._countdown_ms = 30
+        win.run_button.click()
+        assert wait_until(qt_app, lambda: morph.state() == "split")
+        worker = win.worker
+        assert worker is not None
+        assert (run.geometry().right() < pause.geometry().left()
+                and pause.geometry().right() < cancel.geometry().left())
+        assert morph._buttons_aligned()
+        assert morph.geometry().left() <= run.geometry().left()
+        assert morph.geometry().right() >= cancel.geometry().right()
+        assert not pause.isHidden() and _hidden_by_morph(pause)
+        assert _hidden_by_morph(run) and _hidden_by_morph(cancel)
+
+        # À mi-parcours, la capsule peinte au centre porte déjà la couleur Pause.
+        morph._anim.stop()
+        morph._done_cb = None
+        morph._progress = 0.62
+        morph.update()
+        qt_app.processEvents()
+        image = morph.grab().toImage()
+        slot = morph._local_pause_rect()
+        sample = image.pixelColor(round(slot.left() + 10), round(slot.top() + 3))
+        assert sample.name() == token("pause"), (sample.name(), token("pause"))
+
+        morph._finish_split()
+        assert morph.state() == "running"
+        assert not pause.isHidden() and not _hidden_by_morph(pause)
+        assert not _hidden_by_morph(cancel)
+        assert morph.geometry().width() == run.width()
+        assert morph.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+        worker.release.set()
+        assert wait_until(qt_app, lambda: not win.is_busy() and morph.state() == "idle")
+        assert pause.isHidden()
+    finally:
+        if worker is not None and worker.isRunning():
+            worker.release.set()
+            worker.wait(3000)
+
+
+@pytest.mark.parametrize("interruption", ["cancel", "finish"])
+def test_action_morph_pause_cleans_up_when_split_is_interrupted(make_window, qt_app, interruption):
+    """Annuler ou finir pendant la séparation ne laisse ni effet d'opacité ni bouton Pause."""
+    win = make_window(MorphPauseWindow)
+    _speed_up_morph(win)
+    win._action_morph.DURATION_SPLIT = 600
+    win.resize(1200, 700)
+    win.show()
+    qt_app.processEvents()
+    morph = win._action_morph
+    worker = None
+    try:
+        win.run_button._countdown_ms = 30
+        win.run_button.click()
+        assert wait_until(qt_app, lambda: morph.state() == "split")
+        worker = win.worker
+        assert worker is not None and morph._pause_active
+        if interruption == "cancel":
+            win.cancel_current()
+        else:
+            worker.release.set()
+        assert wait_until(qt_app, lambda: not win.is_busy() and morph.state() == "idle", timeout=4)
+        assert win.pause_button.isHidden()
+        assert win.pause_button.graphicsEffect() is None
+        assert win.cancel_button.graphicsEffect() is None
+        assert win.cancel_button.property("kind") == "secondary"
+        assert win.run_button.isEnabled() and win.run_button.graphicsEffect() is None
+        assert not morph.isVisible() and not morph._pause_active
+    finally:
+        if worker is not None and worker.isRunning():
+            worker.release.set()
+            worker.wait(3000)
+
+
+def test_action_morph_closes_the_capsule_when_countdown_has_no_worker(make_window, qt_app):
+    """Un décompte terminé sans traitement (fenêtre sonde) referme la capsule sans laisser de bouton masqué."""
+    win = make_window(MorphProbeWindow)
+    _speed_up_morph(win)
+    win.resize(1200, 700)
+    win.show()
+    qt_app.processEvents()
+    morph = win._action_morph
+    win.run_button._countdown_ms = 40
+    win.run_button.click()
+    assert wait_until(qt_app, lambda: win.calls == ["run"])
+    assert wait_until(qt_app, lambda: morph.state() == "idle")
+    assert not win.is_busy()
+    assert win.run_button.isEnabled() and not win.cancel_button.isEnabled()
+    assert not _hidden_by_morph(win.run_button) and not _hidden_by_morph(win.cancel_button)
+    assert not morph.isVisible()
+
+
+def test_action_cancel_is_hidden_at_rest_and_pushes_following_actions(make_window, qt_app):
+    """Au repos Annuler est masqué ; la capsule l'ouvre et pousse les actions suivantes, puis les ramène."""
+    from PySide6.QtTest import QTest
+
+    win = make_window(MorphActionsWindow)
+    _speed_up_morph(win)
+    win.resize(1200, 700)
+    win.show()
+    qt_app.processEvents()
+    QTest.qWait(20)
+    morph = win._action_morph
+    run, cancel, extra = win.run_button, win.cancel_button, win.extra_button
+    idle = extra.geometry()
+    assert cancel.isHidden() and not cancel.isEnabled()
+    assert (win.action_layout.indexOf(run) < win.action_layout.indexOf(cancel)
+            < win.action_layout.indexOf(extra))
+    assert morph._buttons_aligned()
+
+    win.run_button._countdown_ms = 5_000
+    win.run_button.click()
+    qt_app.processEvents()
+    assert morph.state() == "countdown"
+    assert cancel.isHidden() and _hidden_by_morph(cancel)
+    assert extra.geometry().x() == idle.x()
+    assert cancel.geometry().left() > run.geometry().right()
+
+    # La poussée suit l'ouverture de la capsule, puis les actions reviennent au repos.
+    morph._anim.stop()
+    morph._done_cb = None
+    morph._progress = 0.45
+    morph._on_anim(0.45)
+    qt_app.processEvents()
+    mid = extra.geometry()
+    assert idle.x() < mid.x()
+    morph._progress = 1.0
+    morph._on_anim(1.0)
+    qt_app.processEvents()
+    final = extra.geometry()
+    assert final.x() == idle.x() + cancel.width() + 8
+    assert mid.x() < final.x()
+
+    win.cancel_current()
+    assert wait_until(qt_app, lambda: morph.state() == "idle")
+    assert extra.geometry().x() == idle.x()
+    assert cancel.isHidden() and not cancel.isEnabled()
+    assert win.action_layout.reveal_progress(cancel) == 0.0
+
+
+def test_action_morph_early_cancel_returns_actions(make_window, qt_app):
+    """Annuler le décompte avant la fin de l'ouverture remet les actions à leur place."""
+    from PySide6.QtTest import QTest
+
+    win = make_window(MorphActionsWindow)
+    _speed_up_morph(win)
+    win.resize(1200, 700)
+    win.show()
+    qt_app.processEvents()
+    QTest.qWait(20)
+    morph = win._action_morph
+    run, cancel, extra = win.run_button, win.cancel_button, win.extra_button
+    idle = extra.geometry()
+    run._countdown_ms = 5_000
+    run.click()
+    qt_app.processEvents()
+    morph._anim.stop()
+    morph._done_cb = None
+    morph._progress = 0.45
+    morph._on_anim(0.45)
+    qt_app.processEvents()
+    assert extra.geometry().x() > idle.x()
+    run.cancel_countdown()
+    assert wait_until(qt_app, lambda: morph.state() == "idle")
+    assert extra.geometry().x() == idle.x()
+    assert cancel.isHidden()
+    assert win.action_layout.reveal_progress(cancel) == 0.0
+
+
+@pytest.mark.parametrize("width", [500, 360])
+def test_action_morph_push_is_safe_on_multiple_lines(make_window, qt_app, width):
+    """En barre étroite, la poussée garde la hauteur, l'ordre et les bords de la barre."""
+    from PySide6.QtTest import QTest
+
+    win = make_window(MorphActionsWindow)
+    _speed_up_morph(win)
+    extra2 = win.add_action_button("Exporter le rapport…", lambda: None)
+    extra3 = win.add_action_button("Copier", lambda: None)
+    win.action_bar.setFixedWidth(width)
+    win.resize(1100, 700)
+    win.show()
+    qt_app.processEvents()
+    QTest.qWait(30)
+    qt_app.processEvents()
+    morph = win._action_morph
+    run, cancel = win.run_button, win.cancel_button
+    extras = (win.extra_button, extra2, extra3)
+    rest = [extra.geometry() for extra in extras]
+    rest_height = win.action_bar.height()
+    assert cancel.isHidden() and morph._buttons_aligned()
+
+    run._countdown_ms = 5_000
+    run.click()
+    qt_app.processEvents()
+    morph._anim.stop()
+    morph._done_cb = None
+    for progress in (0.45, 0.62, 0.82, 1.0):
+        morph._progress = progress
+        morph._on_anim(progress)
+        qt_app.processEvents()
+        assert win.action_bar.height() == rest_height
+        geometry = [extra.geometry() for extra in extras]
+        for before, after, extra in zip(rest, geometry, extras, strict=True):
+            assert extra.isVisible()
+            assert after.y() == before.y()
+            assert after.left() >= 0
+            assert after.right() <= win.action_bar.width()
+        for index, first in enumerate(geometry):
+            for second in geometry[index + 1:]:
+                assert not first.intersects(second)
+    run.cancel_countdown()
+    assert wait_until(qt_app, lambda: morph.state() == "idle")
+    assert [extra.geometry() for extra in extras] == rest
+    assert win.action_bar.height() == rest_height
+    assert cancel.isHidden()
+
+
+def test_action_morph_push_and_capsule_follow_right_to_left(make_window, qt_app):
+    """En RTL, Annuler s'ouvre à gauche de Démarrer et pousse les actions vers la gauche."""
+    from PySide6.QtTest import QTest
+
+    win = make_window(MorphActionsWindow)
+    _speed_up_morph(win)
+    win.resize(1200, 700)
+    win.action_bar.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    win.show()
+    qt_app.processEvents()
+    QTest.qWait(30)
+    qt_app.processEvents()
+    morph = win._action_morph
+    run, cancel, extra = win.run_button, win.cancel_button, win.extra_button
+    idle = extra.geometry()
+    assert cancel.isHidden() and morph._buttons_aligned()
+    assert cancel.geometry().left() < run.geometry().left()
+    assert cancel.geometry().right() <= run.geometry().left()
+
+    run._countdown_ms = 5_000
+    run.click()
+    qt_app.processEvents()
+    morph._anim.stop()
+    morph._done_cb = None
+    morph._progress = 0.45
+    morph._on_anim(0.45)
+    qt_app.processEvents()
+    assert idle.x() > extra.geometry().x()
+    morph._progress = 1.0
+    morph._on_anim(1.0)
+    qt_app.processEvents()
+    assert extra.geometry().x() == idle.x() - cancel.width() - 8
+    local_run, local_cancel, combined = morph._local_rects()
+    assert local_cancel.left() < local_run.left()
+    assert combined.left() <= local_cancel.left()
+    assert combined.right() >= local_run.right()
+    assert combined.width() >= local_run.width() + local_cancel.width() + 8
+    assert morph._buttons_aligned()
+    run.cancel_countdown()
+    assert wait_until(qt_app, lambda: morph.state() == "idle")
+    assert extra.geometry() == idle
+    assert cancel.isHidden()
+
+
+def test_action_morph_reduced_motion_with_following_actions(make_window, qt_app, env):
+    """Mouvement réduit : les actions atteignent directement leur place puis reviennent."""
+    from PySide6.QtTest import QTest
+
+    previous = env.theme.reduce_motion()
+    env.theme.set_reduce_motion(True)
+    win = make_window(MorphActionsWindow)
+    win.resize(1200, 700)
+    win.show()
+    qt_app.processEvents()
+    QTest.qWait(20)
+    morph = win._action_morph
+    run, cancel, extra = win.run_button, win.cancel_button, win.extra_button
+    idle = extra.geometry()
+    worker = None
+    try:
+        run._countdown_ms = 30
+        run.click()
+        assert wait_until(qt_app, lambda: morph.state() == "running")
+        worker = win.worker
+        assert worker is not None and worker.started.wait(5)
+        assert extra.geometry().x() == idle.x() + cancel.width() + 8
+        assert cancel.isVisible()
+        worker.release.set()
+        assert wait_until(qt_app, lambda: not win.is_busy() and morph.state() == "idle")
+        assert extra.geometry().x() == idle.x()
+        assert cancel.isHidden() and not cancel.isEnabled()
+    finally:
+        env.theme.set_reduce_motion(previous)
+        if worker is not None and worker.isRunning():
+            worker.release.set()
+            worker.wait(3000)
+
+
+def test_action_morph_stop_clears_following_actions(make_window, qt_app):
+    """Arrêter la superposition en pleine poussée laisse la barre au repos."""
+    from PySide6.QtTest import QTest
+
+    win = make_window(MorphActionsWindow)
+    _speed_up_morph(win)
+    win.resize(1200, 700)
+    win.show()
+    qt_app.processEvents()
+    QTest.qWait(20)
+    morph = win._action_morph
+    run, cancel, extra = win.run_button, win.cancel_button, win.extra_button
+    idle = extra.geometry()
+    run._countdown_ms = 5_000
+    run.click()
+    qt_app.processEvents()
+    morph._anim.stop()
+    morph._done_cb = None
+    morph._progress = 0.45
+    morph._on_anim(0.45)
+    qt_app.processEvents()
+    morph.stop()
+    qt_app.processEvents()
+    assert morph.state() == "idle"
+    assert extra.geometry() == idle
+    assert cancel.isHidden() and cancel.graphicsEffect() is None
+    assert win.action_layout.reveal_progress(cancel) == 0.0
+    run.cancel_countdown()
+
+
+def test_action_morph_returns_actions_and_hides_cancel_after_work(make_window, qt_app):
+    """Après le traitement, Annuler disparaît et les actions reprennent leur place collée à Démarrer."""
+    from PySide6.QtTest import QTest
+
+    win = make_window(MorphActionsWindow)
+    _speed_up_morph(win)
+    win.resize(1200, 700)
+    win.show()
+    qt_app.processEvents()
+    QTest.qWait(20)
+    morph = win._action_morph
+    run, cancel, extra = win.run_button, win.cancel_button, win.extra_button
+    idle = extra.geometry()
+    worker = None
+    try:
+        run._countdown_ms = 40
+        run.click()
+        assert wait_until(qt_app, lambda: morph.state() == "running")
+        worker = win.worker
+        assert worker is not None and worker.started.wait(5)
+        assert cancel.isVisible() and not _hidden_by_morph(cancel)
+        assert extra.geometry().x() == idle.x() + cancel.width() + 8
+        worker.release.set()
+        assert wait_until(qt_app, lambda: not win.is_busy() and morph.state() == "idle")
+        assert extra.geometry().x() == idle.x()
+        assert cancel.isHidden() and not cancel.isEnabled()
+        assert cancel.graphicsEffect() is None
+        assert win.action_layout.reveal_progress(cancel) == 0.0
+    finally:
+        if worker is not None and worker.isRunning():
+            worker.release.set()
+            worker.wait(3000)
+
+
+def test_cancel_appears_only_while_an_external_worker_runs(make_window, qt_app):
+    """Un traitement hors Démarrer montre Annuler pendant son exécution et pousse les actions."""
+    win = make_window(MorphActionsWindow)
+    win.resize(1200, 700)
+    win.show()
+    qt_app.processEvents()
+    cancel = win.cancel_button
+    extra = win.extra_button
+    idle = extra.geometry()
+    assert cancel.isHidden()
+    worker = BlockingWorker()
+    win.run_worker(worker)
+    try:
+        assert worker.started.wait(5)
+        qt_app.processEvents()
+        assert cancel.isVisible() and not cancel.isHidden() and cancel.isEnabled()
+        assert cancel.geometry().left() > win.run_button.geometry().right()
+        assert extra.geometry().x() == idle.x() + cancel.width() + 8
+        worker.release.set()
+        assert wait_until(qt_app, lambda: not win.is_busy())
+        qt_app.processEvents()
+        assert cancel.isHidden() and not cancel.isEnabled()
+        assert extra.geometry() == idle
+        assert win.action_layout.reveal_progress(cancel) == 0.0
+    finally:
+        if worker.isRunning():
+            worker.release.set()
+            worker.wait(3000)
+
+
+def test_before_run_false_blocks_the_countdown(make_window):
+    win = make_window(VetoWindow)
+    win.run_button.click()
+    assert win.calls == []
+    assert not win.run_button.is_counting_down()
+    assert win._action_morph.state() == "idle"
+    assert not win._action_morph.isVisible()
+
+
+def test_action_morph_honors_reduced_motion(make_window, qt_app, env):
+    previous = env.theme.reduce_motion()
+    env.theme.set_reduce_motion(True)
+    win = make_window(MorphWorkerWindow)
+    win.resize(1200, 700)
+    win.show()
+    qt_app.processEvents()
+    morph = win._action_morph
+    worker = None
+    try:
+        win.run_button._countdown_ms = 30
+        win.run_button.click()
+        assert morph.state() == "countdown"
+        assert wait_until(qt_app, lambda: bool(win.worker))
+        worker = win.worker
+        assert worker is not None and worker.started.wait(5)
+        assert morph.state() == "running"
+        assert win.run_button.graphicsEffect() is not None
+        worker.release.set()
+        assert wait_until(qt_app, lambda: not win.is_busy() and morph.state() == "idle")
+        assert win.run_button.isEnabled() and not win.cancel_button.isEnabled()
+    finally:
+        env.theme.set_reduce_motion(previous)
+        if worker is not None and worker.isRunning():
+            worker.release.set()
+            worker.wait(3000)
+
+
 def test_worker_failure(make_window, qt_app, env):
     win = make_window()
     failures: list[str] = []
@@ -1438,6 +2043,14 @@ def test_preferences_dialog_saves_accessibility_flags(env):
     assert env.theme.reduce_motion() and env.theme.reduce_transparency() and env.theme.high_contrast()
 
 
+def test_preferences_dialog_has_a_single_detect_button(env):
+    """Un seul bouton relance les trois outils : chaque ligne n'en porte plus un."""
+    dlg = PreferencesDialog()
+    assert dlg.detect_button.text() == "Détecter"
+    labels = [button.text() for button in dlg.findChildren(QPushButton)]
+    assert labels.count("Détecter") == 1
+
+
 def test_preferences_dialog_detect_button(env, monkeypatch):
     calls: list[int] = []
     infos = {"ffmpeg": BinaryInfo("ffmpeg", Path("/usr/bin/ffmpeg"), "system", "7.0"),
@@ -1445,12 +2058,12 @@ def test_preferences_dialog_detect_button(env, monkeypatch):
              "exiftool": BinaryInfo("exiftool", Path("/x/exiftool"), "custom", "12.76")}
     monkeypatch.setattr(binaries, "refresh", lambda *a, **k: calls.append(1) or infos)
     dlg = PreferencesDialog()
-    dlg.detect_buttons["ffmpeg"].click()
+    dlg.detect_button.click()
     assert calls == [1]
     assert dlg.chips["ffmpeg"].text() == "système · 7.0"
     assert dlg.chips["ffprobe"].text() == "introuvable" and dlg.chips["ffprobe"].property("level") == "err"
     assert dlg.chips["exiftool"].text() == "personnalisé · 12.76"
-    assert all(button.isEnabled() for button in dlg.detect_buttons.values())
+    assert dlg.detect_button.isEnabled()
 
 
 def test_describe_binary_warns_about_outdated_version():
@@ -1467,7 +2080,7 @@ def test_preferences_dialog_detect_shows_outdated_version(env, monkeypatch):
              "exiftool": BinaryInfo("exiftool", Path("/x/exiftool"), "system", "12.20", outdated=True)}
     monkeypatch.setattr(binaries, "refresh", lambda *a, **k: infos)
     dlg = PreferencesDialog()
-    dlg.detect_buttons["exiftool"].click()
+    dlg.detect_button.click()
     chip = dlg.chips["exiftool"]
     assert chip.text() == "système · 12.20" and chip.property("level") == "warn"
     assert "minimum recommandé (12.24)" in chip.toolTip()
@@ -1478,10 +2091,11 @@ def test_preferences_dialog_detect_failure_is_reported(env, monkeypatch):
         raise OSError("lecture impossible")
     monkeypatch.setattr(binaries, "refresh", boom)
     dlg = PreferencesDialog()
-    dlg.detect_buttons["ffmpeg"].click()
+    dlg.detect_button.click()
     assert all(chip.property("level") == "err" for chip in dlg.chips.values())
     assert "détection impossible" in dlg.chips["ffmpeg"].text()
-    assert all(button.isEnabled() for button in dlg.detect_buttons.values())
+    assert dlg.detect_button.isEnabled()
+    assert dlg.detect_button.text() == "Détecter"
 
 
 def test_preferences_dialog_typed_chip_resets_when_the_field_changes(env, monkeypatch):
@@ -1490,9 +2104,9 @@ def test_preferences_dialog_typed_chip_resets_when_the_field_changes(env, monkey
              "exiftool": BinaryInfo("exiftool", Path("/x/exiftool"), "custom", "12.76")}
     monkeypatch.setattr(binaries, "refresh", lambda *a, **k: infos)
     dlg = PreferencesDialog()
-    dlg.fields["ffmpeg"].set_path("/opt/mon-ffmpeg")       # jamais vérifié dans cette boîte
-    assert dlg.chips["ffmpeg"].text() == "… non vérifié"
-    assert dlg.chips["ffmpeg"].property("level") == "neutre"
+    dlg.fields["ffmpeg"].set_path("/opt/mon-ffmpeg")       # validé : vérifié tout de suite, absent
+    assert dlg.chips["ffmpeg"].text() == "chemin saisi inutilisable"
+    assert dlg.chips["ffmpeg"].property("level") == "warn"
     dlg.fields["ffmpeg"].set_path("")                      # retour au chemin enregistré (vide)
     assert dlg.chips["ffmpeg"].text() == "embarqué · 7.1"
 
@@ -1503,10 +2117,11 @@ def test_preferences_dialog_keeps_typed_chip_of_other_rows(env, monkeypatch):
              "exiftool": BinaryInfo("exiftool", Path("/x/exiftool"), "custom", "12.76")}
     monkeypatch.setattr(binaries, "refresh", lambda *a, **k: infos)
     dlg = PreferencesDialog()
-    dlg.fields["exiftool"].set_path("/opt/exiftool")
-    dlg.detect_buttons["ffmpeg"].click()                    # détecter une autre ligne
+    dlg.fields["exiftool"].set_path("/opt/exiftool")       # absent : inutilisable
+    assert dlg.chips["exiftool"].text() == "chemin saisi inutilisable"
+    dlg.detect_button.click()                              # relance globale
     assert dlg.chips["ffmpeg"].text() == "système · 7.0"
-    assert dlg.chips["exiftool"].text() == "… non vérifié"
+    assert dlg.chips["exiftool"].text() == "chemin saisi inutilisable"
 
 
 def test_preferences_dialog_detect_typed_path_follows_resolver_rules(env, monkeypatch, tmp_path, qt_app):
@@ -1523,15 +2138,187 @@ def test_preferences_dialog_detect_typed_path_follows_resolver_rules(env, monkey
     monkeypatch.setattr(binaries, "probe_version", lambda name, path: "8.0")
 
     dlg = PreferencesDialog()
-    dlg.fields["ffmpeg"].set_path("~/mon-ffmpeg")
-    dlg.detect_buttons["ffmpeg"].click()
+    dlg.fields["ffmpeg"].set_path("~/mon-ffmpeg")         # validé : vérification automatique
     assert wait_until(qt_app, lambda: dlg.chips["ffmpeg"].text() == "saisi · 8.0")
     assert dlg.chips["ffmpeg"].property("level") == "info"
 
     dlg.fields["ffmpeg"].set_path("mon-ffmpeg")          # relatif : dépendrait du dossier courant
-    dlg.detect_buttons["ffmpeg"].click()
     assert dlg.chips["ffmpeg"].text() == "chemin saisi inutilisable"
     assert dlg.chips["ffmpeg"].property("level") == "warn"
+
+
+def test_preferences_dialog_bouton_occupe_pendant_la_detection(env, monkeypatch, qt_app):
+    """Le bouton unique signale l'attente par son texte et ignore un second clic."""
+    infos = {"ffmpeg": BinaryInfo("ffmpeg", Path("/usr/bin/ffmpeg"), "system", "7.0"),
+             "ffprobe": BinaryInfo("ffprobe", None, "missing", ""),
+             "exiftool": BinaryInfo("exiftool", Path("/x/exiftool"), "custom", "12.76")}
+    state = {"running": True, "calls": 0}
+
+    def fake_refresh(*_args, **_kwargs):
+        state["calls"] += 1
+        return infos
+
+    monkeypatch.setattr(binaries, "refresh", fake_refresh)
+    monkeypatch.setattr(binaries, "refresh_in_progress", lambda: state["running"])
+
+    dlg = PreferencesDialog()
+    dlg.detect_button.click()
+    assert dlg.detect_button.isEnabled()          # pas de focus volé au champ ffmpeg
+    assert dlg.detect_button.text() == "Détection en cours…"
+    dlg.detect_button.click()                     # second clic ignoré pendant la détection
+    assert state["calls"] == 1
+    state["running"] = False
+    assert wait_until(qt_app, lambda: dlg.detect_button.text() == "Détecter")
+    assert dlg.detect_button.isEnabled()
+
+
+def test_preferences_dialog_detect_keeps_focus_off_the_fields(env, monkeypatch, qt_app):
+    """Cliquer « Détecter » ne doit pas déplacer le focus dans le champ ffmpeg."""
+    infos = {"ffmpeg": BinaryInfo("ffmpeg", None, "missing", ""),
+             "ffprobe": BinaryInfo("ffprobe", None, "missing", ""),
+             "exiftool": BinaryInfo("exiftool", None, "missing", "")}
+    state = {"running": True}
+    monkeypatch.setattr(binaries, "refresh", lambda *a, **k: infos)
+    monkeypatch.setattr(binaries, "refresh_in_progress", lambda: state["running"])
+
+    dlg = PreferencesDialog()
+    try:
+        dlg.show()
+        dlg.page.tab_switch.setCurrentIndex(dlg.page.TOOLS)
+        qt_app.processEvents()
+        QTest.mouseClick(dlg.detect_button, Qt.MouseButton.LeftButton)
+        qt_app.processEvents()
+        # macOS ne donne pas toujours le focus au bouton cliqué : l'essentiel est
+        # qu'aucun champ de chemin ne le reçoive (ancien comportement fautif).
+        edits = {field.edit for field in dlg.fields.values()}
+        assert qt_app.focusWidget() not in edits
+        assert all(not field.edit.hasFocus() for field in dlg.fields.values())
+        assert dlg.detect_button.text() == "Détection en cours…"
+        state["running"] = False
+        assert wait_until(qt_app, lambda: dlg.detect_button.text() == "Détecter")
+        assert not dlg.fields["ffmpeg"].edit.hasFocus()
+    finally:
+        dlg.close()
+
+
+def test_preferences_dialog_single_button_rechecks_a_typed_path(env, monkeypatch, tmp_path, qt_app):
+    """Le bouton unique revérifie aussi un chemin saisi valide (nouvelle version lue)."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    exe = tmp_path / "mon-ffmpeg"
+    exe.write_text("#!/bin/sh\necho 'ffmpeg version 8.0'\n", encoding="utf-8")
+    exe.chmod(0o755)
+    infos = {"ffmpeg": BinaryInfo("ffmpeg", None, "missing", ""),
+             "ffprobe": BinaryInfo("ffprobe", None, "missing", ""),
+             "exiftool": BinaryInfo("exiftool", None, "missing", "")}
+    versions = iter(("8.0", "9.0"))
+    monkeypatch.setattr(binaries, "refresh", lambda *a, **k: infos)
+    monkeypatch.setattr(binaries, "probe_version", lambda name, path: next(versions, "9.0"))
+
+    dlg = PreferencesDialog()
+    dlg.fields["ffmpeg"].set_path("~/mon-ffmpeg")
+    assert wait_until(qt_app, lambda: dlg.chips["ffmpeg"].text() == "saisi · 8.0")
+    dlg.detect_button.click()
+    assert wait_until(qt_app, lambda: dlg.chips["ffmpeg"].text() == "saisi · 9.0")
+
+
+def test_preferences_dialog_checks_two_typed_paths_independently(env, monkeypatch, tmp_path, qt_app):
+    """Deux champs saisis sont sondés chacun dans leur fil, sans attendre l'autre."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    for name in ("mon-ffmpeg", "mon-exiftool"):
+        exe = tmp_path / name
+        exe.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        exe.chmod(0o755)
+    infos = {"ffmpeg": BinaryInfo("ffmpeg", None, "missing", ""),
+             "ffprobe": BinaryInfo("ffprobe", None, "missing", ""),
+             "exiftool": BinaryInfo("exiftool", None, "missing", "")}
+    seen: list[str] = []
+    lock = threading.Lock()
+
+    def fake_probe(name, path):
+        with lock:
+            seen.append(name)
+        return {"ffmpeg": "8.0", "exiftool": "13.1"}[name]
+
+    monkeypatch.setattr(binaries, "refresh", lambda *a, **k: infos)
+    monkeypatch.setattr(binaries, "probe_version", fake_probe)
+
+    dlg = PreferencesDialog()
+    dlg.fields["ffmpeg"].set_path("~/mon-ffmpeg")
+    dlg.fields["exiftool"].set_path("~/mon-exiftool")
+    assert wait_until(qt_app, lambda: dlg.chips["ffmpeg"].text() == "saisi · 8.0")
+    assert wait_until(qt_app, lambda: dlg.chips["exiftool"].text() == "saisi · 13.1")
+    assert set(seen) == {"ffmpeg", "exiftool"}
+
+
+def test_preferences_dialog_typing_neutralises_the_chip_before_validation(env, monkeypatch, tmp_path, qt_app):
+    """Un texte non validé n'affiche plus le résultat de l'ancien chemin."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    exe = tmp_path / "mon-ffmpeg"
+    exe.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    exe.chmod(0o755)
+    infos = {"ffmpeg": BinaryInfo("ffmpeg", None, "missing", ""),
+             "ffprobe": BinaryInfo("ffprobe", None, "missing", ""),
+             "exiftool": BinaryInfo("exiftool", None, "missing", "")}
+    monkeypatch.setattr(binaries, "refresh", lambda *a, **k: infos)
+    monkeypatch.setattr(binaries, "probe_version", lambda name, path: "8.0")
+
+    dlg = PreferencesDialog()
+    dlg.fields["ffmpeg"].set_path("~/mon-ffmpeg")
+    assert wait_until(qt_app, lambda: dlg.chips["ffmpeg"].text() == "saisi · 8.0")
+    dlg.fields["ffmpeg"].edit.setText("~/autre-ffmpeg")       # pas encore validé
+    assert dlg.chips["ffmpeg"].text() == "… non vérifié"
+    assert dlg.chips["ffmpeg"].property("level") == "neutre"
+    dlg.fields["ffmpeg"].set_path("")                        # retour au chemin enregistré (vide)
+    assert dlg.chips["ffmpeg"].text() == "embarqué · 7.1"
+
+
+def test_preferences_dialog_expire_une_verification_trop_longue(env, monkeypatch, tmp_path, qt_app):
+    """Une sonde bloquée ne laisse pas la pastille sur « vérification »."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    exe = tmp_path / "mon-ffmpeg"
+    exe.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    exe.chmod(0o755)
+    infos = {"ffmpeg": BinaryInfo("ffmpeg", None, "missing", ""),
+             "ffprobe": BinaryInfo("ffprobe", None, "missing", ""),
+             "exiftool": BinaryInfo("exiftool", None, "missing", "")}
+    release = threading.Event()
+
+    def slow_probe(name, path):
+        release.wait(5)
+        return "8.0"
+
+    monkeypatch.setattr(binaries, "refresh", lambda *a, **k: infos)
+    monkeypatch.setattr(binaries, "probe_version", slow_probe)
+    monkeypatch.setattr(preferences_ui, "_TYPED_PROBE_TIMEOUT", 0.05)
+    dlg = PreferencesDialog()
+    try:
+        dlg.fields["ffmpeg"].set_path("~/mon-ffmpeg")
+        assert dlg.chips["ffmpeg"].text() == "… vérification"
+        assert wait_until(qt_app, lambda: dlg.chips["ffmpeg"].text() == "chemin saisi inutilisable")
+    finally:
+        release.set()
+
+
+def test_preferences_dialog_saving_a_path_clears_the_typed_chip(env, monkeypatch, tmp_path, qt_app):
+    """Après « Enregistrer », la pastille ne dit plus « saisi » : le chemin est enregistré."""
+    exe = tmp_path / "mon-ffmpeg"
+    exe.write_text("#!/bin/sh\necho 'ffmpeg version 8.0'\n", encoding="utf-8")
+    exe.chmod(0o755)
+    infos = {"ffmpeg": BinaryInfo("ffmpeg", Path("/usr/bin/ffmpeg"), "system", "7.0"),
+             "ffprobe": BinaryInfo("ffprobe", None, "missing", ""),
+             "exiftool": BinaryInfo("exiftool", Path("/x/exiftool"), "custom", "12.76")}
+    monkeypatch.setattr(binaries, "refresh", lambda *a, **k: infos)
+    monkeypatch.setattr(binaries, "probe_version", lambda name, path: "8.0")
+
+    dlg = PreferencesDialog()
+    dlg.fields["ffmpeg"].set_path(str(exe))
+    assert wait_until(qt_app, lambda: dlg.chips["ffmpeg"].text() == "saisi · 8.0")
+    dlg.accept()
+    assert "saisi" not in dlg.chips["ffmpeg"].text()
 
 
 # ── Langue ──────────────────────────────────────────────────────────────────

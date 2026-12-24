@@ -43,6 +43,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFrame,
+    QGraphicsOpacityEffect,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -2027,6 +2028,73 @@ class HoldConfirmButton(LiquidButton):
         painter.end()
 
 
+class ContextCancelButton(HoldConfirmButton):
+    """Bouton d'annulation contextuel rouge, révélé par une capsule qui s'ouvre.
+
+    Utilisé à droite de la barre de progression de l'analyse du son. Le maintien
+    reste nécessaire pour confirmer, comme pour le bouton Annuler de la barre
+    d'actions.
+    """
+
+    REVEAL_MS = 300
+    _UNBOUNDED_WIDTH = (1 << 24) - 1
+
+    def __init__(self, text: str = "", parent: QWidget | None = None) -> None:
+        super().__init__(text, parent)
+        self.setProperty("kind", "danger")
+        self._reveal_anim: QVariantAnimation | None = None
+        self._reveal_effect: QGraphicsOpacityEffect | None = None
+
+    def reveal(self) -> None:
+        """Affiche le bouton en déployant sa largeur et son opacité."""
+        self._clear_reveal()
+        self.setAccessibleName(self.text())
+        self.ensurePolished()
+        full_width = max(1, self.sizeHint().width())
+        if ThemeManager.instance().reduce_motion():
+            self.show()
+            return
+        self.setMaximumWidth(0)
+        self._reveal_effect = QGraphicsOpacityEffect(self)
+        self._reveal_effect.setOpacity(0.0)
+        self.setGraphicsEffect(self._reveal_effect)
+        self.show()
+        anim = QVariantAnimation(self)
+        anim.setDuration(self.REVEAL_MS)
+        anim.setStartValue(0.0)
+        anim.setEndValue(1.0)
+        anim.valueChanged.connect(lambda value, width=full_width: self._apply_reveal(value, width))
+        anim.finished.connect(self._finish_reveal)
+        self._reveal_anim = anim
+        anim.start()
+
+    def _apply_reveal(self, value: object, full_width: int) -> None:
+        progress = ease(clamp01(float(value)))
+        if self._reveal_effect is not None:
+            self._reveal_effect.setOpacity(progress)
+        self.setMaximumWidth(max(1, round(full_width * progress)))
+
+    def _finish_reveal(self) -> None:
+        self._reveal_anim = None
+        self.setMaximumWidth(self._UNBOUNDED_WIDTH)
+        if self._reveal_effect is not None:
+            self.setGraphicsEffect(None)
+            self._reveal_effect = None
+
+    def _clear_reveal(self) -> None:
+        if self._reveal_anim is not None:
+            self._reveal_anim.stop()
+            self._reveal_anim = None
+        if self._reveal_effect is not None:
+            self.setGraphicsEffect(None)
+            self._reveal_effect = None
+        self.setMaximumWidth(self._UNBOUNDED_WIDTH)
+
+    def hideEvent(self, event) -> None:  # noqa: N802 - API Qt
+        self._clear_reveal()
+        super().hideEvent(event)
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Bouton de lancement : un clic arme un compte à rebours de 10 secondes
 # ─────────────────────────────────────────────────────────────────────────────
@@ -2042,6 +2110,9 @@ class CountdownButton(LiquidButton):
 
     COUNTDOWN_MS = 10_000
     ICON_SIZE = 22
+    countdownStarted = Signal()
+    countdownCancelled = Signal()
+    countdownFinished = Signal()
 
     def __init__(self, *args: object, countdown_ms: int | None = None,
                  **kwargs: object) -> None:
@@ -2051,6 +2122,7 @@ class CountdownButton(LiquidButton):
         self._countdown_active = False
         self._countdown_elapsed_ms = 0
         self._countdown_clock = QElapsedTimer()
+        self._before_countdown: Callable[[], bool] | None = None
         self._base_icon = QIcon()
         self._action_icon = ""
         self._idle_description = ""
@@ -2072,10 +2144,28 @@ class CountdownButton(LiquidButton):
     def is_counting_down(self) -> bool:
         return self._countdown_active
 
+    def set_before_countdown(self, callback: Callable[[], bool] | None) -> None:
+        """Vérification appelée avant d'armer le décompte ; ``False`` l'annule."""
+        self._before_countdown = callback
+
     def countdown_remaining_ms(self) -> int:
         if not self._countdown_active:
             return 0
         return max(0, self._countdown_ms - self._countdown_elapsed_ms)
+
+    def countdown_fraction(self) -> float:
+        """Part du décompte encore restante, lue à l'instant présent (0 à 1)."""
+        if not self._countdown_active:
+            return 0.0
+        remaining = self._countdown_ms - self._countdown_clock.elapsed()
+        return clamp01(remaining / float(self._countdown_ms))
+
+    def countdown_seconds(self) -> int:
+        """Secondes affichées dans le cercle du décompte, arrondies vers le haut."""
+        if not self._countdown_active:
+            return 0
+        remaining = max(0.0, self._countdown_ms - self._countdown_clock.elapsed())
+        return max(1, math.ceil(remaining / 1000.0))
 
     def setIcon(self, icon: QIcon) -> None:  # noqa: N802 - API Qt
         """Mémorise l'icône de repos ; le décompte garde la sienne à l'écran."""
@@ -2105,8 +2195,14 @@ class CountdownButton(LiquidButton):
         step = max(FRAME_MS, self._countdown_ms // 10)
         self._countdown_timer.setInterval(step if reduced else FRAME_MS)
 
+    def start_countdown(self) -> None:
+        """Arme le décompte par programme (après un choix de dossier, par exemple)."""
+        self._start_countdown()
+
     def _start_countdown(self) -> None:
         if not self.isEnabled() or self._countdown_active:
+            return
+        if self._before_countdown is not None and not self._before_countdown():
             return
         self._countdown_active = True
         self._countdown_elapsed_ms = 0
@@ -2116,8 +2212,9 @@ class CountdownButton(LiquidButton):
         self._configure_countdown_timer()
         self._update_countdown_icon()
         self._countdown_timer.start()
+        self.countdownStarted.emit()
 
-    def cancel_countdown(self) -> None:
+    def _end_countdown(self) -> None:
         if not self._countdown_active:
             return
         self._countdown_timer.stop()
@@ -2130,10 +2227,17 @@ class CountdownButton(LiquidButton):
         super().setIcon(self._base_icon)
         self.update()
 
+    def cancel_countdown(self) -> None:
+        if not self._countdown_active:
+            return
+        self._end_countdown()
+        self.countdownCancelled.emit()
+
     def _finish_countdown(self) -> None:
         if not self._countdown_active:
             return
-        self.cancel_countdown()
+        self._end_countdown()
+        self.countdownFinished.emit()
         super().click()
 
     def _tick_countdown(self) -> None:
@@ -2197,7 +2301,7 @@ class CountdownButton(LiquidButton):
     def _update_countdown_icon(self) -> None:
         if not self._countdown_active:
             return
-        remaining = max(0, self._countdown_ms - self._countdown_elapsed_ms)
+        remaining = max(0, self._countdown_ms - self._countdown_clock.elapsed())
         fraction = clamp01(remaining / float(self._countdown_ms))
         seconds = max(1, math.ceil(remaining / 1000.0))
         super().setIcon(self._timer_icon(fraction, seconds))
