@@ -200,12 +200,12 @@ class TakeoutWindow(ModuleWindow):
         state = max((metrics.horizontalAdvance(text) for text in STATE_TEXT.values()), default=0)
         state_min = max(1, round((state + 2 * scaled(8)) / zoom))
         return [
-            Column("file", self.tr("Fichier"), width=320, stretch=True, min_width=180),
-            Column("json", self.tr("JSON"), width=190, min_width=92),
+            Column("file", self.tr("Fichier"), width=320, stretch=True, min_width=160),
+            Column("json", self.tr("JSON"), width=190, min_width=80),
             Column("date", self.tr("Date de prise de vue"), width=150),
-            Column("gps", self.tr("Position"), width=150, min_width=120),
+            Column("gps", self.tr("Position"), width=150, min_width=100),
             Column("state", self.tr("État"), width=160, min_width=state_min),
-            Column("detail", self.tr("Détail"), width=260, min_width=130),
+            Column("detail", self.tr("Détail"), width=260, min_width=115),
         ]
 
     def _queue_side_width(self, *_args: object) -> None:

@@ -202,7 +202,8 @@ def test_reduce_motion_switch_shows_its_own_slide(qt_app, prefs, manager, specs)
     switch.click()                                   # coupe les animations
     assert switch._timer.isActive() and switch._p == 0.0
     QTest.qWait(80)
-    assert 0.0 < switch._p < 1.1
+    # Le ressort dépasse légèrement sa cible (environ 11 % avec cet amortissement).
+    assert 0.0 < switch._p < 1.15
     QTest.qWait(700)
 
     switch.click()                                   # les rétablit

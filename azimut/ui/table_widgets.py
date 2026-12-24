@@ -8,6 +8,7 @@ from typing import Any
 from PySide6.QtCore import (
     QAbstractTableModel,
     QCoreApplication,
+    QEvent,
     QModelIndex,
     QObject,
     QSortFilterProxyModel,
@@ -276,6 +277,20 @@ class DataTable(QTableView):
             return
         self._fit_columns()
         self._sync_empty_state()
+
+    def viewportEvent(self, event) -> bool:  # noqa: N802 - API Qt
+        """Recale les colonnes quand le viewport change de largeur sans la table.
+
+        L'apparition d'une barre, un changement de marge ou de style peut rétrécir la
+        zone visible d'un ou plusieurs pixels sans déclencher ``resizeEvent`` sur la
+        table : les largeurs calculées pour l'ancienne largeur laissaient alors une
+        barre horizontale de 1 px.
+        """
+        result = super().viewportEvent(event)
+        if event.type() == QEvent.Type.Resize and hasattr(self, "_empty_label"):
+            self._fit_columns()
+            self._sync_empty_state()
+        return result
 
     def _sync_empty_state(self, *_args: object) -> None:
         """Affiche le texte d'attente tant que la vue est vide (filtre compris)."""
