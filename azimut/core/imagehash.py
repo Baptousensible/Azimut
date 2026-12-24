@@ -13,8 +13,11 @@ from typing import Any, BinaryIO
 
 from azimut.core import native
 
-# Au-delà, on laisse Pillow appliquer sa propre limite anti « decompression bomb ».
-_NATIVE_MAX_PIXELS = 100_000_000
+# Plafond par défaut des images décodées pour une empreinte visuelle (dHash et dimensions).
+# Au-delà, seule l'empreinte exacte fait foi ; cela évite qu'une image piégée ou géante
+# ne fasse exploser la mémoire de l'application.
+MAX_VISUAL_PIXELS = 100_000_000
+_NATIVE_MAX_PIXELS = MAX_VISUAL_PIXELS
 
 
 def oriented_size(im: Any) -> tuple[int, int]:
@@ -75,13 +78,15 @@ def native_dimensions_many(paths: Sequence[Path | str], *,
     return dimensions
 
 
-def dhash_file(path: Path | str | BinaryIO, *, max_pixels: int | None = None) -> tuple[int, int, int]:
+def dhash_file(path: Path | str | BinaryIO,
+               *, max_pixels: int | None = MAX_VISUAL_PIXELS) -> tuple[int, int, int]:
     """(dHash 64 bits, largeur, hauteur). Niveaux de gris, 9×8 LANCZOS, bit = gauche > droite.
 
     ``path`` peut être un chemin ou un fichier binaire déjà ouvert (Scope ouvre le
     sien avec O_NOFOLLOW). ``max_pixels`` plafonne la taille réellement décodée
     (après le décodage réduit ``draft`` des JPEG) : au-delà, l'image est refusée
-    avant d'occuper la mémoire.
+    avant d'occuper la mémoire. Le plafond par défaut est ``MAX_VISUAL_PIXELS`` ;
+    ``None`` le désactive explicitement.
     """
     from PIL import Image, ImageOps
 

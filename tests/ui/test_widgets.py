@@ -14,8 +14,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import re
 
 import pytest
-from PySide6.QtCore import QAbstractAnimation, QEvent, QItemSelectionModel, QMimeData, QPoint, QPointF, QUrl, Qt
-from PySide6.QtGui import QColor, QDragEnterEvent, QDragLeaveEvent, QDropEvent, QTextCursor
+from PySide6.QtCore import QAbstractAnimation, QEvent, QItemSelectionModel, QMimeData, QPoint, QPointF, QRectF, QUrl, Qt
+from PySide6.QtGui import QColor, QDragEnterEvent, QDragLeaveEvent, QDropEvent, QFont, QTextCursor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -209,6 +209,120 @@ def test_drop_zone_real_drag_events(tmp_path):
                       Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
     zone.dropEvent(drop)
     assert got == [[os.path.abspath(str(f))]]
+
+
+def test_drop_zone_pulses_while_ready_for_drop(qt_app, tmp_path):
+    """Quand le lâcher est accepté, la zone s'anime (halo pulsé et pictogramme en mouvement)."""
+    f = tmp_path / "a.png"
+    f.write_bytes(b"x")
+    host = QWidget()
+    layout = QVBoxLayout(host)
+    zone = DropZone("Déposez ici", icon="folder")
+    layout.addWidget(zone)
+    host.resize(500, 200)
+    host.show()
+    qt_app.processEvents()
+    try:
+        mime = _mime(f)
+        enter = _drag_enter_event(mime)
+        zone.dragEnterEvent(enter)
+        assert enter.isAccepted() and zone.property("dragOver") is True
+        assert zone._bouncing
+        anim = zone._drop_anim
+        assert anim is not None and anim.loopCount() == -1
+        assert anim.state() == QAbstractAnimation.State.Running
+        assert _wait_until(qt_app, lambda: zone._drop_pulse > 0.1)
+        zone.dragLeaveEvent(QDragLeaveEvent())
+        assert zone.property("dragOver") is False
+        assert anim.state() == QAbstractAnimation.State.Stopped
+        assert zone._drop_pulse == 0.0
+        assert not zone._bouncing
+    finally:
+        host.close()
+        host.deleteLater()
+        qt_app.processEvents()
+
+
+def test_drop_zone_follows_motion_reduction_changed_mid_drag(manager, qt_app, tmp_path):
+    """Un changement de « mouvement réduit » pendant le glisser arrête ou relance le retour."""
+    f = tmp_path / "a.png"
+    f.write_bytes(b"x")
+    zone = DropZone("Déposez ici", icon="folder")
+    mime = _mime(f)
+    enter = _drag_enter_event(mime)
+    zone.dragEnterEvent(enter)
+    assert enter.isAccepted() and zone._bouncing
+    anim = zone._drop_anim
+    assert anim is not None and anim.state() == QAbstractAnimation.State.Running
+    manager.set_reduce_motion(True)
+    qt_app.processEvents()
+    assert not zone._bouncing
+    assert anim.state() == QAbstractAnimation.State.Stopped
+    assert zone._drop_pulse == 1.0
+    manager.set_reduce_motion(False)
+    qt_app.processEvents()
+    assert zone._bouncing
+    assert anim.state() == QAbstractAnimation.State.Running
+    zone.dragLeaveEvent(QDragLeaveEvent())
+    assert anim.state() == QAbstractAnimation.State.Stopped
+
+
+@pytest.mark.parametrize("surface", ["zone", "card"])
+def test_drop_ready_pulse_is_painted(manager, qt_app, surface):
+    """Le halo d'accent est réellement peint et varie entre les phases de la pulsation."""
+    host = QWidget()
+    layout = QVBoxLayout(host)
+    if surface == "zone":
+        widget = DropZone("Déposez ici")
+    else:
+        widget = Card(glass=True)
+        widget.body_layout.addWidget(QLabel("Contenu"))
+    layout.addWidget(widget)
+    host.resize(420, 180)
+    host.show()
+    qt_app.processEvents()
+    try:
+        widget._set_drag_over(True)
+        if hasattr(widget, "_stop_bounce"):
+            widget._stop_bounce()
+        if widget._drop_anim is not None:
+            widget._drop_anim.stop()
+        widget._drop_pulse = 0.0
+        widget.update()
+        qt_app.processEvents()
+        low = host.grab().toImage()
+        widget._drop_pulse = 1.0
+        widget.update()
+        qt_app.processEvents()
+        high = host.grab().toImage()
+        changed = sum(
+            1 for y in range(low.height()) for x in range(low.width())
+            if low.pixelColor(x, y) != high.pixelColor(x, y)
+        )
+        assert changed > 300, (surface, changed)
+        widget._set_drag_over(False)
+    finally:
+        host.close()
+        host.deleteLater()
+        qt_app.processEvents()
+
+
+def test_drop_zone_ready_is_static_when_motion_is_reduced(manager, qt_app, tmp_path):
+    """Mouvement réduit : la zone reste marquée, sans pulsation ni rebond."""
+    manager.set_reduce_motion(True)
+    f = tmp_path / "a.png"
+    f.write_bytes(b"x")
+    zone = DropZone("Déposez ici", icon="folder")
+    mime = _mime(f)
+    enter = _drag_enter_event(mime)
+    zone.dragEnterEvent(enter)
+    assert enter.isAccepted() and zone.property("dragOver") is True
+    assert zone._drop_pulse == 1.0
+    assert zone._drop_anim is None
+    assert not zone._bouncing
+    zone.dragLeaveEvent(QDragLeaveEvent())
+    assert zone.property("dragOver") is False
+    assert zone._drop_pulse == 0.0
 
 
 def test_drop_zone_set_text():
@@ -446,6 +560,72 @@ def test_liquid_progress_bar_keeps_a_visible_groove_in_dark_theme(qt_app):
         assert groove == QColor(token("surface_sunken")), groove.name()
     finally:
         manager.set_theme(original)
+
+
+@pytest.mark.parametrize(("theme", "zoom"), [("light", 1.0), ("dark", 1.0), ("dark", 1.5)])
+def test_liquid_progress_bar_shows_track_and_fill_around_its_pill(manager, qt_app, theme, zoom):
+    """La capsule du pourcentage laisse voir la barre au-dessus et en dessous, même à 150 %."""
+    manager.set_zoom(zoom)
+    manager.set_theme(theme)
+    bar = LiquidProgressBar()
+    try:
+        bar.setRange(0, 100)
+        bar.setValue(100)
+        expected_height = scaled(LiquidProgressBar.HEIGHT)
+        bar.resize(360, bar.height())
+        bar.show()
+        qt_app.processEvents()
+        rect = QRectF(bar.rect()).adjusted(0.75, 0.75, -0.75, -0.75)
+        font = bar._percentage_font(rect)
+        box = bar._percentage_box(rect, font, bar.text())
+        assert bar.height() == expected_height
+        assert font.weight() == QFont.Weight.DemiBold
+        assert font.pixelSize() >= round(expected_height * 0.52) - 1
+        assert box.top() >= rect.top() + 2.5 and box.bottom() <= rect.bottom() - 2.5
+        image = bar.grab().toImage()
+        centre_x = bar.width() // 2
+        top = image.pixelColor(centre_x, 2)
+        bottom = image.pixelColor(centre_x, bar.height() - 3)
+        pill = image.pixelColor(round(box.left()) + 3, round(box.center().y()))
+        assert pill.name() == token("accent_bg")
+        assert top.name() not in (pill.name(), token("surface_sunken"))
+        assert bottom.name() not in (pill.name(), token("surface_sunken"))
+    finally:
+        bar.close()
+        bar.deleteLater()
+        qt_app.processEvents()
+
+
+def test_import_progress_bar_height_follows_zoom_in_plain_and_overlay(manager, qt_app):
+    """Le conteneur et la barre suivent le zoom, et la barre reste centrée dans la zone."""
+    manager.set_zoom(1.0)
+    plain = ImportProgress()
+    overlay = ImportProgress(overlay=True)
+    overlay.resize(420, 140)
+    overlay.min_progress_ms = 0
+    overlay.value_ms = 0
+    try:
+        assert plain.height() == scaled(ImportProgress.HEIGHT)
+        assert plain.bar.height() == scaled(LiquidProgressBar.HEIGHT)
+        overlay.show()
+        overlay.begin_import()
+        qt_app.processEvents()
+        for zoom in (1.0, 1.5):
+            manager.set_zoom(zoom)
+            qt_app.processEvents()
+            expected = scaled(LiquidProgressBar.HEIGHT)
+            assert plain.height() == scaled(ImportProgress.HEIGHT)
+            assert plain.bar.height() == expected
+            assert overlay.bar.height() == expected
+            assert overlay.bar.geometry().height() == expected
+            assert abs(overlay.bar.geometry().center().y() - overlay.rect().center().y()) <= 1
+    finally:
+        overlay._stop_animations()
+        overlay.close()
+        overlay.deleteLater()
+        plain.close()
+        plain.deleteLater()
+        qt_app.processEvents()
 
 
 def test_framed_preview_plate_stays_visible_in_dark_theme(qt_app):

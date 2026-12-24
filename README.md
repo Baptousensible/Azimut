@@ -88,9 +88,9 @@ sudo rpm -Uvh --replacepkgs --nosignature Azimut-…-linux-x86_64.rpm   # paquet
 
 Quand ce bouton est présent, *Préférences → Mises à jour → « Désinstaller Azimut… »* retire
 l'application de cet ordinateur : paquet `.deb`/`.rpm` via le gestionnaire de la distribution
-(`apt-get`, `dnf`, `zypper` ou `rpm` avec la fenêtre polkit), AppImage ou dossier `.tar.gz`,
-installeur Windows (lance `unins000.exe` en mode silencieux), dossier portable Windows ou
-application macOS (déplacée dans la Corbeille). Les préférences, l'historique, les journaux et
+(`apt-get`, `dnf`, `zypper` ou `rpm` avec la fenêtre polkit), AppImage (avec son lien fixe
+`Azimut.AppImage`) ou dossier `.tar.gz`, installeur Windows (lance `unins000.exe` en mode
+silencieux), dossier portable Windows ou application macOS (déplacée dans la Corbeille). Les préférences, l'historique, les journaux et
 vos fichiers ne sont pas supprimés ; les paquets de mise à jour téléchargés sont retirés du
 cache. Une installation Microsoft Store se désinstalle dans *Paramètres → Applications*. Sur
 une version antérieure ou en cas de souci :
@@ -100,7 +100,7 @@ une version antérieure ou en cas de souci :
 | Debian / Ubuntu / Mint | `sudo apt remove azimut` |
 | Fedora / RHEL | `sudo dnf remove azimut` (repli : `sudo rpm -e azimut`) |
 | openSUSE | `sudo zypper remove azimut` |
-| AppImage | supprimer le fichier `.AppImage` |
+| AppImage | supprimer le fichier `.AppImage` et le lien `Azimut.AppImage` s'il existe |
 | Archive portable | supprimer le dossier extrait |
 | Windows (installeur Inno ou Microsoft Store) | *Paramètres → Applications → Azimut → Désinstaller* |
 | Windows portable | supprimer le dossier extrait |
@@ -151,8 +151,11 @@ AppImage pour une AppImage, installeur Windows, DMG macOS, archive portable). Le
   (ou sur un système immuable rpm-ostree), le centre de logiciels ou le dossier reste proposé.
 - **Linux — AppImage / `.tar.gz`** : remplacement transactionnel du fichier ou du dossier
   (sauvegarde et retour arrière en cas d'échec) quand le dossier est accessible en écriture ;
-  l'AppImage prend le nom de la nouvelle version, puis Azimut redémarre. Sinon le dossier
-  est ouvert avec les instructions.
+  l'AppImage prend le nom de la nouvelle version. Quand ce nom est libre, un lien fixe
+  `Azimut.AppImage`, dans le même dossier, suit la version installée ; les raccourcis
+  `.desktop` du compte qui visaient l'ancien fichier sont redirigés vers ce lien (ou vers le
+  nouveau fichier s'il est déjà occupé, sans jamais l'écraser), puis Azimut redémarre. Sinon
+  le dossier est ouvert avec les instructions.
 - **Windows** : l'installeur Inno s'ouvre après confirmation, Azimut se ferme pour le laisser
   travailler ; l'archive portable est remplacée par un processus d'aide après fermeture.
 - **macOS** : le DMG vérifié est monté et le bundle est remplacé dans *Applications* s'il est

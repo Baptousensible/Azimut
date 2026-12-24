@@ -199,7 +199,12 @@ def test_dialog_auto_applies_appimage_and_records_done(tmp_path, tmp_prefs, monk
         renamed = tmp_path / "Azimut-0.3.0-linux-x86_64.AppImage"
         assert renamed.read_bytes() == BODY
         assert os.access(renamed, os.X_OK)
-        assert not target_path.exists()
+        if os.name == "posix":
+            # L'ancien nom fixe devient un lien vers la nouvelle version.
+            assert target_path.is_symlink()
+            assert target_path.resolve() == renamed.resolve()
+        else:
+            assert not target_path.exists()
         assert launched == [str(renamed.resolve())]
         assert not downloaded.parent.exists()
         outcome = read_update_outcome(tmp_path / "cache")

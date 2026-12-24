@@ -5,7 +5,7 @@ import hashlib
 import os
 import stat
 from collections.abc import Callable, Sequence
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -120,6 +120,9 @@ def worker_count(items: Sequence[Any]) -> int:
 
 def phase_worker_count(items: Sequence[Any], label: str) -> int:
     """Threads adaptés à la phase : CPU-bornée ou lectures de fichiers."""
+    if label == PHASE_VISUAL:
+        # Décodage d'image : 2 threads maximum, comme Scope, pour contenir les pics mémoire.
+        return max(1, min(2, os.cpu_count() or 1, len(items)))
     if label in CPU_BOUND_PHASES:
         return max(1, min(4, os.cpu_count() or 1, len(items)))
     return worker_count(items)
@@ -127,8 +130,8 @@ def phase_worker_count(items: Sequence[Any], label: str) -> int:
 
 @dataclass
 class Hooks:
-    """Liens avec l'extérieur. Un ScanWorker y branche cancel, emit_log, emit_progress, emit_status
-    et `map_parallel` (fn, items, libellé) ; par défaut, un pool de threads local est utilisé."""
+    """Liens avec l'extérieur. Un ScanWorker y branche cancel, emit_log, emit_progress, emit_status,
+    wait_memory et `map_parallel` (fn, items, libellé) ; par défaut, un pool de threads local est utilisé."""
 
     cancel: Callable[[], bool] = _never
     log: Callable[[str, str], None] = _default_log
@@ -136,16 +139,26 @@ class Hooks:
     status: Callable[[str], None] = _no_status
     map_parallel: Callable[[Callable[[Any], Any], Sequence[Any], str], list[Any]] | None = None
     workers: int | None = None          # None : choisi selon la taille des fichiers
+    wait_memory: Callable[[], None] | None = None
 
     def check(self) -> None:
         if self.cancel():
             raise ScanCancelled()
 
+    def memory_gate(self) -> None:
+        """Attend que la RAM redevienne disponible avant un lot ou une image, si branché."""
+        if self.wait_memory is not None:
+            self.wait_memory()
+
     def pmap(self, fn: Callable[[Any], Any], items: Sequence[Any], label: str) -> list[Any]:
         """Résultats dans l'ordre ; None pour un élément en échec. Lève ScanCancelled si annulé."""
+        def watched(item: Any) -> Any:
+            self.memory_gate()
+            return fn(item)
+
         if self.map_parallel is not None:
-            return self.map_parallel(fn, items, label)
-        return self._local_map(fn, items, label)
+            return self.map_parallel(watched, items, label)
+        return self._local_map(watched, items, label)
 
     def _run_one(self, fn: Callable[[Any], Any], item: Any) -> Any:
         if self.cancel():
@@ -163,15 +176,30 @@ class Hooks:
         results: list[Any] = [None] * total
         if total == 0:
             return results
-        pool = ThreadPoolExecutor(max_workers=max(1, self.workers or phase_worker_count(items, label)))
+        pool_size = max(1, self.workers or phase_worker_count(items, label))
+        window = pool_size * 2
+        pool = ThreadPoolExecutor(max_workers=pool_size)
+        pending: dict = {}
+        next_index = 0
+        done = 0
+
+        def submit_more() -> None:
+            nonlocal next_index
+            while next_index < total and len(pending) < window:
+                future = pool.submit(self._run_one, fn, items[next_index])
+                pending[future] = next_index
+                next_index += 1
+
         try:
-            futures = {pool.submit(self._run_one, fn, it): i for i, it in enumerate(items)}
-            done = 0
-            for fut in as_completed(futures):
+            submit_more()
+            while pending:
                 self.check()
-                results[futures[fut]] = fut.result()
-                done += 1
-                self.progress(done, total, label)
+                finished, _ = wait(pending, timeout=0.1, return_when=FIRST_COMPLETED)
+                for fut in finished:
+                    results[pending.pop(fut)] = fut.result()
+                    done += 1
+                    self.progress(done, total, label)
+                submit_more()
         finally:
             pool.shutdown(wait=True, cancel_futures=True)
         return results
@@ -476,6 +504,7 @@ def _native_digest_batch(jobs: list[tuple[FileItem, str]], hooks: Hooks, label: 
             nonlocal done
             if not batch:
                 return
+            hooks.memory_gate()
             hooks.check()
             batch_items = [jobs[i][0] for i in batch]
             paths = [item.path for item in batch_items]
@@ -518,6 +547,7 @@ def _native_digest_batch(jobs: list[tuple[FileItem, str]], hooks: Hooks, label: 
                     flush(batch_indices)
                     batch_indices = []
                     batch_bytes = 0
+                hooks.memory_gate()
                 hooks.check()
                 outcomes[index] = _python_digest_outcome(item, mode, hooks)
                 hooks.check()
@@ -552,6 +582,7 @@ def _native_batch_cache(items: Sequence[FileItem],
     """Valeurs non None des sondes par lot ; un lot en échec laisse le repli fichier par fichier."""
     known: dict[int, Any] = {}
     for start in range(0, len(items), chunk_size):
+        hooks.memory_gate()
         hooks.check()
         chunk = list(items[start:start + chunk_size])
         try:
@@ -654,6 +685,8 @@ def find_exact_groups(items: list[FileItem], hooks: Hooks, stats: ScanStats) -> 
 
 def _hash_image(item: FileItem) -> tuple[int, int, int] | None:
     try:
+        # Le plafond de pixels par défaut de dhash_file (MAX_VISUAL_PIXELS) protège
+        # aussi la similarité Dedup contre les images géantes ou piégées.
         return dhash_file(item.path)
     except Exception as exc:  # noqa: BLE001 - Pillow lève des types variés
         raise OSError(str(exc)) from exc
@@ -870,6 +903,7 @@ def find_similar_groups(exact: list[list[FileItem]], items: list[FileItem], opti
     n = len(valid)
     hashes = [h for _, h in valid]
     tol = max(0, min(int(options.tolerance), MAX_TOLERANCE))
+    hooks.memory_gate()
     order = sorted(range(n), key=lambda idx: (
         valid[idx][0][0].pixels, valid[idx][0][0].size,
         str(valid[idx][0][0].path).lower()), reverse=True)
@@ -1121,6 +1155,7 @@ def scan(options: ScanOptions, hooks: Hooks | None = None) -> ScanResult:
     stats = ScanStats()
 
     hooks.status("Inventaire des fichiers…")
+    hooks.memory_gate()
     items = build_inventory(options, hooks, stats)
     cloud_note = (f", {stats.cloud_skipped} fichier(s) uniquement dans le cloud ignoré(s)"
                   if stats.cloud_skipped else "")

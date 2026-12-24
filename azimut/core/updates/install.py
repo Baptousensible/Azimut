@@ -9,7 +9,6 @@ import os
 import platform
 import re
 import shutil
-import stat
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -18,6 +17,7 @@ from pathlib import Path
 from typing import Mapping
 
 from azimut.core.arch import windows_process_arch
+from azimut.core.updates.launchers import resolve_appimage_file
 
 INNO_APP_ID = "{6E2B8C1A-4F37-4D59-A1C8-3B9E7D50F2A4}"
 INNO_UNINSTALL_KEY = rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{INNO_APP_ID}_is1"
@@ -416,15 +416,17 @@ def _linux_target(executable: Path, env: Mapping[str, str]) -> InstallTarget:
     appimage = str(env.get("APPIMAGE") or "").strip()
     if appimage:
         candidate = Path(appimage)
-        try:
-            info = os.lstat(candidate)
-        except OSError:
-            info = None
-        if (info is not None and stat.S_ISREG(info.st_mode) and candidate.is_absolute()
-                and os.access(candidate, os.X_OK)):
+        executable_path = None
+        if candidate.is_absolute():
+            # Un lancement par le lien fixe « Azimut.AppImage » mène au vrai fichier
+            # versionné, qui est la cible à remplacer.
+            resolved = resolve_appimage_file(candidate)
+            if resolved is not None and os.access(resolved, os.X_OK):
+                executable_path = resolved
+        if executable_path is not None:
             return InstallTarget(InstallKind.APPIMAGE,
                                  "linux-x64-appimage" if supported else None,
-                                 install_path=candidate)
+                                 install_path=executable_path)
     try:
         resolved = executable.resolve()
     except OSError:

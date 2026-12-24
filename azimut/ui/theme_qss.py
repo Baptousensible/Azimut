@@ -100,6 +100,10 @@ QPushButton#AtlasPageButton:disabled { background: transparent; border-color: tr
 QPushButton:disabled, QPushButton[kind]:disabled { background: $surface_alt; color: $muted;
                                                    border-color: $border; }
 QPushButton[kind="ghost"]:disabled { background: transparent; color: $muted; }
+/* CTA des cartes en verre (boutons « Ouvrir » de l'Atlas) : libellé accentué dans les
+   deux thèmes, avec une teinte lisible sur la carte et au survol. */
+QFrame#ContentCard[glass="true"] QPushButton:enabled { color: $card_cta; }
+QFrame#ContentCard[glass="true"] QPushButton:enabled:hover { color: $card_cta; }
 /* Bouton d'inversion : aucune marge interne, sinon l'icône est rognée dans sa case carrée. */
 QPushButton#SwapButton { padding: 0; }
 /* Bouton à menu (seuil des fichiers volumineux) : chevron du thème, place réservée au texte. */
@@ -177,11 +181,11 @@ QSlider::groove:vertical:disabled { background-color: $surface_alt; }
 QSlider::add-page:vertical:disabled { background-color: $muted; }
 QSlider::handle:vertical:disabled { border-color: $muted; background-color: $surface_alt; }
 
-/* Seule la hauteur est utile aux barres Azimut (LiquidProgressBar peint piste et
-   remplissage elle-même) : un ::chunk stylé par QSS peint des coins carrés aux
-   faibles pourcentages, quand le remplissage est plus étroit que son arrondi. */
-QProgressBar { background-color: $surface_sunken; border: 1px solid $border; border-radius: 6px;
-               min-height: 12px; max-height: 12px; text-align: center; color: $text; }
+/* LiquidProgressBar peint piste, remplissage et pourcentage elle-même : on ne style
+   pas de ::chunk (il peindrait des coins carrés aux faibles pourcentages) et on ne
+   fige pas la hauteur, pour que sa hauteur fixe tienne compte de la capsule. */
+QProgressBar { background-color: $surface_sunken; border: 1px solid $border; border-radius: 8px;
+               text-align: center; color: $text; }
 QWidget#ProgressStrip { background-color: $surface; border: 1px solid $border; border-radius: 8px; }
 
 /* ── Tableaux et arbres : surfaces opaques, lisibles au premier plan ── */

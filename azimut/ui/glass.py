@@ -54,7 +54,7 @@ from azimut.core.logs import get_logger
 from azimut.core.screenfit import fit_to_screen
 from azimut.ui.capsule import lerp_rect, stretch_capsule
 from azimut.ui.icon_motion import HoverIcon, HoverTabIcons
-from azimut.ui.theme import ThemeManager, aurora_layers, connect_theme, glass_style, scaled, token
+from azimut.ui.theme import ThemeManager, aurora_layers, connect_theme, glass_style, repolish, scaled, token
 
 log = get_logger(__name__)
 
@@ -528,6 +528,13 @@ class GlassFrame(QFrame):
         self._glass_pointer = QPointF()
         self._glass_pointer_set = False
         self._hover = _HoverAnimator(self)
+        # Retour « prêt à être lâché » : liseré et halo accent qui respirent pendant
+        # qu'un glisser-déposer est accepté au-dessus de la surface.
+        self.setProperty("dragOver", False)
+        self._drop_ready = False
+        self._drop_pulse = 0.0
+        self._drop_anim: QVariantAnimation | None = None
+        self._drop_clock = QElapsedTimer()
         # Un trackpad peut envoyer bien plus de 60 déplacements par seconde, même avec un
         # doigt posé. Repeindre la carte entière à chaque événement affamait le curseur :
         # les reflets sont regroupés à une frame au plus toutes les 33 ms.
@@ -538,7 +545,7 @@ class GlassFrame(QFrame):
         self._hover_check = QTimer(self)
         self._hover_check.setSingleShot(True)
         self._hover_check.timeout.connect(self._sync_hover)
-        connect_theme(self, self.update, "accessibility_changed")
+        connect_theme(self, self._on_accessibility_changed, "accessibility_changed")
         if interactive:
             self.setMouseTracking(True)
 
@@ -617,6 +624,95 @@ class GlassFrame(QFrame):
             self._pointer_timer.stop()
             self._hover.reset()
             self._glass_pointer_set = False
+        if bool(self.property("dragOver")):
+            self._set_drag_over(False)
+        elif self._drop_ready:
+            self._set_drop_pulse(False)
+
+    # ── Dépôt : animation « prêt à être lâché » ────────────────────────────
+    def _set_drag_over(self, on: bool) -> None:
+        """Active le retour visuel et l'animation quand le lâcher est accepté."""
+        on = bool(on)
+        if bool(self.property("dragOver")) == on:
+            return
+        self.setProperty("dragOver", on)
+        repolish(self)
+        self._set_drop_pulse(on)
+
+    def _on_accessibility_changed(self) -> None:
+        """Mouvement réduit activé ou coupé pendant un dépôt : recale le retour immédiatement."""
+        if self._drop_ready:
+            self._set_drop_pulse(True)
+        self.update()
+
+    def _set_drop_pulse(self, ready: bool) -> None:
+        self._drop_ready = bool(ready)
+        if not self._drop_ready:
+            if self._drop_anim is not None:
+                self._drop_anim.stop()
+            self._drop_pulse = 0.0
+            self.update()
+            return
+        if ThemeManager.instance().reduce_motion():
+            # Mouvement réduit : le repère reste net, mais sans pulsation.
+            if self._drop_anim is not None:
+                self._drop_anim.stop()
+            self._drop_pulse = 1.0
+            self.update()
+            return
+        if self._drop_anim is None:
+            anim = QVariantAnimation(self)
+            anim.setDuration(900)
+            anim.setLoopCount(-1)
+            anim.setStartValue(0.0)
+            anim.setKeyValueAt(0.5, 1.0)
+            anim.setEndValue(0.0)
+            anim.setEasingCurve(QEasingCurve.Type.InOutSine)
+            anim.valueChanged.connect(self._on_drop_pulse_frame)
+            self._drop_anim = anim
+        self._drop_pulse = 0.0
+        self._drop_clock.invalidate()
+        self._drop_anim.stop()
+        self._drop_anim.start()
+        self.update()
+
+    def _on_drop_pulse_frame(self, value: object) -> None:
+        try:
+            self._drop_pulse = max(0.0, min(1.0, float(value)))
+        except (TypeError, ValueError):
+            return
+        if self._drop_clock.isValid() and self._drop_clock.elapsed() < 33:
+            return
+        self._drop_clock.restart()
+        self.update()
+
+    def _paint_drop_pulse(self, painter: QPainter, path: QPainterPath, rect: QRectF,
+                          radius: float) -> None:
+        """Halo et liseré d'accent qui respirent quand le dépôt est prêt."""
+        if not self._drop_ready:
+            return
+        progress = max(0.0, min(1.0, self._drop_pulse))
+        accent = QColor(token("focus"))
+        dark = _theme() == "dark"
+        painter.save()
+        painter.setClipPath(path)
+        glow = QRadialGradient(rect.center(), max(rect.width(), rect.height()) * 0.9)
+        peak = int((48 if dark else 38) + (28 if dark else 26) * progress)
+        glow.setColorAt(0.0, QColor(accent.red(), accent.green(), accent.blue(), peak))
+        glow.setColorAt(0.55, QColor(accent.red(), accent.green(), accent.blue(), max(1, peak // 3)))
+        glow.setColorAt(1.0, QColor(accent.red(), accent.green(), accent.blue(), 0))
+        painter.fillPath(path, QBrush(glow))
+        painter.restore()
+        if self._glass_surface == "glass_card":
+            border = QColor(accent)
+            border.setAlpha(int(150 + 105 * progress))
+            painter.save()
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(border, 2.0))
+            painter.drawPath(rounded_path(rect.adjusted(1.0, 1.0, -1.0, -1.0),
+                                          max(1.0, radius - 1)))
+            painter.restore()
 
     # ── Peinture ────────────────────────────────────────────────────────────
     def paintEvent(self, event) -> None:  # noqa: N802
@@ -640,6 +736,7 @@ class GlassFrame(QFrame):
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(QPen(QColor(token("border")), 1.0))
             painter.drawPath(path)
+            self._paint_drop_pulse(painter, path, rect, self._glass_radius)
             painter.end()
             super().paintEvent(event)
             return
@@ -737,7 +834,10 @@ class GlassFrame(QFrame):
             painter.setPen(QPen(QColor(255, 255, 255, 28 if dark else 48), 1.0))
             painter.drawPath(rounded_path(inner_line, max(1.0, radius - 1)))
 
-        # 7. Anneau de focus clavier (le QSS ne peut plus le dessiner : fond transparent).
+        # 7. Dépôt prêt : halo et liseré d'accent animés (cartes d'outils et zones).
+        self._paint_drop_pulse(painter, path, rect, radius)
+
+        # 8. Anneau de focus clavier (le QSS ne peut plus le dessiner : fond transparent).
         if self.property("keyboardFocus") is True:
             painter.setPen(QPen(QColor(token("focus")), 2.0))
             painter.drawPath(rounded_path(rect.adjusted(1.0, 1.0, -1.0, -1.0),

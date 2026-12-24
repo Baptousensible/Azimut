@@ -841,6 +841,27 @@ def test_linux_appimage_and_archive_are_distinguished(tmp_path, monkeypatch):
     assert archive.asset_key == "linux-x64-tar"
 
 
+@pytest.mark.skipif(os.name != "posix", reason="Liens symboliques POSIX")
+def test_linux_appimage_launched_through_fixed_alias_is_detected(tmp_path, monkeypatch):
+    monkeypatch.setattr(install_mod.platform, "machine", lambda: "x86_64")
+    real = tmp_path / "Azimut-0.6.0-linux-x86_64.AppImage"
+    real.write_bytes(b"appimage")
+    real.chmod(0o755)
+    alias = tmp_path / "Azimut.AppImage"
+    alias.symlink_to(real.name)
+    target = detect_install_target(system="linux", executable=tmp_path / "Azimut",
+                                   env={"APPIMAGE": str(alias)})
+    assert target.kind is InstallKind.APPIMAGE
+    assert target.asset_key == "linux-x64-appimage"
+    assert target.install_path == real.resolve()
+
+    dangling = tmp_path / "casse.AppImage"
+    dangling.symlink_to("absent.AppImage")
+    fallback = detect_install_target(system="linux", executable=tmp_path / "Azimut",
+                                     env={"APPIMAGE": str(dangling)})
+    assert fallback.kind is InstallKind.TAR
+
+
 def test_linux_system_package_never_offers_a_direct_overwrite(tmp_path, monkeypatch):
     monkeypatch.setattr(install_mod.platform, "machine", lambda: "x86_64")
     monkeypatch.setattr(install_mod, "_linux_package_kind", lambda _path: InstallKind.DEB)

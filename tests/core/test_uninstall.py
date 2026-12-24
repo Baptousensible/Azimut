@@ -59,7 +59,7 @@ def test_prepare_uninstall_appimage_accepts_regular_executable(tmp_path):
 
 
 @pytest.mark.skipif(os.name != "posix", reason="Permissions POSIX")
-def test_prepare_uninstall_appimage_rejects_non_executable_directory_and_symlink(tmp_path):
+def test_prepare_uninstall_appimage_rejects_non_executable_and_directory(tmp_path):
     plain = tmp_path / "Azimut.AppImage"
     plain.write_bytes(b"x")
     plain.chmod(0o644)
@@ -73,9 +73,17 @@ def test_prepare_uninstall_appimage_rejects_non_executable_directory_and_symlink
         prepare_uninstall(InstallTarget(InstallKind.APPIMAGE, None, install_path=folder))
     assert error.value.code == "uninstall_target_invalid"
 
-    target = _executable(tmp_path / "Azimut.AppImage")
+    dangling = tmp_path / "Casse.AppImage"
+    dangling.symlink_to("absent.AppImage")
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(InstallTarget(InstallKind.APPIMAGE, None, install_path=dangling))
+    assert error.value.code == "uninstall_target_invalid"
+
+    not_executable = tmp_path / "PasExecutable.AppImage"
+    not_executable.write_bytes(b"x")
+    not_executable.chmod(0o644)
     link = tmp_path / "Lien.AppImage"
-    link.symlink_to(target)
+    link.symlink_to(not_executable)
     with pytest.raises(UninstallError) as error:
         prepare_uninstall(InstallTarget(InstallKind.APPIMAGE, None, install_path=link))
     assert error.value.code == "uninstall_target_invalid"
@@ -87,6 +95,49 @@ def test_prepare_uninstall_appimage_rejects_non_executable_directory_and_symlink
     with pytest.raises(UninstallError) as error:
         prepare_uninstall(InstallTarget(InstallKind.APPIMAGE, None))
     assert error.value.code == "uninstall_target_invalid"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Liens symboliques POSIX")
+def test_prepare_uninstall_appimage_accepts_fixed_alias_and_removes_it(tmp_path):
+    real = _executable(tmp_path / "Azimut-0.6.0-linux-x86_64.AppImage")
+    alias = tmp_path / "Azimut.AppImage"
+    alias.symlink_to(real.name)
+
+    plan = prepare_uninstall(InstallTarget(InstallKind.APPIMAGE, "linux-x64-appimage",
+                                            install_path=real))
+    assert plan.path == real.resolve()
+    assert plan.aliases == (alias,)
+    program, args = removal_command(plan, pid=2**31 - 1)
+    result = subprocess.run([program, *args], capture_output=True, text=True,
+                            timeout=5, check=False)
+    assert result.returncode == 0, result.stderr
+    assert not real.exists()
+    assert not alias.exists()
+    assert not alias.is_symlink()
+
+    real2 = _executable(tmp_path / "Azimut-0.7.0-linux-x86_64.AppImage")
+    alias2 = tmp_path / "Azimut.AppImage"
+    alias2.symlink_to(real2.name)
+    plan_from_alias = prepare_uninstall(InstallTarget(
+        InstallKind.APPIMAGE, None, install_path=alias2))
+    assert plan_from_alias.path == real2.resolve()
+    assert plan_from_alias.aliases == (alias2,)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Liens symboliques POSIX")
+def test_appimage_removal_never_deletes_regular_file_at_alias_name(tmp_path):
+    real = _executable(tmp_path / "Azimut-0.6.0-linux-x86_64.AppImage")
+    alias = tmp_path / "Azimut.AppImage"
+    alias.symlink_to(real.name)
+    plan = prepare_uninstall(InstallTarget(InstallKind.APPIMAGE, None, install_path=real))
+    alias.unlink()
+    alias.write_bytes(b"fichier utilisateur")
+    program, args = removal_command(plan, pid=2**31 - 1)
+    result = subprocess.run([program, *args], capture_output=True, text=True,
+                            timeout=5, check=False)
+    assert result.returncode == 0, result.stderr
+    assert not real.exists()
+    assert alias.read_bytes() == b"fichier utilisateur"
 
 
 @pytest.mark.skipif(os.name != "posix", reason="Permissions POSIX")

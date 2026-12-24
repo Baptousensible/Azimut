@@ -140,6 +140,8 @@ class ModuleCard(Card):
             self.chips_layout.insertWidget(0, chip)
         self.open_button.setEnabled(False)
         self.setAcceptDrops(False)
+        self._set_drag_over(False)
+        self._stop_icon_loop()
         self.restyle()
 
     def refresh_binaries(self) -> None:
@@ -312,14 +314,54 @@ class ModuleCard(Card):
         super().keyPressEvent(event)
 
     # ── glisser-déposer ──
+    @staticmethod
+    def _local_drop_paths(mime) -> list[str]:
+        """Chemins locaux du glisser-déposer ; ignore les URL distantes."""
+        if mime is None or not mime.hasUrls():
+            return []
+        return [url.toLocalFile() for url in mime.urls() if url.isLocalFile()]
+
+    def _set_drag_over(self, on: bool) -> None:
+        changed = bool(self.property("dragOver")) != bool(on)
+        super()._set_drag_over(on)
+        if not changed:
+            return
+        if on:
+            if (not ThemeManager.instance().reduce_motion() and not self._icon_base.isNull()
+                    and icons.motion_enabled()):
+                self._start_icon_loop()
+        else:
+            self._stop_icon_loop()
+
+    def _on_accessibility_changed(self) -> None:
+        super()._on_accessibility_changed()
+        if not bool(self.property("dragOver")):
+            return
+        if ThemeManager.instance().reduce_motion() or not icons.motion_enabled():
+            self._stop_icon_loop()
+        elif not self._icon_base.isNull():
+            self._start_icon_loop()
+
     def dragEnterEvent(self, event) -> None:  # noqa: N802
-        if not self.is_failed() and event.mimeData().hasUrls():
+        if not self.is_failed() and self._local_drop_paths(event.mimeData()):
+            self._set_drag_over(True)
             event.acceptProposedAction()
         else:
             event.ignore()
 
+    def dragMoveEvent(self, event) -> None:  # noqa: N802
+        if bool(self.property("dragOver")):
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dragLeaveEvent(self, event) -> None:  # noqa: N802
+        self._set_drag_over(False)
+        event.accept()
+
     def dropEvent(self, event) -> None:  # noqa: N802
-        paths = [u.toLocalFile() for u in event.mimeData().urls() if u.isLocalFile()]
+        self._set_drag_over(False)
+        paths = self._local_drop_paths(event.mimeData())
         if paths:
             event.acceptProposedAction()
             self.pathsDropped.emit(self.spec.id, paths)

@@ -39,6 +39,11 @@ def create_app(argv: list[str] | None = None) -> QApplication:
     app.setDesktopFileName("azimut")                 # Wayland/KDE : rattache la fenêtre à azimut.desktop si présent
     app.setWindowIcon(icons.app_icon())              # icône de fenêtre / barre des tâches (logo embarqué)
     setup_logging()
+    try:
+        from azimut.core.updates.launchers import ensure_appimage_launcher
+        ensure_appimage_launcher()
+    except Exception:
+        log.debug("Lien de lancement AppImage non préparé", exc_info=True)
     state = i18n.install(app, Preferences.instance().get("language", i18n.AUTO))
     log.info("Langue de l'interface : %s (demandée : %s ; détectée : %s ; repli : %s)",
              state.active, state.requested, state.detected or "—", state.fallback)

@@ -321,14 +321,13 @@ def _progress_pill_colour(manager, qt_app, kit: str, theme: str, value: int) -> 
     try:
         bar.setRange(0, 100)
         bar.setValue(value)
-        bar.resize(240, 14)
+        bar.resize(240, bar.height())
         bar.show()
         qt_app.processEvents()
-        advance = bar.fontMetrics().horizontalAdvance(f"{value} %")
-        left = bar.width() / 2.0 - advance / 2.0 - 7.0
+        rect = QRectF(bar.rect()).adjusted(0.75, 0.75, -0.75, -0.75)
+        box = bar._percentage_box(rect, bar._percentage_font(rect), bar.text())
         image = bar.grab().toImage()
-        x = round(left) + 3
-        return image.pixelColor(x, bar.height() // 2).name()
+        return image.pixelColor(round(box.left()) + 3, round(box.center().y())).name()
     finally:
         bar.close()
         bar.deleteLater()

@@ -31,6 +31,11 @@ from azimut.core.updates.install import (
     InstallTarget,
     linux_package_name,
 )
+from azimut.core.updates.launchers import (
+    appimage_alias_for,
+    link_points_to,
+    resolve_appimage_file,
+)
 from azimut.core.updates.manifest import UpdateError
 from azimut.core.updates.package_install import (
     can_remove_package,
@@ -53,6 +58,7 @@ class UninstallPlan:
     package_name: str | None = None
     path: Path | None = None
     executable: Path | None = None
+    aliases: tuple[Path, ...] = ()  # liens symboliques de lancement de l'AppImage
 
 
 def _fail(message: str, code: str) -> None:
@@ -119,12 +125,8 @@ def _plan_appimage(target: InstallTarget) -> UninstallPlan:
     path = Path(path)
     if not path.is_absolute():
         _invalid_target()
-    try:
-        info = os.lstat(path)
-        if not stat.S_ISREG(info.st_mode) or not os.access(path, os.X_OK):
-            _invalid_target()
-        real = path.resolve(strict=True)
-    except (OSError, RuntimeError):
+    real = resolve_appimage_file(path)
+    if real is None or not os.access(real, os.X_OK):
         _invalid_target()
     parent = real.parent
     if not _is_real_directory(parent):
@@ -132,7 +134,16 @@ def _plan_appimage(target: InstallTarget) -> UninstallPlan:
     if not os.access(parent, os.W_OK | os.X_OK):
         _fail("Azimut se trouve dans un dossier non modifiable par votre compte.",
               "uninstall_read_only")
-    return UninstallPlan(InstallKind.APPIMAGE, "appimage", path=real)
+    aliases: list[Path] = []
+    alias = appimage_alias_for(real)
+    if alias is not None:
+        aliases.append(alias)
+    if path.is_symlink() and link_points_to(path, real):
+        key = os.path.normpath(str(path))
+        if all(os.path.normpath(str(existing)) != key for existing in aliases):
+            aliases.append(path)
+    return UninstallPlan(InstallKind.APPIMAGE, "appimage", path=real,
+                         aliases=tuple(aliases))
 
 
 def _plan_tar(target: InstallTarget) -> UninstallPlan:
@@ -358,11 +369,29 @@ def removal_command(plan: UninstallPlan, *, pid: int,
     if plan.method in ("appimage", "tar"):
         if os.name != "posix":
             _unsupported()
-        remove = "rm -f --" if plan.method == "appimage" else "rm -rf --"
-        script = (f'cd / 2>/dev/null || cd /tmp; i=0; '
-                  f'while kill -0 "$1" 2>/dev/null && [ "$i" -lt 600 ]; do sleep 0.2; i=$((i+1)); done; '
-                  f'{remove} "$2"')
-        return "/bin/sh", ["-c", script, "azimut-uninstall", str(pid), str(plan.path)]
+        wait = ('cd / 2>/dev/null || cd /tmp; i=0; '
+                'while kill -0 "$1" 2>/dev/null && [ "$i" -lt 600 ]; do sleep 0.2; i=$((i+1)); done; ')
+        if plan.method == "tar":
+            return "/bin/sh", ["-c", wait + 'rm -rf -- "$2"', "azimut-uninstall",
+                               str(pid), str(plan.path)]
+        real_key = os.path.normpath(str(plan.path))
+        aliases: list[Path] = []
+        for alias_path in plan.aliases:
+            alias_path = Path(alias_path)
+            if (not alias_path.is_absolute()
+                    or os.path.normpath(str(alias_path)) == real_key):
+                _invalid_target()
+            aliases.append(alias_path)
+        if not aliases:
+            remove = 'rm -f -- "$2"'
+        else:
+            # Les liens de lancement ne sont retirés que s'ils sont toujours des liens
+            # symboliques : un fichier ordinaire placé à leur nom n'est jamais touché.
+            remove = ('rm -f -- "$2"; shift 2; '
+                      'for azimut_link in "$@"; do '
+                      'if [ -L "$azimut_link" ]; then rm -f -- "$azimut_link"; fi; done')
+        paths = [str(plan.path), *(str(alias_path) for alias_path in aliases)]
+        return "/bin/sh", ["-c", wait + remove, "azimut-uninstall", str(pid), *paths]
     if plan.method == "dmg":
         if os.name != "posix":
             _unsupported()

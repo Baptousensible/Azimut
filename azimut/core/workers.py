@@ -9,7 +9,7 @@ import sys
 import threading
 import time
 import traceback
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
@@ -197,6 +197,7 @@ class BaseWorker(QThread):
         super().__init__(parent)
         self._cancel_flag = threading.Event()
         self._memory_waiver = False             # garde mémoire suspendue jusqu'au retour à la normale
+        self._memory_lock = threading.Lock()    # sérialise les attentes entre threads d'une phase
         self._pause_gate = threading.Event()
         self._pause_gate.set()
         self._procs: set[subprocess.Popen] = set()
@@ -530,33 +531,36 @@ class BaseWorker(QThread):
         jamais la tâche indéfiniment.
         """
         from azimut.core.sysinfo import memory_ok, memory_status
-        warned = False
-        deadline = None if max_wait is None else time.monotonic() + max(0.0, float(max_wait))
-        while True:
-            self.check_cancelled()
-            status = memory_status()
-            if memory_ok(status, threshold_pct, reserve_pct):
-                self._memory_waiver = False
-                return
-            if self._memory_waiver:                       # pression chronique déjà signalée : ne pas réattendre
-                return
-            if not warned and status is not None:
-                warned = True
-                self.emit_log("WARN", f"Pression mémoire : RAM utilisée {status.used_pct:.0f} %, disponible "
-                                      f"{status.available_pct:.0f} % — attente avant le prochain fichier…")
-            self.emit_status(self.tr("En attente de mémoire disponible…"))
-            for _ in range(20):                           # ~2 s, interrompu dès l'annulation
+        # Les threads d'une même phase partagent le verrou : un seul attend et journalise,
+        # les autres patientent puis voient l'attente résolue ou la garde suspendue.
+        with self._memory_lock:
+            warned = False
+            deadline = None if max_wait is None else time.monotonic() + max(0.0, float(max_wait))
+            while True:
                 self.check_cancelled()
-                time.sleep(_POLL)
+                status = memory_status()
+                if memory_ok(status, threshold_pct, reserve_pct):
+                    self._memory_waiver = False
+                    return
+                if self._memory_waiver:                       # pression chronique déjà signalée : ne pas réattendre
+                    return
+                if not warned and status is not None:
+                    warned = True
+                    self.emit_log("WARN", f"Pression mémoire : RAM utilisée {status.used_pct:.0f} %, disponible "
+                                          f"{status.available_pct:.0f} % — attente avant le prochain fichier…")
+                self.emit_status(self.tr("En attente de mémoire disponible…"))
+                for _ in range(20):                           # ~2 s, interrompu dès l'annulation
+                    self.check_cancelled()
+                    time.sleep(_POLL)
+                    if deadline is not None and time.monotonic() >= deadline:
+                        break
                 if deadline is not None and time.monotonic() >= deadline:
-                    break
-            if deadline is not None and time.monotonic() >= deadline:
-                self._memory_waiver = True
-                detail = (f"RAM utilisée {status.used_pct:.0f} %, disponible {status.available_pct:.0f} %"
-                          if status is not None else "mesure indisponible")
-                self.emit_log("WARN", f"Pression mémoire persistante ({detail}) : la garde est suspendue "
-                                      f"jusqu'au retour à la normale, la tâche continue avec prudence.")
-                return
+                    self._memory_waiver = True
+                    detail = (f"RAM utilisée {status.used_pct:.0f} %, disponible {status.available_pct:.0f} %"
+                              if status is not None else "mesure indisponible")
+                    self.emit_log("WARN", f"Pression mémoire persistante ({detail}) : la garde est suspendue "
+                                          f"jusqu'au retour à la normale, la tâche continue avec prudence.")
+                    return
 
     # ── Parallélisme ─────────────────────────────────────────────────────
     def map_parallel(self, fn: Callable[[T], R], items: Sequence[T], *, workers: int = 4,
@@ -570,6 +574,9 @@ class BaseWorker(QThread):
         une progression globale, comme Convert, ne doit pas voir la barre repartir de zéro).
         ``progress_base`` et ``progress_total`` permettent d'enchaîner plusieurs pools sur une même
         échelle : le second reprend après le premier au lieu de repartir de 0 avec un autre total.
+
+        La file est bornée à deux fois le nombre de threads : sur des centaines de milliers de
+        fichiers, les tâches en attente et leurs objets Python ne s'accumulent pas en mémoire.
         """
         total = len(items)
         results: list = [None] * total
@@ -580,28 +587,41 @@ class BaseWorker(QThread):
         span = base + total if progress_total is None else max(base + total, int(progress_total))
         if report_progress:
             self.emit_progress(base, span, label)
-        executor = ThreadPoolExecutor(max_workers=max(1, min(int(workers), total)))
+        pool_size = max(1, min(int(workers), total))
+        window = pool_size * 2
+        executor = ThreadPoolExecutor(max_workers=pool_size)
         done_count = 0
+        pending: dict = {}
+        next_index = 0
+
+        def submit_more() -> None:
+            nonlocal next_index
+            while next_index < total and len(pending) < window:
+                future = executor.submit(fn, items[next_index])
+                pending[future] = next_index
+                next_index += 1
+
         try:
-            futures = {executor.submit(fn, item): i for i, item in enumerate(items)}
-            # ``as_completed`` rend chaque tâche dès qu'elle finit. L'ancienne boucle
-            # ``wait`` rescannait toutes les tâches en attente à chaque réveil : avec
-            # des milliers de petits fichiers, elle devenait quadratique (17 s pour
-            # 10 000 empreintes au lieu de moins d'une seconde).
-            for fut in as_completed(futures):
+            submit_more()
+            while pending:
                 self.check_cancelled()
-                i = futures[fut]
-                try:
-                    results[i] = fut.result()
-                except CancelledError:
-                    raise
-                except Exception as e:
-                    prefix = f"{label} : " if label else ""
-                    self.emit_log("WARN", f"{prefix}élément {i + 1}/{total} en échec "
-                                          f"({type(e).__name__} : {e})")
-                done_count += 1
-                if report_progress:
-                    self.emit_progress(base + done_count, span, label)
+                # ``wait`` rend la main dès qu'une tâche finit ou après un court délai pour
+                # vérifier l'annulation ; seules ``window`` tâches sont soumises à la fois.
+                finished, _ = wait(pending, timeout=_POLL, return_when=FIRST_COMPLETED)
+                for fut in finished:
+                    i = pending.pop(fut)
+                    try:
+                        results[i] = fut.result()
+                    except CancelledError:
+                        raise
+                    except Exception as e:
+                        prefix = f"{label} : " if label else ""
+                        self.emit_log("WARN", f"{prefix}élément {i + 1}/{total} en échec "
+                                              f"({type(e).__name__} : {e})")
+                    done_count += 1
+                    if report_progress:
+                        self.emit_progress(base + done_count, span, label)
+                submit_more()
         finally:
             executor.shutdown(wait=True, cancel_futures=True)
         return results

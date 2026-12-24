@@ -704,6 +704,23 @@ def ink_on(fill: str | QColor) -> str:
     return INK_LIGHT if light >= dark else INK_DARK
 
 
+def _readable_on_surfaces(color: str, *backgrounds: str, minimum: float = 4.5) -> str:
+    """Teinte d'accent lisible (≥ 4,5:1) sur tous les fonds donnés.
+
+    Garde la teinte si elle passe le seuil ; sinon la rapproche du blanc sur fond
+    sombre ou du noir sur fond clair, par pas de 5 %, jusqu'au seuil.
+    """
+    if not backgrounds or all(contrast_ratio(color, bg) >= minimum for bg in backgrounds):
+        return color
+    mean_luminance = sum(_luminance(QColor(bg)) for bg in backgrounds) / len(backgrounds)
+    target = "#ffffff" if mean_luminance < 0.5 else "#000000"
+    for step in range(1, 21):
+        candidate = _mix_hex(color, target, step / 20)
+        if all(contrast_ratio(candidate, bg) >= minimum for bg in backgrounds):
+            return candidate
+    return target
+
+
 def _kind_rules(p: dict[str, str], g: dict[str, str], *, legacy_ink: bool = False,
                 pad_v: int = 5, pad_h: int = 11) -> str:
     """Variantes de boutons (propriété dynamique « kind »).
@@ -769,6 +786,8 @@ def build_qss(theme: str, zoom: float = 1.0, *,
     # Encre des textes sélectionnés (menus, listes, champs) : blanche sur le kit
     # d'origine ; pour les autres kits, calculée sur l'aplat d'action réel.
     mapping["selection_ink"] = "#ffffff" if kit == "azimut" else ink_on(g["action"])
+    # Encre des CTA des cartes en verre : accent lisible sur la carte et au survol.
+    mapping["card_cta"] = _readable_on_surfaces(p["focus"], p["surface"], p["secondary"])
     scale = {n: max(1, round(n * z)) for n in (2, 4, 6, 8, 10, 12, 14, 16, 24, 32)}
     for n, value in scale.items():
         mapping[f"p{n}"] = f"{value}px"
@@ -793,14 +812,11 @@ def build_qss(theme: str, zoom: float = 1.0, *,
     qss = qss.replace("__KINDS__", _kind_rules(p, g, legacy_ink=(kit == "azimut"),
                                                pad_v=max(1, scale[6] - 1), pad_h=max(1, scale[12] - 1)))
     if theme == "light":
-        # Accents ciblés du thème clair : l'orange reste absent du sombre.
-        # Les CTA restent discrets, mais leur libellé et l'onglet actif portent
-        # désormais la couleur de la marque au lieu de se fondre dans le bleu.
+        # Accent ciblé du thème clair : l'onglet actif porte la couleur de la marque
+        # au lieu de se fondre dans le bleu. Le sombre garde son onglet neutre.
         qss += """
 QPushButton#AtlasPageButton:checked:enabled { color: $focus; }
 QPushButton#AtlasPageButton:checked:enabled:hover { color: $focus; }
-QFrame#ContentCard[glass="true"] QPushButton:enabled { color: $focus; }
-QFrame#ContentCard[glass="true"] QPushButton:enabled:hover { color: $focus; }
 """.replace("$focus", p["focus"])
     return qss
 

@@ -33,6 +33,10 @@ from azimut.modules.dedup.model import ACTION_DELETE, Group
 # réel d'exécution (les durées des Live Photos sont sondées avant les empreintes). Chaque phase
 # possède son propre total : sans cette projection, la barre repartirait de zéro à chaque
 # changement de phase — trois fois de suite pour une analyse exacts + similaires.
+# Comme Scope, la phase mémoire attend un peu avant de continuer avec un avertissement :
+# une RAM saturée durablement (navigateur, machine de 8 Go…) ne doit pas bloquer le lot.
+MEMORY_MAX_WAIT = 20.0
+
 _PHASE_SPANS: dict[str, tuple[int, int]] = {
     PHASE_DURATIONS: (5, 10),
     PHASE_QUICK: (10, 35),
@@ -95,7 +99,8 @@ class ScanWorker(BaseWorker):
 
     def do_work(self) -> ScanResult:
         hooks = Hooks(cancel=self.is_cancelled, log=self.emit_log, progress=self.emit_progress,
-                      status=self.emit_status, map_parallel=self._pmap)
+                      status=self.emit_status, map_parallel=self._pmap,
+                      wait_memory=lambda: self.wait_for_memory(max_wait=MEMORY_MAX_WAIT))
         folders = [Path(self.options.folder_a)]
         if self.options.folder_b is not None:
             folders.append(Path(self.options.folder_b))

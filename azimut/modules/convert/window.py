@@ -383,8 +383,6 @@ class ConvertWindow(ModuleWindow):
         self.progress_legend = SegmentLegend()
         lay.addWidget(self.progress_legend)
         self.progress_bar.valueChanged.connect(self._sync_legend_active)
-        self._sync_progress_bar_height()
-        connect_theme(self, self._sync_progress_bar_height)
         lay.addWidget(self.action_bar)
         self._build_output_prompt()
         self.pause_button = self._make_button(self.tr("Pause"), self._toggle_pause, "secondary",
@@ -2065,16 +2063,6 @@ class ConvertWindow(ModuleWindow):
                       len(self._segment_bounds) - 1)
         self.progress_legend.set_active(active)
 
-    def _sync_progress_bar_height(self, *_args: object) -> None:
-        """Donne à la piste la place du pourcentage, même au zoom maximal.
-
-        La feuille de style globale fige les QProgressBar à 12 px : à 125 % et 150 %,
-        le texte déborderait au-dessus et au-dessous de la piste. Un style local, plus
-        spécifique, suit le zoom et la hauteur de police sans toucher aux autres modules.
-        """
-        height = max(scaled(20), self.progress_bar.fontMetrics().height() + scaled(4))
-        self.progress_bar.setStyleSheet(
-            f"QProgressBar {{ min-height: {height}px; max-height: {height}px; }}")
 
     def _normalize_running(self, replacement: str) -> None:
         """Aucun fichier ne doit rester « en cours » une fois le lot arrêté."""

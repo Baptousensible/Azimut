@@ -96,9 +96,13 @@ L'installation se lance après votre confirmation et remplace l'ancienne version
 - **Linux — AppImage / `.tar.gz`** : si le dossier est accessible en écriture, Azimut remplace
   l'ancien fichier ou dossier (avec sauvegarde et retour arrière en cas d'échec) puis redémarre.
   L'AppImage prend le nom de la nouvelle version (par exemple
-  `Azimut-0.6.1-linux-x86_64.AppImage`) ; un raccourci ou une entrée de menu qui pointe vers
-  l'ancien nom doit être mis à jour. Sinon il ouvre le dossier : remplacez l'ancienne version,
-  puis relancez Azimut. L'AppImage téléchargée est rendue exécutable automatiquement.
+  `Azimut-0.6.2-linux-x86_64.AppImage`). Quand ce nom est libre, un lien fixe
+  `Azimut.AppImage`, dans le même dossier, pointe vers la version installée ; les raccourcis
+  `.desktop` de votre compte qui visaient l'ancien fichier sont redirigés vers ce lien (ou vers
+  le nouveau fichier s'il est déjà occupé par autre chose, ce qui n'est jamais écrasé). Pour
+  un lanceur personnel, utilisez donc `Azimut.AppImage` : il reste valable après chaque mise à
+  jour. Sinon il ouvre le dossier : remplacez l'ancienne version, puis relancez Azimut.
+  L'AppImage téléchargée est rendue exécutable automatiquement.
 - **Windows portable** : Azimut remplace le dossier portable après fermeture et le relance ; en
   cas d'échec, le dossier est ouvert pour un remplacement manuel.
 
@@ -113,7 +117,8 @@ l'application de cet ordinateur : paquet `.deb`/`.rpm` via le gestionnaire de la
 ou dossier `.tar.gz`, installeur Windows (désinstalleur `unins000.exe`), dossier portable
 Windows ou application macOS (déplacée dans la Corbeille). Les préférences, l'historique, les
 journaux et vos fichiers ne sont pas supprimés ; les paquets de mise à jour téléchargés sont
-retirés du cache. Une installation Microsoft Store se désinstalle dans
+retirés du cache. Pour une AppImage, le lien fixe `Azimut.AppImage` est retiré avec le
+fichier. Une installation Microsoft Store se désinstalle dans
 *Paramètres → Applications*. Pour une version antérieure ou manuellement :
 
 | Format | Désinstallation |
@@ -121,7 +126,7 @@ retirés du cache. Une installation Microsoft Store se désinstalle dans
 | Debian / Ubuntu / Mint | `sudo apt remove azimut` |
 | Fedora / RHEL | `sudo dnf remove azimut` (repli : `sudo rpm -e azimut`) |
 | openSUSE | `sudo zypper remove azimut` |
-| AppImage | supprimer le fichier `.AppImage` |
+| AppImage | supprimer le fichier `.AppImage` et le lien `Azimut.AppImage` s'il existe |
 | Archive portable | supprimer le dossier extrait |
 | Windows (installeur Inno ou Microsoft Store) | *Paramètres → Applications → Azimut → Désinstaller* |
 | Windows portable | supprimer le dossier extrait |

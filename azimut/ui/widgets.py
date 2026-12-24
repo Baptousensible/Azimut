@@ -37,6 +37,8 @@ from PySide6.QtGui import (
     QDragLeaveEvent,
     QDragMoveEvent,
     QDropEvent,
+    QFont,
+    QFontMetricsF,
     QLinearGradient,
     QKeyEvent,
     QMouseEvent,
@@ -515,13 +517,13 @@ class LiquidProgressBar(QProgressBar):
     """
 
     FRAME_MS = 40
-    HEIGHT = 20
+    HEIGHT = 26
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setTextVisible(True)
         self.setFormat("%p %")
-        self.setFixedHeight(self.HEIGHT)
+        self.setFixedHeight(scaled(self.HEIGHT))
         self._phase = 0.0
         self._segments: list[tuple[float, str]] = []
         self._timer = QTimer(self)
@@ -573,6 +575,9 @@ class LiquidProgressBar(QProgressBar):
         self.update()
 
     def _refresh(self, *_args: object) -> None:
+        height = scaled(self.HEIGHT)
+        if self.height() != height:
+            self.setFixedHeight(height)
         self.update()
 
     def showEvent(self, event) -> None:  # noqa: N802
@@ -592,7 +597,7 @@ class LiquidProgressBar(QProgressBar):
         if rect.width() <= 0 or rect.height() <= 0:
             painter.end()
             return
-        radius = min(6.0, rect.height() / 2.0)
+        radius = min(8.0, rect.height() / 2.0)
         track = QPainterPath()
         track.addRoundedRect(rect, radius, radius)
         self._paint_track(painter, track, rect)
@@ -629,6 +634,28 @@ class LiquidProgressBar(QProgressBar):
             painter.drawLine(QPointF(edge, rect.top()), QPointF(edge, rect.bottom()))
         painter.restore()
 
+    def _percentage_font(self, rect: QRectF) -> QFont:
+        """Police compacte et demi-grasse du pourcentage, proportionnée à la piste."""
+        font = QFont(self.font())
+        font.setPixelSize(max(10, round(rect.height() * 0.56)))
+        font.setWeight(QFont.Weight.DemiBold)
+        return font
+
+    def _percentage_box(self, rect: QRectF, font: QFont, text: str) -> QRectF:
+        """Capsule du pourcentage, plus basse que la piste pour laisser voir la barre."""
+        metrics = QFontMetricsF(font)
+        width = metrics.horizontalAdvance(text)
+        glyphs = metrics.tightBoundingRect(text).height()
+        # L'écart au-dessus et en dessous suit la hauteur de la piste (3,75 px à 26 px).
+        gap = max(2.0, rect.height() * 0.14)
+        height = min(rect.height() - 2.0 * gap,
+                     max(round(rect.height() * 0.68),
+                         glyphs + max(2.0, rect.height() * 0.12)))
+        padding = max(8.0, rect.height() * 0.38)
+        return QRectF(rect.center().x() - width / 2.0 - padding,
+                      rect.center().y() - height / 2.0,
+                      width + 2.0 * padding, height)
+
     def _paint_text(self, painter: QPainter, rect: QRectF) -> None:
         if not self.isTextVisible():
             return
@@ -636,23 +663,28 @@ class LiquidProgressBar(QProgressBar):
         if not text:
             return
         painter.save()
-        painter.setFont(self.font())
-        metrics = painter.fontMetrics()
-        width = metrics.horizontalAdvance(text)
-        # Pastille du pourcentage, sur toutes les barres : fond teinté par l'accent du kit
-        # (accent_bg), liseré à la couleur d'accent et texte du thème. Le texte garde
-        # ainsi 4,5:1 sur la piste comme sur le remplissage, quel que soit le kit.
-        # Sa hauteur suit celle des glyphes (zoom, grande police) sans dépasser la piste.
-        glyphs = metrics.tightBoundingRect(text).height()
-        height = min(rect.height(), max(rect.height() - 2.0, glyphs + 2.0))
-        box = QRectF(rect.center().x() - width / 2.0 - 7.0, rect.center().y() - height / 2.0,
-                     width + 14.0, height)
-        radius = min(6.0, box.height() / 2.0)
-        painter.setPen(QPen(QColor(token("accent")), 1.0))
+        font = self._percentage_font(rect)
+        box = self._percentage_box(rect, font, text)
+        radius = box.height() / 2.0
+        dark = ThemeManager.instance().theme() == "dark"
+        # Ombre discrète, remplissage teinté par l'accent du kit, liseré d'accent et
+        # reflet intérieur : la capsule se détache de la piste comme du remplissage.
+        shadow = box.translated(0.0, 1.0)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(0, 0, 0, 48 if dark else 30))
+        painter.drawRoundedRect(shadow, radius, radius)
+        edge = QColor(token("accent"))
+        edge.setAlpha(210)
+        painter.setPen(QPen(edge, 1.0))
         painter.setBrush(QColor(token("accent_bg")))
         painter.drawRoundedRect(box, radius, radius)
+        inner = box.adjusted(1.2, 1.2, -1.2, -1.2)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.setPen(QPen(QColor(255, 255, 255, 36 if dark else 80), 1.0))
+        painter.drawRoundedRect(inner, max(1.0, radius - 1.2), max(1.0, radius - 1.2))
+        painter.setFont(font)
         painter.setPen(QColor(token("text")))
-        painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, text)
+        painter.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
         painter.restore()
 
     def _fill_brush(self, rect: QRectF) -> QBrush:
@@ -811,10 +843,10 @@ class ImportProgress(QWidget):
     puis se transforme en coche avant de rendre la zone à son état initial.
     """
 
-    HEIGHT = 26
+    HEIGHT = LiquidProgressBar.HEIGHT
     ICON_SIZE = 28
     MORPH_SIZE = _MorphIcon.SIZE
-    BAR_HEIGHT = 20
+    BAR_HEIGHT = HEIGHT
     GAP = 12
     MARGIN = 16
     BAR_MAX_WIDTH = 420
@@ -857,7 +889,6 @@ class ImportProgress(QWidget):
         self.bar = LiquidProgressBar(self)
         self.bar.setTextVisible(True)
         self.bar.setFormat("%p %")
-        self.bar.setFixedHeight(LiquidProgressBar.HEIGHT)
         self.bar.setRange(0, 100)
         self.bar.hide()
         self._value_timer = QTimer(self)
@@ -878,7 +909,7 @@ class ImportProgress(QWidget):
             self.bar.setParent(self)
             self.done_label.setParent(self)
         else:
-            self.setFixedHeight(self.HEIGHT)
+            self.setFixedHeight(scaled(self.HEIGHT))
             lay = QHBoxLayout(self)
             lay.setContentsMargins(0, 0, 0, 0)
             lay.setSpacing(8)
@@ -900,6 +931,11 @@ class ImportProgress(QWidget):
         if self._icon_name:
             self.morph.set_icons(icons.pixmap(self._icon_name, self.ICON_SIZE, "muted"),
                                  icons.pixmap("check", self.ICON_SIZE, "ok_txt"))
+        if self._overlay:
+            if self.isVisible():
+                self._layout_overlay()
+        else:
+            self.setFixedHeight(scaled(self.HEIGHT))
 
     def is_importing(self) -> bool:
         return self._active
@@ -1049,15 +1085,17 @@ class ImportProgress(QWidget):
         x = max(0.0, (self.width() - group_width) / 2.0)
         icon_y = max(0.0, (self.height() - self.MORPH_SIZE) / 2.0)
         bar_x = x + icon_width + gap
-        bar_y = max(0.0, (self.height() - self.BAR_HEIGHT) / 2.0)
+        bar_height = scaled(self.BAR_HEIGHT)
+        bar_y = max(0.0, (self.height() - bar_height) / 2.0)
         return (QPoint(round(x), round(icon_y)),
-                QRect(round(bar_x), round(bar_y), round(bar_width), self.BAR_HEIGHT))
+                QRect(round(bar_x), round(bar_y), round(bar_width), bar_height))
 
     def _layout_done(self, bar_rect: QRect) -> None:
         available = max(40, self.width() - bar_rect.x() - self.MARGIN)
         width = min(available, max(bar_rect.width(), 260))
+        height = scaled(self.HEIGHT)
         self.done_label.setGeometry(
-            bar_rect.x(), max(0, (self.height() - self.HEIGHT) // 2), width, self.HEIGHT)
+            bar_rect.x(), max(0, (self.height() - height) // 2), width, height)
 
     def _layout_overlay(self) -> None:
         """Place le groupe centré, la barre et le message dans la zone de dépôt."""
@@ -1385,6 +1423,7 @@ class DropZone(GlassFrame):
         self._start_bounce()
 
     def hideEvent(self, event) -> None:  # noqa: N802
+        self._set_drag_over(False)
         self._stop_bounce()
         super().hideEvent(event)
 
@@ -1466,9 +1505,24 @@ class DropZone(GlassFrame):
 
     # ── Glisser-déposer ──────────────────────────────────────────────────────
     def _set_drag_over(self, on: bool) -> None:
-        if bool(self.property("dragOver")) != on:
-            self.setProperty("dragOver", on)
-            repolish(self)
+        changed = bool(self.property("dragOver")) != bool(on)
+        super()._set_drag_over(on)
+        if not changed:
+            return
+        if on:
+            if not ThemeManager.instance().reduce_motion():
+                self._start_bounce()
+        else:
+            self._stop_bounce()
+
+    def _on_accessibility_changed(self) -> None:
+        super()._on_accessibility_changed()
+        if not bool(self.property("dragOver")):
+            return
+        if ThemeManager.instance().reduce_motion():
+            self._stop_bounce()
+        elif not self._bouncing:
+            self._start_bounce()
 
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
         if self.filter_paths(_paths_from_mime(event.mimeData())):

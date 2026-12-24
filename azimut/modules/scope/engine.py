@@ -31,7 +31,7 @@ from pathlib import Path
 from azimut.core import native
 from azimut.core.csvutil import csv_safe
 from azimut.core.fsutil import blake2b_file, file_suffix, open_regular
-from azimut.core.imagehash import dhash_file
+from azimut.core.imagehash import MAX_VISUAL_PIXELS, dhash_file
 
 EXCLUDED_EXTS = frozenset({
     ".txt", ".md", ".log", ".csv", ".ini", ".json", ".xml", ".yaml", ".yml", ".cfg", ".conf", ".bak", ".html",
@@ -376,7 +376,7 @@ class ImageSignature:
 # Plafond de pixels décodés pour une empreinte visuelle : au-delà, seule l'empreinte
 # exacte fait foi. Le JPEG reste accepté au-delà si son décodage réduit (draft) tient
 # dans ce budget ; les formats sans décodage réduit (PNG, WebP, TIFF…) sont refusés.
-VISUAL_MAX_PIXELS = 100_000_000
+VISUAL_MAX_PIXELS = MAX_VISUAL_PIXELS
 
 
 def image_signature(path: Path | str) -> ImageSignature:

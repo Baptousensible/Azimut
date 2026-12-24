@@ -972,6 +972,107 @@ def test_apply_appimage_update_rejects_unsafe_new_name(tmp_path):
 
 
 @POSIX_ONLY
+def test_apply_appimage_update_maintains_alias_and_rewrites_shortcuts(tmp_path):
+    apps = tmp_path / "Mes Applications"
+    old = apps / "Azimut-0.5.0-linux-x86_64.AppImage"
+    old.parent.mkdir(parents=True)
+    old.write_bytes(b"ancienne version")
+    old.chmod(0o755)
+    source = tmp_path / "cache" / "Azimut-0.6.0-linux-x86_64.AppImage"
+    source.parent.mkdir()
+    source.write_bytes(BODY)
+    new = apps / "Azimut-0.6.0-linux-x86_64.AppImage"
+    alias = apps / "Azimut.AppImage"
+    home = Path.home()
+    desktop = home / "Desktop"
+    desktop.mkdir(parents=True)
+    entry = desktop / "azimut.desktop"
+    entry.write_text(
+        "[Desktop Entry]\nType=Application\nName=Azimut\n"
+        f'Exec="{old}" %F\nTryExec={old}\nIcon=azimut\n', encoding="utf-8")
+    menu_dir = home / ".local" / "share" / "applications"
+    menu_dir.mkdir(parents=True)
+    menu = menu_dir / "azimut-menu.desktop"
+    menu.write_text(
+        f'[Desktop Entry]\nExec=env FOO=1 "{old}" --flag\n', encoding="utf-8")
+    other = menu_dir / "autre.desktop"
+    other.write_text("[Desktop Entry]\nExec=/usr/bin/autre\n", encoding="utf-8")
+
+    result = apply_appimage_update(
+        source, old, expected_size=len(BODY), expected_sha256=_digest(BODY),
+        new_name=new.name)
+
+    assert result == new.resolve()
+    assert alias.is_symlink()
+    assert os.readlink(alias) == new.name
+    assert alias.resolve() == new.resolve()
+    assert entry.read_text(encoding="utf-8") == (
+        "[Desktop Entry]\nType=Application\nName=Azimut\n"
+        f'Exec="{alias}" %F\nTryExec={alias}\nIcon=azimut\n')
+    assert menu.read_text(encoding="utf-8") == (
+        f'[Desktop Entry]\nExec=env FOO=1 "{alias}" --flag\n')
+    assert other.read_text(encoding="utf-8") == (
+        "[Desktop Entry]\nExec=/usr/bin/autre\n")
+    assert not list(apps.glob(".*.tmp"))
+
+
+@POSIX_ONLY
+def test_apply_appimage_update_keeps_foreign_alias_and_uses_real_path(tmp_path):
+    apps = tmp_path / "apps"
+    old = apps / "Azimut-0.5.0-linux-x86_64.AppImage"
+    old.parent.mkdir(parents=True)
+    old.write_bytes(b"ancienne version")
+    old.chmod(0o755)
+    alias = apps / "Azimut.AppImage"
+    alias.write_bytes(b"fichier perso")
+    source = tmp_path / "cache" / "Azimut-0.6.0-linux-x86_64.AppImage"
+    source.parent.mkdir()
+    source.write_bytes(BODY)
+    new = apps / "Azimut-0.6.0-linux-x86_64.AppImage"
+    desktop = Path.home() / "Desktop"
+    desktop.mkdir(parents=True)
+    entry = desktop / "azimut.desktop"
+    entry.write_text(f"[Desktop Entry]\nExec={old}\n", encoding="utf-8")
+
+    result = apply_appimage_update(
+        source, old, expected_size=len(BODY), expected_sha256=_digest(BODY),
+        new_name=new.name)
+
+    assert result == new.resolve()
+    assert alias.is_file() and not alias.is_symlink()
+    assert alias.read_bytes() == b"fichier perso"
+    assert entry.read_text(encoding="utf-8") == f"[Desktop Entry]\nExec={new}\n"
+
+
+@POSIX_ONLY
+def test_apply_appimage_update_repoints_existing_alias(tmp_path):
+    apps = tmp_path / "apps"
+    old = apps / "Azimut-0.5.0-linux-x86_64.AppImage"
+    old.parent.mkdir(parents=True)
+    old.write_bytes(b"ancienne version")
+    old.chmod(0o755)
+    alias = apps / "Azimut.AppImage"
+    alias.symlink_to(old.name)
+    desktop = Path.home() / "Desktop"
+    desktop.mkdir(parents=True)
+    entry = desktop / "azimut.desktop"
+    entry.write_text(f"[Desktop Entry]\nExec={old}\n", encoding="utf-8")
+    source = tmp_path / "cache" / "Azimut-0.6.0-linux-x86_64.AppImage"
+    source.parent.mkdir()
+    source.write_bytes(BODY)
+    new = apps / "Azimut-0.6.0-linux-x86_64.AppImage"
+
+    result = apply_appimage_update(
+        source, old, expected_size=len(BODY), expected_sha256=_digest(BODY),
+        new_name=new.name)
+
+    assert result == new.resolve()
+    assert alias.is_symlink() and alias.resolve() == new.resolve()
+    assert os.readlink(alias) == new.name
+    assert entry.read_text(encoding="utf-8") == f"[Desktop Entry]\nExec={alias}\n"
+
+
+@POSIX_ONLY
 def test_apply_appimage_update_overwrites_existing_new_name(tmp_path):
     old = tmp_path / "Azimut-0.5.0-linux-x86_64.AppImage"
     old.write_bytes(b"ancienne version")
@@ -994,6 +1095,12 @@ def test_apply_appimage_update_restores_files_when_removing_old_name_fails(tmp_p
     old.write_bytes(b"ancienne version")
     new = tmp_path / "Azimut-0.6.0-linux-x86_64.AppImage"
     new.write_bytes(b"copie precedente")
+    alias = tmp_path / "Azimut.AppImage"
+    alias.symlink_to(old.name)
+    desktop = Path.home() / "Desktop"
+    desktop.mkdir(parents=True)
+    entry = desktop / "azimut.desktop"
+    entry.write_text(f"[Desktop Entry]\nExec={old}\n", encoding="utf-8")
     source = tmp_path / "new.AppImage"
     source.write_bytes(BODY)
     original_unlink = Path.unlink
@@ -1010,6 +1117,8 @@ def test_apply_appimage_update_restores_files_when_removing_old_name_fails(tmp_p
     assert error.value.code == "apply_replace_failed"
     assert old.read_bytes() == b"ancienne version"
     assert new.read_bytes() == b"copie precedente"
+    assert alias.is_symlink() and alias.resolve() == old.resolve()
+    assert entry.read_text(encoding="utf-8") == f"[Desktop Entry]\nExec={old}\n"
     assert not list(tmp_path.glob(".*.new-*"))
     assert not list(tmp_path.glob(".*.bak-*"))
 

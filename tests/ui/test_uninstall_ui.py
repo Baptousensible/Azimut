@@ -98,6 +98,41 @@ def test_uninstall_appimage_confirms_spawns_removal_and_quits(page, monkeypatch,
     assert quit_calls == ["quit"]
 
 
+@pytest.mark.skipif(os.name != "posix", reason="Liens symboliques POSIX")
+def test_uninstall_appimage_removes_fixed_alias_link(page, monkeypatch, tmp_path,
+                                                     update_cache):
+    real = tmp_path / "Azimut-0.6.0-linux-x86_64.AppImage"
+    real.write_bytes(b"x")
+    real.chmod(0o755)
+    alias = tmp_path / "Azimut.AppImage"
+    alias.symlink_to(real.name)
+    target = InstallTarget(InstallKind.APPIMAGE, "linux-x64-appimage",
+                           install_path=real)
+    monkeypatch.setattr(install_mod, "detect_install_target", lambda: target)
+    monkeypatch.setattr(QMessageBox, "question",
+                        lambda *_args: QMessageBox.StandardButton.Yes)
+    started: list[tuple[str, list[str]]] = []
+
+    class FakeProcess:
+        @staticmethod
+        def startDetached(program, args):
+            started.append((program, args))
+            return True, 4321
+
+    quit_calls: list[str] = []
+    FakeApp.quits = quit_calls
+    monkeypatch.setattr(preferences_dialog, "QProcess", FakeProcess)
+    monkeypatch.setattr(preferences_dialog, "QApplication", FakeApp)
+    page._uninstall_azimut()
+    assert len(started) == 1
+    program, args = started[0]
+    assert program == "/bin/sh"
+    assert args[-2] == str(real.resolve())
+    assert args[-1] == str(alias)
+    assert "-L" in args[1]
+    assert quit_calls == ["quit"]
+
+
 def test_uninstall_refuses_while_a_task_is_running(page, monkeypatch):
     prepared: list[object] = []
     monkeypatch.setattr(page, "is_busy", lambda: True, raising=False)

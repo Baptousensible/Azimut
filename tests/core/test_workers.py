@@ -555,6 +555,105 @@ def test_memory_guard_helpers():
     assert status is None or (0 <= status.used_pct <= 100 and 0 <= status.available_pct <= 100)
 
 
+def test_sysinfo_cgroup_v2_limit_and_reclaimable_cache(tmp_path):
+    """Un cgroup v2 proche de sa limite déclenche la garde, même si l'hôte a de la RAM."""
+    from azimut.core import sysinfo
+    (tmp_path / "memory.max").write_text("2000\n", encoding="ascii")
+    (tmp_path / "memory.current").write_text("1500\n", encoding="ascii")
+    (tmp_path / "memory.stat").write_text("anon 100\ninactive_file 200\n", encoding="ascii")
+    status = sysinfo._cgroup_status_at(tmp_path)
+    assert status == sysinfo.MemoryStatus(65.0, 35.0)       # 1300 / 2000 utilisés
+    merged = sysinfo._merge_status(sysinfo.MemoryStatus(40.0, 60.0), status)
+    assert merged == sysinfo.MemoryStatus(65.0, 35.0)
+    assert sysinfo._merge_status(sysinfo.MemoryStatus(90.0, 10.0), status) == \
+        sysinfo.MemoryStatus(90.0, 10.0)
+
+
+def test_sysinfo_cgroup_unlimited_and_v1_are_ignored(tmp_path):
+    from azimut.core import sysinfo
+    (tmp_path / "memory.max").write_text("max\n", encoding="ascii")
+    (tmp_path / "memory.current").write_text("100\n", encoding="ascii")
+    assert sysinfo._cgroup_status_at(tmp_path) is None
+    v1 = tmp_path / "v1"
+    v1.mkdir()
+    (v1 / "memory.limit_in_bytes").write_text(str(1 << 62), encoding="ascii")
+    (v1 / "memory.usage_in_bytes").write_text("100\n", encoding="ascii")
+    assert sysinfo._cgroup_status_at(v1) is None
+    (v1 / "memory.limit_in_bytes").write_text("1000\n", encoding="ascii")
+    (v1 / "memory.usage_in_bytes").write_text("600\n", encoding="ascii")
+    (v1 / "memory.stat").write_text("inactive_file 100\n", encoding="ascii")
+    assert sysinfo._cgroup_status_at(v1) == sysinfo.MemoryStatus(50.0, 50.0)
+
+
+def test_sysinfo_cgroup_uses_strictest_ancestor_limit(tmp_path, monkeypatch):
+    """Une limite posée sur un cgroup parent (user.slice, app.slice…) n'est pas ignorée."""
+    from azimut.core import sysinfo
+    child = tmp_path / "scope"
+    parent = tmp_path / "app.slice"
+    child.mkdir()
+    parent.mkdir()
+    (child / "memory.max").write_text("max\n", encoding="ascii")
+    (child / "memory.current").write_text("100\n", encoding="ascii")
+    (parent / "memory.max").write_text("2000\n", encoding="ascii")
+    (parent / "memory.current").write_text("1500\n", encoding="ascii")
+    monkeypatch.setattr(sysinfo, "_cgroup_candidates", lambda: [child, parent])
+    assert sysinfo._cgroup_status() == sysinfo.MemoryStatus(75.0, 25.0)
+
+
+def test_map_parallel_bounds_pending_tasks(qapp, monkeypatch):
+    """La file reste bornée : sur un gros lot, seules quelques tâches sont soumises d'avance."""
+    real_executor = workers.ThreadPoolExecutor
+
+    class CountingExecutor:
+        def __init__(self, max_workers):
+            self.inner = real_executor(max_workers=max_workers)
+            self.submitted = 0
+
+        def submit(self, fn, *args, **kwargs):
+            self.submitted += 1
+            return self.inner.submit(fn, *args, **kwargs)
+
+        def shutdown(self, wait=True, cancel_futures=False):
+            return self.inner.shutdown(wait=wait, cancel_futures=cancel_futures)
+
+    created: list[CountingExecutor] = []
+
+    def factory(max_workers):
+        executor = CountingExecutor(max_workers)
+        created.append(executor)
+        return executor
+
+    monkeypatch.setattr(workers, "ThreadPoolExecutor", factory)
+    lock = threading.Lock()
+    both_started = threading.Event()
+    release = threading.Event()
+    started = 0
+
+    def fn(x: int) -> int:
+        nonlocal started
+        with lock:
+            started += 1
+            if started >= 2:
+                both_started.set()
+        release.wait(5)
+        return x
+
+    worker = FuncWorker(lambda w: w.map_parallel(fn, list(range(40)), workers=2))
+    rec = Recorder(worker)
+    worker.start()
+    try:
+        assert both_started.wait(2)
+        time.sleep(0.1)
+        assert created and created[0].submitted <= 4, created[0].submitted if created else None
+        release.set()
+        assert worker.wait(5000)
+    finally:
+        release.set()
+        worker.wait(5000)
+    assert rec.completed == [list(range(40))]
+    assert rec.progress[-1] == (40, 40, "")
+
+
 class _FakeClock:
     """Horloge déterministe : ``sleep`` avance ``monotonic`` sans attendre réellement."""
 
@@ -606,6 +705,30 @@ def test_wait_for_memory_bounded_gives_up_then_rearms(monkeypatch, qapp):
     monkeypatch.setattr(sysinfo, "memory_status", lambda: saturated)
     w.wait_for_memory(max_wait=1.0)                          # nouvelle attente bornée, pas un oubli définitif
     assert clock.ticks > waited and len(rec.logs) == 4
+
+
+def test_wait_for_memory_is_shared_between_threads(monkeypatch, qapp):
+    """Plusieurs threads d'une même phase ne patientent et ne journalisent qu'une fois."""
+    from azimut.core import sysinfo
+    clock = _FakeClock()
+    monkeypatch.setattr(workers, "time", clock)
+    monkeypatch.setattr(sysinfo, "memory_status", lambda: sysinfo.MemoryStatus(82.0, 17.0))
+    w = BaseWorker()
+    rec = Recorder(w)
+    barrier = threading.Barrier(2)
+
+    def run() -> None:
+        barrier.wait()
+        w.wait_for_memory(max_wait=1.0)
+
+    threads = [threading.Thread(target=run) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(5)
+    assert all(not thread.is_alive() for thread in threads)
+    assert [level for level, _text in rec.logs] == ["WARN", "WARN"]
+    assert 0.9 <= clock.ticks / 10.0 <= 1.2
 
 
 def test_wait_for_memory_can_be_cancelled(monkeypatch, qapp):

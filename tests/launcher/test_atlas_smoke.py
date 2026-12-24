@@ -11,8 +11,11 @@ import types
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QKeySequence, QMouseEvent, QPainter, QPalette, QShortcut
+from PySide6.QtCore import QAbstractAnimation, QEvent, QMimeData, QPoint, QPointF, QRect, QUrl, Qt, Signal
+from PySide6.QtGui import (
+    QColor, QDragEnterEvent, QDragLeaveEvent, QDragMoveEvent, QDropEvent, QFont, QKeySequence,
+    QMouseEvent, QPainter, QPalette, QShortcut,
+)
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QPushButton, QStyle, QStyleFactory, QTabBar, QWidget,
@@ -2089,6 +2092,58 @@ def test_tab_close_button_keeps_its_place_when_the_tab_is_clicked(make_atlas, mo
             assert cell.right() + 1 - (button.x() + button.width()) == edge
             assert abs(button.y() + button.height() / 2
                        - bar._tab_rect(index).center().y()) <= 0.5
+
+
+def test_module_card_animates_when_ready_for_drop(qapp, tmp_path):
+    """Sur une carte d'outil, le survol d'un dépôt accepté déclenche l'animation et le lâcher ouvre le module."""
+    f = tmp_path / "a.png"
+    f.write_bytes(b"x")
+    mime = QMimeData()
+    mime.setUrls([QUrl.fromLocalFile(str(f))])
+    remote = QMimeData()
+    remote.setUrls([QUrl("https://example.invalid/a.png")])
+    card = atlas_window.ModuleCard(_spec("fa", icon="search"))
+    card.resize(420, 280)
+    got: list[tuple[str, list[str]]] = []
+    card.pathsDropped.connect(lambda module_id, paths: got.append((module_id, paths)))
+    card.show()
+    qapp.processEvents()
+    try:
+        refused = QDragEnterEvent(QPoint(5, 5), Qt.DropAction.CopyAction, remote,
+                                  Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+        card.dragEnterEvent(refused)
+        assert not refused.isAccepted() and card.property("dragOver") is False
+
+        enter = QDragEnterEvent(QPoint(5, 5), Qt.DropAction.CopyAction, mime,
+                                Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+        card.dragEnterEvent(enter)
+        assert enter.isAccepted() and card.property("dragOver") is True
+        anim = card._drop_anim
+        assert anim is not None and anim.loopCount() == -1
+        assert anim.state() == QAbstractAnimation.State.Running
+        move = QDragMoveEvent(QPoint(6, 6), Qt.DropAction.CopyAction, mime,
+                              Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+        card.dragMoveEvent(move)
+        assert move.isAccepted()
+        card.dragLeaveEvent(QDragLeaveEvent())
+        assert card.property("dragOver") is False
+        assert anim.state() == QAbstractAnimation.State.Stopped
+        assert card._drop_pulse == 0.0
+
+        enter = QDragEnterEvent(QPoint(5, 5), Qt.DropAction.CopyAction, mime,
+                                Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+        card.dragEnterEvent(enter)
+        drop = QDropEvent(QPointF(6, 6), Qt.DropAction.CopyAction, mime,
+                          Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+        card.dropEvent(drop)
+        assert drop.isAccepted()
+        assert got == [("fa", [str(f)])]
+        assert card.property("dragOver") is False
+        assert anim.state() == QAbstractAnimation.State.Stopped
+    finally:
+        card.close()
+        card.deleteLater()
+        qapp.processEvents()
 
 
 def test_module_card_title_follows_the_reading_direction(qapp):

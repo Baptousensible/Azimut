@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Callable
 
 from azimut.core.logs import get_logger
+from azimut.core.updates.launchers import ensure_appimage_alias, rewrite_appimage_shortcuts
 from azimut.core.updates.manifest import UpdateError
 from azimut.core.updates.service import replace_with_retry as _replace_with_retry, verify_file
 
@@ -459,10 +460,20 @@ def apply_appimage_update(downloaded: Path, target_path: Path, *, expected_size:
 
     Quand ``new_name`` est fourni (nom du paquet publié, avec la nouvelle version), le
     fichier installé prend ce nom dans le même dossier et l'ancien fichier est retiré.
+    Le lien fixe ``Azimut.AppImage`` du dossier est ensuite créé ou mis à jour, et les
+    raccourcis ``.desktop`` du compte qui visaient l'ancien fichier sont redirigés.
+    Un échec de lanceur est journalisé sans faire échouer la mise à jour.
     """
-    return replace_file_transactionally(
+    previous = Path(os.path.abspath(target_path)).resolve()
+    destination = replace_file_transactionally(
         downloaded, target_path, expected_size=expected_size,
         expected_sha256=expected_sha256, new_name=new_name)
+    try:
+        stable = ensure_appimage_alias(previous, destination)
+        rewrite_appimage_shortcuts(previous, stable)
+    except Exception:
+        log.warning("Lanceurs AppImage non mis à jour après le remplacement", exc_info=True)
+    return destination
 
 
 def safe_extract_zip(archive: Path, destination: Path) -> None:

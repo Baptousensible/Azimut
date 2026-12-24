@@ -691,14 +691,81 @@ def test_scope_type_tree_keeps_its_row_color_on_hover():
         assert "QTreeView#ScopeKindTree::item:selected, QTreeView#ScopeKindTree::item:hover { background: transparent; }" in qss
 
 
-def test_light_theme_puts_orange_on_active_tab_and_card_ctas():
-    """Deux accents ciblés, sans repeindre les cartes ni toucher au thème sombre."""
+def test_light_theme_puts_orange_on_active_tab():
+    """L'onglet actif n'est coloré qu'en clair ; le sombre garde son onglet neutre."""
     light = build_qss("light")
     assert "QPushButton#AtlasPageButton:checked:enabled { color: #b8400a; }" in light
-    assert 'QFrame#ContentCard[glass="true"] QPushButton:enabled { color: #b8400a; }' in light
+    assert "QPushButton#AtlasPageButton:checked:enabled:hover { color: #b8400a; }" in light
     dark = build_qss("dark")
     assert "QPushButton#AtlasPageButton:checked:enabled { color:" not in dark
-    assert 'QFrame#ContentCard[glass="true"] QPushButton:enabled { color:' not in dark
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("kit", ["azimut", "dune", "boreale", "graphite", "amethyste"])
+def test_card_ctas_use_kit_accent_in_both_themes(theme, kit):
+    """Les boutons « Ouvrir » des cartes en verre portent l'accent du kit en clair et en sombre."""
+    qss = build_qss(theme, kit=kit)
+    colours = palette(theme, kit=kit)
+    values = []
+    for state in ("", ":hover"):
+        rule = re.search(rf'QFrame#ContentCard\[glass="true"\] QPushButton:enabled{state} '
+                         r'\{ color: (#[0-9a-f]{6}); \}', qss)
+        assert rule is not None, (theme, kit, state)
+        values.append(rule.group(1))
+    assert values[0] == values[1]
+    assert _wcag(values[0], colours["surface"]) >= 4.5, (theme, kit)
+    assert _wcag(values[0], colours["secondary"]) >= 4.5, (theme, kit)
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_card_cta_render_is_accented_when_enabled_and_muted_when_disabled(manager, qt_app, theme):
+    """Rendu réel : « Ouvrir » prend l'accent du thème, puis l'encre atténuée si désactivé."""
+    from azimut.ui.widgets import Card
+
+    manager.apply(qt_app)
+    manager.set_theme(theme)
+    host = QWidget()
+    layout = QVBoxLayout(host)
+    card = Card(glass=True)
+    button = QPushButton("Ouvrir")
+    button.setProperty("kind", "ghost")
+    card.body_layout.addWidget(button)
+    layout.addWidget(card)
+    host.resize(220, 140)
+    host.show()
+    try:
+        qt_app.processEvents()
+        QTest.qWait(50)
+        rule = re.search(r'QFrame#ContentCard\[glass="true"\] QPushButton:enabled '
+                         r'\{ color: (#[0-9a-f]{6}); \}', build_qss(theme))
+        assert rule is not None
+        accent = QColor(rule.group(1))
+        muted = QColor(palette(theme)["muted"])
+
+        def near_pixels(colour: QColor) -> int:
+            image = button.grab().toImage()
+            total = 0
+            for y in range(image.height()):
+                for x in range(image.width()):
+                    pixel = image.pixelColor(x, y)
+                    if pixel.alpha() > 100 and (
+                            abs(pixel.red() - colour.red())
+                            + abs(pixel.green() - colour.green())
+                            + abs(pixel.blue() - colour.blue()) < 60):
+                        total += 1
+            return total
+
+        assert near_pixels(accent) > 0
+        assert near_pixels(muted) == 0
+        button.setEnabled(False)
+        qt_app.processEvents()
+        QTest.qWait(30)
+        assert near_pixels(accent) == 0
+        assert near_pixels(muted) > 0
+    finally:
+        host.close()
+        host.deleteLater()
+        qt_app.processEvents()
 
 
 # ── ThemeManager ─────────────────────────────────────────────────────────────

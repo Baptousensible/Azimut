@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import os
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -113,7 +115,7 @@ def test_a_symlinked_root_does_not_recount_the_same_files(tmp_path):
 def test_cpu_bound_phases_use_cpu_threads_even_for_small_files(monkeypatch, tmp_path):
     items = [FileItem(tmp_path / f"f{index}.jpg", "A", tmp_path, 1024, 0.0) for index in range(10)]
     monkeypatch.setattr(dedup_engine.os, "cpu_count", lambda: 8)
-    assert phase_worker_count(items, PHASE_VISUAL) == 4
+    assert phase_worker_count(items, PHASE_VISUAL) == 2      # décodage d'image plafonné à 2 threads
     assert phase_worker_count(items, PHASE_QUICK) == 1       # médiane 1 Ko : série pour les lectures
     monkeypatch.setattr(dedup_engine.os, "cpu_count", lambda: 1)
     assert phase_worker_count(items, PHASE_VISUAL) == 1
@@ -195,6 +197,122 @@ def test_unreadable_directory_is_reported_and_counted(tmp_path, monkeypatch):
                Hooks(log=lambda lv, tx: logs.append((lv, tx))))
     assert res.stats.unreadable_dirs == 1
     assert any("Dossier illisible" in tx for _, tx in logs)
+
+
+def test_hooks_memory_gate_wraps_each_parallel_item():
+    """La garde mémoire est appelée avant chaque élément, y compris via un pmap local."""
+    calls: list[int] = []
+    hooks = Hooks(wait_memory=lambda: calls.append(1), workers=2)
+    assert hooks.pmap(lambda x: x * 2, [1, 2, 3], "Test") == [2, 4, 6]
+    assert len(calls) == 3
+
+
+def test_dhash_file_default_budget_rejects_oversized_image(monkeypatch):
+    """Une image au-delà du plafond par défaut est refusée avant tout décodage."""
+    from PIL import Image
+
+    from azimut.core import imagehash
+
+    class FakeImage:
+        format = "TIFF"
+        size = (20_000, 10_000)          # 200 M pixels > MAX_VISUAL_PIXELS
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_exc):
+            return False
+
+    monkeypatch.setattr(Image, "open", lambda _path: FakeImage())
+    with pytest.raises(ValueError, match="image trop grande"):
+        imagehash.dhash_file("grande.tif")
+
+
+def test_hooks_local_map_bounds_pending_tasks(monkeypatch):
+    """Le pool local de Hooks ne soumet lui aussi que deux fois ses threads d'avance."""
+    real_executor = dedup_engine.ThreadPoolExecutor
+
+    class CountingExecutor:
+        def __init__(self, max_workers):
+            self.inner = real_executor(max_workers=max_workers)
+            self.submitted = 0
+
+        def submit(self, fn, *args, **kwargs):
+            self.submitted += 1
+            return self.inner.submit(fn, *args, **kwargs)
+
+        def shutdown(self, wait=True, cancel_futures=False):
+            return self.inner.shutdown(wait=wait, cancel_futures=cancel_futures)
+
+    created: list[CountingExecutor] = []
+
+    def factory(max_workers):
+        executor = CountingExecutor(max_workers)
+        created.append(executor)
+        return executor
+
+    monkeypatch.setattr(dedup_engine, "ThreadPoolExecutor", factory)
+    lock = threading.Lock()
+    both_started = threading.Event()
+    release = threading.Event()
+    started = 0
+
+    def fn(x: int) -> int:
+        nonlocal started
+        with lock:
+            started += 1
+            if started >= 2:
+                both_started.set()
+        release.wait(5)
+        return x * 2
+
+    hooks = Hooks(workers=2)
+    holder: dict[str, list[int]] = {}
+    runner = threading.Thread(
+        target=lambda: holder.setdefault("out", hooks.pmap(fn, list(range(20)), "Test")))
+    runner.start()
+    try:
+        assert both_started.wait(2)
+        time.sleep(0.1)
+        assert created and created[0].submitted <= 4, created[0].submitted if created else None
+        release.set()
+        runner.join(5)
+    finally:
+        release.set()
+        runner.join(5)
+    assert holder.get("out") == [index * 2 for index in range(20)]
+
+
+def test_scan_worker_memory_guard_is_bounded_and_logs(tmp_path, monkeypatch):
+    """Sous pression durable, Dedup attend une fois puis continue avec un avertissement."""
+    from azimut.core import sysinfo
+    from azimut.core import workers as core_workers
+    from azimut.modules.dedup import workers as dedup_workers
+
+    class FakeClock:
+        def __init__(self) -> None:
+            self.ticks = 0
+
+        def monotonic(self) -> float:
+            return self.ticks / 10.0
+
+        def sleep(self, seconds: float) -> None:
+            self.ticks += max(1, round(seconds * 10))
+
+    a = tmp_path / "A"
+    write(a / "un.jpg", b"x" * 2048)
+    write(a / "deux.jpg", b"x" * 2048)
+    clock = FakeClock()
+    monkeypatch.setattr(core_workers, "time", clock)
+    monkeypatch.setattr(sysinfo, "memory_status", lambda: sysinfo.MemoryStatus(82.0, 17.0))
+    worker = dedup_workers.ScanWorker(ScanOptions(
+        folder_a=a, exact=True, similar=False, live=False, find_modified=False))
+    logs: list[tuple[str, str]] = []
+    worker.log.connect(lambda level, text: logs.append((level, text)))
+    result = worker.do_work()
+    assert result.groups
+    assert clock.ticks >= round(dedup_workers.MEMORY_MAX_WAIT * 10) - 1
+    assert any(level == "WARN" and "persistante" in text for level, text in logs)
 
 
 def test_unreadable_file_counted_once_across_phases(tmp_path, monkeypatch):
