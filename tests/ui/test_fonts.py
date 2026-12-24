@@ -312,9 +312,19 @@ def test_windows_base_font_and_stylesheet_keep_no_hinting(qapp, monkeypatch):
 
 def test_other_platforms_keep_the_system_hinting(qapp, monkeypatch):
     monkeypatch.setattr(font_module, "_IS_WINDOWS", False)
-    for font in (ui_font(point_size=14), ui_base_font(QFont(qapp.font())),
-                 brand_font(24), fixed_font(point_size=12)):
-        assert font.hintingPreference() == QFont.HintingPreference.PreferDefaultHinting
+    # Un test précédent a pu appliquer le thème (donc le hinting Windows) à la police
+    # de l'application : repartir d'une police système par défaut pour simuler une
+    # autre plateforme, puis rendre la police initiale.
+    original = QFont(qapp.font())
+    system_font = QFont(original)
+    system_font.setHintingPreference(QFont.HintingPreference.PreferDefaultHinting)
+    qapp.setFont(system_font)
+    try:
+        for font in (ui_font(point_size=14), ui_base_font(QFont(qapp.font())),
+                     brand_font(24), fixed_font(point_size=12)):
+            assert font.hintingPreference() == QFont.HintingPreference.PreferDefaultHinting
+    finally:
+        qapp.setFont(original)
 
 
 def test_fixed_font_is_embedded_azimut_mono(qapp):

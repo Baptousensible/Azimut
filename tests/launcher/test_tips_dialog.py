@@ -265,6 +265,10 @@ def test_show_section_selects_tab_and_scrolls_to_top(qt_app):
         assert page.content_stack.currentIndex() == page.QUALITY
         assert page.scroll.verticalScrollBar().value() == 0
         page.show_section(page.TOOLS)
+        # La mise en page de la nouvelle section est calculée au tour suivant de la boucle
+        # d'événements : attendre avant de lire la plage de défilement.
+        from PySide6.QtTest import QTest
+        QTest.qWait(50)
         bar = page.scroll.verticalScrollBar()
         bar.setValue(bar.maximum())
         assert bar.maximum() > 0

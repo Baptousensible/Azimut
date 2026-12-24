@@ -333,13 +333,18 @@ def test_segmented_control_fit_width_uses_available_width(qapp) -> None:
     manager = ThemeManager.instance()
     original_zoom = manager.zoom()
     try:
-        for zoom, available in ((1.0, 420), (1.5, 640)):
+        for zoom in (1.0, 1.5):
             manager.set_zoom(zoom)
             control = SegmentedControl(fit_width=True)
             for text, data in (("Azimut", "azimut"), ("Lagon", "dune"),
                                ("Aurore", "boreale"), ("Signal", "graphite"),
                                ("Absinthe", "amethyste")):
                 control.addItem(text, data)
+            # À 150 %, la largeur naturelle dépend des métriques de la police : sur macOS
+            # elle tient déjà dans 640 px. Réduire la place disponible de 20 px sous la
+            # largeur naturelle garantit que le sélecteur doit réellement se resserrer.
+            available = 420 if zoom == 1.0 else min(640, control.sizeHint().width() - 20)
+            assert available >= control.minimumWidth()
             container = QWidget()
             layout = QVBoxLayout(container)
             layout.setContentsMargins(0, 0, 0, 0)

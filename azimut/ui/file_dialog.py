@@ -212,9 +212,11 @@ class FileDialog(QFileDialog):
         """Ajuste les colonnes, la liste et la barre latérale à la taille courante."""
         if not self.isVisible():
             return
+        # La barre latérale d'abord : l'ajuster change la largeur visible de l'arbre,
+        # et les colonnes doivent être calculées sur cette largeur définitive.
+        self._fit_sidebar()
         self._fit_columns()
         self._fit_list()
-        self._fit_sidebar()
 
     def _measure_columns(self, tree: QTreeView) -> bool:
         """Calcule une fois les largeurs idéales des colonnes (contenu + en-têtes)."""

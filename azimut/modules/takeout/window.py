@@ -198,7 +198,7 @@ class TakeoutWindow(ModuleWindow):
         zoom = ThemeManager.instance().zoom() or 1.0
         metrics = self.fontMetrics()
         state = max((metrics.horizontalAdvance(text) for text in STATE_TEXT.values()), default=0)
-        state_min = max(1, round((state + 2 * scaled(8) + 2) / zoom))
+        state_min = max(1, round((state + 2 * scaled(8)) / zoom))
         return [
             Column("file", self.tr("Fichier"), width=320, stretch=True, min_width=180),
             Column("json", self.tr("JSON"), width=190, min_width=92),

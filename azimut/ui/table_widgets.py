@@ -323,7 +323,7 @@ class DataTable(QTableView):
                 needed = math.ceil(advance)
             else:
                 needed = 0
-            floor = max(minimum, needed + 2 * scaled(8) + scaled(2))
+            floor = max(minimum, needed + 2 * scaled(8))
             min_width = int(self._columns[i].min_width or 0)
             if min_width > 0:
                 floor = max(floor, scaled(min_width))
