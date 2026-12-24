@@ -2137,7 +2137,8 @@ def test_module_card_animates_when_ready_for_drop(qapp, tmp_path):
                           Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
         card.dropEvent(drop)
         assert drop.isAccepted()
-        assert got == [("fa", [str(f)])]
+        # QUrl.toLocalFile() rend les chemins Windows avec des barres obliques.
+        assert got == [("fa", [f.as_posix()])]
         assert card.property("dragOver") is False
         assert anim.state() == QAbstractAnimation.State.Stopped
     finally:
