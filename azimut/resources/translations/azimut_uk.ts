@@ -72,7 +72,7 @@
     </message>
     <message>
         <location filename="../../launcher/atlas_window.py" line="339"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1380"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1374"/>
         <source>Version {version}</source>
         <translation>Версія {version}</translation>
     </message>
@@ -220,37 +220,37 @@
         <translation>Зовнішній вигляд, мова та зовнішні інструменти</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="631"/>
+        <location filename="../../launcher/atlas_window.py" line="637"/>
         <source>Aucun module disponible.</source>
         <translation>Модулі недоступні.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="933"/>
+        <location filename="../../launcher/atlas_window.py" line="939"/>
         <source>Binaire(s) requis introuvable(s) : {list}. Indiquez leur chemin dans « Préférences… » ou déposez-les dans le dossier bin/.</source>
         <translation>Не знайдено необхідний(і) бінарний(і) файл(и): {list}. Встановіть їх шлях у «Налаштування…» або перетягніть їх у папку bin/.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="980"/>
+        <location filename="../../launcher/atlas_window.py" line="986"/>
         <source>Merci !</source>
         <translation>ДЯКУЮ!</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1169"/>
+        <location filename="../../launcher/atlas_window.py" line="1175"/>
         <source>Fermer les {count} onglets sélectionnés</source>
         <translation>Закрити вибрані вкладки ({count}).</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1171"/>
+        <location filename="../../launcher/atlas_window.py" line="1177"/>
         <source>Fermer l&apos;onglet</source>
         <translation>Закрити вкладку</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1181"/>
+        <location filename="../../launcher/atlas_window.py" line="1187"/>
         <source>{count} onglets sélectionnés — glissez pour les déplacer, Suppr pour les fermer.</source>
         <translation>{count} вибраних вкладок — перетягніть, щоб перемістити їх, «Видалити», щоб закрити.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1328"/>
+        <location filename="../../launcher/atlas_window.py" line="1334"/>
         <source>Impossible d&apos;ouvrir {name}.
 
 {message}</source>
@@ -259,54 +259,54 @@
 {message}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1363"/>
+        <location filename="../../launcher/atlas_window.py" line="1369"/>
         <source>Les fichiers n&apos;ont pas pu être transmis au module.</source>
         <translation>Не вдалося передати файли модулю.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1484"/>
+        <location filename="../../launcher/atlas_window.py" line="1490"/>
         <source>Relance impossible</source>
         <translation>Не вдалося перезапустити</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1485"/>
+        <location filename="../../launcher/atlas_window.py" line="1491"/>
         <source>Azimut n&apos;a pas pu être relancé automatiquement. Fermez puis rouvrez l&apos;application.</source>
         <translation>Не вдалося автоматично перезапустити Azimut. Закрийте й знову відкрийте програму.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1505"/>
+        <location filename="../../launcher/atlas_window.py" line="1511"/>
         <source>Traitements en cours</source>
         <translation>Завдання в процесі</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1506"/>
+        <location filename="../../launcher/atlas_window.py" line="1512"/>
         <source>Traitement en cours dans :
 {modules}</source>
         <translation>Запуск у:
 {modules}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1509"/>
+        <location filename="../../launcher/atlas_window.py" line="1515"/>
         <source>Fermer ces onglets interrompra les traitements en cours.</source>
         <translation>Закриття цих вкладок призведе до переривання поточної обробки.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1511"/>
+        <location filename="../../launcher/atlas_window.py" line="1517"/>
         <source>Fermer cet onglet interrompra le traitement en cours.</source>
         <translation>Закриття цієї вкладки зупинить поточне завдання.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1513"/>
+        <location filename="../../launcher/atlas_window.py" line="1519"/>
         <source>Fermer Azimut interrompra les traitements en cours.</source>
         <translation>Закриття Azimut зупинить виконувані завдання.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1515"/>
+        <location filename="../../launcher/atlas_window.py" line="1521"/>
         <source>Fermer quand même</source>
         <translation>Все одно закрити</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1516"/>
+        <location filename="../../launcher/atlas_window.py" line="1522"/>
         <source>Annuler</source>
         <translation>Скасувати</translation>
     </message>
@@ -963,224 +963,224 @@
         <translation>Потоки</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="292"/>
+        <location filename="../../modules/convert/window.py" line="297"/>
         <source>Démarrer la conversion</source>
         <translation>Розпочати перетворення</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="312"/>
+        <location filename="../../modules/convert/window.py" line="317"/>
         <source>Glissez ici des fichiers ou des dossiers à convertir
 (ou cliquez pour parcourir)</source>
         <translation>Перетягніть сюди файли або папки для конвертації
 (або натисніть, щоб переглянути)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="319"/>
+        <location filename="../../modules/convert/window.py" line="324"/>
         <source>Afficher :</source>
         <translation>Дисплей:</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="335"/>
+        <location filename="../../modules/convert/window.py" line="340"/>
         <source>Taille minimale des fichiers affichés</source>
         <translation>Мінімальний розмір файлів, що відображаються</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="344"/>
+        <location filename="../../modules/convert/window.py" line="349"/>
         <source>Taille personnalisée…</source>
         <translation>Нестандартний розмір…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="349"/>
+        <location filename="../../modules/convert/window.py" line="354"/>
         <source>Retirer la sélection</source>
         <translation>Зняти виділення</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="350"/>
+        <location filename="../../modules/convert/window.py" line="355"/>
         <source>Vider la liste</source>
         <translation>Очистити список</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="407"/>
+        <location filename="../../modules/convert/window.py" line="412"/>
         <source>Inclut aussi les fichiers des sous-dossiers quand vous ajoutez un dossier ; décoché, seuls les fichiers directement dans le dossier sont analysés.</source>
         <translation>Під час додавання папки враховує також файли з її підпапок; якщо зняти прапорець, аналізуються лише файли безпосередньо в папці.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="441"/>
+        <location filename="../../modules/convert/window.py" line="446"/>
         <source>Passer en mono</source>
         <translation>Перетворити на моно</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="356"/>
-        <location filename="../../modules/convert/window.py" line="358"/>
-        <location filename="../../modules/convert/window.py" line="749"/>
-        <location filename="../../modules/convert/window.py" line="786"/>
+        <location filename="../../modules/convert/window.py" line="361"/>
+        <location filename="../../modules/convert/window.py" line="363"/>
+        <location filename="../../modules/convert/window.py" line="754"/>
+        <location filename="../../modules/convert/window.py" line="791"/>
         <source>Plein écran</source>
         <translation>Повний екран</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="365"/>
+        <location filename="../../modules/convert/window.py" line="370"/>
         <source>La file est vide : déposez des fichiers ou un dossier ci-dessus.</source>
         <translation>Черга порожня: перетягніть файли або папку вище.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="385"/>
-        <location filename="../../modules/convert/window.py" line="1966"/>
-        <location filename="../../modules/convert/window.py" line="2256"/>
-        <location filename="../../modules/convert/window.py" line="2274"/>
+        <location filename="../../modules/convert/window.py" line="390"/>
+        <location filename="../../modules/convert/window.py" line="1971"/>
+        <location filename="../../modules/convert/window.py" line="2261"/>
+        <location filename="../../modules/convert/window.py" line="2279"/>
         <source>Pause</source>
         <translation>Перерва</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="386"/>
+        <location filename="../../modules/convert/window.py" line="391"/>
         <source>Suspendre le lancement des prochains fichiers</source>
         <translation>Призупинити запуск наступних файлів</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="404"/>
+        <location filename="../../modules/convert/window.py" line="409"/>
         <source>Sortie</source>
         <translation>Вихід</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="405"/>
+        <location filename="../../modules/convert/window.py" line="410"/>
         <source>Sous-dossiers</source>
         <translation>Вкладені папки</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="412"/>
-        <location filename="../../modules/convert/window.py" line="1761"/>
+        <location filename="../../modules/convert/window.py" line="417"/>
+        <location filename="../../modules/convert/window.py" line="1766"/>
         <source>Sortie…</source>
         <translation>Вихід…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="416"/>
+        <location filename="../../modules/convert/window.py" line="421"/>
         <source>Dossier de sortie</source>
         <translation>Вихідна папка</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="423"/>
+        <location filename="../../modules/convert/window.py" line="428"/>
         <source>Vérifier la sortie…</source>
         <translation>Перевірка виводу…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="424"/>
+        <location filename="../../modules/convert/window.py" line="429"/>
         <source>Après un arrêt forcé ou un plantage : cherche les fichiers incomplets ou corrompus du dossier de sortie et propose de les supprimer pour les reconvertir.</source>
         <translation>Після примусової зупинки або збою: шукає неповні чи пошкоджені файли в папці виводу й пропонує видалити їх для повторної конвертації.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="428"/>
+        <location filename="../../modules/convert/window.py" line="433"/>
         <source>Aperçu…</source>
         <translation>Попередній перегляд…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="429"/>
+        <location filename="../../modules/convert/window.py" line="434"/>
         <source>Voir les sorties prévues, la taille des sources et l&apos;espace libre, sans rien écrire.</source>
         <translation>Переглядайте очікувані результати, розмір джерела та вільний простір, не пишучи нічого.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="452"/>
+        <location filename="../../modules/convert/window.py" line="457"/>
         <source>Retirer les métadonnées (date, GPS, appareil)</source>
         <translation>Видалити метадані (дата, GPS, пристрій)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="454"/>
+        <location filename="../../modules/convert/window.py" line="459"/>
         <source>Les fichiers produits ne gardent ni date de prise de vue, ni position GPS, ni modèle d&apos;appareil. Utile avant de partager des photos. Une sortie déjà convertie est refaite pour les retirer.</source>
         <translation>У створених файлах не зберігається дата зйомки, положення GPS або модель камери. Корисно, перш ніж ділитися фотографіями. Уже перетворений вихід буде перероблено, щоб видалити їх.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="504"/>
-        <location filename="../../modules/convert/window.py" line="512"/>
+        <location filename="../../modules/convert/window.py" line="509"/>
+        <location filename="../../modules/convert/window.py" line="517"/>
         <source>Choisir une destination de sortie</source>
         <translation>Виберіть папку для збереження</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="522"/>
-        <location filename="../../modules/convert/window.py" line="523"/>
+        <location filename="../../modules/convert/window.py" line="527"/>
+        <location filename="../../modules/convert/window.py" line="528"/>
         <source>Fermer</source>
         <translation>Закрити</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="528"/>
+        <location filename="../../modules/convert/window.py" line="533"/>
         <source>Aucun dossier de sortie n&apos;est choisi. Choisissez un dossier, ou utilisez le dossier par défaut « &lt;source&gt;_Converted » à côté de chaque dossier ajouté. Un dossier est obligatoire pour les fichiers ajoutés isolément.</source>
         <translation>Папку виводу не вибрано. Виберіть папку або використовуйте папку за замовчуванням «&lt;source&gt;_Converted» поруч із кожною доданою папкою. Для файлів, доданих окремо, папка обов’язкова.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="897"/>
+        <location filename="../../modules/convert/window.py" line="902"/>
         <source>pillow-heif manquant</source>
         <translation>pillow-heif відсутній</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="898"/>
+        <location filename="../../modules/convert/window.py" line="903"/>
         <source>périphérique VA-API absent</source>
         <translation>Пристрій VA-API відсутній</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="899"/>
+        <location filename="../../modules/convert/window.py" line="904"/>
         <source>pilote ou GPU ne répond pas</source>
         <translation>драйвер або GPU не відповідають</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="900"/>
-        <location filename="../../modules/convert/window.py" line="911"/>
+        <location filename="../../modules/convert/window.py" line="905"/>
+        <location filename="../../modules/convert/window.py" line="916"/>
         <source>encodeur manquant</source>
         <translation>відсутній кодер</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1392"/>
+        <location filename="../../modules/convert/window.py" line="1397"/>
         <source>Mono</source>
         <translation>Моно</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1599"/>
+        <location filename="../../modules/convert/window.py" line="1604"/>
         <source>Indisponible quand « Retirer les métadonnées » est coché : les JSON Takeout sont alors toujours recopiés.</source>
         <translation>Недоступно, якщо позначено «Видалити метадані»: тоді JSON Takeout завжди копіюються.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1603"/>
+        <location filename="../../modules/convert/window.py" line="1608"/>
         <source>Indisponible quand « Réinjecter date et GPS des JSON Google Takeout » est décoché : aucun JSON n&apos;est réinjecté.</source>
         <translation>Недоступно, якщо «Дата повторного введення та GPS JSON Google Takeout» знято: JSON не вводиться повторно.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1607"/>
+        <location filename="../../modules/convert/window.py" line="1612"/>
         <source>Indisponible quand « Copier aussi les autres fichiers » est décoché : les JSON ne sont pas copiés dans la sortie.</source>
         <translation>Недоступно, якщо не встановлено прапорець «Також копіювати інші файли»: JSON не копіюються у вихідні дані.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1834"/>
+        <location filename="../../modules/convert/window.py" line="1839"/>
         <source>{count} fichier(s) à convertir, {size} de sources.</source>
         <translation>Файл(и) {count} для конвертації, джерела {size}.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1838"/>
+        <location filename="../../modules/convert/window.py" line="1843"/>
         <source>{count} fichier(s) ignoré(s) : déjà convertis, sans encodeur ou non pris en charge.</source>
         <translation>{count} пропущений(і) файл(и): уже перетворено, немає кодера або не підтримується.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1845"/>
+        <location filename="../../modules/convert/window.py" line="1850"/>
         <source>Espace libre : {size}.</source>
         <translation>Вільне місце: {size}.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1848"/>
+        <location filename="../../modules/convert/window.py" line="1853"/>
         <source>Espace libre : inconnu.</source>
         <translation>Вільне місце: невідомо.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1853"/>
+        <location filename="../../modules/convert/window.py" line="1858"/>
         <source>… et {count} autre(s).</source>
         <translation>…і {count} інші.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1854"/>
+        <location filename="../../modules/convert/window.py" line="1859"/>
         <source>Aperçu</source>
         <translation>Попередній перегляд</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1916"/>
+        <location filename="../../modules/convert/window.py" line="1921"/>
         <source>Sortie dans le dossier source</source>
         <translation>Вивести у вихідну папку</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2046"/>
+        <location filename="../../modules/convert/window.py" line="2051"/>
         <source>Légende des couleurs :
 {lines}
 
@@ -1191,22 +1191,22 @@ Chaque segment est proportionnel au nombre de fichiers à traiter.</source>
 Кожен сегмент пропорційний кількості файлів для обробки.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2125"/>
+        <location filename="../../modules/convert/window.py" line="2130"/>
         <source>FFprobe introuvable : les vidéos et les audios ne seront pas contrôlés ; les images le seront toujours quand Pillow sait les ouvrir.</source>
         <translation>FFprobe не знайдено: відео та аудіо не перевірятимуться; зображення завжди будуть там, коли Pillow знає, як їх відкрити.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2145"/>
+        <location filename="../../modules/convert/window.py" line="2150"/>
         <source>Aucun dossier de sortie vérifiable (déjà en cours de traitement).</source>
         <translation>Немає перевірених вихідних записів (вже обробляються).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2153"/>
+        <location filename="../../modules/convert/window.py" line="2158"/>
         <source>Vérification : aucun fichier contrôlé ; {count} image(s) non contrôlée(s).</source>
         <translation>Перевірка: файли не перевірено; {count} неконтрольоване зображення(а).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2157"/>
+        <location filename="../../modules/convert/window.py" line="2162"/>
         <source>Aucun fichier n&apos;a pu être contrôlé.
 
 {count} image(s) non contrôlée(s) : format non lisible par Pillow.
@@ -1221,70 +1221,70 @@ Dossier(s) :
 {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2182"/>
+        <location filename="../../modules/convert/window.py" line="2187"/>
         <source>illisible ou corrompu</source>
         <translation>нечитабельний або пошкоджений</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2257"/>
+        <location filename="../../modules/convert/window.py" line="2262"/>
         <source>Reprise de la conversion.</source>
         <translation>Відновлення конверсії.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2260"/>
+        <location filename="../../modules/convert/window.py" line="2265"/>
         <source>Reprendre</source>
         <translation>Щоб відновити</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2262"/>
+        <location filename="../../modules/convert/window.py" line="2267"/>
         <source>Pause demandée : les fichiers en cours se terminent, puis le lot attend.</source>
         <translation>Потрібна пауза: поточні файли закінчуються, потім пакет очікує.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="395"/>
+        <location filename="../../modules/convert/window.py" line="400"/>
         <source>Garder l&apos;extension d&apos;origine dans le nom</source>
         <translation>Зберегти оригінальне розширення в імені</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="396"/>
+        <location filename="../../modules/convert/window.py" line="401"/>
         <source>« photo_jpg.avif » au lieu de « photo.avif » : évite les collisions photo.jpg / photo.png et permet de retrouver le JSON Takeout.</source>
         <translation>«photo_jpg.avif» замість «photo.avif»: уникає зіткнень photo.jpg / photo.png і дозволяє знаходити JSON Takeout.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="447"/>
+        <location filename="../../modules/convert/window.py" line="452"/>
         <source>Réinjecter date et GPS des JSON Google Takeout</source>
         <translation>Повторне введення дати та GPS із JSON Google Takeout</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="448"/>
+        <location filename="../../modules/convert/window.py" line="453"/>
         <source>Si un JSON compagnon est trouvé à côté du fichier, sa date de prise de vue et sa position sont écrites dans le fichier converti (ExifTool).</source>
         <translation>Якщо поряд із файлом знайдено супутній файл JSON, його дата зйомки та позиція записуються у конвертований файл (ExifTool).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="461"/>
+        <location filename="../../modules/convert/window.py" line="466"/>
         <source>Copier aussi les autres fichiers (PDF, documents…)</source>
         <translation>Також копіюйте інші файли (PDF, документи тощо)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="462"/>
+        <location filename="../../modules/convert/window.py" line="467"/>
         <source>Les fichiers qui ne sont ni des images, ni des audios, ni des vidéos sont copiés tels quels dans le dossier de sortie, à la même place que dans la source. Sans cette case, ils sont ignorés.</source>
         <translation>Файли, які не є ані зображеннями, ані аудіо, ані відео, копіюються в вихідній папці в тому самому місці, що й у вихідній папці. Без цього поля вони ігноруються.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="467"/>
+        <location filename="../../modules/convert/window.py" line="472"/>
         <source>Ne pas recopier les JSON Takeout déjà réinjectés</source>
         <translation>Не копіюйте вже повторно ін’єктований JSON Takeout</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1588"/>
+        <location filename="../../modules/convert/window.py" line="1593"/>
         <source>Les JSON dont la date et la position sont écrites dans le fichier converti ne sont pas copiés dans le dossier de sortie. Rien n&apos;est supprimé : les JSON restent dans le dossier source. Les autres JSON sont copiés.</source>
         <translation>JSON-файли, дата й позиція яких записані в конвертований файл, не копіюються до папки виводу. Нічого не видаляється: JSON залишаються в папці джерела. Інші JSON копіюються.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="184"/>
-        <location filename="../../modules/convert/window.py" line="486"/>
-        <location filename="../../modules/convert/window.py" line="596"/>
-        <location filename="../../modules/convert/window.py" line="597"/>
+        <location filename="../../modules/convert/window.py" line="491"/>
+        <location filename="../../modules/convert/window.py" line="601"/>
+        <location filename="../../modules/convert/window.py" line="602"/>
         <source>Réglages</source>
         <translation>Налаштування</translation>
     </message>
@@ -1299,97 +1299,97 @@ Dossier(s) :
         <translation>Розмір після</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="432"/>
+        <location filename="../../modules/convert/window.py" line="437"/>
         <source>Désentrelacer les vidéos entrelacées (VRO, DVD, DV)</source>
         <translation>Усунення черезрядкової розгортки відео (VRO, DVD, DV)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="434"/>
+        <location filename="../../modules/convert/window.py" line="439"/>
         <source>Un camescope ou un DVD enregistre deux demi-images par image. AV1, VP9 et le WebM ne savent pas transporter l&apos;entrelacement : sans désentrelacement, les mouvements rapides montrent des hachures horizontales. Azimut reconstruit une image par demi-image (bwdif) et double le rythme (25 → 50 images/s) pour garder un mouvement fluide ; les vidéos progressives ne sont pas modifiées. Décochez pour conserver l&apos;entrelacement d&apos;origine.</source>
         <translation>Відеокамера або DVD записує два напівкадри на кадр. AV1, VP9 і WebM не можуть підтримувати чергування: без депереплетення швидкі рухи показують горизонтальну штрихування. Azimut реконструює кадр за півкадром (bwdif) і подвоює темп (25 → 50 кадрів/с), щоб підтримувати плавний рух; прогресивне відео не змінюється. Зніміть прапорець, щоб зберегти оригінальне переплетення.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="443"/>
+        <location filename="../../modules/convert/window.py" line="448"/>
         <source>Analyse le son des vidéos de la file : les passages dont le son n&apos;est que d&apos;un côté sont recentrés en mono, le reste garde sa stéréo ; un second clic annule.</source>
         <translation>Аналізує звук відео в черзі: ділянки, де звук лише з одного боку, центруються в моно, решта залишається стерео; повторне натискання скасовує.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="748"/>
+        <location filename="../../modules/convert/window.py" line="753"/>
         <source>Quitter le plein écran</source>
         <translation>Вийти з повноекранного режиму</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1032"/>
+        <location filename="../../modules/convert/window.py" line="1037"/>
         <source>FFmpeg introuvable : matériel GPU indéterminable.</source>
         <translation>FFmpeg не знайдено: обладнання GPU неможливо визначити.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1048"/>
+        <location filename="../../modules/convert/window.py" line="1053"/>
         <source>Matériel : détection en cours…</source>
         <translation>Обладнання: визначення…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1049"/>
+        <location filename="../../modules/convert/window.py" line="1054"/>
         <source>Matériel : indéterminé (FFmpeg n&apos;a pas listé ses encodeurs).</source>
         <translation>Обладнання: не визначено (FFmpeg не перелічив свої кодувальники).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1059"/>
+        <location filename="../../modules/convert/window.py" line="1064"/>
         <source>GPU : {backends} · pilote ou GPU ne répond pas : {failed}</source>
         <translation>GPU: {backends} · драйвер або GPU не відповідає: {failed}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1061"/>
+        <location filename="../../modules/convert/window.py" line="1066"/>
         <source>GPU détecté mais le pilote ou le GPU ne répond pas : {failed} ; les profils marqués GPU resteront indisponibles.</source>
         <translation>GPU виявлено, але драйвер або GPU не відповідає: {failed}; профілі з позначкою GPU залишаться недоступними.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1064"/>
+        <location filename="../../modules/convert/window.py" line="1069"/>
         <source>Aucune accélération GPU détectée : les profils marqués GPU resteront indisponibles, la conversion se fait par le processeur.</source>
         <translation>Прискорення GPU не виявлено: профілі з позначкою GPU залишаться недоступними, конвертація відбувається на процесорі.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1066"/>
+        <location filename="../../modules/convert/window.py" line="1071"/>
         <source>GPU : {backends}</source>
         <translation>GPU: {backends}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1364"/>
+        <location filename="../../modules/convert/window.py" line="1369"/>
         <source>≥ {size}</source>
         <translation>≥ {size}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1366"/>
+        <location filename="../../modules/convert/window.py" line="1371"/>
         <source>Afficher les fichiers d&apos;au moins {size}. Cliquez pour choisir un autre seuil.</source>
         <translation>Показати файли розміром щонайменше {size}. Натисніть, щоб вибрати інший поріг.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1379"/>
+        <location filename="../../modules/convert/window.py" line="1384"/>
         <source>Taille minimale</source>
         <translation>Мінімальний розмір</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1379"/>
+        <location filename="../../modules/convert/window.py" line="1384"/>
         <source>Afficher les fichiers d&apos;au moins (en Mo) :</source>
         <translation>Показати файли розміром щонайменше (у МБ):</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1725"/>
+        <location filename="../../modules/convert/window.py" line="1730"/>
         <source>Choisir le dossier de sortie</source>
         <translation>Виберіть вихідну папку</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1745"/>
+        <location filename="../../modules/convert/window.py" line="1750"/>
         <source>Laisser vide : « &lt;source&gt;_Converted » à côté de chaque dossier ajouté. Obligatoire pour les fichiers ajoutés isolément.</source>
         <translation>Залиште порожнім: «&lt;source&gt;_Converted» біля кожної доданої папки. Необхідний для файлів, які додаються окремо.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1747"/>
+        <location filename="../../modules/convert/window.py" line="1752"/>
         <source>dossier par défaut</source>
         <translation>папку за замовчуванням</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1748"/>
+        <location filename="../../modules/convert/window.py" line="1753"/>
         <source>{hint}
 
 Dossier de sortie : {path}
@@ -1402,44 +1402,44 @@ Cliquez pour choisir un dossier ; clic droit pour revenir au dossier par défaut
 Натисніть, щоб вибрати папку; клацніть правою кнопкою, щоб повернутися до типової.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1752"/>
+        <location filename="../../modules/convert/window.py" line="1757"/>
         <source>Dossier de sortie : {path}</source>
         <translation>Папка виводу: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1759"/>
+        <location filename="../../modules/convert/window.py" line="1764"/>
         <source>Sortie : {folder}</source>
         <translation>Вивід: {folder}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="537"/>
-        <location filename="../../modules/convert/window.py" line="1772"/>
+        <location filename="../../modules/convert/window.py" line="542"/>
+        <location filename="../../modules/convert/window.py" line="1777"/>
         <source>Choisir un dossier…</source>
         <translation>Виберіть папку…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="541"/>
-        <location filename="../../modules/convert/window.py" line="1774"/>
+        <location filename="../../modules/convert/window.py" line="546"/>
+        <location filename="../../modules/convert/window.py" line="1779"/>
         <source>Utiliser le dossier par défaut</source>
         <translation>Використовувати папку за замовчуванням</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1784"/>
+        <location filename="../../modules/convert/window.py" line="1789"/>
         <source>Importer des fichiers</source>
         <translation>Імпортувати файли</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1793"/>
+        <location filename="../../modules/convert/window.py" line="1798"/>
         <source>Importer un dossier</source>
         <translation>Імпортувати папку</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1891"/>
+        <location filename="../../modules/convert/window.py" line="1896"/>
         <source>Codec indisponible</source>
         <translation>Кодек недоступний</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1892"/>
+        <location filename="../../modules/convert/window.py" line="1897"/>
         <source>Impossible de démarrer : le codec choisi ne peut pas fonctionner ici.
 
 {details}
@@ -1452,7 +1452,7 @@ Choisissez un autre codec, ou vérifiez FFmpeg dans les Préférences.</source>
 Виберіть інший кодек або перевірте FFmpeg у налаштуваннях.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1917"/>
+        <location filename="../../modules/convert/window.py" line="1922"/>
         <source>Le dossier de sortie est placé dans le dossier source :
 {source}
 
@@ -1467,17 +1467,17 @@ Continuer quand même ?</source>
 Все одно продовжити?</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1930"/>
+        <location filename="../../modules/convert/window.py" line="1935"/>
         <source>{base} : {needed} requis, {free} libres</source>
         <translation>{base}: необхідний {needed}, {free} безкоштовний</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1934"/>
+        <location filename="../../modules/convert/window.py" line="1939"/>
         <source>Espace disque faible</source>
         <translation>Мало місця на диску</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1935"/>
+        <location filename="../../modules/convert/window.py" line="1940"/>
         <source>L&apos;espace libre du dossier de sortie semble insuffisant :
 
 {details}
@@ -1490,27 +1490,27 @@ La conversion peut échouer ou laisser des fichiers incomplets. Continuer ?</sou
 Перетворення може завершитися помилкою або залишити неповні файли. Продовжити?</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1959"/>
+        <location filename="../../modules/convert/window.py" line="1964"/>
         <source>Préparation de la conversion…</source>
         <translation>Підготовка конвертації…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2118"/>
+        <location filename="../../modules/convert/window.py" line="2123"/>
         <source>Dossier de sortie à vérifier</source>
         <translation>Папка виводу для перевірки</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2127"/>
+        <location filename="../../modules/convert/window.py" line="2132"/>
         <source>Vérification de la sortie : {paths}</source>
         <translation>Перевірка виводу: {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2144"/>
+        <location filename="../../modules/convert/window.py" line="2149"/>
         <source>Aucun dossier de sortie à vérifier.</source>
         <translation>Немає папки виводу для перевірки.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2148"/>
+        <location filename="../../modules/convert/window.py" line="2153"/>
         <source>
 
 {count} image(s) non contrôlée(s) : format non lisible par Pillow.</source>
@@ -1519,12 +1519,12 @@ La conversion peut échouer ou laisser des fichiers incomplets. Continuer ?</sou
 Неконтрольоване зображення {count}: формат не читається Pillow.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2163"/>
+        <location filename="../../modules/convert/window.py" line="2168"/>
         <source>Vérification : aucun fichier à contrôler dans : {paths}</source>
         <translation>Перевірка: немає файлів для перевірки: {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2166"/>
+        <location filename="../../modules/convert/window.py" line="2171"/>
         <source>Aucun fichier à vérifier.
 
 Dossier(s) :
@@ -1535,20 +1535,20 @@ Dossier(s) :
 {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2169"/>
+        <location filename="../../modules/convert/window.py" line="2174"/>
         <source>Vérification : {count} fichier(s) contrôlé(s), aucun fichier incomplet ou illisible.</source>
         <translation>Перевірка: перевірено файлів {count}, неповних або нечитабельних немає.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2146"/>
-        <location filename="../../modules/convert/window.py" line="2156"/>
-        <location filename="../../modules/convert/window.py" line="2165"/>
-        <location filename="../../modules/convert/window.py" line="2172"/>
+        <location filename="../../modules/convert/window.py" line="2151"/>
+        <location filename="../../modules/convert/window.py" line="2161"/>
+        <location filename="../../modules/convert/window.py" line="2170"/>
+        <location filename="../../modules/convert/window.py" line="2177"/>
         <source>Vérifier la sortie</source>
         <translation>Перевірити вивід</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2173"/>
+        <location filename="../../modules/convert/window.py" line="2178"/>
         <source>Aucun fichier incomplet ou corrompu n&apos;a été trouvé.
 
 {count} fichier(s) contrôlé(s) dans :
@@ -1559,32 +1559,32 @@ Dossier(s) :
 {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2178"/>
+        <location filename="../../modules/convert/window.py" line="2183"/>
         <source>Vérification : {bad} fichier(s) suspect(s) sur {count} contrôlé(s) ; ne supprimez pas vos originaux.</source>
         <translation>Перевірка: підозрілих файлів {bad} з {count} перевірених; не видаляйте оригінали.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2180"/>
+        <location filename="../../modules/convert/window.py" line="2185"/>
         <source>conversion interrompue (fichier temporaire)</source>
         <translation>конвертацію перервано (тимчасовий файл)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2181"/>
+        <location filename="../../modules/convert/window.py" line="2186"/>
         <source>taille inattendue : fichier tronqué ?</source>
         <translation>неочікуваний розмір: обрізаний файл?</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2187"/>
+        <location filename="../../modules/convert/window.py" line="2192"/>
         <source>… et {count} autre(s) fichier(s) suspect(s).</source>
         <translation>… і ще {count} підозрілих файлів.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2190"/>
+        <location filename="../../modules/convert/window.py" line="2195"/>
         <source>Fichiers à vérifier</source>
         <translation>Файли для перевірки</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2191"/>
+        <location filename="../../modules/convert/window.py" line="2196"/>
         <source>{bad} fichier(s) de la sortie peuvent être incomplets ou corrompus.
 
 Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fichier n&apos;est touché et les originaux ne sont jamais concernés.</source>
@@ -1593,12 +1593,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 Видалити їх? Вони будуть створені знову під час наступної конвертації; інші файли не зачіпаються, оригінали ніколи не страждають.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2213"/>
+        <location filename="../../modules/convert/window.py" line="2218"/>
         <source>{path} : suppression impossible ({error}).</source>
         <translation>{path}: видалення неможливе ({error}).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2216"/>
+        <location filename="../../modules/convert/window.py" line="2221"/>
         <source>{count} fichier(s) supprimé(s) ; relancez la conversion pour les recréer.</source>
         <translation>Видалено файлів: {count}; запустіть конвертацію знову, щоб їх відтворити.</translation>
     </message>
@@ -1642,80 +1642,80 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
         <translation>Не вдалося конвертувати: {reason}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="813"/>
+        <location filename="../../modules/convert/workers.py" line="821"/>
         <source>Parallélisme : copies {copy} · images {image} · audios {audio} · vidéos {video} fichier(s) à la fois.</source>
         <translation>Паралелізм: копій {copy} · зображень {image} · аудіо {audio} · відео {video} одночасно.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="816"/>
+        <location filename="../../modules/convert/workers.py" line="824"/>
         <source>vidéo</source>
         <translation>відео</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="816"/>
+        <location filename="../../modules/convert/workers.py" line="824"/>
         <source>image</source>
         <translation>зображення</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="821"/>
+        <location filename="../../modules/convert/workers.py" line="829"/>
         <source>Parallélisme {kind} : {count} × {threads} threads pour {cpus} cœur(s) ; réduisez le nombre de fichiers simultanés ou le réglage Threads pour éviter la surcharge.</source>
         <translation>Паралелізм {kind}: {count} × {threads} потоків на {cpus} ядер; зменште кількість одночасних файлів або налаштування «Потоки», щоб уникнути перевантаження.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="832"/>
+        <location filename="../../modules/convert/workers.py" line="840"/>
         <source>Étape {number}/{steps} : {label} ({count} fichier(s), {parallel} en parallèle).</source>
         <translation>Крок {number}/{steps}: {label} (файлів: {count}, паралельно: {parallel}).</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="52"/>
-        <location filename="../../modules/convert/workers.py" line="858"/>
+        <location filename="../../modules/convert/workers.py" line="866"/>
         <source>{ok} converti(s), {copied} copié(s), {kept} source(s) conservée(s), {skipped} déjà converti(s), {unsupported} non pris en charge, {errors} erreur(s) ; gain : {gain}</source>
         <translation>Перетворено: {ok}, скопійовано: {copied}, вихідних збережено: {kept}, вже перетворено: {skipped}, не підтримується: {unsupported}, помилок: {errors}; виграш: {gain}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="56"/>
-        <location filename="../../modules/convert/workers.py" line="866"/>
+        <location filename="../../modules/convert/workers.py" line="874"/>
         <source> ; métadonnées Takeout : {ok}, sans JSON : {missing}</source>
         <translation> ; метадані Takeout: {ok}, без JSON: {missing}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="58"/>
-        <location filename="../../modules/convert/workers.py" line="870"/>
+        <location filename="../../modules/convert/workers.py" line="878"/>
         <source> ; JSON Takeout non recopiés : {count}</source>
         <translation> ; JSON Takeout не скопійовано: {count}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="59"/>
-        <location filename="../../modules/convert/workers.py" line="873"/>
+        <location filename="../../modules/convert/workers.py" line="881"/>
         <source> ; métadonnées d&apos;origine recopiées : {count}</source>
         <translation> ; вихідних метаданих скопійовано: {count}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="60"/>
-        <location filename="../../modules/convert/workers.py" line="877"/>
+        <location filename="../../modules/convert/workers.py" line="885"/>
         <source> ; métadonnées non recopiées : {count}</source>
         <translation> ; метаданих не скопійовано: {count}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="61"/>
-        <location filename="../../modules/convert/workers.py" line="881"/>
+        <location filename="../../modules/convert/workers.py" line="889"/>
         <source> ; pistes audio ignorées : {count}</source>
         <translation> ; пропущені звукові доріжки: {count}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="62"/>
-        <location filename="../../modules/convert/workers.py" line="885"/>
+        <location filename="../../modules/convert/workers.py" line="893"/>
         <source> ; sous-titres ignorés : {count}</source>
         <translation> ; субтитри ігноруються: {count}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="63"/>
-        <location filename="../../modules/convert/workers.py" line="889"/>
+        <location filename="../../modules/convert/workers.py" line="897"/>
         <source> ; champs Takeout non inscriptibles : {count}</source>
         <translation> ; полів Takeout, недоступних для запису: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1007"/>
+        <location filename="../../modules/convert/workers.py" line="1015"/>
         <source>JSON Takeout</source>
         <translation>JSON Takeout</translation>
     </message>
@@ -1723,7 +1723,7 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1712"/>
+        <location filename="../../ui/controls.py" line="1787"/>
         <source>Copié</source>
         <translation>Копія</translation>
     </message>
@@ -1731,12 +1731,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1988"/>
+        <location filename="../../ui/controls.py" line="2063"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Натисніть, щоб запустити через 10 секунд. Натисніть ще раз або утримуйте кнопку, щоб скасувати зворотний відлік.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2131"/>
+        <location filename="../../ui/controls.py" line="2206"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Залишилося часу: {seconds} с</translation>
     </message>
@@ -2769,32 +2769,32 @@ Restaurer ?</source>
 <context>
     <name>DropZone</name>
     <message>
-        <location filename="../../ui/widgets.py" line="1514"/>
+        <location filename="../../ui/widgets.py" line="1519"/>
         <source>Choisir des fichiers…</source>
         <translation>Виберіть файли…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1515"/>
+        <location filename="../../ui/widgets.py" line="1520"/>
         <source>Choisir un dossier…</source>
         <translation>Виберіть папку…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1531"/>
+        <location filename="../../ui/widgets.py" line="1536"/>
         <source>Fichiers acceptés ({masks});;Tous les fichiers (*)</source>
         <translation>Прийняті файли ({masks});;Всі файли (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1533"/>
+        <location filename="../../ui/widgets.py" line="1538"/>
         <source>Tous les fichiers (*)</source>
         <translation>Всі файли (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1534"/>
+        <location filename="../../ui/widgets.py" line="1539"/>
         <source>Choisir des fichiers</source>
         <translation>Виберіть файли</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1542"/>
+        <location filename="../../ui/widgets.py" line="1547"/>
         <source>Choisir un dossier</source>
         <translation>Виберіть папку</translation>
     </message>
@@ -2802,88 +2802,88 @@ Restaurer ?</source>
 <context>
     <name>FileDialog</name>
     <message>
-        <location filename="../../ui/file_dialog.py" line="54"/>
+        <location filename="../../ui/file_dialog.py" line="121"/>
         <source>Emplacement :</source>
         <translation>Розташування:</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="61"/>
+        <location filename="../../ui/file_dialog.py" line="128"/>
         <source>Nom du fichier :</source>
         <translation>Ім’я файлу:</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="55"/>
+        <location filename="../../ui/file_dialog.py" line="122"/>
         <source>Types de fichiers :</source>
         <translation>Типи файлів:</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="57"/>
+        <location filename="../../ui/file_dialog.py" line="124"/>
         <source>Dossier :</source>
         <translation>Папка:</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="65"/>
+        <location filename="../../ui/file_dialog.py" line="132"/>
         <source>Ouvrir</source>
         <translation>Відкрити</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="63"/>
+        <location filename="../../ui/file_dialog.py" line="130"/>
         <source>Enregistrer</source>
         <translation>Зберегти</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="58"/>
+        <location filename="../../ui/file_dialog.py" line="125"/>
         <source>Choisir</source>
         <translation>Вибрати</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="66"/>
+        <location filename="../../ui/file_dialog.py" line="133"/>
         <source>Annuler</source>
         <translation>Скасувати</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="59"/>
+        <location filename="../../ui/file_dialog.py" line="126"/>
         <source>Dossiers</source>
         <translation>Папки</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="113"/>
+        <location filename="../../ui/file_dialog.py" line="352"/>
         <source>Tous les fichiers (*)</source>
         <translation>Усі файли (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="118"/>
+        <location filename="../../ui/file_dialog.py" line="357"/>
         <source>Médias ({patterns});;Tous les fichiers (*)</source>
         <translation>Медіафайли ({patterns});;Усі файли (*)</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1283"/>
-        <location filename="../../ui/file_dialog.py" line="75"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1280"/>
+        <location filename="../../ui/file_dialog.py" line="314"/>
         <source>Retour</source>
         <translation>Назад</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="77"/>
+        <location filename="../../ui/file_dialog.py" line="316"/>
         <source>Avancer</source>
         <translation>Уперед</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="79"/>
+        <location filename="../../ui/file_dialog.py" line="318"/>
         <source>Dossier parent</source>
         <translation>Батьківська папка</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="81"/>
+        <location filename="../../ui/file_dialog.py" line="320"/>
         <source>Nouveau dossier</source>
         <translation>Нова папка</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="83"/>
+        <location filename="../../ui/file_dialog.py" line="322"/>
         <source>Vue en liste</source>
         <translation>Перегляд списку</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="85"/>
+        <location filename="../../ui/file_dialog.py" line="324"/>
         <source>Vue détaillée</source>
         <translation>Докладний вид</translation>
     </message>
@@ -3037,7 +3037,7 @@ Restaurer ?</source>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1806"/>
+        <location filename="../../ui/controls.py" line="1881"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Натисніть і утримуйте кнопку для підтвердження.</translation>
     </message>
@@ -3053,7 +3053,7 @@ Restaurer ?</source>
 <context>
     <name>ImportProgress</name>
     <message>
-        <location filename="../../ui/widgets.py" line="862"/>
+        <location filename="../../ui/widgets.py" line="867"/>
         <source>Importation terminée !</source>
         <translation>Імпорт завершено!</translation>
     </message>
@@ -3458,12 +3458,17 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>Закрити</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1265"/>
+        <location filename="../../ui/module_window.py" line="1213"/>
+        <source>Ouvrir les conseils : {section}</source>
+        <translation>Відкрити поради: {section}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/module_window.py" line="1304"/>
         <source>Un traitement est en cours : dépôt ignoré.</source>
         <translation>Виконується завдання: скидання ігнорується.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1297"/>
+        <location filename="../../ui/module_window.py" line="1336"/>
         <source>Fermeture reportée : le traitement doit s&apos;arrêter.</source>
         <translation>Закриття відкладено: обробку потрібно зупинити.</translation>
     </message>
@@ -3504,48 +3509,48 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>OlderVersionsDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1353"/>
+        <location filename="../../ui/updates_ui.py" line="1357"/>
         <source>Choisissez une version antérieure à celle qui est installée.</source>
         <translation>Виберіть версію, старішу за встановлену.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1357"/>
-        <location filename="../../ui/updates_ui.py" line="1412"/>
+        <location filename="../../ui/updates_ui.py" line="1361"/>
+        <location filename="../../ui/updates_ui.py" line="1416"/>
         <source>Chargement des anciennes versions…</source>
         <translation>Завантаження старіших версій…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1363"/>
+        <location filename="../../ui/updates_ui.py" line="1367"/>
         <source>Version à installer</source>
         <translation>Версія для встановлення</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1376"/>
+        <location filename="../../ui/updates_ui.py" line="1380"/>
         <source>Réessayer</source>
         <translation>Спробувати знову</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1383"/>
+        <location filename="../../ui/updates_ui.py" line="1387"/>
         <source>Installer cette version</source>
         <translation>Встановити цю версію</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1437"/>
+        <location filename="../../ui/updates_ui.py" line="1441"/>
         <source>Aucune version plus ancienne n&apos;est publiée.</source>
         <translation>Жодної старішої версії не опубліковано.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1458"/>
+        <location filename="../../ui/updates_ui.py" line="1462"/>
         <source>Impossible de charger les anciennes versions : {message}</source>
         <translation>Не вдалося завантажити старіші версії: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1479"/>
+        <location filename="../../ui/updates_ui.py" line="1483"/>
         <source>Vérification de la version…</source>
         <translation>Перевірка версії…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1506"/>
+        <location filename="../../ui/updates_ui.py" line="1510"/>
         <source>Impossible de vérifier cette version : {message}</source>
         <translation>Не вдалося перевірити цю версію: {message}</translation>
     </message>
@@ -3588,19 +3593,19 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PathDropZone</name>
     <message>
-        <location filename="../../ui/widgets.py" line="1569"/>
-        <location filename="../../ui/widgets.py" line="1784"/>
+        <location filename="../../ui/widgets.py" line="1574"/>
+        <location filename="../../ui/widgets.py" line="1789"/>
         <source>Glissez un dossier ici…</source>
         <translation>Перетягніть папку сюди…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1583"/>
-        <location filename="../../ui/widgets.py" line="1584"/>
+        <location filename="../../ui/widgets.py" line="1588"/>
+        <location filename="../../ui/widgets.py" line="1589"/>
         <source>Effacer le dossier</source>
         <translation>Очистити папку</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1787"/>
+        <location filename="../../ui/widgets.py" line="1792"/>
         <source>Glissez un dossier ici ou cliquez pour parcourir</source>
         <translation>Перетягніть папку сюди або натисніть, щоб переглянути</translation>
     </message>
@@ -3646,12 +3651,12 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PersistentNotification</name>
     <message>
-        <location filename="../../ui/notification.py" line="630"/>
+        <location filename="../../ui/notification.py" line="639"/>
         <source>Fermer</source>
         <translation>Закрити</translation>
     </message>
     <message>
-        <location filename="../../ui/notification.py" line="631"/>
+        <location filename="../../ui/notification.py" line="640"/>
         <source>Fermer la notification</source>
         <translation>Закрити сповіщення</translation>
     </message>
@@ -3728,258 +3733,253 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="139"/>
-        <location filename="../../ui/preferences_dialog.py" line="205"/>
+        <location filename="../../ui/preferences_dialog.py" line="202"/>
         <source>Apparence</source>
         <translation>Зовнішній вигляд</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1321"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1318"/>
         <location filename="../../ui/preferences_dialog.py" line="144"/>
         <source>Système</source>
         <translation>система</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1322"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1319"/>
         <location filename="../../ui/preferences_dialog.py" line="145"/>
         <source>Sombre</source>
         <translation>Темний</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1323"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1320"/>
         <location filename="../../ui/preferences_dialog.py" line="146"/>
         <source>Clair</source>
         <translation>ясно</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1325"/>
-        <location filename="../../ui/preferences_dialog.py" line="165"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1322"/>
+        <location filename="../../ui/preferences_dialog.py" line="162"/>
         <source>Kit de couleurs</source>
         <translation>Кольоровий комплект</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1327"/>
-        <location filename="../../ui/preferences_dialog.py" line="157"/>
+        <location filename="../../ui/theme.py" line="498"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1328"/>
-        <location filename="../../ui/preferences_dialog.py" line="158"/>
-        <source>Dune</source>
-        <translation>Dune</translation>
+        <location filename="../../ui/theme.py" line="499"/>
+        <source>Lagon</source>
+        <translation>Lagon</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1329"/>
-        <location filename="../../ui/preferences_dialog.py" line="159"/>
-        <source>Boréale</source>
-        <translation>Boréale</translation>
+        <location filename="../../ui/theme.py" line="500"/>
+        <source>Aurore</source>
+        <translation>Aurore</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1330"/>
-        <location filename="../../ui/preferences_dialog.py" line="160"/>
-        <source>Graphite</source>
-        <translation>Graphite</translation>
+        <location filename="../../ui/theme.py" line="501"/>
+        <source>Signal</source>
+        <translation>Signal</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1331"/>
+        <location filename="../../ui/theme.py" line="502"/>
+        <source>Absinthe</source>
+        <translation>Absinthe</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1326"/>
         <location filename="../../ui/preferences_dialog.py" line="161"/>
-        <source>Améthyste</source>
-        <translation>Améthyste</translation>
-    </message>
-    <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1332"/>
-        <location filename="../../ui/preferences_dialog.py" line="164"/>
         <source>Kit de couleurs de l&apos;interface. Le mode clair ou sombre reste réglé par « Thème ».</source>
         <translation>Набір кольорів інтерфейсу. Світлий або темний режим залишається встановленим у «Темі».</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1336"/>
-        <location filename="../../ui/preferences_dialog.py" line="189"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1330"/>
+        <location filename="../../ui/preferences_dialog.py" line="186"/>
         <source>Sélection de ligne</source>
         <translation>Підсвічування рядка</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1339"/>
-        <location filename="../../ui/preferences_dialog.py" line="182"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1333"/>
+        <location filename="../../ui/preferences_dialog.py" line="179"/>
         <source>Barre</source>
         <translation>Смуга</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1341"/>
-        <location filename="../../ui/preferences_dialog.py" line="183"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1335"/>
+        <location filename="../../ui/preferences_dialog.py" line="180"/>
         <source>Encadré</source>
         <translation>Рамка</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1342"/>
-        <location filename="../../ui/preferences_dialog.py" line="187"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1336"/>
+        <location filename="../../ui/preferences_dialog.py" line="184"/>
         <source>Marque la ligne choisie dans les tableaux et les arbres : barre orange à gauche, ou fin encadrement orange.</source>
         <translation>Позначає вибраний рядок у таблицях і деревах: помаранчева смужка ліворуч або тонка помаранчева рамка.</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="912"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1319"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1316"/>
         <location filename="../../ui/preferences_dialog.py" line="154"/>
         <source>Thème</source>
         <translation>Тема</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="170"/>
+        <location filename="../../ui/preferences_dialog.py" line="167"/>
         <source>Taille du texte</source>
         <translation>Розмір тексту</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1354"/>
-        <location filename="../../ui/preferences_dialog.py" line="173"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1348"/>
+        <location filename="../../ui/preferences_dialog.py" line="170"/>
         <source>Papicons</source>
         <translation>Papicons</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1356"/>
-        <location filename="../../ui/preferences_dialog.py" line="174"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1350"/>
+        <location filename="../../ui/preferences_dialog.py" line="171"/>
         <source>Lucide Animées</source>
         <translation>Lucide Анімовані</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="177"/>
+        <location filename="../../ui/preferences_dialog.py" line="174"/>
         <source>Papicons : icônes pleines historiques. Lucide Animées : icônes au trait, animées au survol (sans animation si « Réduire les animations » est actif).</source>
         <translation>Papicons: класичні заливні піктограми. Lucide Анімовані: контурні піктограми, анімація під час наведення (без анімації, якщо анімацію зменшено).</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="979"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1351"/>
-        <location filename="../../ui/preferences_dialog.py" line="179"/>
+        <location filename="../../launcher/welcome_dialog.py" line="976"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1345"/>
+        <location filename="../../ui/preferences_dialog.py" line="176"/>
         <source>Icônes</source>
         <translation>Піктограми</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="209"/>
-        <location filename="../../ui/preferences_dialog.py" line="238"/>
+        <location filename="../../ui/preferences_dialog.py" line="206"/>
+        <location filename="../../ui/preferences_dialog.py" line="235"/>
         <source>Accessibilité</source>
         <translation>Доступність</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1358"/>
-        <location filename="../../ui/preferences_dialog.py" line="212"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1352"/>
+        <location filename="../../ui/preferences_dialog.py" line="209"/>
         <source>Réduire les animations</source>
         <translation>Зменшити анімацію</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1359"/>
-        <location filename="../../ui/preferences_dialog.py" line="214"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1353"/>
+        <location filename="../../ui/preferences_dialog.py" line="211"/>
         <source>Coupe les animations de capsule, d&apos;en-tête et les icônes d&apos;onglet animées.</source>
         <translation>Вимикає анімації капсули, заголовка й анімовані іконки вкладок.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="215"/>
+        <location filename="../../ui/preferences_dialog.py" line="212"/>
         <source>Réduire la transparence</source>
         <translation>Зменшити прозорість</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="217"/>
+        <location filename="../../ui/preferences_dialog.py" line="214"/>
         <source>Rend opaques les surfaces en verre : barres, cartes et dialogues restent nets.</source>
         <translation>Робить скляні поверхні непрозорими: смуги, картки та діалоги залишаються чіткими.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="218"/>
+        <location filename="../../ui/preferences_dialog.py" line="215"/>
         <source>Contraste élevé</source>
         <translation>Високий контраст</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="220"/>
+        <location filename="../../ui/preferences_dialog.py" line="217"/>
         <source>Renforce les liserés et l&apos;anneau de focus pour les personnes à basse vision.</source>
         <translation>Підсилює контури й кільце фокуса для людей із вадами зору.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="229"/>
+        <location filename="../../ui/preferences_dialog.py" line="226"/>
         <source>Tant qu&apos;une option n&apos;est pas modifiée ici, elle suit le réglage d&apos;accessibilité du système lorsqu&apos;il est disponible.</source>
         <translation>Доки параметр не змінено тут, він слідує за системним налаштуванням доступності, коли воно доступне.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="283"/>
+        <location filename="../../ui/preferences_dialog.py" line="280"/>
         <source>Retire Azimut de cet ordinateur (paquet, AppImage, archive, Windows, macOS ou Microsoft Store). Vos préférences, votre historique et vos fichiers ne sont pas supprimés.</source>
         <translation>Видалити Azimut з цього комп&apos;ютера (пакет, AppImage, архів, Windows, macOS або Microsoft Store). Ваші налаштування, історія та файли не видаляються.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="296"/>
-        <location filename="../../ui/preferences_dialog.py" line="317"/>
+        <location filename="../../ui/preferences_dialog.py" line="293"/>
+        <location filename="../../ui/preferences_dialog.py" line="314"/>
         <source>Langue</source>
         <translation>Мова</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1311"/>
-        <location filename="../../ui/preferences_dialog.py" line="302"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1308"/>
+        <location filename="../../ui/preferences_dialog.py" line="299"/>
         <source>Langue de l&apos;interface</source>
         <translation>Мова інтерфейсу</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="308"/>
+        <location filename="../../ui/preferences_dialog.py" line="305"/>
         <source>« Automatique » suit la langue du système. Les langues marquées « traduction à venir » n&apos;ont pas encore de catalogue : l&apos;anglais, puis le français, sont utilisés. Le changement prend effet au prochain démarrage d&apos;Azimut.</source>
         <translation>«Автоматично» слідує за мовою системи. Мови з позначкою «переклад незабаром» ще не мають каталогу: використовуються англійська, потім французька. Зміна набуває чинності під час наступного запуску Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="321"/>
-        <location filename="../../ui/preferences_dialog.py" line="373"/>
+        <location filename="../../ui/preferences_dialog.py" line="318"/>
+        <location filename="../../ui/preferences_dialog.py" line="370"/>
         <source>Outils externes</source>
         <translation>Зовнішні інструменти</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="323"/>
+        <location filename="../../ui/preferences_dialog.py" line="320"/>
         <source>Un exemplaire embarqué est utilisé en priorité ; sinon le chemin saisi, puis le PATH du système. Les changements sont enregistrés avec « Enregistrer ».</source>
         <translation>Бортова копія використовується як пріоритет; інакше введений шлях, потім системний ШЛЯХ. Зміни зберігаються за допомогою «Зберегти».</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="332"/>
+        <location filename="../../ui/preferences_dialog.py" line="329"/>
         <source>Tous les fichiers (*)</source>
         <translation>Усі файли (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="337"/>
+        <location filename="../../ui/preferences_dialog.py" line="334"/>
         <source>Détecter</source>
         <translation>Виявляти</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="406"/>
+        <location filename="../../ui/preferences_dialog.py" line="403"/>
         <location filename="../../ui/preferences_dialog.py" line="1090"/>
         <source>Préférences enregistrées.</source>
         <translation>Збережені налаштування.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="411"/>
+        <location filename="../../ui/preferences_dialog.py" line="408"/>
         <source>Annuler</source>
         <translation>Скасувати</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="415"/>
-        <location filename="../../ui/preferences_dialog.py" line="604"/>
+        <location filename="../../ui/preferences_dialog.py" line="412"/>
+        <location filename="../../ui/preferences_dialog.py" line="601"/>
         <source>Enregistrer</source>
         <translation>зберегти</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1395"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1424"/>
-        <location filename="../../ui/preferences_dialog.py" line="549"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1389"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1418"/>
+        <location filename="../../ui/preferences_dialog.py" line="546"/>
         <source>Automatique (système)</source>
         <translation>Автоматична (система)</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1427"/>
-        <location filename="../../ui/preferences_dialog.py" line="550"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1421"/>
+        <location filename="../../ui/preferences_dialog.py" line="547"/>
         <source>Suit la langue de l&apos;interface du système.</source>
         <translation>Слідує за мовою інтерфейсу системи.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="558"/>
+        <location filename="../../ui/preferences_dialog.py" line="555"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: каталог незабаром, відкат до англійської, потім французької.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="604"/>
+        <location filename="../../ui/preferences_dialog.py" line="601"/>
         <source>Enregistrer et relancer</source>
         <translation>Збережіть і перезапустіть</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="197"/>
+        <location filename="../../ui/preferences_dialog.py" line="194"/>
         <source>Aperçu en direct</source>
         <translation>Живий попередній перегляд</translation>
     </message>
@@ -3989,222 +3989,222 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>Розділи налаштувань</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="242"/>
-        <location filename="../../ui/preferences_dialog.py" line="252"/>
+        <location filename="../../ui/preferences_dialog.py" line="239"/>
+        <location filename="../../ui/preferences_dialog.py" line="249"/>
         <source>Notifications</source>
         <translation>Сповіщення</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="243"/>
+        <location filename="../../ui/preferences_dialog.py" line="240"/>
         <source>Son des notifications</source>
         <translation>Звук сповіщення</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="245"/>
+        <location filename="../../ui/preferences_dialog.py" line="242"/>
         <source>Joue un son court lorsqu&apos;un traitement se termine.</source>
         <translation>Відтворює короткий звук, коли лікування закінчується.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="256"/>
-        <location filename="../../ui/preferences_dialog.py" line="292"/>
-        <location filename="../../ui/preferences_dialog.py" line="894"/>
+        <location filename="../../ui/preferences_dialog.py" line="253"/>
+        <location filename="../../ui/preferences_dialog.py" line="289"/>
+        <location filename="../../ui/preferences_dialog.py" line="891"/>
         <source>Mises à jour</source>
         <translation>Оновлення</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="257"/>
+        <location filename="../../ui/preferences_dialog.py" line="254"/>
         <source>Rechercher les mises à jour automatiquement</source>
         <translation>Автоматично перевіряти наявність оновлень</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="260"/>
+        <location filename="../../ui/preferences_dialog.py" line="257"/>
         <source>Azimut vérifie au plus une fois par jour, sans envoyer de données personnelles.</source>
         <translation>Azimut перевіряє не більше одного разу на день, не надсилаючи особистих даних.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="265"/>
+        <location filename="../../ui/preferences_dialog.py" line="262"/>
         <source>La vérification contacte GitHub et ne télécharge rien sans votre accord. Aucune donnée d&apos;utilisation n&apos;est envoyée.</source>
         <translation>Перевірка зв’язується з GitHub і нічого не завантажує без вашої згоди. Дані про використання не надсилаються.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="270"/>
+        <location filename="../../ui/preferences_dialog.py" line="267"/>
         <source>Vérifier maintenant</source>
         <translation>Перевір зараз</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="274"/>
+        <location filename="../../ui/preferences_dialog.py" line="271"/>
         <source>Choisir une ancienne version…</source>
         <translation>Вибрати старішу версію…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="278"/>
+        <location filename="../../ui/preferences_dialog.py" line="275"/>
         <source>Désinstaller Azimut…</source>
         <translation>Видалити Azimut…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="607"/>
+        <location filename="../../ui/preferences_dialog.py" line="604"/>
         <source>Enregistre les préférences et redémarre Azimut pour les appliquer.</source>
         <translation>Зберігає параметри та перезапускає Azimut, щоб застосувати їх.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="646"/>
-        <location filename="../../ui/preferences_dialog.py" line="715"/>
+        <location filename="../../ui/preferences_dialog.py" line="643"/>
+        <location filename="../../ui/preferences_dialog.py" line="712"/>
         <source>… non vérifié</source>
         <translation>…не перевірено</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="647"/>
-        <location filename="../../ui/preferences_dialog.py" line="716"/>
+        <location filename="../../ui/preferences_dialog.py" line="644"/>
+        <location filename="../../ui/preferences_dialog.py" line="713"/>
         <source>Cliquez sur « Détecter » pour vérifier le chemin saisi.</source>
         <translation>Натисніть «Визначити», щоб перевірити введений шлях.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="686"/>
+        <location filename="../../ui/preferences_dialog.py" line="683"/>
         <source>… vérification</source>
         <translation>… перевірка</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="687"/>
+        <location filename="../../ui/preferences_dialog.py" line="684"/>
         <source>Exécution du binaire saisi pour lire sa version.</source>
         <translation>Виконання введеного двійкового файлу для читання його версії.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="718"/>
+        <location filename="../../ui/preferences_dialog.py" line="715"/>
         <source>✔ saisi</source>
         <translation>✔ введено</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="719"/>
+        <location filename="../../ui/preferences_dialog.py" line="716"/>
         <source>Chemin saisi, pas encore enregistré.</source>
         <translation>Шлях введено, ще не збережено.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="721"/>
+        <location filename="../../ui/preferences_dialog.py" line="718"/>
         <source>✖ chemin saisi inutilisable</source>
         <translation>✖ введений шлях непридатний</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="722"/>
+        <location filename="../../ui/preferences_dialog.py" line="719"/>
         <source>Le fichier saisi n&apos;a pas pu être exécuté.</source>
         <translation>Не вдалося запустити вказаний файл.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="767"/>
+        <location filename="../../ui/preferences_dialog.py" line="764"/>
         <source>✖ détection impossible</source>
         <translation>✖ виявлення неможливо</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="768"/>
+        <location filename="../../ui/preferences_dialog.py" line="765"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>Не вдалося виявити (див. журнал).</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="895"/>
+        <location filename="../../ui/preferences_dialog.py" line="892"/>
         <source>Les anciennes versions ne sont pas proposées pour cette installation.</source>
         <translation>Старіші версії не пропонуються для цього встановлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="915"/>
+        <location filename="../../ui/preferences_dialog.py" line="912"/>
         <source>Le gestionnaire de paquets requis ou l&apos;autorisation administrateur est indisponible. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>Потрібний менеджер пакетів або права адміністратора недоступні. Видаліть Azimut за допомогою менеджера пакетів.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="917"/>
+        <location filename="../../ui/preferences_dialog.py" line="914"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu désinstaller Azimut.</source>
         <translation>Менеджер пакетів не зміг видалити Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="920"/>
+        <location filename="../../ui/preferences_dialog.py" line="917"/>
         <source>La désinstallation automatique n&apos;est pas disponible pour cette installation. Supprimez Azimut avec l&apos;outil prévu par votre système ou manuellement.</source>
         <translation>Автоматичне видалення недоступне для цієї інсталяції. Видаліть Azimut за допомогою засобу системи або вручну.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="925"/>
+        <location filename="../../ui/preferences_dialog.py" line="922"/>
         <source>Azimut se trouve dans un dossier non modifiable par votre compte. Supprimez-le avec les droits administrateur.</source>
         <translation>Azimut розташований у папці, яку ваш обліковий запис не може змінити. Видаліть його з правами адміністратора.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="923"/>
+        <location filename="../../ui/preferences_dialog.py" line="920"/>
         <source>L&apos;emplacement de l&apos;installation n&apos;a pas pu être vérifié. Supprimez Azimut manuellement.</source>
         <translation>Не вдалося перевірити розташування інсталяції. Видаліть Azimut вручну.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="928"/>
+        <location filename="../../ui/preferences_dialog.py" line="925"/>
         <source>Le paquet système de cette installation n&apos;a pas pu être identifié. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>Не вдалося визначити системний пакет цієї інсталяції. Видаліть Azimut за допомогою менеджера пакетів.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="933"/>
+        <location filename="../../ui/preferences_dialog.py" line="930"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>Права адміністратора відхилено або скасовано.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="935"/>
+        <location filename="../../ui/preferences_dialog.py" line="932"/>
         <source>La désinstallation a dépassé le délai imparti.</source>
         <translation>Час видалення вичерпано.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="939"/>
+        <location filename="../../ui/preferences_dialog.py" line="936"/>
         <source>Azimut est installé depuis le Microsoft Store : désinstallez-le dans Paramètres → Applications.</source>
         <translation>Azimut встановлено з Microsoft Store: видаліть його в Параметри → Програми.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="946"/>
+        <location filename="../../ui/preferences_dialog.py" line="943"/>
         <source>La désinstallation a échoué.</source>
         <translation>Не вдалося видалити Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="971"/>
-        <location filename="../../ui/preferences_dialog.py" line="985"/>
-        <location filename="../../ui/preferences_dialog.py" line="1009"/>
-        <location filename="../../ui/preferences_dialog.py" line="1019"/>
-        <location filename="../../ui/preferences_dialog.py" line="1024"/>
-        <location filename="../../ui/preferences_dialog.py" line="1030"/>
+        <location filename="../../ui/preferences_dialog.py" line="968"/>
+        <location filename="../../ui/preferences_dialog.py" line="983"/>
+        <location filename="../../ui/preferences_dialog.py" line="1007"/>
+        <location filename="../../ui/preferences_dialog.py" line="1017"/>
+        <location filename="../../ui/preferences_dialog.py" line="1023"/>
+        <location filename="../../ui/preferences_dialog.py" line="1029"/>
         <source>Désinstaller Azimut</source>
         <translation>Видалити Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="972"/>
+        <location filename="../../ui/preferences_dialog.py" line="969"/>
         <source>Un traitement est en cours. Terminez-le avant de désinstaller Azimut.</source>
         <translation>Виконується завдання. Завершіть його перед видаленням Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="989"/>
+        <location filename="../../ui/preferences_dialog.py" line="987"/>
         <source>Désinstaller le paquet « {package} » avec le gestionnaire de paquets de votre système ? Une autorisation administrateur sera demandée. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Видалити пакет « {package} » за допомогою менеджера пакетів системи? Буде запитано права адміністратора. Ваші налаштування та файли не буде видалено.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="994"/>
+        <location filename="../../ui/preferences_dialog.py" line="992"/>
         <source>Supprimer le fichier AppImage « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Видалити файл AppImage « {path} »? Ваші налаштування та файли не буде видалено.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="998"/>
+        <location filename="../../ui/preferences_dialog.py" line="996"/>
         <source>Lancer le désinstalleur Windows d&apos;Azimut ? Azimut va se fermer. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Запустити деінсталятор Azimut для Windows? Azimut закриється. Ваші налаштування та файли не буде видалено.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1002"/>
+        <location filename="../../ui/preferences_dialog.py" line="1000"/>
         <source>Déplacer « {path} » dans la Corbeille ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Перемістити « {path} » до Кошика? Ваші налаштування та файли не буде видалено.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1006"/>
+        <location filename="../../ui/preferences_dialog.py" line="1004"/>
         <source>Supprimer le dossier d&apos;installation « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Видалити папку інсталяції « {path} »? Ваші налаштування та файли не буде видалено.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1020"/>
+        <location filename="../../ui/preferences_dialog.py" line="1018"/>
         <source>La désinstallation a échoué : {message}</source>
         <translation>Не вдалося видалити: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1025"/>
+        <location filename="../../ui/preferences_dialog.py" line="1024"/>
         <source>Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés.</source>
         <translation>Azimut видалено. Ваші налаштування та файли збережено.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1031"/>
+        <location filename="../../ui/preferences_dialog.py" line="1030"/>
         <source>La suppression n&apos;a pas pu être lancée. Supprimez Azimut manuellement : {path}</source>
         <translation>Не вдалося запустити видалення. Видаліть Azimut вручну: {path}</translation>
     </message>
@@ -4222,278 +4222,300 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>Profiles</name>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="90"/>
+        <location filename="../../modules/convert/profiles.py" line="91"/>
+        <location filename="../../modules/convert/profiles.py" line="137"/>
+        <location filename="../../modules/convert/profiles.py" line="324"/>
         <source>Copie telle quelle</source>
         <extracomment>Formats de camescope, de DVD et de télévision, où l&apos;entrelacement est la règle plutôt que l&apos;exception (le .avi y figure pour les captures DV). Leurs sorties déjà converties doivent être refaites pour perdre les hachures (voir ``engine.fingerprint_for``). Les conteneurs modernes (.mp4, .mkv, .mov) en sont exclus : un appareil photo ou un téléphone y écrit du progressif, et refaire ces vidéos ne corrigerait rien. Un .avi progressif déjà converti sera simplement refait une fois, sans dommage.</extracomment>
         <translation>Копія без змін</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="91"/>
+        <location filename="../../modules/convert/profiles.py" line="92"/>
         <source>Fichier ni image, ni vidéo, ni audio : copié sans modification dans le dossier de sortie.</source>
         <translation>Не зображення, не відео й не аудіо: копіюється без змін до папки виводу.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="101"/>
+        <location filename="../../modules/convert/profiles.py" line="97"/>
+        <source>Copie les fichiers tels quels dans le dossier de sortie, sans conversion : à choisir pour ne convertir qu&apos;une autre famille (par exemple les vidéos).</source>
+        <translation>Копіює файли як є до папки виводу, без перетворення: виберіть, щоб перетворити лише іншу родину (наприклад, відео).</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/profiles.py" line="108"/>
         <source>AVIF (AV1) : très compact, excellente qualité visuelle ; encodage assez lent.</source>
         <translation>AVIF (AV1): дуже компактний, відмінна візуальна якість; досить повільне кодування.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="104"/>
+        <location filename="../../modules/convert/profiles.py" line="111"/>
         <source>HEIC : format Apple compact ; nécessite pillow-heif. La qualité se règle de 0 à 100.</source>
         <translation>HEIC: компактний формат Apple; потрібен pillow-heif. Якість задається від 0 до 100.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="107"/>
+        <location filename="../../modules/convert/profiles.py" line="114"/>
         <source>WebP : bon compromis taille / qualité, largement pris en charge.</source>
         <translation>WebP: хороший компроміс між розміром і якістю, широко підтримується.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="110"/>
+        <location filename="../../modules/convert/profiles.py" line="117"/>
         <source>JPEG : lisible partout, compression avec perte.</source>
         <translation>JPEG: читається будь-де, стиснення з втратами.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="113"/>
+        <location filename="../../modules/convert/profiles.py" line="120"/>
         <source>PNG : sans perte, idéal pour les captures et les aplats ; le niveau règle la compression.</source>
         <translation>PNG: без втрат, ідеальний для знімків екрана й однотонних ділянок; рівень задає стиснення.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="116"/>
+        <location filename="../../modules/convert/profiles.py" line="123"/>
         <source>JPEG XL : très bonne qualité à taille réduite, sans perte possible (distance 0).</source>
         <translation>JPEG XL: дуже хороша якість за малого розміру, можливий без втрат (відстань 0).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="119"/>
+        <location filename="../../modules/convert/profiles.py" line="126"/>
         <source>JPEG 2000 : sans perte, apprécié en archivage et en imagerie professionnelle.</source>
         <translation>JPEG 2000: без втрат, цінується в архівуванні та професійній обробці зображень.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="122"/>
+        <location filename="../../modules/convert/profiles.py" line="129"/>
         <source>TIFF : sans perte, pour l&apos;impression et l&apos;archivage ; la compression se choisit.</source>
         <translation>TIFF: без втрат, для друку й архівування; стиснення вибирається.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="125"/>
+        <location filename="../../modules/convert/profiles.py" line="132"/>
         <source>BMP : sans compression, universel sous Windows ; fichiers volumineux.</source>
         <translation>BMP: без стиснення, універсальний у Windows; великі файли.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="128"/>
+        <location filename="../../modules/convert/profiles.py" line="135"/>
         <source>QOI : sans perte, très rapide à lire et à écrire ; format récent, peu répandu.</source>
         <translation>QOI: без втрат, дуже швидкий для читання й запису; новий, малопоширений формат.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="134"/>
+        <location filename="../../modules/convert/profiles.py" line="142"/>
+        <source>Garde le flux vidéo d&apos;origine sans le réencoder ; l&apos;audio se règle séparément. Le conteneur choisi doit accepter le codec vidéo d&apos;origine : sinon, prenez Original (MKV).</source>
+        <translation>Зберігає вихідний відеопотік без перекодування; звук налаштовується окремо. Вибраний контейнер має підтримувати вихідний відеокодек: інакше виберіть Original (MKV).</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/profiles.py" line="148"/>
         <source>Vidéo AV1 dans un WebM : très compact, encodage lent.</source>
         <translation>Відео AV1 у WebM: дуже компактне, повільне кодування.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="139"/>
+        <location filename="../../modules/convert/profiles.py" line="153"/>
         <source>Vidéo AV1 dans un MP4 : très compact, plus compatible que l&apos;AV1 en WebM sur certains lecteurs.</source>
         <translation>Відео AV1 у MP4: дуже компактне, на деяких плеєрах сумісніше, ніж AV1 у WebM.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="144"/>
+        <location filename="../../modules/convert/profiles.py" line="158"/>
         <source>Vidéo H.264 dans un MKV : conteneur souple, sous-titres texte copiés et audio varié.</source>
         <translation>Відео H.264 у MKV: гнучкий контейнер, текстові субтитри копіюються, звук може бути різним.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="148"/>
+        <location filename="../../modules/convert/profiles.py" line="162"/>
         <source>Vidéo H.264 dans un MP4 : lisible partout.</source>
         <translation>Відео H.264 у MP4: читається будь-де.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="153"/>
+        <location filename="../../modules/convert/profiles.py" line="167"/>
         <source>Vidéo H.265 dans un MP4 : meilleure compression que H.264, un peu moins universel.</source>
         <translation>Відео H.265 у MP4: краще стиснення, ніж H.264, трохи менш універсальне.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="158"/>
+        <location filename="../../modules/convert/profiles.py" line="172"/>
         <source>H.264 accéléré par Apple VideoToolbox (Mac). La qualité se règle de 0 à 100 ; elle devient un débit adapté à la taille de la vidéo. Si le matériel refuse la vidéo, l&apos;encodage bascule en logiciel.</source>
         <translation>H.264 прискорено Apple VideoToolbox (Mac). Якість регулюється від 0 до 100; він стає бітрейтом, адаптованим до розміру відео. Якщо апаратне забезпечення відмовляє відео, кодування перемикається на програмне.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="165"/>
+        <location filename="../../modules/convert/profiles.py" line="179"/>
         <source>H.265 accéléré par Apple VideoToolbox (Mac). La qualité se règle de 0 à 100 ; elle devient un débit adapté à la taille de la vidéo. Si le matériel refuse la vidéo, l&apos;encodage bascule en logiciel.</source>
         <translation>H.265 прискорено Apple VideoToolbox (Mac). Якість регулюється від 0 до 100; він стає бітрейтом, адаптованим до розміру відео. Якщо апаратне забезпечення відмовляє відео, кодування перемикається на програмне.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="173"/>
+        <location filename="../../modules/convert/profiles.py" line="187"/>
         <source>H.264 accéléré par NVIDIA NVENC. Nécessite un GPU et le pilote NVIDIA compatibles.</source>
         <translation>H.264 з прискоренням NVIDIA NVENC. Потрібна сумісна відеокарта й драйвер NVIDIA.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="178"/>
+        <location filename="../../modules/convert/profiles.py" line="192"/>
         <source>H.265 accéléré par NVIDIA NVENC. Nécessite un GPU et le pilote NVIDIA compatibles.</source>
         <translation>H.265 з прискоренням NVIDIA NVENC. Потрібна сумісна відеокарта й драйвер NVIDIA.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="183"/>
+        <location filename="../../modules/convert/profiles.py" line="197"/>
         <source>AV1 accéléré par NVIDIA NVENC (RTX 40 et plus). Proposé seulement si FFmpeg expose av1_nvenc ; nécessite un GPU et le pilote NVIDIA compatibles.</source>
         <translation>AV1 з прискоренням NVIDIA NVENC (RTX 40 і новіші). Пропонується, лише якщо FFmpeg надає av1_nvenc; потрібні сумісні GPU і драйвер NVIDIA.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="190"/>
+        <location filename="../../modules/convert/profiles.py" line="204"/>
         <source>H.264 accéléré par AMD AMF. Nécessite un GPU et le pilote AMD compatibles.</source>
         <translation>H.264 з прискоренням AMD AMF. Потрібна сумісна відеокарта й драйвер AMD.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="195"/>
+        <location filename="../../modules/convert/profiles.py" line="209"/>
         <source>H.265 accéléré par AMD AMF. Nécessite un GPU et le pilote AMD compatibles.</source>
         <translation>H.265 з прискоренням AMD AMF. Потрібна сумісна відеокарта й драйвер AMD.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="201"/>
+        <location filename="../../modules/convert/profiles.py" line="215"/>
         <source>H.264 accéléré par Intel Quick Sync Video. Nécessite un processeur et un pilote compatibles.</source>
         <translation>H.264 з прискоренням Intel Quick Sync Video. Потрібен сумісний процесор і драйвер.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="206"/>
+        <location filename="../../modules/convert/profiles.py" line="220"/>
         <source>H.265 accéléré par Intel Quick Sync Video. Nécessite un processeur et un pilote compatibles.</source>
         <translation>H.265 з прискоренням Intel Quick Sync Video. Потрібен сумісний процесор і драйвер.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="211"/>
+        <location filename="../../modules/convert/profiles.py" line="225"/>
         <source>AV1 accéléré par Intel Quick Sync Video (GPU Intel Arc et suivants). Proposé seulement si FFmpeg expose av1_qsv ; nécessite un pilote compatible.</source>
         <translation>AV1 з прискоренням Intel Quick Sync Video (GPU Intel Arc і новіші). Пропонується, лише якщо FFmpeg надає av1_qsv; потрібен сумісний драйвер.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="218"/>
+        <location filename="../../modules/convert/profiles.py" line="232"/>
         <source>H.264 accéléré par VA-API (Linux). Nécessite un périphérique /dev/dri/renderD* compatible.</source>
         <translation>H.264 з прискоренням VA-API (Linux). Потрібен сумісний пристрій /dev/dri/renderD*.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="223"/>
+        <location filename="../../modules/convert/profiles.py" line="237"/>
         <source>H.265 accéléré par VA-API (Linux). Nécessite un périphérique /dev/dri/renderD* compatible.</source>
         <translation>H.265 з прискоренням VA-API (Linux). Потрібен сумісний пристрій /dev/dri/renderD*.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="228"/>
+        <location filename="../../modules/convert/profiles.py" line="242"/>
         <source>AV1 accéléré par VA-API (Linux, Mesa récent). Proposé seulement si FFmpeg expose av1_vaapi ; nécessite un périphérique /dev/dri/renderD* qui sait encoder l&apos;AV1.</source>
         <translation>AV1 з прискоренням VA-API (Linux, свіжий Mesa). Пропонується, лише якщо FFmpeg надає av1_vaapi; потрібен пристрій /dev/dri/renderD*, що вміє кодувати AV1.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="235"/>
+        <location filename="../../modules/convert/profiles.py" line="249"/>
         <source>Vidéo VP9 dans un WebM : bon compromis, bien pris en charge par les navigateurs.</source>
         <translation>Відео VP9 у WebM: хороший компроміс, добре підтримується браузерами.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="240"/>
+        <location filename="../../modules/convert/profiles.py" line="254"/>
         <source>Vidéo MPEG-4 partie 2 dans un MP4 : ancien format, très compatible avec les lecteurs logiciels.</source>
         <translation>Відео MPEG-4 частина 2 у MP4: старий формат, дуже сумісний із програмними плеєрами.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="245"/>
+        <location filename="../../modules/convert/profiles.py" line="259"/>
         <source>Vidéo MPEG-2 et audio MP2 : pour la télévision, les DVD et les appareils anciens.</source>
         <translation>Відео MPEG-2 і звук MP2: для телебачення, DVD і старих пристроїв.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="249"/>
+        <location filename="../../modules/convert/profiles.py" line="263"/>
         <source>Vidéo Theora et audio Vorbis dans un OGV : libre, lisible par les lecteurs Ogg.</source>
         <translation>Відео Theora і звук Vorbis в OGV: вільний, читається плеєрами Ogg.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="253"/>
+        <location filename="../../modules/convert/profiles.py" line="267"/>
         <source>ProRes dans un MOV : montage vidéo, audio PCM 24 bits par défaut ; fichiers volumineux mais faciles à décoder.</source>
         <translation>ProRes у MOV: відеомонтаж, типово 24-бітний PCM; великі, але легко декодовані файли.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="258"/>
+        <location filename="../../modules/convert/profiles.py" line="272"/>
         <source>Original (MKV)</source>
         <translation>Оригінал (MKV)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="259"/>
-        <source>Garde le flux vidéo d&apos;origine sans le réencoder, dans un conteneur MKV ; l&apos;audio se règle séparément.</source>
-        <translation>Зберігає вихідний відеопотік без перекодування в контейнері MKV; звук налаштовується окремо.</translation>
+        <location filename="../../modules/convert/profiles.py" line="275"/>
+        <source>Original (MP4)</source>
+        <translation>Оригінал (MP4)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="266"/>
+        <location filename="../../modules/convert/profiles.py" line="279"/>
+        <source>Original (MOV)</source>
+        <translation>Оригінал (MOV)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/profiles.py" line="283"/>
+        <source>Original (WebM)</source>
+        <translation>Оригінал (WebM)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/profiles.py" line="291"/>
         <source>MP3 : compatible avec tous les lecteurs.</source>
         <translation>MP3: сумісний із усіма плеєрами.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="269"/>
+        <location filename="../../modules/convert/profiles.py" line="294"/>
         <source>AAC dans un conteneur M4A.</source>
         <translation>AAC у контейнері M4A.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="272"/>
+        <location filename="../../modules/convert/profiles.py" line="297"/>
         <source>Opus : excellent rapport qualité / taille.</source>
         <translation>Opus: відмінне співвідношення якості та розміру.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="275"/>
+        <location filename="../../modules/convert/profiles.py" line="300"/>
         <source>FLAC (sans perte)</source>
         <translation>FLAC (без втрат)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="276"/>
+        <location filename="../../modules/convert/profiles.py" line="301"/>
         <source>FLAC : compression sans perte (le curseur ne change que la taille et la vitesse).</source>
         <translation>FLAC: стиснення без втрат (повзунок змінює лише розмір і швидкість).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="279"/>
+        <location filename="../../modules/convert/profiles.py" line="304"/>
         <source>Vorbis dans un OGG : libre, bon rapport qualité / taille.</source>
         <translation>Vorbis в OGG: вільний, добре співвідношення якості та розміру.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="281"/>
+        <location filename="../../modules/convert/profiles.py" line="306"/>
         <source>ALAC (sans perte)</source>
         <translation>ALAC (без втрат)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="282"/>
+        <location filename="../../modules/convert/profiles.py" line="307"/>
         <source>ALAC : compression sans perte Apple, dans un conteneur M4A.</source>
         <translation>ALAC: стиснення без втрат Apple у контейнері M4A.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="284"/>
+        <location filename="../../modules/convert/profiles.py" line="309"/>
         <source>WAV (PCM 16 bits)</source>
         <translation>WAV (16-бітний PCM)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="285"/>
+        <location filename="../../modules/convert/profiles.py" line="310"/>
         <source>WAV : audio non compressé, fichier volumineux.</source>
         <translation>WAV: нестиснений звук, великий файл.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="288"/>
+        <location filename="../../modules/convert/profiles.py" line="313"/>
         <source>AC-3 : utilisé par les DVD et la télévision.</source>
         <translation>AC-3: використовується на DVD і в телебаченні.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="291"/>
+        <location filename="../../modules/convert/profiles.py" line="316"/>
         <source>MP2 : audio des flux MPEG-2 (télévision, DVD).</source>
         <translation>MP2: звук потоків MPEG-2 (телебачення, DVD).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="293"/>
+        <location filename="../../modules/convert/profiles.py" line="318"/>
         <source>AIFF (PCM 16 bits)</source>
         <translation>AIFF (16-бітний PCM)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="294"/>
+        <location filename="../../modules/convert/profiles.py" line="319"/>
         <source>AIFF : PCM 16 bits non compressé, pour le montage et l&apos;archivage sur macOS.</source>
         <translation>AIFF: нестиснений 16-бітний PCM для монтажу й архівування в macOS.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="296"/>
+        <location filename="../../modules/convert/profiles.py" line="321"/>
         <source>WAV (PCM 24 bits)</source>
         <translation>WAV (24-розрядний PCM)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="297"/>
+        <location filename="../../modules/convert/profiles.py" line="322"/>
         <source>WAV : PCM 24 bits non compressé, pour le montage et l&apos;archivage audio.</source>
         <translation>WAV: нестиснений 24-бітний PCM для монтажу й архівування звуку.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="308"/>
+        <location filename="../../modules/convert/profiles.py" line="335"/>
         <source>Original (copie)</source>
         <translation>Оригінал (копія)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="309"/>
+        <location filename="../../modules/convert/profiles.py" line="336"/>
         <source>Garde la piste audio d&apos;origine sans la réencoder ; le conteneur de sortie doit accepter son codec.</source>
         <translation>Зберігає вихідну звукову доріжку без перекодування; вихідний контейнер має підтримувати її кодек.</translation>
     </message>
@@ -5881,7 +5903,7 @@ Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="518"/>
+        <location filename="../../ui/controls.py" line="593"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>Попередній перегляд вибраного рядка</translation>
     </message>
@@ -7003,12 +7025,12 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>TipsDialog</name>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="577"/>
+        <location filename="../../launcher/tips_dialog.py" line="670"/>
         <source>Conseils</source>
         <translation>Поради</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="588"/>
+        <location filename="../../launcher/tips_dialog.py" line="681"/>
         <source>Fermer</source>
         <translation>Закрити</translation>
     </message>
@@ -7016,170 +7038,241 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>TipsPage</name>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="247"/>
+        <location filename="../../launcher/tips_dialog.py" line="258"/>
         <source>Conseils</source>
-        <extracomment>Ordre conseillé des modules pour traiter un export Google Photos. Les étapes affichées suivent toujours cet ordre.</extracomment>
         <translation>Поради</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="248"/>
+        <location filename="../../launcher/tips_dialog.py" line="259"/>
         <source>Préparez, traitez et vérifiez vos photos sans perdre l&apos;original.</source>
         <translation>Готуйте, обробляйте й перевіряйте фотографії, не втрачаючи оригінал.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="255"/>
+        <location filename="../../launcher/tips_dialog.py" line="266"/>
         <source>Sections des conseils</source>
         <translation>Розділи підказок</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="261"/>
+        <location filename="../../launcher/tips_dialog.py" line="183"/>
         <source>Google Photos Takeout</source>
+        <extracomment>Ordre conseillé des modules pour traiter un export Google Photos. Les étapes affichées suivent toujours cet ordre.</extracomment>
         <translation>Google Photos Takeout</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="262"/>
-        <location filename="../../launcher/tips_dialog.py" line="348"/>
+        <location filename="../../launcher/tips_dialog.py" line="184"/>
+        <location filename="../../launcher/tips_dialog.py" line="367"/>
         <source>Précautions</source>
         <translation>Запобіжні заходи</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="263"/>
-        <location filename="../../launcher/tips_dialog.py" line="395"/>
+        <location filename="../../launcher/tips_dialog.py" line="185"/>
+        <location filename="../../launcher/tips_dialog.py" line="414"/>
         <source>Les outils</source>
         <translation>Інструменти</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="316"/>
+        <location filename="../../launcher/tips_dialog.py" line="186"/>
+        <location filename="../../launcher/tips_dialog.py" line="477"/>
+        <source>Qualité et CRF</source>
+        <translation>Якість і CRF</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="335"/>
         <source>De Google Photos à vos dossiers</source>
         <translation>Від Google Фото до ваших папок</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="318"/>
+        <location filename="../../launcher/tips_dialog.py" line="337"/>
         <source>L&apos;ordre recommandé pour traiter un export Google Photos :</source>
         <translation>Рекомендований порядок обробки експорту Google Photos:</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="321"/>
+        <location filename="../../launcher/tips_dialog.py" line="340"/>
         <source>Écartez d&apos;abord les doublons : les étapes suivantes seront plus rapides et plus sûres.</source>
         <translation>Спершу приберіть дублікати: наступні кроки будуть швидшими й безпечнішими.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="323"/>
+        <location filename="../../launcher/tips_dialog.py" line="342"/>
         <source>Convertissez ensuite au format et à la qualité souhaités, par lots.</source>
         <translation>Потім конвертуйте в потрібний формат і якість партіями.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="324"/>
+        <location filename="../../launcher/tips_dialog.py" line="343"/>
         <source>Comparez les effectifs des dossiers. « Vérifier le contenu » compare les octets et peut reconnaître les images réencodées ; les vidéos se comparent à la main.</source>
         <translation>Порівняйте кількість файлів. «Перевірити вміст» порівнює байти та може розпізнавати повторно закодовані зображення; відео порівнюються вручну.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="327"/>
+        <location filename="../../launcher/tips_dialog.py" line="346"/>
         <source>Inscrivez la date de prise de vue dans les noms pour classer les fichiers chronologiquement.</source>
         <translation>Впишіть дату зйомки в назвах, щоб відсортувати файли в хронологічному порядку.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="354"/>
+        <location filename="../../launcher/tips_dialog.py" line="373"/>
         <source>Toujours garder une copie</source>
         <translation>Завжди зберігайте копію</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="358"/>
+        <location filename="../../launcher/tips_dialog.py" line="377"/>
         <source>Vérifier l&apos;espace disque</source>
         <translation>Перевірте місце на диску</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="362"/>
+        <location filename="../../launcher/tips_dialog.py" line="381"/>
         <source>Tester sur un petit lot</source>
         <translation>Тест на невеликій партії</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="366"/>
+        <location filename="../../launcher/tips_dialog.py" line="385"/>
         <source>Laisser la synchronisation tranquille</source>
         <translation>Залиште синхронізацію</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="370"/>
+        <location filename="../../launcher/tips_dialog.py" line="389"/>
         <source>Ne pas interrompre brutalement</source>
         <translation>Не перебивайте різко</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="374"/>
+        <location filename="../../launcher/tips_dialog.py" line="393"/>
         <source>Comparer source et destination</source>
         <translation>Порівняйте джерело та місце призначення</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="375"/>
+        <location filename="../../launcher/tips_dialog.py" line="394"/>
         <source>Après une copie, comparez le contenu. Pour une conversion d&apos;image, activez « Vérifier le contenu » : le dHash reconnaît le JPEG et son AVIF ou WebP. Pour les vidéos, comparez la structure et les effectifs. Gardez le rapport jusqu&apos;à validation.</source>
         <translation>Після копії порівняйте вміст. Для перетворення зображення активуйте «Перевірити вміст»: dHash розпізнає JPEG і його AVIF або WebP. Для відео порівняйте структуру та кількість персоналу. Зберігайте звіт до перевірки.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="397"/>
+        <location filename="../../launcher/tips_dialog.py" line="416"/>
         <source>Ce que fait chaque outil, comment il traite vos fichiers et ce qui protège vos originaux.</source>
         <translation>Що робить кожен інструмент, як він обробляє ваші файли й що захищає оригінали.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="402"/>
+        <location filename="../../launcher/tips_dialog.py" line="421"/>
         <source>Repère les doublons exacts (empreinte BLAKE2b), les images similaires (dHash), les Live Photos et les fichiers modifiés entre deux dossiers A et B. Chaque groupe reste sous votre contrôle : quarantaine réversible par son journal, corbeille système ou suppression définitive, qui revérifie le contenu avant chaque retrait.</source>
         <translation>Знаходить точні дублікати (відбиток BLAKE2b), схожі зображення (dHash), Live Photos і файли, змінені між двома папками A та B. Кожна група залишається під вашим контролем: оборотний карантин через його журнал, системний кошик або видалення назавжди, яке перевіряє вміст перед кожним вилученням.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="408"/>
+        <location filename="../../launcher/tips_dialog.py" line="427"/>
         <source>Lit les fichiers JSON compagnons d&apos;un export Google Photos pour rétablir la date de prise de vue et la position GPS dans les photos et vidéos, via ExifTool. L&apos;analyse affiche l&apos;état de chaque média avant toute écriture ; l&apos;état précédent est enregistré pour permettre l&apos;annulation et une copie binaire de l&apos;original peut être conservée.</source>
         <translation>Читає супутні файли JSON з експорту Google Фото, щоб відновити дату зйомки й координати GPS у фото та відео за допомогою ExifTool. Аналіз показує стан кожного файлу перед будь-яким записом; попередній стан зберігається для скасування, а двійкову копію оригіналу можна зберегти.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="414"/>
+        <location filename="../../launcher/tips_dialog.py" line="433"/>
         <source>Convertit par lots images, vidéos et audio avec FFmpeg, au format et à la qualité choisis, avec profils processeur ou GPU et parallélisme réglable. Chaque sortie est contrôlée et le journal permet de reprendre après un arrêt ; options de nommage, réinjection des JSON Takeout, retrait des métadonnées, désentrelacement des vidéos anciennes et passage en mono des bandes-son d&apos;un seul côté.</source>
         <translation>Пакетно конвертує зображення, відео та аудіо за допомогою FFmpeg у вибраний формат і якість, з профілями CPU або GPU та регульованим паралелізмом. Кожен результат перевіряється, а журнал дозволяє продовжити після зупинки; доступні параметри іменування, повторного внесення JSON Takeout, видалення метаданих, деінтерлейсингу старих відео та переведення однобоких звукових доріжок у моно.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="421"/>
+        <location filename="../../launcher/tips_dialog.py" line="440"/>
         <source>Compare deux dossiers en lecture seule : arborescence et effectifs par type de fichier, puis, en option, contenu par empreinte BLAKE2b et dHash pour les images. Les vidéos ne sont pas analysées et s&apos;ouvrent au double-clic pour une vérification manuelle ; la recherche et l&apos;export du rapport facilitent le contrôle.</source>
         <translation>Порівнює дві папки в режимі лише читання: деревоподібну структуру й кількість файлів за типами, а додатково — вміст за відбитком BLAKE2b і dHash для зображень. Відео не аналізуються й відкриваються подвійним клацанням для ручної перевірки; пошук і експорт звіту спрощують контроль.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="427"/>
+        <location filename="../../launcher/tips_dialog.py" line="446"/>
         <source>Lit la date de prise de vue dans les métadonnées des photos, vidéos et fichiers audio, puis propose un nom (format prêt à l&apos;emploi ou motif personnalisé avec préfixe, type et numéro) avant de l&apos;appliquer. Le contenu et les métadonnées ne changent pas ; les conflits sont signalés, le plan s&apos;exporte en CSV et le dernier renommage peut être annulé.</source>
         <translation>Зчитує дату зйомки з метаданих фото, відео та аудіофайлів, а потім пропонує назву (готовий формат або власний шаблон із префіксом, типом і номером) перед застосуванням. Вміст і метадані не змінюються; конфлікти повідомляються, план експортується в CSV, а останнє перейменування можна скасувати.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="433"/>
+        <location filename="../../launcher/tips_dialog.py" line="452"/>
         <source>Affiche et modifie les métadonnées EXIF, IPTC et XMP des fichiers via ExifTool : ajout ou suppression de tags par lot, préréglages et aperçu ; les autres champs restent en lecture seule. Rien n&apos;est écrit avant « Appliquer les modifications » ; l&apos;état précédent est enregistré pour l&apos;annulation et une copie « _original » peut être conservée par ExifTool.</source>
         <translation>Показує й редагує метадані EXIF, IPTC і XMP файлів через ExifTool: пакетне додавання або видалення тегів, передустановки й попередній перегляд; інші поля доступні лише для читання. Нічого не записується до «Застосувати зміни»; попередній стан зберігається для скасування, а ExifTool може зберегти копію «_original».</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="328"/>
+        <location filename="../../launcher/tips_dialog.py" line="479"/>
+        <source>Comment lire les réglages de qualité de Convert. Gardez d&apos;abord les valeurs de départ, changez un seul curseur à la fois, puis vérifiez le résultat sur quelques fichiers avant tout le lot.</source>
+        <translation>Як читати налаштування якості Convert. Почніть зі стандартних значень, змінюйте один повзунок за раз і перевірте результат на кількох файлах перед усією партією.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="484"/>
+        <source>CRF : la qualité de compression</source>
+        <translation>CRF: якість стиснення</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="504"/>
+        <source>WebP et HEIC se règlent de 0 à 100 : plus la valeur est haute, meilleure est la qualité et plus le fichier est gros (80 par défaut). JPEG se règle aussi en qualité, sur une échelle inversée : 2 donne la meilleure qualité et 31 le fichier le plus léger, avec 3 par défaut. JPEG XL affiche une Distance : 0 signifie sans perte, et plus la valeur est basse, meilleure est l&apos;image (1 par défaut). Les profils VideoToolbox (Mac) n&apos;ont pas de CRF : leur Qualité va de 0 à 100 (65 par défaut). MPEG-4, MPEG-2 et Theora ont leur propre Qualité (4, 4 et 6 par défaut).</source>
+        <translation>WebP і HEIC задаються від 0 до 100: що вище значення, то краща якість і більший файл (типово 80). JPEG також задається якістю, за оберненою шкалою: 2 дає найкращу якість, а 31 — найлегший файл, типово 3. JPEG XL показує Відстань: 0 означає без втрат, і що нижче значення, то краще зображення (типово 1). Профілі VideoToolbox (Mac) не мають CRF: їхня Якість задається від 0 до 100 (типово 65). MPEG-4, MPEG-2 і Theora мають власну Якість (типово 4, 4 і 6).</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="514"/>
+        <source>MP3, AAC, Opus, Vorbis, AC-3 et MP2 se règlent en débit : plus le débit est élevé, meilleure est la qualité et plus le fichier est gros. Les valeurs de départ (128 à 192 kbit/s) suffisent pour la plupart des écoutes ; choisissez plus haut pour un enregistrement à garder. FLAC, ALAC, WAV et AIFF sont sans perte : pour FLAC, le niveau ne change que la taille et la vitesse.</source>
+        <translation>MP3, AAC, Opus, Vorbis, AC-3 і MP2 задаються бітрейтом: що вищий бітрейт, то краща якість і більший файл. Початкових значень (128–192 kbit/s) достатньо для більшості прослуховувань; виберіть вище для запису, який хочете зберегти. FLAC, ALAC, WAV і AIFF стискають без втрат: у FLAC рівень змінює лише розмір і швидкість.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="527"/>
+        <source>Pour garder une image intacte : PNG, TIFF, JPEG 2000, BMP, QOI ou JPEG XL avec Distance 0. Pour l&apos;audio : FLAC, ALAC, WAV ou AIFF. En vidéo, « Original » copie le flux vidéo sans le réencoder ; l&apos;audio se règle séparément. Vidéos HDR : conversion vers le SDR (compatible partout) ou conservation du HDR (AV1 logiciel uniquement : SVT-AV1 ou libaom ; les autres codecs passent toujours en SDR).</source>
+        <translation>Щоб зберегти зображення незмінним: PNG, TIFF, JPEG 2000, BMP, QOI або JPEG XL з Відстанню 0. Для звуку: FLAC, ALAC, WAV або AIFF. У відео «Original» копіює відеопотік без перекодування; звук налаштовується окремо. HDR-відео: перетворення в SDR (сумісне всюди) або збереження HDR (лише програмний AV1: SVT-AV1 або libaom; інші кодеки завжди переходять у SDR).</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="493"/>
+        <source>Preset : vitesse ou compression</source>
+        <translation>Preset: швидкість чи стиснення</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="486"/>
+        <source>Le CRF (Constant Rate Factor) règle la qualité des vidéos AV1, H.264, H.265 et VP9, et des images AVIF : plus le nombre est bas, meilleure est la qualité et plus le fichier est gros. Valeurs de départ : AVIF 39, AV1 40, H.264 23, H.265 26, VP9 32 (encodeurs processeur ; les profils AV1 accélérés par le GPU partent de 32). Plages : 0–51 pour H.264 et H.265, 0–63 pour AV1 et VP9. Baisser le CRF de quelques points suffit souvent ; 0 est rarement utile.</source>
+        <translation>CRF (Constant Rate Factor) визначає якість відео AV1, H.264, H.265 і VP9 та зображень AVIF: що менше число, то краща якість і більший файл. Початкові значення: AVIF 39, AV1 40, H.264 23, H.265 26, VP9 32 (програмні кодувальники; профілі AV1 із прискоренням GPU починаються з 32). Діапазони: 0–51 для H.264 і H.265, 0–63 для AV1 і VP9. Зниження CRF на кілька пунктів часто достатньо; 0 рідко буває корисним.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="495"/>
+        <source>Le preset (parfois nommé Niveau, Effort ou Compression selon le format) règle la vitesse d&apos;encodage : un encodage plus lent donne un fichier plus petit à qualité égale. Les valeurs de départ (medium, 4, 2, 6, 7…) sont un bon équilibre ; choisissez plus rapide pour gagner du temps. Exception : sur ProRes, le réglage Profil va de proxy (léger) à 4444 (qualité maximale) ; plus le profil est haut, meilleure est la qualité et plus le fichier est gros.</source>
+        <translation>Пресет (іноді називається Рівень, Зусилля або Стиснення залежно від формату) визначає швидкість кодування: повільніше кодування дає менший файл за тієї самої якості. Початкові значення (medium, 4, 2, 6, 7…) — хороший баланс; виберіть швидший варіант, щоб заощадити час. Виняток: у ProRes параметр Профіль простягається від proxy (легкий) до 4444 (максимальна якість); що вищий профіль, то краща якість і більший файл.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="502"/>
+        <source>Qualité ou Distance selon le format</source>
+        <translation>Якість або Відстань залежно від формату</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="512"/>
+        <source>Débit audio</source>
+        <translation>Бітрейт аудіо</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="520"/>
+        <source>GPU ou processeur</source>
+        <translation>GPU чи процесор</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="522"/>
+        <source>GPU : plus rapide et libère le processeur, mais à qualité égale le fichier est souvent plus gros. CPU : plus lent, fichiers plus compacts.</source>
+        <translation>GPU: швидше й звільняє процесор, але за тієї самої якості файл часто більший. CPU: повільніше, менші файли.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="525"/>
+        <source>Sans perte et HDR</source>
+        <translation>Без втрат і HDR</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="347"/>
         <source>Terminez par les métadonnées : lecture, complément ou suppression des EXIF, IPTC et XMP.</source>
         <translation>Завершіть метадані: читання, доповнення або видалення EXIF, IPTC і XMP.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="350"/>
+        <location filename="../../launcher/tips_dialog.py" line="369"/>
         <source>Quelques réflexes suffisent pour éviter la plupart des mauvaises surprises lors d&apos;un traitement en lot.</source>
         <translation>Кількох звичок достатньо, щоб уникнути більшості неприємних сюрпризів під час пакетної обробки.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="355"/>
+        <location filename="../../launcher/tips_dialog.py" line="374"/>
         <source>Travaillez sur une copie et conservez l&apos;original intact jusqu&apos;à la vérification finale. En cas d&apos;erreur, il reste toujours récupérable.</source>
         <translation>Працюйте з копією й зберігайте оригінал недоторканим до фінальної перевірки. У разі помилки його завжди можна відновити.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="359"/>
+        <location filename="../../launcher/tips_dialog.py" line="378"/>
         <source>Un export, ses conversions et ses sauvegardes peuvent occuper beaucoup de place. Libérez de l&apos;espace avant de lancer un gros lot.</source>
         <translation>Експорт, його конвертації та резервні копії можуть займати багато місця. Звільніть простір перед запуском великого пакета.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="363"/>
+        <location filename="../../launcher/tips_dialog.py" line="382"/>
         <source>Commencez par quelques fichiers représentatifs, vérifiez le résultat, puis traitez le reste de la bibliothèque.</source>
         <translation>Почніть із кількох типових файлів, перевірте результат, а потім обробіть решту бібліотеки.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="367"/>
+        <location filename="../../launcher/tips_dialog.py" line="386"/>
         <source>Évitez OneDrive, iCloud ou Dropbox pendant le traitement : une synchronisation en cours peut verrouiller ou modifier des fichiers.</source>
         <translation>Уникайте OneDrive, iCloud або Dropbox під час обробки: поточна синхронізація може заблокувати або змінити файли.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="371"/>
+        <location filename="../../launcher/tips_dialog.py" line="390"/>
         <source>Utilisez « Annuler » plutôt que de fermer l&apos;application ou de débrancher un disque pendant une écriture.</source>
         <translation>Використовуйте «Скасувати», а не закривайте програму чи від&apos;єднуйте диск під час запису.</translation>
     </message>
@@ -7247,51 +7340,51 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>UpdateController</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="99"/>
-        <location filename="../../ui/updates_ui.py" line="1600"/>
-        <location filename="../../ui/updates_ui.py" line="1611"/>
-        <location filename="../../ui/updates_ui.py" line="1616"/>
-        <location filename="../../ui/updates_ui.py" line="1696"/>
+        <location filename="../../ui/updates_ui.py" line="98"/>
+        <location filename="../../ui/updates_ui.py" line="1604"/>
+        <location filename="../../ui/updates_ui.py" line="1615"/>
+        <location filename="../../ui/updates_ui.py" line="1620"/>
         <location filename="../../ui/updates_ui.py" line="1700"/>
+        <location filename="../../ui/updates_ui.py" line="1704"/>
         <source>Mises à jour</source>
         <translation>Оновлення</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1601"/>
+        <location filename="../../ui/updates_ui.py" line="1605"/>
         <source>Azimut utilise maintenant la version {version}.</source>
         <translation>Azimut тепер використовує версію {version}.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1612"/>
+        <location filename="../../ui/updates_ui.py" line="1616"/>
         <source>L&apos;installation de la version {version} a échoué : {message}</source>
         <translation>Встановлення версії {version} не вдалося: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1617"/>
+        <location filename="../../ui/updates_ui.py" line="1621"/>
         <source>L&apos;installation de la version {version} a été lancée.</source>
         <translation>Встановлення версії {version} розпочато.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1697"/>
+        <location filename="../../ui/updates_ui.py" line="1701"/>
         <source>Aucune mise à jour n&apos;a été retenue : la release publiée a été ignorée (date ou version incohérente).</source>
         <translation>Оновлення не прийнято: опублікований випуск проігноровано (неузгоджені дата або версія).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1701"/>
+        <location filename="../../ui/updates_ui.py" line="1705"/>
         <source>Azimut est à jour.</source>
         <translation>Azimut оновлено.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="542"/>
-        <location filename="../../ui/updates_ui.py" line="1456"/>
-        <location filename="../../ui/updates_ui.py" line="1504"/>
-        <location filename="../../ui/updates_ui.py" line="1609"/>
-        <location filename="../../ui/updates_ui.py" line="1738"/>
+        <location filename="../../ui/updates_ui.py" line="541"/>
+        <location filename="../../ui/updates_ui.py" line="1460"/>
+        <location filename="../../ui/updates_ui.py" line="1508"/>
+        <location filename="../../ui/updates_ui.py" line="1613"/>
+        <location filename="../../ui/updates_ui.py" line="1742"/>
         <source>Erreur inconnue.</source>
         <translation>Невідома помилка.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="101"/>
+        <location filename="../../ui/updates_ui.py" line="100"/>
         <source>Impossible de vérifier les mises à jour.
 {message}</source>
         <translation>Не вдалося перевірити наявність оновлень.
@@ -7301,256 +7394,256 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>UpdateDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="81"/>
+        <location filename="../../ui/updates_ui.py" line="80"/>
         <source>Ouvrir l&apos;installeur</source>
         <translation>Відкрийте інсталятор</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="83"/>
+        <location filename="../../ui/updates_ui.py" line="82"/>
         <source>Ouvrir le DMG</source>
         <translation>Відкрийте DMG</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="87"/>
+        <location filename="../../ui/updates_ui.py" line="86"/>
         <source>Ouvrir le dossier</source>
         <translation>Відкрити папку</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="694"/>
-        <location filename="../../ui/updates_ui.py" line="980"/>
-        <location filename="../../ui/updates_ui.py" line="990"/>
-        <location filename="../../ui/updates_ui.py" line="1029"/>
-        <location filename="../../ui/updates_ui.py" line="1051"/>
-        <location filename="../../ui/updates_ui.py" line="1067"/>
-        <location filename="../../ui/updates_ui.py" line="1087"/>
-        <location filename="../../ui/updates_ui.py" line="1099"/>
-        <location filename="../../ui/updates_ui.py" line="1122"/>
-        <location filename="../../ui/updates_ui.py" line="1132"/>
-        <location filename="../../ui/updates_ui.py" line="1143"/>
-        <location filename="../../ui/updates_ui.py" line="1165"/>
-        <location filename="../../ui/updates_ui.py" line="1178"/>
-        <location filename="../../ui/updates_ui.py" line="1184"/>
-        <location filename="../../ui/updates_ui.py" line="1195"/>
-        <location filename="../../ui/updates_ui.py" line="1204"/>
-        <location filename="../../ui/updates_ui.py" line="1291"/>
-        <location filename="../../ui/updates_ui.py" line="1304"/>
+        <location filename="../../ui/updates_ui.py" line="693"/>
+        <location filename="../../ui/updates_ui.py" line="982"/>
+        <location filename="../../ui/updates_ui.py" line="992"/>
+        <location filename="../../ui/updates_ui.py" line="1031"/>
+        <location filename="../../ui/updates_ui.py" line="1053"/>
+        <location filename="../../ui/updates_ui.py" line="1069"/>
+        <location filename="../../ui/updates_ui.py" line="1089"/>
+        <location filename="../../ui/updates_ui.py" line="1101"/>
+        <location filename="../../ui/updates_ui.py" line="1124"/>
+        <location filename="../../ui/updates_ui.py" line="1134"/>
+        <location filename="../../ui/updates_ui.py" line="1145"/>
+        <location filename="../../ui/updates_ui.py" line="1167"/>
+        <location filename="../../ui/updates_ui.py" line="1180"/>
+        <location filename="../../ui/updates_ui.py" line="1186"/>
+        <location filename="../../ui/updates_ui.py" line="1197"/>
+        <location filename="../../ui/updates_ui.py" line="1206"/>
+        <location filename="../../ui/updates_ui.py" line="1295"/>
+        <location filename="../../ui/updates_ui.py" line="1308"/>
         <source>Mise à jour d&apos;Azimut</source>
         <translation>Оновлення Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="703"/>
+        <location filename="../../ui/updates_ui.py" line="702"/>
         <source>La version {version} est disponible.</source>
         <translation>Доступна версія {version}.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="709"/>
+        <location filename="../../ui/updates_ui.py" line="708"/>
         <source>Version installée : {version}</source>
         <translation>Встановлена ​​версія: {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="721"/>
+        <location filename="../../ui/updates_ui.py" line="720"/>
         <source>Cette version doit être installée manuellement.</source>
         <translation>Цю версію необхідно встановити вручну.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="726"/>
+        <location filename="../../ui/updates_ui.py" line="725"/>
         <source>Aucun paquet n&apos;est proposé pour cette installation. Ouvrez la page de téléchargement.</source>
         <translation>Для цієї інсталяції пакети не пропонуються. Відкрийте сторінку завантаження.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="730"/>
+        <location filename="../../ui/updates_ui.py" line="729"/>
         <source>Voir les nouveautés</source>
         <translation>Подивіться, що нового</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="743"/>
+        <location filename="../../ui/updates_ui.py" line="745"/>
         <source>Progression du téléchargement</source>
         <translation>Хід завантаження</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="761"/>
+        <location filename="../../ui/updates_ui.py" line="763"/>
         <source>Ignorer cette version</source>
         <translation>Пропустити цю версію</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="764"/>
+        <location filename="../../ui/updates_ui.py" line="766"/>
         <source>Plus tard</source>
         <translation>Пізніше</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="767"/>
+        <location filename="../../ui/updates_ui.py" line="769"/>
         <source>Télécharger la mise à jour</source>
         <translation>Завантажте оновлення</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="770"/>
+        <location filename="../../ui/updates_ui.py" line="772"/>
         <source>Annuler</source>
         <translation>Скасувати</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="778"/>
-        <location filename="../../ui/updates_ui.py" line="1380"/>
+        <location filename="../../ui/updates_ui.py" line="780"/>
+        <location filename="../../ui/updates_ui.py" line="1384"/>
         <source>Fermer</source>
         <translation>Закрити</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="108"/>
-        <location filename="../../ui/updates_ui.py" line="799"/>
-        <location filename="../../ui/updates_ui.py" line="1373"/>
+        <location filename="../../ui/updates_ui.py" line="107"/>
+        <location filename="../../ui/updates_ui.py" line="801"/>
+        <location filename="../../ui/updates_ui.py" line="1377"/>
         <source>Ouvrir la page de téléchargement</source>
         <translation>Відкрити сторінку завантаження</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="79"/>
+        <location filename="../../ui/updates_ui.py" line="78"/>
         <source>Installer et redémarrer</source>
         <translation>Встановіть і перезапустіть</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="85"/>
+        <location filename="../../ui/updates_ui.py" line="84"/>
         <source>Ouvrir dans le centre de logiciels</source>
         <translation>Відкрити в Центрі програмного забезпечення</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="533"/>
-        <location filename="../../ui/updates_ui.py" line="1123"/>
+        <location filename="../../ui/updates_ui.py" line="532"/>
+        <location filename="../../ui/updates_ui.py" line="1125"/>
         <source>L&apos;installation n&apos;a pas pu démarrer. Ouvrez le dossier et installez le paquet manuellement.</source>
         <translation>Не вдалося запустити встановлення. Відкрийте теку та встановіть пакунок вручну.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="693"/>
-        <location filename="../../ui/updates_ui.py" line="1343"/>
+        <location filename="../../ui/updates_ui.py" line="692"/>
+        <location filename="../../ui/updates_ui.py" line="1347"/>
         <source>Installer une ancienne version</source>
         <translation>Встановити старішу версію</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="702"/>
+        <location filename="../../ui/updates_ui.py" line="701"/>
         <source>La version {version} est antérieure à la version installée.</source>
         <translation>Версія {version} старіша за встановлену версію.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="828"/>
+        <location filename="../../ui/updates_ui.py" line="830"/>
         <source>{size} · publiée le {date}</source>
         <translation>{size} · опубліковано на {date}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="832"/>
+        <location filename="../../ui/updates_ui.py" line="834"/>
         <source>Publiée le {date}</source>
         <translation>Опубліковано на {date}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="852"/>
+        <location filename="../../ui/updates_ui.py" line="854"/>
         <source>Terminez le traitement en cours avant d&apos;installer la mise à jour.</source>
         <translation>Завершіть поточну обробку перед встановленням оновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="871"/>
+        <location filename="../../ui/updates_ui.py" line="873"/>
         <source>Téléchargement en cours…</source>
         <translation>Триває завантаження…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="924"/>
+        <location filename="../../ui/updates_ui.py" line="926"/>
         <source>Téléchargement terminé et vérifié.</source>
         <translation>Завантаження завершено та перевірено.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="953"/>
-        <location filename="../../ui/updates_ui.py" line="1302"/>
+        <location filename="../../ui/updates_ui.py" line="955"/>
+        <location filename="../../ui/updates_ui.py" line="1306"/>
         <source>Erreur inconnue.</source>
         <translation>Невідома помилка.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="954"/>
+        <location filename="../../ui/updates_ui.py" line="956"/>
         <source>Téléchargement impossible : {message}</source>
         <translation>Не вдалося завантажити: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="965"/>
+        <location filename="../../ui/updates_ui.py" line="967"/>
         <source>Téléchargement annulé ; il reprendra à cet endroit.</source>
         <translation>Завантаження скасовано; він відновиться в цьому місці.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="981"/>
+        <location filename="../../ui/updates_ui.py" line="983"/>
         <source>Le dossier de téléchargement n&apos;a pas pu être ouvert.</source>
         <translation>Не вдалося відкрити папку завантажень.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="991"/>
-        <location filename="../../ui/updates_ui.py" line="1052"/>
+        <location filename="../../ui/updates_ui.py" line="993"/>
+        <location filename="../../ui/updates_ui.py" line="1054"/>
         <source>Un traitement est en cours. Terminez-le avant d&apos;installer la mise à jour.</source>
         <translation>Проводиться лікування. Завершіть його перед встановленням оновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1001"/>
+        <location filename="../../ui/updates_ui.py" line="1003"/>
         <source>Vérification du fichier…</source>
         <translation>Перевірка файлу…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1030"/>
+        <location filename="../../ui/updates_ui.py" line="1032"/>
         <source>Le fichier téléchargé est incomplet ou a changé. Téléchargez à nouveau la mise à jour.</source>
         <translation>Завантажений файл неповний або змінений. Завантажте оновлення знову.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1305"/>
+        <location filename="../../ui/updates_ui.py" line="1309"/>
         <source>L&apos;installation n&apos;a pas pu être terminée : {message}</source>
         <translation>Не вдалося завершити встановлення: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1100"/>
+        <location filename="../../ui/updates_ui.py" line="1102"/>
         <source>L&apos;installation va demander le mot de passe administrateur, remplacer Azimut et le redémarrer. Continuer ?</source>
         <translation>Встановлення запитає пароль адміністратора, замінить Azimut і перезапустить його. Продовжити?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1144"/>
+        <location filename="../../ui/updates_ui.py" line="1146"/>
         <source>L&apos;installeur va s&apos;ouvrir et fermer Azimut. Continuer ?</source>
         <translation>Інсталятор відкриє та закриє Azimut. Продовжити?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1214"/>
+        <location filename="../../ui/updates_ui.py" line="1216"/>
         <source>Installation de la mise à jour…</source>
         <translation>Встановлення оновлення…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1277"/>
+        <location filename="../../ui/updates_ui.py" line="1281"/>
         <source>Mise à jour installée. Redémarrage…</source>
         <translation>Оновлення встановлено. Перезавантажити…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1292"/>
+        <location filename="../../ui/updates_ui.py" line="1296"/>
         <source>Mise à jour installée. Redémarrez Azimut.</source>
         <translation>Оновлення встановлено. Перезапустіть Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="525"/>
-        <location filename="../../ui/updates_ui.py" line="1088"/>
-        <location filename="../../ui/updates_ui.py" line="1166"/>
+        <location filename="../../ui/updates_ui.py" line="524"/>
+        <location filename="../../ui/updates_ui.py" line="1090"/>
+        <location filename="../../ui/updates_ui.py" line="1168"/>
         <source>L&apos;installeur n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>Не вдалося відкрити програму встановлення. Відкрийте папку та запустіть її вручну.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="529"/>
-        <location filename="../../ui/updates_ui.py" line="1179"/>
+        <location filename="../../ui/updates_ui.py" line="528"/>
+        <location filename="../../ui/updates_ui.py" line="1181"/>
         <source>Le DMG n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>DMG не вдалося відкрити. Відкрийте папку та запустіть її вручну.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1068"/>
-        <location filename="../../ui/updates_ui.py" line="1133"/>
+        <location filename="../../ui/updates_ui.py" line="1070"/>
+        <location filename="../../ui/updates_ui.py" line="1135"/>
         <source>Cette version va remplacer Azimut et le redémarrer. Continuer ?</source>
         <translation>Ця версія замінить Azimut і перезапустить його. Продовжити?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1205"/>
+        <location filename="../../ui/updates_ui.py" line="1207"/>
         <source>Fermez Azimut avant de remplacer l&apos;ancienne version.</source>
         <translation>Закрийте Azimut перед заміною старої версії.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="537"/>
-        <location filename="../../ui/updates_ui.py" line="1196"/>
+        <location filename="../../ui/updates_ui.py" line="536"/>
+        <location filename="../../ui/updates_ui.py" line="1198"/>
         <source>Le paquet a été téléchargé. Installez-le avec le centre de logiciels de votre système.</source>
         <translation>Пакет завантажено. Встановіть його за допомогою центру програмного забезпечення вашої системи.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1185"/>
+        <location filename="../../ui/updates_ui.py" line="1187"/>
         <source>Le paquet va s&apos;ouvrir dans le centre de logiciels. Continuer ?</source>
         <translation>Пакет відкриється в програмному центрі. Продовжити?</translation>
     </message>
@@ -7558,513 +7651,513 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>UpdateErrors</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="121"/>
+        <location filename="../../ui/updates_ui.py" line="120"/>
         <source>Signature de mise à jour invalide.</source>
         <translation>Недійсний підпис оновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="125"/>
+        <location filename="../../ui/updates_ui.py" line="124"/>
         <source>Taille de manifeste invalide.</source>
         <translation>Недійсний розмір маніфесту.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="129"/>
+        <location filename="../../ui/updates_ui.py" line="128"/>
         <source>Taille de signature invalide.</source>
         <translation>Недійсний розмір підпису.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="133"/>
+        <location filename="../../ui/updates_ui.py" line="132"/>
         <source>Signature de mise à jour illisible.</source>
         <translation>Нерозбірливий підпис оновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="137"/>
+        <location filename="../../ui/updates_ui.py" line="136"/>
         <source>Identifiant de clé invalide.</source>
         <translation>Недійсний ідентифікатор ключа.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="141"/>
+        <location filename="../../ui/updates_ui.py" line="140"/>
         <source>Cette mise à jour a été signée par une clé inconnue.</source>
         <translation>Це оновлення було підписано невідомим ключем.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="145"/>
+        <location filename="../../ui/updates_ui.py" line="144"/>
         <source>La signature de la mise à jour ne correspond pas au manifeste.</source>
         <translation>Підпис оновлення не відповідає маніфесту.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="149"/>
+        <location filename="../../ui/updates_ui.py" line="148"/>
         <source>Manifeste de mise à jour illisible.</source>
         <translation>Нечитабельний маніфест оновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="153"/>
+        <location filename="../../ui/updates_ui.py" line="152"/>
         <source>Version de manifeste non prise en charge.</source>
         <translation>Непідтримувана версія маніфесту.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="157"/>
+        <location filename="../../ui/updates_ui.py" line="156"/>
         <source>Champ « {field} » invalide.</source>
         <translation>Недійсне поле &quot;{field}&quot;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="161"/>
+        <location filename="../../ui/updates_ui.py" line="160"/>
         <source>Version invalide dans « {field} ».</source>
         <translation>Недійсна версія в “{field}”.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="165"/>
+        <location filename="../../ui/updates_ui.py" line="164"/>
         <source>Date de publication invalide.</source>
         <translation>Неправильна дата публікації.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="169"/>
+        <location filename="../../ui/updates_ui.py" line="168"/>
         <source>Adresse des notes de version invalide.</source>
         <translation>Недійсна адреса приміток до випуску.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="173"/>
+        <location filename="../../ui/updates_ui.py" line="172"/>
         <source>Adresse des notes de version hors du dépôt officiel.</source>
         <translation>Адреса приміток до випуску поза офіційним репозиторієм.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="177"/>
+        <location filename="../../ui/updates_ui.py" line="176"/>
         <source>Aucun fichier publié dans le manifeste.</source>
         <translation>Немає файлів, опублікованих у маніфесті.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="181"/>
+        <location filename="../../ui/updates_ui.py" line="180"/>
         <source>Identifiant de fichier invalide.</source>
         <translation>Недійсний ідентифікатор файлу.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="185"/>
+        <location filename="../../ui/updates_ui.py" line="184"/>
         <source>Description du fichier « {key} » invalide.</source>
         <translation>Недійсний опис файлу “{key}”.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="189"/>
+        <location filename="../../ui/updates_ui.py" line="188"/>
         <source>Nom de fichier invalide pour « {key} ».</source>
         <translation>Недійсна назва файлу для &quot;{key}&quot;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="193"/>
+        <location filename="../../ui/updates_ui.py" line="192"/>
         <source>Nom de fichier invalide.</source>
         <translation>Недійсне ім&apos;я файлу.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="197"/>
+        <location filename="../../ui/updates_ui.py" line="196"/>
         <source>Le nom du fichier ne correspond pas à la version publiée.</source>
         <translation>Назва файлу не відповідає опублікованій версії.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="201"/>
+        <location filename="../../ui/updates_ui.py" line="200"/>
         <source>Deux fichiers publiés portent le même nom.</source>
         <translation>Два опублікованих файли мають однакові назви.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="205"/>
+        <location filename="../../ui/updates_ui.py" line="204"/>
         <source>Taille de fichier invalide pour « {key} ».</source>
         <translation>Недійсний розмір файлу для &quot;{key}&quot;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="209"/>
+        <location filename="../../ui/updates_ui.py" line="208"/>
         <source>Empreinte SHA-256 invalide pour « {key} ».</source>
         <translation>Недійсний відбиток SHA-256 для &quot;{key}&quot;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="213"/>
+        <location filename="../../ui/updates_ui.py" line="212"/>
         <source>Version client minimale invalide.</source>
         <translation>Недійсна мінімальна версія клієнта.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="217"/>
+        <location filename="../../ui/updates_ui.py" line="216"/>
         <source>Le tag de release ne correspond pas à la version.</source>
         <translation>Тег випуску не відповідає версії.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="221"/>
+        <location filename="../../ui/updates_ui.py" line="220"/>
         <source>Tag de release invalide.</source>
         <translation>Недійсний тег випуску.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="225"/>
+        <location filename="../../ui/updates_ui.py" line="224"/>
         <source>Une mise à jour manuelle est nécessaire.</source>
         <translation>Потрібне оновлення вручну.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="229"/>
+        <location filename="../../ui/updates_ui.py" line="228"/>
         <source>Le certificat HTTPS du serveur n&apos;a pas pu être vérifié. Vérifiez la date de l&apos;ordinateur, puis réessayez.</source>
         <translation>Не вдалося перевірити сертифікат HTTPS сервера. Перевірте дату комп’ютера та повторіть спробу.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="233"/>
+        <location filename="../../ui/updates_ui.py" line="232"/>
         <source>La connexion sécurisée avec le serveur de mises à jour a échoué.</source>
         <translation>Помилка безпечного підключення до сервера оновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="237"/>
+        <location filename="../../ui/updates_ui.py" line="236"/>
         <source>Le nom du serveur de mises à jour n&apos;a pas pu être trouvé (DNS).</source>
         <translation>Ім’я сервера оновлення не знайдено (DNS).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="241"/>
+        <location filename="../../ui/updates_ui.py" line="240"/>
         <source>Le serveur de mises à jour ne répond pas (délai dépassé).</source>
         <translation>Сервер оновлення не відповідає (тайм-аут).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="245"/>
+        <location filename="../../ui/updates_ui.py" line="244"/>
         <source>La connexion au serveur de mises à jour a été refusée.</source>
         <translation>Відмовлено в підключенні до сервера оновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="249"/>
+        <location filename="../../ui/updates_ui.py" line="248"/>
         <source>Le serveur de mises à jour est injoignable ({detail}).</source>
         <translation>Неможливо отримати доступ до сервера оновлення ({detail}).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="253"/>
+        <location filename="../../ui/updates_ui.py" line="252"/>
         <source>Le serveur de mises à jour est injoignable.</source>
         <translation>Сервер оновлення недоступний.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="257"/>
+        <location filename="../../ui/updates_ui.py" line="256"/>
         <source>La redirection de mise à jour a été refusée.</source>
         <translation>Переспрямування оновлення відхилено.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="261"/>
+        <location filename="../../ui/updates_ui.py" line="260"/>
         <source>GitHub a refusé la requête de mise à jour (HTTP 403).</source>
         <translation>GitHub відхилив запит на оновлення (HTTP 403).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="265"/>
+        <location filename="../../ui/updates_ui.py" line="264"/>
         <source>Le serveur de mises à jour ne trouve pas le fichier demandé (HTTP 404).</source>
         <translation>Сервер оновлення не може знайти потрібний файл (HTTP 404).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="269"/>
+        <location filename="../../ui/updates_ui.py" line="268"/>
         <source>Trop de demandes au serveur de mises à jour (HTTP 429). Réessayez plus tard.</source>
         <translation>Забагато запитів до сервера оновлення (HTTP 429). Повторіть спробу пізніше.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="273"/>
+        <location filename="../../ui/updates_ui.py" line="272"/>
         <source>Le serveur de mises à jour a renvoyé une erreur (HTTP {status}).</source>
         <translation>Сервер оновлення повернув помилку (HTTP {status}).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="277"/>
+        <location filename="../../ui/updates_ui.py" line="276"/>
         <source>Réponse HTTP {status}.</source>
         <translation>Відповідь HTTP {status}.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="281"/>
+        <location filename="../../ui/updates_ui.py" line="280"/>
         <source>Réponse de mise à jour incomplète.</source>
         <translation>Неповна відповідь на оновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="285"/>
-        <location filename="../../ui/updates_ui.py" line="365"/>
+        <location filename="../../ui/updates_ui.py" line="284"/>
+        <location filename="../../ui/updates_ui.py" line="364"/>
         <source>Le serveur a renvoyé un contenu compressé inattendu.</source>
         <translation>Сервер повернув неочікуваний стиснений вміст.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="289"/>
+        <location filename="../../ui/updates_ui.py" line="288"/>
         <source>Réponse de mise à jour illisible.</source>
         <translation>Нечитабельна відповідь на оновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="293"/>
+        <location filename="../../ui/updates_ui.py" line="292"/>
         <source>Réponse de mise à jour trop volumineuse.</source>
         <translation>Відповідь оновлення завелика.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="297"/>
+        <location filename="../../ui/updates_ui.py" line="296"/>
         <source>Adresse de mise à jour refusée.</source>
         <translation>Оновлення адреси відхилено.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="301"/>
+        <location filename="../../ui/updates_ui.py" line="300"/>
         <source>Aucun paquet à télécharger pour cette installation.</source>
         <translation>Немає пакетів для завантаження для цієї інсталяції.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="305"/>
+        <location filename="../../ui/updates_ui.py" line="304"/>
         <source>Taille de paquet invalide.</source>
         <translation>Недійсний розмір пакета.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="309"/>
+        <location filename="../../ui/updates_ui.py" line="308"/>
         <source>Nom de paquet invalide.</source>
         <translation>Недійсна назва пакета.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="313"/>
+        <location filename="../../ui/updates_ui.py" line="312"/>
         <source>Le paquet ne correspond pas à cette installation.</source>
         <translation>Пакет не відповідає цій установці.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="317"/>
+        <location filename="../../ui/updates_ui.py" line="316"/>
         <source>L&apos;adresse de téléchargement ne correspond pas au manifeste.</source>
         <translation>Адреса завантаження не відповідає маніфесту.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="321"/>
+        <location filename="../../ui/updates_ui.py" line="320"/>
         <source>Téléchargement en pause après plusieurs échecs réseau. Réessayez plus tard ; la reprise continuera.</source>
         <translation>Завантаження призупинено через численні збої мережі. Спробуйте пізніше; завантаження відновиться.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="325"/>
+        <location filename="../../ui/updates_ui.py" line="324"/>
         <source>Version de cache invalide.</source>
         <translation>Недійсна версія кешу.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="329"/>
+        <location filename="../../ui/updates_ui.py" line="328"/>
         <source>Le dossier de téléchargement est inaccessible.</source>
         <translation>Папка завантажень недоступна.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="333"/>
+        <location filename="../../ui/updates_ui.py" line="332"/>
         <source>L&apos;ancien téléchargement ne peut pas être remplacé.</source>
         <translation>Старе завантаження неможливо перезаписати.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="337"/>
+        <location filename="../../ui/updates_ui.py" line="336"/>
         <source>Le paquet vérifié ne peut pas être installé dans le cache.</source>
         <translation>Перевірений пакет не можна встановити в кеш.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="341"/>
+        <location filename="../../ui/updates_ui.py" line="340"/>
         <source>Espace disque insuffisant pour télécharger la mise à jour.</source>
         <translation>Недостатньо місця на диску для завантаження оновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="345"/>
+        <location filename="../../ui/updates_ui.py" line="344"/>
         <source>L&apos;empreinte SHA-256 du paquet ne correspond pas.</source>
         <translation>Відбиток SHA-256 пакета не збігається.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="349"/>
+        <location filename="../../ui/updates_ui.py" line="348"/>
         <source>Téléchargement impossible.</source>
         <translation>Неможливо завантажити.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="353"/>
+        <location filename="../../ui/updates_ui.py" line="352"/>
         <source>Réponse HTTP {status} pendant le téléchargement.</source>
         <translation>Відповідь HTTP {status} під час завантаження.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="357"/>
+        <location filename="../../ui/updates_ui.py" line="356"/>
         <source>Téléchargement interrompu par le réseau.</source>
         <translation>Завантаження перервано мережею.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="361"/>
+        <location filename="../../ui/updates_ui.py" line="360"/>
         <source>Le fichier de mise à jour ne peut pas être écrit.</source>
         <translation>Неможливо записати файл оновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="417"/>
+        <location filename="../../ui/updates_ui.py" line="416"/>
         <source>Le catalogue de mise à jour est trop ancien.</source>
         <translation>Каталог оновлень занадто старий.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="421"/>
+        <location filename="../../ui/updates_ui.py" line="420"/>
         <source>Le catalogue de mise à jour est daté dans le futur.</source>
         <translation>Оновлення каталогу датовано майбутнім часом.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="425"/>
+        <location filename="../../ui/updates_ui.py" line="424"/>
         <source>Le manifeste ne correspond pas au catalogue signé.</source>
         <translation>Маніфест не відповідає підписаному каталогу.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="429"/>
+        <location filename="../../ui/updates_ui.py" line="428"/>
         <source>Le catalogue de mise à jour est introuvable sur la release.</source>
         <translation>Каталог оновлень не знайдено у випуску.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="433"/>
+        <location filename="../../ui/updates_ui.py" line="432"/>
         <source>Catalogue de mise à jour non configuré.</source>
         <translation>Каталог оновлень не налаштовано.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="437"/>
+        <location filename="../../ui/updates_ui.py" line="436"/>
         <source>La liste des anciennes versions est illisible.</source>
         <translation>Список старіших версій нечитабельний.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="441"/>
+        <location filename="../../ui/updates_ui.py" line="440"/>
         <source>Aucun paquet n&apos;est proposé pour cette version et cette installation.</source>
         <translation>Для цієї версії та цієї інсталяції пакет не пропонується.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="445"/>
+        <location filename="../../ui/updates_ui.py" line="444"/>
         <source>Cette version n&apos;est pas plus ancienne que la version installée.</source>
         <translation>Ця версія не старіша за встановлену версію.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="449"/>
+        <location filename="../../ui/updates_ui.py" line="448"/>
         <source>Le paquet de mise à jour est invalide ou a changé.</source>
         <translation>Пакунок оновлення недійсний або змінився.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="453"/>
+        <location filename="../../ui/updates_ui.py" line="452"/>
         <source>La copie de mise à jour ne peut pas être écrite.</source>
         <translation>Не вдалося записати копію оновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="457"/>
+        <location filename="../../ui/updates_ui.py" line="456"/>
         <source>L&apos;installation actuelle d&apos;Azimut est introuvable.</source>
         <translation>Поточне встановлення Azimut не знайдено.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="461"/>
+        <location filename="../../ui/updates_ui.py" line="460"/>
         <source>L&apos;installation actuelle d&apos;Azimut n&apos;est pas valide.</source>
         <translation>Поточне встановлення Azimut недійсне.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="469"/>
+        <location filename="../../ui/updates_ui.py" line="468"/>
         <source>Le fichier installé ne correspond pas au paquet vérifié.</source>
         <translation>Встановлений файл не відповідає перевіреному пакунку.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="473"/>
+        <location filename="../../ui/updates_ui.py" line="472"/>
         <source>L&apos;ancienne installation ne peut pas être sauvegardée.</source>
         <translation>Не вдалося створити резервну копію попереднього встановлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="477"/>
+        <location filename="../../ui/updates_ui.py" line="476"/>
         <source>Le nouveau fichier ne peut pas être installé.</source>
         <translation>Не вдалося встановити новий файл.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="481"/>
+        <location filename="../../ui/updates_ui.py" line="480"/>
         <source>L&apos;archive de mise à jour est illisible ou invalide.</source>
         <translation>Архів оновлення нечитабельний або недійсний.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="485"/>
+        <location filename="../../ui/updates_ui.py" line="484"/>
         <source>Un outil nécessaire à l&apos;installation est introuvable.</source>
         <translation>Не знайдено інструмент, потрібний для встановлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="489"/>
+        <location filename="../../ui/updates_ui.py" line="488"/>
         <source>Impossible de vérifier la version du nouveau paquet.</source>
         <translation>Не вдалося перевірити версію нового пакунка.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="493"/>
+        <location filename="../../ui/updates_ui.py" line="492"/>
         <source>La version du nouveau paquet ne correspond pas.</source>
         <translation>Версія нового пакунка не збігається.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="497"/>
+        <location filename="../../ui/updates_ui.py" line="496"/>
         <source>La signature du paquet de mise à jour est invalide.</source>
         <translation>Підпис пакунка оновлення недійсний.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="501"/>
+        <location filename="../../ui/updates_ui.py" line="500"/>
         <source>Le gestionnaire de paquets requis est introuvable.</source>
         <translation>Не знайдено потрібний менеджер пакунків.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="505"/>
+        <location filename="../../ui/updates_ui.py" line="504"/>
         <source>La demande d&apos;autorisation administrateur n&apos;a pas pu s&apos;afficher.</source>
         <translation>Не вдалося показати запит прав адміністратора.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="509"/>
+        <location filename="../../ui/updates_ui.py" line="508"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>Права адміністратора відхилено або скасовано.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="513"/>
+        <location filename="../../ui/updates_ui.py" line="512"/>
         <source>Le gestionnaire de paquets n&apos;a pas terminé dans le délai imparti.</source>
         <translation>Менеджер пакунків не завершив роботу у відведений час.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="517"/>
+        <location filename="../../ui/updates_ui.py" line="516"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu installer la mise à jour.</source>
         <translation>Менеджер пакунків не зміг встановити оновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="521"/>
+        <location filename="../../ui/updates_ui.py" line="520"/>
         <source>La mise à jour est installée, mais Azimut n&apos;a pas pu redémarrer.</source>
         <translation>Оновлення встановлено, але Azimut не вдалося перезапустити.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="465"/>
+        <location filename="../../ui/updates_ui.py" line="464"/>
         <source>Le dossier d&apos;installation n&apos;est pas accessible en écriture.</source>
         <translation>Папка встановлення не доступна для запису.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="116"/>
+        <location filename="../../ui/updates_ui.py" line="115"/>
         <source>Catalogue de mise à jour invalide.</source>
         <translation>Недійсний каталог оновлень.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="117"/>
+        <location filename="../../ui/updates_ui.py" line="116"/>
         <source>La mise à jour n&apos;a pas pu être installée.</source>
         <translation>Не вдалося встановити оновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="369"/>
+        <location filename="../../ui/updates_ui.py" line="368"/>
         <source>Contenu de mise à jour illisible.</source>
         <translation>Нечитабельний вміст оновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="373"/>
+        <location filename="../../ui/updates_ui.py" line="372"/>
         <source>Le paquet reçu dépasse la taille annoncée.</source>
         <translation>Отриманий пакет перевищує заявлений розмір.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="377"/>
+        <location filename="../../ui/updates_ui.py" line="376"/>
         <source>Le fichier de mise à jour n&apos;a pas pu être finalisé.</source>
         <translation>Не вдалося завершити файл оновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="381"/>
+        <location filename="../../ui/updates_ui.py" line="380"/>
         <source>Le fichier de mise à jour est introuvable.</source>
         <translation>Не вдалося знайти файл оновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="385"/>
+        <location filename="../../ui/updates_ui.py" line="384"/>
         <source>Téléchargement incomplet ; reprise en cours.</source>
         <translation>Неповне завантаження; триває відновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="389"/>
+        <location filename="../../ui/updates_ui.py" line="388"/>
         <source>Le paquet téléchargé n&apos;a pas la taille annoncée.</source>
         <translation>Розмір завантаженого пакета не відповідає рекламованому.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="393"/>
+        <location filename="../../ui/updates_ui.py" line="392"/>
         <source>Le paquet téléchargé ne peut pas être relu.</source>
         <translation>Завантажений пакет не можна відтворити повторно.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="397"/>
+        <location filename="../../ui/updates_ui.py" line="396"/>
         <source>Le téléchargement n&apos;a pas pu reprendre.</source>
         <translation>Не вдалося відновити завантаження.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="401"/>
+        <location filename="../../ui/updates_ui.py" line="400"/>
         <source>Téléchargement annulé.</source>
         <translation>Завантаження скасовано.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="405"/>
+        <location filename="../../ui/updates_ui.py" line="404"/>
         <source>Le verrou du cache de mise à jour est inaccessible.</source>
         <translation>Блокування кешу оновлень недоступне.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="409"/>
+        <location filename="../../ui/updates_ui.py" line="408"/>
         <source>Le verrou du cache de mise à jour est indisponible.</source>
         <translation>Блокування кешу оновлень недоступне.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="413"/>
+        <location filename="../../ui/updates_ui.py" line="412"/>
         <source>Un autre téléchargement de cette version est déjà en cours.</source>
         <translation>Інше завантаження цієї версії вже триває.</translation>
     </message>
@@ -8175,41 +8268,41 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
         <location filename="../../launcher/welcome_dialog.py" line="736"/>
         <location filename="../../launcher/welcome_dialog.py" line="765"/>
         <location filename="../../launcher/welcome_dialog.py" line="886"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1296"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1297"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1314"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1293"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1294"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1311"/>
         <source>Bienvenue dans Azimut</source>
         <translation>Ласкаво просимо до Azimut</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="766"/>
         <location filename="../../launcher/welcome_dialog.py" line="888"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1299"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1315"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1296"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1312"/>
         <source>Quelques réglages, puis vous êtes prêt.</source>
         <translation>Кілька налаштувань, і ви готові.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1045"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1303"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1369"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1042"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1300"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1363"/>
         <source>Vos outils</source>
         <translation>Ваші інструменти</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1046"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1308"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1371"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1043"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1305"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1365"/>
         <source>Six modules pour préparer, convertir, vérifier et ranger vos médias.</source>
         <translation>Шість модулів для підготовки, конвертації, перевірки та впорядкування медіафайлів.</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="883"/>
-        <location filename="../../launcher/welcome_dialog.py" line="959"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1012"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1313"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1347"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1363"/>
+        <location filename="../../launcher/welcome_dialog.py" line="956"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1009"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1310"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1341"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1357"/>
         <source>Aperçu en direct</source>
         <translation>Живий попередній перегляд</translation>
     </message>
@@ -8217,76 +8310,76 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
         <location filename="../../launcher/welcome_dialog.py" line="857"/>
         <location filename="../../launcher/welcome_dialog.py" line="892"/>
         <location filename="../../launcher/welcome_dialog.py" line="909"/>
-        <location filename="../../launcher/welcome_dialog.py" line="976"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1304"/>
+        <location filename="../../launcher/welcome_dialog.py" line="973"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1301"/>
         <source>Chaque choix s&apos;applique immédiatement ; l&apos;aperçu en tient compte.</source>
         <translation>Кожен вибір застосовується одразу; попередній перегляд це відображає.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1382"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1376"/>
         <source>Ignorer</source>
         <translation>Пропустити</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1384"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1378"/>
         <source>Fermer l&apos;accueil ; les réglages choisis sont conservés.</source>
         <translation>Закрити екран вітання; вибрані налаштування зберігаються.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1278"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1275"/>
         <source>Commencer</source>
         <translation>Почати</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="908"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1301"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1298"/>
         <source>Apparence</source>
         <translation>Зовнішній вигляд</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="975"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1302"/>
+        <location filename="../../launcher/welcome_dialog.py" line="972"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1299"/>
         <source>Icônes</source>
         <translation>Ікони</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1280"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1277"/>
         <source>Ouvrir Azimut avec ces réglages. Vous pourrez les modifier dans Préférences.</source>
         <translation>Відкрити Azimut із цими налаштуваннями. Їх можна змінити пізніше в «Налаштуваннях».</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1346"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1340"/>
         <source>Aperçu de la sélection de ligne</source>
         <translation>Попередній перегляд підсвічування рядка</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1405"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1399"/>
         <source>Les icônes Papicons restent fixes ; choisissez Lucide Animées pour les voir s&apos;animer.</source>
         <translation>Значки Papicons залишаються нерухомими; виберіть Lucide Анімовані, щоб побачити їх у русі.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1409"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1403"/>
         <source>Les animations sont réduites : l&apos;icône reste fixe. Désactivez « Réduire les animations » pour la voir bouger.</source>
         <translation>Анімацію зменшено: значок залишається нерухомим. Вимкніть «Зменшити анімацію», щоб побачити рух.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1413"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1407"/>
         <source>Survolez l&apos;icône : elle s&apos;anime lorsque les animations sont actives.</source>
         <translation>Наведіть курсор на значок: він анімується, коли анімація ввімкнена.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1437"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1431"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: каталог незабаром, з переходом на англійську, а потім французьку.</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="856"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1300"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1297"/>
         <source>Choisissez votre langue</source>
         <translation>Виберіть мову</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1278"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1275"/>
         <source>Suivant</source>
         <translation>Далі</translation>
     </message>

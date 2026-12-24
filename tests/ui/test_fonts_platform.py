@@ -173,6 +173,7 @@ def _face_description(make_font, family: str, filename: str, expected_weight: in
         "version_expected": UPSTREAM_VERSIONS[filename],
         "weight_raw": int(raw.weight()),
         "weight_expected": expected_weight,
+        "hinting": font.hintingPreference().name,
         "valid": raw.isValid(),
         "pixels": _render_pixels(LATIN if filename != BRAND_FONT_FILE else WORDMARK, font),
         "advance": QFontMetricsF(font).horizontalAdvance(LATIN),
@@ -323,6 +324,20 @@ def test_platform_rendered_faces_come_from_bundled_files(qapp):
         face = _face_description(make_font, family, filename, expected_weight)
         problems = _face_problems(face, brand=name == "brand")
         assert problems == [], (name, problems)
+
+
+def test_platform_windows_rendering_uses_no_hinting(qapp):
+    """Hors Windows, le hinting reste celui du système ; sous Windows, il est explicitement nul.
+
+    Qt 6.12 / DirectWrite abîme les traits des graisses moyennes et grasses des polices non
+    hintées (Azimut Sans) avec son rendu asymétrique ; PreferNoHinting force le lissage
+    symétrique. macOS l'ignore (CoreText ne hinte pas), Linux garde son réglage.
+    """
+    expected = (QFont.HintingPreference.PreferNoHinting if sys.platform == "win32"
+                else QFont.HintingPreference.PreferDefaultHinting)
+    for font in (ui_font(point_size=16, weight=QFont.Weight.Medium),
+                 brand_font(24), fixed_font(point_size=12)):
+        assert font.hintingPreference() == expected
 
 
 def test_platform_each_bundled_face_rasterizes(qapp):

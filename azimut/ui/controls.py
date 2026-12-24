@@ -42,14 +42,18 @@ from PySide6.QtWidgets import (
     QAbstractButton,
     QCheckBox,
     QComboBox,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QListView,
     QSizePolicy,
     QSlider,
     QSpinBox,
     QStyle,
     QStyleOptionSlider,
+    QStyleOptionViewItem,
+    QStyledItemDelegate,
     QWidget,
 )
 from shiboken6 import isValid
@@ -67,8 +71,8 @@ from azimut.ui.motion import (
     soft_ellipse,
     spring,
 )
-from azimut.ui.theme import (FILLED_BUTTON_KINDS, ThemeManager, accent_ink, connect_theme, connect_weak, glass_style,
-                             ink_on, normalize_selection_style, scaled, selection_color, token)
+from azimut.ui.theme import (FILLED_BUTTON_KINDS, ThemeManager, accent_ink, action_color, connect_theme, connect_weak,
+                             glass_style, ink_on, normalize_selection_style, scaled, selection_color, token)
 
 
 
@@ -84,11 +88,82 @@ def fit_combo_to_panel(combo: QComboBox, length: int = 10) -> QComboBox:
     return combo
 
 
+class _ComboPopupDelegate(QStyledItemDelegate):
+    """Peint chaque choix du menu déroulant en pastille, avec les jetons du thème."""
+
+    def sizeHint(self, option: QStyleOptionViewItem, index) -> QSize:  # noqa: N802 - API Qt
+        base = super().sizeHint(option, index)
+        text = str(index.data(Qt.ItemDataRole.DisplayRole) or "")
+        width = max(base.width(), option.fontMetrics.horizontalAdvance(text))
+        height = max(base.height(), option.fontMetrics.height() + scaled(10), scaled(30))
+        return QSize(width + scaled(30), height)
+
+    def paint(self, painter: QPainter, option: QStyleOptionViewItem, index) -> None:  # noqa: N802 - API Qt
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setFont(option.font)
+        rect = option.rect.adjusted(scaled(5), scaled(1), -scaled(5), -scaled(1))
+        selected = bool(option.state & QStyle.StateFlag.State_Selected)
+        hovered = bool(option.state & QStyle.StateFlag.State_MouseOver)
+        enabled = bool(option.state & QStyle.StateFlag.State_Enabled)
+        if selected or hovered:
+            fill = action_color() if selected else token("secondary")
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(fill))
+            painter.drawRoundedRect(rect, scaled(6), scaled(6))
+        if selected:
+            ink = accent_ink()
+        else:
+            ink = token("text") if enabled else token("muted")
+        painter.setPen(QColor(ink))
+        text = str(index.data(Qt.ItemDataRole.DisplayRole) or "")
+        inner = rect.adjusted(scaled(10), 0, -scaled(10), 0)
+        text = option.fontMetrics.elidedText(text, Qt.TextElideMode.ElideRight, inner.width())
+        align = (Qt.AlignmentFlag.AlignRight if option.direction == Qt.LayoutDirection.RightToLeft
+                 else Qt.AlignmentFlag.AlignLeft)
+        painter.drawText(inner, int(Qt.AlignmentFlag.AlignVCenter | align), text)
+        painter.restore()
+
+
+class _ComboPopupView(QListView):
+    """Liste du menu déroulant : le fond arrondi est peint par la fenêtre qui la contient."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("ComboPopupView")
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setMouseTracking(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setItemDelegate(_ComboPopupDelegate(self))
+
+
 class NoWheelComboBox(QComboBox):
     """Liste déroulante qui ignore la molette : la page peut défiler sans changer le choix."""
+    _POPUP_NAME = "AzimutComboPopup"
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setView(_ComboPopupView())
 
     def wheelEvent(self, event) -> None:  # noqa: N802 - API Qt
         event.ignore()
+
+    def showPopup(self) -> None:  # noqa: N802 - API Qt
+        self._style_popup()
+        super().showPopup()
+
+    def _style_popup(self) -> None:
+        """Prépare la fenêtre du menu : plaque de verre arrondie, enfants transparents."""
+        manager = ThemeManager.instance()
+        glass = glass_style(manager.theme(), manager.reduce_transparency(), manager.kit())
+        popup = self.view().window()
+        popup.setObjectName(self._POPUP_NAME)
+        popup.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        popup.setAutoFillBackground(False)
+        popup.setStyleSheet(
+            f"QFrame#{self._POPUP_NAME} {{ background-color: {glass['glass_menu']}; "
+            f"border: 1px solid {token('border')}; border-radius: {scaled(10)}px; }}\n"
+            f"QFrame#{self._POPUP_NAME} QWidget {{ background: transparent; border: none; }}")
 
 
 class NoWheelSpinBox(QSpinBox):

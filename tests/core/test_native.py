@@ -452,6 +452,17 @@ def test_digest_files_travaille_meme_si_l_extension_est_absente(monkeypatch):
     assert native.digest_batch(["peu importe"], "full") is None
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="codes Win32 traduits vers errno")
+def test_digest_files_windows_traduit_les_codes_win32(tmp_path):
+    _native_or_skip()
+    missing = tmp_path / "dossier_absent" / "absent.bin"
+    digest, full, error = native.digest_batch([missing], "full")[0]
+    assert digest is None and full is False
+    assert isinstance(error, FileNotFoundError)
+    assert error.errno == errno.ENOENT
+    assert missing.name in str(error)
+
+
 def test_pair_visual_images_parite_et_cas_limites(monkeypatch):
     module = _native_or_skip()
     rng = random.Random(20261218)

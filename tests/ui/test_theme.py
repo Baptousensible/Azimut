@@ -8,7 +8,7 @@ import re
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QPoint
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor, QFont
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTabBar, QVBoxLayout, QWidget
@@ -532,6 +532,40 @@ def test_focus_ring_is_reserved_for_keyboard_navigation():
     assert "\nQPushButton:focus {" not in qss
 
 
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_active_page_button_keeps_its_size_when_focused(manager, qt_app, theme):
+    """Onglet actif (kind primary) : le focus clavier ne change ni sa taille ni sa marge."""
+    manager.apply(qt_app)
+    manager.set_theme(theme)
+    host = QWidget()
+    layout = QVBoxLayout(host)
+    button = QPushButton("Outils")
+    button.setObjectName("AtlasPageButton")
+    button.setCheckable(True)
+    button.setChecked(True)
+    button.setProperty("kind", "primary")
+    layout.addWidget(button)
+    host.resize(220, 80)
+    host.show()
+    host.activateWindow()
+    qt_app.processEvents()
+    try:
+        button.clearFocus()
+        qt_app.processEvents()
+        size_before, hint_before = button.size(), button.sizeHint()
+        button.setFocus(Qt.FocusReason.TabFocusReason)
+        qt_app.processEvents()
+        assert button.hasFocus()
+        assert button.property("keyboardFocus") is True
+        assert button.sizeHint() == hint_before, theme
+        assert button.size() == size_before, theme
+    finally:
+        button.clearFocus()
+        host.close()
+        host.deleteLater()
+        qt_app.processEvents()
+
+
 def _font_size(qss: str, selector: str) -> float:
     """Taille de police déclarée dans le bloc d'un sélecteur de la feuille."""
     for block in qss.split("}"):
@@ -816,6 +850,25 @@ def test_apply_sets_the_font_before_and_after_the_stylesheet(manager, qt_app, mo
 
     assert order == ["font", "sheet", "font"], order
     assert qt_app.font().pointSizeF() == pytest.approx(manager.base_point_size() * 1.25, abs=0.01)
+
+
+def test_apply_requests_no_hinting_on_windows(manager, qt_app, monkeypatch):
+    """La feuille complète ne perd pas la préférence sans hinting sous Windows."""
+    monkeypatch.setattr("azimut.ui.fonts._IS_WINDOWS", True)
+    manager.apply(qt_app)
+    assert qt_app.font().hintingPreference() == QFont.HintingPreference.PreferNoHinting
+    label = QLabel("Titre")
+    label.setProperty("role", "title")
+    label.show()
+    try:
+        qt_app.processEvents()
+        assert int(label.font().weight()) == 600
+        assert label.font().hintingPreference() == QFont.HintingPreference.PreferNoHinting
+        assert label.font().families()[0] == "Azimut Sans"
+    finally:
+        label.close()
+        label.deleteLater()
+        qt_app.processEvents()
 
 
 def test_widget_created_after_apply_follows_the_zoom(manager, qt_app):

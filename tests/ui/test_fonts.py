@@ -24,6 +24,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
 from PySide6.QtGui import QFont, QFontDatabase, QFontMetricsF, QRawFont, QTextLayout
+from PySide6.QtWidgets import QLabel
 
 from azimut.core.font_manifest import UPSTREAM_VERSIONS, validate_fonts
 from azimut.core.paths import resource_path
@@ -40,6 +41,7 @@ from azimut.ui.fonts import (
     brand_font,
     fixed_family,
     fixed_font,
+    ui_base_font,
     ui_font,
 )
 
@@ -279,6 +281,42 @@ def test_ui_font_falls_back_to_the_embedded_script_faces(qapp, text, expected_fa
 
 
 # ── Chasse fixe ──────────────────────────────────────────────────────────────
+@pytest.mark.parametrize(("name", "make_font"), [
+    ("ui-regular", lambda: ui_font(point_size=14)),
+    ("ui-medium", lambda: ui_font(point_size=14, weight=QFont.Weight.Medium)),
+    ("brand", lambda: brand_font(24)),
+    ("fixed", lambda: fixed_font(point_size=12)),
+])
+def test_windows_requests_symmetric_unhinted_rendering(qapp, monkeypatch, name, make_font):
+    """Sous Windows, DirectWrite doit lisser les polices non hintées sans les casser."""
+    monkeypatch.setattr(font_module, "_IS_WINDOWS", True)
+    font = make_font()
+    assert font.hintingPreference() == QFont.HintingPreference.PreferNoHinting, name
+    assert QRawFont.fromFont(font).isValid(), name
+
+
+def test_windows_base_font_and_stylesheet_keep_no_hinting(qapp, monkeypatch):
+    monkeypatch.setattr(font_module, "_IS_WINDOWS", True)
+    base = ui_base_font(QFont(qapp.font()))
+    assert base.hintingPreference() == QFont.HintingPreference.PreferNoHinting
+    label = QLabel("Titre")
+    label.setFont(ui_font(point_size=9, weight=QFont.Weight.Medium))
+    label.setStyleSheet("QLabel { font-weight: 600; }")
+    label.ensurePolished()
+    styled = label.font()
+    assert styled.hintingPreference() == QFont.HintingPreference.PreferNoHinting
+    assert int(styled.weight()) == 600
+    assert styled.families()[0] == UI_FONT_FAMILY
+    assert int(QRawFont.fromFont(styled).weight()) == 600
+
+
+def test_other_platforms_keep_the_system_hinting(qapp, monkeypatch):
+    monkeypatch.setattr(font_module, "_IS_WINDOWS", False)
+    for font in (ui_font(point_size=14), ui_base_font(QFont(qapp.font())),
+                 brand_font(24), fixed_font(point_size=12)):
+        assert font.hintingPreference() == QFont.HintingPreference.PreferDefaultHinting
+
+
 def test_fixed_font_is_embedded_azimut_mono(qapp):
     assert fixed_family() == FIXED_FONT_FAMILY == "Azimut Mono"
     font = fixed_font(point_size=11)

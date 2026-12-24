@@ -31,6 +31,7 @@ from azimut.core.updates import (
 )
 from azimut.ui.controls import HoldConfirmButton
 from azimut.ui.preferences_dialog import PreferencesPage
+from azimut.ui.widgets import LiquidProgressBar
 from azimut.ui.updates_ui import (
     OlderVersionsDialog,
     UpdateController,
@@ -154,6 +155,43 @@ def test_progress_is_converted_to_percent(tmp_path, tmp_prefs):
         assert dialog.progress.value() == 50
     finally:
         dialog.deleteLater()
+
+
+def test_download_progress_has_rounded_ends_at_the_start(qapp, tmp_path, tmp_prefs, monkeypatch):
+    """À 2 %, avec le thème, le coin de la piste reste la gouttière : le départ est arrondi.
+
+    La barre native peint un pavé à coins carrés tant que le remplissage est plus
+    étroit que deux fois son rayon ; la barre Azimut est découpée par la piste.
+    """
+    from azimut.ui.theme import ThemeManager, token
+
+    font, sheet, pal = qapp.font(), qapp.styleSheet(), qapp.palette()
+    manager = ThemeManager(tmp_prefs)
+    monkeypatch.setattr(ThemeManager, "_instance", manager)
+    try:
+        for theme in ("light", "dark"):
+            manager.set_theme(theme)
+            manager.apply(qapp)
+            dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), _result(tmp_path))
+            try:
+                assert isinstance(dialog.progress, LiquidProgressBar)
+                dialog.progress.setRange(0, 100)
+                dialog.progress.setValue(2)
+                dialog.progress.show()
+                dialog.show()
+                qapp.processEvents()
+                image = dialog.progress.grab().toImage()
+                corner = image.pixelColor(1, 1)
+                fill = image.pixelColor(6, dialog.progress.height() // 2)
+                assert corner.name() == token("surface_sunken")
+                assert fill.name() != corner.name()
+            finally:
+                dialog.close()
+                dialog.deleteLater()
+    finally:
+        qapp.setFont(font)
+        qapp.setPalette(pal)
+        qapp.setStyleSheet(sheet)
 
 
 def test_busy_automatic_result_is_deferred_then_opened(qapp, tmp_path, tmp_prefs, monkeypatch):

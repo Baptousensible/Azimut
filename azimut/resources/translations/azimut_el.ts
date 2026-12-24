@@ -72,7 +72,7 @@
     </message>
     <message>
         <location filename="../../launcher/atlas_window.py" line="339"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1380"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1374"/>
         <source>Version {version}</source>
         <translation>Έκδοση {version}</translation>
     </message>
@@ -220,37 +220,37 @@
         <translation>Εμφάνιση, γλώσσα και εξωτερικά εργαλεία</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="631"/>
+        <location filename="../../launcher/atlas_window.py" line="637"/>
         <source>Aucun module disponible.</source>
         <translation>Δεν υπάρχουν διαθέσιμες μονάδες.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="933"/>
+        <location filename="../../launcher/atlas_window.py" line="939"/>
         <source>Binaire(s) requis introuvable(s) : {list}. Indiquez leur chemin dans « Préférences… » ou déposez-les dans le dossier bin/.</source>
         <translation>Δεν βρέθηκαν τα απαιτούμενα δυαδικά: {list}. Ορίστε τη διαδρομή τους στις «Προτιμήσεις…» ή αποθέστε τα στο φάκελο bin/.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="980"/>
+        <location filename="../../launcher/atlas_window.py" line="986"/>
         <source>Merci !</source>
         <translation>ΕΥΧΑΡΙΣΤΩ!</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1169"/>
+        <location filename="../../launcher/atlas_window.py" line="1175"/>
         <source>Fermer les {count} onglets sélectionnés</source>
         <translation>Κλείστε επιλεγμένες {count} καρτέλες</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1171"/>
+        <location filename="../../launcher/atlas_window.py" line="1177"/>
         <source>Fermer l&apos;onglet</source>
         <translation>Κλείσιμο καρτέλας</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1181"/>
+        <location filename="../../launcher/atlas_window.py" line="1187"/>
         <source>{count} onglets sélectionnés — glissez pour les déplacer, Suppr pour les fermer.</source>
         <translation>{count} επιλεγμένες καρτέλες — σύρετε για να τις μετακινήσετε, Διαγραφή για να τις κλείσετε.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1328"/>
+        <location filename="../../launcher/atlas_window.py" line="1334"/>
         <source>Impossible d&apos;ouvrir {name}.
 
 {message}</source>
@@ -259,54 +259,54 @@
 {message}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1363"/>
+        <location filename="../../launcher/atlas_window.py" line="1369"/>
         <source>Les fichiers n&apos;ont pas pu être transmis au module.</source>
         <translation>Δεν ήταν δυνατή η μετάδοση των αρχείων στη μονάδα.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1484"/>
+        <location filename="../../launcher/atlas_window.py" line="1490"/>
         <source>Relance impossible</source>
         <translation>Η επανεκκίνηση απέτυχε</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1485"/>
+        <location filename="../../launcher/atlas_window.py" line="1491"/>
         <source>Azimut n&apos;a pas pu être relancé automatiquement. Fermez puis rouvrez l&apos;application.</source>
         <translation>Δεν ήταν δυνατή η αυτόματη επανεκκίνηση του Azimut. Κλείστε και ανοίξτε ξανά την εφαρμογή.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1505"/>
+        <location filename="../../launcher/atlas_window.py" line="1511"/>
         <source>Traitements en cours</source>
         <translation>Εργασίες σε εξέλιξη</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1506"/>
+        <location filename="../../launcher/atlas_window.py" line="1512"/>
         <source>Traitement en cours dans :
 {modules}</source>
         <translation>Τρέχει σε:
 {modules}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1509"/>
+        <location filename="../../launcher/atlas_window.py" line="1515"/>
         <source>Fermer ces onglets interrompra les traitements en cours.</source>
         <translation>Το κλείσιμο αυτών των καρτελών θα διακόψει την τρέχουσα επεξεργασία.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1511"/>
+        <location filename="../../launcher/atlas_window.py" line="1517"/>
         <source>Fermer cet onglet interrompra le traitement en cours.</source>
         <translation>Το κλείσιμο αυτής της καρτέλας θα σταματήσει την εργασία που εκτελείται.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1513"/>
+        <location filename="../../launcher/atlas_window.py" line="1519"/>
         <source>Fermer Azimut interrompra les traitements en cours.</source>
         <translation>Το κλείσιμο του Azimut θα σταματήσει τις εργασίες που εκτελούνται.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1515"/>
+        <location filename="../../launcher/atlas_window.py" line="1521"/>
         <source>Fermer quand même</source>
         <translation>Κλείσιμο ούτως ή άλλως</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1516"/>
+        <location filename="../../launcher/atlas_window.py" line="1522"/>
         <source>Annuler</source>
         <translation>Ακύρωση</translation>
     </message>
@@ -963,224 +963,224 @@
         <translation>Νήματα</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="292"/>
+        <location filename="../../modules/convert/window.py" line="297"/>
         <source>Démarrer la conversion</source>
         <translation>Έναρξη μετατροπής</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="312"/>
+        <location filename="../../modules/convert/window.py" line="317"/>
         <source>Glissez ici des fichiers ou des dossiers à convertir
 (ou cliquez pour parcourir)</source>
         <translation>Σύρετε αρχεία ή φακέλους για μετατροπή εδώ
 (ή κάντε κλικ για περιήγηση)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="319"/>
+        <location filename="../../modules/convert/window.py" line="324"/>
         <source>Afficher :</source>
         <translation>Εμφάνιση:</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="335"/>
+        <location filename="../../modules/convert/window.py" line="340"/>
         <source>Taille minimale des fichiers affichés</source>
         <translation>Ελάχιστο μέγεθος των εμφανιζόμενων αρχείων</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="344"/>
+        <location filename="../../modules/convert/window.py" line="349"/>
         <source>Taille personnalisée…</source>
         <translation>Προσαρμοσμένο μέγεθος…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="349"/>
+        <location filename="../../modules/convert/window.py" line="354"/>
         <source>Retirer la sélection</source>
         <translation>Κατάργηση επιλογής</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="350"/>
+        <location filename="../../modules/convert/window.py" line="355"/>
         <source>Vider la liste</source>
         <translation>Εκκαθάριση λίστας</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="407"/>
+        <location filename="../../modules/convert/window.py" line="412"/>
         <source>Inclut aussi les fichiers des sous-dossiers quand vous ajoutez un dossier ; décoché, seuls les fichiers directement dans le dossier sont analysés.</source>
         <translation>Περιλαμβάνει και τα αρχεία των υποφακέλων όταν προσθέτετε έναν φάκελο· αν αποεπιλεγεί, αναλύονται μόνο τα αρχεία που βρίσκονται απευθείας στον φάκελο.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="441"/>
+        <location filename="../../modules/convert/window.py" line="446"/>
         <source>Passer en mono</source>
         <translation>Μετατροπή σε μονοφωνικό</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="356"/>
-        <location filename="../../modules/convert/window.py" line="358"/>
-        <location filename="../../modules/convert/window.py" line="749"/>
-        <location filename="../../modules/convert/window.py" line="786"/>
+        <location filename="../../modules/convert/window.py" line="361"/>
+        <location filename="../../modules/convert/window.py" line="363"/>
+        <location filename="../../modules/convert/window.py" line="754"/>
+        <location filename="../../modules/convert/window.py" line="791"/>
         <source>Plein écran</source>
         <translation>Πλήρης οθόνη</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="365"/>
+        <location filename="../../modules/convert/window.py" line="370"/>
         <source>La file est vide : déposez des fichiers ou un dossier ci-dessus.</source>
         <translation>Η ουρά είναι κενή: απόθεση αρχείων ή φακέλου από πάνω.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="385"/>
-        <location filename="../../modules/convert/window.py" line="1966"/>
-        <location filename="../../modules/convert/window.py" line="2256"/>
-        <location filename="../../modules/convert/window.py" line="2274"/>
+        <location filename="../../modules/convert/window.py" line="390"/>
+        <location filename="../../modules/convert/window.py" line="1971"/>
+        <location filename="../../modules/convert/window.py" line="2261"/>
+        <location filename="../../modules/convert/window.py" line="2279"/>
         <source>Pause</source>
         <translation>Διακοπή</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="386"/>
+        <location filename="../../modules/convert/window.py" line="391"/>
         <source>Suspendre le lancement des prochains fichiers</source>
         <translation>Παύση της εκκίνησης των επόμενων αρχείων</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="404"/>
+        <location filename="../../modules/convert/window.py" line="409"/>
         <source>Sortie</source>
         <translation>Εξοδος</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="405"/>
+        <location filename="../../modules/convert/window.py" line="410"/>
         <source>Sous-dossiers</source>
         <translation>Υποφάκελοι</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="412"/>
-        <location filename="../../modules/convert/window.py" line="1761"/>
+        <location filename="../../modules/convert/window.py" line="417"/>
+        <location filename="../../modules/convert/window.py" line="1766"/>
         <source>Sortie…</source>
         <translation>Εξοδος…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="416"/>
+        <location filename="../../modules/convert/window.py" line="421"/>
         <source>Dossier de sortie</source>
         <translation>Φάκελος εξόδου</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="423"/>
+        <location filename="../../modules/convert/window.py" line="428"/>
         <source>Vérifier la sortie…</source>
         <translation>Έλεγχος εξόδου…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="424"/>
+        <location filename="../../modules/convert/window.py" line="429"/>
         <source>Après un arrêt forcé ou un plantage : cherche les fichiers incomplets ou corrompus du dossier de sortie et propose de les supprimer pour les reconvertir.</source>
         <translation>Μετά από αναγκαστική διακοπή ή κατάρρευση: αναζητά ελλιπή ή κατεστραμμένα αρχεία στον φάκελο εξόδου και προτείνει τη διαγραφή τους για επαναμετατροπή.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="428"/>
+        <location filename="../../modules/convert/window.py" line="433"/>
         <source>Aperçu…</source>
         <translation>Πρεμιέρα…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="429"/>
+        <location filename="../../modules/convert/window.py" line="434"/>
         <source>Voir les sorties prévues, la taille des sources et l&apos;espace libre, sans rien écrire.</source>
         <translation>Δείτε αναμενόμενες εξόδους, μεγέθη πηγής και ελεύθερο χώρο, χωρίς να γράψετε τίποτα.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="452"/>
+        <location filename="../../modules/convert/window.py" line="457"/>
         <source>Retirer les métadonnées (date, GPS, appareil)</source>
         <translation>Κατάργηση μεταδεδομένων (ημερομηνία, GPS, συσκευή)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="454"/>
+        <location filename="../../modules/convert/window.py" line="459"/>
         <source>Les fichiers produits ne gardent ni date de prise de vue, ni position GPS, ni modèle d&apos;appareil. Utile avant de partager des photos. Une sortie déjà convertie est refaite pour les retirer.</source>
         <translation>Τα αρχεία που παράγονται δεν διατηρούν την ημερομηνία λήψης, τη θέση GPS ή το μοντέλο της κάμερας. Χρήσιμο πριν από την κοινή χρήση φωτογραφιών. Μια έξοδος που έχει ήδη μετατραπεί επαναλαμβάνεται για να αφαιρεθούν.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="504"/>
-        <location filename="../../modules/convert/window.py" line="512"/>
+        <location filename="../../modules/convert/window.py" line="509"/>
+        <location filename="../../modules/convert/window.py" line="517"/>
         <source>Choisir une destination de sortie</source>
         <translation>Επιλέξτε φάκελο προορισμού</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="522"/>
-        <location filename="../../modules/convert/window.py" line="523"/>
+        <location filename="../../modules/convert/window.py" line="527"/>
+        <location filename="../../modules/convert/window.py" line="528"/>
         <source>Fermer</source>
         <translation>Κλείσιμο</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="528"/>
+        <location filename="../../modules/convert/window.py" line="533"/>
         <source>Aucun dossier de sortie n&apos;est choisi. Choisissez un dossier, ou utilisez le dossier par défaut « &lt;source&gt;_Converted » à côté de chaque dossier ajouté. Un dossier est obligatoire pour les fichiers ajoutés isolément.</source>
         <translation>Δεν έχει επιλεγεί φάκελος εξόδου. Επιλέξτε έναν φάκελο ή χρησιμοποιήστε τον προεπιλεγμένο φάκελο «&lt;source&gt;_Converted» δίπλα σε κάθε φάκελο που προστέθηκε. Ο φάκελος είναι υποχρεωτικός για αρχεία που προστέθηκαν μεμονωμένα.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="897"/>
+        <location filename="../../modules/convert/window.py" line="902"/>
         <source>pillow-heif manquant</source>
         <translation>Το pillow-heif λείπει</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="898"/>
+        <location filename="../../modules/convert/window.py" line="903"/>
         <source>périphérique VA-API absent</source>
         <translation>Λείπει η συσκευή VA-API</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="899"/>
+        <location filename="../../modules/convert/window.py" line="904"/>
         <source>pilote ou GPU ne répond pas</source>
         <translation>πρόγραμμα οδήγησης ή GPU δεν ανταποκρίνεται</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="900"/>
-        <location filename="../../modules/convert/window.py" line="911"/>
+        <location filename="../../modules/convert/window.py" line="905"/>
+        <location filename="../../modules/convert/window.py" line="916"/>
         <source>encodeur manquant</source>
         <translation>λείπει κωδικοποιητής</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1392"/>
+        <location filename="../../modules/convert/window.py" line="1397"/>
         <source>Mono</source>
         <translation>Μονοφωνικό</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1599"/>
+        <location filename="../../modules/convert/window.py" line="1604"/>
         <source>Indisponible quand « Retirer les métadonnées » est coché : les JSON Takeout sont alors toujours recopiés.</source>
         <translation>Μη διαθέσιμο όταν είναι επιλεγμένο το &quot;Κατάργηση μεταδεδομένων&quot;: τα JSON Takeout αντιγράφονται πάντα.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1603"/>
+        <location filename="../../modules/convert/window.py" line="1608"/>
         <source>Indisponible quand « Réinjecter date et GPS des JSON Google Takeout » est décoché : aucun JSON n&apos;est réinjecté.</source>
         <translation>Μη διαθέσιμο όταν δεν είναι επιλεγμένο το &quot;Ημερομηνία επανεισαγωγής και GPS του JSON Google Takeout&quot;: δεν έχει γίνει επανέγχυση του JSON.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1607"/>
+        <location filename="../../modules/convert/window.py" line="1612"/>
         <source>Indisponible quand « Copier aussi les autres fichiers » est décoché : les JSON ne sont pas copiés dans la sortie.</source>
         <translation>Δεν είναι διαθέσιμο όταν δεν είναι επιλεγμένο το &quot;Επίσης αντιγραφή άλλων αρχείων&quot;: Τα JSON δεν αντιγράφονται στην έξοδο.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1834"/>
+        <location filename="../../modules/convert/window.py" line="1839"/>
         <source>{count} fichier(s) à convertir, {size} de sources.</source>
         <translation>Αρχεία {count} για μετατροπή, πηγές {size}.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1838"/>
+        <location filename="../../modules/convert/window.py" line="1843"/>
         <source>{count} fichier(s) ignoré(s) : déjà convertis, sans encodeur ou non pris en charge.</source>
         <translation>{count} παραλειφθέντα αρχεία: έχουν ήδη μετατραπεί, δεν υπάρχει κωδικοποιητής ή δεν υποστηρίζονται.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1845"/>
+        <location filename="../../modules/convert/window.py" line="1850"/>
         <source>Espace libre : {size}.</source>
         <translation>Ελεύθερος χώρος: {size}.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1848"/>
+        <location filename="../../modules/convert/window.py" line="1853"/>
         <source>Espace libre : inconnu.</source>
         <translation>Ελεύθερος χώρος: άγνωστος.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1853"/>
+        <location filename="../../modules/convert/window.py" line="1858"/>
         <source>… et {count} autre(s).</source>
         <translation>…και {count} άλλο(α).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1854"/>
+        <location filename="../../modules/convert/window.py" line="1859"/>
         <source>Aperçu</source>
         <translation>Πρεμιέρα</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1916"/>
+        <location filename="../../modules/convert/window.py" line="1921"/>
         <source>Sortie dans le dossier source</source>
         <translation>Έξοδος στο φάκελο προέλευσης</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2046"/>
+        <location filename="../../modules/convert/window.py" line="2051"/>
         <source>Légende des couleurs :
 {lines}
 
@@ -1191,22 +1191,22 @@ Chaque segment est proportionnel au nombre de fichiers à traiter.</source>
 Κάθε τμήμα είναι ανάλογο με τον αριθμό των αρχείων προς επεξεργασία.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2125"/>
+        <location filename="../../modules/convert/window.py" line="2130"/>
         <source>FFprobe introuvable : les vidéos et les audios ne seront pas contrôlés ; les images le seront toujours quand Pillow sait les ouvrir.</source>
         <translation>Το FFprobe δεν βρέθηκε: τα βίντεο και οι ήχοι δεν θα ελεγχθούν. οι εικόνες θα είναι πάντα εκεί όταν το Pillow ξέρει πώς να τις ανοίξει.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2145"/>
+        <location filename="../../modules/convert/window.py" line="2150"/>
         <source>Aucun dossier de sortie vérifiable (déjà en cours de traitement).</source>
         <translation>Δεν υπάρχουν επαληθεύσιμες εγγραφές εξόδου (ήδη υπό επεξεργασία).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2153"/>
+        <location filename="../../modules/convert/window.py" line="2158"/>
         <source>Vérification : aucun fichier contrôlé ; {count} image(s) non contrôlée(s).</source>
         <translation>Επαλήθευση: δεν έχουν ελεγχθεί αρχεία. {count} μη ελεγχόμενες εικόνες.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2157"/>
+        <location filename="../../modules/convert/window.py" line="2162"/>
         <source>Aucun fichier n&apos;a pu être contrôlé.
 
 {count} image(s) non contrôlée(s) : format non lisible par Pillow.
@@ -1221,70 +1221,70 @@ Dossier(s) :
 {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2182"/>
+        <location filename="../../modules/convert/window.py" line="2187"/>
         <source>illisible ou corrompu</source>
         <translation>δυσανάγνωστο ή κατεστραμμένο</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2257"/>
+        <location filename="../../modules/convert/window.py" line="2262"/>
         <source>Reprise de la conversion.</source>
         <translation>Επανάληψη της μετατροπής.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2260"/>
+        <location filename="../../modules/convert/window.py" line="2265"/>
         <source>Reprendre</source>
         <translation>Για να συνεχίσετε</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2262"/>
+        <location filename="../../modules/convert/window.py" line="2267"/>
         <source>Pause demandée : les fichiers en cours se terminent, puis le lot attend.</source>
         <translation>Ζητήθηκε παύση: Τα τρέχοντα αρχεία τελειώνουν και μετά η παρτίδα περιμένει.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="395"/>
+        <location filename="../../modules/convert/window.py" line="400"/>
         <source>Garder l&apos;extension d&apos;origine dans le nom</source>
         <translation>Διατηρήστε την αρχική επέκταση στο όνομα</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="396"/>
+        <location filename="../../modules/convert/window.py" line="401"/>
         <source>« photo_jpg.avif » au lieu de « photo.avif » : évite les collisions photo.jpg / photo.png et permet de retrouver le JSON Takeout.</source>
         <translation>&quot;photo_jpg.avif&quot; αντί για &quot;photo.avif&quot;: αποφεύγει τις συγκρούσεις photo.jpg / photo.png και σας επιτρέπει να βρείτε το JSON Takeout.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="447"/>
+        <location filename="../../modules/convert/window.py" line="452"/>
         <source>Réinjecter date et GPS des JSON Google Takeout</source>
         <translation>Επανεισαγωγή ημερομηνίας και GPS από JSON Google Takeout</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="448"/>
+        <location filename="../../modules/convert/window.py" line="453"/>
         <source>Si un JSON compagnon est trouvé à côté du fichier, sa date de prise de vue et sa position sont écrites dans le fichier converti (ExifTool).</source>
         <translation>Εάν βρεθεί ένα συνοδευτικό JSON δίπλα στο αρχείο, η ημερομηνία λήψης και η θέση του εγγράφονται στο αρχείο που έχει μετατραπεί (ExifTool).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="461"/>
+        <location filename="../../modules/convert/window.py" line="466"/>
         <source>Copier aussi les autres fichiers (PDF, documents…)</source>
         <translation>Αντιγράψτε επίσης άλλα αρχεία (PDF, έγγραφα κ.λπ.)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="462"/>
+        <location filename="../../modules/convert/window.py" line="467"/>
         <source>Les fichiers qui ne sont ni des images, ni des audios, ni des vidéos sont copiés tels quels dans le dossier de sortie, à la même place que dans la source. Sans cette case, ils sont ignorés.</source>
         <translation>Τα αρχεία που δεν είναι εικόνες, ήχος ή βίντεο αντιγράφονται ως έχουν στο φάκελο εξόδου, στην ίδια θέση όπως στην πηγή. Χωρίς αυτό το πλαίσιο, αγνοούνται.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="467"/>
+        <location filename="../../modules/convert/window.py" line="472"/>
         <source>Ne pas recopier les JSON Takeout déjà réinjectés</source>
         <translation>Μην αντιγράψετε το JSON Takeout που έχει ήδη επανεισαχθεί</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1588"/>
+        <location filename="../../modules/convert/window.py" line="1593"/>
         <source>Les JSON dont la date et la position sont écrites dans le fichier converti ne sont pas copiés dans le dossier de sortie. Rien n&apos;est supprimé : les JSON restent dans le dossier source. Les autres JSON sont copiés.</source>
         <translation>Τα JSON με ημερομηνία και θέση γραμμένα στο αρχείο που έχει μετατραπεί δεν αντιγράφονται στο φάκελο εξόδου. Τίποτα δεν διαγράφεται: το JSON παραμένει στον φάκελο προέλευσης. Το άλλο JSON αντιγράφεται.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="184"/>
-        <location filename="../../modules/convert/window.py" line="486"/>
-        <location filename="../../modules/convert/window.py" line="596"/>
-        <location filename="../../modules/convert/window.py" line="597"/>
+        <location filename="../../modules/convert/window.py" line="491"/>
+        <location filename="../../modules/convert/window.py" line="601"/>
+        <location filename="../../modules/convert/window.py" line="602"/>
         <source>Réglages</source>
         <translation>Ρυθμίσεις</translation>
     </message>
@@ -1299,97 +1299,97 @@ Dossier(s) :
         <translation>Μέγεθος μετά</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="432"/>
+        <location filename="../../modules/convert/window.py" line="437"/>
         <source>Désentrelacer les vidéos entrelacées (VRO, DVD, DV)</source>
         <translation>Deinterlace interlace βίντεο (VRO, DVD, DV)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="434"/>
+        <location filename="../../modules/convert/window.py" line="439"/>
         <source>Un camescope ou un DVD enregistre deux demi-images par image. AV1, VP9 et le WebM ne savent pas transporter l&apos;entrelacement : sans désentrelacement, les mouvements rapides montrent des hachures horizontales. Azimut reconstruit une image par demi-image (bwdif) et double le rythme (25 → 50 images/s) pour garder un mouvement fluide ; les vidéos progressives ne sont pas modifiées. Décochez pour conserver l&apos;entrelacement d&apos;origine.</source>
         <translation>Μια βιντεοκάμερα ή DVD εγγράφει δύο μισά καρέ ανά καρέ. Τα AV1, VP9 και WebM δεν μπορούν να φέρουν σύμπλεξη: χωρίς αποσυμπίεση, οι γρήγορες κινήσεις δείχνουν οριζόντια εκκόλαψη. Το Azimut ανακατασκευάζει ένα καρέ προς μισό καρέ (bwdif) και διπλασιάζει το ρυθμό (25 → 50 καρέ/δευτερόλεπτα) για να διατηρήσει τη ρευστή κίνηση. τα προοδευτικά βίντεο δεν τροποποιούνται. Καταργήστε την επιλογή για να διατηρήσετε το αρχικό σύμπλεγμα.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="443"/>
+        <location filename="../../modules/convert/window.py" line="448"/>
         <source>Analyse le son des vidéos de la file : les passages dont le son n&apos;est que d&apos;un côté sont recentrés en mono, le reste garde sa stéréo ; un second clic annule.</source>
         <translation>Αναλύει τον ήχο των βίντεο στη λίστα: τα τμήματα όπου ο ήχος υπάρχει μόνο από τη μία πλευρά κεντράρονται σε μονοφωνικό, τα υπόλοιπα παραμένουν στερεοφωνικά· ένα δεύτερο κλικ ακυρώνει.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="748"/>
+        <location filename="../../modules/convert/window.py" line="753"/>
         <source>Quitter le plein écran</source>
         <translation>Έξοδος από την πλήρη οθόνη</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1032"/>
+        <location filename="../../modules/convert/window.py" line="1037"/>
         <source>FFmpeg introuvable : matériel GPU indéterminable.</source>
         <translation>Το FFmpeg δεν βρέθηκε: δεν είναι δυνατός ο προσδιορισμός του υλικού GPU.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1048"/>
+        <location filename="../../modules/convert/window.py" line="1053"/>
         <source>Matériel : détection en cours…</source>
         <translation>Υλικό: εντοπισμός…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1049"/>
+        <location filename="../../modules/convert/window.py" line="1054"/>
         <source>Matériel : indéterminé (FFmpeg n&apos;a pas listé ses encodeurs).</source>
         <translation>Υλικό: απροσδιόριστο (το FFmpeg δεν απαρίθμησε τους κωδικοποιητές του).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1059"/>
+        <location filename="../../modules/convert/window.py" line="1064"/>
         <source>GPU : {backends} · pilote ou GPU ne répond pas : {failed}</source>
         <translation>GPU: {backends} · το πρόγραμμα οδήγησης ή η GPU δεν αποκρίνεται: {failed}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1061"/>
+        <location filename="../../modules/convert/window.py" line="1066"/>
         <source>GPU détecté mais le pilote ou le GPU ne répond pas : {failed} ; les profils marqués GPU resteront indisponibles.</source>
         <translation>Εντοπίστηκε GPU αλλά το πρόγραμμα οδήγησης ή η GPU δεν αποκρίνεται: {failed}; τα προφίλ με ένδειξη GPU θα παραμείνουν μη διαθέσιμα.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1064"/>
+        <location filename="../../modules/convert/window.py" line="1069"/>
         <source>Aucune accélération GPU détectée : les profils marqués GPU resteront indisponibles, la conversion se fait par le processeur.</source>
         <translation>Δεν εντοπίστηκε επιτάχυνση GPU: τα προφίλ με ένδειξη GPU θα παραμείνουν μη διαθέσιμα, η μετατροπή γίνεται στον επεξεργαστή.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1066"/>
+        <location filename="../../modules/convert/window.py" line="1071"/>
         <source>GPU : {backends}</source>
         <translation>GPU: {backends}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1364"/>
+        <location filename="../../modules/convert/window.py" line="1369"/>
         <source>≥ {size}</source>
         <translation>≥ {size}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1366"/>
+        <location filename="../../modules/convert/window.py" line="1371"/>
         <source>Afficher les fichiers d&apos;au moins {size}. Cliquez pour choisir un autre seuil.</source>
         <translation>Εμφάνιση αρχείων τουλάχιστον {size}. Κάντε κλικ για να επιλέξετε άλλο όριο.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1379"/>
+        <location filename="../../modules/convert/window.py" line="1384"/>
         <source>Taille minimale</source>
         <translation>Ελάχιστο μέγεθος</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1379"/>
+        <location filename="../../modules/convert/window.py" line="1384"/>
         <source>Afficher les fichiers d&apos;au moins (en Mo) :</source>
         <translation>Εμφάνιση αρχείων τουλάχιστον (σε MB):</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1725"/>
+        <location filename="../../modules/convert/window.py" line="1730"/>
         <source>Choisir le dossier de sortie</source>
         <translation>Επιλέξτε φάκελο εξόδου</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1745"/>
+        <location filename="../../modules/convert/window.py" line="1750"/>
         <source>Laisser vide : « &lt;source&gt;_Converted » à côté de chaque dossier ajouté. Obligatoire pour les fichiers ajoutés isolément.</source>
         <translation>Αφήστε κενό: &quot;&lt;source&gt;_Converted&quot; δίπλα σε κάθε φάκελο που προστέθηκε. Απαιτείται για αρχεία που προστίθενται χωριστά.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1747"/>
+        <location filename="../../modules/convert/window.py" line="1752"/>
         <source>dossier par défaut</source>
         <translation>προεπιλεγμένο φάκελο</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1748"/>
+        <location filename="../../modules/convert/window.py" line="1753"/>
         <source>{hint}
 
 Dossier de sortie : {path}
@@ -1402,44 +1402,44 @@ Cliquez pour choisir un dossier ; clic droit pour revenir au dossier par défaut
 Κάντε κλικ για να επιλέξετε έναν φάκελο. Κάντε δεξί κλικ για να επιστρέψετε στον προεπιλεγμένο φάκελο.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1752"/>
+        <location filename="../../modules/convert/window.py" line="1757"/>
         <source>Dossier de sortie : {path}</source>
         <translation>Φάκελος εξόδου: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1759"/>
+        <location filename="../../modules/convert/window.py" line="1764"/>
         <source>Sortie : {folder}</source>
         <translation>Έξοδος: {folder}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="537"/>
-        <location filename="../../modules/convert/window.py" line="1772"/>
+        <location filename="../../modules/convert/window.py" line="542"/>
+        <location filename="../../modules/convert/window.py" line="1777"/>
         <source>Choisir un dossier…</source>
         <translation>Επιλέξτε φάκελο…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="541"/>
-        <location filename="../../modules/convert/window.py" line="1774"/>
+        <location filename="../../modules/convert/window.py" line="546"/>
+        <location filename="../../modules/convert/window.py" line="1779"/>
         <source>Utiliser le dossier par défaut</source>
         <translation>Χρησιμοποιήστε τον προεπιλεγμένο φάκελο</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1784"/>
+        <location filename="../../modules/convert/window.py" line="1789"/>
         <source>Importer des fichiers</source>
         <translation>Εισαγωγή αρχείων</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1793"/>
+        <location filename="../../modules/convert/window.py" line="1798"/>
         <source>Importer un dossier</source>
         <translation>Εισαγωγή φακέλου</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1891"/>
+        <location filename="../../modules/convert/window.py" line="1896"/>
         <source>Codec indisponible</source>
         <translation>Ο κωδικοποιητής δεν είναι διαθέσιμος</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1892"/>
+        <location filename="../../modules/convert/window.py" line="1897"/>
         <source>Impossible de démarrer : le codec choisi ne peut pas fonctionner ici.
 
 {details}
@@ -1452,7 +1452,7 @@ Choisissez un autre codec, ou vérifiez FFmpeg dans les Préférences.</source>
 Επιλέξτε άλλο κωδικοποιητή ή ελέγξτε το FFmpeg στις Προτιμήσεις.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1917"/>
+        <location filename="../../modules/convert/window.py" line="1922"/>
         <source>Le dossier de sortie est placé dans le dossier source :
 {source}
 
@@ -1467,17 +1467,17 @@ Continuer quand même ?</source>
 Να συνεχίσω πάντως;</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1930"/>
+        <location filename="../../modules/convert/window.py" line="1935"/>
         <source>{base} : {needed} requis, {free} libres</source>
         <translation>{base}: Απαιτείται {needed}, δωρεάν {free}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1934"/>
+        <location filename="../../modules/convert/window.py" line="1939"/>
         <source>Espace disque faible</source>
         <translation>Χαμηλός χώρος στο δίσκο</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1935"/>
+        <location filename="../../modules/convert/window.py" line="1940"/>
         <source>L&apos;espace libre du dossier de sortie semble insuffisant :
 
 {details}
@@ -1490,27 +1490,27 @@ La conversion peut échouer ou laisser des fichiers incomplets. Continuer ?</sou
 Η μετατροπή ενδέχεται να αποτύχει ή να αφήσει ελλιπή αρχεία. Συνέχεια ;</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1959"/>
+        <location filename="../../modules/convert/window.py" line="1964"/>
         <source>Préparation de la conversion…</source>
         <translation>Προετοιμασία μετατροπής…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2118"/>
+        <location filename="../../modules/convert/window.py" line="2123"/>
         <source>Dossier de sortie à vérifier</source>
         <translation>Φάκελος εξόδου προς έλεγχο</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2127"/>
+        <location filename="../../modules/convert/window.py" line="2132"/>
         <source>Vérification de la sortie : {paths}</source>
         <translation>Έλεγχος εξόδου: {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2144"/>
+        <location filename="../../modules/convert/window.py" line="2149"/>
         <source>Aucun dossier de sortie à vérifier.</source>
         <translation>Δεν υπάρχει φάκελος εξόδου προς έλεγχο.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2148"/>
+        <location filename="../../modules/convert/window.py" line="2153"/>
         <source>
 
 {count} image(s) non contrôlée(s) : format non lisible par Pillow.</source>
@@ -1519,12 +1519,12 @@ La conversion peut échouer ou laisser des fichiers incomplets. Continuer ?</sou
 {count} μη ελεγχόμενες εικόνες: μη αναγνώσιμη μορφή από το Pillow.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2163"/>
+        <location filename="../../modules/convert/window.py" line="2168"/>
         <source>Vérification : aucun fichier à contrôler dans : {paths}</source>
         <translation>Επαλήθευση: δεν υπάρχουν αρχεία για check in: {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2166"/>
+        <location filename="../../modules/convert/window.py" line="2171"/>
         <source>Aucun fichier à vérifier.
 
 Dossier(s) :
@@ -1535,20 +1535,20 @@ Dossier(s) :
 {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2169"/>
+        <location filename="../../modules/convert/window.py" line="2174"/>
         <source>Vérification : {count} fichier(s) contrôlé(s), aucun fichier incomplet ou illisible.</source>
         <translation>Έλεγχος: {count} αρχείο(α) ελέγχθηκαν, κανένα ελλιπές ή μη αναγνώσιμο.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2146"/>
-        <location filename="../../modules/convert/window.py" line="2156"/>
-        <location filename="../../modules/convert/window.py" line="2165"/>
-        <location filename="../../modules/convert/window.py" line="2172"/>
+        <location filename="../../modules/convert/window.py" line="2151"/>
+        <location filename="../../modules/convert/window.py" line="2161"/>
+        <location filename="../../modules/convert/window.py" line="2170"/>
+        <location filename="../../modules/convert/window.py" line="2177"/>
         <source>Vérifier la sortie</source>
         <translation>Έλεγχος εξόδου</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2173"/>
+        <location filename="../../modules/convert/window.py" line="2178"/>
         <source>Aucun fichier incomplet ou corrompu n&apos;a été trouvé.
 
 {count} fichier(s) contrôlé(s) dans :
@@ -1559,32 +1559,32 @@ Dossier(s) :
 {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2178"/>
+        <location filename="../../modules/convert/window.py" line="2183"/>
         <source>Vérification : {bad} fichier(s) suspect(s) sur {count} contrôlé(s) ; ne supprimez pas vos originaux.</source>
         <translation>Έλεγχος: {bad} ύποπτο(α) αρχείο(α) από {count} ελεγμένα· μην διαγράψετε τα πρωτότυπα.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2180"/>
+        <location filename="../../modules/convert/window.py" line="2185"/>
         <source>conversion interrompue (fichier temporaire)</source>
         <translation>διακοπείσα μετατροπή (προσωρινό αρχείο)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2181"/>
+        <location filename="../../modules/convert/window.py" line="2186"/>
         <source>taille inattendue : fichier tronqué ?</source>
         <translation>μη αναμενόμενο μέγεθος: κολοβό αρχείο;</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2187"/>
+        <location filename="../../modules/convert/window.py" line="2192"/>
         <source>… et {count} autre(s) fichier(s) suspect(s).</source>
         <translation>… και {count} άλλο ύποπτο αρχείο(α).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2190"/>
+        <location filename="../../modules/convert/window.py" line="2195"/>
         <source>Fichiers à vérifier</source>
         <translation>Αρχεία προς έλεγχο</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2191"/>
+        <location filename="../../modules/convert/window.py" line="2196"/>
         <source>{bad} fichier(s) de la sortie peuvent être incomplets ou corrompus.
 
 Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fichier n&apos;est touché et les originaux ne sont jamais concernés.</source>
@@ -1593,12 +1593,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 Να διαγραφούν; Θα δημιουργηθούν ξανά στην επόμενη μετατροπή· κανένα άλλο αρχείο δεν αγγίζεται και τα πρωτότυπα δεν επηρεάζονται ποτέ.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2213"/>
+        <location filename="../../modules/convert/window.py" line="2218"/>
         <source>{path} : suppression impossible ({error}).</source>
         <translation>{path}: αδυναμία διαγραφής ({error}).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2216"/>
+        <location filename="../../modules/convert/window.py" line="2221"/>
         <source>{count} fichier(s) supprimé(s) ; relancez la conversion pour les recréer.</source>
         <translation>Διαγράφηκαν {count} αρχείο(α)· ξεκινήστε ξανά τη μετατροπή για να δημιουργηθούν.</translation>
     </message>
@@ -1642,80 +1642,80 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
         <translation>Δεν είναι δυνατή η μετατροπή: {reason}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="813"/>
+        <location filename="../../modules/convert/workers.py" line="821"/>
         <source>Parallélisme : copies {copy} · images {image} · audios {audio} · vidéos {video} fichier(s) à la fois.</source>
         <translation>Παραλληλισμός: αντίγραφα {copy} · εικόνες {image} · ήχοι {audio} · βίντεο {video} ταυτόχρονα.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="816"/>
+        <location filename="../../modules/convert/workers.py" line="824"/>
         <source>vidéo</source>
         <translation>βίντεο</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="816"/>
+        <location filename="../../modules/convert/workers.py" line="824"/>
         <source>image</source>
         <translation>εικόνα</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="821"/>
+        <location filename="../../modules/convert/workers.py" line="829"/>
         <source>Parallélisme {kind} : {count} × {threads} threads pour {cpus} cœur(s) ; réduisez le nombre de fichiers simultanés ou le réglage Threads pour éviter la surcharge.</source>
         <translation>Παραλληλισμός {kind}: {count} × {threads} νήματα για {cpus} πυρήνες· μειώστε τον αριθμό ταυτόχρονων αρχείων ή τη ρύθμιση Νήματα για να αποφύγετε υπερφόρτωση.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="832"/>
+        <location filename="../../modules/convert/workers.py" line="840"/>
         <source>Étape {number}/{steps} : {label} ({count} fichier(s), {parallel} en parallèle).</source>
         <translation>Βήμα {number}/{steps}: {label} ({count} αρχεία, {parallel} παράλληλα).</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="52"/>
-        <location filename="../../modules/convert/workers.py" line="858"/>
+        <location filename="../../modules/convert/workers.py" line="866"/>
         <source>{ok} converti(s), {copied} copié(s), {kept} source(s) conservée(s), {skipped} déjà converti(s), {unsupported} non pris en charge, {errors} erreur(s) ; gain : {gain}</source>
         <translation>{ok} μετατράπηκαν, {copied} αντιγράφηκαν, {kept} πηγές διατηρήθηκαν, {skipped} ήδη μετατραπεί, {unsupported} μη υποστηριζόμενα, {errors} σφάλματα; κέρδος: {gain}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="56"/>
-        <location filename="../../modules/convert/workers.py" line="866"/>
+        <location filename="../../modules/convert/workers.py" line="874"/>
         <source> ; métadonnées Takeout : {ok}, sans JSON : {missing}</source>
         <translation> ; μεταδεδομένα Takeout: {ok}, χωρίς JSON: {missing}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="58"/>
-        <location filename="../../modules/convert/workers.py" line="870"/>
+        <location filename="../../modules/convert/workers.py" line="878"/>
         <source> ; JSON Takeout non recopiés : {count}</source>
         <translation> ; JSON Takeout που δεν αντιγράφηκαν: {count}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="59"/>
-        <location filename="../../modules/convert/workers.py" line="873"/>
+        <location filename="../../modules/convert/workers.py" line="881"/>
         <source> ; métadonnées d&apos;origine recopiées : {count}</source>
         <translation> ; αρχικά μεταδεδομένα που αντιγράφηκαν: {count}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="60"/>
-        <location filename="../../modules/convert/workers.py" line="877"/>
+        <location filename="../../modules/convert/workers.py" line="885"/>
         <source> ; métadonnées non recopiées : {count}</source>
         <translation> ; μεταδεδομένα που δεν αντιγράφηκαν: {count}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="61"/>
-        <location filename="../../modules/convert/workers.py" line="881"/>
+        <location filename="../../modules/convert/workers.py" line="889"/>
         <source> ; pistes audio ignorées : {count}</source>
         <translation> ; παράλειψη κομματιών ήχου: {count}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="62"/>
-        <location filename="../../modules/convert/workers.py" line="885"/>
+        <location filename="../../modules/convert/workers.py" line="893"/>
         <source> ; sous-titres ignorés : {count}</source>
         <translation> ; οι υπότιτλοι αγνοήθηκαν: {count}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="63"/>
-        <location filename="../../modules/convert/workers.py" line="889"/>
+        <location filename="../../modules/convert/workers.py" line="897"/>
         <source> ; champs Takeout non inscriptibles : {count}</source>
         <translation> ; πεδία Takeout μη εγγράψιμα: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1007"/>
+        <location filename="../../modules/convert/workers.py" line="1015"/>
         <source>JSON Takeout</source>
         <translation>JSON Takeout</translation>
     </message>
@@ -1723,7 +1723,7 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1712"/>
+        <location filename="../../ui/controls.py" line="1787"/>
         <source>Copié</source>
         <translation>Αντίγραφο</translation>
     </message>
@@ -1731,12 +1731,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1988"/>
+        <location filename="../../ui/controls.py" line="2063"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Κάντε κλικ για έναρξη σε 10 δευτερόλεπτα. Κάντε ξανά κλικ ή κρατήστε το κουμπί πατημένο για ακύρωση της αντίστροφης μέτρησης.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2131"/>
+        <location filename="../../ui/controls.py" line="2206"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Χρόνος που απομένει: {seconds} s</translation>
     </message>
@@ -2769,32 +2769,32 @@ Restaurer ?</source>
 <context>
     <name>DropZone</name>
     <message>
-        <location filename="../../ui/widgets.py" line="1514"/>
+        <location filename="../../ui/widgets.py" line="1519"/>
         <source>Choisir des fichiers…</source>
         <translation>Επιλέξτε αρχεία…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1515"/>
+        <location filename="../../ui/widgets.py" line="1520"/>
         <source>Choisir un dossier…</source>
         <translation>Επιλέξτε φάκελο…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1531"/>
+        <location filename="../../ui/widgets.py" line="1536"/>
         <source>Fichiers acceptés ({masks});;Tous les fichiers (*)</source>
         <translation>Αποδεκτά αρχεία ({masks});;Όλα τα αρχεία (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1533"/>
+        <location filename="../../ui/widgets.py" line="1538"/>
         <source>Tous les fichiers (*)</source>
         <translation>Όλα τα αρχεία (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1534"/>
+        <location filename="../../ui/widgets.py" line="1539"/>
         <source>Choisir des fichiers</source>
         <translation>Επιλέξτε αρχεία</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1542"/>
+        <location filename="../../ui/widgets.py" line="1547"/>
         <source>Choisir un dossier</source>
         <translation>Επιλέξτε έναν φάκελο</translation>
     </message>
@@ -2802,88 +2802,88 @@ Restaurer ?</source>
 <context>
     <name>FileDialog</name>
     <message>
-        <location filename="../../ui/file_dialog.py" line="54"/>
+        <location filename="../../ui/file_dialog.py" line="121"/>
         <source>Emplacement :</source>
         <translation>Τοποθεσία:</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="61"/>
+        <location filename="../../ui/file_dialog.py" line="128"/>
         <source>Nom du fichier :</source>
         <translation>Όνομα αρχείου:</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="55"/>
+        <location filename="../../ui/file_dialog.py" line="122"/>
         <source>Types de fichiers :</source>
         <translation>Τύποι αρχείων:</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="57"/>
+        <location filename="../../ui/file_dialog.py" line="124"/>
         <source>Dossier :</source>
         <translation>Φάκελος:</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="65"/>
+        <location filename="../../ui/file_dialog.py" line="132"/>
         <source>Ouvrir</source>
         <translation>Άνοιγμα</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="63"/>
+        <location filename="../../ui/file_dialog.py" line="130"/>
         <source>Enregistrer</source>
         <translation>Αποθήκευση</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="58"/>
+        <location filename="../../ui/file_dialog.py" line="125"/>
         <source>Choisir</source>
         <translation>Επιλογή</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="66"/>
+        <location filename="../../ui/file_dialog.py" line="133"/>
         <source>Annuler</source>
         <translation>Ακύρωση</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="59"/>
+        <location filename="../../ui/file_dialog.py" line="126"/>
         <source>Dossiers</source>
         <translation>Φάκελοι</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="113"/>
+        <location filename="../../ui/file_dialog.py" line="352"/>
         <source>Tous les fichiers (*)</source>
         <translation>Όλα τα αρχεία (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="118"/>
+        <location filename="../../ui/file_dialog.py" line="357"/>
         <source>Médias ({patterns});;Tous les fichiers (*)</source>
         <translation>Πολυμέσα ({patterns});;Όλα τα αρχεία (*)</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1283"/>
-        <location filename="../../ui/file_dialog.py" line="75"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1280"/>
+        <location filename="../../ui/file_dialog.py" line="314"/>
         <source>Retour</source>
         <translation>Πίσω</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="77"/>
+        <location filename="../../ui/file_dialog.py" line="316"/>
         <source>Avancer</source>
         <translation>Μπροστά</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="79"/>
+        <location filename="../../ui/file_dialog.py" line="318"/>
         <source>Dossier parent</source>
         <translation>Γονικός φάκελος</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="81"/>
+        <location filename="../../ui/file_dialog.py" line="320"/>
         <source>Nouveau dossier</source>
         <translation>Νέος φάκελος</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="83"/>
+        <location filename="../../ui/file_dialog.py" line="322"/>
         <source>Vue en liste</source>
         <translation>Προβολή λίστας</translation>
     </message>
     <message>
-        <location filename="../../ui/file_dialog.py" line="85"/>
+        <location filename="../../ui/file_dialog.py" line="324"/>
         <source>Vue détaillée</source>
         <translation>Προβολή λεπτομερειών</translation>
     </message>
@@ -3037,7 +3037,7 @@ Restaurer ?</source>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1806"/>
+        <location filename="../../ui/controls.py" line="1881"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Πατήστε και κρατήστε πατημένο το κουμπί για επιβεβαίωση.</translation>
     </message>
@@ -3053,7 +3053,7 @@ Restaurer ?</source>
 <context>
     <name>ImportProgress</name>
     <message>
-        <location filename="../../ui/widgets.py" line="862"/>
+        <location filename="../../ui/widgets.py" line="867"/>
         <source>Importation terminée !</source>
         <translation>Η εισαγωγή ολοκληρώθηκε!</translation>
     </message>
@@ -3458,12 +3458,17 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>Κλείσιμο</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1265"/>
+        <location filename="../../ui/module_window.py" line="1213"/>
+        <source>Ouvrir les conseils : {section}</source>
+        <translation>Άνοιγμα συμβουλών: {section}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/module_window.py" line="1304"/>
         <source>Un traitement est en cours : dépôt ignoré.</source>
         <translation>Εκτελείται μια εργασία: η πτώση αγνοήθηκε.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1297"/>
+        <location filename="../../ui/module_window.py" line="1336"/>
         <source>Fermeture reportée : le traitement doit s&apos;arrêter.</source>
         <translation>Αναβλήθηκε το κλείσιμο: η επεξεργασία πρέπει να σταματήσει.</translation>
     </message>
@@ -3504,48 +3509,48 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>OlderVersionsDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1353"/>
+        <location filename="../../ui/updates_ui.py" line="1357"/>
         <source>Choisissez une version antérieure à celle qui est installée.</source>
         <translation>Επιλέξτε έκδοση παλαιότερη από της εγκατεστημένης.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1357"/>
-        <location filename="../../ui/updates_ui.py" line="1412"/>
+        <location filename="../../ui/updates_ui.py" line="1361"/>
+        <location filename="../../ui/updates_ui.py" line="1416"/>
         <source>Chargement des anciennes versions…</source>
         <translation>Φόρτωση παλαιότερων εκδόσεων…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1363"/>
+        <location filename="../../ui/updates_ui.py" line="1367"/>
         <source>Version à installer</source>
         <translation>Έκδοση προς εγκατάσταση</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1376"/>
+        <location filename="../../ui/updates_ui.py" line="1380"/>
         <source>Réessayer</source>
         <translation>Δοκιμή ξανά</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1383"/>
+        <location filename="../../ui/updates_ui.py" line="1387"/>
         <source>Installer cette version</source>
         <translation>Εγκατάσταση αυτής της έκδοσης</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1437"/>
+        <location filename="../../ui/updates_ui.py" line="1441"/>
         <source>Aucune version plus ancienne n&apos;est publiée.</source>
         <translation>Δεν έχει δημοσιευθεί παλαιότερη έκδοση.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1458"/>
+        <location filename="../../ui/updates_ui.py" line="1462"/>
         <source>Impossible de charger les anciennes versions : {message}</source>
         <translation>Αδυναμία φόρτωσης παλαιότερων εκδόσεων: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1479"/>
+        <location filename="../../ui/updates_ui.py" line="1483"/>
         <source>Vérification de la version…</source>
         <translation>Έλεγχος έκδοσης…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1506"/>
+        <location filename="../../ui/updates_ui.py" line="1510"/>
         <source>Impossible de vérifier cette version : {message}</source>
         <translation>Αδυναμία ελέγχου αυτής της έκδοσης: {message}</translation>
     </message>
@@ -3588,19 +3593,19 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PathDropZone</name>
     <message>
-        <location filename="../../ui/widgets.py" line="1569"/>
-        <location filename="../../ui/widgets.py" line="1784"/>
+        <location filename="../../ui/widgets.py" line="1574"/>
+        <location filename="../../ui/widgets.py" line="1789"/>
         <source>Glissez un dossier ici…</source>
         <translation>Σύρετε έναν φάκελο εδώ…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1583"/>
-        <location filename="../../ui/widgets.py" line="1584"/>
+        <location filename="../../ui/widgets.py" line="1588"/>
+        <location filename="../../ui/widgets.py" line="1589"/>
         <source>Effacer le dossier</source>
         <translation>Εκκαθάριση φακέλου</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1787"/>
+        <location filename="../../ui/widgets.py" line="1792"/>
         <source>Glissez un dossier ici ou cliquez pour parcourir</source>
         <translation>Σύρετε έναν φάκελο εδώ ή κάντε κλικ για περιήγηση</translation>
     </message>
@@ -3646,12 +3651,12 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PersistentNotification</name>
     <message>
-        <location filename="../../ui/notification.py" line="630"/>
+        <location filename="../../ui/notification.py" line="639"/>
         <source>Fermer</source>
         <translation>Κοντά</translation>
     </message>
     <message>
-        <location filename="../../ui/notification.py" line="631"/>
+        <location filename="../../ui/notification.py" line="640"/>
         <source>Fermer la notification</source>
         <translation>Κλείσιμο ειδοποίησης</translation>
     </message>
@@ -3728,258 +3733,253 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="139"/>
-        <location filename="../../ui/preferences_dialog.py" line="205"/>
+        <location filename="../../ui/preferences_dialog.py" line="202"/>
         <source>Apparence</source>
         <translation>Εμφάνιση</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1321"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1318"/>
         <location filename="../../ui/preferences_dialog.py" line="144"/>
         <source>Système</source>
         <translation>Σύστημα</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1322"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1319"/>
         <location filename="../../ui/preferences_dialog.py" line="145"/>
         <source>Sombre</source>
         <translation>Σκοτάδι</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1323"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1320"/>
         <location filename="../../ui/preferences_dialog.py" line="146"/>
         <source>Clair</source>
         <translation>Σαφής</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1325"/>
-        <location filename="../../ui/preferences_dialog.py" line="165"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1322"/>
+        <location filename="../../ui/preferences_dialog.py" line="162"/>
         <source>Kit de couleurs</source>
         <translation>Κιτ χρώματος</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1327"/>
-        <location filename="../../ui/preferences_dialog.py" line="157"/>
+        <location filename="../../ui/theme.py" line="498"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1328"/>
-        <location filename="../../ui/preferences_dialog.py" line="158"/>
-        <source>Dune</source>
-        <translation>Dune</translation>
+        <location filename="../../ui/theme.py" line="499"/>
+        <source>Lagon</source>
+        <translation>Lagon</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1329"/>
-        <location filename="../../ui/preferences_dialog.py" line="159"/>
-        <source>Boréale</source>
-        <translation>Boréale</translation>
+        <location filename="../../ui/theme.py" line="500"/>
+        <source>Aurore</source>
+        <translation>Aurore</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1330"/>
-        <location filename="../../ui/preferences_dialog.py" line="160"/>
-        <source>Graphite</source>
-        <translation>Graphite</translation>
+        <location filename="../../ui/theme.py" line="501"/>
+        <source>Signal</source>
+        <translation>Signal</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1331"/>
+        <location filename="../../ui/theme.py" line="502"/>
+        <source>Absinthe</source>
+        <translation>Absinthe</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1326"/>
         <location filename="../../ui/preferences_dialog.py" line="161"/>
-        <source>Améthyste</source>
-        <translation>Améthyste</translation>
-    </message>
-    <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1332"/>
-        <location filename="../../ui/preferences_dialog.py" line="164"/>
         <source>Kit de couleurs de l&apos;interface. Le mode clair ou sombre reste réglé par « Thème ».</source>
         <translation>Κιτ χρώματος διεπαφής. Η φωτεινή ή σκοτεινή λειτουργία παραμένει ρυθμισμένη από το &quot;Θέμα&quot;.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1336"/>
-        <location filename="../../ui/preferences_dialog.py" line="189"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1330"/>
+        <location filename="../../ui/preferences_dialog.py" line="186"/>
         <source>Sélection de ligne</source>
         <translation>Επισήμανση σειράς</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1339"/>
-        <location filename="../../ui/preferences_dialog.py" line="182"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1333"/>
+        <location filename="../../ui/preferences_dialog.py" line="179"/>
         <source>Barre</source>
         <translation>Μπάρα</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1341"/>
-        <location filename="../../ui/preferences_dialog.py" line="183"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1335"/>
+        <location filename="../../ui/preferences_dialog.py" line="180"/>
         <source>Encadré</source>
         <translation>Πλαίσιο</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1342"/>
-        <location filename="../../ui/preferences_dialog.py" line="187"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1336"/>
+        <location filename="../../ui/preferences_dialog.py" line="184"/>
         <source>Marque la ligne choisie dans les tableaux et les arbres : barre orange à gauche, ou fin encadrement orange.</source>
         <translation>Επισημαίνει την επιλεγμένη σειρά στους πίνακες και στα δέντρα: πορτοκαλί μπάρα στα αριστερά ή λεπτό πορτοκαλί πλαίσιο.</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="912"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1319"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1316"/>
         <location filename="../../ui/preferences_dialog.py" line="154"/>
         <source>Thème</source>
         <translation>Θέμα</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="170"/>
+        <location filename="../../ui/preferences_dialog.py" line="167"/>
         <source>Taille du texte</source>
         <translation>Μέγεθος κειμένου</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1354"/>
-        <location filename="../../ui/preferences_dialog.py" line="173"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1348"/>
+        <location filename="../../ui/preferences_dialog.py" line="170"/>
         <source>Papicons</source>
         <translation>Papicons</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1356"/>
-        <location filename="../../ui/preferences_dialog.py" line="174"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1350"/>
+        <location filename="../../ui/preferences_dialog.py" line="171"/>
         <source>Lucide Animées</source>
         <translation>Lucide Κινούμενα</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="177"/>
+        <location filename="../../ui/preferences_dialog.py" line="174"/>
         <source>Papicons : icônes pleines historiques. Lucide Animées : icônes au trait, animées au survol (sans animation si « Réduire les animations » est actif).</source>
         <translation>Papicons: κλασικά γεμάτα εικονίδια. Lucide Κινούμενα: εικονίδια γραμμής, κινούμενα κατά την αιώρηση (χωρίς κίνηση αν οι κινήσεις είναι μειωμένες).</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="979"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1351"/>
-        <location filename="../../ui/preferences_dialog.py" line="179"/>
+        <location filename="../../launcher/welcome_dialog.py" line="976"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1345"/>
+        <location filename="../../ui/preferences_dialog.py" line="176"/>
         <source>Icônes</source>
         <translation>Εικονίδια</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="209"/>
-        <location filename="../../ui/preferences_dialog.py" line="238"/>
+        <location filename="../../ui/preferences_dialog.py" line="206"/>
+        <location filename="../../ui/preferences_dialog.py" line="235"/>
         <source>Accessibilité</source>
         <translation>Προσιτότητα</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1358"/>
-        <location filename="../../ui/preferences_dialog.py" line="212"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1352"/>
+        <location filename="../../ui/preferences_dialog.py" line="209"/>
         <source>Réduire les animations</source>
         <translation>Μειώστε τα κινούμενα σχέδια</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1359"/>
-        <location filename="../../ui/preferences_dialog.py" line="214"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1353"/>
+        <location filename="../../ui/preferences_dialog.py" line="211"/>
         <source>Coupe les animations de capsule, d&apos;en-tête et les icônes d&apos;onglet animées.</source>
         <translation>Κόβει κινούμενα σχέδια κάψουλας, κινούμενα σχέδια κεφαλίδων και εικονίδια καρτελών με κίνηση.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="215"/>
+        <location filename="../../ui/preferences_dialog.py" line="212"/>
         <source>Réduire la transparence</source>
         <translation>Μειώστε τη διαφάνεια</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="217"/>
+        <location filename="../../ui/preferences_dialog.py" line="214"/>
         <source>Rend opaques les surfaces en verre : barres, cartes et dialogues restent nets.</source>
         <translation>Κάνει τις γυάλινες επιφάνειες αδιαφανείς: οι μπάρες, οι κάρτες και οι διάλογοι παραμένουν καθαροί.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="218"/>
+        <location filename="../../ui/preferences_dialog.py" line="215"/>
         <source>Contraste élevé</source>
         <translation>Υψηλή αντίθεση</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="220"/>
+        <location filename="../../ui/preferences_dialog.py" line="217"/>
         <source>Renforce les liserés et l&apos;anneau de focus pour les personnes à basse vision.</source>
         <translation>Ενισχύει τα όρια και τον δακτύλιο εστίασης για άτομα με χαμηλή όραση.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="229"/>
+        <location filename="../../ui/preferences_dialog.py" line="226"/>
         <source>Tant qu&apos;une option n&apos;est pas modifiée ici, elle suit le réglage d&apos;accessibilité du système lorsqu&apos;il est disponible.</source>
         <translation>Μέχρι να αλλάξει μια επιλογή εδώ, ακολουθεί τη ρύθμιση προσβασιμότητας του συστήματος όταν είναι διαθέσιμη.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="283"/>
+        <location filename="../../ui/preferences_dialog.py" line="280"/>
         <source>Retire Azimut de cet ordinateur (paquet, AppImage, archive, Windows, macOS ou Microsoft Store). Vos préférences, votre historique et vos fichiers ne sont pas supprimés.</source>
         <translation>Αφαίρεση του Azimut από αυτόν τον υπολογιστή (πακέτο, AppImage, αρχείο, Windows, macOS ή Microsoft Store). Οι προτιμήσεις, το ιστορικό και τα αρχεία σας δεν διαγράφονται.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="296"/>
-        <location filename="../../ui/preferences_dialog.py" line="317"/>
+        <location filename="../../ui/preferences_dialog.py" line="293"/>
+        <location filename="../../ui/preferences_dialog.py" line="314"/>
         <source>Langue</source>
         <translation>Γλώσσα</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1311"/>
-        <location filename="../../ui/preferences_dialog.py" line="302"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1308"/>
+        <location filename="../../ui/preferences_dialog.py" line="299"/>
         <source>Langue de l&apos;interface</source>
         <translation>Γλώσσα διεπαφής</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="308"/>
+        <location filename="../../ui/preferences_dialog.py" line="305"/>
         <source>« Automatique » suit la langue du système. Les langues marquées « traduction à venir » n&apos;ont pas encore de catalogue : l&apos;anglais, puis le français, sont utilisés. Le changement prend effet au prochain démarrage d&apos;Azimut.</source>
         <translation>Το &quot;Automatic&quot; ακολουθεί τη γλώσσα του συστήματος. Οι γλώσσες που επισημαίνονται ως &quot;μελλοντική μετάφραση&quot; δεν έχουν ακόμη κατάλογο: χρησιμοποιούνται αγγλικά και μετά γαλλικά. Η αλλαγή τίθεται σε ισχύ την επόμενη φορά που θα ξεκινήσετε το Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="321"/>
-        <location filename="../../ui/preferences_dialog.py" line="373"/>
+        <location filename="../../ui/preferences_dialog.py" line="318"/>
+        <location filename="../../ui/preferences_dialog.py" line="370"/>
         <source>Outils externes</source>
         <translation>Εξωτερικά εργαλεία</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="323"/>
+        <location filename="../../ui/preferences_dialog.py" line="320"/>
         <source>Un exemplaire embarqué est utilisé en priorité ; sinon le chemin saisi, puis le PATH du système. Les changements sont enregistrés avec « Enregistrer ».</source>
         <translation>Ένα αντίγραφο επί του σκάφους χρησιμοποιείται κατά προτεραιότητα. Διαφορετικά η διαδρομή εισήχθη, τότε το σύστημα PATH. Οι αλλαγές αποθηκεύονται με &quot;Αποθήκευση&quot;.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="332"/>
+        <location filename="../../ui/preferences_dialog.py" line="329"/>
         <source>Tous les fichiers (*)</source>
         <translation>Όλα τα αρχεία (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="337"/>
+        <location filename="../../ui/preferences_dialog.py" line="334"/>
         <source>Détecter</source>
         <translation>Διακρίνω</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="406"/>
+        <location filename="../../ui/preferences_dialog.py" line="403"/>
         <location filename="../../ui/preferences_dialog.py" line="1090"/>
         <source>Préférences enregistrées.</source>
         <translation>Αποθηκευμένες προτιμήσεις.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="411"/>
+        <location filename="../../ui/preferences_dialog.py" line="408"/>
         <source>Annuler</source>
         <translation>Ματαίωση</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="415"/>
-        <location filename="../../ui/preferences_dialog.py" line="604"/>
+        <location filename="../../ui/preferences_dialog.py" line="412"/>
+        <location filename="../../ui/preferences_dialog.py" line="601"/>
         <source>Enregistrer</source>
         <translation>Εκτός</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1395"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1424"/>
-        <location filename="../../ui/preferences_dialog.py" line="549"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1389"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1418"/>
+        <location filename="../../ui/preferences_dialog.py" line="546"/>
         <source>Automatique (système)</source>
         <translation>Αυτόματο (σύστημα)</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1427"/>
-        <location filename="../../ui/preferences_dialog.py" line="550"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1421"/>
+        <location filename="../../ui/preferences_dialog.py" line="547"/>
         <source>Suit la langue de l&apos;interface du système.</source>
         <translation>Ακολουθεί τη γλώσσα διεπαφής συστήματος.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="558"/>
+        <location filename="../../ui/preferences_dialog.py" line="555"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: κατάλογος που θα έρθει, στα αγγλικά και στη συνέχεια στα γαλλικά.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="604"/>
+        <location filename="../../ui/preferences_dialog.py" line="601"/>
         <source>Enregistrer et relancer</source>
         <translation>Αποθήκευση και επανεκκίνηση</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="197"/>
+        <location filename="../../ui/preferences_dialog.py" line="194"/>
         <source>Aperçu en direct</source>
         <translation>Ζωντανή προεπισκόπηση</translation>
     </message>
@@ -3989,222 +3989,222 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>Ενότητες προτιμήσεων</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="242"/>
-        <location filename="../../ui/preferences_dialog.py" line="252"/>
+        <location filename="../../ui/preferences_dialog.py" line="239"/>
+        <location filename="../../ui/preferences_dialog.py" line="249"/>
         <source>Notifications</source>
         <translation>Ειδοποιήσεις</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="243"/>
+        <location filename="../../ui/preferences_dialog.py" line="240"/>
         <source>Son des notifications</source>
         <translation>Ήχος ειδοποίησης</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="245"/>
+        <location filename="../../ui/preferences_dialog.py" line="242"/>
         <source>Joue un son court lorsqu&apos;un traitement se termine.</source>
         <translation>Παίζει έναν σύντομο ήχο όταν τελειώνει μια θεραπεία.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="256"/>
-        <location filename="../../ui/preferences_dialog.py" line="292"/>
-        <location filename="../../ui/preferences_dialog.py" line="894"/>
+        <location filename="../../ui/preferences_dialog.py" line="253"/>
+        <location filename="../../ui/preferences_dialog.py" line="289"/>
+        <location filename="../../ui/preferences_dialog.py" line="891"/>
         <source>Mises à jour</source>
         <translation>Ενημερώσεις</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="257"/>
+        <location filename="../../ui/preferences_dialog.py" line="254"/>
         <source>Rechercher les mises à jour automatiquement</source>
         <translation>Ελέγξτε για ενημερώσεις αυτόματα</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="260"/>
+        <location filename="../../ui/preferences_dialog.py" line="257"/>
         <source>Azimut vérifie au plus une fois par jour, sans envoyer de données personnelles.</source>
         <translation>Το Azimut ελέγχει το πολύ μία φορά την ημέρα, χωρίς να στέλνει προσωπικά δεδομένα.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="265"/>
+        <location filename="../../ui/preferences_dialog.py" line="262"/>
         <source>La vérification contacte GitHub et ne télécharge rien sans votre accord. Aucune donnée d&apos;utilisation n&apos;est envoyée.</source>
         <translation>Η επαλήθευση επικοινωνεί με το GitHub και δεν ανεβάζει τίποτα χωρίς τη συγκατάθεσή σας. Δεν αποστέλλονται δεδομένα χρήσης.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="270"/>
+        <location filename="../../ui/preferences_dialog.py" line="267"/>
         <source>Vérifier maintenant</source>
         <translation>Ελέγξτε τώρα</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="274"/>
+        <location filename="../../ui/preferences_dialog.py" line="271"/>
         <source>Choisir une ancienne version…</source>
         <translation>Επιλογή παλαιότερης έκδοσης…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="278"/>
+        <location filename="../../ui/preferences_dialog.py" line="275"/>
         <source>Désinstaller Azimut…</source>
         <translation>Απεγκατάσταση Azimut…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="607"/>
+        <location filename="../../ui/preferences_dialog.py" line="604"/>
         <source>Enregistre les préférences et redémarre Azimut pour les appliquer.</source>
         <translation>Αποθηκεύει τις προτιμήσεις και επανεκκινεί το Azimut για να τις εφαρμόσει.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="646"/>
-        <location filename="../../ui/preferences_dialog.py" line="715"/>
+        <location filename="../../ui/preferences_dialog.py" line="643"/>
+        <location filename="../../ui/preferences_dialog.py" line="712"/>
         <source>… non vérifié</source>
         <translation>…δεν επαληθεύτηκε</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="647"/>
-        <location filename="../../ui/preferences_dialog.py" line="716"/>
+        <location filename="../../ui/preferences_dialog.py" line="644"/>
+        <location filename="../../ui/preferences_dialog.py" line="713"/>
         <source>Cliquez sur « Détecter » pour vérifier le chemin saisi.</source>
         <translation>Κάντε κλικ στο «Ανίχνευση» για να ελέγξετε τη διαδρομή που έχετε εισαγάγει.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="686"/>
+        <location filename="../../ui/preferences_dialog.py" line="683"/>
         <source>… vérification</source>
         <translation>… επαλήθευση</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="687"/>
+        <location filename="../../ui/preferences_dialog.py" line="684"/>
         <source>Exécution du binaire saisi pour lire sa version.</source>
         <translation>Εκτέλεση του εισαγόμενου δυαδικού αρχείου για να διαβάσετε την έκδοσή του.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="718"/>
+        <location filename="../../ui/preferences_dialog.py" line="715"/>
         <source>✔ saisi</source>
         <translation>✔ μπήκε</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="719"/>
+        <location filename="../../ui/preferences_dialog.py" line="716"/>
         <source>Chemin saisi, pas encore enregistré.</source>
         <translation>Η διαδρομή εισήχθη, δεν έχει ακόμη αποθηκευτεί.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="721"/>
+        <location filename="../../ui/preferences_dialog.py" line="718"/>
         <source>✖ chemin saisi inutilisable</source>
         <translation>✖ η διαδρομή δεν μπορεί να χρησιμοποιηθεί</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="722"/>
+        <location filename="../../ui/preferences_dialog.py" line="719"/>
         <source>Le fichier saisi n&apos;a pas pu être exécuté.</source>
         <translation>Δεν ήταν δυνατή η εκτέλεση του εισαγόμενου αρχείου.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="767"/>
+        <location filename="../../ui/preferences_dialog.py" line="764"/>
         <source>✖ détection impossible</source>
         <translation>✖ αδύνατη η ανίχνευση</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="768"/>
+        <location filename="../../ui/preferences_dialog.py" line="765"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>Ο εντοπισμός απέτυχε (βλ. αρχείο καταγραφής).</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="895"/>
+        <location filename="../../ui/preferences_dialog.py" line="892"/>
         <source>Les anciennes versions ne sont pas proposées pour cette installation.</source>
         <translation>Οι παλαιότερες εκδόσεις δεν προσφέρονται για αυτή την εγκατάσταση.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="915"/>
+        <location filename="../../ui/preferences_dialog.py" line="912"/>
         <source>Le gestionnaire de paquets requis ou l&apos;autorisation administrateur est indisponible. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>Ο απαιτούμενος διαχειριστής πακέτων ή η άδεια διαχειριστή δεν είναι διαθέσιμα. Απεγκαταστήστε το Azimut με τον διαχειριστή πακέτων σας.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="917"/>
+        <location filename="../../ui/preferences_dialog.py" line="914"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu désinstaller Azimut.</source>
         <translation>Ο διαχειριστής πακέτων δεν μπόρεσε να απεγκαταστήσει το Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="920"/>
+        <location filename="../../ui/preferences_dialog.py" line="917"/>
         <source>La désinstallation automatique n&apos;est pas disponible pour cette installation. Supprimez Azimut avec l&apos;outil prévu par votre système ou manuellement.</source>
         <translation>Η αυτόματη απεγκατάσταση δεν είναι διαθέσιμη για αυτή την εγκατάσταση. Αφαιρέστε το Azimut με το εργαλείο του συστήματός σας ή χειροκίνητα.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="925"/>
+        <location filename="../../ui/preferences_dialog.py" line="922"/>
         <source>Azimut se trouve dans un dossier non modifiable par votre compte. Supprimez-le avec les droits administrateur.</source>
         <translation>Το Azimut βρίσκεται σε φάκελο που δεν μπορεί να τροποποιήσει ο λογαριασμός σας. Αφαιρέστε το με δικαιώματα διαχειριστή.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="923"/>
+        <location filename="../../ui/preferences_dialog.py" line="920"/>
         <source>L&apos;emplacement de l&apos;installation n&apos;a pas pu être vérifié. Supprimez Azimut manuellement.</source>
         <translation>Δεν ήταν δυνατός ο έλεγχος της θέσης εγκατάστασης. Αφαιρέστε το Azimut χειροκίνητα.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="928"/>
+        <location filename="../../ui/preferences_dialog.py" line="925"/>
         <source>Le paquet système de cette installation n&apos;a pas pu être identifié. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>Δεν ήταν δυνατός ο εντοπισμός του πακέτου συστήματος αυτής της εγκατάστασης. Απεγκαταστήστε το Azimut με τον διαχειριστή πακέτων σας.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="933"/>
+        <location filename="../../ui/preferences_dialog.py" line="930"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>Η άδεια διαχειριστή απορρίφθηκε ή ακυρώθηκε.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="935"/>
+        <location filename="../../ui/preferences_dialog.py" line="932"/>
         <source>La désinstallation a dépassé le délai imparti.</source>
         <translation>Η απεγκατάσταση υπερέβη το χρονικό όριο.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="939"/>
+        <location filename="../../ui/preferences_dialog.py" line="936"/>
         <source>Azimut est installé depuis le Microsoft Store : désinstallez-le dans Paramètres → Applications.</source>
         <translation>Το Azimut είναι εγκατεστημένο από το Microsoft Store: απεγκαταστήστε το στις Ρυθμίσεις → Εφαρμογές.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="946"/>
+        <location filename="../../ui/preferences_dialog.py" line="943"/>
         <source>La désinstallation a échoué.</source>
         <translation>Η απεγκατάσταση απέτυχε.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="971"/>
-        <location filename="../../ui/preferences_dialog.py" line="985"/>
-        <location filename="../../ui/preferences_dialog.py" line="1009"/>
-        <location filename="../../ui/preferences_dialog.py" line="1019"/>
-        <location filename="../../ui/preferences_dialog.py" line="1024"/>
-        <location filename="../../ui/preferences_dialog.py" line="1030"/>
+        <location filename="../../ui/preferences_dialog.py" line="968"/>
+        <location filename="../../ui/preferences_dialog.py" line="983"/>
+        <location filename="../../ui/preferences_dialog.py" line="1007"/>
+        <location filename="../../ui/preferences_dialog.py" line="1017"/>
+        <location filename="../../ui/preferences_dialog.py" line="1023"/>
+        <location filename="../../ui/preferences_dialog.py" line="1029"/>
         <source>Désinstaller Azimut</source>
         <translation>Απεγκατάσταση Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="972"/>
+        <location filename="../../ui/preferences_dialog.py" line="969"/>
         <source>Un traitement est en cours. Terminez-le avant de désinstaller Azimut.</source>
         <translation>Εκτελείται μια εργασία. Ολοκληρώστε την πριν απεγκαταστήσετε το Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="989"/>
+        <location filename="../../ui/preferences_dialog.py" line="987"/>
         <source>Désinstaller le paquet « {package} » avec le gestionnaire de paquets de votre système ? Une autorisation administrateur sera demandée. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Απεγκατάσταση του πακέτου « {package} » με τον διαχειριστή πακέτων του συστήματός σας; Θα ζητηθεί άδεια διαχειριστή. Οι προτιμήσεις και τα αρχεία σας δεν θα διαγραφούν.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="994"/>
+        <location filename="../../ui/preferences_dialog.py" line="992"/>
         <source>Supprimer le fichier AppImage « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Διαγραφή του αρχείου AppImage « {path} »; Οι προτιμήσεις και τα αρχεία σας δεν θα διαγραφούν.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="998"/>
+        <location filename="../../ui/preferences_dialog.py" line="996"/>
         <source>Lancer le désinstalleur Windows d&apos;Azimut ? Azimut va se fermer. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Εκκίνηση του προγράμματος απεγκατάστασης των Windows για το Azimut; Το Azimut θα κλείσει. Οι προτιμήσεις και τα αρχεία σας δεν θα διαγραφούν.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1002"/>
+        <location filename="../../ui/preferences_dialog.py" line="1000"/>
         <source>Déplacer « {path} » dans la Corbeille ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Μετακίνηση του « {path} » στον Κάδο Ανακύκλωσης; Οι προτιμήσεις και τα αρχεία σας δεν θα διαγραφούν.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1006"/>
+        <location filename="../../ui/preferences_dialog.py" line="1004"/>
         <source>Supprimer le dossier d&apos;installation « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Διαγραφή του φακέλου εγκατάστασης « {path} »; Οι προτιμήσεις και τα αρχεία σας δεν θα διαγραφούν.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1020"/>
+        <location filename="../../ui/preferences_dialog.py" line="1018"/>
         <source>La désinstallation a échoué : {message}</source>
         <translation>Η απεγκατάσταση απέτυχε: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1025"/>
+        <location filename="../../ui/preferences_dialog.py" line="1024"/>
         <source>Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés.</source>
         <translation>Το Azimut απεγκαταστάθηκε. Οι προτιμήσεις και τα αρχεία σας διατηρούνται.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1031"/>
+        <location filename="../../ui/preferences_dialog.py" line="1030"/>
         <source>La suppression n&apos;a pas pu être lancée. Supprimez Azimut manuellement : {path}</source>
         <translation>Δεν ήταν δυνατή η έναρξη της αφαίρεσης. Αφαιρέστε το Azimut χειροκίνητα: {path}</translation>
     </message>
@@ -4222,278 +4222,300 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>Profiles</name>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="90"/>
+        <location filename="../../modules/convert/profiles.py" line="91"/>
+        <location filename="../../modules/convert/profiles.py" line="137"/>
+        <location filename="../../modules/convert/profiles.py" line="324"/>
         <source>Copie telle quelle</source>
         <extracomment>Formats de camescope, de DVD et de télévision, où l&apos;entrelacement est la règle plutôt que l&apos;exception (le .avi y figure pour les captures DV). Leurs sorties déjà converties doivent être refaites pour perdre les hachures (voir ``engine.fingerprint_for``). Les conteneurs modernes (.mp4, .mkv, .mov) en sont exclus : un appareil photo ou un téléphone y écrit du progressif, et refaire ces vidéos ne corrigerait rien. Un .avi progressif déjà converti sera simplement refait une fois, sans dommage.</extracomment>
         <translation>Αντίγραφο ως έχει</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="91"/>
+        <location filename="../../modules/convert/profiles.py" line="92"/>
         <source>Fichier ni image, ni vidéo, ni audio : copié sans modification dans le dossier de sortie.</source>
         <translation>Ούτε εικόνα, ούτε βίντεο, ούτε ήχος: αντιγράφεται χωρίς αλλαγές στον φάκελο εξόδου.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="101"/>
+        <location filename="../../modules/convert/profiles.py" line="97"/>
+        <source>Copie les fichiers tels quels dans le dossier de sortie, sans conversion : à choisir pour ne convertir qu&apos;une autre famille (par exemple les vidéos).</source>
+        <translation>Αντιγράφει τα αρχεία ως έχουν στον φάκελο εξόδου, χωρίς μετατροπή: επιλέξτε το για να μετατρέψετε μόνο μια άλλη οικογένεια (για παράδειγμα βίντεο).</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/profiles.py" line="108"/>
         <source>AVIF (AV1) : très compact, excellente qualité visuelle ; encodage assez lent.</source>
         <translation>AVIF (AV1): πολύ συμπαγές, εξαιρετική οπτική ποιότητα· αρκετά αργή κωδικοποίηση.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="104"/>
+        <location filename="../../modules/convert/profiles.py" line="111"/>
         <source>HEIC : format Apple compact ; nécessite pillow-heif. La qualité se règle de 0 à 100.</source>
         <translation>HEIC: συμπαγής μορφή Apple· απαιτεί pillow-heif. Η ποιότητα ρυθμίζεται από 0 έως 100.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="107"/>
+        <location filename="../../modules/convert/profiles.py" line="114"/>
         <source>WebP : bon compromis taille / qualité, largement pris en charge.</source>
         <translation>WebP: καλή ισορροπία μεγέθους/ποιότητας, ευρέως υποστηριζόμενο.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="110"/>
+        <location filename="../../modules/convert/profiles.py" line="117"/>
         <source>JPEG : lisible partout, compression avec perte.</source>
         <translation>JPEG: αναγνώσιμο παντού, συμπίεση με απώλειες.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="113"/>
+        <location filename="../../modules/convert/profiles.py" line="120"/>
         <source>PNG : sans perte, idéal pour les captures et les aplats ; le niveau règle la compression.</source>
         <translation>PNG: χωρίς απώλειες, ιδανικό για στιγμιότυπα και επίπεδες περιοχές· το επίπεδο ρυθμίζει τη συμπίεση.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="116"/>
+        <location filename="../../modules/convert/profiles.py" line="123"/>
         <source>JPEG XL : très bonne qualité à taille réduite, sans perte possible (distance 0).</source>
         <translation>JPEG XL: πολύ καλή ποιότητα σε μικρό μέγεθος, δυνατό χωρίς απώλειες (απόσταση 0).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="119"/>
+        <location filename="../../modules/convert/profiles.py" line="126"/>
         <source>JPEG 2000 : sans perte, apprécié en archivage et en imagerie professionnelle.</source>
         <translation>JPEG 2000: χωρίς απώλειες, εκτιμημένο στην αρχειοθέτηση και την επαγγελματική απεικόνιση.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="122"/>
+        <location filename="../../modules/convert/profiles.py" line="129"/>
         <source>TIFF : sans perte, pour l&apos;impression et l&apos;archivage ; la compression se choisit.</source>
         <translation>TIFF: χωρίς απώλειες, για εκτύπωση και αρχειοθέτηση· η συμπίεση επιλέγεται.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="125"/>
+        <location filename="../../modules/convert/profiles.py" line="132"/>
         <source>BMP : sans compression, universel sous Windows ; fichiers volumineux.</source>
         <translation>BMP: χωρίς συμπίεση, καθολικό στα Windows· μεγάλα αρχεία.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="128"/>
+        <location filename="../../modules/convert/profiles.py" line="135"/>
         <source>QOI : sans perte, très rapide à lire et à écrire ; format récent, peu répandu.</source>
         <translation>QOI: χωρίς απώλειες, πολύ γρήγορο στην ανάγνωση και εγγραφή· νέα, λίγο διαδεδομένη μορφή.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="134"/>
+        <location filename="../../modules/convert/profiles.py" line="142"/>
+        <source>Garde le flux vidéo d&apos;origine sans le réencoder ; l&apos;audio se règle séparément. Le conteneur choisi doit accepter le codec vidéo d&apos;origine : sinon, prenez Original (MKV).</source>
+        <translation>Διατηρεί τη ροή βίντεο ως έχει, χωρίς επανακωδικοποίηση· ο ήχος ρυθμίζεται ξεχωριστά. Το επιλεγμένο δοχείο πρέπει να δέχεται τον αρχικό κωδικοποιητή βίντεο: αλλιώς επιλέξτε Original (MKV).</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/profiles.py" line="148"/>
         <source>Vidéo AV1 dans un WebM : très compact, encodage lent.</source>
         <translation>Βίντεο AV1 σε WebM: πολύ συμπαγές, αργή κωδικοποίηση.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="139"/>
+        <location filename="../../modules/convert/profiles.py" line="153"/>
         <source>Vidéo AV1 dans un MP4 : très compact, plus compatible que l&apos;AV1 en WebM sur certains lecteurs.</source>
         <translation>Βίντεο AV1 σε MP4: πολύ συμπαγές, πιο συμβατό από το AV1 σε WebM σε ορισμένους αναπαραγωγείς.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="144"/>
+        <location filename="../../modules/convert/profiles.py" line="158"/>
         <source>Vidéo H.264 dans un MKV : conteneur souple, sous-titres texte copiés et audio varié.</source>
         <translation>Βίντεο H.264 σε MKV: ευέλικτο κοντέινερ, αντιγράφονται οι υπότιτλοι κειμένου και ο ήχος ποικίλλει.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="148"/>
+        <location filename="../../modules/convert/profiles.py" line="162"/>
         <source>Vidéo H.264 dans un MP4 : lisible partout.</source>
         <translation>Βίντεο H.264 σε MP4: αναγνώσιμο παντού.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="153"/>
+        <location filename="../../modules/convert/profiles.py" line="167"/>
         <source>Vidéo H.265 dans un MP4 : meilleure compression que H.264, un peu moins universel.</source>
         <translation>Βίντεο H.265 σε MP4: καλύτερη συμπίεση από H.264, λίγο λιγότερο καθολικό.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="158"/>
+        <location filename="../../modules/convert/profiles.py" line="172"/>
         <source>H.264 accéléré par Apple VideoToolbox (Mac). La qualité se règle de 0 à 100 ; elle devient un débit adapté à la taille de la vidéo. Si le matériel refuse la vidéo, l&apos;encodage bascule en logiciel.</source>
         <translation>Το H.264 επιταχύνθηκε από Apple VideoToolbox (Mac). Η ποιότητα ρυθμίζεται από 0 έως 100. γίνεται ένας ρυθμός bit προσαρμοσμένος στο μέγεθος του βίντεο. Εάν το υλικό αρνηθεί το βίντεο, η κωδικοποίηση μεταβαίνει σε λογισμικό.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="165"/>
+        <location filename="../../modules/convert/profiles.py" line="179"/>
         <source>H.265 accéléré par Apple VideoToolbox (Mac). La qualité se règle de 0 à 100 ; elle devient un débit adapté à la taille de la vidéo. Si le matériel refuse la vidéo, l&apos;encodage bascule en logiciel.</source>
         <translation>Το H.265 επιταχύνθηκε από Apple VideoToolbox (Mac). Η ποιότητα ρυθμίζεται από 0 έως 100. γίνεται ένας ρυθμός bit προσαρμοσμένος στο μέγεθος του βίντεο. Εάν το υλικό αρνηθεί το βίντεο, η κωδικοποίηση μεταβαίνει σε λογισμικό.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="173"/>
+        <location filename="../../modules/convert/profiles.py" line="187"/>
         <source>H.264 accéléré par NVIDIA NVENC. Nécessite un GPU et le pilote NVIDIA compatibles.</source>
         <translation>H.264 με επιτάχυνση NVIDIA NVENC. Απαιτείται συμβατή GPU και πρόγραμμα οδήγησης NVIDIA.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="178"/>
+        <location filename="../../modules/convert/profiles.py" line="192"/>
         <source>H.265 accéléré par NVIDIA NVENC. Nécessite un GPU et le pilote NVIDIA compatibles.</source>
         <translation>H.265 με επιτάχυνση NVIDIA NVENC. Απαιτείται συμβατή GPU και πρόγραμμα οδήγησης NVIDIA.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="183"/>
+        <location filename="../../modules/convert/profiles.py" line="197"/>
         <source>AV1 accéléré par NVIDIA NVENC (RTX 40 et plus). Proposé seulement si FFmpeg expose av1_nvenc ; nécessite un GPU et le pilote NVIDIA compatibles.</source>
         <translation>AV1 με επιτάχυνση NVIDIA NVENC (RTX 40 και νεότερα). Προσφέρεται μόνο αν το FFmpeg εκθέτει av1_nvenc· απαιτείται συμβατή GPU και πρόγραμμα οδήγησης NVIDIA.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="190"/>
+        <location filename="../../modules/convert/profiles.py" line="204"/>
         <source>H.264 accéléré par AMD AMF. Nécessite un GPU et le pilote AMD compatibles.</source>
         <translation>H.264 με επιτάχυνση AMD AMF. Απαιτείται συμβατή GPU και πρόγραμμα οδήγησης AMD.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="195"/>
+        <location filename="../../modules/convert/profiles.py" line="209"/>
         <source>H.265 accéléré par AMD AMF. Nécessite un GPU et le pilote AMD compatibles.</source>
         <translation>H.265 με επιτάχυνση AMD AMF. Απαιτείται συμβατή GPU και πρόγραμμα οδήγησης AMD.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="201"/>
+        <location filename="../../modules/convert/profiles.py" line="215"/>
         <source>H.264 accéléré par Intel Quick Sync Video. Nécessite un processeur et un pilote compatibles.</source>
         <translation>H.264 με επιτάχυνση Intel Quick Sync Video. Απαιτείται συμβατός επεξεργαστής και πρόγραμμα οδήγησης.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="206"/>
+        <location filename="../../modules/convert/profiles.py" line="220"/>
         <source>H.265 accéléré par Intel Quick Sync Video. Nécessite un processeur et un pilote compatibles.</source>
         <translation>H.265 με επιτάχυνση Intel Quick Sync Video. Απαιτείται συμβατός επεξεργαστής και πρόγραμμα οδήγησης.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="211"/>
+        <location filename="../../modules/convert/profiles.py" line="225"/>
         <source>AV1 accéléré par Intel Quick Sync Video (GPU Intel Arc et suivants). Proposé seulement si FFmpeg expose av1_qsv ; nécessite un pilote compatible.</source>
         <translation>AV1 με επιτάχυνση Intel Quick Sync Video (GPU Intel Arc και νεότερα). Προσφέρεται μόνο αν το FFmpeg εκθέτει av1_qsv· απαιτείται συμβατό πρόγραμμα οδήγησης.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="218"/>
+        <location filename="../../modules/convert/profiles.py" line="232"/>
         <source>H.264 accéléré par VA-API (Linux). Nécessite un périphérique /dev/dri/renderD* compatible.</source>
         <translation>H.264 με επιτάχυνση VA-API (Linux). Απαιτείται συμβατή συσκευή /dev/dri/renderD*.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="223"/>
+        <location filename="../../modules/convert/profiles.py" line="237"/>
         <source>H.265 accéléré par VA-API (Linux). Nécessite un périphérique /dev/dri/renderD* compatible.</source>
         <translation>H.265 με επιτάχυνση VA-API (Linux). Απαιτείται συμβατή συσκευή /dev/dri/renderD*.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="228"/>
+        <location filename="../../modules/convert/profiles.py" line="242"/>
         <source>AV1 accéléré par VA-API (Linux, Mesa récent). Proposé seulement si FFmpeg expose av1_vaapi ; nécessite un périphérique /dev/dri/renderD* qui sait encoder l&apos;AV1.</source>
         <translation>AV1 με επιτάχυνση VA-API (Linux, πρόσφατο Mesa). Προσφέρεται μόνο αν το FFmpeg εκθέτει av1_vaapi· απαιτείται συσκευή /dev/dri/renderD* που κωδικοποιεί AV1.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="235"/>
+        <location filename="../../modules/convert/profiles.py" line="249"/>
         <source>Vidéo VP9 dans un WebM : bon compromis, bien pris en charge par les navigateurs.</source>
         <translation>Βίντεο VP9 σε WebM: καλή ισορροπία, καλά υποστηριζόμενο από προγράμματα περιήγησης.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="240"/>
+        <location filename="../../modules/convert/profiles.py" line="254"/>
         <source>Vidéo MPEG-4 partie 2 dans un MP4 : ancien format, très compatible avec les lecteurs logiciels.</source>
         <translation>Βίντεο MPEG-4 μέρος 2 σε MP4: παλιά μορφή, πολύ συμβατή με αναπαραγωγείς λογισμικού.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="245"/>
+        <location filename="../../modules/convert/profiles.py" line="259"/>
         <source>Vidéo MPEG-2 et audio MP2 : pour la télévision, les DVD et les appareils anciens.</source>
         <translation>Βίντεο MPEG-2 και ήχος MP2: για τηλεόραση, DVD και παλιές συσκευές.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="249"/>
+        <location filename="../../modules/convert/profiles.py" line="263"/>
         <source>Vidéo Theora et audio Vorbis dans un OGV : libre, lisible par les lecteurs Ogg.</source>
         <translation>Βίντεο Theora και ήχος Vorbis σε OGV: ελεύθερο, αναγνώσιμο από αναπαραγωγείς Ogg.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="253"/>
+        <location filename="../../modules/convert/profiles.py" line="267"/>
         <source>ProRes dans un MOV : montage vidéo, audio PCM 24 bits par défaut ; fichiers volumineux mais faciles à décoder.</source>
         <translation>ProRes σε MOV: μοντάζ βίντεο, ήχος PCM 24 bit από προεπιλογή· μεγάλα αλλά εύκολα στην αποκωδικοποίηση αρχεία.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="258"/>
+        <location filename="../../modules/convert/profiles.py" line="272"/>
         <source>Original (MKV)</source>
         <translation>Αρχικό (MKV)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="259"/>
-        <source>Garde le flux vidéo d&apos;origine sans le réencoder, dans un conteneur MKV ; l&apos;audio se règle séparément.</source>
-        <translation>Διατηρεί τη ροή βίντεο ως έχει, χωρίς επανακωδικοποίηση, σε δοχείο MKV· ο ήχος ρυθμίζεται ξεχωριστά.</translation>
+        <location filename="../../modules/convert/profiles.py" line="275"/>
+        <source>Original (MP4)</source>
+        <translation>Αρχικό (MP4)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="266"/>
+        <location filename="../../modules/convert/profiles.py" line="279"/>
+        <source>Original (MOV)</source>
+        <translation>Αρχικό (MOV)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/profiles.py" line="283"/>
+        <source>Original (WebM)</source>
+        <translation>Αρχικό (WebM)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/profiles.py" line="291"/>
         <source>MP3 : compatible avec tous les lecteurs.</source>
         <translation>MP3: συμβατό με όλους τους αναπαραγωγείς.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="269"/>
+        <location filename="../../modules/convert/profiles.py" line="294"/>
         <source>AAC dans un conteneur M4A.</source>
         <translation>AAC σε κοντέινερ M4A.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="272"/>
+        <location filename="../../modules/convert/profiles.py" line="297"/>
         <source>Opus : excellent rapport qualité / taille.</source>
         <translation>Opus: εξαιρετική σχέση ποιότητας/μεγέθους.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="275"/>
+        <location filename="../../modules/convert/profiles.py" line="300"/>
         <source>FLAC (sans perte)</source>
         <translation>FLAC (χωρίς απώλειες)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="276"/>
+        <location filename="../../modules/convert/profiles.py" line="301"/>
         <source>FLAC : compression sans perte (le curseur ne change que la taille et la vitesse).</source>
         <translation>FLAC: συμπίεση χωρίς απώλειες (το ρυθμιστικό αλλάζει μόνο μέγεθος και ταχύτητα).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="279"/>
+        <location filename="../../modules/convert/profiles.py" line="304"/>
         <source>Vorbis dans un OGG : libre, bon rapport qualité / taille.</source>
         <translation>Vorbis σε OGG: ελεύθερο, καλή σχέση ποιότητας/μεγέθους.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="281"/>
+        <location filename="../../modules/convert/profiles.py" line="306"/>
         <source>ALAC (sans perte)</source>
         <translation>ALAC (χωρίς απώλειες)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="282"/>
+        <location filename="../../modules/convert/profiles.py" line="307"/>
         <source>ALAC : compression sans perte Apple, dans un conteneur M4A.</source>
         <translation>ALAC: συμπίεση χωρίς απώλειες της Apple, σε κοντέινερ M4A.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="284"/>
+        <location filename="../../modules/convert/profiles.py" line="309"/>
         <source>WAV (PCM 16 bits)</source>
         <translation>WAV (16-bit PCM)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="285"/>
+        <location filename="../../modules/convert/profiles.py" line="310"/>
         <source>WAV : audio non compressé, fichier volumineux.</source>
         <translation>WAV: ασυμπίεστος ήχος, μεγάλο αρχείο.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="288"/>
+        <location filename="../../modules/convert/profiles.py" line="313"/>
         <source>AC-3 : utilisé par les DVD et la télévision.</source>
         <translation>AC-3: χρησιμοποιείται από DVD και τηλεόραση.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="291"/>
+        <location filename="../../modules/convert/profiles.py" line="316"/>
         <source>MP2 : audio des flux MPEG-2 (télévision, DVD).</source>
         <translation>MP2: ήχος ροών MPEG-2 (τηλεόραση, DVD).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="293"/>
+        <location filename="../../modules/convert/profiles.py" line="318"/>
         <source>AIFF (PCM 16 bits)</source>
         <translation>AIFF (16-bit PCM)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="294"/>
+        <location filename="../../modules/convert/profiles.py" line="319"/>
         <source>AIFF : PCM 16 bits non compressé, pour le montage et l&apos;archivage sur macOS.</source>
         <translation>AIFF: ασυμπίεστο PCM 16 bit, για μοντάζ και αρχειοθέτηση σε macOS.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="296"/>
+        <location filename="../../modules/convert/profiles.py" line="321"/>
         <source>WAV (PCM 24 bits)</source>
         <translation>WAV (24-bit PCM)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="297"/>
+        <location filename="../../modules/convert/profiles.py" line="322"/>
         <source>WAV : PCM 24 bits non compressé, pour le montage et l&apos;archivage audio.</source>
         <translation>WAV: ασυμπίεστο PCM 24 bit, για μοντάζ και αρχειοθέτηση ήχου.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="308"/>
+        <location filename="../../modules/convert/profiles.py" line="335"/>
         <source>Original (copie)</source>
         <translation>Αρχικό (αντίγραφο)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/profiles.py" line="309"/>
+        <location filename="../../modules/convert/profiles.py" line="336"/>
         <source>Garde la piste audio d&apos;origine sans la réencoder ; le conteneur de sortie doit accepter son codec.</source>
         <translation>Διατηρεί το αρχικό κομμάτι ήχου χωρίς επανακωδικοποίηση· το δοχείο εξόδου πρέπει να δέχεται τον κωδικοποιητή του.</translation>
     </message>
@@ -5881,7 +5903,7 @@ Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="518"/>
+        <location filename="../../ui/controls.py" line="593"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>Προεπισκόπηση επιλεγμένης γραμμής</translation>
     </message>
@@ -7003,12 +7025,12 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>TipsDialog</name>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="577"/>
+        <location filename="../../launcher/tips_dialog.py" line="670"/>
         <source>Conseils</source>
         <translation>Συμβουλές</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="588"/>
+        <location filename="../../launcher/tips_dialog.py" line="681"/>
         <source>Fermer</source>
         <translation>Κλείσιμο</translation>
     </message>
@@ -7016,170 +7038,241 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>TipsPage</name>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="247"/>
+        <location filename="../../launcher/tips_dialog.py" line="258"/>
         <source>Conseils</source>
-        <extracomment>Ordre conseillé des modules pour traiter un export Google Photos. Les étapes affichées suivent toujours cet ordre.</extracomment>
         <translation>Συμβουλές</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="248"/>
+        <location filename="../../launcher/tips_dialog.py" line="259"/>
         <source>Préparez, traitez et vérifiez vos photos sans perdre l&apos;original.</source>
         <translation>Προετοιμάστε, επεξεργαστείτε και ελέγξτε τις φωτογραφίες σας χωρίς να χάσετε το πρωτότυπο.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="255"/>
+        <location filename="../../launcher/tips_dialog.py" line="266"/>
         <source>Sections des conseils</source>
         <translation>Ενότητες Συμβουλών</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="261"/>
+        <location filename="../../launcher/tips_dialog.py" line="183"/>
         <source>Google Photos Takeout</source>
+        <extracomment>Ordre conseillé des modules pour traiter un export Google Photos. Les étapes affichées suivent toujours cet ordre.</extracomment>
         <translation>Αρχειοθέτηση φωτογραφιών Google</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="262"/>
-        <location filename="../../launcher/tips_dialog.py" line="348"/>
+        <location filename="../../launcher/tips_dialog.py" line="184"/>
+        <location filename="../../launcher/tips_dialog.py" line="367"/>
         <source>Précautions</source>
         <translation>Προφυλάξεις</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="263"/>
-        <location filename="../../launcher/tips_dialog.py" line="395"/>
+        <location filename="../../launcher/tips_dialog.py" line="185"/>
+        <location filename="../../launcher/tips_dialog.py" line="414"/>
         <source>Les outils</source>
         <translation>Τα εργαλεία</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="316"/>
+        <location filename="../../launcher/tips_dialog.py" line="186"/>
+        <location filename="../../launcher/tips_dialog.py" line="477"/>
+        <source>Qualité et CRF</source>
+        <translation>Ποιότητα και CRF</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="335"/>
         <source>De Google Photos à vos dossiers</source>
         <translation>Από τις Φωτογραφίες Google στους φακέλους σας</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="318"/>
+        <location filename="../../launcher/tips_dialog.py" line="337"/>
         <source>L&apos;ordre recommandé pour traiter un export Google Photos :</source>
         <translation>Η προτεινόμενη παραγγελία για την επεξεργασία μιας εξαγωγής Φωτογραφιών Google:</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="321"/>
+        <location filename="../../launcher/tips_dialog.py" line="340"/>
         <source>Écartez d&apos;abord les doublons : les étapes suivantes seront plus rapides et plus sûres.</source>
         <translation>Καταργήστε πρώτα τα διπλότυπα: τα ακόλουθα βήματα θα είναι πιο γρήγορα και ασφαλή.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="323"/>
+        <location filename="../../launcher/tips_dialog.py" line="342"/>
         <source>Convertissez ensuite au format et à la qualité souhaités, par lots.</source>
         <translation>Στη συνέχεια μετατρέψτε στην επιθυμητή μορφή και ποιότητα, σε παρτίδες.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="324"/>
+        <location filename="../../launcher/tips_dialog.py" line="343"/>
         <source>Comparez les effectifs des dossiers. « Vérifier le contenu » compare les octets et peut reconnaître les images réencodées ; les vidéos se comparent à la main.</source>
         <translation>Συγκρίνετε τον αριθμό των αρχείων. Ο &quot;Έλεγχος περιεχομένου&quot; συγκρίνει byte και μπορεί να αναγνωρίσει επανακωδικοποιημένες εικόνες. τα βίντεο συγκρίνονται με το χέρι.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="327"/>
+        <location filename="../../launcher/tips_dialog.py" line="346"/>
         <source>Inscrivez la date de prise de vue dans les noms pour classer les fichiers chronologiquement.</source>
         <translation>Γράψτε την ημερομηνία λήψης στα ονόματα για να ταξινομήσετε τα αρχεία χρονολογικά.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="354"/>
+        <location filename="../../launcher/tips_dialog.py" line="373"/>
         <source>Toujours garder une copie</source>
         <translation>Κρατάτε πάντα ένα αντίγραφο</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="358"/>
+        <location filename="../../launcher/tips_dialog.py" line="377"/>
         <source>Vérifier l&apos;espace disque</source>
         <translation>Ελέγξτε το χώρο στο δίσκο</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="362"/>
+        <location filename="../../launcher/tips_dialog.py" line="381"/>
         <source>Tester sur un petit lot</source>
         <translation>Δοκιμή σε μια μικρή παρτίδα</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="366"/>
+        <location filename="../../launcher/tips_dialog.py" line="385"/>
         <source>Laisser la synchronisation tranquille</source>
         <translation>Αφήστε τον συγχρονισμό ήσυχο</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="370"/>
+        <location filename="../../launcher/tips_dialog.py" line="389"/>
         <source>Ne pas interrompre brutalement</source>
         <translation>Μην διακόπτετε απότομα</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="374"/>
+        <location filename="../../launcher/tips_dialog.py" line="393"/>
         <source>Comparer source et destination</source>
         <translation>Συγκρίνετε πηγή και προορισμό</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="375"/>
+        <location filename="../../launcher/tips_dialog.py" line="394"/>
         <source>Après une copie, comparez le contenu. Pour une conversion d&apos;image, activez « Vérifier le contenu » : le dHash reconnaît le JPEG et son AVIF ou WebP. Pour les vidéos, comparez la structure et les effectifs. Gardez le rapport jusqu&apos;à validation.</source>
         <translation>Μετά από ένα αντίγραφο, συγκρίνετε τα περιεχόμενα. Για μετατροπή εικόνας, ενεργοποιήστε το &quot;Έλεγχος περιεχομένου&quot;: Το dHash αναγνωρίζει το JPEG και το AVIF ή το WebP του. Για βίντεο, συγκρίνετε τη δομή και τα επίπεδα στελέχωσης. Διατηρήστε την αναφορά μέχρι να επικυρωθεί.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="397"/>
+        <location filename="../../launcher/tips_dialog.py" line="416"/>
         <source>Ce que fait chaque outil, comment il traite vos fichiers et ce qui protège vos originaux.</source>
         <translation>Τι κάνει κάθε εργαλείο, πώς επεξεργάζεται τα αρχεία σας και τι προστατεύει τα πρωτότυπα.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="402"/>
+        <location filename="../../launcher/tips_dialog.py" line="421"/>
         <source>Repère les doublons exacts (empreinte BLAKE2b), les images similaires (dHash), les Live Photos et les fichiers modifiés entre deux dossiers A et B. Chaque groupe reste sous votre contrôle : quarantaine réversible par son journal, corbeille système ou suppression définitive, qui revérifie le contenu avant chaque retrait.</source>
         <translation>Εντοπίζει ακριβή αντίγραφα (αποτύπωμα BLAKE2b), παρόμοιες εικόνες (dHash), Live Photos και αρχεία που άλλαξαν μεταξύ δύο φακέλων A και B. Κάθε ομάδα παραμένει υπό τον έλεγχό σας: αναστρέψιμη καραντίνα μέσω του ημερολογίου της, Κάδος Ανακύκλωσης του συστήματος ή οριστική διαγραφή, που ελέγχει ξανά το περιεχόμενο πριν από κάθε αφαίρεση.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="408"/>
+        <location filename="../../launcher/tips_dialog.py" line="427"/>
         <source>Lit les fichiers JSON compagnons d&apos;un export Google Photos pour rétablir la date de prise de vue et la position GPS dans les photos et vidéos, via ExifTool. L&apos;analyse affiche l&apos;état de chaque média avant toute écriture ; l&apos;état précédent est enregistré pour permettre l&apos;annulation et une copie binaire de l&apos;original peut être conservée.</source>
         <translation>Διαβάζει τα συνοδευτικά αρχεία JSON από μια εξαγωγή του Google Photos για να επαναφέρει την ημερομηνία λήψης και τη θέση GPS σε φωτογραφίες και βίντεο μέσω του ExifTool. Η ανάλυση δείχνει την κατάσταση κάθε μέσου πριν από οποιαδήποτε εγγραφή· η προηγούμενη κατάσταση αποθηκεύεται για αναίρεση και μπορεί να διατηρηθεί ένα δυαδικό αντίγραφο του πρωτοτύπου.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="414"/>
+        <location filename="../../launcher/tips_dialog.py" line="433"/>
         <source>Convertit par lots images, vidéos et audio avec FFmpeg, au format et à la qualité choisis, avec profils processeur ou GPU et parallélisme réglable. Chaque sortie est contrôlée et le journal permet de reprendre après un arrêt ; options de nommage, réinjection des JSON Takeout, retrait des métadonnées, désentrelacement des vidéos anciennes et passage en mono des bandes-son d&apos;un seul côté.</source>
         <translation>Μετατρέπει κατά παρτίδες εικόνες, βίντεο και ήχο με το FFmpeg, στη μορφή και την ποιότητα που επιλέγετε, με προφίλ CPU ή GPU και ρυθμιζόμενο παραλληλισμό. Κάθε έξοδος ελέγχεται και το ημερολόγιο επιτρέπει τη συνέχιση μετά από διακοπή· επιλογές για ονομασία, επανεισαγωγή JSON Takeout, αφαίρεση μεταδεδομένων, αποπλεξίδα παλιών βίντεο και μετατροπή μονομερών ηχητικών κομματιών σε μονοφωνικά.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="421"/>
+        <location filename="../../launcher/tips_dialog.py" line="440"/>
         <source>Compare deux dossiers en lecture seule : arborescence et effectifs par type de fichier, puis, en option, contenu par empreinte BLAKE2b et dHash pour les images. Les vidéos ne sont pas analysées et s&apos;ouvrent au double-clic pour une vérification manuelle ; la recherche et l&apos;export du rapport facilitent le contrôle.</source>
         <translation>Συγκρίνει δύο φακέλους μόνο για ανάγνωση: δενδρική δομή και μετρήσεις ανά τύπο αρχείου και προαιρετικά περιεχόμενο με αποτύπωμα BLAKE2b και dHash για τις εικόνες. Τα βίντεο δεν αναλύονται και ανοίγουν με διπλό κλικ για χειροκίνητο έλεγχο· η αναζήτηση και η εξαγωγή της αναφοράς διευκολύνουν τον έλεγχο.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="427"/>
+        <location filename="../../launcher/tips_dialog.py" line="446"/>
         <source>Lit la date de prise de vue dans les métadonnées des photos, vidéos et fichiers audio, puis propose un nom (format prêt à l&apos;emploi ou motif personnalisé avec préfixe, type et numéro) avant de l&apos;appliquer. Le contenu et les métadonnées ne changent pas ; les conflits sont signalés, le plan s&apos;exporte en CSV et le dernier renommage peut être annulé.</source>
         <translation>Διαβάζει την ημερομηνία λήψης από τα μεταδεδομένα φωτογραφιών, βίντεο και αρχείων ήχου και προτείνει ένα όνομα (έτοιμη μορφή ή προσαρμοσμένο μοτίβο με πρόθεμα, τύπο και αριθμό) πριν το εφαρμόσει. Το περιεχόμενο και τα μεταδεδομένα δεν αλλάζουν· οι συγκρούσεις επισημαίνονται, το σχέδιο εξάγεται σε CSV και η τελευταία μετονομασία μπορεί να αναιρεθεί.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="433"/>
+        <location filename="../../launcher/tips_dialog.py" line="452"/>
         <source>Affiche et modifie les métadonnées EXIF, IPTC et XMP des fichiers via ExifTool : ajout ou suppression de tags par lot, préréglages et aperçu ; les autres champs restent en lecture seule. Rien n&apos;est écrit avant « Appliquer les modifications » ; l&apos;état précédent est enregistré pour l&apos;annulation et une copie « _original » peut être conservée par ExifTool.</source>
         <translation>Εμφανίζει και επεξεργάζεται τα μεταδεδομένα EXIF, IPTC και XMP των αρχείων μέσω του ExifTool: προσθήκη ή αφαίρεση ετικετών κατά παρτίδες, προρυθμίσεις και προεπισκόπηση· τα άλλα πεδία παραμένουν μόνο για ανάγνωση. Τίποτα δεν γράφεται πριν από το «Εφαρμογή αλλαγών»· η προηγούμενη κατάσταση αποθηκεύεται για αναίρεση και ο ExifTool μπορεί να διατηρήσει ένα αντίγραφο «_original».</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="328"/>
+        <location filename="../../launcher/tips_dialog.py" line="479"/>
+        <source>Comment lire les réglages de qualité de Convert. Gardez d&apos;abord les valeurs de départ, changez un seul curseur à la fois, puis vérifiez le résultat sur quelques fichiers avant tout le lot.</source>
+        <translation>Πώς να διαβάζετε τις ρυθμίσεις ποιότητας του Convert. Ξεκινήστε με τις προεπιλεγμένες τιμές, αλλάξτε έναν μόνο ολισθητήρα κάθε φορά και ελέγξτε το αποτέλεσμα σε λίγα αρχεία πριν από ολόκληρη τη δέσμη.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="484"/>
+        <source>CRF : la qualité de compression</source>
+        <translation>CRF: η ποιότητα συμπίεσης</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="504"/>
+        <source>WebP et HEIC se règlent de 0 à 100 : plus la valeur est haute, meilleure est la qualité et plus le fichier est gros (80 par défaut). JPEG se règle aussi en qualité, sur une échelle inversée : 2 donne la meilleure qualité et 31 le fichier le plus léger, avec 3 par défaut. JPEG XL affiche une Distance : 0 signifie sans perte, et plus la valeur est basse, meilleure est l&apos;image (1 par défaut). Les profils VideoToolbox (Mac) n&apos;ont pas de CRF : leur Qualité va de 0 à 100 (65 par défaut). MPEG-4, MPEG-2 et Theora ont leur propre Qualité (4, 4 et 6 par défaut).</source>
+        <translation>Τα WebP και HEIC κυμαίνονται από 0 έως 100: όσο υψηλότερη η τιμή, τόσο καλύτερη η ποιότητα και μεγαλύτερο το αρχείο (80 από προεπιλογή). Το JPEG ρυθμίζεται επίσης με ποιότητα, σε αντίστροφη κλίμακα: το 2 δίνει την καλύτερη ποιότητα και το 31 το ελαφρύτερο αρχείο, με 3 από προεπιλογή. Το JPEG XL εμφανίζει Απόσταση: 0 σημαίνει χωρίς απώλειες, και όσο χαμηλότερη η τιμή, τόσο καλύτερη η εικόνα (1 από προεπιλογή). Τα προφίλ VideoToolbox (Mac) δεν έχουν CRF: η Ποιότητά τους κυμαίνεται από 0 έως 100 (65 από προεπιλογή). Τα MPEG-4, MPEG-2 και Theora έχουν τη δική τους Ποιότητα (4, 4 και 6 από προεπιλογή).</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="514"/>
+        <source>MP3, AAC, Opus, Vorbis, AC-3 et MP2 se règlent en débit : plus le débit est élevé, meilleure est la qualité et plus le fichier est gros. Les valeurs de départ (128 à 192 kbit/s) suffisent pour la plupart des écoutes ; choisissez plus haut pour un enregistrement à garder. FLAC, ALAC, WAV et AIFF sont sans perte : pour FLAC, le niveau ne change que la taille et la vitesse.</source>
+        <translation>Τα MP3, AAC, Opus, Vorbis, AC-3 και MP2 ρυθμίζονται με ρυθμό μετάδοσης: όσο υψηλότερος ο ρυθμός, τόσο καλύτερη η ποιότητα και μεγαλύτερο το αρχείο. Οι αρχικές τιμές (128 έως 192 kbit/s) αρκούν για τις περισσότερες ακροάσεις· επιλέξτε υψηλότερο για μια ηχογράφηση που θέλετε να κρατήσετε. Τα FLAC, ALAC, WAV και AIFF είναι χωρίς απώλειες: στο FLAC, το επίπεδο αλλάζει μόνο το μέγεθος και την ταχύτητα.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="527"/>
+        <source>Pour garder une image intacte : PNG, TIFF, JPEG 2000, BMP, QOI ou JPEG XL avec Distance 0. Pour l&apos;audio : FLAC, ALAC, WAV ou AIFF. En vidéo, « Original » copie le flux vidéo sans le réencoder ; l&apos;audio se règle séparément. Vidéos HDR : conversion vers le SDR (compatible partout) ou conservation du HDR (AV1 logiciel uniquement : SVT-AV1 ou libaom ; les autres codecs passent toujours en SDR).</source>
+        <translation>Για να μείνει μια εικόνα άθικτη: PNG, TIFF, JPEG 2000, BMP, QOI ή JPEG XL με Απόσταση 0. Για τον ήχο: FLAC, ALAC, WAV ή AIFF. Στο βίντεο, το «Original» αντιγράφει τη ροή βίντεο χωρίς επανακωδικοποίηση· ο ήχος ρυθμίζεται ξεχωριστά. Βίντεο HDR: μετατροπή σε SDR (συμβατό παντού) ή διατήρηση HDR (μόνο AV1 λογισμικού: SVT-AV1 ή libaom· οι άλλοι κωδικοποιητές πηγαίνουν πάντα σε SDR).</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="493"/>
+        <source>Preset : vitesse ou compression</source>
+        <translation>Preset: ταχύτητα ή συμπίεση</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="486"/>
+        <source>Le CRF (Constant Rate Factor) règle la qualité des vidéos AV1, H.264, H.265 et VP9, et des images AVIF : plus le nombre est bas, meilleure est la qualité et plus le fichier est gros. Valeurs de départ : AVIF 39, AV1 40, H.264 23, H.265 26, VP9 32 (encodeurs processeur ; les profils AV1 accélérés par le GPU partent de 32). Plages : 0–51 pour H.264 et H.265, 0–63 pour AV1 et VP9. Baisser le CRF de quelques points suffit souvent ; 0 est rarement utile.</source>
+        <translation>Το CRF (Constant Rate Factor) ρυθμίζει την ποιότητα των βίντεο AV1, H.264, H.265 και VP9 και των εικόνων AVIF: όσο μικρότερος είναι ο αριθμός, τόσο καλύτερη είναι η ποιότητα και μεγαλύτερο το αρχείο. Αρχικές τιμές: AVIF 39, AV1 40, H.264 23, H.265 26, VP9 32 (κωδικοποιητές CPU· τα προφίλ AV1 με επιτάχυνση GPU ξεκινούν από 32). Εύρη: 0–51 για H.264 και H.265, 0–63 για AV1 και VP9. Η μείωση του CRF κατά λίγες μονάδες αρκεί συχνά· το 0 σπάνια είναι χρήσιμο.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="495"/>
+        <source>Le preset (parfois nommé Niveau, Effort ou Compression selon le format) règle la vitesse d&apos;encodage : un encodage plus lent donne un fichier plus petit à qualité égale. Les valeurs de départ (medium, 4, 2, 6, 7…) sont un bon équilibre ; choisissez plus rapide pour gagner du temps. Exception : sur ProRes, le réglage Profil va de proxy (léger) à 4444 (qualité maximale) ; plus le profil est haut, meilleure est la qualité et plus le fichier est gros.</source>
+        <translation>Το preset (ονομάζεται μερικές φορές Επίπεδο, Προσπάθεια ή Συμπίεση ανάλογα με τη μορφή) ρυθμίζει την ταχύτητα κωδικοποίησης: μια πιο αργή κωδικοποίηση δίνει μικρότερο αρχείο στην ίδια ποιότητα. Οι αρχικές τιμές (medium, 4, 2, 6, 7…) είναι μια καλή ισορροπία· επιλέξτε ταχύτερη για να κερδίσετε χρόνο. Εξαίρεση: στο ProRes, η ρύθμιση Προφίλ πηγαίνει από proxy (ελαφρύ) έως 4444 (μέγιστη ποιότητα)· όσο υψηλότερο το προφίλ, τόσο καλύτερη η ποιότητα και μεγαλύτερο το αρχείο.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="502"/>
+        <source>Qualité ou Distance selon le format</source>
+        <translation>Ποιότητα ή Απόσταση ανά μορφή</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="512"/>
+        <source>Débit audio</source>
+        <translation>Ρυθμός μετάδοσης ήχου</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="520"/>
+        <source>GPU ou processeur</source>
+        <translation>GPU ή επεξεργαστής</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="522"/>
+        <source>GPU : plus rapide et libère le processeur, mais à qualité égale le fichier est souvent plus gros. CPU : plus lent, fichiers plus compacts.</source>
+        <translation>GPU: ταχύτερη και ελευθερώνει τον επεξεργαστή, αλλά στην ίδια ποιότητα το αρχείο είναι συχνά μεγαλύτερο. CPU: πιο αργός, μικρότερα αρχεία.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="525"/>
+        <source>Sans perte et HDR</source>
+        <translation>Χωρίς απώλειες και HDR</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/tips_dialog.py" line="347"/>
         <source>Terminez par les métadonnées : lecture, complément ou suppression des EXIF, IPTC et XMP.</source>
         <translation>Ολοκληρώστε με τα μεταδεδομένα: ανάγνωση, συμπλήρωση ή διαγραφή EXIF, IPTC και XMP.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="350"/>
+        <location filename="../../launcher/tips_dialog.py" line="369"/>
         <source>Quelques réflexes suffisent pour éviter la plupart des mauvaises surprises lors d&apos;un traitement en lot.</source>
         <translation>Μερικά αντανακλαστικά αρκούν για να αποφευχθούν οι περισσότερες δυσάρεστες εκπλήξεις κατά την επεξεργασία κατά παρτίδες.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="355"/>
+        <location filename="../../launcher/tips_dialog.py" line="374"/>
         <source>Travaillez sur une copie et conservez l&apos;original intact jusqu&apos;à la vérification finale. En cas d&apos;erreur, il reste toujours récupérable.</source>
         <translation>Εργαστείτε σε ένα αντίγραφο και διατηρήστε το πρωτότυπο ανέπαφο μέχρι την τελική επιμέλεια. Σε περίπτωση σφάλματος, είναι πάντα ανακτήσιμο.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="359"/>
+        <location filename="../../launcher/tips_dialog.py" line="378"/>
         <source>Un export, ses conversions et ses sauvegardes peuvent occuper beaucoup de place. Libérez de l&apos;espace avant de lancer un gros lot.</source>
         <translation>Μια εξαγωγή, οι μετατροπές και τα αντίγραφα ασφαλείας της μπορούν να καταλάβουν πολύ χώρο. Ελευθερώστε λίγο χώρο πριν ξεκινήσετε μια μεγάλη παρτίδα.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="363"/>
+        <location filename="../../launcher/tips_dialog.py" line="382"/>
         <source>Commencez par quelques fichiers représentatifs, vérifiez le résultat, puis traitez le reste de la bibliothèque.</source>
         <translation>Ξεκινήστε με μερικά αντιπροσωπευτικά αρχεία, ελέγξτε το αποτέλεσμα και, στη συνέχεια, επεξεργαστείτε την υπόλοιπη βιβλιοθήκη.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="367"/>
+        <location filename="../../launcher/tips_dialog.py" line="386"/>
         <source>Évitez OneDrive, iCloud ou Dropbox pendant le traitement : une synchronisation en cours peut verrouiller ou modifier des fichiers.</source>
         <translation>Αποφύγετε το OneDrive, το iCloud ή το Dropbox κατά την επεξεργασία: ένας συγχρονισμός σε εξέλιξη μπορεί να κλειδώσει ή να τροποποιήσει αρχεία.</translation>
     </message>
     <message>
-        <location filename="../../launcher/tips_dialog.py" line="371"/>
+        <location filename="../../launcher/tips_dialog.py" line="390"/>
         <source>Utilisez « Annuler » plutôt que de fermer l&apos;application ou de débrancher un disque pendant une écriture.</source>
         <translation>Χρησιμοποιήστε το &quot;Cancel&quot; αντί να κλείσετε την εφαρμογή ή να αποσυνδέσετε έναν δίσκο κατά την εγγραφή.</translation>
     </message>
@@ -7247,51 +7340,51 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>UpdateController</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="99"/>
-        <location filename="../../ui/updates_ui.py" line="1600"/>
-        <location filename="../../ui/updates_ui.py" line="1611"/>
-        <location filename="../../ui/updates_ui.py" line="1616"/>
-        <location filename="../../ui/updates_ui.py" line="1696"/>
+        <location filename="../../ui/updates_ui.py" line="98"/>
+        <location filename="../../ui/updates_ui.py" line="1604"/>
+        <location filename="../../ui/updates_ui.py" line="1615"/>
+        <location filename="../../ui/updates_ui.py" line="1620"/>
         <location filename="../../ui/updates_ui.py" line="1700"/>
+        <location filename="../../ui/updates_ui.py" line="1704"/>
         <source>Mises à jour</source>
         <translation>Ενημερώσεις</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1601"/>
+        <location filename="../../ui/updates_ui.py" line="1605"/>
         <source>Azimut utilise maintenant la version {version}.</source>
         <translation>Το Azimut χρησιμοποιεί τώρα την έκδοση {version}.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1612"/>
+        <location filename="../../ui/updates_ui.py" line="1616"/>
         <source>L&apos;installation de la version {version} a échoué : {message}</source>
         <translation>Η εγκατάσταση της έκδοσης {version} απέτυχε: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1617"/>
+        <location filename="../../ui/updates_ui.py" line="1621"/>
         <source>L&apos;installation de la version {version} a été lancée.</source>
         <translation>Η εγκατάσταση της έκδοσης {version} ξεκίνησε.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1697"/>
+        <location filename="../../ui/updates_ui.py" line="1701"/>
         <source>Aucune mise à jour n&apos;a été retenue : la release publiée a été ignorée (date ou version incohérente).</source>
         <translation>Δεν κρατήθηκε καμία ενημέρωση: η δημοσιευμένη έκδοση αγνοήθηκε (ασυνεπής ημερομηνία ή έκδοση).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1701"/>
+        <location filename="../../ui/updates_ui.py" line="1705"/>
         <source>Azimut est à jour.</source>
         <translation>Το Azimut είναι ενημερωμένο.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="542"/>
-        <location filename="../../ui/updates_ui.py" line="1456"/>
-        <location filename="../../ui/updates_ui.py" line="1504"/>
-        <location filename="../../ui/updates_ui.py" line="1609"/>
-        <location filename="../../ui/updates_ui.py" line="1738"/>
+        <location filename="../../ui/updates_ui.py" line="541"/>
+        <location filename="../../ui/updates_ui.py" line="1460"/>
+        <location filename="../../ui/updates_ui.py" line="1508"/>
+        <location filename="../../ui/updates_ui.py" line="1613"/>
+        <location filename="../../ui/updates_ui.py" line="1742"/>
         <source>Erreur inconnue.</source>
         <translation>Άγνωστο σφάλμα.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="101"/>
+        <location filename="../../ui/updates_ui.py" line="100"/>
         <source>Impossible de vérifier les mises à jour.
 {message}</source>
         <translation>Δεν είναι δυνατός ο έλεγχος για ενημερώσεις.
@@ -7301,256 +7394,256 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>UpdateDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="81"/>
+        <location filename="../../ui/updates_ui.py" line="80"/>
         <source>Ouvrir l&apos;installeur</source>
         <translation>Ανοίξτε το πρόγραμμα εγκατάστασης</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="83"/>
+        <location filename="../../ui/updates_ui.py" line="82"/>
         <source>Ouvrir le DMG</source>
         <translation>Ανοίξτε το DMG</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="87"/>
+        <location filename="../../ui/updates_ui.py" line="86"/>
         <source>Ouvrir le dossier</source>
         <translation>Άνοιγμα φακέλου</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="694"/>
-        <location filename="../../ui/updates_ui.py" line="980"/>
-        <location filename="../../ui/updates_ui.py" line="990"/>
-        <location filename="../../ui/updates_ui.py" line="1029"/>
-        <location filename="../../ui/updates_ui.py" line="1051"/>
-        <location filename="../../ui/updates_ui.py" line="1067"/>
-        <location filename="../../ui/updates_ui.py" line="1087"/>
-        <location filename="../../ui/updates_ui.py" line="1099"/>
-        <location filename="../../ui/updates_ui.py" line="1122"/>
-        <location filename="../../ui/updates_ui.py" line="1132"/>
-        <location filename="../../ui/updates_ui.py" line="1143"/>
-        <location filename="../../ui/updates_ui.py" line="1165"/>
-        <location filename="../../ui/updates_ui.py" line="1178"/>
-        <location filename="../../ui/updates_ui.py" line="1184"/>
-        <location filename="../../ui/updates_ui.py" line="1195"/>
-        <location filename="../../ui/updates_ui.py" line="1204"/>
-        <location filename="../../ui/updates_ui.py" line="1291"/>
-        <location filename="../../ui/updates_ui.py" line="1304"/>
+        <location filename="../../ui/updates_ui.py" line="693"/>
+        <location filename="../../ui/updates_ui.py" line="982"/>
+        <location filename="../../ui/updates_ui.py" line="992"/>
+        <location filename="../../ui/updates_ui.py" line="1031"/>
+        <location filename="../../ui/updates_ui.py" line="1053"/>
+        <location filename="../../ui/updates_ui.py" line="1069"/>
+        <location filename="../../ui/updates_ui.py" line="1089"/>
+        <location filename="../../ui/updates_ui.py" line="1101"/>
+        <location filename="../../ui/updates_ui.py" line="1124"/>
+        <location filename="../../ui/updates_ui.py" line="1134"/>
+        <location filename="../../ui/updates_ui.py" line="1145"/>
+        <location filename="../../ui/updates_ui.py" line="1167"/>
+        <location filename="../../ui/updates_ui.py" line="1180"/>
+        <location filename="../../ui/updates_ui.py" line="1186"/>
+        <location filename="../../ui/updates_ui.py" line="1197"/>
+        <location filename="../../ui/updates_ui.py" line="1206"/>
+        <location filename="../../ui/updates_ui.py" line="1295"/>
+        <location filename="../../ui/updates_ui.py" line="1308"/>
         <source>Mise à jour d&apos;Azimut</source>
         <translation>Ενημέρωση Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="703"/>
+        <location filename="../../ui/updates_ui.py" line="702"/>
         <source>La version {version} est disponible.</source>
         <translation>Η έκδοση {version} είναι διαθέσιμη.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="709"/>
+        <location filename="../../ui/updates_ui.py" line="708"/>
         <source>Version installée : {version}</source>
         <translation>Εγκατεστημένη έκδοση: {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="721"/>
+        <location filename="../../ui/updates_ui.py" line="720"/>
         <source>Cette version doit être installée manuellement.</source>
         <translation>Αυτή η έκδοση πρέπει να εγκατασταθεί χειροκίνητα.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="726"/>
+        <location filename="../../ui/updates_ui.py" line="725"/>
         <source>Aucun paquet n&apos;est proposé pour cette installation. Ouvrez la page de téléchargement.</source>
         <translation>Δεν προσφέρονται πακέτα για αυτήν την εγκατάσταση. Ανοίξτε τη σελίδα λήψης.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="730"/>
+        <location filename="../../ui/updates_ui.py" line="729"/>
         <source>Voir les nouveautés</source>
         <translation>Δείτε τι νέο υπάρχει</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="743"/>
+        <location filename="../../ui/updates_ui.py" line="745"/>
         <source>Progression du téléchargement</source>
         <translation>Πρόοδος λήψης</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="761"/>
+        <location filename="../../ui/updates_ui.py" line="763"/>
         <source>Ignorer cette version</source>
         <translation>Παράβλεψη αυτής της έκδοσης</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="764"/>
+        <location filename="../../ui/updates_ui.py" line="766"/>
         <source>Plus tard</source>
         <translation>Αργότερα</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="767"/>
+        <location filename="../../ui/updates_ui.py" line="769"/>
         <source>Télécharger la mise à jour</source>
         <translation>Κατεβάστε την ενημέρωση</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="770"/>
+        <location filename="../../ui/updates_ui.py" line="772"/>
         <source>Annuler</source>
         <translation>Ακύρωση</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="778"/>
-        <location filename="../../ui/updates_ui.py" line="1380"/>
+        <location filename="../../ui/updates_ui.py" line="780"/>
+        <location filename="../../ui/updates_ui.py" line="1384"/>
         <source>Fermer</source>
         <translation>Κοντά</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="108"/>
-        <location filename="../../ui/updates_ui.py" line="799"/>
-        <location filename="../../ui/updates_ui.py" line="1373"/>
+        <location filename="../../ui/updates_ui.py" line="107"/>
+        <location filename="../../ui/updates_ui.py" line="801"/>
+        <location filename="../../ui/updates_ui.py" line="1377"/>
         <source>Ouvrir la page de téléchargement</source>
         <translation>Ανοίξτε τη σελίδα λήψης</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="79"/>
+        <location filename="../../ui/updates_ui.py" line="78"/>
         <source>Installer et redémarrer</source>
         <translation>Εγκατάσταση και επανεκκίνηση</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="85"/>
+        <location filename="../../ui/updates_ui.py" line="84"/>
         <source>Ouvrir dans le centre de logiciels</source>
         <translation>Ανοίξτε στο Κέντρο λογισμικού</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="533"/>
-        <location filename="../../ui/updates_ui.py" line="1123"/>
+        <location filename="../../ui/updates_ui.py" line="532"/>
+        <location filename="../../ui/updates_ui.py" line="1125"/>
         <source>L&apos;installation n&apos;a pas pu démarrer. Ouvrez le dossier et installez le paquet manuellement.</source>
         <translation>Η εγκατάσταση δεν μπόρεσε να ξεκινήσει. Ανοίξτε τον φάκελο και εγκαταστήστε το πακέτο χειροκίνητα.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="693"/>
-        <location filename="../../ui/updates_ui.py" line="1343"/>
+        <location filename="../../ui/updates_ui.py" line="692"/>
+        <location filename="../../ui/updates_ui.py" line="1347"/>
         <source>Installer une ancienne version</source>
         <translation>Εγκατάσταση παλαιότερης έκδοσης</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="702"/>
+        <location filename="../../ui/updates_ui.py" line="701"/>
         <source>La version {version} est antérieure à la version installée.</source>
         <translation>Η έκδοση {version} είναι παλαιότερη από την εγκατεστημένη έκδοση.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="828"/>
+        <location filename="../../ui/updates_ui.py" line="830"/>
         <source>{size} · publiée le {date}</source>
         <translation>{size} · δημοσιεύτηκε στο {date}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="832"/>
+        <location filename="../../ui/updates_ui.py" line="834"/>
         <source>Publiée le {date}</source>
         <translation>Δημοσιεύτηκε στο {date}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="852"/>
+        <location filename="../../ui/updates_ui.py" line="854"/>
         <source>Terminez le traitement en cours avant d&apos;installer la mise à jour.</source>
         <translation>Ολοκληρώστε την τρέχουσα επεξεργασία πριν εγκαταστήσετε την ενημέρωση.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="871"/>
+        <location filename="../../ui/updates_ui.py" line="873"/>
         <source>Téléchargement en cours…</source>
         <translation>Λήψη σε εξέλιξη…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="924"/>
+        <location filename="../../ui/updates_ui.py" line="926"/>
         <source>Téléchargement terminé et vérifié.</source>
         <translation>Η λήψη ολοκληρώθηκε και επαληθεύτηκε.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="953"/>
-        <location filename="../../ui/updates_ui.py" line="1302"/>
+        <location filename="../../ui/updates_ui.py" line="955"/>
+        <location filename="../../ui/updates_ui.py" line="1306"/>
         <source>Erreur inconnue.</source>
         <translation>Άγνωστο σφάλμα.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="954"/>
+        <location filename="../../ui/updates_ui.py" line="956"/>
         <source>Téléchargement impossible : {message}</source>
         <translation>Δεν είναι δυνατή η λήψη: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="965"/>
+        <location filename="../../ui/updates_ui.py" line="967"/>
         <source>Téléchargement annulé ; il reprendra à cet endroit.</source>
         <translation>Η λήψη ακυρώθηκε. θα συνεχίσει σε αυτήν την τοποθεσία.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="981"/>
+        <location filename="../../ui/updates_ui.py" line="983"/>
         <source>Le dossier de téléchargement n&apos;a pas pu être ouvert.</source>
         <translation>Δεν ήταν δυνατό να ανοίξει ο φάκελος λήψης.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="991"/>
-        <location filename="../../ui/updates_ui.py" line="1052"/>
+        <location filename="../../ui/updates_ui.py" line="993"/>
+        <location filename="../../ui/updates_ui.py" line="1054"/>
         <source>Un traitement est en cours. Terminez-le avant d&apos;installer la mise à jour.</source>
         <translation>Η θεραπεία βρίσκεται σε εξέλιξη. Ολοκληρώστε το πριν εγκαταστήσετε την ενημέρωση.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1001"/>
+        <location filename="../../ui/updates_ui.py" line="1003"/>
         <source>Vérification du fichier…</source>
         <translation>Έλεγχος του αρχείου…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1030"/>
+        <location filename="../../ui/updates_ui.py" line="1032"/>
         <source>Le fichier téléchargé est incomplet ou a changé. Téléchargez à nouveau la mise à jour.</source>
         <translation>Το ληφθέν αρχείο είναι ημιτελές ή έχει αλλάξει. Κατεβάστε ξανά την ενημέρωση.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1305"/>
+        <location filename="../../ui/updates_ui.py" line="1309"/>
         <source>L&apos;installation n&apos;a pas pu être terminée : {message}</source>
         <translation>Η εγκατάσταση δεν μπόρεσε να ολοκληρωθεί: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1100"/>
+        <location filename="../../ui/updates_ui.py" line="1102"/>
         <source>L&apos;installation va demander le mot de passe administrateur, remplacer Azimut et le redémarrer. Continuer ?</source>
         <translation>Η εγκατάσταση θα ζητήσει τον κωδικό διαχειριστή, θα αντικαταστήσει το Azimut και θα το επανεκκινήσει. Συνέχεια;</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1144"/>
+        <location filename="../../ui/updates_ui.py" line="1146"/>
         <source>L&apos;installeur va s&apos;ouvrir et fermer Azimut. Continuer ?</source>
         <translation>Το πρόγραμμα εγκατάστασης θα ανοίξει και θα κλείσει το Azimut. Συνέχεια ;</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1214"/>
+        <location filename="../../ui/updates_ui.py" line="1216"/>
         <source>Installation de la mise à jour…</source>
         <translation>Εγκατάσταση της ενημέρωσης…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1277"/>
+        <location filename="../../ui/updates_ui.py" line="1281"/>
         <source>Mise à jour installée. Redémarrage…</source>
         <translation>Εγκαταστάθηκε η ενημέρωση. Επανεκκίνηση…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1292"/>
+        <location filename="../../ui/updates_ui.py" line="1296"/>
         <source>Mise à jour installée. Redémarrez Azimut.</source>
         <translation>Εγκαταστάθηκε η ενημέρωση. Επανεκκινήστε το Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="525"/>
-        <location filename="../../ui/updates_ui.py" line="1088"/>
-        <location filename="../../ui/updates_ui.py" line="1166"/>
+        <location filename="../../ui/updates_ui.py" line="524"/>
+        <location filename="../../ui/updates_ui.py" line="1090"/>
+        <location filename="../../ui/updates_ui.py" line="1168"/>
         <source>L&apos;installeur n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>Δεν ήταν δυνατό να ανοίξει το πρόγραμμα εγκατάστασης. Ανοίξτε το φάκελο και εκκινήστε τον χειροκίνητα.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="529"/>
-        <location filename="../../ui/updates_ui.py" line="1179"/>
+        <location filename="../../ui/updates_ui.py" line="528"/>
+        <location filename="../../ui/updates_ui.py" line="1181"/>
         <source>Le DMG n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>Δεν ήταν δυνατό να ανοίξει το DMG. Ανοίξτε το φάκελο και εκκινήστε τον χειροκίνητα.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1068"/>
-        <location filename="../../ui/updates_ui.py" line="1133"/>
+        <location filename="../../ui/updates_ui.py" line="1070"/>
+        <location filename="../../ui/updates_ui.py" line="1135"/>
         <source>Cette version va remplacer Azimut et le redémarrer. Continuer ?</source>
         <translation>Αυτή η έκδοση θα αντικαταστήσει το Azimut και θα το επανεκκινήσει. Συνέχεια;</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1205"/>
+        <location filename="../../ui/updates_ui.py" line="1207"/>
         <source>Fermez Azimut avant de remplacer l&apos;ancienne version.</source>
         <translation>Κλείστε το Azimut πριν αντικαταστήσετε την παλιά έκδοση.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="537"/>
-        <location filename="../../ui/updates_ui.py" line="1196"/>
+        <location filename="../../ui/updates_ui.py" line="536"/>
+        <location filename="../../ui/updates_ui.py" line="1198"/>
         <source>Le paquet a été téléchargé. Installez-le avec le centre de logiciels de votre système.</source>
         <translation>Το πακέτο έχει γίνει λήψη. Εγκαταστήστε το με το κέντρο λογισμικού του συστήματός σας.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1185"/>
+        <location filename="../../ui/updates_ui.py" line="1187"/>
         <source>Le paquet va s&apos;ouvrir dans le centre de logiciels. Continuer ?</source>
         <translation>Το πακέτο θα ανοίξει στο Κέντρο Λογισμικού. Συνέχεια ;</translation>
     </message>
@@ -7558,513 +7651,513 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>UpdateErrors</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="121"/>
+        <location filename="../../ui/updates_ui.py" line="120"/>
         <source>Signature de mise à jour invalide.</source>
         <translation>Μη έγκυρη υπογραφή ενημέρωσης.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="125"/>
+        <location filename="../../ui/updates_ui.py" line="124"/>
         <source>Taille de manifeste invalide.</source>
         <translation>Μη έγκυρο μέγεθος δήλωσης.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="129"/>
+        <location filename="../../ui/updates_ui.py" line="128"/>
         <source>Taille de signature invalide.</source>
         <translation>Μη έγκυρο μέγεθος υπογραφής.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="133"/>
+        <location filename="../../ui/updates_ui.py" line="132"/>
         <source>Signature de mise à jour illisible.</source>
         <translation>Υπογραφή ενημέρωσης δυσανάγνωστη.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="137"/>
+        <location filename="../../ui/updates_ui.py" line="136"/>
         <source>Identifiant de clé invalide.</source>
         <translation>Μη έγκυρο αναγνωριστικό κλειδιού.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="141"/>
+        <location filename="../../ui/updates_ui.py" line="140"/>
         <source>Cette mise à jour a été signée par une clé inconnue.</source>
         <translation>Αυτή η ενημέρωση υπογράφηκε από ένα άγνωστο κλειδί.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="145"/>
+        <location filename="../../ui/updates_ui.py" line="144"/>
         <source>La signature de la mise à jour ne correspond pas au manifeste.</source>
         <translation>Η υπογραφή ενημέρωσης δεν ταιριάζει με τη δήλωση.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="149"/>
+        <location filename="../../ui/updates_ui.py" line="148"/>
         <source>Manifeste de mise à jour illisible.</source>
         <translation>Μη αναγνώσιμο μανιφέστο ενημέρωσης.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="153"/>
+        <location filename="../../ui/updates_ui.py" line="152"/>
         <source>Version de manifeste non prise en charge.</source>
         <translation>Μη υποστηριζόμενη έκδοση μανιφέστου.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="157"/>
+        <location filename="../../ui/updates_ui.py" line="156"/>
         <source>Champ « {field} » invalide.</source>
         <translation>Μη έγκυρο πεδίο &quot;{field}&quot;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="161"/>
+        <location filename="../../ui/updates_ui.py" line="160"/>
         <source>Version invalide dans « {field} ».</source>
         <translation>Μη έγκυρη έκδοση στο &quot;{field}&quot;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="165"/>
+        <location filename="../../ui/updates_ui.py" line="164"/>
         <source>Date de publication invalide.</source>
         <translation>Μη έγκυρη ημερομηνία δημοσίευσης.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="169"/>
+        <location filename="../../ui/updates_ui.py" line="168"/>
         <source>Adresse des notes de version invalide.</source>
         <translation>Μη έγκυρη διεύθυνση σημειώσεων έκδοσης.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="173"/>
+        <location filename="../../ui/updates_ui.py" line="172"/>
         <source>Adresse des notes de version hors du dépôt officiel.</source>
         <translation>Διεύθυνση σημειώσεων έκδοσης εκτός του επίσημου αποθετηρίου.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="177"/>
+        <location filename="../../ui/updates_ui.py" line="176"/>
         <source>Aucun fichier publié dans le manifeste.</source>
         <translation>Δεν έχουν δημοσιευθεί αρχεία στο μανιφέστο.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="181"/>
+        <location filename="../../ui/updates_ui.py" line="180"/>
         <source>Identifiant de fichier invalide.</source>
         <translation>Μη έγκυρο αναγνωριστικό αρχείου.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="185"/>
+        <location filename="../../ui/updates_ui.py" line="184"/>
         <source>Description du fichier « {key} » invalide.</source>
         <translation>Μη έγκυρη περιγραφή αρχείου &quot;{key}&quot;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="189"/>
+        <location filename="../../ui/updates_ui.py" line="188"/>
         <source>Nom de fichier invalide pour « {key} ».</source>
         <translation>Μη έγκυρο όνομα αρχείου για &quot;{key}&quot;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="193"/>
+        <location filename="../../ui/updates_ui.py" line="192"/>
         <source>Nom de fichier invalide.</source>
         <translation>Μη έγκυρο όνομα αρχείου.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="197"/>
+        <location filename="../../ui/updates_ui.py" line="196"/>
         <source>Le nom du fichier ne correspond pas à la version publiée.</source>
         <translation>Το όνομα αρχείου δεν ταιριάζει με τη δημοσιευμένη έκδοση.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="201"/>
+        <location filename="../../ui/updates_ui.py" line="200"/>
         <source>Deux fichiers publiés portent le même nom.</source>
         <translation>Δύο δημοσιευμένα αρχεία έχουν το ίδιο όνομα.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="205"/>
+        <location filename="../../ui/updates_ui.py" line="204"/>
         <source>Taille de fichier invalide pour « {key} ».</source>
         <translation>Μη έγκυρο μέγεθος αρχείου για &quot;{key}&quot;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="209"/>
+        <location filename="../../ui/updates_ui.py" line="208"/>
         <source>Empreinte SHA-256 invalide pour « {key} ».</source>
         <translation>Μη έγκυρο δακτυλικό αποτύπωμα SHA-256 για &quot;{key}&quot;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="213"/>
+        <location filename="../../ui/updates_ui.py" line="212"/>
         <source>Version client minimale invalide.</source>
         <translation>Μη έγκυρη ελάχιστη έκδοση πελάτη.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="217"/>
+        <location filename="../../ui/updates_ui.py" line="216"/>
         <source>Le tag de release ne correspond pas à la version.</source>
         <translation>Η ετικέτα κυκλοφορίας δεν ταιριάζει με την έκδοση.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="221"/>
+        <location filename="../../ui/updates_ui.py" line="220"/>
         <source>Tag de release invalide.</source>
         <translation>Μη έγκυρη ετικέτα κυκλοφορίας.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="225"/>
+        <location filename="../../ui/updates_ui.py" line="224"/>
         <source>Une mise à jour manuelle est nécessaire.</source>
         <translation>Απαιτείται μη αυτόματη ενημέρωση.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="229"/>
+        <location filename="../../ui/updates_ui.py" line="228"/>
         <source>Le certificat HTTPS du serveur n&apos;a pas pu être vérifié. Vérifiez la date de l&apos;ordinateur, puis réessayez.</source>
         <translation>Δεν ήταν δυνατή η επαλήθευση του πιστοποιητικού HTTPS του διακομιστή. Ελέγξτε την ημερομηνία του υπολογιστή και δοκιμάστε ξανά.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="233"/>
+        <location filename="../../ui/updates_ui.py" line="232"/>
         <source>La connexion sécurisée avec le serveur de mises à jour a échoué.</source>
         <translation>Η ασφαλής σύνδεση με τον διακομιστή ενημέρωσης απέτυχε.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="237"/>
+        <location filename="../../ui/updates_ui.py" line="236"/>
         <source>Le nom du serveur de mises à jour n&apos;a pas pu être trouvé (DNS).</source>
         <translation>Δεν ήταν δυνατή η εύρεση του ονόματος διακομιστή ενημέρωσης (DNS).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="241"/>
+        <location filename="../../ui/updates_ui.py" line="240"/>
         <source>Le serveur de mises à jour ne répond pas (délai dépassé).</source>
         <translation>Ο διακομιστής ενημέρωσης δεν αποκρίνεται (χρονικό όριο).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="245"/>
+        <location filename="../../ui/updates_ui.py" line="244"/>
         <source>La connexion au serveur de mises à jour a été refusée.</source>
         <translation>Η σύνδεση με τον διακομιστή ενημέρωσης απορρίφθηκε.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="249"/>
+        <location filename="../../ui/updates_ui.py" line="248"/>
         <source>Le serveur de mises à jour est injoignable ({detail}).</source>
         <translation>Δεν είναι δυνατή η πρόσβαση στον διακομιστή ενημέρωσης ({detail}).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="253"/>
+        <location filename="../../ui/updates_ui.py" line="252"/>
         <source>Le serveur de mises à jour est injoignable.</source>
         <translation>Ο διακομιστής ενημέρωσης δεν είναι προσβάσιμος.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="257"/>
+        <location filename="../../ui/updates_ui.py" line="256"/>
         <source>La redirection de mise à jour a été refusée.</source>
         <translation>Η ανακατεύθυνση της ενημέρωσης απορρίφθηκε.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="261"/>
+        <location filename="../../ui/updates_ui.py" line="260"/>
         <source>GitHub a refusé la requête de mise à jour (HTTP 403).</source>
         <translation>Το GitHub απέρριψε το αίτημα ενημέρωσης (HTTP 403).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="265"/>
+        <location filename="../../ui/updates_ui.py" line="264"/>
         <source>Le serveur de mises à jour ne trouve pas le fichier demandé (HTTP 404).</source>
         <translation>Ο διακομιστής ενημέρωσης δεν μπορεί να βρει το αρχείο που ζητήθηκε (HTTP 404).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="269"/>
+        <location filename="../../ui/updates_ui.py" line="268"/>
         <source>Trop de demandes au serveur de mises à jour (HTTP 429). Réessayez plus tard.</source>
         <translation>Πάρα πολλά αιτήματα στον διακομιστή ενημέρωσης (HTTP 429). Δοκιμάστε ξανά αργότερα.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="273"/>
+        <location filename="../../ui/updates_ui.py" line="272"/>
         <source>Le serveur de mises à jour a renvoyé une erreur (HTTP {status}).</source>
         <translation>Ο διακομιστής ενημέρωσης επέστρεψε ένα σφάλμα (HTTP {status}).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="277"/>
+        <location filename="../../ui/updates_ui.py" line="276"/>
         <source>Réponse HTTP {status}.</source>
         <translation>Απόκριση HTTP {status}.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="281"/>
+        <location filename="../../ui/updates_ui.py" line="280"/>
         <source>Réponse de mise à jour incomplète.</source>
         <translation>Ελλιπής απάντηση ενημέρωσης.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="285"/>
-        <location filename="../../ui/updates_ui.py" line="365"/>
+        <location filename="../../ui/updates_ui.py" line="284"/>
+        <location filename="../../ui/updates_ui.py" line="364"/>
         <source>Le serveur a renvoyé un contenu compressé inattendu.</source>
         <translation>Ο διακομιστής επέστρεψε απροσδόκητο συμπιεσμένο περιεχόμενο.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="289"/>
+        <location filename="../../ui/updates_ui.py" line="288"/>
         <source>Réponse de mise à jour illisible.</source>
         <translation>Μη αναγνώσιμη απάντηση ενημέρωσης.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="293"/>
+        <location filename="../../ui/updates_ui.py" line="292"/>
         <source>Réponse de mise à jour trop volumineuse.</source>
         <translation>Η απόκριση ενημέρωσης είναι πολύ μεγάλη.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="297"/>
+        <location filename="../../ui/updates_ui.py" line="296"/>
         <source>Adresse de mise à jour refusée.</source>
         <translation>Η διεύθυνση ενημέρωσης απορρίφθηκε.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="301"/>
+        <location filename="../../ui/updates_ui.py" line="300"/>
         <source>Aucun paquet à télécharger pour cette installation.</source>
         <translation>Δεν υπάρχουν πακέτα προς λήψη για αυτήν την εγκατάσταση.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="305"/>
+        <location filename="../../ui/updates_ui.py" line="304"/>
         <source>Taille de paquet invalide.</source>
         <translation>Μη έγκυρο μέγεθος πακέτου.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="309"/>
+        <location filename="../../ui/updates_ui.py" line="308"/>
         <source>Nom de paquet invalide.</source>
         <translation>Μη έγκυρο όνομα πακέτου.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="313"/>
+        <location filename="../../ui/updates_ui.py" line="312"/>
         <source>Le paquet ne correspond pas à cette installation.</source>
         <translation>Το πακέτο δεν ταιριάζει με αυτήν την εγκατάσταση.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="317"/>
+        <location filename="../../ui/updates_ui.py" line="316"/>
         <source>L&apos;adresse de téléchargement ne correspond pas au manifeste.</source>
         <translation>Η διεύθυνση λήψης δεν ταιριάζει με τη δήλωση.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="321"/>
+        <location filename="../../ui/updates_ui.py" line="320"/>
         <source>Téléchargement en pause après plusieurs échecs réseau. Réessayez plus tard ; la reprise continuera.</source>
         <translation>Η λήψη διακόπηκε μετά από πολλές αποτυχίες δικτύου. Δοκιμάστε ξανά αργότερα. η λήψη θα συνεχιστεί.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="325"/>
+        <location filename="../../ui/updates_ui.py" line="324"/>
         <source>Version de cache invalide.</source>
         <translation>Μη έγκυρη έκδοση προσωρινής μνήμης.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="329"/>
+        <location filename="../../ui/updates_ui.py" line="328"/>
         <source>Le dossier de téléchargement est inaccessible.</source>
         <translation>Ο φάκελος λήψης δεν είναι προσβάσιμος.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="333"/>
+        <location filename="../../ui/updates_ui.py" line="332"/>
         <source>L&apos;ancien téléchargement ne peut pas être remplacé.</source>
         <translation>Η παλιά λήψη δεν μπορεί να αντικατασταθεί.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="337"/>
+        <location filename="../../ui/updates_ui.py" line="336"/>
         <source>Le paquet vérifié ne peut pas être installé dans le cache.</source>
         <translation>Το επαληθευμένο πακέτο δεν μπορεί να εγκατασταθεί στην κρυφή μνήμη.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="341"/>
+        <location filename="../../ui/updates_ui.py" line="340"/>
         <source>Espace disque insuffisant pour télécharger la mise à jour.</source>
         <translation>Ανεπαρκής χώρος στο δίσκο για λήψη της ενημέρωσης.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="345"/>
+        <location filename="../../ui/updates_ui.py" line="344"/>
         <source>L&apos;empreinte SHA-256 du paquet ne correspond pas.</source>
         <translation>Το δακτυλικό αποτύπωμα SHA-256 του πακέτου δεν ταιριάζει.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="349"/>
+        <location filename="../../ui/updates_ui.py" line="348"/>
         <source>Téléchargement impossible.</source>
         <translation>Δεν είναι δυνατή η λήψη.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="353"/>
+        <location filename="../../ui/updates_ui.py" line="352"/>
         <source>Réponse HTTP {status} pendant le téléchargement.</source>
         <translation>Απόκριση HTTP {status} κατά τη λήψη.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="357"/>
+        <location filename="../../ui/updates_ui.py" line="356"/>
         <source>Téléchargement interrompu par le réseau.</source>
         <translation>Η λήψη διακόπηκε από το δίκτυο.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="361"/>
+        <location filename="../../ui/updates_ui.py" line="360"/>
         <source>Le fichier de mise à jour ne peut pas être écrit.</source>
         <translation>Δεν είναι δυνατή η εγγραφή του αρχείου ενημέρωσης.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="417"/>
+        <location filename="../../ui/updates_ui.py" line="416"/>
         <source>Le catalogue de mise à jour est trop ancien.</source>
         <translation>Ο κατάλογος ενημέρωσης είναι πολύ παλιός.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="421"/>
+        <location filename="../../ui/updates_ui.py" line="420"/>
         <source>Le catalogue de mise à jour est daté dans le futur.</source>
         <translation>Ο κατάλογος ενημερώσεων έχει ημερομηνία στο μέλλον.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="425"/>
+        <location filename="../../ui/updates_ui.py" line="424"/>
         <source>Le manifeste ne correspond pas au catalogue signé.</source>
         <translation>Το μανιφέστο δεν αντιστοιχεί στον υπογεγραμμένο κατάλογο.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="429"/>
+        <location filename="../../ui/updates_ui.py" line="428"/>
         <source>Le catalogue de mise à jour est introuvable sur la release.</source>
         <translation>Ο κατάλογος ενημερώσεων δεν βρέθηκε στην έκδοση.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="433"/>
+        <location filename="../../ui/updates_ui.py" line="432"/>
         <source>Catalogue de mise à jour non configuré.</source>
         <translation>Ο κατάλογος ενημερώσεων δεν έχει ρυθμιστεί.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="437"/>
+        <location filename="../../ui/updates_ui.py" line="436"/>
         <source>La liste des anciennes versions est illisible.</source>
         <translation>Η λίστα παλαιότερων εκδόσεων δεν είναι αναγνώσιμη.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="441"/>
+        <location filename="../../ui/updates_ui.py" line="440"/>
         <source>Aucun paquet n&apos;est proposé pour cette version et cette installation.</source>
         <translation>Δεν προσφέρεται πακέτο για αυτήν την έκδοση και αυτήν την εγκατάσταση.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="445"/>
+        <location filename="../../ui/updates_ui.py" line="444"/>
         <source>Cette version n&apos;est pas plus ancienne que la version installée.</source>
         <translation>Αυτή η έκδοση δεν είναι παλαιότερη από την εγκατεστημένη έκδοση.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="449"/>
+        <location filename="../../ui/updates_ui.py" line="448"/>
         <source>Le paquet de mise à jour est invalide ou a changé.</source>
         <translation>Το πακέτο ενημέρωσης είναι άκυρο ή άλλαξε.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="453"/>
+        <location filename="../../ui/updates_ui.py" line="452"/>
         <source>La copie de mise à jour ne peut pas être écrite.</source>
         <translation>Το αντίγραφο ενημέρωσης δεν μπορεί να γραφτεί.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="457"/>
+        <location filename="../../ui/updates_ui.py" line="456"/>
         <source>L&apos;installation actuelle d&apos;Azimut est introuvable.</source>
         <translation>Η τρέχουσα εγκατάσταση του Azimut δεν βρέθηκε.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="461"/>
+        <location filename="../../ui/updates_ui.py" line="460"/>
         <source>L&apos;installation actuelle d&apos;Azimut n&apos;est pas valide.</source>
         <translation>Η τρέχουσα εγκατάσταση του Azimut δεν είναι έγκυρη.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="469"/>
+        <location filename="../../ui/updates_ui.py" line="468"/>
         <source>Le fichier installé ne correspond pas au paquet vérifié.</source>
         <translation>Το εγκατεστημένο αρχείο δεν αντιστοιχεί στο επαληθευμένο πακέτο.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="473"/>
+        <location filename="../../ui/updates_ui.py" line="472"/>
         <source>L&apos;ancienne installation ne peut pas être sauvegardée.</source>
         <translation>Η προηγούμενη εγκατάσταση δεν μπορεί να δημιουργηθεί αντίγραφο ασφαλείας.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="477"/>
+        <location filename="../../ui/updates_ui.py" line="476"/>
         <source>Le nouveau fichier ne peut pas être installé.</source>
         <translation>Το νέο αρχείο δεν μπορεί να εγκατασταθεί.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="481"/>
+        <location filename="../../ui/updates_ui.py" line="480"/>
         <source>L&apos;archive de mise à jour est illisible ou invalide.</source>
         <translation>Το αρχείο ενημέρωσης είναι μη αναγνώσιμο ή άκυρο.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="485"/>
+        <location filename="../../ui/updates_ui.py" line="484"/>
         <source>Un outil nécessaire à l&apos;installation est introuvable.</source>
         <translation>Ένα εργαλείο που απαιτείται για την εγκατάσταση δεν βρέθηκε.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="489"/>
+        <location filename="../../ui/updates_ui.py" line="488"/>
         <source>Impossible de vérifier la version du nouveau paquet.</source>
         <translation>Δεν ήταν δυνατή η επαλήθευση της έκδοσης του νέου πακέτου.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="493"/>
+        <location filename="../../ui/updates_ui.py" line="492"/>
         <source>La version du nouveau paquet ne correspond pas.</source>
         <translation>Η έκδοση του νέου πακέτου δεν αντιστοιχεί.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="497"/>
+        <location filename="../../ui/updates_ui.py" line="496"/>
         <source>La signature du paquet de mise à jour est invalide.</source>
         <translation>Η υπογραφή του πακέτου ενημέρωσης είναι άκυρη.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="501"/>
+        <location filename="../../ui/updates_ui.py" line="500"/>
         <source>Le gestionnaire de paquets requis est introuvable.</source>
         <translation>Ο απαιτούμενος διαχειριστής πακέτων δεν βρέθηκε.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="505"/>
+        <location filename="../../ui/updates_ui.py" line="504"/>
         <source>La demande d&apos;autorisation administrateur n&apos;a pas pu s&apos;afficher.</source>
         <translation>Το αίτημα εξουσιοδότησης διαχειριστή δεν μπόρεσε να εμφανιστεί.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="509"/>
+        <location filename="../../ui/updates_ui.py" line="508"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>Η εξουσιοδότηση διαχειριστή απορρίφθηκε ή ακυρώθηκε.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="513"/>
+        <location filename="../../ui/updates_ui.py" line="512"/>
         <source>Le gestionnaire de paquets n&apos;a pas terminé dans le délai imparti.</source>
         <translation>Ο διαχειριστής πακέτων δεν ολοκλήρωσε εντός του χρονικού ορίου.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="517"/>
+        <location filename="../../ui/updates_ui.py" line="516"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu installer la mise à jour.</source>
         <translation>Ο διαχειριστής πακέτων δεν μπόρεσε να εγκαταστήσει την ενημέρωση.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="521"/>
+        <location filename="../../ui/updates_ui.py" line="520"/>
         <source>La mise à jour est installée, mais Azimut n&apos;a pas pu redémarrer.</source>
         <translation>Η ενημέρωση εγκαταστάθηκε, αλλά το Azimut δεν μπόρεσε να επανεκκινήσει.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="465"/>
+        <location filename="../../ui/updates_ui.py" line="464"/>
         <source>Le dossier d&apos;installation n&apos;est pas accessible en écriture.</source>
         <translation>Ο φάκελος εγκατάστασης δεν είναι εγγράψιμος.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="116"/>
+        <location filename="../../ui/updates_ui.py" line="115"/>
         <source>Catalogue de mise à jour invalide.</source>
         <translation>Μη έγκυρος κατάλογος ενημερώσεων.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="117"/>
+        <location filename="../../ui/updates_ui.py" line="116"/>
         <source>La mise à jour n&apos;a pas pu être installée.</source>
         <translation>Δεν ήταν δυνατή η εγκατάσταση της ενημέρωσης.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="369"/>
+        <location filename="../../ui/updates_ui.py" line="368"/>
         <source>Contenu de mise à jour illisible.</source>
         <translation>Μη αναγνώσιμο περιεχόμενο ενημέρωσης.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="373"/>
+        <location filename="../../ui/updates_ui.py" line="372"/>
         <source>Le paquet reçu dépasse la taille annoncée.</source>
         <translation>Το πακέτο που ελήφθη υπερβαίνει το ανακοινωθέν μέγεθος.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="377"/>
+        <location filename="../../ui/updates_ui.py" line="376"/>
         <source>Le fichier de mise à jour n&apos;a pas pu être finalisé.</source>
         <translation>Δεν ήταν δυνατή η οριστικοποίηση του αρχείου ενημέρωσης.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="381"/>
+        <location filename="../../ui/updates_ui.py" line="380"/>
         <source>Le fichier de mise à jour est introuvable.</source>
         <translation>Δεν ήταν δυνατή η εύρεση του αρχείου ενημέρωσης.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="385"/>
+        <location filename="../../ui/updates_ui.py" line="384"/>
         <source>Téléchargement incomplet ; reprise en cours.</source>
         <translation>Ημιτελής λήψη. ανάκαμψη σε εξέλιξη.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="389"/>
+        <location filename="../../ui/updates_ui.py" line="388"/>
         <source>Le paquet téléchargé n&apos;a pas la taille annoncée.</source>
         <translation>Το ληφθέν πακέτο δεν έχει το διαφημιζόμενο μέγεθος.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="393"/>
+        <location filename="../../ui/updates_ui.py" line="392"/>
         <source>Le paquet téléchargé ne peut pas être relu.</source>
         <translation>Το πακέτο λήψης δεν μπορεί να αναπαραχθεί ξανά.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="397"/>
+        <location filename="../../ui/updates_ui.py" line="396"/>
         <source>Le téléchargement n&apos;a pas pu reprendre.</source>
         <translation>Δεν ήταν δυνατή η συνέχιση της λήψης.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="401"/>
+        <location filename="../../ui/updates_ui.py" line="400"/>
         <source>Téléchargement annulé.</source>
         <translation>Η λήψη ακυρώθηκε.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="405"/>
+        <location filename="../../ui/updates_ui.py" line="404"/>
         <source>Le verrou du cache de mise à jour est inaccessible.</source>
         <translation>Το κλείδωμα της προσωρινής μνήμης ενημέρωσης δεν είναι προσβάσιμο.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="409"/>
+        <location filename="../../ui/updates_ui.py" line="408"/>
         <source>Le verrou du cache de mise à jour est indisponible.</source>
         <translation>Το κλείδωμα της προσωρινής μνήμης ενημέρωσης δεν είναι διαθέσιμο.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="413"/>
+        <location filename="../../ui/updates_ui.py" line="412"/>
         <source>Un autre téléchargement de cette version est déjà en cours.</source>
         <translation>Μια άλλη λήψη αυτής της έκδοσης βρίσκεται ήδη σε εξέλιξη.</translation>
     </message>
@@ -8175,41 +8268,41 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
         <location filename="../../launcher/welcome_dialog.py" line="736"/>
         <location filename="../../launcher/welcome_dialog.py" line="765"/>
         <location filename="../../launcher/welcome_dialog.py" line="886"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1296"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1297"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1314"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1293"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1294"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1311"/>
         <source>Bienvenue dans Azimut</source>
         <translation>Καλώς ήρθατε στο Azimut</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="766"/>
         <location filename="../../launcher/welcome_dialog.py" line="888"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1299"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1315"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1296"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1312"/>
         <source>Quelques réglages, puis vous êtes prêt.</source>
         <translation>Λίγες ρυθμίσεις και είστε έτοιμοι.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1045"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1303"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1369"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1042"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1300"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1363"/>
         <source>Vos outils</source>
         <translation>Τα εργαλεία σας</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1046"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1308"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1371"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1043"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1305"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1365"/>
         <source>Six modules pour préparer, convertir, vérifier et ranger vos médias.</source>
         <translation>Έξι μονάδες για προετοιμασία, μετατροπή, έλεγχο και τακτοποίηση των μέσων σας.</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="883"/>
-        <location filename="../../launcher/welcome_dialog.py" line="959"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1012"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1313"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1347"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1363"/>
+        <location filename="../../launcher/welcome_dialog.py" line="956"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1009"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1310"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1341"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1357"/>
         <source>Aperçu en direct</source>
         <translation>Ζωντανή προεπισκόπηση</translation>
     </message>
@@ -8217,76 +8310,76 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
         <location filename="../../launcher/welcome_dialog.py" line="857"/>
         <location filename="../../launcher/welcome_dialog.py" line="892"/>
         <location filename="../../launcher/welcome_dialog.py" line="909"/>
-        <location filename="../../launcher/welcome_dialog.py" line="976"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1304"/>
+        <location filename="../../launcher/welcome_dialog.py" line="973"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1301"/>
         <source>Chaque choix s&apos;applique immédiatement ; l&apos;aperçu en tient compte.</source>
         <translation>Κάθε επιλογή εφαρμόζεται αμέσως· η προεπισκόπηση την ακολουθεί.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1382"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1376"/>
         <source>Ignorer</source>
         <translation>Παράλειψη</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1384"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1378"/>
         <source>Fermer l&apos;accueil ; les réglages choisis sont conservés.</source>
         <translation>Κλείσιμο της οθόνης υποδοχής· οι επιλεγμένες ρυθμίσεις διατηρούνται.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1278"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1275"/>
         <source>Commencer</source>
         <translation>Έναρξη</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="908"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1301"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1298"/>
         <source>Apparence</source>
         <translation>Εμφάνιση</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="975"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1302"/>
+        <location filename="../../launcher/welcome_dialog.py" line="972"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1299"/>
         <source>Icônes</source>
         <translation>εικονίδια</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1280"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1277"/>
         <source>Ouvrir Azimut avec ces réglages. Vous pourrez les modifier dans Préférences.</source>
         <translation>Άνοιγμα του Azimut με αυτές τις ρυθμίσεις. Μπορείτε να τις αλλάξετε αργότερα στις Προτιμήσεις.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1346"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1340"/>
         <source>Aperçu de la sélection de ligne</source>
         <translation>Προεπισκόπηση επισήμανσης σειράς</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1405"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1399"/>
         <source>Les icônes Papicons restent fixes ; choisissez Lucide Animées pour les voir s&apos;animer.</source>
         <translation>Τα εικονίδια Papicons παραμένουν ακίνητα· επιλέξτε Lucide Κινούμενα για να τα δείτε να κινούνται.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1409"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1403"/>
         <source>Les animations sont réduites : l&apos;icône reste fixe. Désactivez « Réduire les animations » pour la voir bouger.</source>
         <translation>Οι κινήσεις είναι περιορισμένες: το εικονίδιο παραμένει ακίνητο. Απενεργοποιήστε το «Μειώστε τα κινούμενα σχέδια» για να το δείτε να κινείται.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1413"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1407"/>
         <source>Survolez l&apos;icône : elle s&apos;anime lorsque les animations sont actives.</source>
         <translation>Περάστε τον δείκτη πάνω από το εικονίδιο: κινείται όταν οι κινήσεις είναι ενεργές.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1437"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1431"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: ο κατάλογος έρχεται σύντομα, με εναλλακτική στα αγγλικά και μετά στα γαλλικά.</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="856"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1300"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1297"/>
         <source>Choisissez votre langue</source>
         <translation>Επιλέξτε γλώσσα</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1278"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1275"/>
         <source>Suivant</source>
         <translation>Επόμενο</translation>
     </message>

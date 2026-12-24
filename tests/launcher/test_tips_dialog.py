@@ -187,20 +187,132 @@ def test_close_button_is_labelled(qt_app):
     assert box.button(QDialogButtonBox.StandardButton.Close).text() == "Fermer"
 
 
-def test_tabs_expose_takeout_precautions_and_tools(qt_app):
+def test_tabs_expose_takeout_precautions_tools_and_quality(qt_app):
     dlg = tips_dialog.TipsDialog([_spec(module_id) for module_id in ORDER])
     assert isinstance(dlg.tab_switch, GlassTabBar)
     assert dlg.tab_switch.objectName() == "TipsTabs"
     assert [dlg.tab_switch.tabText(index) for index in range(dlg.tab_switch.count())] == [
-        "Google Photos Takeout", "Précautions", "Les outils"]
-    assert dlg.content_stack.count() == 3
+        "Google Photos Takeout", "Précautions", "Les outils", "Qualité et CRF"]
+    assert dlg.content_stack.count() == 4
     assert dlg.content_stack.currentIndex() == dlg.TAKEOUT
     assert dlg.tab_switch.current_index() == dlg.TAKEOUT
 
-    for index in (dlg.PRECAUTIONS, dlg.TOOLS, dlg.TAKEOUT):
+    for index in (dlg.PRECAUTIONS, dlg.TOOLS, dlg.QUALITY, dlg.TAKEOUT):
         dlg.tab_switch.setCurrentIndex(index)
         assert dlg.content_stack.currentIndex() == index
         assert dlg.tab_switch.current_index() == index
+
+
+def test_quality_guide_matches_convert_defaults():
+    """Les valeurs citées dans le guide suivent les profils et plages réels de Convert."""
+    from azimut.modules.convert.advanced import CRF_RANGE
+    from azimut.modules.convert.profiles import get_profile
+
+    page = tips_dialog.TipsPage([])
+    descriptions = {title: description for title, description, _icon in page.quality}
+    crf = descriptions["CRF : la qualité de compression"]
+    for label, profile_id in (("AVIF", "image_avif"), ("AV1", "video_mp4_av1"),
+                              ("H.264", "video_mp4_h264"), ("H.265", "video_mp4_h265"),
+                              ("VP9", "video_webm_vp9")):
+        assert f"{label} {get_profile(profile_id).crf}" in crf
+    for family in ("h264", "av1"):
+        low, high = CRF_RANGE[family]
+        assert f"{low}–{high}" in crf
+    assert f"partent de {get_profile('video_mp4_av1_nvenc').crf}" in crf
+
+    quality = descriptions["Qualité ou Distance selon le format"]
+    assert f"({get_profile('image_webp').quality} par défaut)" in quality
+    assert f"avec {get_profile('image_jpeg').quality} par défaut" in quality
+    assert f"({get_profile('image_jxl').quality} par défaut)" in quality
+    assert f"({get_profile('video_mp4_h264_videotoolbox').quality} par défaut)" in quality
+    defaults = [get_profile(pid).quality for pid in
+                ("video_mp4_mpeg4", "video_mpg_mpeg2", "video_ogv_theora")]
+    assert f"{defaults[0]}, {defaults[1]} et {defaults[2]} par défaut" in quality
+
+    bitrate = descriptions["Débit audio"]
+    defaults = [int(get_profile(pid).audio_bitrate[:-1]) for pid in
+                ("audio_mp3", "audio_aac", "audio_opus", "audio_vorbis", "audio_ac3", "audio_mp2")]
+    assert f"({min(defaults)} à {max(defaults)} kbit/s)" in bitrate
+
+    preset = descriptions["Preset : vitesse ou compression"]
+    assert "ProRes" in preset and "4444" in preset and "proxy" in preset
+    lossless = descriptions["Sans perte et HDR"]
+    assert "flux vidéo" in lossless and "l'audio se règle séparément" in lossless
+    assert "AV1 logiciel" in lossless and "SVT-AV1" in lossless and "libaom" in lossless
+
+
+def test_section_titles_come_from_one_translated_list(qt_app):
+    """Les titres des onglets et le bouton d'aide partagent la même source traduite."""
+    page = tips_dialog.TipsPage([])
+    assert [page.section_title(i) for i in range(4)] == [
+        "Google Photos Takeout", "Précautions", "Les outils", "Qualité et CRF"]
+    assert [page.tab_switch.tabText(i) for i in range(4)] == [
+        page.section_title(i) for i in range(4)]
+    assert page.section_title(-1) == "Google Photos Takeout"
+    assert page.section_title(99) == "Qualité et CRF"
+    assert page.section_title(page.QUALITY) == "Qualité et CRF"
+
+
+def test_show_section_selects_tab_and_scrolls_to_top(qt_app):
+    """Le bouton d'aide de Convert ouvre Conseils directement sur la section demandée, en haut."""
+    page = tips_dialog.TipsPage([])
+    page.resize(900, 500)
+    page.show()
+    qt_app.processEvents()
+    try:
+        page.show_section(page.QUALITY)
+        assert page.tab_switch.currentIndex() == page.QUALITY
+        assert page.content_stack.currentIndex() == page.QUALITY
+        assert page.scroll.verticalScrollBar().value() == 0
+        page.show_section(page.TOOLS)
+        bar = page.scroll.verticalScrollBar()
+        bar.setValue(bar.maximum())
+        assert bar.maximum() > 0
+        page.show_section(page.TOOLS)                 # même onglet : revient en haut de page
+        assert bar.value() == 0
+        page.show_section(99)                         # index hors limites : dernière section
+        assert page.content_stack.currentIndex() == page.QUALITY
+    finally:
+        page.close()
+
+
+def test_quality_guide_explains_crf_and_other_settings(qt_app):
+    dlg = tips_dialog.TipsDialog([])
+    assert [title for title, _description, _icon in dlg.quality] == [
+        "CRF : la qualité de compression",
+        "Preset : vitesse ou compression",
+        "Qualité ou Distance selon le format",
+        "Débit audio",
+        "GPU ou processeur",
+        "Sans perte et HDR",
+    ]
+    descriptions = {title: description for title, description, _icon in dlg.quality}
+    assert all(descriptions.values())
+    crf = descriptions["CRF : la qualité de compression"]
+    assert "Constant Rate Factor" in crf
+    assert "AVIF 39" in crf and "AV1 40" in crf and "H.264 23" in crf
+    assert "H.265 26" in crf and "VP9 32" in crf
+    assert "0–51" in crf and "0–63" in crf
+    assert "plus le nombre est bas" in crf
+    # Les conseils n'expliquent pas le sens du curseur (les infobulles du panneau s'en chargent).
+    for description in descriptions.values():
+        assert "vers la droite" not in description.lower() and "vers la gauche" not in description.lower()
+    assert "plus lent" in descriptions["Preset : vitesse ou compression"]
+    quality = descriptions["Qualité ou Distance selon le format"]
+    assert "0 à 100" in quality and "sans perte" in quality
+    # JPEG : échelle inversée (2 = meilleure qualité, 31 = fichier le plus léger), pas « plus haut = mieux ».
+    assert "échelle inversée" in quality
+    assert "2 donne la meilleure qualité" in quality and "31 le fichier le plus léger" in quality
+    assert "kbit/s" in descriptions["Débit audio"]
+    assert "GPU" in descriptions["GPU ou processeur"] and "CPU" in descriptions["GPU ou processeur"]
+    assert "SDR" in descriptions["Sans perte et HDR"]
+    assert {icon for _title, _description, icon in dlg.quality} == {
+        "grades", "clock", "gallery", "volume", "gears", "archive"}
+
+    titles = [label for label in dlg.findChildren(QLabel)
+              if label.objectName() == "TipsQualityTitle"]
+    assert len(titles) == len(dlg.quality)
+    assert all(label.textFormat() == Qt.TextFormat.PlainText for label in titles)
 
 
 def test_tools_guide_explains_every_tool_in_order(qt_app):
@@ -286,7 +398,7 @@ def test_tips_tabs_reuse_the_glass_capsule_animation(qt_app):
 
 
 def test_only_the_visible_tab_drives_the_scroll_area(qt_app):
-    """Le guide plus long ne fait pas défiler les deux autres onglets."""
+    """Le guide plus long ne fait pas défiler les autres onglets."""
     dlg = tips_dialog.TipsDialog([])
     dlg.show()
     qt_app.processEvents()
@@ -314,7 +426,7 @@ def test_cards_follow_their_content_height(qt_app):
     assert scroll is not None
     assert scroll.verticalScrollBar().maximum() == 0
 
-    for index in (dlg.TAKEOUT, dlg.PRECAUTIONS, dlg.TOOLS):
+    for index in (dlg.TAKEOUT, dlg.PRECAUTIONS, dlg.TOOLS, dlg.QUALITY):
         page = dlg.content_stack.widget(index)
         card = page.findChild(Card)
         assert card is not None
@@ -330,7 +442,7 @@ def test_cards_keep_a_readable_width_on_a_wide_window(qt_app):
     dlg.resize(1400, 900)
     dlg.show()
     qt_app.processEvents()
-    for index in (dlg.TAKEOUT, dlg.PRECAUTIONS, dlg.TOOLS):
+    for index in (dlg.TAKEOUT, dlg.PRECAUTIONS, dlg.TOOLS, dlg.QUALITY):
         page = dlg.content_stack.widget(index)
         card = page.findChild(Card)
         assert card is not None
@@ -352,7 +464,7 @@ def test_page_content_uses_the_same_centered_column_as_preferences(qt_app):
         assert page.header.width() == page.CONTENT_MAX_WIDTH
         assert page.tab_switch.width() == page.CONTENT_MAX_WIDTH
         assert page.scroll.width() == page.CONTENT_MAX_WIDTH
-        for index in (page.TAKEOUT, page.PRECAUTIONS, page.TOOLS):
+        for index in (page.TAKEOUT, page.PRECAUTIONS, page.TOOLS, page.QUALITY):
             page.content_stack.setCurrentIndex(index)
             qt_app.processEvents()
             card = page.content_stack.currentWidget().findChild(Card)
@@ -369,7 +481,7 @@ def test_page_content_uses_the_same_centered_column_as_preferences(qt_app):
         margins = page.layout().contentsMargins()
         assert margins.left() == margins.right() == 16
         assert page.scroll.width() == page.width() - 32
-        for index in (page.TAKEOUT, page.PRECAUTIONS, page.TOOLS):
+        for index in (page.TAKEOUT, page.PRECAUTIONS, page.TOOLS, page.QUALITY):
             page.content_stack.setCurrentIndex(index)
             qt_app.processEvents()
             card = page.content_stack.currentWidget().findChild(Card)
@@ -398,8 +510,12 @@ def test_guide_follows_the_language(qt_app):
         assert ("Restore dates and GPS positions from a Google Photos export into your files"
                 == descriptions["takeout"])
         assert dlg.tab_switch.tabText(dlg.TOOLS) == "Tools"
+        assert dlg.tab_switch.tabText(dlg.QUALITY) == "Quality and CRF"
         tools = {module_id: desc for module_id, _name, desc in dlg.tools}
         assert "BLAKE2b" in tools["dedup"]
         assert "ExifTool" in tools["tags"] and "can be kept" in tools["tags"]
+        quality = {title: desc for title, desc, _icon in dlg.quality}
+        assert any("Constant Rate Factor" in desc for desc in quality.values())
+        assert "Quality or Distance by format" in quality
     finally:
         i18n.uninstall(qt_app)

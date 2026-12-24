@@ -83,6 +83,7 @@ class Profile:
     only_if_encoder: bool = False               # proposé seulement si FFmpeg expose l'un des encodeurs
     video_copy: bool = False                    # vidéo gardée telle quelle (-c:v copy), sans filtre ni réencodage
     audio_copy: bool = False                    # audio gardé tel quel (-c:a copy), sans filtre ni réencodage
+    file_copy: bool = False                     # fichier entier copié tel quel (listes Image et Audio)
 
 
 # Profil des fichiers « autres » : aucune conversion, simple copie (option « Copier aussi les autres fichiers »).
@@ -90,6 +91,12 @@ COPY_PROFILE = Profile(
     id="copy_other", label=QT_TRANSLATE_NOOP("Profiles", "Copie telle quelle"), kind=OTHER_KIND, out_ext="",
     description=QT_TRANSLATE_NOOP("Profiles", "Fichier ni image, ni vidéo, ni audio : copié sans modification dans le dossier de sortie."),
     in_exts=frozenset())
+
+# Description commune aux profils « Copie telle quelle » des listes Image et Audio : le fichier est
+# recopié sans conversion (même nom, même contenu), pour ne convertir qu'une autre famille.
+COPY_MEDIA_DESCRIPTION = QT_TRANSLATE_NOOP(
+    "Profiles", "Copie les fichiers tels quels dans le dossier de sortie, sans conversion : à choisir pour "
+    "ne convertir qu'une autre famille (par exemple les vidéos).")
 
 # Un profil par codec : ses valeurs sont les réglages de départ, que l'utilisateur ajuste avec les curseurs
 # du panneau « Format et qualité » (voir ``advanced.apply_overrides``). Pas de préréglages nommés.
@@ -127,7 +134,14 @@ IMAGE_CODECS: tuple[Profile, ...] = (
     Profile("image_qoi", "QOI", "image", ".qoi",
             QT_TRANSLATE_NOOP("Profiles", "QOI : sans perte, très rapide à lire et à écrire ; format récent, peu répandu."),
             IMAGE_EXTS, video_encoders=("qoi",)),
+    Profile("image_copy", QT_TRANSLATE_NOOP("Profiles", "Copie telle quelle"), "image", "",
+            COPY_MEDIA_DESCRIPTION, IMAGE_EXTS | RAW_EXTS, file_copy=True),
 )
+
+# Description commune aux profils « Original (conteneur) » : la vidéo d'origine est copiée sans réencodage.
+ORIGINAL_DESCRIPTION = QT_TRANSLATE_NOOP(
+    "Profiles", "Garde le flux vidéo d'origine sans le réencoder ; l'audio se règle séparément. "
+    "Le conteneur choisi doit accepter le codec vidéo d'origine : sinon, prenez Original (MKV).")
 
 VIDEO_CODECS: tuple[Profile, ...] = (
     Profile("video_webm_av1", "AV1 (WebM)", "video", ".webm",
@@ -256,9 +270,20 @@ VIDEO_CODECS: tuple[Profile, ...] = (
             audio_bitrate="160k", even_dims=True, extra_out=("-movflags", "+faststart"),
             sub_codec="mov_text"),
     Profile("video_mkv_original", QT_TRANSLATE_NOOP("Profiles", "Original (MKV)"), "video", ".mkv",
-            QT_TRANSLATE_NOOP("Profiles", "Garde le flux vidéo d'origine sans le réencoder, dans un conteneur MKV ; "
-            "l'audio se règle séparément."),
+            ORIGINAL_DESCRIPTION,
             VIDEO_EXTS, video_copy=True, audio_encoders=("aac",), audio_bitrate="160k", sub_codec="copy"),
+    Profile("video_mp4_original", QT_TRANSLATE_NOOP("Profiles", "Original (MP4)"), "video", ".mp4",
+            ORIGINAL_DESCRIPTION,
+            VIDEO_EXTS, video_copy=True, audio_encoders=("aac",), audio_bitrate="160k",
+            extra_out=("-movflags", "+faststart"), sub_codec="mov_text"),
+    Profile("video_mov_original", QT_TRANSLATE_NOOP("Profiles", "Original (MOV)"), "video", ".mov",
+            ORIGINAL_DESCRIPTION,
+            VIDEO_EXTS, video_copy=True, audio_encoders=("aac",), audio_bitrate="160k",
+            extra_out=("-movflags", "+faststart"), sub_codec="mov_text"),
+    Profile("video_webm_original", QT_TRANSLATE_NOOP("Profiles", "Original (WebM)"), "video", ".webm",
+            ORIGINAL_DESCRIPTION,
+            VIDEO_EXTS, video_copy=True, audio_encoders=("libopus",), audio_bitrate="128k",
+            audio_filter=OPUS_FILTER, sub_codec="webvtt"),
 )
 
 AUDIO_CODECS: tuple[Profile, ...] = (
@@ -296,6 +321,8 @@ AUDIO_CODECS: tuple[Profile, ...] = (
     Profile("audio_pcm24", QT_TRANSLATE_NOOP("Profiles", "WAV (PCM 24 bits)"), "audio", ".wav",
             QT_TRANSLATE_NOOP("Profiles", "WAV : PCM 24 bits non compressé, pour le montage et l'archivage audio."),
             AUDIO_EXTS, audio_encoders=("pcm_s24le",)),
+    Profile("audio_file_copy", QT_TRANSLATE_NOOP("Profiles", "Copie telle quelle"), "audio", "",
+            COPY_MEDIA_DESCRIPTION, AUDIO_EXTS, file_copy=True),
 )
 
 # Conteneurs qui n'acceptent qu'une petite liste de codecs audio (WebM, OGV, MPG) : avec « Original
@@ -382,14 +409,14 @@ def audio_codecs_for(video: Profile | str) -> list[Profile]:
     else:
         ids = VIDEO_AUDIO_IDS.get(video.lower())
     if not ids:
-        ids = tuple(p.id for p in AUDIO_CODECS)
+        ids = tuple(p.id for p in AUDIO_CODECS if not p.file_copy)
     out: list[Profile] = []
     for pid in ids:
         try:
             out.append(get_profile(pid))
         except KeyError:
             continue
-    out = out or list(AUDIO_CODECS)
+    out = out or [p for p in AUDIO_CODECS if not p.file_copy]
     if not any(p.id == AUDIO_COPY.id for p in out):
         out.append(AUDIO_COPY)                    # « garder l'original » : toujours proposé pour une vidéo
     return out

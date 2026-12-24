@@ -92,7 +92,10 @@ QPushButton#AtlasPageButton:checked { background: transparent; border-color: tra
 /* Pas de fond de survol sur l'onglet actif : il resterait figé à destination pendant
    que la capsule glisse, et dépasserait d'elle jusqu'à la fin de l'animation. */
 QPushButton#AtlasPageButton:checked:hover { background: transparent; color: $text; }
-QPushButton#AtlasPageButton:focus[keyboardFocus="true"] { border-color: $focus; }
+/* L'onglet actif porte kind="primary" : la règle de focus des kinds réduit la marge
+   interne pour un liseré de 2 px, mais ce bouton garde sa bordure de 1 px. On rétablit
+   donc la marge de base pour que le focus ne change pas sa taille. */
+QPushButton#AtlasPageButton:focus[keyboardFocus="true"] { border-color: $focus; padding: $p6 $p12; }
 QPushButton#AtlasPageButton:disabled { background: transparent; border-color: transparent; color: $muted; }
 QPushButton:disabled, QPushButton[kind]:disabled { background: $surface_alt; color: $muted;
                                                    border-color: $border; }
@@ -113,7 +116,8 @@ QLineEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover, QComboBox:hover { border-
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus { border-color: $focus; }
 QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QComboBox:disabled {
     color: $muted; background-color: $surface_alt; border-color: $border; }
-QComboBox::drop-down { border: none; width: 24px; }
+QComboBox { padding-right: $p32; }
+QComboBox::drop-down { border: none; width: $p24; }
 QComboBox::down-arrow { image: $img_chevron_down; width: 12px; height: 12px; }
 /* Sélecteur numérique : boutons haut/bas explicites, sans l'artefact du style natif sous QSS. */
 QSpinBox, QDoubleSpinBox { padding-right: $p32; }
@@ -133,6 +137,8 @@ QDoubleSpinBox::up-button:disabled, QDoubleSpinBox::down-button:disabled { backg
 QSpinBox::up-arrow, QDoubleSpinBox::up-arrow { image: $img_chevron_up; width: 12px; height: 12px; }
 QSpinBox::down-arrow, QDoubleSpinBox::down-arrow { image: $img_chevron_down; width: 12px; height: 12px; }
 QComboBox QAbstractItemView { background-color: $glass_menu; border: 1px solid $border; selection-background-color: $action; selection-color: $selection_ink; outline: 0; }
+/* Liste personnalisée : la plaque arrondie est peinte par la fenêtre du menu (QFrame#AzimutComboPopup). */
+QComboBox QAbstractItemView#ComboPopupView { background: transparent; border: none; }
 
 QCheckBox, QRadioButton { spacing: $p8; background: transparent; }
 QCheckBox:disabled, QRadioButton:disabled { color: $muted; }
@@ -171,9 +177,11 @@ QSlider::groove:vertical:disabled { background-color: $surface_alt; }
 QSlider::add-page:vertical:disabled { background-color: $muted; }
 QSlider::handle:vertical:disabled { border-color: $muted; background-color: $surface_alt; }
 
+/* Seule la hauteur est utile aux barres Azimut (LiquidProgressBar peint piste et
+   remplissage elle-même) : un ::chunk stylé par QSS peint des coins carrés aux
+   faibles pourcentages, quand le remplissage est plus étroit que son arrondi. */
 QProgressBar { background-color: $surface_sunken; border: 1px solid $border; border-radius: 6px;
                min-height: 12px; max-height: 12px; text-align: center; color: $text; }
-QProgressBar::chunk { background-color: $action; border-radius: 6px; }
 QWidget#ProgressStrip { background-color: $surface; border: 1px solid $border; border-radius: 8px; }
 
 /* ── Tableaux et arbres : surfaces opaques, lisibles au premier plan ── */
@@ -188,7 +196,8 @@ QTableView:disabled, QTreeView:disabled, QListView:disabled { color: $muted; }
    orange par-dessus (voir azimut.ui.selection). Le texte garde sa couleur lisible :
    les tableaux la reprennent du modèle dans leur délégué de ligne. */
 QTableView::item:selected, QTreeView::item:selected, QListView::item:selected { background-color: transparent; }
-/* Les listes déroulantes restent des contrôles : leur survol de menu garde le fond orange. */
+/* Les listes déroulantes restent des contrôles : leur choix garde le fond orange
+   (pastille peinte par le délégué du menu ; règle conservée pour les listes standard). */
 QComboBox QAbstractItemView::item:selected { background-color: $action; color: $selection_ink; }
 /* Arborescence « Format et qualité » (Azimut Convert) : fond transparent dans la carte, chevrons dessinés */
 QTreeView#CodecTree { background-color: transparent; border: none; }

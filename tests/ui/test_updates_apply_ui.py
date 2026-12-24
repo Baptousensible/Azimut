@@ -184,7 +184,8 @@ def test_dialog_auto_applies_appimage_and_records_done(tmp_path, tmp_prefs, monk
     monkeypatch.setattr(updates_ui.QProcess, "startDetached",
                         lambda path, _args: (launched.append(path) or True, 1))
     monkeypatch.setattr(updates_ui.QApplication, "quit", lambda: None)
-    downloaded = tmp_path / "downloaded.AppImage"
+    downloaded = tmp_path / "cache" / "0.3.0" / "Azimut-0.3.0-linux-x86_64.AppImage"
+    downloaded.parent.mkdir(parents=True)
     downloaded.write_bytes(BODY)
     result, _manifest = _appimage_result(tmp_path, target_path)
     service = _service(tmp_prefs, tmp_path)
@@ -195,9 +196,12 @@ def test_dialog_auto_applies_appimage_and_records_done(tmp_path, tmp_prefs, monk
         dialog._downloaded = downloaded
         dialog._start_apply()
         assert _wait_for(lambda: not dialog._applying)
-        assert target_path.read_bytes() == BODY
-        assert os.access(target_path, os.X_OK)
-        assert launched == [str(target_path.resolve())]
+        renamed = tmp_path / "Azimut-0.3.0-linux-x86_64.AppImage"
+        assert renamed.read_bytes() == BODY
+        assert os.access(renamed, os.X_OK)
+        assert not target_path.exists()
+        assert launched == [str(renamed.resolve())]
+        assert not downloaded.parent.exists()
         outcome = read_update_outcome(tmp_path / "cache")
         assert outcome is not None and outcome["status"] == "done"
     finally:
@@ -215,7 +219,8 @@ def test_dialog_failed_apply_keeps_old_file_and_records_failure(tmp_path, tmp_pr
         raise UpdateApplyError("Remplacement impossible.", code="apply_replace_failed")
 
     monkeypatch.setattr(updates_ui, "apply_appimage_update", fail)
-    downloaded = tmp_path / "downloaded.AppImage"
+    downloaded = tmp_path / "cache" / "0.3.0" / "Azimut-0.3.0-linux-x86_64.AppImage"
+    downloaded.parent.mkdir(parents=True)
     downloaded.write_bytes(BODY)
     result, _manifest = _appimage_result(tmp_path, target_path)
     service = _service(tmp_prefs, tmp_path)
@@ -228,6 +233,7 @@ def test_dialog_failed_apply_keeps_old_file_and_records_failure(tmp_path, tmp_pr
         assert warnings
         assert dialog._auto_apply is False
         assert "Ouvrir" in dialog.install_button.text()
+        assert downloaded.is_file()
         outcome = read_update_outcome(tmp_path / "cache")
         assert outcome is not None and outcome["status"] == "failed"
     finally:

@@ -2895,7 +2895,7 @@ def test_scope_swap_icon_follows_the_theme(qapp):
 def test_scope_embedded_leaves_the_host_background_visible(qapp, theme):
     """Les vides laissent voir l'hôte et la carte garde la surface commune, dans les deux thèmes."""
     from PySide6.QtCore import QPoint
-    from PySide6.QtGui import QColor, QPainter
+    from PySide6.QtGui import QColor, QFont, QPainter, QPalette
     from PySide6.QtWidgets import QWidget
     from azimut.modules.scope import MODULE
     from azimut.modules.scope.window import ScopeWindow
@@ -2909,6 +2909,13 @@ def test_scope_embedded_leaves_the_host_background_visible(qapp, theme):
 
     manager = ThemeManager.instance()
     previous = manager.appearance()
+    # Ce test applique le thème à toute l'application : on mémorise police, palette et
+    # feuille de style pour les rendre ensuite, sinon les tests suivants héritent de la
+    # police embarquée et de la feuille de style Azimut.
+    previous_font = QFont(qapp.font())
+    previous_palette = QPalette(qapp.palette())
+    previous_stylesheet = qapp.styleSheet()
+    previous_app, previous_base_font = manager._app, manager._base_font
     manager.set_theme(theme)
     manager.apply(qapp)
     host = ColorHost()
@@ -2939,7 +2946,13 @@ def test_scope_embedded_leaves_the_host_background_visible(qapp, theme):
         host.deleteLater()
         qapp.processEvents()
         manager.set_theme(previous)
-        manager.apply(qapp)
+        # set_theme réapplique via apply() : on rend aussi les références internes du
+        # gestionnaire pour qu'un set_zoom() ultérieur n'applique pas le thème au qapp.
+        manager._app, manager._base_font = previous_app, previous_base_font
+        qapp.setStyleSheet(previous_stylesheet)
+        qapp.setPalette(previous_palette)
+        qapp.setFont(previous_font)
+        qapp.processEvents()
 
 
 def test_scope_tree_arrows_follow_reading_direction(qapp, tmp_path):

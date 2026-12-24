@@ -144,6 +144,7 @@ def test_apply_portable_update_replaces_after_wait(tmp_path, monkeypatch):
     ]) == 0
     assert target.is_file() and "Azimut 0.3.0" in target.read_text(encoding="utf-8")
     assert launched == [str(target.resolve())]
+    assert not archive.parent.exists()
     outcome = read_update_outcome(cache)
     assert outcome is not None and outcome["status"] == "done"
 
@@ -199,6 +200,7 @@ def test_apply_package_update_installs_then_restarts(tmp_path, monkeypatch, caps
     assert cli.main(args) == 0
     assert calls == [(str(package.resolve()), "rpm")]
     assert launched == [executable]
+    assert not package.parent.exists()
     outcome = read_update_outcome(cache)
     assert outcome is not None and outcome["status"] == "done"
 
@@ -239,6 +241,7 @@ def test_apply_package_update_records_failure_and_restarts_old_version(
     monkeypatch.setattr(updates, "install_system_package", fail)
     assert cli.main(args) == 1
     assert launched == [executable]
+    assert package.is_file()
     outcome = read_update_outcome(cache)
     assert outcome is not None and outcome["status"] == "failed"
     assert outcome["message"] == "apply_package_auth_cancelled"

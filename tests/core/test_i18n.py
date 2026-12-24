@@ -239,6 +239,14 @@ def test_english_fallback_catalog_is_complete():
         f"{context} · {source}" for context, source, _text, _where in pending[:20])
 
 
+def test_kit_display_names_exist_in_every_catalog():
+    """Les cinq noms affichés des kits restent traduits dans les 27 catalogues."""
+    for path in sorted(i18n.translations_dir().glob("azimut_*.ts")):
+        entries = _atlas_entries(path)
+        for name in ("Azimut", "Lagon", "Aurore", "Signal", "Absinthe"):
+            assert entries.get(("PreferencesPage", name)), (path.name, name)
+
+
 def test_list_cell_keeps_line_breaks_visible():
     """La liste par langue montre les retours à la ligne et échappe les barres du tableau."""
     from tools.update_translations import _list_cell

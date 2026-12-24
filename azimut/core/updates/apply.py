@@ -78,6 +78,26 @@ def _unique_backup(target: Path) -> Path:
                            code="apply_backup_failed")
 
 
+def _backup_file(path: Path) -> Path:
+    """Crée une sauvegarde voisine d'un fichier (lien physique, sinon copie).
+
+    Une copie interrompue est retirée pour ne pas laisser de sauvegarde partielle.
+    """
+    backup = _unique_backup(path)
+    try:
+        try:
+            os.link(path, backup)
+        except OSError:
+            shutil.copy2(path, backup)
+    except OSError as exc:
+        with suppress(OSError):
+            if os.path.lexists(backup):
+                backup.unlink()
+        raise UpdateApplyError("L'ancienne installation ne peut pas être sauvegardée.",
+                               code="apply_backup_failed") from exc
+    return backup
+
+
 def recover_interrupted_replace(target: Path) -> None:
     """Restaure la sauvegarde la plus récente si une interruption a laissé la cible absente."""
     target = Path(target)
@@ -220,10 +240,24 @@ def _exchange_paths(first: Path, second: Path) -> bool:
 
 
 def replace_file_transactionally(source: Path, target: Path, *, expected_size: int,
-                                 expected_sha256: str, mode: int | None = None) -> Path:
-    """Remplace un fichier (AppImage) avec copie voisine, sauvegarde et rollback."""
+                                 expected_sha256: str, mode: int | None = None,
+                                 new_name: str | None = None) -> Path:
+    """Remplace un fichier (AppImage) avec copie voisine, sauvegarde et rollback.
+
+    Si ``new_name`` est fourni et diffère du nom courant, le nouveau fichier est installé
+    sous ce nom dans le même dossier, puis l'ancien fichier est retiré une fois la copie
+    vérifiée. Un fichier déjà présent sous le nouveau nom est sauvegardé pour pouvoir
+    être restauré si une étape échoue.
+    """
     source = Path(source)
     target = Path(target).resolve()
+    if new_name is not None and (
+            not isinstance(new_name, str) or new_name in ("", ".", "..")
+            or "/" in new_name or "\\" in new_name or "\x00" in new_name):
+        raise UpdateApplyError("Le nom du fichier de mise à jour est invalide.",
+                               code="apply_source_invalid")
+    destination = target if new_name is None else target.parent / new_name
+    renaming = destination != target
     if not verify_file(source, expected_size, expected_sha256):
         raise UpdateApplyError("Le paquet de mise à jour est invalide.",
                                code="apply_source_invalid")
@@ -239,10 +273,25 @@ def replace_file_transactionally(source: Path, target: Path, *, expected_size: i
     if not _is_directory(target.parent):
         raise UpdateApplyError("Le dossier d'installation est inaccessible.",
                                code="apply_target_not_writable")
+    existing_destination = False
+    if renaming:
+        try:
+            destination_info = os.lstat(destination)
+        except FileNotFoundError:
+            destination_info = None
+        except OSError as exc:
+            raise UpdateApplyError("Le dossier d'installation est inaccessible.",
+                                   code="apply_target_not_writable") from exc
+        if destination_info is not None:
+            if not stat.S_ISREG(destination_info.st_mode):
+                raise UpdateApplyError("Le nouveau fichier ne peut pas être installé.",
+                                       code="apply_replace_failed")
+            existing_destination = True
     if mode is None:
         mode = stat.S_IMODE(target_info.st_mode) | stat.S_IXUSR
     try:
-        fd, temporary = tempfile.mkstemp(prefix=f".{target.name}.new-", dir=target.parent)
+        fd, temporary = tempfile.mkstemp(prefix=f".{destination.name}.new-",
+                                        dir=target.parent)
     except OSError as exc:
         raise UpdateApplyError("Le dossier d'installation n'est pas accessible en écriture.",
                                code="apply_target_not_writable") from exc
@@ -259,32 +308,63 @@ def replace_file_transactionally(source: Path, target: Path, *, expected_size: i
         if not verify_file(staged, expected_size, expected_sha256):
             raise UpdateApplyError("La copie de mise à jour est corrompue.",
                                    code="apply_verify_failed")
-        backup = _unique_backup(target)
-        try:
+        if not renaming:
+            backup = _backup_file(target)
             try:
-                os.link(target, backup)
-            except OSError:
-                shutil.copy2(target, backup)
-        except OSError as exc:
-            raise UpdateApplyError("L'ancienne installation ne peut pas être sauvegardée.",
-                                   code="apply_backup_failed") from exc
-        try:
-            # Remplacement atomique : la cible n'est jamais absente, même en cas de
-            # coupure entre la sauvegarde et l'installation.
-            _replace_with_retry(staged, target)
-        except OSError as exc:
+                # Remplacement atomique : la cible n'est jamais absente, même en cas de
+                # coupure entre la sauvegarde et l'installation.
+                _replace_with_retry(staged, target)
+            except OSError as exc:
+                with suppress(OSError):
+                    backup.unlink()
+                raise UpdateApplyError("Le nouveau fichier ne peut pas être installé.",
+                                       code="apply_replace_failed") from exc
+            if not verify_file(target, expected_size, expected_sha256):
+                _restore_backup(backup, target)
+                raise UpdateApplyError("Le fichier installé ne correspond pas au paquet vérifié.",
+                                       code="apply_verify_failed")
             with suppress(OSError):
                 backup.unlink()
-            raise UpdateApplyError("Le nouveau fichier ne peut pas être installé.",
-                                   code="apply_replace_failed") from exc
-        if not verify_file(target, expected_size, expected_sha256):
-            _restore_backup(backup, target)
-            raise UpdateApplyError("Le fichier installé ne correspond pas au paquet vérifié.",
-                                   code="apply_verify_failed")
-        with suppress(OSError):
-            backup.unlink()
+            _fsync_dir(target.parent)
+            return target
+        destination_backup: Path | None = None
+        if existing_destination:
+            destination_backup = _backup_file(destination)
+        installed = False
+        try:
+            try:
+                _replace_with_retry(staged, destination)
+            except OSError as exc:
+                raise UpdateApplyError("Le nouveau fichier ne peut pas être installé.",
+                                       code="apply_replace_failed") from exc
+            installed = True
+            if not verify_file(destination, expected_size, expected_sha256):
+                raise UpdateApplyError("Le fichier installé ne correspond pas au paquet vérifié.",
+                                       code="apply_verify_failed")
+            # Le nouveau fichier est vérifié : retire l'ancien nom pour terminer le
+            # renommage. En cas d'échec, tout est remis dans son état précédent.
+            try:
+                target.unlink()
+            except OSError as exc:
+                raise UpdateApplyError("Le nouveau fichier ne peut pas être installé.",
+                                       code="apply_replace_failed") from exc
+        except BaseException:
+            if installed:
+                with suppress(OSError):
+                    destination.unlink()
+                if destination_backup is not None:
+                    _restore_backup(destination_backup, destination)
+                elif os.path.lexists(destination):
+                    log.error("Nouveau fichier de mise à jour non retiré : %s", destination)
+            elif destination_backup is not None:
+                with suppress(OSError):
+                    destination_backup.unlink()
+            raise
+        if destination_backup is not None:
+            with suppress(OSError):
+                destination_backup.unlink()
         _fsync_dir(target.parent)
-        return target
+        return destination
     finally:
         with suppress(OSError):
             if staged.exists():
@@ -374,10 +454,15 @@ def swap_directory_transactionally(staged_dir: Path, target_dir: Path, *,
 
 
 def apply_appimage_update(downloaded: Path, target_path: Path, *, expected_size: int,
-                          expected_sha256: str) -> Path:
-    """Remplace l'AppImage courante par le paquet vérifié."""
+                          expected_sha256: str, new_name: str | None = None) -> Path:
+    """Remplace l'AppImage courante par le paquet vérifié.
+
+    Quand ``new_name`` est fourni (nom du paquet publié, avec la nouvelle version), le
+    fichier installé prend ce nom dans le même dossier et l'ancien fichier est retiré.
+    """
     return replace_file_transactionally(
-        downloaded, target_path, expected_size=expected_size, expected_sha256=expected_sha256)
+        downloaded, target_path, expected_size=expected_size,
+        expected_sha256=expected_sha256, new_name=new_name)
 
 
 def safe_extract_zip(archive: Path, destination: Path) -> None:

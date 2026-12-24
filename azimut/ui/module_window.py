@@ -1206,9 +1206,48 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
             lay.addWidget(w)
         box = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         box.button(QDialogButtonBox.StandardButton.Close).setText(self.tr("Fermer"))
+        target = self._help_tips_target()
+        if target is not None:
+            section, title = target
+            tips_button = box.addButton(
+                self.tr("Ouvrir les conseils : {section}").format(section=title),
+                QDialogButtonBox.ButtonRole.ActionRole)
+            tips_button.setObjectName("HelpTipsButton")
+            tips_button.setProperty("kind", "secondary")
+            tips_button.setAutoDefault(False)
+            tips_button.clicked.connect(
+                lambda _checked=False, help_dialog=dlg, index=section:
+                self._help_open_tips(help_dialog, index))
         box.rejected.connect(dlg.reject)
         lay.addWidget(box)
         return dlg
+
+    def _help_tips_target(self) -> tuple[int, str] | None:
+        """Section de Conseils à proposer dans l'aide : (index, titre traduit), ou None."""
+        return None
+
+    def _help_open_tips(self, dialog: GlassDialog, section: int) -> None:
+        """Referme l'aide et ouvre la section de Conseils demandée."""
+        dialog.accept()
+        self._open_tips_section(section)
+
+    def _open_tips_section(self, section: int) -> None:
+        """Ouvre Conseils sur une section : dans Azimut si le module y est intégré, sinon en boîte."""
+        host = self.window()
+        show_tips = getattr(host, "show_tips", None)
+        if host is not self and callable(show_tips):
+            show_tips(section)
+            return
+        from azimut.launcher.registry import discover_with_errors
+        from azimut.launcher.tips_dialog import TipsDialog
+
+        specs, _errors = discover_with_errors()
+        dialog = TipsDialog(specs, self)
+        dialog.page.show_section(section)
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
 
     def _show_help(self) -> None:
         dialog = self._build_help_dialog()

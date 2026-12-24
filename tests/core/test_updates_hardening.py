@@ -59,7 +59,9 @@ from azimut.core.updates.service import (
     DownloadError,
     NetworkError,
     UpdateService,
+    clear_update_cache,
     read_update_outcome,
+    remove_cached_version,
     verify_file,
     write_update_outcome,
 )
@@ -606,6 +608,76 @@ def test_outcome_ignores_invalid_version_or_status(tmp_path):
 
 
 @POSIX_ONLY
+def test_clear_update_cache_removes_all_entries_without_following_symlinks(tmp_path):
+    cache = tmp_path / "cache"
+    version = cache / "0.6.0"
+    version.mkdir(parents=True)
+    (version / "paquet").write_bytes(b"x")
+    (version / "paquet.part").write_bytes(b"y")
+    (cache / ".0.6.0.lock").write_bytes(b"0")
+    write_update_outcome(cache, "0.6.0", "started", now=NOW)
+    victim_dir = tmp_path / "victime"
+    victim_dir.mkdir()
+    (victim_dir / "garde.txt").write_text("intact", encoding="utf-8")
+    (cache / "lien-dossier").symlink_to(victim_dir, target_is_directory=True)
+    victim_file = tmp_path / "victime.txt"
+    victim_file.write_text("intact", encoding="utf-8")
+    (cache / "lien-fichier").symlink_to(victim_file)
+
+    clear_update_cache(cache)
+
+    assert list(cache.iterdir()) == []
+    assert (victim_dir / "garde.txt").read_text(encoding="utf-8") == "intact"
+    assert victim_file.read_text(encoding="utf-8") == "intact"
+    clear_update_cache(tmp_path / "absent")
+    link_root = tmp_path / "lien-cache"
+    link_root.symlink_to(cache, target_is_directory=True)
+    (cache / "temoin").write_text("x", encoding="utf-8")
+    clear_update_cache(link_root)
+    assert (cache / "temoin").is_file()
+
+
+@POSIX_ONLY
+def test_remove_cached_version_only_removes_that_version_and_keeps_outcome(tmp_path):
+    cache = tmp_path / "cache"
+    version_dir = cache / "0.6.0"
+    version_dir.mkdir(parents=True)
+    (version_dir / "Azimut-0.6.0-linux-x86_64.rpm").write_bytes(b"x")
+    (version_dir / "reste.part").write_bytes(b"y")
+    (cache / ".0.6.0.lock").write_bytes(b"0")
+    future = cache / "0.7.0"
+    future.mkdir()
+    (future / "paquet").write_bytes(b"z")
+    write_update_outcome(cache, "0.6.0", "done", now=NOW)
+
+    remove_cached_version(cache, "0.6.0")
+
+    assert not version_dir.exists()
+    assert not (cache / ".0.6.0.lock").exists()
+    assert (future / "paquet").is_file()
+    assert read_update_outcome(cache) is not None
+    remove_cached_version(cache, "../0.7.0")
+    remove_cached_version(cache, "0.7.0/..")
+    assert (future / "paquet").is_file()
+    remove_cached_version(tmp_path / "absent", "0.6.0")
+
+
+def test_service_startup_prunes_package_of_installed_version(tmp_path):
+    cache = tmp_path / "cache"
+    installed = cache / "0.2.1"
+    installed.mkdir(parents=True)
+    (installed / "paquet").write_bytes(b"x")
+    future = cache / "0.3.0"
+    future.mkdir()
+    (future / "paquet").write_bytes(b"x")
+
+    _service(tmp_path, Routes({}))
+
+    assert not installed.exists()
+    assert (future / "paquet").is_file()
+
+
+@POSIX_ONLY
 def test_verify_file_refuses_symlinks(tmp_path):
     target = tmp_path / "real.bin"
     target.write_bytes(BODY)
@@ -847,6 +919,115 @@ def test_replace_file_keeps_target_present_during_atomic_swap(tmp_path, monkeypa
                                  expected_sha256=_digest(BODY))
     assert seen == [True]
     assert target.read_bytes() == BODY
+
+
+@POSIX_ONLY
+def test_apply_appimage_update_renames_to_new_version(tmp_path):
+    old = tmp_path / "Azimut-0.5.0-linux-x86_64.AppImage"
+    old.write_bytes(b"ancienne version")
+    old.chmod(0o755)
+    source = tmp_path / "cache" / "Azimut-0.6.0-linux-x86_64.AppImage"
+    source.parent.mkdir()
+    source.write_bytes(BODY)
+    new = tmp_path / "Azimut-0.6.0-linux-x86_64.AppImage"
+    result = apply_appimage_update(
+        source, old, expected_size=len(BODY), expected_sha256=_digest(BODY),
+        new_name=new.name)
+    assert result == new.resolve()
+    assert new.read_bytes() == BODY
+    assert os.access(new, os.X_OK)
+    assert not old.exists()
+    assert not list(tmp_path.glob(".*.new-*"))
+    assert not list(tmp_path.glob(".*.bak-*"))
+
+
+@POSIX_ONLY
+def test_apply_appimage_update_keeps_name_when_unchanged(tmp_path):
+    target = tmp_path / "Azimut-0.6.0-linux-x86_64.AppImage"
+    target.write_bytes(b"ancienne version")
+    source = tmp_path / "cache" / "Azimut-0.6.0-linux-x86_64.AppImage"
+    source.parent.mkdir()
+    source.write_bytes(BODY)
+    result = apply_appimage_update(
+        source, target, expected_size=len(BODY), expected_sha256=_digest(BODY),
+        new_name=target.name)
+    assert result == target.resolve()
+    assert target.read_bytes() == BODY
+    assert not list(tmp_path.glob(".*.bak-*"))
+
+
+@POSIX_ONLY
+def test_apply_appimage_update_rejects_unsafe_new_name(tmp_path):
+    target = tmp_path / "Azimut.AppImage"
+    target.write_bytes(b"ancienne version")
+    source = tmp_path / "new.AppImage"
+    source.write_bytes(BODY)
+    for bad in ("../evasion.AppImage", "sous/dossier.AppImage", "..", ""):
+        with pytest.raises(UpdateApplyError) as error:
+            apply_appimage_update(source, target, expected_size=len(BODY),
+                                  expected_sha256=_digest(BODY), new_name=bad)
+        assert error.value.code == "apply_source_invalid"
+    assert target.read_bytes() == b"ancienne version"
+    assert not (tmp_path.parent / "evasion.AppImage").exists()
+
+
+@POSIX_ONLY
+def test_apply_appimage_update_overwrites_existing_new_name(tmp_path):
+    old = tmp_path / "Azimut-0.5.0-linux-x86_64.AppImage"
+    old.write_bytes(b"ancienne version")
+    new = tmp_path / "Azimut-0.6.0-linux-x86_64.AppImage"
+    new.write_bytes(b"copie precedente")
+    source = tmp_path / "new.AppImage"
+    source.write_bytes(BODY)
+    result = apply_appimage_update(
+        source, old, expected_size=len(BODY), expected_sha256=_digest(BODY),
+        new_name=new.name)
+    assert result == new.resolve()
+    assert new.read_bytes() == BODY
+    assert not old.exists()
+    assert not list(tmp_path.glob(".*.bak-*"))
+
+
+@POSIX_ONLY
+def test_apply_appimage_update_restores_files_when_removing_old_name_fails(tmp_path, monkeypatch):
+    old = tmp_path / "Azimut-0.5.0-linux-x86_64.AppImage"
+    old.write_bytes(b"ancienne version")
+    new = tmp_path / "Azimut-0.6.0-linux-x86_64.AppImage"
+    new.write_bytes(b"copie precedente")
+    source = tmp_path / "new.AppImage"
+    source.write_bytes(BODY)
+    original_unlink = Path.unlink
+
+    def refuse_old(self, *args, **kwargs):
+        if self == old.resolve():
+            raise OSError("fichier verrouillé")
+        return original_unlink(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "unlink", refuse_old)
+    with pytest.raises(UpdateApplyError) as error:
+        apply_appimage_update(source, old, expected_size=len(BODY),
+                              expected_sha256=_digest(BODY), new_name=new.name)
+    assert error.value.code == "apply_replace_failed"
+    assert old.read_bytes() == b"ancienne version"
+    assert new.read_bytes() == b"copie precedente"
+    assert not list(tmp_path.glob(".*.new-*"))
+    assert not list(tmp_path.glob(".*.bak-*"))
+
+
+@POSIX_ONLY
+def test_apply_appimage_update_refuses_directory_at_new_name(tmp_path):
+    old = tmp_path / "Azimut-0.5.0-linux-x86_64.AppImage"
+    old.write_bytes(b"ancienne version")
+    new = tmp_path / "Azimut-0.6.0-linux-x86_64.AppImage"
+    new.mkdir()
+    source = tmp_path / "new.AppImage"
+    source.write_bytes(BODY)
+    with pytest.raises(UpdateApplyError) as error:
+        apply_appimage_update(source, old, expected_size=len(BODY),
+                              expected_sha256=_digest(BODY), new_name=new.name)
+    assert error.value.code == "apply_replace_failed"
+    assert old.read_bytes() == b"ancienne version"
+    assert new.is_dir()
 
 
 def test_replace_file_rolls_back_if_install_fails(tmp_path, monkeypatch):

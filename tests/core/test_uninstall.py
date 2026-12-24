@@ -181,6 +181,15 @@ def test_removal_command_runs_after_process_exit_for_appimage_and_tar(tmp_path):
     assert not root.exists()
 
 
+def test_clear_update_downloads_removes_packages_without_raising(tmp_path):
+    cache = tmp_path / "cache"
+    (cache / "0.6.0").mkdir(parents=True)
+    (cache / "0.6.0" / "Azimut-0.6.0-linux-x86_64.rpm").write_bytes(b"paquet")
+    mod.clear_update_downloads(cache)
+    assert list(cache.iterdir()) == []
+    mod.clear_update_downloads(tmp_path / "absent")
+
+
 def test_remove_system_package_plan_calls_package_removal_and_wraps_error(monkeypatch):
     plan = UninstallPlan(InstallKind.RPM, "package", package_name="azimut")
     calls: list[tuple[object, object]] = []

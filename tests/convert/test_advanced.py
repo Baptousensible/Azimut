@@ -243,11 +243,13 @@ def test_every_codec_gets_the_right_sliders(window):
     assert names["video_webm_vp9"] == {"crf", "preset"}
     assert names["video_mp4_mpeg4"] == names["video_mpg_mpeg2"] == names["video_ogv_theora"] == {"quality"}
     assert names["video_mov_prores"] == {"preset"}
-    assert names["video_mkv_original"] == set()                 # flux vidéo copié : aucun réglage vidéo
+    assert all(names[pid] == set() for pid in (                # flux vidéo copié : aucun réglage vidéo
+        "video_mkv_original", "video_mp4_original", "video_mov_original", "video_webm_original"))
     assert names["audio_mp3"] == names["audio_aac"] == names["audio_opus"] == {"bitrate"}
     assert names["audio_vorbis"] == names["audio_ac3"] == names["audio_mp2"] == {"bitrate"}
     assert names["audio_flac"] == {"preset"}                      # niveau de compression
     assert names["audio_alac"] == names["audio_wav"] == names["audio_aiff"] == names["audio_pcm24"] == set()
+    assert names["image_copy"] == names["audio_file_copy"] == set()      # copie telle quelle : aucun réglage
     # sous la liste vidéo, seuls les réglages du codec audio choisi sont dupliqués
     assert set(tree.video_audio_rows("audio_opus")) == {"bitrate"}
     assert set(tree.video_audio_rows("audio_flac")) == {"preset"}
@@ -317,7 +319,8 @@ def test_audio_choices_are_curated_per_video_codec(window):
 def test_original_choices_keep_streams(window):
     w, tree = window, window.codec_tree
     video_ids = [str(tree._combos["video"].itemData(i)) for i in range(tree._combos["video"].count())]
-    assert "video_mkv_original" in video_ids
+    assert {"video_mkv_original", "video_mp4_original", "video_mov_original",
+            "video_webm_original"} <= set(video_ids)
     tree.choose("video", "video_mkv_original")
     assert tree.selected("video_audio") == "audio_opus"           # conservé : compatible MKV
     tree._audio_combo.setCurrentIndex(tree._audio_combo.findData("audio_copy"))
@@ -333,6 +336,31 @@ def test_original_choices_keep_streams(window):
     tree._audio_combo.setCurrentIndex(tree._audio_combo.findData("audio_aac"))
     eff = w._profile("video")
     assert not eff.audio_copy and eff.audio_encoders == ("aac",) and eff.audio_bitrate == "160k"
+    # Même copie vidéo dans les autres conteneurs ; l'audio proposé suit le conteneur.
+    tree.choose("video", "video_mp4_original")
+    assert tree.selected("video_audio") == "audio_aac"
+    assert [str(tree._audio_combo.itemData(i)) for i in range(tree._audio_combo.count())] == [
+        "audio_aac", "audio_mp3", "audio_ac3", "audio_alac", "audio_copy"]
+    tree._audio_combo.setCurrentIndex(tree._audio_combo.findData("audio_mp3"))
+    eff = w._profile("video")
+    assert eff.video_copy and not eff.audio_copy and eff.out_ext == ".mp4"
+    assert eff.audio_encoders == ("libmp3lame",) and eff.label == "Original (MP4) + MP3"
+    assert tree.hdr.isHidden()
+    tree._audio_combo.setCurrentIndex(tree._audio_combo.findData("audio_copy"))
+    eff = w._profile("video")
+    assert eff.video_copy and eff.audio_copy and eff.out_ext == ".mp4" and eff.sub_codec == "mov_text"
+    tree.choose("video", "video_mov_original")
+    eff = w._profile("video")
+    assert eff.video_copy and eff.audio_copy and eff.out_ext == ".mov"
+    assert eff.label == "Original (MOV) + Original (copie)"
+    tree.choose("video", "video_webm_original")
+    eff = w._profile("video")                                # audio copié : WebM ne l'accepte pas → MKV
+    assert eff.video_copy and eff.audio_copy and eff.out_ext == ".mkv"
+    assert eff.label == "Original (MKV) + Original (copie)"
+    tree._audio_combo.setCurrentIndex(tree._audio_combo.findData("audio_opus"))
+    eff = w._profile("video")
+    assert eff.video_copy and not eff.audio_copy and eff.out_ext == ".webm"
+    assert eff.audio_encoders == ("libopus",) and eff.label == "Original (WebM) + Opus"
 
 
 def test_video_audio_slider_does_not_change_standalone_audio(window):
@@ -362,6 +390,72 @@ def test_new_codecs_are_listed(window):
     assert {"video_mp4_h265", "video_webm_vp9", "video_mp4_mpeg4", "video_mpg_mpeg2",
             "video_ogv_theora", "video_mov_prores"} <= ids("video")
     assert {"audio_vorbis", "audio_alac", "audio_wav", "audio_ac3", "audio_mp2"} <= ids("audio")
+    assert {"image_copy"} <= ids("image") and {"audio_file_copy"} <= ids("audio")
+
+
+def test_image_and_audio_copy_choices_keep_files(window):
+    """« Copie telle quelle » dans Image et Audio : même nom, aucun réglage, listes indépendantes."""
+    from azimut.modules.convert.window import _format_text
+
+    w, tree = window, window.codec_tree
+    for kind, pid in (("image", "image_copy"), ("audio", "audio_file_copy")):
+        tree.choose(kind, pid)
+        assert w.prefs.get(f"profile_{kind}") == pid
+        eff = w._profile(kind)
+        assert eff.id == pid and eff.file_copy and eff.kind == kind and eff.out_ext == ""
+        assert eff.label == "Copie telle quelle" and set(tree.rows(pid)) == set()
+        assert _format_text(eff) == "Copie telle quelle"              # aucun détail de réglage dans la file
+    # L'audio d'une vidéo ne propose jamais la copie de fichier entier : seulement « Original (copie) ».
+    tree.choose("video", "video_mp4_h264")
+    audio_ids = [str(tree._audio_combo.itemData(i)) for i in range(tree._audio_combo.count())]
+    assert "audio_copy" in audio_ids and "audio_file_copy" not in audio_ids
+    # Choisir la copie pour l'image laisse la vidéo et l'audio intacts.
+    assert w._profile("video").kind == "video" and not w._profile("video").file_copy
+    w.close()
+    w.deleteLater()
+
+
+def test_copy_choice_is_remembered_on_reload(qapp):
+    """Le choix « Copie telle quelle » survit à la réouverture de la fenêtre."""
+    from azimut.modules.convert.window import ConvertWindow
+
+    w = ConvertWindow()
+    w._probe_timer.stop()
+    try:
+        w.codec_tree.choose("image", "image_copy")
+        w.codec_tree.choose("audio", "audio_file_copy")
+    finally:
+        w.close()
+        w.deleteLater()
+        qapp.processEvents()
+    w2 = ConvertWindow()
+    w2._probe_timer.stop()
+    try:
+        assert w2.codec_tree.selected("image") == "image_copy"
+        assert w2.codec_tree.selected("audio") == "audio_file_copy"
+        assert w2._profile("image").file_copy and w2._profile("audio").file_copy
+    finally:
+        w2.close()
+        w2.deleteLater()
+        qapp.processEvents()
+
+
+def test_convert_help_offers_the_quality_tips_section(window):
+    """La fenêtre Aide de Convert contient un bouton vers Conseils > Qualité et CRF."""
+    from PySide6.QtWidgets import QPushButton
+    from azimut.launcher.tips_dialog import TipsPage
+
+    w = window
+    section, title = w._help_tips_target()
+    assert section == TipsPage.QUALITY and title == "Qualité et CRF"
+    dlg = w._build_help_dialog()
+    button = dlg.findChild(QPushButton, "HelpTipsButton")
+    assert button is not None and button.text() == "Ouvrir les conseils : Qualité et CRF"
+    calls: list[int] = []
+    w._open_tips_section = calls.append
+    button.click()
+    assert calls == [TipsPage.QUALITY]
+    dlg.close()
 
 
 def test_window_reload_uses_saved_values(qapp):

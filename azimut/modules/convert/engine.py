@@ -646,10 +646,13 @@ def is_passthrough(item: SourceItem, profile: Profile, *, strip_metadata: bool =
 
     Pour la vidéo, la copie n'est proposée qu'avec l'audio Opus : c'est le codec audio habituel des WebM AV1
     et le seul que ce raccourci peut garantir sans analyser la source. `strip_metadata` interdit la copie :
-    elle garderait justement les métadonnées que l'utilisateur veut retirer.
+    elle garderait justement les métadonnées que l'utilisateur veut retirer. Un profil « Copie telle
+    quelle » (Image, Audio) copie au contraire toujours le fichier tel quel, même avec `strip_metadata`.
     """
     if item.kind == OTHER_KIND:
         return True                                         # ni image, ni vidéo, ni audio : copie pure
+    if profile.file_copy:
+        return True                                         # « Copie telle quelle » : fichier recopié à l'identique
     if profile.video_copy or profile.audio_copy:
         return False                                        # copie explicite d'un flux : jamais ce raccourci
     if strip_metadata:
@@ -797,7 +800,7 @@ def output_inside_source(out_dir: Path | None, items: list[SourceItem]) -> Path 
 def _estimate_output_size(item: SourceItem, profile: Profile | None) -> int:
     """Estimation prudente de la taille produite pour un fichier (format, expansion, garde-fou)."""
     size = max(0, int(item.size))
-    if profile is None or item.kind == OTHER_KIND or item.kind == "file":
+    if profile is None or item.kind == OTHER_KIND or item.kind == "file" or profile.file_copy:
         return size
     if profile.kind == "image":
         fam = family(profile)
@@ -824,9 +827,9 @@ def _estimate_output_size(item: SourceItem, profile: Profile | None) -> int:
     return max(size * 2, 65_536)
 
 
-def _temp_estimate(item: SourceItem) -> int:
+def _temp_estimate(item: SourceItem, profile: Profile | None = None) -> int:
     """Pic du PNG temporaire de Pillow (RAW, HEIC, TIFF, orientation EXIF), en octets."""
-    if item.kind != "image":
+    if item.kind != "image" or (profile is not None and profile.file_copy):
         return 0
     if item.path.suffix.lower() not in (imaging.HEIF_EXTS | {'.tif', '.tiff'}) and not imaging.needs_pillow(item.path):
         return 0
@@ -858,7 +861,7 @@ def disk_shortfalls(items: list[SourceItem], out_dir: Path | None,
             profile = profiles.get(item.kind, COPY_PROFILE)
         needed[base] = needed.get(base, 0) + _estimate_output_size(item, profile)
         if profiles is not None:
-            temp_peak[base] = max(temp_peak.get(base, 0), _temp_estimate(item))
+            temp_peak[base] = max(temp_peak.get(base, 0), _temp_estimate(item, profile))
     shortfalls: list[tuple[Path, int, int]] = []
     for base, size in needed.items():
         probe = base
@@ -1354,6 +1357,52 @@ def _probed_audio_args(profile: Profile, aenc: str, audio: list[dict], *, plain:
     return args
 
 
+# Codecs que chaque conteneur accepte en copie de flux. Hors de ces listes, FFmpeg refuse le fichier
+# ou l'écrit avec une étiquette trompeuse (MPEG-2 dans MP4 → `mp4v`, PCM dans MP4 → `ipcm`, Vorbis
+# dans MP4 → `mp4a`) : mieux vaut refuser avant l'encodage que publier un fichier illisible ailleurs.
+COPY_VIDEO_CODECS: dict[str, frozenset[str]] = {
+    ".mp4": frozenset({"h264", "hevc", "av1", "vp9", "mpeg4"}),
+    ".mov": frozenset({"h264", "hevc", "mpeg4", "prores", "mjpeg", "dvvideo", "mpeg2video"}),
+    ".webm": frozenset({"vp8", "vp9", "av1"}),
+}
+COPY_AUDIO_CODECS: dict[str, frozenset[str]] = {
+    ".mp4": frozenset({"aac", "mp3", "ac3", "eac3", "alac", "flac", "opus", "dts"}),
+    ".mov": frozenset({"aac", "mp3", "mp2", "ac3", "eac3", "alac", "dts"}),
+    ".webm": frozenset({"opus", "vorbis"}),
+}
+
+
+def copy_incompatibility(profile: Profile, probe: MediaProbe) -> str | None:
+    """Motif si le conteneur de sortie refuse en copie un flux d'origine, sinon None.
+
+    Contrôle préalable à FFmpeg : un conteneur peut refuser un codec ou, pire, l'accepter avec une
+    étiquette fausse (voir ``COPY_VIDEO_CODECS``). Le flux audio n'est contrôlé que s'il est copié
+    (``audio_copy``) ; en PCM, seul MOV est accepté (``pcm_*``).
+    """
+    if profile.kind != "video" or not (profile.video_copy or profile.audio_copy):
+        return None
+    ext = profile.out_ext.lower()
+    name = ext.lstrip(".").upper()
+    if profile.video_copy:
+        allowed = COPY_VIDEO_CODECS.get(ext)
+        codec = (probe.video_codec or "").lower()
+        if allowed is not None and codec and codec not in allowed:
+            return (f"La vidéo {codec} ne peut pas être copiée dans un conteneur {name} : "
+                    "choisissez Original (MKV) ou un profil qui réencode la vidéo.")
+    if profile.audio_copy:
+        allowed_audio = COPY_AUDIO_CODECS.get(ext)
+        if allowed_audio is not None:
+            for track in probe.audio:
+                codec = str(track.get("codec_name") or "").lower()
+                if not codec or codec in allowed_audio:
+                    continue
+                if ext == ".mov" and codec.startswith("pcm_"):
+                    continue
+                return (f"L'audio {codec} ne peut pas être copié dans un conteneur {name} : "
+                        "choisissez un autre codec audio, ou Original (MKV).")
+    return None
+
+
 def _probed_video_filter_args(profile: Profile, probe: MediaProbe, hdr_filter: str | None, *,
                               deinterlace: bool = True) -> list[str]:
     """Filtre et étiquettes de couleur ; HDR : tone-mapping vers SDR (« T ») ou 10 bits natif (« H », AV1 logiciel)."""
@@ -1418,6 +1467,9 @@ def build_command(profile: Profile, source: Path, output: Path | str, *, ffmpeg:
         cmd += ["-map", "0:V:0"]
         if profile.video_copy:
             cmd += ["-c:v", "copy"]                    # flux vidéo d'origine : ni filtre, ni qualité, ni HDR
+            if (profile.out_ext.lower() in (".mp4", ".mov") and probe.video_codec in ("hevc", "h265")
+                    and "-tag:v" not in profile.extra_out):
+                cmd += ["-tag:v", "hvc1"]              # HEVC copié dans MP4/MOV : étiquette Apple (QuickTime)
         else:
             cmd += [*_probed_video_filter_args(profile, probe, hdr_filter, deinterlace=deinterlace), "-c:v", venc,
                     *_video_quality_args(profile, venc, still=False, lp_ok=lp_ok, probe=probe)]

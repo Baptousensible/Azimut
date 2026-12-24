@@ -289,6 +289,77 @@ def test_video_original_copies_video_and_encodes_audio():
     assert value(bare, "-c:v") == "copy" and "-vf" not in bare and value(bare, "-c:a") == "aac"
 
 
+def test_original_containers_copy_video_and_adapt_audio():
+    """MP4, MOV et WebM : même copie du flux vidéo, dans le conteneur demandé, avec l'audio du conteneur."""
+    info = MediaProbe(audio=[{"index": 1, "codec_name": "aac", "channels": 2}],
+                      subs=[{"index": 2, "codec_name": "subrip"}], video_codec="h264")
+    for pid, aid, ext, aenc, subs in (
+            ("video_mp4_original", "audio_mp3", ".mp4", "libmp3lame", "mov_text"),
+            ("video_mov_original", "audio_aac", ".mov", "aac", "mov_text"),
+            ("video_webm_original", "audio_opus", ".webm", "libopus", "webvtt")):
+        eff = profiles.compose_video(profiles.get_profile(pid), profiles.get_profile(aid))
+        cmd = engine.build_command(eff, Path("/in/a.mkv"), engine.part_path(Path("/out/a" + ext)),
+                                   ffmpeg="ffmpeg", encoders=ALL_ENC, probe=info)
+        assert eff.video_copy and not eff.audio_copy and eff.out_ext == ext and eff.sub_codec == subs
+        assert value(cmd, "-c:v") == "copy" and value(cmd, "-c:a") == aenc and value(cmd, "-c:s") == subs
+        assert "-vf" not in cmd and "-crf" not in cmd
+        if ext in (".mp4", ".mov"):
+            assert value(cmd, "-movflags") == "+faststart"
+        else:
+            assert "-movflags" not in cmd
+        assert profiles.audio_fits(profiles.get_profile(pid), aid)
+        assert profiles.audio_fits(profiles.get_profile(pid), "audio_copy")
+    # HEVC copié dans MP4/MOV : étiquette Apple hvc1 ; jamais sur un autre codec (FFmpeg refuserait).
+    hevc = MediaProbe(audio=[{"index": 1, "codec_name": "aac", "channels": 2}], video_codec="hevc")
+    mp4 = profiles.compose_video(profiles.get_profile("video_mp4_original"), profiles.AUDIO_COPY)
+    cmd = engine.build_command(mp4, Path("/in/a.mkv"), engine.part_path(Path("/out/a.mp4")),
+                               ffmpeg="ffmpeg", encoders=ALL_ENC, probe=hevc)
+    assert value(cmd, "-c:v") == "copy" and value(cmd, "-c:a") == "copy"
+    assert value(cmd, "-tag:v") == "hvc1"
+    cmd = engine.build_command(mp4, Path("/in/a.mkv"), engine.part_path(Path("/out/a.mp4")),
+                               ffmpeg="ffmpeg", encoders=ALL_ENC, probe=info)
+    assert "-tag:v" not in cmd
+    mov = profiles.compose_video(profiles.get_profile("video_mov_original"), profiles.AUDIO_COPY)
+    cmd = engine.build_command(mov, Path("/in/a.mkv"), engine.part_path(Path("/out/a.mov")),
+                               ffmpeg="ffmpeg", encoders=ALL_ENC, probe=hevc)
+    assert value(cmd, "-tag:v") == "hvc1"
+    # WebM avec l'audio d'origine : le conteneur ne l'accepte pas, la copie passe en MKV.
+    webm = profiles.compose_video(profiles.get_profile("video_webm_original"), profiles.AUDIO_COPY)
+    assert webm.video_copy and webm.audio_copy and webm.out_ext == ".mkv" and webm.sub_codec == "copy"
+    assert webm.label == "Original (MKV) + Original (copie)" and webm.extra_out == ()
+
+
+def test_copy_container_guard_rejects_mislabeled_codecs():
+    """MPEG-2 dans MP4, PCM ou Vorbis dans MP4 : refusés avant FFmpeg (sinon étiquette trompeuse)."""
+    aac = [{"index": 1, "codec_name": "aac", "channels": 2}]
+    pcm = [{"index": 1, "codec_name": "pcm_s16le", "channels": 2}]
+
+    def check(pid, aid, **fields):
+        eff = profiles.compose_video(profiles.get_profile(pid), profiles.get_profile(aid))
+        return engine.copy_incompatibility(eff, MediaProbe(audio=fields.pop("audio", aac), **fields))
+
+    assert check("video_mp4_original", "audio_aac", video_codec="h264") is None
+    assert check("video_mkv_original", "audio_copy", video_codec="mpeg2video") is None
+    reason = check("video_mp4_original", "audio_aac", video_codec="mpeg2video") or ""
+    assert "mpeg2video" in reason and "MKV" in reason
+    assert check("video_mp4_original", "audio_aac", video_codec="prores")
+    assert check("video_mov_original", "audio_aac", video_codec="mpeg2video") is None
+    assert check("video_mov_original", "audio_aac", video_codec="prores") is None
+    assert check("video_mp4_original", "audio_aac", video_codec="vp9") is None
+    assert check("video_mov_original", "audio_aac", video_codec="vp9")
+    assert check("video_webm_original", "audio_opus", video_codec="vp9") is None
+    assert check("video_webm_original", "audio_opus", video_codec="h264")
+    # Audio copié : PCM et Vorbis ne sont pas du MP4 ; PCM est accepté dans MOV ; réencodé, tout passe.
+    assert "pcm_s16le" in (check("video_mp4_original", "audio_copy", video_codec="h264", audio=pcm) or "")
+    assert check("video_mov_original", "audio_copy", video_codec="h264", audio=pcm) is None
+    assert check("video_mp4_original", "audio_copy", video_codec="h264",
+                 audio=[{"index": 1, "codec_name": "vorbis", "channels": 2}])
+    assert check("video_mp4_original", "audio_aac", video_codec="h264", audio=pcm) is None
+    # Même garde pour la copie audio d'un profil qui réencode la vidéo.
+    assert check("video_mp4_h264", "audio_copy", video_codec="h264", audio=pcm)
+    assert check("video_mp4_h264", "audio_copy", video_codec="h264") is None
+
+
 def test_audio_original_keeps_audio_stream_and_encodes_video():
     video = profiles.compose_video(profiles.get_profile("video_mp4_h264"), profiles.AUDIO_COPY)
     info = MediaProbe(audio=[{"index": 1, "codec_name": "aac", "channels": 1}])
@@ -399,10 +470,43 @@ def test_audio_bitrate_and_flac_level_follow_the_sliders():
 
 def test_every_profile_has_a_build():
     for p in profiles.PROFILES:
-        if p.id == "image_heic":
-            continue
+        if p.id == "image_heic" or p.file_copy:
+            continue                                        # HEIC : Pillow ; copie : aucun FFmpeg
         cmd = engine.build_command(p, Path("a.src"), engine.part_path(Path("o") / ("a" + p.out_ext)), encoders=ALL_ENC)
         assert cmd[-1].endswith(p.out_ext) and "-map_metadata" in cmd
+
+
+def test_image_and_audio_copy_profiles_keep_files_as_is(tmp_path, monkeypatch):
+    """« Copie telle quelle » (Image, Audio) : fichier recopié sous son nom, sans encodeur ni sonde."""
+    monkeypatch.setattr(engine.imaging, "raw_available", lambda: False)   # même un RAW passe sans rawpy
+    copy_image = profiles.get_profile("image_copy")
+    copy_audio = profiles.get_profile("audio_file_copy")
+    assert copy_image.label == copy_audio.label == "Copie telle quelle"
+    assert copy_image.file_copy and copy_audio.file_copy
+    assert copy_image.out_ext == copy_audio.out_ext == ""
+    assert (copy_image.kind, copy_audio.kind) == ("image", "audio")
+    assert copy_image in profiles.IMAGE_CODECS and copy_audio in profiles.AUDIO_CODECS
+    assert advanced.describe(copy_image) == "" and advanced.describe(copy_audio) == ""
+    assert advanced.settings_are_default(copy_image) and advanced.settings_are_default(copy_audio)
+    # Jamais proposés comme piste audio d'une vidéo (la copie de fichier sauterait la conversion vidéo).
+    video = profiles.get_profile("video_mp4_h264")
+    assert all(p.id != "audio_file_copy" for p in profiles.audio_codecs_for(video))
+    assert not profiles.audio_fits(video, "audio_file_copy")
+    assert not profiles.audio_fits(profiles.get_profile("video_mkv_h264"), "audio_file_copy")
+    for kind, profile, name in (("image", copy_image, "photo.nef"), ("audio", copy_audio, "son.flac")):
+        src = tmp_path / name
+        src.write_bytes(b"x" * 10)
+        item = SourceItem(src, tmp_path, kind, 10)
+        assert engine.is_passthrough(item, profile)
+        assert engine.is_passthrough(item, profile, strip_metadata=True)     # copie pure, même avec l'option
+        assert engine.initial_state(item, profile, frozenset()) == engine.STATE_PENDING   # aucun encodeur requis
+        assert engine.profile_unavailable_reason(profile, frozenset()) is None
+        assert engine._estimate_output_size(item, profile) == 10
+        assert engine._temp_estimate(item, profile) == 0
+        assert not engine.guards_growth(profile)
+        jobs = engine.plan_jobs([item], {kind: profile}, tmp_path / "out", frozenset(), check_disk=False)
+        assert len(jobs) == 1 and jobs[0].passthrough and jobs[0].dest == tmp_path / "out" / name
+        assert engine.profile_fingerprint(profile) != engine.profile_fingerprint(replace(profile, file_copy=False))
 
 
 def test_videotoolbox_uses_bitrate_from_probe():
@@ -599,8 +703,8 @@ def test_part_path():
 def test_every_ffmpeg_command_has_protocol_whitelist():
     """Aucune commande ne doit ouvrir un média sans liste blanche de protocoles (AZ-004)."""
     for p in profiles.PROFILES:
-        if p.id == "image_heic":
-            continue
+        if p.id == "image_heic" or p.file_copy:
+            continue                                        # copie : aucun FFmpeg à lancer
         cmd = engine.build_command(p, Path("/in/a.mp4"), Path("/out/a" + p.out_ext), encoders=ALL_ENC)
         assert "-protocol_whitelist" in cmd
         assert cmd.index("-protocol_whitelist") < cmd.index("-i")
@@ -818,9 +922,15 @@ def test_growth_guard():
     # Les formats sans perte et ProRes grossissent presque toujours : le garde les annulerait.
     lossless = {"image_png", "image_tiff", "image_bmp", "image_qoi", "image_jp2", "video_mov_prores"}
     assert all(p.guard_growth for p in profiles.PROFILES
-               if p.kind in ("image", "video") and p.id not in lossless and not p.video_copy)
+               if p.kind in ("image", "video") and p.id not in lossless and not p.video_copy
+               and not p.file_copy)
     assert not any(p.guard_growth for p in profiles.PROFILES if p.id in lossless)
-    assert not profiles.get_profile("video_mkv_original").guard_growth
+    copy_ids = {p.id for p in profiles.PROFILES if p.file_copy}
+    assert copy_ids == {"image_copy", "audio_file_copy"}          # fichier recopié : ni perte ni gain à garder
+    assert not any(p.guard_growth for p in profiles.PROFILES if p.file_copy)
+    originals = {p.id for p in profiles.VIDEO_CODECS if p.video_copy}
+    assert originals == {"video_mkv_original", "video_mp4_original", "video_mov_original", "video_webm_original"}
+    assert not any(p.guard_growth for p in profiles.VIDEO_CODECS if p.video_copy)
     assert not any(p.guard_growth for p in profiles.PROFILES if p.kind == "audio")
     # JPEG XL à distance 0 : sans perte, donc exempté même si le profil garde le garde par défaut.
     jxl = profiles.get_profile("image_jxl")

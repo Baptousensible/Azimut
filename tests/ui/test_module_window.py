@@ -691,9 +691,88 @@ def test_help_dialog_content(make_window):
     win = make_window()
     dlg = win._build_help_dialog()
     text = " ".join(lbl.text() for lbl in dlg.findChildren(QLabel))
-    for needle in ("Azimut Fake", "Module de test.", __version__,
-                   _shortcut_label("Ctrl+Return"), _shortcut_label("F1"), _shortcut_label("Esc")):
+    for needle in ("Azimut Fake", "Module de test.", __version__, _shortcut_label("Ctrl+Return"),
+                   _shortcut_label("F1"), _shortcut_label("Esc")):
         assert needle in text, needle
+    assert dlg.findChild(QPushButton, "HelpTipsButton") is None     # aucun bouton Conseils par défaut
+
+
+def test_help_tips_button_closes_help_and_opens_the_section(make_window, qt_app):
+    """Un module qui déclare une section de Conseils obtient un bouton dans son aide."""
+    class TipsWindow(ProbeWindow):
+        def _help_tips_target(self):
+            return 3, "Qualité et CRF"
+
+    win = make_window(TipsWindow)
+    calls: list[int] = []
+    win._open_tips_section = calls.append
+    dlg = win._build_help_dialog()
+    button = dlg.findChild(QPushButton, "HelpTipsButton")
+    assert button is not None and button.text() == "Ouvrir les conseils : Qualité et CRF"
+    assert button.property("kind") == "secondary"
+    dlg.show()
+    qt_app.processEvents()
+    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+    qt_app.processEvents()
+    assert calls == [3] and not dlg.isVisible()
+    dlg.deleteLater()
+
+
+def test_open_tips_section_prefers_atlas_and_falls_back_to_dialog(monkeypatch, qt_app):
+    """Le bouton navigue dans Azimut quand le module y est intégré, sinon ouvre la boîte Conseils."""
+    class Host(QWidget):
+        def __init__(self):
+            super().__init__()
+            self.sections: list[int] = []
+
+        def show_tips(self, section):
+            self.sections.append(section)
+
+    host = Host()
+    embedded = ProbeWindow(SPEC)
+    embedded.setParent(host)                       # enfant d'un hôte : window() renvoie l'hôte
+    try:
+        embedded._open_tips_section(3)
+        assert host.sections == [3]
+    finally:
+        embedded.setParent(None)
+        embedded.deleteLater()
+        host.deleteLater()
+
+    from azimut.launcher import tips_dialog as tips_mod
+    opened: list[object] = []
+
+    class FakePage:
+        def __init__(self):
+            self.sections: list[int] = []
+
+        def show_section(self, section):
+            self.sections.append(section)
+
+    class FakeTipsDialog:
+        def __init__(self, specs, parent=None):
+            self.page, self.parent, self.executed, self.deleted = FakePage(), parent, False, False
+            opened.append(self)
+
+        def exec(self):
+            self.executed = True
+            return 0
+
+        def deleteLater(self):
+            self.deleted = True
+
+    monkeypatch.setattr(tips_mod, "TipsDialog", FakeTipsDialog)
+    standalone = ProbeWindow(SPEC)
+    try:
+        standalone._open_tips_section(3)
+        assert len(opened) == 1
+        fake = opened[0]
+        assert fake.page.sections == [3] and fake.executed and fake.deleted
+        assert fake.parent is standalone
+    finally:
+        standalone.close()
+        standalone.deleteLater()
+        qt_app.processEvents()
 
 
 def test_drop_forwards_paths_unless_busy(make_window, qt_app, tmp_path):

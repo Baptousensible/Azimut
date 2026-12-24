@@ -1,4 +1,4 @@
-"""Tests : kits de couleurs (Dune, Boréale, Graphite, Améthyste), indépendants du clair/sombre."""
+"""Tests : kits de couleurs (Lagon, Aurore, Signal, Absinthe), indépendants du clair/sombre."""
 from __future__ import annotations
 
 import os
@@ -6,13 +6,14 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import json
+import math
 import re
 
 import pytest
 from PySide6.QtCore import QPoint, QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPalette, QWheelEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from azimut.core import system_accessibility
 from azimut.core.module_spec import ModuleSpec
@@ -24,9 +25,10 @@ from azimut.ui.controls import CheckBox, SegmentedControl, ValueBubble
 from azimut.ui.notification import PersistentNotification
 from azimut.ui.preferences_dialog import PreferencesPage
 from azimut.ui.theme import (
-    ThemeManager, accent_ink, action_color, aurora_layers, build_qss, glass_style,
-    ink_on, palette, selection_color, token,
+    FILLED_BUTTON_KINDS, ThemeManager, accent_ink, action_color, aurora_layers, build_qss,
+    glass_style, ink_on, palette, selection_color, token,
 )
+from azimut.ui.widgets import LiquidProgressBar
 
 NEW_KITS = ("dune", "boreale", "graphite", "amethyste")
 ALL_KITS = ("azimut",) + NEW_KITS
@@ -68,6 +70,36 @@ def _wcag(first: str, second: str) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
+def _oklab(hexa: str) -> tuple[float, float, float]:
+    """Clarté, axe rouge-vert et axe jaune-bleu OKLab d'une couleur (calcul autonome)."""
+    def linear(value: float) -> float:
+        return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+    red, green, blue, _alpha = QColor(hexa).getRgbF()
+    r, g, b = linear(red), linear(green), linear(blue)
+    l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b
+    m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b
+    s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b
+    l_, m_, s_ = l ** (1 / 3), m ** (1 / 3), s ** (1 / 3)
+    return (0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_,
+            1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_,
+            0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_)
+
+
+def _delta_e(first: str, second: str) -> float:
+    """Écart perceptuel OKLab (≈ 0,02 à peine visible, ≥ 0,05 net)."""
+    a, b = _oklab(first), _oklab(second)
+    return math.sqrt(sum((a[i] - b[i]) ** 2 for i in range(3)))
+
+
+def _hue_gap(first: str, second: str) -> float:
+    """Écart de teinte en degrés, sur le cercle chromatique (0 à 180)."""
+    def hue(hexa: str) -> float:
+        _light, a, b = _oklab(hexa)
+        return math.degrees(math.atan2(b, a)) % 360.0
+    diff = abs(hue(first) - hue(second)) % 360.0
+    return min(diff, 360.0 - diff)
+
+
 # ── Préférences ──────────────────────────────────────────────────────────────
 def test_kit_preference_defaults_and_normalization(tmp_prefs):
     assert DEFAULTS["kit"] == "azimut"
@@ -100,40 +132,43 @@ def test_every_kit_palette_has_all_tokens(kit, theme):
                        "primary": "#0b6e7a", "primary_hover": "#095963",
                        "accent": "#0b6e7a", "accent_hover": "#095963", "focus": "#095963",
                        "text": "#3a2618", "warn_txt": "#715000", "warn_bg": "#ead0a0",
-                       "info_txt": "#2f5263", "info_bg": "#c8d7dc"}),
+                       "info_txt": "#2c4a74", "info_bg": "#c6cee2"}),
     ("dune", "dark", {"bg": "#17120f", "surface": "#241c17", "border": "#564334",
                       "primary": "#3ecfcf", "primary_hover": "#66dfdf",
                       "accent": "#3ecfcf", "accent_hover": "#66dfdf", "focus": "#66dfdf",
                       "text": "#f7efe6", "warn_txt": "#ffd592", "warn_bg": "#3f2c12",
-                      "info_txt": "#a7c7d4", "info_bg": "#1d3038"}),
+                      "info_txt": "#a9c2ea", "info_bg": "#1b2d48"}),
     ("boreale", "light", {"bg": "#ccdbe0", "surface": "#f2f8f9", "border": "#93b3bc",
                           "primary": "#b03473", "primary_hover": "#93285d",
                           "accent": "#b03473", "accent_hover": "#93285d", "focus": "#93285d",
-                          "text": "#0b2b33", "danger": "#bc353c", "danger_hover": "#a02a31",
-                          "err_txt": "#7a1b21", "err_bg": "#e1b7b8",
+                          "text": "#0b2b33", "danger": "#8c2a1b", "danger_hover": "#782214",
+                          "err_txt": "#77260f", "err_bg": "#e5bcae",
                           "info_txt": "#1f4666", "info_bg": "#b8cde2"}),
     ("boreale", "dark", {"bg": "#07161c", "surface": "#0f252d", "border": "#26525f",
                          "primary": "#ff7bc0", "primary_hover": "#ff9bd0",
                          "accent": "#ff7bc0", "accent_hover": "#ff9bd0", "focus": "#ff9bd0",
-                         "text": "#eaf7f9", "danger": "#de565d", "danger_hover": "#eb757d",
-                         "err_txt": "#ff8f8c", "err_bg": "#3f2022",
+                         "text": "#eaf7f9", "danger": "#e05f3f", "danger_hover": "#ec7c60",
+                         "err_txt": "#ff9c84", "err_bg": "#42241f",
                          "info_txt": "#a6c4e6", "info_bg": "#142f43"}),
     ("graphite", "light", {"bg": "#d4d7db", "surface": "#f6f7f8", "border": "#a9b0b8",
                            "primary": "#946200", "primary_hover": "#7a5000",
                            "accent": "#946200", "accent_hover": "#7a5000", "focus": "#7a5000",
-                           "text": "#1c2228", "info_txt": "#265464", "info_bg": "#c2d3d8"}),
+                           "text": "#1c2228", "warn_txt": "#8a3300",
+                           "info_txt": "#265464", "info_bg": "#c2d3d8"}),
     ("graphite", "dark", {"bg": "#0f1114", "surface": "#191c21", "border": "#3f4753",
-                          "primary": "#ffd43b", "primary_hover": "#ffe066",
-                          "accent": "#ffd43b", "accent_hover": "#ffe066", "focus": "#ffe066",
-                          "text": "#f0f2f5", "info_txt": "#9bc7d2", "info_bg": "#17333d"}),
+                          "primary": "#e9c13a", "primary_hover": "#f7d260",
+                          "accent": "#e9c13a", "accent_hover": "#f7d260", "focus": "#f7d260",
+                          "text": "#f0f2f5", "warn_txt": "#ff9552",
+                          "info_txt": "#9bc7d2", "info_bg": "#17333d"}),
     ("amethyste", "light", {"bg": "#d9d2e2", "surface": "#faf7fd", "border": "#b8a9c9",
                            "primary": "#5a7300", "primary_hover": "#485d00",
                            "accent": "#5a7300", "accent_hover": "#485d00", "focus": "#485d00",
-                           "text": "#2a1b3d"}),
+                           "text": "#2a1b3d", "success": "#17605e", "success_hover": "#0f4d4b"}),
     ("amethyste", "dark", {"bg": "#100d15", "surface": "#1d1728", "border": "#4e3f66",
-                          "primary": "#c7ed4f", "primary_hover": "#d8f773",
-                          "accent": "#c7ed4f", "accent_hover": "#d8f773", "focus": "#d8f773",
-                          "text": "#f4effa", "danger": "#e0656b", "danger_hover": "#ec8286",
+                          "primary": "#b4d642", "primary_hover": "#c8e95e",
+                          "accent": "#b4d642", "accent_hover": "#c8e95e", "focus": "#c8e95e",
+                          "text": "#f4effa", "success": "#2f9a8c", "success_hover": "#3db0a1",
+                          "danger": "#e0656b", "danger_hover": "#ec8286",
                           "err_txt": "#ff9b93", "err_bg": "#3e2124"}),
 ])
 def test_kit_palettes_match_the_approved_previews(kit, theme, expected):
@@ -148,9 +183,9 @@ def test_kit_palettes_match_the_approved_previews(kit, theme, expected):
     ("boreale", "light", {"action": "#93285d", "action_hover": "#7a214d"}),
     ("boreale", "dark", {"action": "#ff7bc0", "action_hover": "#ff9bd0"}),
     ("graphite", "light", {"action": "#7a5000", "action_hover": "#654200"}),
-    ("graphite", "dark", {"action": "#ffd43b", "action_hover": "#ffe066"}),
+    ("graphite", "dark", {"action": "#e9c13a", "action_hover": "#f7d260"}),
     ("amethyste", "light", {"action": "#485d00", "action_hover": "#3b4d00"}),
-    ("amethyste", "dark", {"action": "#c7ed4f", "action_hover": "#d8f773"}),
+    ("amethyste", "dark", {"action": "#b4d642", "action_hover": "#c8e95e"}),
 ])
 def test_kit_action_colors_match_the_approved_accents(kit, theme, expected):
     glass = glass_style(theme, kit=kit)
@@ -271,6 +306,137 @@ def test_new_kits_in_dark_mode_get_a_dark_selection_ink():
     for kit in NEW_KITS:
         assert ink_on(glass_style("dark", kit=kit)["action"]) == "#10171a"
         assert ink_on(glass_style("light", kit=kit)["action"]) == "#ffffff"
+
+
+STATE_TOKENS = ("success", "success_hover", "danger", "danger_hover",
+                "ok_txt", "warn_txt", "err_txt", "info_txt")
+
+
+def _progress_pill_colour(manager, qt_app, kit: str, theme: str, value: int) -> str:
+    """Couleur peinte dans la marge gauche de la pastille du pourcentage."""
+    manager.set_theme(theme)
+    manager.set_kit(kit)
+    manager.apply(qt_app)
+    bar = LiquidProgressBar()
+    try:
+        bar.setRange(0, 100)
+        bar.setValue(value)
+        bar.resize(240, 14)
+        bar.show()
+        qt_app.processEvents()
+        advance = bar.fontMetrics().horizontalAdvance(f"{value} %")
+        left = bar.width() / 2.0 - advance / 2.0 - 7.0
+        image = bar.grab().toImage()
+        x = round(left) + 3
+        return image.pixelColor(x, bar.height() // 2).name()
+    finally:
+        bar.close()
+        bar.deleteLater()
+
+
+@pytest.mark.parametrize("kit", ALL_KITS)
+@pytest.mark.parametrize("theme", THEMES)
+def test_progress_percentage_sits_on_a_kit_tinted_pill(manager, qt_app, kit, theme):
+    """Le pourcentage est posé sur une pastille teintée par le kit, sur la piste comme sur le remplissage."""
+    expected = palette(theme, kit=kit)["accent_bg"]
+    assert _progress_pill_colour(manager, qt_app, kit, theme, 0) == expected     # sur la piste
+    assert _progress_pill_colour(manager, qt_app, kit, theme, 50) == expected    # à cheval sur le front
+    assert _progress_pill_colour(manager, qt_app, kit, theme, 100) == expected   # sur le remplissage
+
+
+def test_progress_without_text_draws_no_empty_pill(manager, qt_app):
+    """Sans texte (format vide ou attente), aucune capsule vide n'est peinte au centre."""
+    manager.set_theme("light")
+    manager.set_kit("amethyste")
+    manager.apply(qt_app)
+    bar = LiquidProgressBar()
+    try:
+        bar.setRange(0, 100)
+        bar.setValue(100)
+        bar.setFormat("")
+        bar.resize(240, 14)
+        bar.show()
+        qt_app.processEvents()
+        assert bar.text() == ""
+        image = bar.grab().toImage()
+        assert image.pixelColor(116, bar.height() // 2).name() != token("accent_bg")
+    finally:
+        bar.close()
+        bar.deleteLater()
+
+
+@pytest.mark.parametrize("kit", NEW_KITS)
+@pytest.mark.parametrize("theme", THEMES)
+def test_accent_stays_hue_separated_from_state_colours(kit, theme):
+    """Chaque accent reste à l'écart des teintes d'état (≥ 30°), dans les deux modes."""
+    pal = palette(theme, kit=kit)
+    for name in STATE_TOKENS:
+        gap = _hue_gap(pal["accent"], pal[name])
+        assert gap >= 30.0, (kit, theme, name, round(gap, 1))
+
+
+@pytest.mark.parametrize("kit", NEW_KITS)
+@pytest.mark.parametrize("theme", THEMES)
+def test_accent_hover_is_visible_and_dark_accents_stay_calm(kit, theme):
+    """Le survol de l'accent se voit (ΔE ≥ 0,05) et l'accent sombre ne dépasse pas L* 0,85."""
+    pal = palette(theme, kit=kit)
+    assert _delta_e(pal["accent"], pal["accent_hover"]) >= 0.05, (kit, theme)
+    if theme == "dark":
+        assert _oklab(pal["accent"])[0] <= 0.85, (kit, round(_oklab(pal["accent"])[0], 3))
+
+
+@pytest.mark.parametrize("kind", FILLED_BUTTON_KINDS)
+@pytest.mark.parametrize("kit", ALL_KITS)
+@pytest.mark.parametrize("theme", THEMES)
+def test_filled_button_focus_ring_is_visible(manager, qt_app, kit, theme, kind):
+    """Au clavier, un bouton plein montre un liseré de 2 px dans la couleur de son encre."""
+    manager.apply(qt_app)
+    manager.set_theme(theme)
+    manager.set_kit(kit)
+    host = QWidget()
+    layout = QVBoxLayout(host)
+    button = QPushButton("Convertir")
+    button.setProperty("kind", kind)
+    layout.addWidget(button)
+    host.resize(220, 80)
+    host.show()
+    host.activateWindow()
+    qt_app.processEvents()
+    try:
+        def render() -> QImage:
+            qt_app.processEvents()
+            image = QImage(button.size(), QImage.Format.Format_ARGB32)
+            image.fill(Qt.GlobalColor.transparent)
+            button.render(image)
+            return image
+
+        button.clearFocus()
+        qt_app.processEvents()
+        size_before, hint_before = button.size(), button.sizeHint()
+        plain = render()
+
+        button.setFocus(Qt.FocusReason.TabFocusReason)
+        qt_app.processEvents()
+        assert button.hasFocus()
+        assert button.property("keyboardFocus") is True
+        assert button.sizeHint() == hint_before, (kit, theme, kind)
+        assert button.size() == size_before, (kit, theme, kind)
+        focused = render()
+        assert plain.size() == focused.size()
+
+        changed = [(x, y) for y in range(plain.height()) for x in range(plain.width())
+                   if plain.pixelColor(x, y) != focused.pixelColor(x, y)]
+        assert changed, (kit, theme, kind)
+        colors = {**palette(theme, kit=kit), **glass_style(theme, kit=kit)}
+        base = colors["action" if kind == "primary" else kind]
+        ink = ink_on(base)
+        assert _wcag(ink, base) >= 4.5, (kit, theme, kind)
+        assert any(focused.pixelColor(x, y).name() == ink for x, y in changed), (kit, theme, kind)
+    finally:
+        button.clearFocus()
+        host.close()
+        host.deleteLater()
+        qt_app.processEvents()
 
 
 # ── Verre, aurore, caches d'images ───────────────────────────────────────────
@@ -497,7 +663,7 @@ def test_preferences_page_kit_selector_previews_saves_and_resets(manager, prefs,
     try:
         assert isinstance(page.kit_combo, SegmentedControl)
         assert [page.kit_combo.itemText(i) for i in range(page.kit_combo.count())] == \
-            ["Azimut", "Dune", "Boréale", "Graphite", "Améthyste"]
+            ["Azimut", "Lagon", "Aurore", "Signal", "Absinthe"]
         assert all(page.kit_combo.findData(kit) == i for i, kit in enumerate(ALL_KITS))
         assert page.kit_combo.currentData() == "azimut"
         assert page.kit_combo.accessibleName() == "Kit de couleurs"
@@ -606,7 +772,7 @@ def test_welcome_dialog_offers_and_applies_kits(manager, prefs, qt_app):
         assert dlg.kit_combo.currentData() == "azimut"
         dlg._retranslate()
         assert [dlg.kit_combo.itemText(i) for i in range(dlg.kit_combo.count())] == \
-            ["Azimut", "Dune", "Boréale", "Graphite", "Améthyste"]
+            ["Azimut", "Lagon", "Aurore", "Signal", "Absinthe"]
         assert dlg.kit_label.text() == "Kit de couleurs"
         assert dlg.kit_combo.accessibleName() == "Kit de couleurs"
         dlg.kit_combo.setCurrentIndex(dlg.kit_combo.findData("boreale"))

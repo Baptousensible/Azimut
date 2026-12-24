@@ -274,7 +274,7 @@ class ChannelScanWorker(BaseWorker):
 # (y compris HEIC/AVIF quand le plugin est là). Chacune des deux familles est contrôlée même si l'autre
 # outil manque.
 VERIFY_PROBE_EXTS = frozenset(VIDEO_EXTS | AUDIO_EXTS)
-VERIFY_IMAGE_EXTS = frozenset(p.out_ext for p in PROFILES if p.kind == "image") | imaging.VERIFY_EXTS
+VERIFY_IMAGE_EXTS = frozenset(p.out_ext for p in PROFILES if p.kind == "image" and p.out_ext) | imaging.VERIFY_EXTS
 
 
 @dataclass
@@ -726,6 +726,14 @@ class ConvertWorker(BaseWorker):
         video_profile = self._profiles.get("video")
         if video_profile is not None and video_profile.audio_copy:
             mono_keys = set()                          # piste copiée : aucun recentrage possible
+        copied_families = [k for k in ("image", "audio") if self._profiles.get(k) is not None
+                           and self._profiles[k].file_copy]
+        if copied_families and self._options.strip_metadata:
+            self.emit_log("WARN", "Retirer les métadonnées : les fichiers en « Copie telle quelle » sont "
+                                  "recopiés tels quels, métadonnées comprises.")
+        if copied_families and self._options.takeout:
+            self.emit_log("INFO", "Fichiers en « Copie telle quelle » : les dates et positions Takeout ne sont pas "
+                                   "réinjectées dans ces copies ; leurs JSON sont recopiés.")
         jobs = engine.plan_jobs(self._items, self._profiles, self._out_dir, self._encoders,
                                 name_ext=self._options.name_ext, manifests=manifests,
                                 hardware_failed=self._hardware_failed,
@@ -903,7 +911,7 @@ class ConvertWorker(BaseWorker):
         AV1 + Opus, un HEIC factice ne doit pas être copié comme HEIC, ni un AVIF renommé.
         """
         src, profile = job.item.path, job.profile
-        if job.item.kind == OTHER_KIND:
+        if job.item.kind == OTHER_KIND or profile.file_copy:
             return None
         if profile.id == "image_heic":
             return None if imaging.looks_like_heif(src) else "contenu HEIC non reconnu"
@@ -955,7 +963,7 @@ class ConvertWorker(BaseWorker):
         qu'après une réinjection réussie dans un fichier produit modifiable. Un média déjà converti
         lors d'un passage précédent (``STATE_SKIPPED``) n'est jamais considéré comme consommé : la
         sortie existante n'est pas modifiée, donc son JSON est recopié. Tout échec, source conservée,
-        retrait des métadonnées ou format non inscriptible le laisse copié.
+        retrait des métadonnées, profil « Copie telle quelle » ou format non inscriptible le laisse copié.
         """
         if not (self._options.takeout and self._options.skip_takeout_json) or self._options.strip_metadata:
             return {}
@@ -971,8 +979,8 @@ class ConvertWorker(BaseWorker):
             return {}
         companions: dict[int, list[int]] = {}
         for job in jobs:
-            if job.item.kind == OTHER_KIND or job.state != STATE_PENDING:
-                continue
+            if job.item.kind == OTHER_KIND or job.state != STATE_PENDING or job.profile.file_copy:
+                continue                                    # copie pure : le JSON reste copié tel quel
             self.check_cancelled()
             folder = job.item.path.parent
             with self._lock:
@@ -1124,9 +1132,12 @@ class ConvertWorker(BaseWorker):
             self.emit_log("ERR", f"{src.name} : fichier vide (0 octet), rien à convertir. Original conservé.")
             self._set_state(job, STATE_ERROR)
             return "error"
-        sidecar = self._sidecar_for(job.item) if self._options.takeout and not is_other else None
+        sidecar = (self._sidecar_for(job.item)
+                   if self._options.takeout and not is_other and not profile.file_copy else None)
         if is_other:
             outcome = self._copy(job, dest, "ni image, ni vidéo, ni audio")
+        elif profile.file_copy:
+            outcome = self._copy(job, dest, "copie sans conversion")
         elif job.passthrough and not job.mono_repair:
             problem = self._passthrough_problem(job)
             if problem is not None:
@@ -1141,7 +1152,8 @@ class ConvertWorker(BaseWorker):
         else:
             outcome = self._convert_stream(job, sidecar)
         if outcome in ("ok", "kept", "copied") and job.final is not None:
-            if self._options.takeout and not is_other and not self._options.strip_metadata:
+            if (self._options.takeout and not is_other and not profile.file_copy
+                    and not self._options.strip_metadata):
                 if self._inject(job, sidecar):
                     with self._lock:
                         self._takeout_injected.add(job.index)
@@ -1381,6 +1393,13 @@ class ConvertWorker(BaseWorker):
         tmp = engine.part_path(dest)
         is_video = profile.kind == "video"
         info = self._media_probe(src)
+        if info is not None:
+            problem = engine.copy_incompatibility(profile, info)
+            if problem is not None:
+                # Refus précoce : sinon FFmpeg écrit parfois une étiquette trompeuse (MPEG-2 → mp4v).
+                self.emit_log("ERR", f"{src.name} : {problem}")
+                self._set_state(job, STATE_ERROR)
+                return "error"
         if info is not None and not profile.video_copy:
             small = engine.av1_small_media_encoder(profile, self._encoders, info.width, info.height)
             if small:

@@ -50,14 +50,14 @@ from PySide6.QtWidgets import (
 from azimut import __version__
 from azimut.core import i18n
 from azimut.core.module_spec import ModuleSpec
-from azimut.core.prefs import Preferences
+from azimut.core.prefs import KITS, Preferences
 from azimut.launcher.registry import discover
 from azimut.ui import icons
 from azimut.ui.controls import NoWheelComboBox, SegmentedControl, SelectionPreview, SwitchRow
 from azimut.ui.glass import GlassDialog
 from azimut.ui.icon_motion import DemoLoop
 from azimut.ui.preferences_dialog import pending_suffix
-from azimut.ui.theme import ThemeManager, connect_weak, scaled, token
+from azimut.ui.theme import ThemeManager, connect_weak, kit_display_name, scaled, token
 from azimut.ui.widgets import Card, DialogHeader
 
 # Clé de préférence : l'accueil n'est proposé qu'une fois, même s'il est fermé sans
@@ -924,11 +924,8 @@ class WelcomeDialog(GlassDialog):
         self.kit_label = QLabel("")
         self.kit_label.setProperty("role", "muted")
         self.kit_combo = SegmentedControl(fit_width=True)
-        self.kit_combo.addItem("", "azimut")
-        self.kit_combo.addItem("", "dune")
-        self.kit_combo.addItem("", "boreale")
-        self.kit_combo.addItem("", "graphite")
-        self.kit_combo.addItem("", "amethyste")
+        for kit in KITS:
+            self.kit_combo.addItem("", kit)
         self.kit_combo.setCurrentIndex(
             max(0, self.kit_combo.findData(self._theme.kit())), animate=False)
         self.kit_combo.currentIndexChanged.connect(self._on_kit_changed)
@@ -1324,11 +1321,8 @@ class WelcomeDialog(GlassDialog):
         self.kit_label.setText(
             QCoreApplication.translate("PreferencesPage", "Kit de couleurs"))
         self.kit_combo.setAccessibleName(self.kit_label.text())
-        self.kit_combo.setItemText(0, QCoreApplication.translate("PreferencesPage", "Azimut"))
-        self.kit_combo.setItemText(1, QCoreApplication.translate("PreferencesPage", "Dune"))
-        self.kit_combo.setItemText(2, QCoreApplication.translate("PreferencesPage", "Boréale"))
-        self.kit_combo.setItemText(3, QCoreApplication.translate("PreferencesPage", "Graphite"))
-        self.kit_combo.setItemText(4, QCoreApplication.translate("PreferencesPage", "Améthyste"))
+        for index, kit in enumerate(KITS):
+            self.kit_combo.setItemText(index, kit_display_name(kit))
         self.kit_combo.setToolTip(QCoreApplication.translate(
             "PreferencesPage",
             "Kit de couleurs de l'interface. Le mode clair ou sombre reste réglé par « Thème »."))
@@ -1452,7 +1446,7 @@ class WelcomeDialog(GlassDialog):
 
     def _apply_responsive_layout(self, *, force: bool = False) -> None:
         """Empile les colonnes et passe les outils de trois à deux colonnes."""
-        # Cinq libellés de kits demandent ~485 px dans leur carte : sous 860 px,
+        # Cinq libellés de kits tiennent mal dans une demi-largeur : sous 860 px,
         # les colonnes s'empilent pour que le sélecteur ne soit jamais tronqué.
         narrow = self.width() < scaled(860)
         if force or narrow != self._narrow_layout:

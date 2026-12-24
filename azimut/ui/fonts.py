@@ -14,9 +14,16 @@ Reserved Font Name). Les polices sont enregistrées pour le processus seulement
 emojis restent servis par les polices du système, via le repli par glyphe de Qt. Ce module est
 le seul autorisé à nommer une famille de police ; le manifeste partagé vit dans
 ``azimut.core.font_manifest``.
+
+Sous Windows, Qt 6.12 laisse DirectWrite choisir un rendu asymétrique (et le moteur GDI à
+100 %) pour les polices sans instructions TrueType : les traits des graisses moyennes et
+fortes des Azimut Sans non hintées s'y cassent en petits points. On demande donc
+explicitement ``PreferNoHinting`` à Windows : DirectWrite utilise alors son lissage
+symétrique, sans modifier le rendu des autres plateformes.
 """
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -37,6 +44,11 @@ from azimut.core.logs import get_logger
 from azimut.core.paths import resource_path
 
 log = get_logger(__name__)
+
+# Les polices embarquées sont issues des fichiers amont « unhinted » : sous Windows, le choix
+# automatique de Qt 6.12 (DirectWrite asymétrique, ou GDI à 100 %) abîme leurs traits. Un
+# hinting explicitement nul force le lissage symétrique de DirectWrite.
+_IS_WINDOWS = sys.platform == "win32"
 
 __all__ = [
     "BRAND_FONT_FAMILY", "BRAND_FONT_FILE", "FIXED_FONT_FAMILY", "FIXED_FONT_FILE",
@@ -169,9 +181,16 @@ def _coerce_weight(weight: int | QFont.Weight) -> QFont.Weight:
     return QFont.Weight(max(1, min(1000, value)))
 
 
+def _apply_platform_hinting(font: QFont) -> None:
+    """Sous Windows, rend les polices non hintées en lissage symétrique (DirectWrite)."""
+    if _IS_WINDOWS:
+        font.setHintingPreference(QFont.HintingPreference.PreferNoHinting)
+
+
 def _apply_ui_families(font: QFont) -> None:
     font.setFamilies(list(ui_families()))
     font.setStyleHint(QFont.StyleHint.SansSerif)
+    _apply_platform_hinting(font)
 
 
 def ui_font(*, point_size: float | None = None, pixel_size: int | None = None,
@@ -206,6 +225,7 @@ def fixed_font(*, point_size: float | None = None, pixel_size: int | None = None
     font.setFamilies([fixed_family()])
     font.setStyleHint(QFont.StyleHint.Monospace)
     font.setFixedPitch(True)
+    _apply_platform_hinting(font)
     if pixel_size is not None:
         font.setPixelSize(max(1, int(pixel_size)))
     elif point_size is not None:
@@ -220,4 +240,5 @@ def brand_font(pixel_size: int) -> QFont:
     font = QFont(brand_family())
     font.setPixelSize(max(1, int(pixel_size)))
     font.setWeight(QFont.Weight.ExtraBold)
+    _apply_platform_hinting(font)
     return font

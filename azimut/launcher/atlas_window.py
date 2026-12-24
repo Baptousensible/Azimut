@@ -604,6 +604,12 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
             self.preferences_page.refresh()
         self._refresh_page_buttons()
 
+    def show_tips(self, section: int | None = None) -> None:
+        """Affiche la page Conseils, sur la section demandée si elle est précisée."""
+        self.show_page(self.PAGE_TIPS)
+        if section is not None:
+            self.tips_page.show_section(section)
+
     def _refresh_page_buttons(self) -> None:
         """Synchronise l'état visuel des boutons avec la page affichée."""
         current = self.pages.currentIndex()
@@ -942,7 +948,7 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
 
     def _on_tips(self) -> None:
         """Affiche le guide de démarrage dans la navigation principale."""
-        self.show_page(self.PAGE_TIPS)
+        self.show_tips()
 
     def _show_personal_note(self) -> None:
         """Ouvre ou referme la note personnelle depuis le titre ou le logo.

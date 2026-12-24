@@ -25,7 +25,8 @@ FFMPEG = shutil.which("ffmpeg")
 FFPROBE = shutil.which("ffprobe")
 NEEDS_FFMPEG = pytest.mark.skipif(not (FFMPEG and FFPROBE), reason="ffmpeg et ffprobe requis")
 _HARDWARE = ("nvenc", "vaapi", "qsv", "amf", "videotoolbox")
-_EXCLUDED = {"image_heic"}
+# HEIC passe par Pillow ; les profils « Copie telle quelle » n'appellent pas FFmpeg (voir test_restoration).
+_EXCLUDED = {"image_heic", "image_copy", "audio_file_copy"}
 PROFILE_IDS = [p.id for p in profiles.PROFILES
                if p.id not in _EXCLUDED and not any(h in e for e in p.video_encoders for h in _HARDWARE)]
 
@@ -117,7 +118,10 @@ def test_every_profile_produces_a_readable_output(profile_id, samples, encoders,
         pytest.skip(f"{profile_id} : {reason}")
     if profile.out_ext == ".avif" and not _has_avif_muxer():
         pytest.skip(f"{profile_id} : ce FFmpeg ne sait pas écrire l'AVIF")
-    out = _convert(profile, samples[profile.kind], tmp_path, encoders, with_probe=profile.kind == "video")
+    source = samples[profile.kind]
+    if profile.video_copy and profile.out_ext == ".webm":
+        source = samples["mono"]                  # seule vidéo du jeu (VP9) que WebM accepte sans réencodage
+    out = _convert(profile, source, tmp_path, encoders, with_probe=profile.kind == "video")
     streams = _streams(out)
     video = [s for s in streams if s["codec_type"] == "video"]
     audio = [s for s in streams if s["codec_type"] == "audio"]

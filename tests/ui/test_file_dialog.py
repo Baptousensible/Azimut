@@ -1,19 +1,34 @@
 from __future__ import annotations
 
 import os
+import time
 import xml.etree.ElementTree as ET
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QCoreApplication, QSize
+from PySide6.QtCore import QCoreApplication, QEventLoop, QSize, QTimer
 from PySide6.QtGui import QIcon, QImage
-from PySide6.QtWidgets import QDialog, QFileDialog, QToolButton
+from PySide6.QtWidgets import (
+    QDialog,
+    QFileDialog,
+    QListView,
+    QSplitter,
+    QToolButton,
+    QTreeView,
+)
 
 from azimut.core import i18n
 from azimut.ui.file_dialog import (
     _BUTTON_ICONS,
+    _NAME_MAX_LINES,
+    _NAME_MAX_SHARE,
+    _OTHER_MAX_LINES,
+    _OTHER_MAX_SHARE,
+    _SIDEBAR_MAX_LINES,
+    _SIDEBAR_MAX_SHARE,
     FileDialog,
     FolderDialog,
+    _column_widths,
     _themed_icon,
     choose_directory,
     choose_file,
@@ -209,3 +224,204 @@ def test_choose_file_and_save_file_return_first_selection(monkeypatch, tmp_path)
     monkeypatch.setattr(FileDialog, "selectedFiles", lambda self: [str(target)])
     assert choose_file(None, "Choisir un fichier") == str(target)
     assert choose_save_file(None, "Enregistrer", str(target)) == str(target)
+
+
+# ── Largeurs adaptatives ────────────────────────────────────────────────────
+def _pump(qapp, milliseconds: int = 120) -> None:
+    loop = QEventLoop()
+    QTimer.singleShot(milliseconds, loop.quit)
+    loop.exec()
+    qapp.processEvents()
+
+
+def _wait_for_rows(qapp, dialog, expected: int, timeout: float = 5.0) -> QTreeView:
+    tree = dialog.findChild(QTreeView, "treeView")
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        qapp.processEvents()
+        if tree is not None and tree.model() is not None:
+            if tree.model().rowCount(tree.rootIndex()) >= expected:
+                _pump(qapp, 120)
+                return tree
+        _pump(qapp, 20)
+    raise AssertionError("le modèle du sélecteur ne s'est pas chargé")
+
+
+def test_column_widths_follow_content_with_caps_and_no_needless_overflow():
+    line = 17
+    ideals = [466, 60, 80, 120]
+    minimums = [82, 52, 57, 112]
+    widths = _column_widths(ideals, minimums, 600, line)
+    assert sum(widths) == 600
+    assert widths[0] <= min(round(600 * _NAME_MAX_SHARE), line * _NAME_MAX_LINES)
+    assert widths[0] > 300
+
+    wide = _column_widths([5000, 60, 80, 120], minimums, 2000, line)
+    assert wide[0] == line * _NAME_MAX_LINES          # plafond du nom
+    assert wide[-1] == 120                            # la dernière colonne ne gonfle pas
+    assert sum(wide) <= 2000
+
+    narrow = _column_widths([5000, 60, 80, 120], minimums, 200, line)
+    assert narrow == minimums                         # jamais moins que les en-têtes lisibles
+
+    larger = _column_widths([5000, 60, 80, 120], [120, 70, 80, 150], 2000, 30)
+    assert larger[0] == 30 * _NAME_MAX_LINES          # le plafond suit la taille de police
+
+
+def test_detail_columns_fit_names_without_overflow(qapp, tmp_path):
+    for folder_mode in (False, True):
+        work = tmp_path / ("dossiers" if folder_mode else "fichiers")
+        work.mkdir()
+        if folder_mode:
+            long_name = "dossier_" + "nom_tres_long_" * 10
+            (work / long_name).mkdir()
+        else:
+            long_name = "fichier_" + "nom_tres_long_" * 10 + ".txt"
+            (work / long_name).write_text("x")
+        (work / "court.txt").write_text("x")
+        dialog_cls = FolderDialog if folder_mode else FileDialog
+        dialog = dialog_cls(None, "Choisir", str(work))
+        dialog.resize(900, 520)
+        dialog.show()
+        dialog.setViewMode(QFileDialog.ViewMode.Detail)
+        try:
+            tree = _wait_for_rows(qapp, dialog, 1 if folder_mode else 2)
+            _pump(qapp, 120)
+            header = tree.header()
+            widths = [header.sectionSize(i) for i in range(header.count())]
+            view_width = tree.viewport().width()
+            line = tree.fontMetrics().height()
+            cap = min(round(view_width * _NAME_MAX_SHARE), line * _NAME_MAX_LINES)
+            other_cap = min(round(view_width * _OTHER_MAX_SHARE),
+                            line * _OTHER_MAX_LINES)
+            assert len(widths) == 4
+            assert tree.horizontalScrollBar().maximum() == 0
+            assert sum(widths) <= view_width
+            assert widths[0] <= max(cap, header.sectionSizeHint(0))
+            assert widths[0] > 350              # mieux que la largeur fixe de 245 px
+            assert all(width <= max(other_cap, header.sectionSizeHint(i))
+                       for i, width in enumerate(widths[1:], start=1))
+
+            dialog.resize(1500, 600)
+            _pump(qapp, 150)
+            wide_widths = [header.sectionSize(i) for i in range(header.count())]
+            wide_view = tree.viewport().width()
+            wide_cap = min(round(wide_view * _NAME_MAX_SHARE), line * _NAME_MAX_LINES)
+            wide_other_cap = min(round(wide_view * _OTHER_MAX_SHARE),
+                                 line * _OTHER_MAX_LINES)
+            assert wide_widths[0] == wide_cap
+            assert wide_widths[-1] <= max(wide_other_cap, header.sectionSizeHint(3))
+            assert tree.horizontalScrollBar().maximum() == 0
+            assert sum(wide_widths) <= wide_view
+        finally:
+            dialog.close()
+
+
+def test_detail_columns_keep_a_medium_name_fully_visible(qapp, tmp_path):
+    medium = "compte_rendu_reunion_trimestrielle_2026.pdf"
+    (tmp_path / medium).write_text("x")
+    dialog = FileDialog(None, "Choisir un fichier", str(tmp_path))
+    dialog.resize(1000, 520)
+    dialog.show()
+    dialog.setViewMode(QFileDialog.ViewMode.Detail)
+    try:
+        tree = _wait_for_rows(qapp, dialog, 1)
+        _pump(qapp, 120)
+        header = tree.header()
+        name_width = header.sectionSize(0)
+        text_width = tree.fontMetrics().horizontalAdvance(medium)
+        line = tree.fontMetrics().height()
+        cap = min(round(tree.viewport().width() * _NAME_MAX_SHARE),
+                  line * _NAME_MAX_LINES)
+        assert name_width >= text_width
+        assert name_width < cap             # un nom moyen ne fait pas grossir jusqu'au plafond
+        assert tree.horizontalScrollBar().maximum() == 0
+    finally:
+        dialog.close()
+
+
+def test_list_and_sidebar_fit_names_with_caps(qapp, tmp_path):
+    very_long = "fichier_" + "tres_long_nom_" * 12 + ".txt"
+    (tmp_path / very_long).write_text("x")
+    (tmp_path / "court.txt").write_text("x")
+    dialog = FileDialog(None, "Choisir un fichier", str(tmp_path))
+    dialog.resize(800, 480)
+    dialog.show()
+    dialog.setViewMode(QFileDialog.ViewMode.List)
+    try:
+        _wait_for_rows(qapp, dialog, 2)
+        _pump(qapp, 150)
+        sidebar = dialog.findChild(QListView, "sidebar")
+        splitter = dialog.findChild(QSplitter, "splitter")
+        assert sidebar is not None and splitter is not None
+        sizes = splitter.sizes()
+        line = sidebar.fontMetrics().height()
+        cap = min(round(splitter.width() * _SIDEBAR_MAX_SHARE),
+                  line * _SIDEBAR_MAX_LINES)
+        ideal = sidebar.sizeHintForColumn(0)
+        assert sizes[0] <= cap + 2
+        assert sizes[0] >= min(ideal, cap)
+
+        view = dialog.findChild(QListView, "listView")
+        assert view is not None and view.isVisible()
+        view_width = view.viewport().width()
+        assert view.gridSize().width() == view_width
+        assert 0 < view.gridSize().height() <= 80
+        model = view.model()
+        for row in range(model.rowCount(view.rootIndex())):
+            rect = view.visualRect(model.index(row, 0, view.rootIndex()))
+            assert rect.width() <= view_width
+        assert view.horizontalScrollBar().maximum() == 0
+
+        dialog.resize(520, 400)
+        _pump(qapp, 150)
+        assert view.gridSize().width() == view.viewport().width()
+
+        dialog.setViewMode(QFileDialog.ViewMode.Detail)
+        _pump(qapp, 150)
+        tree = dialog.findChild(QTreeView, "treeView")
+        assert tree is not None and tree.isVisible()
+        header = tree.header()
+        assert sum(header.sectionSize(i) for i in range(header.count())) <= tree.viewport().width()
+        assert tree.horizontalScrollBar().maximum() == 0
+    finally:
+        dialog.close()
+
+
+def test_splitter_drag_refits_columns_list_and_keeps_sidebar(qapp, tmp_path):
+    very_long = "fichier_" + "tres_long_nom_" * 12 + ".txt"
+    (tmp_path / very_long).write_text("x")
+    (tmp_path / "court.txt").write_text("x")
+    dialog = FileDialog(None, "Choisir un fichier", str(tmp_path))
+    dialog.resize(900, 520)
+    dialog.show()
+    dialog.setViewMode(QFileDialog.ViewMode.Detail)
+    try:
+        tree = _wait_for_rows(qapp, dialog, 2)
+        _pump(qapp, 120)
+        splitter = dialog.findChild(QSplitter, "splitter")
+        header = tree.header()
+        before = splitter.sizes()[0]
+        splitter.moveSplitter(before + 70, 1)
+        _pump(qapp, 150)
+        assert splitter.sizes()[0] >= before + 40
+        assert sum(header.sectionSize(i) for i in range(header.count())) <= tree.viewport().width()
+        assert tree.horizontalScrollBar().maximum() == 0
+
+        dialog.setViewMode(QFileDialog.ViewMode.List)
+        _pump(qapp, 150)
+        view = dialog.findChild(QListView, "listView")
+        assert view is not None and view.gridSize().width() == view.viewport().width()
+        pulled = splitter.sizes()[0]
+        splitter.moveSplitter(max(10, pulled - 90), 1)
+        _pump(qapp, 150)
+        assert splitter.sizes()[0] < pulled - 40
+        assert view.gridSize().width() == view.viewport().width()
+
+        kept = splitter.sizes()[0]
+        dialog.resize(1050, 520)
+        _pump(qapp, 150)
+        assert abs(splitter.sizes()[0] - kept) <= 2
+        assert view.gridSize().width() == view.viewport().width()
+    finally:
+        dialog.close()

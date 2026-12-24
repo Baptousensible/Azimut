@@ -245,10 +245,13 @@ def _cmd_apply_portable_update(args: list[str]) -> int:
         return 2
     try:
         from azimut.core.paths import update_cache_dir
-        from azimut.core.updates import UpdateError, apply_zip_update, verify_file
+        from azimut.core.updates import (
+            UpdateError, apply_zip_update, remove_cached_version, verify_file,
+        )
 
         archive = Path(args[0]).resolve()
-        allowed = update_cache_dir().resolve()
+        cache_root = update_cache_dir()
+        allowed = cache_root.resolve()
         if (not archive.is_file() or archive.suffix.lower() != ".zip"
                 or not archive.is_relative_to(allowed)):
             _write(sys.stderr, "Erreur : archive portable de mise à jour refusée.")
@@ -279,6 +282,7 @@ def _cmd_apply_portable_update(args: list[str]) -> int:
         _record_apply_failure("apply_replace_failed")
         return 1
     _record_outcome_status(version, "done")
+    remove_cached_version(cache_root, version)
     starter = getattr(os, "startfile", None)
     try:
         if starter is not None:
@@ -337,10 +341,14 @@ def _cmd_apply_package_update(args: list[str]) -> int:
         return 2
     try:
         from azimut.core.paths import update_cache_dir
-        from azimut.core.updates import InstallKind, UpdateError, install_system_package, verify_file
+        from azimut.core.updates import (
+            InstallKind, UpdateError, install_system_package, remove_cached_version,
+            verify_file,
+        )
 
         package = Path(args[0]).resolve()
-        allowed = update_cache_dir().resolve()
+        cache_root = update_cache_dir()
+        allowed = cache_root.resolve()
         if (not package.is_file() or package.suffix.lower() != f".{kind}"
                 or not package.is_relative_to(allowed)):
             _write(sys.stderr, "Erreur : paquet de mise à jour refusé.")
@@ -374,6 +382,7 @@ def _cmd_apply_package_update(args: list[str]) -> int:
         _launch_detached(executable)
         return 1
     _record_outcome_status(version, "done")
+    remove_cached_version(cache_root, version)
     if not _launch_detached(executable):
         try:
             from azimut.core.paths import update_cache_dir
@@ -401,6 +410,7 @@ def _cmd_apply_uninstall_inno(args: list[str]) -> int:
     from azimut.core.updates import InstallKind, InstallTarget
     from azimut.core.updates.uninstall import (
         UninstallError,
+        clear_update_downloads,
         launch_inno_uninstaller,
         prepare_uninstall,
     )
@@ -433,6 +443,7 @@ def _cmd_apply_uninstall_inno(args: list[str]) -> int:
         _windows_message("La désinstallation d'Azimut n'a pas pu démarrer. "
                          "Utilisez Paramètres → Applications pour désinstaller Azimut.")
         return 1
+    clear_update_downloads()
     return 0
 
 

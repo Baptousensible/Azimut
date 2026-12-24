@@ -1,7 +1,8 @@
 """Désinstallation d'Azimut : paquets, archives, Windows et macOS, sans Qt.
 
-La désinstallation ne supprime jamais les données utilisateur (préférences, historique,
-journaux). Chaque cible est vérifiée avant toute action :
+La désinstallation retire aussi les paquets de mise à jour téléchargés ; elle ne supprime
+jamais les données utilisateur (préférences, historique, journaux). Chaque cible est
+vérifiée avant toute action :
 
 - paquet `.deb` / `.rpm` : seul le paquet « azimut » qui possède l'exécutable est retiré ;
 - AppImage : seul un fichier exécutable régulier est supprimé, après la fermeture d'Azimut ;
@@ -384,9 +385,24 @@ def removal_command(plan: UninstallPlan, *, pid: int,
     _unsupported()
 
 
+def clear_update_downloads(cache_root: Path | None = None) -> None:
+    """Retire les paquets de mise à jour téléchargés, après une désinstallation.
+
+    Ne lève jamais : un cache non nettoyé ne doit pas empêcher la désinstallation. Les
+    préférences, l'historique et les journaux ne sont pas touchés.
+    """
+    try:
+        from azimut.core.updates.service import clear_update_cache
+
+        clear_update_cache(cache_root)
+    except Exception:
+        log.debug("Cache des mises à jour non nettoyé", exc_info=True)
+
+
 __all__ = [
     "UninstallError",
     "UninstallPlan",
+    "clear_update_downloads",
     "inno_uninstaller_path",
     "launch_inno_uninstaller",
     "prepare_uninstall",

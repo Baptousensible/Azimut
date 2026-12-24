@@ -13,7 +13,7 @@ teste chaque paquet, puis joint les fichiers à la page « Releases ». Tout est
 | Windows 11 ARM64 | `Azimut-X.Y.Z-windows-arm64-setup.exe` (installeur) et `…-windows-arm64-portable.zip` | application + Qt + FFmpeg/FFprobe natifs ARM64 ; ExifTool (Perl x64) émulé ; optionnel pour l'instant |
 | macOS | `Azimut-X.Y.Z-macos-arm64.dmg` (Apple Silicon) et `…-macos-x64.dmg` (Intel) | application + Qt + FFmpeg + ExifTool + Perl portable |
 
-**Systèmes minimaux** : macOS 14.4 (Sonoma) ou plus récent (limite de Qt 6.12, déclarée dans `LSMinimumSystemVersion`), Windows 10 1809 ou plus récent (x64), Windows 11 ARM64 (paquets natifs ARM64, optionnels pour la première release ; le paquet x64 reste utilisable par émulation), Linux x86_64 avec glibc ≥ 2.35. Linux ARM64 : pas de paquet ; l'application détecte l'architecture et utilise alors FFmpeg et ExifTool du système.
+**Systèmes minimaux** : macOS 14.4 (Sonoma) ou plus récent (limite de Qt 6.12, déclarée dans `LSMinimumSystemVersion`), Windows 10 1809 ou plus récent (x64), Windows 11 ARM64 (paquets natifs ARM64, optionnels pour l'instant ; le paquet x64 reste utilisable par émulation), Linux x86_64 avec glibc ≥ 2.35. Linux ARM64 : pas de paquet ; l'application détecte l'architecture et utilise alors FFmpeg et ExifTool du système.
 
 L'utilisateur final n'a **rien** à installer : FFmpeg, FFprobe, ExifTool (et le Perl dont ExifTool a besoin sous
 Linux/macOS), HEIC, AVIF et la corbeille système sont dans le paquet.

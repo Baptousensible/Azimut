@@ -269,15 +269,38 @@ fn parse_png(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)>
     Some((w, h, orientation.unwrap_or(1), Some(is_animated)))
 }
 
+/// Saute les sous-blocs GIF jusqu'au terminateur (octet 0), sans un `seek` par bloc.
+///
+/// Les tailles sont lues dans une fenêtre de 4 Kio : un GIF forgé de millions de petits
+/// sous-blocs ne provoque plus qu'un `seek` par fenêtre au lieu d'un par bloc.
 fn skip_gif_subblocks(file: &mut File, mut pos: u64, len: u64) -> Option<u64> {
+    let mut window = [0u8; 4096];
+    let mut window_start = 0u64;
+    let mut filled = 0usize;
     loop {
         if pos >= len {
             return None;
         }
-        let mut size = [0u8; 1];
-        read_at(file, pos, &mut size)?;
+        if pos < window_start || pos - window_start >= filled as u64 {
+            window_start = pos;
+            let wanted = (len - pos).min(window.len() as u64) as usize;
+            file.seek(SeekFrom::Start(pos)).ok()?;
+            let mut read = 0usize;
+            while read < wanted {
+                match file.read(&mut window[read..wanted]) {
+                    Ok(0) => break,
+                    Ok(amount) => read += amount,
+                    Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
+                    Err(_) => return None,
+                }
+            }
+            filled = read;
+            if filled == 0 {
+                return None;
+            }
+        }
+        let amount = window[(pos - window_start) as usize] as u64;
         pos += 1;
-        let amount = size[0] as u64;
         if amount == 0 {
             return Some(pos);
         }
@@ -640,32 +663,43 @@ fn parallel_probe<T: Send>(
         .unwrap_or(1);
     // Un appelant peut demander plus de threads que la machine n'en supporte : borner
     // évite un échec de création de threads sur de très gros lots.
-    let wanted = if workers == 0 {
-        available
-    } else {
-        workers.min(available.saturating_mul(4))
-    };
-    let thread_count = wanted.max(1).min(count);
+    let thread_count = crate::bounded_threads(workers, count, available);
     let next = AtomicUsize::new(0);
     let results: Vec<Mutex<Option<T>>> = (0..count).map(|_| Mutex::new(None)).collect();
     py.detach(|| {
         let next_ref = &next;
         let results_ref = &results;
         let work_ref = &work;
+        let worker = || loop {
+            let index = next_ref.fetch_add(1, Ordering::Relaxed);
+            if index >= count {
+                break;
+            }
+            let value = catch_unwind(AssertUnwindSafe(|| work_ref(index)))
+                .ok()
+                .flatten();
+            if let Ok(mut slot) = results_ref[index].lock() {
+                *slot = value;
+            }
+        };
         std::thread::scope(|scope| {
+            let mut handles = Vec::with_capacity(thread_count);
             for _ in 0..thread_count {
-                scope.spawn(move || loop {
-                    let index = next_ref.fetch_add(1, Ordering::Relaxed);
-                    if index >= count {
-                        break;
-                    }
-                    let value = catch_unwind(AssertUnwindSafe(|| work_ref(index)))
-                        .ok()
-                        .flatten();
-                    if let Ok(mut slot) = results_ref[index].lock() {
-                        *slot = value;
-                    }
-                });
+                // Création faillible : si le système refuse un thread, les autres
+                // (ou le thread courant) traitent la file.
+                match std::thread::Builder::new()
+                    .name("azimut-probe".into())
+                    .spawn_scoped(scope, worker)
+                {
+                    Ok(handle) => handles.push(handle),
+                    Err(_) => break,
+                }
+            }
+            if handles.is_empty() {
+                worker();
+            }
+            for handle in handles {
+                let _ = handle.join();
             }
         });
     });
@@ -1238,6 +1272,54 @@ mod tests {
         data
     }
 
+    fn gif_bytes_multi_blocs(width: u16, height: u16, blocks: usize) -> Vec<u8> {
+        let mut data = Vec::new();
+        data.extend_from_slice(b"GIF89a");
+        data.extend_from_slice(&width.to_le_bytes());
+        data.extend_from_slice(&height.to_le_bytes());
+        data.extend_from_slice(&[0, 0, 0]);
+        data.push(0x2C);
+        data.extend_from_slice(&[0, 0, 0, 0]);
+        data.extend_from_slice(&width.to_le_bytes());
+        data.extend_from_slice(&height.to_le_bytes());
+        data.push(0);
+        data.push(2); // taille minimale du code LZW
+        for _ in 0..blocks {
+            data.push(17);
+            data.extend_from_slice(&[0x55; 17]);
+        }
+        data.extend_from_slice(&[0, 0x3B]); // terminateur des sous-blocs + trailer
+        data
+    }
+
+    fn jpeg_bytes(width: u16, height: u16, orientation: u16) -> Vec<u8> {
+        let mut tiff = Vec::from(*b"II*\0");
+        tiff.extend_from_slice(&8u32.to_le_bytes());
+        tiff.extend_from_slice(&1u16.to_le_bytes());
+        tiff.extend_from_slice(&0x0112u16.to_le_bytes());
+        tiff.extend_from_slice(&3u16.to_le_bytes());
+        tiff.extend_from_slice(&1u32.to_le_bytes());
+        tiff.extend_from_slice(&orientation.to_le_bytes());
+        tiff.extend_from_slice(&[0, 0]);
+        tiff.extend_from_slice(&0u32.to_le_bytes());
+        let mut app1 = Vec::from(*b"Exif\0\0");
+        app1.extend_from_slice(&tiff);
+        let mut data = Vec::new();
+        data.extend_from_slice(&[0xFF, 0xD8]);
+        data.extend_from_slice(&[0xFF, 0xE1]);
+        data.extend_from_slice(&((app1.len() + 2) as u16).to_be_bytes());
+        data.extend_from_slice(&app1);
+        data.extend_from_slice(&[0xFF, 0xC0]);
+        data.extend_from_slice(&11u16.to_be_bytes());
+        data.push(8);
+        data.extend_from_slice(&height.to_be_bytes());
+        data.extend_from_slice(&width.to_be_bytes());
+        data.push(1);
+        data.extend_from_slice(&[1, 0x11, 0]);
+        data.extend_from_slice(&[0xFF, 0xDA]);
+        data
+    }
+
     fn wav_bytes(byte_rate: u32, data_size: u32) -> Vec<u8> {
         let mut data = Vec::new();
         data.extend_from_slice(b"RIFF");
@@ -1300,6 +1382,26 @@ mod tests {
         );
         let truncated = folder.write("tronque.png", &png_bytes(12, 7)[..20]);
         assert_eq!(image_probe_path(truncated.to_str().unwrap()), None);
+    }
+
+    #[test]
+    fn image_probe_lit_orientation_jpeg_et_gif_a_multi_blocs() {
+        let folder = TempDir::new("probe-jpeg-gif");
+        let jpeg = folder.write("photo.jpg", &jpeg_bytes(640, 480, 6));
+        assert_eq!(
+            image_probe_path(jpeg.to_str().unwrap()),
+            Some((640, 480, 6, Some(false)))
+        );
+        let straight = folder.write("droite.jpg", &jpeg_bytes(32, 16, 1));
+        assert_eq!(
+            image_probe_path(straight.to_str().unwrap()),
+            Some((32, 16, 1, Some(false)))
+        );
+        let gif = folder.write("long.gif", &gif_bytes_multi_blocs(16, 9, 500));
+        assert_eq!(
+            image_probe_path(gif.to_str().unwrap()),
+            Some((16, 9, 1, Some(false)))
+        );
     }
 
     #[test]

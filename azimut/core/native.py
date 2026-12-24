@@ -62,7 +62,8 @@ def digest_batch(paths: list[os.PathLike[str] | str], mode: str,
 
     Chaque résultat est ``(empreinte, complète, erreur)`` : ``erreur`` est un ``OSError``
     (fichier absent, illisible, lien symbolique refusé, objet non régulier), sinon None.
-    Les calculs et les messages d'erreur sont identiques aux replis Python fichier par fichier.
+    Les calculs, les codes d'erreur (`errno`) et les messages sont identiques aux replis Python
+    fichier par fichier ; sous Windows, l'attribut `winerror` n'est pas renseigné.
     """
     module = load()
     if module is None:

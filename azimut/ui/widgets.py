@@ -633,19 +633,24 @@ class LiquidProgressBar(QProgressBar):
         if not self.isTextVisible():
             return
         text = self.text()
+        if not text:
+            return
         painter.save()
         painter.setFont(self.font())
         metrics = painter.fontMetrics()
         width = metrics.horizontalAdvance(text)
-        height = metrics.height()
-        box = QRectF(rect.center().x() - width / 2.0 - 7.0, rect.center().y() - height / 2.0 - 1.0,
-                     width + 14.0, height + 2.0)
-        if self._segments:
-            background = QColor(token("bg"))            # pastille discrète : le pourcentage reste lisible
-            background.setAlpha(205)
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(background)
-            painter.drawRoundedRect(box, 5.0, 5.0)
+        # Pastille du pourcentage, sur toutes les barres : fond teinté par l'accent du kit
+        # (accent_bg), liseré à la couleur d'accent et texte du thème. Le texte garde
+        # ainsi 4,5:1 sur la piste comme sur le remplissage, quel que soit le kit.
+        # Sa hauteur suit celle des glyphes (zoom, grande police) sans dépasser la piste.
+        glyphs = metrics.tightBoundingRect(text).height()
+        height = min(rect.height(), max(rect.height() - 2.0, glyphs + 2.0))
+        box = QRectF(rect.center().x() - width / 2.0 - 7.0, rect.center().y() - height / 2.0,
+                     width + 14.0, height)
+        radius = min(6.0, box.height() / 2.0)
+        painter.setPen(QPen(QColor(token("accent")), 1.0))
+        painter.setBrush(QColor(token("accent_bg")))
+        painter.drawRoundedRect(box, radius, radius)
         painter.setPen(QColor(token("text")))
         painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, text)
         painter.restore()

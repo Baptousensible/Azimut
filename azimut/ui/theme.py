@@ -9,7 +9,7 @@ from collections.abc import Callable
 from functools import lru_cache
 from typing import Any
 
-from PySide6.QtCore import QEvent, QObject, Qt, Signal
+from PySide6.QtCore import QCoreApplication, QEvent, QObject, QT_TRANSLATE_NOOP, Qt, Signal
 from PySide6.QtGui import QColor, QFocusEvent, QFont, QGuiApplication, QPalette, QScreen
 from PySide6.QtWidgets import QAbstractButton, QApplication, QWidget
 from shiboken6 import isValid
@@ -196,8 +196,8 @@ _KIT_SOURCE: dict[str, dict[str, dict[str, str]]] = {
             "danger_hover": "#963026", "accent": "#0b6e7a", "accent_hover": "#095963",
             "focus": "#095963", "secondary": "#f0e4d3", "secondary_hover": "#e4d3bc",
             "ok_txt": "#2f4f24", "warn_txt": "#715000", "err_txt": "#7d241b",
-            "info_txt": "#2f5263", "ok_bg": "#cbd8b6", "warn_bg": "#ead0a0",
-            "err_bg": "#e3b9ae", "info_bg": "#c8d7dc",
+            "info_txt": "#2c4a74", "ok_bg": "#cbd8b6", "warn_bg": "#ead0a0",
+            "err_bg": "#e3b9ae", "info_bg": "#c6cee2",
             "action": "#095963", "action_hover": "#074a52",
         },
         "dark": {
@@ -208,8 +208,8 @@ _KIT_SOURCE: dict[str, dict[str, dict[str, str]]] = {
             "danger_hover": "#ec876f", "accent": "#3ecfcf", "accent_hover": "#66dfdf",
             "focus": "#66dfdf", "secondary": "#2e231c", "secondary_hover": "#3d2f25",
             "ok_txt": "#a8d48a", "warn_txt": "#ffd592", "err_txt": "#ff9b86",
-            "info_txt": "#a7c7d4", "ok_bg": "#24351a", "warn_bg": "#3f2c12",
-            "err_bg": "#3d211b", "info_bg": "#1d3038",
+            "info_txt": "#a9c2ea", "ok_bg": "#24351a", "warn_bg": "#3f2c12",
+            "err_bg": "#3d211b", "info_bg": "#1b2d48",
             "action": "#3ecfcf", "action_hover": "#66dfdf",
         },
     },
@@ -218,24 +218,24 @@ _KIT_SOURCE: dict[str, dict[str, dict[str, str]]] = {
             "bg": "#ccdbe0", "surface": "#f2f8f9", "surface_alt": "#e0ecf0",
             "surface_sunken": "#d3e4e9", "border": "#93b3bc", "text": "#0b2b33",
             "muted": "#44606b", "primary": "#b03473", "primary_hover": "#93285d",
-            "success": "#1f6f58", "success_hover": "#185b48", "danger": "#bc353c",
-            "danger_hover": "#a02a31", "accent": "#b03473", "accent_hover": "#93285d",
+            "success": "#1f6f58", "success_hover": "#185b48", "danger": "#8c2a1b",
+            "danger_hover": "#782214", "accent": "#b03473", "accent_hover": "#93285d",
             "focus": "#93285d", "secondary": "#d8e7ea", "secondary_hover": "#c4d9df",
-            "ok_txt": "#14513f", "warn_txt": "#6e4308", "err_txt": "#7a1b21",
+            "ok_txt": "#14513f", "warn_txt": "#6e4308", "err_txt": "#77260f",
             "info_txt": "#1f4666", "ok_bg": "#b7d9cc", "warn_bg": "#e6cfae",
-            "err_bg": "#e1b7b8", "info_bg": "#b8cde2",
+            "err_bg": "#e5bcae", "info_bg": "#b8cde2",
             "action": "#93285d", "action_hover": "#7a214d",
         },
         "dark": {
             "bg": "#07161c", "surface": "#0f252d", "surface_alt": "#0f252d",
             "surface_sunken": "#193943", "border": "#26525f", "text": "#eaf7f9",
             "muted": "#8fb3ba", "primary": "#ff7bc0", "primary_hover": "#ff9bd0",
-            "success": "#34a17a", "success_hover": "#49b992", "danger": "#de565d",
-            "danger_hover": "#eb757d", "accent": "#ff7bc0", "accent_hover": "#ff9bd0",
+            "success": "#34a17a", "success_hover": "#49b992", "danger": "#e05f3f",
+            "danger_hover": "#ec7c60", "accent": "#ff7bc0", "accent_hover": "#ff9bd0",
             "focus": "#ff9bd0", "secondary": "#14343f", "secondary_hover": "#1c4755",
-            "ok_txt": "#7fd6b6", "warn_txt": "#ffc07a", "err_txt": "#ff8f8c",
+            "ok_txt": "#7fd6b6", "warn_txt": "#ffc07a", "err_txt": "#ff9c84",
             "info_txt": "#a6c4e6", "ok_bg": "#123a30", "warn_bg": "#3b2a15",
-            "err_bg": "#3f2022", "info_bg": "#142f43",
+            "err_bg": "#42241f", "info_bg": "#142f43",
             "action": "#ff7bc0", "action_hover": "#ff9bd0",
         },
     },
@@ -247,7 +247,7 @@ _KIT_SOURCE: dict[str, dict[str, dict[str, str]]] = {
             "success": "#1f6f4c", "success_hover": "#195b3e", "danger": "#c0392b",
             "danger_hover": "#a83225", "accent": "#946200", "accent_hover": "#7a5000",
             "focus": "#7a5000", "secondary": "#e4e7eb", "secondary_hover": "#d5d9df",
-            "ok_txt": "#1a4e36", "warn_txt": "#73440a", "err_txt": "#7c1d19",
+            "ok_txt": "#1a4e36", "warn_txt": "#8a3300", "err_txt": "#7c1d19",
             "info_txt": "#265464", "ok_bg": "#b8d3c4", "warn_bg": "#e3caa8",
             "err_bg": "#e0b8b4", "info_bg": "#c2d3d8",
             "action": "#7a5000", "action_hover": "#654200",
@@ -255,14 +255,14 @@ _KIT_SOURCE: dict[str, dict[str, dict[str, str]]] = {
         "dark": {
             "bg": "#0f1114", "surface": "#191c21", "surface_alt": "#191c21",
             "surface_sunken": "#262b32", "border": "#3f4753", "text": "#f0f2f5",
-            "muted": "#9aa3ae", "primary": "#ffd43b", "primary_hover": "#ffe066",
+            "muted": "#9aa3ae", "primary": "#e9c13a", "primary_hover": "#f7d260",
             "success": "#2f9a6c", "success_hover": "#40ad7e", "danger": "#d95a4a",
-            "danger_hover": "#e87566", "accent": "#ffd43b", "accent_hover": "#ffe066",
-            "focus": "#ffe066", "secondary": "#21262e", "secondary_hover": "#2c333d",
-            "ok_txt": "#7fd0a8", "warn_txt": "#ffc078", "err_txt": "#ff8f83",
+            "danger_hover": "#e87566", "accent": "#e9c13a", "accent_hover": "#f7d260",
+            "focus": "#f7d260", "secondary": "#21262e", "secondary_hover": "#2c333d",
+            "ok_txt": "#7fd0a8", "warn_txt": "#ff9552", "err_txt": "#ff8f83",
             "info_txt": "#9bc7d2", "ok_bg": "#123a2b", "warn_bg": "#3b2914",
             "err_bg": "#3d201d", "info_bg": "#17333d",
-            "action": "#ffd43b", "action_hover": "#ffe066",
+            "action": "#e9c13a", "action_hover": "#f7d260",
         },
     },
     "amethyste": {
@@ -270,25 +270,25 @@ _KIT_SOURCE: dict[str, dict[str, dict[str, str]]] = {
             "bg": "#d9d2e2", "surface": "#faf7fd", "surface_alt": "#ede7f4",
             "surface_sunken": "#e7dfef", "border": "#b8a9c9", "text": "#2a1b3d",
             "muted": "#5f526d", "primary": "#5a7300", "primary_hover": "#485d00",
-            "success": "#2f7554", "success_hover": "#276346", "danger": "#b83a48",
+            "success": "#17605e", "success_hover": "#0f4d4b", "danger": "#b83a48",
             "danger_hover": "#9f2f3c", "accent": "#5a7300", "accent_hover": "#485d00",
             "focus": "#485d00", "secondary": "#e9e1f2", "secondary_hover": "#dcd1e9",
-            "ok_txt": "#24573c", "warn_txt": "#683f07", "err_txt": "#7b1f2c",
-            "info_txt": "#254760", "ok_bg": "#c3d9c9", "warn_bg": "#d1b99a",
+            "ok_txt": "#1b5552", "warn_txt": "#683f07", "err_txt": "#7b1f2c",
+            "info_txt": "#254760", "ok_bg": "#bcd8d6", "warn_bg": "#d1b99a",
             "err_bg": "#e5bcc4", "info_bg": "#bdd1e3",
             "action": "#485d00", "action_hover": "#3b4d00",
         },
         "dark": {
             "bg": "#100d15", "surface": "#1d1728", "surface_alt": "#1d1728",
             "surface_sunken": "#292136", "border": "#4e3f66", "text": "#f4effa",
-            "muted": "#b6a9c7", "primary": "#c7ed4f", "primary_hover": "#d8f773",
-            "success": "#4aa774", "success_hover": "#62bd8b", "danger": "#e0656b",
-            "danger_hover": "#ec8286", "accent": "#c7ed4f", "accent_hover": "#d8f773",
-            "focus": "#d8f773", "secondary": "#261e33", "secondary_hover": "#332846",
-            "ok_txt": "#86d9b0", "warn_txt": "#ffc58a", "err_txt": "#ff9b93",
-            "info_txt": "#a8c9ee", "ok_bg": "#16372a", "warn_bg": "#3d2b18",
+            "muted": "#b6a9c7", "primary": "#b4d642", "primary_hover": "#c8e95e",
+            "success": "#2f9a8c", "success_hover": "#3db0a1", "danger": "#e0656b",
+            "danger_hover": "#ec8286", "accent": "#b4d642", "accent_hover": "#c8e95e",
+            "focus": "#c8e95e", "secondary": "#261e33", "secondary_hover": "#332846",
+            "ok_txt": "#84d4ca", "warn_txt": "#ffc58a", "err_txt": "#ff9b93",
+            "info_txt": "#a8c9ee", "ok_bg": "#123a37", "warn_bg": "#3d2b18",
             "err_bg": "#3e2124", "info_bg": "#172e45",
-            "action": "#c7ed4f", "action_hover": "#d8f773",
+            "action": "#b4d642", "action_hover": "#c8e95e",
         },
     },
 }
@@ -491,6 +491,23 @@ def normalize_selection_style(value: Any) -> str:
     return name if name in SELECTION_STYLES else "bar"
 
 
+# Noms affichés des kits, dans l'ordre de KITS. Les identifiants internes gardent les
+# anciens noms de couleur (dune, boreale, graphite, amethyste) pour relire les
+# préférences enregistrées ; le nom affiché suit la couleur d'accent du kit.
+_KIT_LABELS: dict[str, str] = {
+    "azimut": QT_TRANSLATE_NOOP("PreferencesPage", "Azimut"),
+    "dune": QT_TRANSLATE_NOOP("PreferencesPage", "Lagon"),
+    "boreale": QT_TRANSLATE_NOOP("PreferencesPage", "Aurore"),
+    "graphite": QT_TRANSLATE_NOOP("PreferencesPage", "Signal"),
+    "amethyste": QT_TRANSLATE_NOOP("PreferencesPage", "Absinthe"),
+}
+
+
+def kit_display_name(kit: str) -> str:
+    """Nom traduit d'un kit de couleurs ; un identifiant inconnu retombe sur Azimut."""
+    return QCoreApplication.translate("PreferencesPage", _KIT_LABELS[normalize_kit(kit)])
+
+
 def point_size_floor(base_point_size: float) -> float:
     """Plancher du corps de texte pour une taille de système donnée.
 
@@ -687,12 +704,19 @@ def ink_on(fill: str | QColor) -> str:
     return INK_LIGHT if light >= dark else INK_DARK
 
 
-def _kind_rules(p: dict[str, str], g: dict[str, str], *, legacy_ink: bool = False) -> str:
+def _kind_rules(p: dict[str, str], g: dict[str, str], *, legacy_ink: bool = False,
+                pad_v: int = 5, pad_h: int = 11) -> str:
     """Variantes de boutons (propriété dynamique « kind »).
 
     Pour le kit d'origine (``legacy_ink``), la règle de survol reste exactement la
     règle historique ; pour les kits ajoutés, l'encre de survol est recalculée si le
     fond change de famille de contraste.
+
+    Au focus clavier, un bouton plein reçoit un liseré de 2 px dans la couleur de son
+    encre : il tranche avec l'aplat (4,5:1 minimum) dans les deux modes, alors que le
+    liseré d'accent se confondait avec le fond du bouton en clair. La marge interne
+    perd 1 px de chaque côté (``pad_v``/``pad_h``, dérivés des marges de base de la
+    feuille) pour que le bouton garde exactement sa taille.
     """
     out: list[str] = []
     colors = {**p, **g}
@@ -709,6 +733,8 @@ def _kind_rules(p: dict[str, str], g: dict[str, str], *, legacy_ink: bool = Fals
             hover_rule += f' color: {hover_ink};'
         out.append(hover_rule + ' }')
         out.append(f'QPushButton[kind="{kind}"]:pressed {{ background-color: {pressed}; }}')
+        out.append(f'QPushButton[kind="{kind}"]:focus[keyboardFocus="true"] {{ '
+                   f'border: 2px solid {ink}; padding: {pad_v}px {pad_h}px; }}')
     out.append(f'QPushButton[kind="secondary"] {{ background-color: {p["surface"]}; '
                f'color: {p["text"]}; border-color: {p["border"]}; }}')
     out.append(f'QPushButton[kind="secondary"]:hover {{ background-color: {p["secondary"]}; '
@@ -743,8 +769,9 @@ def build_qss(theme: str, zoom: float = 1.0, *,
     # Encre des textes sélectionnés (menus, listes, champs) : blanche sur le kit
     # d'origine ; pour les autres kits, calculée sur l'aplat d'action réel.
     mapping["selection_ink"] = "#ffffff" if kit == "azimut" else ink_on(g["action"])
-    for n in (2, 4, 6, 8, 10, 12, 14, 16, 24, 32):
-        mapping[f"p{n}"] = f"{max(1, round(n * z))}px"
+    scale = {n: max(1, round(n * z)) for n in (2, 4, 6, 8, 10, 12, 14, 16, 24, 32)}
+    for n, value in scale.items():
+        mapping[f"p{n}"] = f"{value}px"
     indicator = max(12, round(16 * z))
     mapping["ind"] = f"{indicator}px"                     # cases et radios suivent le zoom
     mapping["ind_r"] = f"{max(3, round(indicator * 0.31))}px"
@@ -763,7 +790,8 @@ def build_qss(theme: str, zoom: float = 1.0, *,
     for name in ("check", "radio", "chevron_right", "chevron_down", "chevron_up"):
         mapping[f"img_{name}"] = f'url("{images[name]}")' if name in images else "none"
     qss = _QSS.substitute(mapping)
-    qss = qss.replace("__KINDS__", _kind_rules(p, g, legacy_ink=(kit == "azimut")))
+    qss = qss.replace("__KINDS__", _kind_rules(p, g, legacy_ink=(kit == "azimut"),
+                                               pad_v=max(1, scale[6] - 1), pad_h=max(1, scale[12] - 1)))
     if theme == "light":
         # Accents ciblés du thème clair : l'orange reste absent du sombre.
         # Les CTA restent discrets, mais leur libellé et l'onglet actif portent

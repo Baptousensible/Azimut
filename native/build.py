@@ -68,6 +68,9 @@ def main() -> int:
     target_dir = Path(os.environ.get("CARGO_TARGET_DIR") or TARGET_DIR)
     env = os.environ.copy()
     env.setdefault("PYO3_PYTHON", sys.executable)
+    # PyO3 0.30 : l'extension distribuée ne lie pas libpython (résolution à l'exécution par
+    # Python) ; `cargo test` lancé sans cette variable se lie normalement à libpython.
+    env["PYO3_BUILD_EXTENSION_MODULE"] = "1"
     cmd = [cargo, "build", "--release", "--locked", "--manifest-path", str(manifest),
            "--target-dir", str(target_dir)]
     print("Commande :", " ".join(cmd))

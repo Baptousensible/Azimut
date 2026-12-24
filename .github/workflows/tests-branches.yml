@@ -69,6 +69,12 @@ jobs:
           cargo fmt --manifest-path native/azimut_core/Cargo.toml --check
           cargo clippy --locked --manifest-path native/azimut_core/Cargo.toml --all-targets -- -D warnings
           cargo test --locked --manifest-path native/azimut_core/Cargo.toml
+      - name: Tests Rust (Windows, macOS)
+        if: runner.os != 'Linux'
+        shell: bash
+        run: |
+          export PYO3_PYTHON="$(python -c 'import sys; print(sys.executable)')"
+          cargo test --locked --manifest-path native/azimut_core/Cargo.toml
       - name: Vérifications natives (macOS, Windows, Linux)
         shell: bash
         run: python -m pytest -q tests/core/test_native.py

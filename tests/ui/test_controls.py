@@ -27,7 +27,7 @@ from azimut.ui.controls import (
     ValueBubble,
     attach_value_bubble,
 )
-from azimut.ui.theme import ThemeManager, token
+from azimut.ui.theme import ThemeManager, action_color, scaled, token
 from azimut.ui.widgets import SeekSlider
 
 
@@ -333,12 +333,12 @@ def test_segmented_control_fit_width_uses_available_width(qapp) -> None:
     manager = ThemeManager.instance()
     original_zoom = manager.zoom()
     try:
-        for zoom, available in ((1.0, 430), (1.5, 660)):
+        for zoom, available in ((1.0, 420), (1.5, 640)):
             manager.set_zoom(zoom)
             control = SegmentedControl(fit_width=True)
-            for text, data in (("Azimut", "azimut"), ("Dune", "dune"),
-                               ("Boréale", "boreale"), ("Graphite", "graphite"),
-                               ("Améthyste", "amethyste")):
+            for text, data in (("Azimut", "azimut"), ("Lagon", "dune"),
+                               ("Aurore", "boreale"), ("Signal", "graphite"),
+                               ("Absinthe", "amethyste")):
                 control.addItem(text, data)
             container = QWidget()
             layout = QVBoxLayout(container)
@@ -950,6 +950,35 @@ def test_no_wheel_controls_ignore_wheel_events(qapp) -> None:
     assert slider.value() == 5
     assert mirrored.value() == 5
     host.close()
+
+
+def test_combo_popup_paints_rounded_glass_and_selected_pill(qapp) -> None:
+    """Le menu ouvert est une plaque arrondie ; le choix courant est une pastille d'action."""
+    previous_qss = qapp.styleSheet()
+    manager = ThemeManager.instance()
+    manager.apply(qapp)
+    combo = NoWheelComboBox()
+    combo.addItems(["Un", "Deux", "Trois"])
+    combo.resize(240, 34)
+    combo.show()
+    qapp.processEvents()
+    try:
+        combo.showPopup()
+        qapp.processEvents()
+        popup = combo.view().window()
+        assert popup.objectName() == "AzimutComboPopup"
+        assert popup.testAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        image = popup.grab().toImage()
+        assert image.pixelColor(0, 0).alpha() == 0
+        assert image.pixelColor(image.width() // 2, 0).name() == token("border")
+        view = combo.view()
+        rect = view.visualRect(view.model().index(0, 0))
+        point = view.viewport().mapTo(popup, QPoint(rect.right() - scaled(8), rect.center().y()))
+        assert image.pixelColor(point).name() == action_color()
+    finally:
+        combo.hidePopup()
+        combo.close()
+        qapp.setStyleSheet(previous_qss)
 
 
 def test_search_field_extends_towards_the_left_in_rtl(qapp) -> None:

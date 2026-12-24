@@ -6,8 +6,18 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import pytest
+
 from azimut.core.updates import uninstall as uninstall_mod
 from azimut.launcher import cli
+
+
+@pytest.fixture(autouse=True)
+def update_cache(tmp_path, monkeypatch):
+    cache = tmp_path / "update-cache"
+    cache.mkdir()
+    monkeypatch.setattr("azimut.core.paths.update_cache_dir", lambda: cache)
+    return cache
 
 
 def _inno_layout(tmp_path: Path) -> tuple[Path, Path]:
@@ -38,8 +48,11 @@ def test_apply_uninstall_inno_rejects_invalid_arguments(tmp_path, monkeypatch):
     assert waited == []
 
 
-def test_apply_uninstall_inno_waits_then_launches_uninstaller(tmp_path, monkeypatch):
+def test_apply_uninstall_inno_waits_then_launches_uninstaller(tmp_path, monkeypatch,
+                                                             update_cache):
     root, exe = _inno_layout(tmp_path)
+    (update_cache / "0.6.0").mkdir()
+    (update_cache / "0.6.0" / "Azimut-0.6.0-windows-x64-setup.exe").write_bytes(b"paquet")
     order: list[tuple[str, object]] = []
     monkeypatch.setattr(cli, "_wait_for_process_exit",
                         lambda pid: order.append(("wait", pid)))
@@ -53,6 +66,7 @@ def test_apply_uninstall_inno_waits_then_launches_uninstaller(tmp_path, monkeypa
     assert plan.method == "inno"
     assert plan.path == root.resolve()
     assert plan.executable == exe.resolve()
+    assert list(update_cache.iterdir()) == []
 
 
 def test_apply_uninstall_inno_revalidates_after_exit(tmp_path, monkeypatch, capsys):

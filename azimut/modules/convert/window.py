@@ -232,6 +232,11 @@ class SettingsRail(QAbstractButton):
 class ConvertWindow(ModuleWindow):
     """File d'attente de conversion : format de sortie et qualité réglés par famille de fichiers."""
 
+    def _help_tips_target(self) -> tuple[int, str] | None:
+        """L'aide de Convert propose d'ouvrir Conseils sur « Qualité et CRF »."""
+        from azimut.launcher.tips_dialog import TipsPage
+        return (TipsPage.QUALITY, TipsPage.section_title(TipsPage.QUALITY))
+
     def __init__(self, spec: ModuleSpec = MODULE, parent: QWidget | None = None) -> None:
         super().__init__(spec, parent)
         self._items: list[SourceItem] = []

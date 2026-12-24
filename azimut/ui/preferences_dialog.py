@@ -26,11 +26,11 @@ from PySide6.QtWidgets import (
 from azimut.core import binaries, i18n
 from azimut.core.binaries import BinaryInfo
 from azimut.core.logs import get_logger
-from azimut.core.prefs import Preferences
+from azimut.core.prefs import KITS, Preferences
 from azimut.ui.appearance_preview import AppearancePreview
 from azimut.ui.controls import NoWheelComboBox, SegmentedControl, SwitchRow
 from azimut.ui.glass import GlassDialog, GlassTabBar
-from azimut.ui.theme import ZOOM_STEPS, ThemeManager, connect_weak, repolish, scaled
+from azimut.ui.theme import ZOOM_STEPS, ThemeManager, connect_weak, kit_display_name, repolish, scaled
 from azimut.ui.widgets import Card, DialogHeader, PathField, StatusChip, plain_tooltip
 
 log = get_logger(__name__)
@@ -154,11 +154,8 @@ class PreferencesPage(QWidget):
         appearance.addWidget(QLabel(self.tr("Thème")), 0, 0)
         appearance.addWidget(self.theme_combo, 0, 1)
         self.kit_combo = SegmentedControl(fit_width=True)
-        self.kit_combo.addItem(self.tr("Azimut"), "azimut")
-        self.kit_combo.addItem(self.tr("Dune"), "dune")
-        self.kit_combo.addItem(self.tr("Boréale"), "boreale")
-        self.kit_combo.addItem(self.tr("Graphite"), "graphite")
-        self.kit_combo.addItem(self.tr("Améthyste"), "amethyste")
+        for kit in KITS:
+            self.kit_combo.addItem(kit_display_name(kit), kit)
         self.kit_combo.setCurrentIndex(max(0, self.kit_combo.findData(self._theme.kit())))
         self.kit_combo.setToolTip(self.tr(
             "Kit de couleurs de l'interface. Le mode clair ou sombre reste réglé par « Thème »."))
@@ -974,6 +971,7 @@ class PreferencesPage(QWidget):
         from azimut.core.updates.install import detect_install_target
         from azimut.core.updates.uninstall import (
             UninstallError,
+            clear_update_downloads,
             prepare_uninstall,
             remove_system_package_plan,
         )
@@ -1020,6 +1018,7 @@ class PreferencesPage(QWidget):
                     self.tr("La désinstallation a échoué : {message}").format(
                         message=self._uninstall_error_text(exc)))
                 return
+            clear_update_downloads()
             QMessageBox.information(
                 self, self.tr("Désinstaller Azimut"),
                 self.tr("Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés."))
@@ -1031,6 +1030,7 @@ class PreferencesPage(QWidget):
                 self.tr("La suppression n'a pas pu être lancée. Supprimez Azimut manuellement : {path}")
                 .format(path=plan.path))
             return
+        clear_update_downloads()
         QApplication.quit()
 
     def _start_uninstall_helper(self, plan) -> bool:

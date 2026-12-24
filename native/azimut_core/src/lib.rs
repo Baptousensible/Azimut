@@ -40,6 +40,47 @@ const MAX_TOLERANCE: u32 = 7;
 /// Au-delà, l'arbre BK remplace la comparaison deux à deux (`BKTREE_THRESHOLD`).
 const BK_TREE_THRESHOLD: usize = 256;
 
+/// Nombre de threads effectifs pour un lot de `count` éléments.
+///
+/// `workers == 0` demande le nombre de cœurs. Une demande explicite est plafonnée à
+/// 4 × cœurs pour qu'une valeur aberrante de l'appelant ne tente pas de créer des
+/// milliers de threads.
+fn bounded_threads(workers: usize, count: usize, available: usize) -> usize {
+    if count == 0 {
+        return 0;
+    }
+    let available = available.max(1);
+    let wanted = if workers == 0 {
+        available
+    } else {
+        workers.min(available.saturating_mul(4))
+    };
+    wanted.max(1).min(count)
+}
+
+/// Valide un classement d'indices (une permutation de `0..n`) ou renvoie l'ordre naturel.
+fn validate_order(order: Option<Vec<usize>>, n: usize, name: &str) -> PyResult<Vec<usize>> {
+    let list = match order {
+        Some(list) => list,
+        None => return Ok((0..n).collect()),
+    };
+    if list.len() != n {
+        return Err(PyValueError::new_err(format!(
+            "{name} doit contenir chaque indice une seule fois"
+        )));
+    }
+    let mut seen = vec![false; n];
+    for &idx in &list {
+        if idx >= n || seen[idx] {
+            return Err(PyValueError::new_err(format!(
+                "{name} doit contenir chaque indice une seule fois"
+            )));
+        }
+        seen[idx] = true;
+    }
+    Ok(list)
+}
+
 /// Met à jour un état BLAKE2b avec un bloc lu sur `handle`, Hors GIL.
 fn update_from_read(
     state: &mut blake2b_simd::State,
@@ -269,26 +310,7 @@ fn similar_groups(
         )));
     }
     let n = hashes.len();
-    let order = match order {
-        Some(list) => {
-            if list.len() != n {
-                return Err(PyValueError::new_err(
-                    "order doit contenir chaque indice une seule fois",
-                ));
-            }
-            let mut seen = vec![false; n];
-            for &idx in &list {
-                if idx >= n || seen[idx] {
-                    return Err(PyValueError::new_err(
-                        "order doit contenir chaque indice une seule fois",
-                    ));
-                }
-                seen[idx] = true;
-            }
-            list
-        }
-        None => (0..n).collect(),
-    };
+    let order = validate_order(order, n, "order")?;
     checkpoint(&check)?;
     if n == 0 {
         return Ok((Vec::new(), Vec::new(), 0));
@@ -322,19 +344,22 @@ fn similar_groups(
     let mut largest_bucket = 0usize;
 
     if !chunks.is_empty() {
-        let chunk_values: Vec<Vec<u64>> = rep_hashes
-            .iter()
-            .map(|&hash| {
-                chunks
-                    .iter()
-                    .map(|&(shift, mask)| (hash >> shift) & mask)
-                    .collect()
-            })
-            .collect();
+        // Tableau plat (m × parties) : une allocation au lieu d'une Vec par empreinte.
+        let parts = chunks.len();
+        let mut chunk_values = Vec::with_capacity(m * parts);
+        for &hash in &rep_hashes {
+            for &(shift, mask) in &chunks {
+                chunk_values.push((hash >> shift) & mask);
+            }
+        }
         let mut buckets: HashMap<(usize, u64), Vec<usize>> = HashMap::new();
-        for (position, values) in chunk_values.iter().enumerate() {
-            for (chunk, &value) in values.iter().enumerate() {
-                buckets.entry((chunk, value)).or_default().push(position);
+        for position in 0..m {
+            let base = position * parts;
+            for chunk in 0..parts {
+                buckets
+                    .entry((chunk, chunk_values[base + chunk]))
+                    .or_default()
+                    .push(position);
             }
         }
         let mut keys: Vec<(usize, u64)> = buckets.keys().copied().collect();
@@ -366,7 +391,7 @@ fn similar_groups(
                 for a in 0..members.len() - 1 {
                     let ia = members[a];
                     let ha = rep_hashes[ia];
-                    let va = &chunk_values[ia];
+                    let base_a = ia * parts;
                     if a.is_multiple_of(128) {
                         checkpoint(&check)?;
                     }
@@ -375,8 +400,10 @@ fn similar_groups(
                             continue;
                         }
                         if chunk > 0 {
-                            let vb = &chunk_values[ib];
-                            if (0..chunk).any(|earlier| va[earlier] == vb[earlier]) {
+                            let base_b = ib * parts;
+                            if (0..chunk).any(|earlier| {
+                                chunk_values[base_a + earlier] == chunk_values[base_b + earlier]
+                            }) {
                                 continue;
                             }
                         }
@@ -532,28 +559,6 @@ fn pair_visual_images(
             "aspect_tolerance doit être fini et positif ou nul",
         ));
     }
-    let validate_order =
-        |order: Option<Vec<usize>>, n: usize, name: &str| -> PyResult<Vec<usize>> {
-            let list = match order {
-                Some(list) => list,
-                None => return Ok((0..n).collect()),
-            };
-            if list.len() != n {
-                return Err(PyValueError::new_err(format!(
-                    "{name} doit contenir chaque indice une seule fois"
-                )));
-            }
-            let mut seen = vec![false; n];
-            for &idx in &list {
-                if idx >= n || seen[idx] {
-                    return Err(PyValueError::new_err(format!(
-                        "{name} doit contenir chaque indice une seule fois"
-                    )));
-                }
-                seen[idx] = true;
-            }
-            Ok(list)
-        };
     let order_a = validate_order(order_a, n_a, "order_a")?;
     let order_b = validate_order(order_b, n_b, "order_b")?;
     checkpoint(&check)?;
@@ -658,6 +663,13 @@ fn pair_visual_images(
     let mut pair_a: Vec<Option<usize>> = vec![None; n_a];
     let mut pair_b: Vec<Option<usize>> = vec![None; n_b];
     let mut insertion: Vec<usize> = Vec::new();
+    // Tableaux réutilisés d'une recherche de chemin à l'autre : un numéro de génération
+    // remplace la remise à zéro complète en O(n_a + n_b).
+    let mut parent_b: Vec<usize> = vec![usize::MAX; n_b];
+    let mut visited_b: Vec<usize> = vec![0; n_b];
+    let mut queued_a: Vec<usize> = vec![0; n_a];
+    let mut queue: VecDeque<usize> = VecDeque::new();
+    let mut generation = 0usize;
     loop {
         checkpoint(&check)?;
         let mut progress = false;
@@ -668,17 +680,18 @@ fn pair_visual_images(
             if position.is_multiple_of(128) {
                 checkpoint(&check)?;
             }
-            let mut parent_b: Vec<usize> = vec![usize::MAX; n_b];
-            let mut queued_a: Vec<bool> = vec![false; n_a];
-            let mut queue: VecDeque<usize> = VecDeque::new();
+            generation += 1;
+            let mark = generation;
+            queue.clear();
             queue.push_back(start);
-            queued_a[start] = true;
+            queued_a[start] = mark;
             let mut target: Option<usize> = None;
             while let Some(name_a) = queue.pop_front() {
                 for &name_b in &adjacency[name_a] {
-                    if parent_b[name_b] != usize::MAX {
+                    if visited_b[name_b] == mark {
                         continue;
                     }
+                    visited_b[name_b] = mark;
                     parent_b[name_b] = name_a;
                     match pair_b[name_b] {
                         None => {
@@ -686,8 +699,8 @@ fn pair_visual_images(
                             break;
                         }
                         Some(other_a) => {
-                            if !queued_a[other_a] {
-                                queued_a[other_a] = true;
+                            if queued_a[other_a] != mark {
+                                queued_a[other_a] = mark;
                                 queue.push_back(other_a);
                             }
                         }
@@ -752,9 +765,65 @@ enum DigestKind {
     Quick,
 }
 
+/// Traduit un code Win32 de `GetLastError` vers l'errno du CRT Windows attendu par Python.
+///
+/// Même table que `winerror_to_errno()` de CPython (`PC/errmap.h`). Testé sur toutes les
+/// plateformes, car les codes Win32 ne sont produits qu'en compilation Windows.
+#[cfg(any(windows, test))]
+fn win32_to_errno(code: u32) -> u32 {
+    const ENOENT: u32 = 2;
+    const E2BIG: u32 = 7;
+    const ENOEXEC: u32 = 8;
+    const EBADF: u32 = 9;
+    const ECHILD: u32 = 10;
+    const EAGAIN: u32 = 11;
+    const ENOMEM: u32 = 12;
+    const EACCES: u32 = 13;
+    const EEXIST: u32 = 17;
+    const EXDEV: u32 = 18;
+    const ENOTDIR: u32 = 20;
+    const EINVAL: u32 = 22;
+    const EMFILE: u32 = 24;
+    const ENOSPC: u32 = 28;
+    const EPIPE: u32 = 32;
+    const ENOTEMPTY: u32 = 41; // valeur du CRT Windows (39 sous Linux)
+    const EILSEQ: u32 = 42;
+    const ETIMEDOUT: u32 = 138; // valeur du CRT Windows (110 sous Linux)
+    match code {
+        2 | 3 | 15 | 18 | 53 | 67 | 161 | 206 => ENOENT,
+        10 => E2BIG,
+        11 | 188..=202 => ENOEXEC,
+        6 | 114 | 130 => EBADF,
+        128 | 129 => ECHILD,
+        89 | 164 | 215 => EAGAIN,
+        7 | 8 | 9 | 1816 => ENOMEM,
+        5 | 16 | 19..=36 | 65 | 82 | 83 | 108 | 132 | 158 | 167 => EACCES,
+        80 | 183 => EEXIST,
+        17 => EXDEV,
+        267 => ENOTDIR,
+        4 => EMFILE,
+        112 => ENOSPC,
+        109 | 232 => EPIPE,
+        145 => ENOTEMPTY,
+        1113 => EILSEQ,
+        258 => ETIMEDOUT,
+        _ => EINVAL,
+    }
+}
+
+#[cfg(windows)]
+fn os_errno(raw: i32) -> u32 {
+    win32_to_errno(raw as u32)
+}
+
+#[cfg(not(windows))]
+fn os_errno(raw: i32) -> u32 {
+    raw as u32
+}
+
 fn io_failure(error: std::io::Error) -> FileOutcome {
     match error.raw_os_error() {
-        Some(code) => FileOutcome::error(code as u32, None),
+        Some(code) => FileOutcome::error(os_errno(code), None),
         None => FileOutcome::error(0, Some(error.to_string())),
     }
 }
@@ -1023,7 +1092,8 @@ fn digest_one(
 /// Retourne, pour chaque chemin, `(empreinte ou None, complète, code d'erreur, message)`.
 /// `sizes` est obligatoire en mode `quick` (taille connue de l'inventaire, comme `quick_digest`).
 /// Un code d'erreur nul avec un message décrit un refus (lien symbolique, fichier non régulier) ;
-/// un code non nul est un errno système. Aucune exception Python n'est levée par fichier.
+/// un code non nul est un errno système (sous Windows, le code Win32 est traduit vers l'errno
+/// du CRT attendu par Python). Aucune exception Python n'est levée par fichier.
 type DigestBatch = Vec<(Option<String>, bool, u32, Option<String>)>;
 
 #[pyfunction]
@@ -1077,31 +1147,46 @@ fn digest_files(
     let available = std::thread::available_parallelism()
         .map(|value| value.get())
         .unwrap_or(1);
-    let wanted = if workers == 0 { available } else { workers };
-    let thread_count = wanted.max(1).min(n);
+    let thread_count = bounded_threads(workers, n, available);
     let next = AtomicUsize::new(0);
     let results: Vec<Mutex<Option<FileOutcome>>> = (0..n).map(|_| Mutex::new(None)).collect();
     let panicked = py.detach(|| {
         let mut had_panic = false;
+        let next_ref = &next;
+        let results_ref = &results;
+        let paths_ref = &paths;
+        let sizes_ref = &sizes;
+        let work = |index: usize| {
+            let size = sizes_ref.as_ref().map(|list| list[index]);
+            let outcome = digest_one(&paths_ref[index], kind, size, limit, sample, max_full_bytes);
+            if let Ok(mut slot) = results_ref[index].lock() {
+                *slot = Some(outcome);
+            }
+        };
+        let worker = || loop {
+            let index = next_ref.fetch_add(1, Ordering::Relaxed);
+            if index >= n {
+                break;
+            }
+            work(index);
+        };
         std::thread::scope(|scope| {
             let mut handles = Vec::with_capacity(thread_count);
             for _ in 0..thread_count {
-                let next_ref = &next;
-                let results_ref = &results;
-                let paths_ref = &paths;
-                let sizes_ref = &sizes;
-                handles.push(scope.spawn(move || loop {
-                    let index = next_ref.fetch_add(1, Ordering::Relaxed);
-                    if index >= n {
-                        break;
-                    }
-                    let size = sizes_ref.as_ref().map(|list| list[index]);
-                    let outcome =
-                        digest_one(&paths_ref[index], kind, size, limit, sample, max_full_bytes);
-                    if let Ok(mut slot) = results_ref[index].lock() {
-                        *slot = Some(outcome);
-                    }
-                }));
+                // Création faillible : si le système refuse un thread, les autres
+                // (ou le thread courant) traitent la file, sans panique PyO3.
+                match std::thread::Builder::new()
+                    .name("azimut-digest".into())
+                    .spawn_scoped(scope, worker)
+                {
+                    Ok(handle) => handles.push(handle),
+                    Err(_) => break,
+                }
+            }
+            if handles.is_empty()
+                && std::panic::catch_unwind(std::panic::AssertUnwindSafe(worker)).is_err()
+            {
+                had_panic = true;
             }
             for handle in handles {
                 if handle.join().is_err() {
@@ -1246,5 +1331,30 @@ mod tests {
             .unwrap_or_default()
             .contains("fichier régulier"));
         assert!(windows_open::check_attributes("device", 0x40, 0).is_err());
+    }
+
+    #[test]
+    fn threads_bornes_par_coeurs_et_taille_du_lot() {
+        assert_eq!(bounded_threads(0, 100, 8), 8);
+        assert_eq!(bounded_threads(1000, 100, 8), 32);
+        assert_eq!(bounded_threads(1000, 3, 8), 3);
+        assert_eq!(bounded_threads(2, 10, 8), 2);
+        assert_eq!(bounded_threads(0, 0, 8), 0);
+        assert_eq!(bounded_threads(5, 10, 0), 4);
+    }
+
+    #[test]
+    fn win32_codes_erreur_traduits_comme_cpython() {
+        assert_eq!(win32_to_errno(2), 2);
+        assert_eq!(win32_to_errno(3), 2);
+        assert_eq!(win32_to_errno(5), 13);
+        assert_eq!(win32_to_errno(32), 13);
+        assert_eq!(win32_to_errno(112), 28);
+        assert_eq!(win32_to_errno(145), 41);
+        assert_eq!(win32_to_errno(267), 20);
+        assert_eq!(win32_to_errno(183), 17);
+        assert_eq!(win32_to_errno(1113), 42);
+        assert_eq!(win32_to_errno(258), 138);
+        assert_eq!(win32_to_errno(9999), 22);
     }
 }

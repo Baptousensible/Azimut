@@ -87,6 +87,12 @@ jobs:
           cargo fmt --manifest-path native/azimut_core/Cargo.toml --check
           cargo clippy --locked --manifest-path native/azimut_core/Cargo.toml --all-targets -- -D warnings
           cargo test --locked --manifest-path native/azimut_core/Cargo.toml
+      - name: Tests Rust (Windows, macOS)
+        if: runner.os != 'Linux'
+        shell: bash
+        run: |
+          export PYO3_PYTHON="$(python -c 'import sys; print(sys.executable)')"
+          cargo test --locked --manifest-path native/azimut_core/Cargo.toml
       - name: Vérifications natives (macOS, Windows, Linux)
         shell: bash
         run: python -m pytest -q tests/core/test_native.py
@@ -605,50 +611,59 @@ jobs:
         run: |
           set -euo pipefail
           cat > notes.md <<'EOF'
-          ## Nouveautés de la 0.6.0
-
-          ### Windows 11 ARM64 : paquets natifs
-
-          Azimut propose désormais des paquets **natifs Windows ARM64** (Windows 11 ARM64) :
-          `Azimut-0.6.0-windows-arm64-setup.exe` et l'archive portable
-          `Azimut-0.6.0-windows-arm64-portable.zip`, avec Qt, FFmpeg/FFprobe et l'accélérateur
-          Rust compilés pour ARM64. Seul ExifTool (Perl x64) reste exécuté par émulation x64.
-          Les paquets x64 ne changent pas et continuent de fonctionner par émulation sur ARM64.
-          L'installeur ARM64 utilise le même identifiant qu'Azimut : il met à jour sur place une
-          installation x64 existante. La vérification des mises à jour suit l'architecture du
-          binaire installé (ARM64 natif ou x64), et le job de test tourne sur un runner GitHub
-          `windows-11-arm`. Pour cette première version, les paquets ARM64 sont optionnels : si
-          leur construction échoue, la release est publiée sans eux.
+          ## Nouveautés de la 0.6.1
 
           ### Convert
 
-          - **« Passer en mono »** pour les vidéos à piste stéréo unique dont le son n'est que
-            d'un côté (en tout ou par passages, comme une compilation de camescope) : le bouton
-            analyse le son de la file, marque les vidéos concernées (« Mono ») et recentre en
-            mono les passages d'au moins 2 s sur un côté (même signal sur les deux canaux) tout
-            en gardant le reste en stéréo et le volume d'origine ; les vidéos sans anomalie ne
-            sont pas modifiées, un second clic annule.
-          - **Codec « Original »** dans les listes « Vidéo » et « Audio » des réglages : garder
-            le codec d'origine et ne réencoder que l'autre flux ; la vidéo d'origine est copiée
-            dans un MKV et son HDR est conservé.
-          - Les autres fichiers (PDF, documents…) sont **copiés par défaut** ; les JSON Takeout
-            déjà réinjectés ne sont plus recopiés par défaut.
-          - En **parallélisme automatique**, les curseurs par famille et leur texte d'aide sont
-            masqués ; ils réapparaissent quand on décoche le mode automatique.
-          - Sans dossier de sortie choisi, « Démarrer la conversion » affiche une zone pour en
-            choisir un ou utiliser « `<source>_Converted` » à côté des dossiers ajoutés.
+          - **« Copie telle quelle »** dans les listes « Images » et « Audio » : les fichiers de
+            cette famille sont recopiés à l'identique dans le dossier de sortie (métadonnées
+            comprises), sans conversion. Pratique pour ne convertir que les vidéos d'un dossier
+            mixte ; les RAW sont copiés sans décodeur, et les JSON Takeout de ces fichiers sont
+            recopiés tels quels.
+          - **Nouveaux profils « Original »** : en plus d'Original (MKV), les réglages vidéo
+            proposent Original (MP4), Original (MOV) et Original (WebM). Le flux vidéo d'origine
+            est copié sans réencodage et l'audio se règle séparément ; Azimut refuse avant
+            l'encodage un codec que le conteneur choisi n'accepte pas (par exemple MPEG-2 dans
+            MP4). Le HEVC copié dans MP4/MOV reçoit l'étiquette `hvc1` attendue par QuickTime.
+          - **Guide « Qualité et CRF »** : une nouvelle section de Conseils explique les réglages
+            de qualité (CRF, preset, débit, GPU ou processeur, sans perte et HDR). Le bouton
+            d'aide de Convert y mène directement.
+
+          ### Mises à jour et désinstallation
+
+          - **AppImage** : la mise à jour installe la nouvelle version sous son nom publié
+            (`Azimut-0.6.1-linux-x86_64.AppImage`) puis retire l'ancien fichier, avec sauvegarde
+            et retour arrière en cas d'échec. Un raccourci qui pointe vers l'ancien nom est à
+            mettre à jour.
+          - **Cache** : le paquet téléchargé est retiré après une installation réussie ; un
+            paquet resté d'une version déjà installée est supprimé au démarrage suivant.
+          - **Désinstallation** : les paquets de mise à jour téléchargés sont aussi retirés ;
+            les préférences, l'historique et les journaux sont conservés.
+          - **Dialogue de mise à jour** : barre de progression aux extrémités arrondies et
+            pastille du pourcentage teintée par le kit de couleurs.
 
           ### Interface et apparence
 
-          - **Dedup** : le bouton « Appliquer les modifications » demande maintenant une
-            confirmation par décompte de 10 secondes avant d'appliquer les suppressions.
-          - **Notifications** : les toasts se placent dans l'espace libre à côté du témoin de
-            garde-veille, qui se replie si nécessaire ; disposition adaptée aux langues de
-            droite à gauche.
-          - **Conseils** : nouvelle page « Guide des outils » et parcours recommandé pour
-            traiter un export Google Photos, en trois sections.
-          - **Contrastes** : bordures du mode contraste élevé renforcées (au moins 3:1) ; voile
-            des cartes allégé et palettes des kits de couleurs ajustées.
+          - **Sélecteurs de fichiers** : largeur des colonnes, de la liste et de la barre
+            latérale adaptée au contenu et à la fenêtre ; un nom long de fichier reste lisible
+            sans déborder, et la largeur choisie à la main pour la barre latérale est conservée.
+          - **Listes déroulantes** : le menu s'affiche dans une plaque de verre arrondie et le
+            choix sélectionné est une pastille à la couleur du kit.
+          - **Windows** : le rendu des polices embarquées demande l'absence de hinting, pour
+            garder des traits réguliers en petite taille sur les écrans mis à l'échelle.
+          - **Kits de couleurs** : noms alignés sur la couleur d'accent (Lagon, Aurore, Signal,
+            Absinthe), accents plus distincts des couleurs d'état, bordures et contrastes
+            ajustés ; les noms des kits sont traduits.
+          - **Progression** : la pastille du pourcentage est lisible sur la piste comme sur le
+            remplissage, quel que soit le kit ; l'anneau de focus des boutons pleins reste
+            visible.
+
+          ### Performances et fiabilité
+
+          - **Accélérateur Rust** : moins d'allocations dans la recherche d'images similaires,
+            parcours des graphes plus économe, nombre de threads borné et validation commune des
+            classements ; les erreurs de fichiers Windows rendent les mêmes codes `errno` que
+            Python. Les tests Rust tournent aussi sous Windows et macOS.
 
           ## Téléchargements
 

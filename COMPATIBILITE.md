@@ -22,7 +22,7 @@ est traité en fin de document.
 |---|---|---|---|
 | Windows 10 1809 → 22H2 (x64) | Qt 6.12 : **dernière version supportant Windows 10** | `setup.exe` + `portable.zip` x64 | Fonctionne ; PySide6 borné < 6.13 (AZ-C02) |
 | Windows 11 (x64) | Qt 6.12 | idem | Fonctionne |
-| Windows 11 ARM64 | Qt 6.12 ARM64, PyInstaller et Rust ARM64 | `setup.exe` + `portable.zip` x64 et ARM64 (ARM64 optionnel en 0.6.0) | Fonctionne nativement depuis la 0.6.0 ; ExifTool (Perl x64) reste émulé ; tests natifs `windows-11-arm` |
+| Windows 11 ARM64 | Qt 6.12 ARM64, PyInstaller et Rust ARM64 | `setup.exe` + `portable.zip` x64 et ARM64 (paquets ARM64 optionnels) | Fonctionne nativement depuis la 0.6.0 ; ExifTool (Perl x64) reste émulé ; tests natifs `windows-11-arm` |
 | macOS 14.4+ Apple Silicon | PySide6 6.12 : roue `macOS 14.0+` | DMG `arm64` | Fonctionne |
 | macOS 14.4+ Intel | idem | DMG `x64` (optionnel) | Fonctionne ; runners Intel retirés en 2027 |
 | macOS 12 / 13 | **non supporté par PySide6 6.12** | bundle déclaré `14.4` | **Non supporté** ; cible déclarée conforme (AZ-C01) |
@@ -55,8 +55,7 @@ Voir §8 et §11.
 **Ajout 0.6.0 — Windows 11 ARM64** : paquets natifs ARM64 (installeur et archive portable),
 tests sur le runner natif `windows-11-arm`, clés `windows-arm64-installer`/`windows-arm64-portable`
 dans le manifeste signé et choix des paquets selon l'architecture du binaire installé. ExifTool
-(Perl x64) reste exécuté par émulation x64. Les paquets ARM64 sont optionnels pour cette première
-release. FFmpeg ARM64 vient du build MSVC statique GPL System233 (BtbN désactive `libvpx` sur
+(Perl x64) reste exécuté par émulation x64. Les paquets ARM64 restent optionnels. FFmpeg ARM64 vient du build MSVC statique GPL System233 (BtbN désactive `libvpx` sur
 `winarm64`) ; le wheel Pillow ARM64 n'embarque pas le greffon AVIF (`_avif.pyd`), sans conséquence
 sur Convert qui encode l'AVIF avec FFmpeg.
 
@@ -498,7 +497,13 @@ Windows en déduisait sinon une famille « Azimut Sans Thin Condensed » et un p
 des quatre graisses. Les noms typographiques (IDs 16/17) et hérités (IDs 1/2) suffisent à Qt sur
 Windows, macOS et Linux. Les glyphes, les métriques, les autres tables OpenType, `fsType = 0`
 (incorporation permise) et les versions amont (ID 5) sont inchangés ; les sommes de contrôle et
-l'horodatage `head` sont recalculés à l'enregistrement. Le renommage est autorisé par la SIL OFL 1.1
+l'horodatage `head` sont recalculés à l'enregistrement. Sous Windows, `azimut/ui/fonts.py`
+demande explicitement `QFont.PreferNoHinting` pour toutes les polices embarquées : les fichiers
+amont sont non hintés et Qt 6.12 laisse sinon DirectWrite choisir un rendu asymétrique (ou le
+moteur GDI à 100 %), ce qui peut casser les traits des graisses Medium, SemiBold et Bold en
+petits points sur les écrans mis à l'échelle. Sans hinting explicite, DirectWrite utilise son
+lissage symétrique ; le repli CJK du système suit la même préférence, et Linux (FreeType) et
+macOS (CoreText) gardent leur réglage système. Le renommage est autorisé par la SIL OFL 1.1
 (aucun copyright amont ne déclare de *Reserved Font Name*) et les fichiers `OFL*.txt` sont
 conservés à l'identique. Il garantit que Qt rend toujours le fichier embarqué : une Noto Sans ou
 une Montserrat installée sur le système ne peut plus être choisie à la place. Total embarqué :

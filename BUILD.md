@@ -86,9 +86,12 @@ un paquet où `azimut._native` manque. `--selftest` la signale dans le rapport (
 Prérequis pour compiler l'extension : Rust stable (`cargo`, par exemple via rustup). PyO3 en ABI
 stable n'a pas besoin des en-têtes Python ni de compilation croisée : la même commande est prévue
 pour Linux, macOS et Windows. Elle est vérifiée par la CI (`build` et `tests-branches`, cargo
-préinstallé), y compris sous Windows et macOS. La CI Linux exécute aussi `cargo fmt --check`,
-`cargo clippy --locked --all-targets -- -D warnings` et `cargo test --locked` (tests unitaires
-Rust des parseurs, de l'ouverture sûre et des aides d'inventaire).
+préinstallé), y compris sous Windows et macOS. La CI Linux exécute aussi `cargo fmt --check`
+et `cargo clippy --locked --all-targets -- -D warnings` ; les tests unitaires Rust (`cargo test
+--locked`, parseurs, ouverture sûre et aides d'inventaire) tournent sous Linux, Windows et macOS.
+`native/build.py` définit `PYO3_BUILD_EXTENSION_MODULE=1` pour l'extension distribuée (sans
+lier libpython) ; les tests lancés sans cette variable se lient normalement à libpython, qui
+doit donc être disponible pour `cargo test` (pas pour `python native/build.py`).
 
 ```bash
 python native/build.py                            # → azimut/_native.abi3.so (Linux/macOS) ou _native.pyd (Windows)

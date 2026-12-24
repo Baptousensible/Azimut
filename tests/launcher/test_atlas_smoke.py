@@ -387,6 +387,46 @@ def test_tips_and_preferences_are_pages(make_atlas):
     assert win.page_buttons[win.PAGE_PREFERENCES].isChecked()
 
 
+def test_show_tips_opens_the_requested_section(make_atlas):
+    """« show_tips » amène sur Conseils, onglet demandé compris (bouton d'aide de Convert)."""
+    from azimut.launcher.tips_dialog import TipsPage
+
+    win = make_atlas([_spec("fa")])
+    win.show_tips(TipsPage.QUALITY)
+    assert win.pages.currentIndex() == win.PAGE_TIPS
+    assert win.pages.currentWidget() is win.tips_page
+    assert win.tips_page.tab_switch.currentIndex() == TipsPage.QUALITY
+    assert win.tips_page.content_stack.currentIndex() == TipsPage.QUALITY
+    assert win.page_buttons[win.PAGE_TIPS].isChecked()
+
+
+def test_convert_help_button_opens_quality_tips_in_atlas(make_atlas, monkeypatch):
+    """Bouton de l'aide de Convert dans un vrai Atlas : Conseils s'ouvre sur l'onglet Qualité et CRF."""
+    from azimut.launcher.tips_dialog import TipsPage
+    from azimut.modules.convert import MODULE as CONVERT_MODULE
+    from azimut.modules.convert.window import ConvertWindow
+
+    monkeypatch.setattr(atlas_window, "load_window_class", lambda spec: ConvertWindow)
+    win = make_atlas([CONVERT_MODULE])
+    module = win.open_module("convert")
+    assert isinstance(module, ConvertWindow)
+    try:
+        dlg = module._build_help_dialog()
+        button = dlg.findChild(QPushButton, "HelpTipsButton")
+        assert button is not None and "Qualité et CRF" in button.text()
+        button.click()
+        QApplication.processEvents()
+        assert win.pages.currentIndex() == win.PAGE_TIPS
+        assert win.pages.currentWidget() is win.tips_page
+        assert win.tips_page.tab_switch.currentIndex() == TipsPage.QUALITY
+        assert win.tips_page.scroll.verticalScrollBar().value() == 0
+        assert not dlg.isVisible()
+        dlg.deleteLater()
+    finally:
+        module.close()
+        QApplication.processEvents()
+
+
 def test_preferences_cancel_restores_then_language_save_relaunches(make_atlas, monkeypatch):
     """« Annuler » revient au dernier état ; seul un changement de langue relance."""
     from azimut.core import i18n

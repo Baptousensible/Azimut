@@ -18,8 +18,16 @@ from azimut.ui.preferences_dialog import PreferencesPage
 
 
 @pytest.fixture
-def page(qapp, tmp_prefs, monkeypatch):
+def update_cache(tmp_path):
+    cache = tmp_path / "update-cache"
+    cache.mkdir()
+    return cache
+
+
+@pytest.fixture
+def page(qapp, tmp_prefs, monkeypatch, update_cache):
     monkeypatch.setattr(Preferences, "instance", classmethod(lambda cls: tmp_prefs))
+    monkeypatch.setattr("azimut.core.paths.update_cache_dir", lambda: update_cache)
     widget = PreferencesPage()
     yield widget
     widget.deleteLater()
@@ -54,10 +62,14 @@ def test_uninstall_unsupported_only_informs(page, monkeypatch):
 
 
 @pytest.mark.skipif(os.name != "posix", reason="Script de suppression POSIX")
-def test_uninstall_appimage_confirms_spawns_removal_and_quits(page, monkeypatch, tmp_path):
+def test_uninstall_appimage_confirms_spawns_removal_and_quits(page, monkeypatch, tmp_path,
+                                                               update_cache):
     appimage = tmp_path / "Azimut.AppImage"
     appimage.write_bytes(b"x")
     appimage.chmod(0o755)
+    (update_cache / "0.6.0").mkdir()
+    (update_cache / "0.6.0" / "Azimut-0.6.0-linux-x86_64.AppImage").write_bytes(b"paquet")
+    (update_cache / "last-result.json").write_text("{}", encoding="utf-8")
     target = InstallTarget(InstallKind.APPIMAGE, "linux-x64-appimage", install_path=appimage)
     monkeypatch.setattr(install_mod, "detect_install_target", lambda: target)
     questions: list[str] = []
@@ -82,6 +94,7 @@ def test_uninstall_appimage_confirms_spawns_removal_and_quits(page, monkeypatch,
     program, args = started[0]
     assert program == "/bin/sh"
     assert args[-1] == str(appimage.resolve())
+    assert list(update_cache.iterdir()) == []
     assert quit_calls == ["quit"]
 
 
@@ -101,8 +114,10 @@ def test_uninstall_refuses_while_a_task_is_running(page, monkeypatch):
     assert quit_calls == []
 
 
-def test_uninstall_package_success_quits_after_confirmation(page, monkeypatch):
+def test_uninstall_package_success_quits_after_confirmation(page, monkeypatch, update_cache):
     plan = UninstallPlan(InstallKind.RPM, "package", package_name="azimut")
+    (update_cache / "0.6.0").mkdir()
+    (update_cache / "0.6.0" / "Azimut-0.6.0-linux-x86_64.rpm").write_bytes(b"paquet")
     monkeypatch.setattr(install_mod, "detect_install_target",
                         lambda: InstallTarget(InstallKind.RPM, None))
     monkeypatch.setattr(uninstall_mod, "prepare_uninstall", lambda _target: plan)
@@ -120,11 +135,14 @@ def test_uninstall_package_success_quits_after_confirmation(page, monkeypatch):
     page._uninstall_azimut()
     assert removed == [plan]
     assert messages and "désinstallé" in messages[0]
+    assert list(update_cache.iterdir()) == []
     assert quit_calls == ["quit"]
 
 
-def test_uninstall_package_failure_keeps_application_open(page, monkeypatch):
+def test_uninstall_package_failure_keeps_application_open(page, monkeypatch, update_cache):
     plan = UninstallPlan(InstallKind.DEB, "package", package_name="azimut")
+    (update_cache / "0.6.0").mkdir()
+    (update_cache / "0.6.0" / "Azimut-0.6.0-linux-x86_64.deb").write_bytes(b"paquet")
     monkeypatch.setattr(install_mod, "detect_install_target",
                         lambda: InstallTarget(InstallKind.DEB, None))
     monkeypatch.setattr(uninstall_mod, "prepare_uninstall", lambda _target: plan)
@@ -143,6 +161,7 @@ def test_uninstall_package_failure_keeps_application_open(page, monkeypatch):
     monkeypatch.setattr(preferences_dialog, "QApplication", FakeApp)
     page._uninstall_azimut()
     assert warnings and "refusée ou annulée" in warnings[0]
+    assert (update_cache / "0.6.0" / "Azimut-0.6.0-linux-x86_64.deb").is_file()
     assert quit_calls == []
 
 
@@ -228,10 +247,13 @@ def test_uninstall_dmg_confirms_and_moves_to_trash(page, monkeypatch, tmp_path):
     assert quit_calls == ["quit"]
 
 
-def test_uninstall_portable_confirms_and_uses_powershell(page, monkeypatch, tmp_path):
+def test_uninstall_portable_confirms_and_uses_powershell(page, monkeypatch, tmp_path,
+                                                         update_cache):
     root = tmp_path / "Azimut"
     plan = UninstallPlan(InstallKind.PORTABLE, "portable", path=root,
                          executable=root / "Azimut.exe")
+    (update_cache / "0.6.0").mkdir()
+    (update_cache / "0.6.0" / "Azimut-0.6.0-windows-x64-portable.zip").write_bytes(b"paquet")
     monkeypatch.setattr(install_mod, "detect_install_target",
                         lambda: InstallTarget(InstallKind.PORTABLE, None))
     monkeypatch.setattr(uninstall_mod, "prepare_uninstall", lambda _target: plan)
@@ -257,11 +279,15 @@ def test_uninstall_portable_confirms_and_uses_powershell(page, monkeypatch, tmp_
     program, args = started[0]
     assert program == "powershell.exe"
     assert "-EncodedCommand" in args
+    assert list(update_cache.iterdir()) == []
     assert quit_calls == ["quit"]
 
 
-def test_uninstall_removal_spawn_failure_warns_without_quitting(page, monkeypatch, tmp_path):
+def test_uninstall_removal_spawn_failure_warns_without_quitting(page, monkeypatch, tmp_path,
+                                                               update_cache):
     plan = UninstallPlan(InstallKind.TAR, "tar", path=tmp_path / "Azimut-0.5.0-linux-x86_64")
+    (update_cache / "0.6.0").mkdir()
+    (update_cache / "0.6.0" / "Azimut-0.6.0-linux-x86_64.tar.gz").write_bytes(b"paquet")
     monkeypatch.setattr(install_mod, "detect_install_target",
                         lambda: InstallTarget(InstallKind.TAR, None))
     monkeypatch.setattr(uninstall_mod, "prepare_uninstall", lambda _target: plan)
@@ -282,4 +308,5 @@ def test_uninstall_removal_spawn_failure_warns_without_quitting(page, monkeypatc
     monkeypatch.setattr(preferences_dialog, "QApplication", FakeApp)
     page._uninstall_azimut()
     assert warnings and "manuellement" in warnings[0]
+    assert (update_cache / "0.6.0" / "Azimut-0.6.0-linux-x86_64.tar.gz").is_file()
     assert quit_calls == []

@@ -499,6 +499,77 @@ def read_update_outcome(cache_root: Path) -> dict[str, object] | None:
             "at": value.get("at", "") if isinstance(value.get("at", ""), str) else ""}
 
 
+def _remove_cache_entry(entry: Path) -> None:
+    """Retire un dossier ou fichier du cache, sans jamais suivre un lien symbolique."""
+    info = os.lstat(entry)
+    if stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode):
+        shutil.rmtree(entry)
+    else:
+        entry.unlink()
+
+
+def _checked_cache_root(cache_root: Path | None) -> Path | None:
+    """Dossier de cache existant et réel (jamais un lien symbolique), ou None."""
+    if cache_root is None:
+        from azimut.core.paths import update_cache_dir
+
+        root = Path(update_cache_dir())
+    else:
+        root = Path(cache_root)
+    try:
+        root_info = os.lstat(root)
+    except OSError:
+        return None
+    if not stat.S_ISDIR(root_info.st_mode) or stat.S_ISLNK(root_info.st_mode):
+        return None
+    return root
+
+
+def remove_cached_version(cache_root: Path, version_text: str) -> None:
+    """Supprime le paquet téléchargé d'une version, une fois installée.
+
+    Le résultat de mise à jour (``last-result.json``) et les autres versions restent
+    intacts. Un échec de nettoyage est seulement journalisé : il ne doit pas faire
+    échouer une installation réussie.
+    """
+    if not isinstance(version_text, str) or not _VERSION_TEXT_RE.fullmatch(version_text):
+        return
+    root = _checked_cache_root(cache_root)
+    if root is None:
+        return
+    for name in (version_text, f".{version_text}.lock"):
+        entry = root / name
+        try:
+            if not os.path.lexists(entry):
+                continue
+            _remove_cache_entry(entry)
+        except OSError as exc:
+            log.debug("Cache de mise à jour non nettoyé (%s) : %s", entry, exc)
+
+
+def clear_update_cache(cache_root: Path | None = None) -> None:
+    """Vide le cache des mises à jour (paquets, verrous, résultat en attente).
+
+    Utilisé à la désinstallation : un paquet téléchargé pour une version future ne doit
+    pas être réutilisé après une réinstallation d'une ancienne version. Seuls les
+    éléments du dossier de cache sont retirés, sans suivre de lien symbolique ; les
+    préférences et les fichiers utilisateur ne sont pas touchés.
+    """
+    root = _checked_cache_root(cache_root)
+    if root is None:
+        return
+    try:
+        entries = list(root.iterdir())
+    except OSError as exc:
+        log.debug("Cache de mise à jour illisible (%s) : %s", root, exc)
+        return
+    for entry in entries:
+        try:
+            _remove_cache_entry(entry)
+        except OSError as exc:
+            log.warning("Cache de mise à jour non nettoyé (%s) : %s", entry, exc)
+
+
 class UpdateService:
     """Service sans interface : l'UI appelle ``check`` puis ``download`` dans un fil."""
 
@@ -556,6 +627,10 @@ class UpdateService:
         self._now = now or (lambda: datetime.now(timezone.utc))
         self._retry_delays = tuple(DOWNLOAD_RETRY_DELAYS if retry_delays is None else retry_delays)
         self._sleep = sleep or time.sleep
+        # Un paquet resté d'une version déjà installée (mise à jour appliquée, puis
+        # redémarrage) n'a plus de raison d'occuper le cache : on le retire dès le
+        # démarrage, sans attendre la prochaine vérification.
+        self._prune_cache()
 
     @property
     def target(self) -> InstallTarget:
@@ -612,6 +687,10 @@ class UpdateService:
             (self._cache_root / OUTCOME_FILE_NAME).unlink(missing_ok=True)
         except OSError as exc:
             log.debug("Résultat de mise à jour non supprimé : %s", exc)
+
+    def discard_download(self, version_text: str) -> None:
+        """Supprime le paquet téléchargé d'une version, une fois installée."""
+        remove_cached_version(self._cache_root, version_text)
 
     def _highest_seen(self) -> Version | None:
         value = self._prefs.get("updates.highest_seen", "")

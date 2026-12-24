@@ -18,7 +18,9 @@ _log = get_logger("prefs")
 ZOOM_MIN, ZOOM_MAX = 0.8, 1.6
 _APPEARANCES = ("system", "dark", "light")
 # Kits de couleurs : « azimut » est la palette d'origine ; les autres déclinent la même
-# architecture en clair et en sombre. Toute valeur inconnue retombe sur lui.
+# architecture en clair et en sombre. Les identifiants gardent leurs anciens noms de
+# couleur pour relire les préférences ; les noms affichés suivent la couleur d'accent
+# (voir kit_display_name dans theme.py). Toute valeur inconnue retombe sur « azimut ».
 KITS: tuple[str, ...] = ("azimut", "dune", "boreale", "graphite", "amethyste")
 _BOOL_KEYS = ("reduce_motion", "reduce_transparency", "high_contrast", "notification_sound",
               "welcome_seen", "updates.check")

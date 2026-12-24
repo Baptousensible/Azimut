@@ -95,9 +95,9 @@ def family(profile: Profile) -> str:
 _OUTPUT_FIELDS = ("crf", "preset", "quality", "audio_bitrate", "video_encoders", "audio_encoders",
                   "audio_preset", "out_ext", "sub_codec", "hdr_mode", "even_dims", "extra_out",
                   "audio_filter", "guard_growth")
-# Copie d'un flux : n'entre dans l'empreinte que lorsqu'elle est active, pour ne pas invalider les
-# sorties déjà converties avec les profils ordinaires (où les deux drapeaux restent faux).
-_COPY_FIELDS = ("video_copy", "audio_copy")
+# Copie (flux ou fichier entier) : n'entre dans l'empreinte que lorsqu'elle est active, pour ne pas
+# invalider les sorties déjà converties avec les profils ordinaires (où les drapeaux restent faux).
+_COPY_FIELDS = ("video_copy", "audio_copy", "file_copy")
 
 _FINGERPRINT_VERSION = 2
 

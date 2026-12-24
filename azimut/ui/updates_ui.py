@@ -23,7 +23,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMessageBox,
-    QProgressBar,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -54,7 +53,7 @@ from azimut.core.updates import (
 )
 from azimut.ui.controls import HoldConfirmButton, NoWheelComboBox
 from azimut.ui.glass import GlassDialog
-from azimut.ui.widgets import DialogHeader
+from azimut.ui.widgets import DialogHeader, LiquidProgressBar
 
 log = get_logger(__name__)
 
@@ -702,7 +701,7 @@ class UpdateDialog(GlassDialog):
         subtitle = (self.tr("La version {version} est antérieure à la version installée.")
                     if self.is_downgrade else self.tr("La version {version} est disponible."))
         subtitle = subtitle.format(version=self.manifest.version_text)
-        self.header = DialogHeader(title, subtitle, "sparkles")
+        self.header = DialogHeader(title, subtitle, "download")
         layout.addWidget(self.header)
 
         self.version_label = QLabel(
@@ -736,7 +735,10 @@ class UpdateDialog(GlassDialog):
         notes_row.addStretch(1)
         layout.addLayout(notes_row)
 
-        self.progress = QProgressBar()
+        # Barre Azimut : son remplissage est découpé par la piste arrondie, donc les
+        # extrémités restent rondes dès les premiers pourcents (la barre native peint
+        # un pavé à coins carrés tant que le remplissage est plus étroit que son rayon).
+        self.progress = LiquidProgressBar()
         self.progress.setRange(0, 100)
         self.progress.setValue(0)
         self.progress.setTextVisible(True)
@@ -1235,7 +1237,8 @@ class UpdateDialog(GlassDialog):
                                            code="apply_target_missing")
                 new_executable = apply_appimage_update(
                     path, target.install_path,
-                    expected_size=asset.size, expected_sha256=asset.sha256)
+                    expected_size=asset.size, expected_sha256=asset.sha256,
+                    new_name=asset.name)
             elif target.kind is InstallKind.TAR:
                 if target.install_path is None or target.install_root is None:
                     raise UpdateApplyError("Chemin d'installation introuvable.",
@@ -1266,6 +1269,7 @@ class UpdateDialog(GlassDialog):
             if not self._closing:
                 self.applyFinished.emit(False, "")
         else:
+            self.service.discard_download(version)
             self.service.record_update_outcome(version, "done")
             if not self._closing:
                 self.applyFinished.emit(True, str(new_executable))
@@ -1351,7 +1355,7 @@ class OlderVersionsDialog(GlassDialog):
         self.header = DialogHeader(
             title,
             self.tr("Choisissez une version antérieure à celle qui est installée."),
-            "sparkles")
+            "download")
         layout.addWidget(self.header)
 
         self.status_label = QLabel(self.tr("Chargement des anciennes versions…"))

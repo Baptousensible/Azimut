@@ -1,10 +1,10 @@
-"""Page « Conseils » : parcours Google Photos, précautions et guide des outils."""
+"""Page « Conseils » : parcours Google Photos, précautions, guide des outils et réglages de qualité."""
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 import re
 
-from PySide6.QtCore import QCoreApplication, Qt
+from PySide6.QtCore import QCoreApplication, QT_TRANSLATE_NOOP, Qt
 from PySide6.QtWidgets import (
     QDialogButtonBox,
     QFrame,
@@ -104,7 +104,7 @@ class _TipsStackLayout(QStackedLayout):
 
     ``QStackedLayout`` additionne volontairement la hauteur de toutes les pages ;
     dans un ``QScrollArea``, le guide des outils, plus long, imposerait alors sa
-    hauteur aux deux autres onglets et ferait défiler ceux-ci inutilement.
+    hauteur aux autres onglets et ferait défiler ceux-ci inutilement.
     """
 
     def sizeHint(self):  # noqa: N802 - API Qt
@@ -171,11 +171,20 @@ class _TipsTabBar(GlassTabBar):
 
 
 class TipsPage(QWidget):
-    """Conseils d'export Google Photos, précautions et guide complet des outils."""
+    """Conseils d'export Google Photos, précautions, guide des outils et réglages de qualité."""
 
     TAKEOUT = 0
     PRECAUTIONS = 1
     TOOLS = 2
+    QUALITY = 3
+    # Titres sources (contexte « TipsPage ») et pictogrammes des sections : une seule liste pour
+    # les onglets et pour les appelants qui ouvrent Conseils sur une section précise.
+    SECTIONS: tuple[tuple[str, str], ...] = (
+        (QT_TRANSLATE_NOOP("TipsPage", "Google Photos Takeout"), "gallery"),
+        (QT_TRANSLATE_NOOP("TipsPage", "Précautions"), "lock"),
+        (QT_TRANSLATE_NOOP("TipsPage", "Les outils"), "grid"),
+        (QT_TRANSLATE_NOOP("TipsPage", "Qualité et CRF"), "star"),
+    )
     # Largeur de lecture : la carte ne s'étire plus sur toute la page quand les lignes
     # de texte restent courtes, sans pour autant rétrécir dans une fenêtre étroite.
     CONTENT_MAX_WIDTH = 760
@@ -189,6 +198,7 @@ class TipsPage(QWidget):
         self.steps: list[tuple[str, str, str]] = []
         self.precautions: list[tuple[str, str]] = []
         self.tools: list[tuple[str, str, str]] = []
+        self.quality: list[tuple[str, str, str]] = []
         self._tab_icon_names: list[str] = []
 
         root = QVBoxLayout(self)
@@ -205,6 +215,7 @@ class TipsPage(QWidget):
         self.content_stack.addWidget(self._build_takeout_page(by_id))
         self.content_stack.addWidget(self._build_precautions_page())
         self.content_stack.addWidget(self._build_tools_page(by_id))
+        self.content_stack.addWidget(self._build_quality_page())
         self.scroll = QScrollArea()
         self.scroll.setObjectName("TipsScroll")
         self.scroll.setWidgetResizable(True)
@@ -249,7 +260,7 @@ class TipsPage(QWidget):
             "info")
 
     def _build_tabs(self) -> _TipsTabBar:
-        """Trois sections avec les mêmes onglets à capsule que les autres pages."""
+        """Quatre sections avec les mêmes onglets à capsule que les autres pages."""
         self.tab_switch = _TipsTabBar(animate_icons=False)
         self.tab_switch.setObjectName("TipsTabs")
         self.tab_switch.setAccessibleName(self.tr("Sections des conseils"))
@@ -257,13 +268,10 @@ class TipsPage(QWidget):
         self.tab_switch.setExpanding(False)
         self.tab_switch.setUsesScrollButtons(True)
         self.tab_switch.setElideMode(Qt.TextElideMode.ElideNone)
-        for label, icon_name in (
-            (self.tr("Google Photos Takeout"), "gallery"),
-            (self.tr("Précautions"), "lock"),
-            (self.tr("Les outils"), "grid"),
-        ):
+        for source, icon_name in self.SECTIONS:
             self.tab_switch.addTab(
-                icons.icon(icon_name, "muted", scaled(16)), label)
+                icons.icon(icon_name, "muted", scaled(16)),
+                QCoreApplication.translate("TipsPage", source))
             self._tab_icon_names.append(icon_name)
         self.tab_switch.currentChanged.connect(self._show_tab)
         return self.tab_switch
@@ -282,6 +290,17 @@ class TipsPage(QWidget):
         self.content_stack.updateGeometry()
         del animate
         self._refresh_tab_icons()
+
+    def show_section(self, index: int) -> None:
+        """Affiche une section (TAKEOUT, PRECAUTIONS, TOOLS ou QUALITY), en haut de page."""
+        self._show_tab(index)
+        self.scroll.verticalScrollBar().setValue(0)
+
+    @classmethod
+    def section_title(cls, index: int) -> str:
+        """Titre traduit d'une section de Conseils (pour les boutons qui y mènent)."""
+        index = max(0, min(index, len(cls.SECTIONS) - 1))
+        return QCoreApplication.translate("TipsPage", cls.SECTIONS[index][0])
 
     def _refresh_tab_icons(self, _name: str = "") -> None:
         """Retinte les pictogrammes des sections selon le thème courant et l'onglet actif."""
@@ -452,6 +471,78 @@ class TipsPage(QWidget):
         layout.addStretch(1)
         return page
 
+    def _build_quality_page(self) -> QWidget:
+        """Comment lire et ajuster les réglages de qualité d'Azimut Convert."""
+        page, layout = self._page()
+        card = self._card(self.tr("Qualité et CRF"))
+        card.body_layout.addWidget(self._intro_label(self.tr(
+            "Comment lire les réglages de qualité de Convert. Gardez d'abord les valeurs de "
+            "départ, changez un seul curseur à la fois, puis vérifiez le résultat sur quelques "
+            "fichiers avant tout le lot.")))
+
+        settings: tuple[tuple[str, str, str], ...] = (
+            (self.tr("CRF : la qualité de compression"),
+             self.tr(
+                 "Le CRF (Constant Rate Factor) règle la qualité des vidéos AV1, H.264, H.265 et "
+                 "VP9, et des images AVIF : plus le nombre est bas, meilleure est la qualité et plus "
+                 "le fichier est gros. Valeurs de départ : AVIF 39, AV1 40, H.264 23, H.265 26, "
+                 "VP9 32 (encodeurs processeur ; les profils AV1 accélérés par le GPU partent de "
+                 "32). Plages : 0–51 pour H.264 et H.265, 0–63 pour AV1 et VP9. Baisser le CRF de "
+                 "quelques points suffit souvent ; 0 est rarement utile."),
+             "grades"),
+            (self.tr("Preset : vitesse ou compression"),
+             self.tr(
+                 "Le preset (parfois nommé Niveau, Effort ou Compression selon le format) règle la "
+                 "vitesse d'encodage : un encodage plus lent donne un fichier plus petit à qualité "
+                 "égale. Les valeurs de départ (medium, 4, 2, 6, 7…) sont un bon équilibre ; "
+                 "choisissez plus rapide pour gagner du temps. Exception : sur ProRes, le réglage "
+                 "Profil va de proxy (léger) à 4444 (qualité maximale) ; plus le profil est haut, "
+                 "meilleure est la qualité et plus le fichier est gros."),
+             "clock"),
+            (self.tr("Qualité ou Distance selon le format"),
+             self.tr(
+                 "WebP et HEIC se règlent de 0 à 100 : plus la valeur est haute, meilleure est la "
+                 "qualité et plus le fichier est gros (80 par défaut). JPEG se règle aussi en qualité, "
+                 "sur une échelle inversée : 2 donne la meilleure qualité et 31 le fichier le plus "
+                 "léger, avec 3 par défaut. JPEG XL affiche une Distance : 0 signifie sans perte, et plus "
+                 "la valeur est basse, meilleure est l'image (1 par défaut). Les profils "
+                 "VideoToolbox (Mac) n'ont pas de CRF : leur Qualité va de 0 à 100 (65 par défaut). "
+                 "MPEG-4, MPEG-2 et Theora ont leur propre Qualité (4, 4 et 6 par défaut)."),
+             "gallery"),
+            (self.tr("Débit audio"),
+             self.tr(
+                 "MP3, AAC, Opus, Vorbis, AC-3 et MP2 se règlent en débit : plus le débit est "
+                 "élevé, meilleure est la qualité et plus le fichier est gros. Les valeurs de départ "
+                 "(128 à 192 kbit/s) suffisent pour la plupart des écoutes ; choisissez plus haut "
+                 "pour un enregistrement à garder. FLAC, ALAC, WAV et AIFF sont sans perte : pour "
+                 "FLAC, le niveau ne change que la taille et la vitesse."),
+             "volume"),
+            (self.tr("GPU ou processeur"),
+             self.tr(
+                 "GPU : plus rapide et libère le processeur, mais à qualité égale le fichier est "
+                 "souvent plus gros. CPU : plus lent, fichiers plus compacts."),
+             "gears"),
+            (self.tr("Sans perte et HDR"),
+             self.tr(
+                 "Pour garder une image intacte : PNG, TIFF, JPEG 2000, BMP, QOI ou JPEG XL avec "
+                 "Distance 0. Pour l'audio : FLAC, ALAC, WAV ou AIFF. En vidéo, « Original » copie "
+                 "le flux vidéo sans le réencoder ; l'audio se règle séparément. Vidéos HDR : "
+                 "conversion vers le SDR (compatible partout) ou conservation du HDR (AV1 logiciel "
+                 "uniquement : SVT-AV1 ou libaom ; les autres codecs passent toujours en SDR)."),
+             "archive"),
+        )
+        self.quality.clear()
+        for index, (title, description, icon_name) in enumerate(settings):
+            self.quality.append((title, description, icon_name))
+            if index:
+                card.body_layout.addWidget(self._divider())
+            card.body_layout.addLayout(
+                self._precaution_row(title, description, icon_name, "TipsQualityTitle"))
+
+        layout.addWidget(card)
+        layout.addStretch(1)
+        return page
+
     @staticmethod
     def _card(title: str) -> Card:
         """Carte de conseils : son titre garde sa hauteur naturelle."""
@@ -530,7 +621,8 @@ class TipsPage(QWidget):
         row.addLayout(self._text_block(name, description, icon, "TipsStepTitle"), 1)
         return row
 
-    def _precaution_row(self, title: str, description: str, icon_name: str) -> QHBoxLayout:
+    def _precaution_row(self, title: str, description: str, icon_name: str,
+                        title_object_name: str = "TipsPrecautionTitle") -> QHBoxLayout:
         """Une précaution : pictogramme dans une pastille, titre et explication."""
         row = QHBoxLayout()
         row.setSpacing(scaled(10))
@@ -545,7 +637,7 @@ class TipsPage(QWidget):
         text = QVBoxLayout()
         text.setSpacing(2)
         title_label = QLabel(_wrappable(title))
-        title_label.setObjectName("TipsPrecautionTitle")
+        title_label.setObjectName(title_object_name)
         title_label.setWordWrap(True)
         title_label.setTextFormat(Qt.TextFormat.PlainText)
         title_label.setMinimumWidth(0)
@@ -570,6 +662,7 @@ class TipsDialog(GlassDialog):
     TAKEOUT = TipsPage.TAKEOUT
     PRECAUTIONS = TipsPage.PRECAUTIONS
     TOOLS = TipsPage.TOOLS
+    QUALITY = TipsPage.QUALITY
 
     def __init__(self, specs: Iterable[ModuleSpec] | None = None,
                  parent: QWidget | None = None) -> None:
@@ -594,6 +687,7 @@ class TipsDialog(GlassDialog):
         self.steps = self.page.steps
         self.precautions = self.page.precautions
         self.tools = self.page.tools
+        self.quality = self.page.quality
         self.content_stack = self.page.content_stack
         self.tab_switch = self.page.tab_switch
         self.fit_to_content(self.page.scroll, min_width=680)

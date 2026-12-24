@@ -449,7 +449,8 @@ def convert(tmp_path, files, profile_ids, qapp, profile_map=None, **opts):
     from azimut.modules.convert.workers import ConvertOptions, ConvertWorker
     src = tmp_path / "in"
     out = tmp_path / "out"
-    items = engine.scan_inputs([src]).items
+    include_others = bool(opts.pop("include_others", False))
+    items = engine.scan_inputs([src], include_others=include_others).items
     by_kind = {k: profiles.default_profile(k) for k in profiles.KINDS}
     for pid in profile_ids:
         p = profiles.get_profile(pid)
@@ -476,6 +477,9 @@ def stream_hash(path: Path, selector: str) -> str:
     ("video_mkv_original", "audio_mp3", "clip.mkv", "h264", "mp3", True, False),
     ("video_mp4_h264", "audio_copy", "clip.mp4", "h264", "aac", False, True),
     ("video_mkv_original", "audio_copy", "clip.mkv", "h264", "aac", True, True),
+    ("video_mp4_original", "audio_mp3", "clip.mp4", "h264", "mp3", True, False),
+    ("video_mp4_original", "audio_copy", "clip.mp4", "h264", "aac", True, True),
+    ("video_mov_original", "audio_copy", "clip.mov", "h264", "aac", True, True),
     ("video_webm_vp9", "audio_copy", "clip.mkv", "vp9", "aac", False, True),
     ("video_ogv_theora", "audio_copy", "clip.mkv", "theora", "aac", False, True),
     ("video_mpg_mpeg2", "audio_copy", "clip.mkv", "mpeg2video", "aac", False, True),
@@ -501,6 +505,110 @@ def test_e2e_keep_original_video_or_audio(tmp_path, qapp, video_id, audio_id, ou
     assert kinds["video"]["codec_name"] == video_codec and kinds["audio"]["codec_name"] == audio_codec
     assert (stream_hash(dest, "0:v:0") == original_video) is same_video
     assert (stream_hash(dest, "0:a:0") == original_audio) is same_audio
+
+
+@needs_ffmpeg
+def test_e2e_original_mp4_refuses_mpeg2_video(tmp_path, qapp):
+    """MPEG-2 copié dans MP4 recevrait l'étiquette mp4v : refusé avant FFmpeg, aucun fichier publié."""
+    src = tmp_path / "in"
+    src.mkdir()
+    ff("-f", "lavfi", "-i", "testsrc=size=160x96:rate=10:duration=1", "-f", "lavfi",
+       "-i", "sine=frequency=440:duration=1", "-c:v", "mpeg2video", "-q:v", "5", "-c:a", "aac",
+       "-shortest", str(src / "clip.mkv"))
+    eff = profiles.compose_video(profiles.get_profile("video_mp4_original"),
+                                 profiles.get_profile("audio_aac"))
+    out, worker = convert(tmp_path, ["clip.mkv"], [], qapp, profile_map={"video": eff},
+                          memory_guard=False)
+    assert not (out / "clip.mp4").exists() and not list(out.glob("*.part*"))
+    assert worker.error_count == 1
+
+
+@needs_ffmpeg
+def test_e2e_mixed_folder_copies_images_and_audio_while_converting_videos(tmp_path, qapp):
+    """Dossier mixte : Image et Audio en « Copie telle quelle », seules les vidéos sont converties."""
+    if not {"libx264", "aac"} <= ffmpeg_encoders():
+        pytest.skip("libx264 et aac requis")
+    src = tmp_path / "in"
+    src.mkdir()
+    ff("-f", "lavfi", "-i", "testsrc=size=32x24", "-frames:v", "1", str(src / "photo.jpg"))
+    ff("-f", "lavfi", "-i", "sine=frequency=440:duration=0.5", str(src / "son.wav"))
+    ff("-f", "lavfi", "-i", "testsrc=size=160x96:rate=10:duration=1", "-f", "lavfi",
+       "-i", "sine=frequency=440:duration=1", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+       "-shortest", str(src / "clip.mkv"))
+    originals = {name: (src / name).read_bytes() for name in ("photo.jpg", "son.wav", "clip.mkv")}
+    prof = {"image": profiles.get_profile("image_copy"),
+            "audio": profiles.get_profile("audio_file_copy"),
+            "video": replace(profiles.compose_video(profiles.get_profile("video_mp4_h264"),
+                                                   profiles.get_profile("audio_aac")),
+                             guard_growth=False)}       # échantillon minuscule : pas d'anti-grossissement
+    out, worker = convert(tmp_path, [], [], qapp, profile_map=prof, name_ext=True, memory_guard=False)
+    def outputs() -> list[str]:
+        return sorted(p.name for p in out.iterdir() if not p.name.startswith("."))   # hors manifeste
+
+    # Les copies gardent leur nom d'origine (même avec « extension d'origine »), seule la vidéo est nommée.
+    assert outputs() == ["clip_mkv.mp4", "photo.jpg", "son.wav"], worker.summary
+    assert (out / "photo.jpg").read_bytes() == originals["photo.jpg"]      # octet pour octet
+    assert (out / "son.wav").read_bytes() == originals["son.wav"]
+    kinds = {s["codec_type"]: s for s in stream_info(out / "clip_mkv.mp4")}
+    assert kinds["video"]["codec_name"] == "h264" and kinds["audio"]["codec_name"] == "aac"
+    assert "3 converti(s)" in worker.summary and "2 copié(s)" in worker.summary, worker.summary
+    assert "0 source(s) conservée(s)" in worker.summary, worker.summary
+    assert not list(out.glob(".*.part*"))
+    # Deuxième passage : tout est reconnu, rien n'est recopié ni reconverti en double.
+    out2, worker2 = convert(tmp_path, [], [], qapp, profile_map=prof, name_ext=True, memory_guard=False)
+    assert out2 == out and outputs() == ["clip_mkv.mp4", "photo.jpg", "son.wav"]
+    assert "0 converti(s)" in worker2.summary and "3 déjà converti(s)" in worker2.summary, worker2.summary
+    assert (out / "photo.jpg").read_bytes() == originals["photo.jpg"]
+
+
+@needs_ffmpeg
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("exiftool")), reason="ffmpeg et ExifTool requis")
+def test_e2e_copy_profiles_stay_intact_with_takeout(tmp_path, qapp):
+    """« Copie telle quelle » avec Takeout : aucun octet ne change, date, GPS et JSON compris."""
+    src = tmp_path / "in"
+    src.mkdir()
+    photo = src / "photo.jpg"
+    make_jpeg(photo, 1, (64, 48))
+    exiftool = shutil.which("exiftool")
+    subprocess.run([exiftool, "-overwrite_original",
+                    "-XMP-exif:GPSLatitude=1.0", "-XMP-exif:GPSLongitude=2.0",
+                    "-XMP-exif:GPSLatitudeRef=N", "-XMP-exif:GPSLongitudeRef=E", str(photo)],
+                   check=True, capture_output=True)
+    sidecar = src / "photo.jpg.supplemental-metadata.json"
+    sidecar.write_text(json.dumps({
+        "title": "photo.jpg", "photoTakenTime": {"timestamp": "1600000000"},
+        "geoData": {"latitude": 48.8584, "longitude": 2.2945, "altitude": 35.0}}), encoding="utf-8")
+    before = photo.read_bytes()
+    out, worker = convert(tmp_path, [], ["image_copy"], qapp, takeout=True, skip_takeout_json=True,
+                          include_others=True, name_ext=True, memory_guard=False)
+    dest = out / "photo.jpg"
+    assert dest.read_bytes() == before                               # ni réinjecté, ni réécrit
+    assert dest.stat().st_mtime == pytest.approx(photo.stat().st_mtime)
+    assert (out / sidecar.name).read_bytes() == sidecar.read_bytes()  # JSON recopié, pas consommé
+    assert worker.error_count == 0 and "JSON Takeout non recopiés" not in worker.summary, worker.summary
+    res = subprocess.run([exiftool, "-json", "-n", "-G1", str(dest)], capture_output=True, text=True)
+    tags = json.loads(res.stdout)[0]
+    assert round(float(tags["XMP-exif:GPSLatitude"]), 4) == 1.0     # position d'origine, pas celle du JSON
+    assert round(float(tags["XMP-exif:GPSLongitude"]), 4) == 2.0
+    assert "ExifIFD:DateTimeOriginal" not in tags                   # ni date ni position du JSON injectées
+
+
+@needs_ffmpeg
+def test_e2e_copy_profiles_copy_raw_without_rawpy(tmp_path, qapp, monkeypatch):
+    """« Copie telle quelle » ne dépend ni de rawpy ni d'un encodeur : un RAW est recopié tel quel."""
+    src = tmp_path / "in"
+    src.mkdir()
+    raw = src / "photo.cr2"
+    raw.write_bytes(b"RAW-DATA" * 16)
+    song = src / "son.ogg"
+    song.write_bytes(b"OggS-DATA" * 16)
+    monkeypatch.setattr(imaging, "raw_available", lambda: False)
+    out, worker = convert(tmp_path, [], ["image_copy", "audio_file_copy"], qapp,
+                          name_ext=True, memory_guard=False)
+    assert (out / "photo.cr2").read_bytes() == raw.read_bytes()
+    assert (out / "son.ogg").read_bytes() == song.read_bytes()
+    assert worker.error_count == 0 and "2 copié(s)" in worker.summary, worker.summary
+    assert "0 source(s) conservée(s)" in worker.summary, worker.summary
 
 
 @needs_ffmpeg
