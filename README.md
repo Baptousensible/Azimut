@@ -26,6 +26,8 @@ des binaires.
 | **Rename** (`rename`) | Inscrit la date de prise de vue (lue dans les métadonnées) dans le nom des photos, vidéos et fichiers audio, avec confirmation détaillée et annulation. |
 | **Tags** (`tags`) | Lecture, modification et suppression des métadonnées (EXIF, IPTC, XMP) via ExifTool. Un mode « Plein écran » (F11) replie l'en-tête, la barre d'outils et la zone de dépôt pour donner la place aux tableaux, à l'aperçu et aux préréglages ; F11, Échap ou le bouton en sortent. |
 
+Dans les barres d'actions, « Démarrer » et « Annuler » forment une capsule animée pendant le compte à rebours, puis la capsule se sépare en traitement (« Conversion en cours… » dans Convert, avec « Pause » entre le traitement et « Annuler ») ; « Annuler » reste masqué au repos. Dans Convert, l'analyse du son affiche « Annuler l'analyse du son » près de la barre de progression. Dans *Préférences → Outils externes*, un seul bouton « Détecter » vérifie les trois binaires.
+
 L'interface est livrée en 27 langues (catalogues Qt, français = langue source ; voir `tools/update_translations.py`). Le catalogue anglais est complet et sert de repli ; la liste par langue et les chaînes restant à traduire sont dans `docs/traductions/`.
 
 Chaque module fonctionne seul (`python -m azimut.modules.<id>`) ou depuis Azimut.

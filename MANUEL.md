@@ -151,6 +151,21 @@ désinstallation ; supprimez-les seulement si vous voulez aussi effacer ces trac
 | **Rename** (`rename`) | Inscrit la date de prise de vue (lue dans les métadonnées) dans le nom des photos, vidéos et fichiers audio, avec confirmation détaillée et annulation. Trois formats de date sont prêts à l'emploi ; « Personnalisé » accepte un motif libre (par exemple `%d.%m.%Y`). |
 | **Tags** (`tags`) | Lecture, modification et suppression des métadonnées (EXIF, IPTC, XMP) via ExifTool. Quand la date de prise de vue change, la date de modification du fichier est alignée dessus par défaut ; l'option reste décochable. Un mode « Plein écran » (F11) replie l'en-tête, la barre d'outils et la zone de dépôt pour donner la place aux tableaux, à l'aperçu et aux préréglages ; F11, Échap ou le bouton en sortent. |
 
+### Barre d'actions et outils externes
+
+Dans chaque module, « Démarrer » arme un compte à rebours de 10 secondes. Pendant ce
+décompte, le bouton et « Annuler » forment une capsule qui annule le lancement d'un clic ;
+au départ du traitement, elle se sépare en « Traitement en cours… » et « Annuler » (dans
+Convert, « Pause » s'intercale et devient « Reprendre » pendant la pause). « Annuler » reste
+masqué au repos. Pendant l'analyse du son de Convert (« Passer en mono »), « Annuler l'analyse
+du son » s'affiche à droite de la barre de progression et Échap annule aussi l'analyse ;
+l'analyse des fichiers ajoutés garde « Annuler » dans la barre d'actions. Ces transitions
+suivent « Réduire les animations ».
+
+Dans *Préférences → Outils externes*, un seul bouton « Détecter » relance la vérification des
+trois binaires ; un chemin saisi est vérifié séparément dès sa validation, puis enregistré avec
+« Enregistrer ».
+
 ## Camescopes DVD : VRO, IFO et BUP
 
 Un disque de camescope DVD en mode VR range dans `DVD_RTAV` un seul `VR_MOVIE.VRO` (tout le flux

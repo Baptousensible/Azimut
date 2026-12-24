@@ -179,12 +179,7 @@ class ActionMorphOverlay(QWidget):
         self._stop_anim()
         self._delay.stop()
         self._stop_tick()
-        if self._run.is_counting_down():
-            self._timer_fraction = self._run.countdown_fraction()
-            self._timer_seconds = self._run.countdown_seconds()
-        else:
-            self._timer_fraction = 0.0
-            self._timer_seconds = 0
+        # Le cercle garde le dernier état affiché par le décompte pendant la séparation.
         self._state = "split"
         self._progress = 0.0
         self._set_running_accessibility(True)
@@ -806,8 +801,6 @@ class ActionMorphOverlay(QWidget):
         red_alpha = 1.0 - ease(clamp01((p - 0.18) / 0.55))
         if red_alpha > 0.004:
             self._fill_capsule(painter, red, QColor(token("danger")), gloss=0.0, alpha=red_alpha)
-        painter.save()
-        painter.setClipRect(combined)
         ink = QColor(ink_on(action_color()))
         danger_ink = QColor(ink_on(token("danger")))
         font = self._font()

@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-23",
-  "generator": "python packaging/fetch_binaries.py --update-lock --platform windows-arm64",
+  "generated_at": "2026-12-24",
+  "generator": "python packaging/fetch_binaries.py --update-lock --exiftool-version 13.70",
   "exiftool_version": "13.70",
   "ffmpeg_branch": "n9.1",
   "artifacts": [
@@ -25,8 +25,8 @@
       "url_immutable": false,
       "note": "Aucun chemin versionné connu ; l'empreinte seule garantit l'identité.",
       "filename": "ffmpeg-n9.1-latest-linux64-gpl-9.1.tar.xz",
-      "sha256": "f0f6db4dfe3db32cccf00a132d046d88751bb71e35cdaecd99ef3590550d751e",
-      "size": 64512624,
+      "sha256": "28a938bd456d294996d8b3ec2cd39202d22242a97cae792b0148657827638b62",
+      "size": 64510124,
       "magic": "xz"
     },
     {
@@ -184,8 +184,8 @@
       "url_immutable": false,
       "note": "Aucun chemin versionné connu ; l'empreinte seule garantit l'identité.",
       "filename": "ffmpeg-n9.1-latest-win64-gpl-9.1.zip",
-      "sha256": "fb78efd982e00ad0dcbaeb2ec579d061468ce1b57207faba91fb789116ca235b",
-      "size": 204461565,
+      "sha256": "011bfb9cd859dc4410c8aeb2cad95e0569317b8117fe721cb695ed9591d3b91b",
+      "size": 204457734,
       "magic": "zip"
     }
   ]

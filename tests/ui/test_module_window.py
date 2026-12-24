@@ -12,8 +12,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QMimeData, QPoint, QPointF, QUrl, Qt
-from PySide6.QtGui import QAction, QCloseEvent, QColor, QKeySequence, QPainter, QWheelEvent
+from PySide6.QtCore import QMimeData, QPoint, QPointF, QUrl, Qt, qInstallMessageHandler
+from PySide6.QtGui import QAction, QCloseEvent, QColor, QKeySequence, QPainter, QPixmap, QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication, QGraphicsOpacityEffect, QLabel, QMainWindow, QPushButton, QScrollArea,
@@ -1237,7 +1237,7 @@ def test_action_morph_splits_into_running_and_animates_cancellation(make_window,
         assert worker.is_cancelled()
         assert morph.state() in ("cancel_merge", "cancelling")
         assert wait_until(qt_app, lambda: morph.state() == "cancelling")
-        assert not win.is_busy()
+        assert wait_until(qt_app, lambda: not win.is_busy())
         assert wait_until(qt_app, lambda: morph.state() == "idle", timeout=3)
         assert win.run_button.isEnabled() and not win.cancel_button.isEnabled()
         assert win.cancel_button.property("kind") == "secondary"
@@ -1250,6 +1250,36 @@ def test_action_morph_splits_into_running_and_animates_cancellation(make_window,
         if worker is not None and worker.isRunning():
             worker.release.set()
             worker.wait(3000)
+
+
+def test_action_morph_paints_every_state_without_painter_warning(make_window, qt_app):
+    """Chaque état peint sans laisser de sauvegarde QPainter ouverte (avertissement Qt)."""
+    win = make_window(MorphWorkerWindow)
+    _speed_up_morph(win)
+    win.resize(1200, 700)
+    win.show()
+    qt_app.processEvents()
+    morph = win._action_morph
+    warnings: list[str] = []
+    previous = qInstallMessageHandler(
+        lambda _mode, _context, message: warnings.append(message))
+    try:
+        morph.show()
+        morph._sync_geometry()
+        pixmap = QPixmap(max(1, morph.width()), max(1, morph.height()))
+        for state in ("countdown", "unmerge", "split", "running", "fade",
+                      "cancel_merge", "cancelling", "cancel_exit"):
+            morph._state = state
+            morph._progress = 0.5
+            morph._cancel_done = True
+            pixmap.fill(Qt.GlobalColor.transparent)
+            morph.render(pixmap)
+        qt_app.processEvents()
+    finally:
+        qInstallMessageHandler(previous)
+        morph.stop()
+        win.close()
+    assert not [message for message in warnings if "QPainter" in message]
 
 
 def test_action_morph_reveals_pause_between_running_and_cancel(make_window, qt_app, env):
