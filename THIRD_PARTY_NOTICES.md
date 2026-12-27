@@ -27,6 +27,8 @@ diffusion particulière, vérifiez les textes de licence amont.
 | ExifTool | Métadonnées | Licence Perl (Artistic ou GPL) | |
 | Perl portable (relocatable-perl) | Exécute ExifTool sous Linux/macOS | Licence Perl (Artistic ou GPL) | |
 | Papicons | Icônes de l'interface (thème historique) | MIT (Association Papillon) | Voir `azimut/resources/icons/`. |
+| Solar (480 Design, via icons-d2) | Icônes de l'interface (thème « Solar », style Bold) | **CC BY 4.0** (attribution obligatoire) | Voir `azimut/resources/icons_solar/` : `README.md` (attribution) et `LICENSE-CC-BY-4.0.txt` livrés avec l'application. |
+| Vadivam (Praveen Juge, via icons-d2) | Icônes de l'interface (thème « Vadivam ») | MIT | Voir `azimut/resources/icons_vadivam/`, notamment `LICENSE-Vadivam.txt` livré avec l'application. |
 | lucide-animated (pqoqubbw/icons) | Icônes de l'interface (thème « Lucide Animées ») | MIT | Voir `azimut/resources/icons_animated/`, notamment `LICENSE-lucide-animated.txt` livré avec l'application. |
 | Azimut Brand (dérivé renommé de Montserrat ExtraBold 9.000) | Police du lettrage de l'en-tête | SIL Open Font License 1.1 | Fichier `AzimutBrand-ExtraBold.ttf` dans `azimut/resources/fonts/` : seule la table `name` est modifiée (famille « Azimut Brand »), glyphes et version 9.000 de l'amont inchangés ; licence `OFL.txt` jointe. Le copyright amont ne déclare pas de *Reserved Font Name*. |
 | Azimut Sans (dérivé renommé de Noto Sans 2.008 : Regular, Medium, SemiBold, Bold) | Police d'interface par défaut | SIL Open Font License 1.1 | Fichiers `AzimutSans-*.ttf` dans `azimut/resources/fonts/` : table `name` modifiée (famille « Azimut Sans ») et table `STAT` retirée pour éviter une mauvaise interprétation de DirectWrite ; glyphes et version 2.008 de `notofonts/noto-fonts` (`unhinted/ttf/NotoSans/`) inchangés ; licence `OFL-NotoSans.txt` jointe. Aucun *Reserved Font Name*. |
@@ -36,8 +38,13 @@ diffusion particulière, vérifiez les textes de licence amont.
 Les sources et empreintes des binaires embarqués sont listées dans `BINARIES-SOURCES.txt`, généré par
 `packaging/fetch_binaries.py` à la construction du paquet.
 
-Le texte intégral de la licence MIT de lucide-animated est livré dans
-`azimut/resources/icons_animated/LICENSE-lucide-animated.txt` ; ce fichier est embarqué par
-PyInstaller et repris dans les données du paquet Python. Les builds PyInstaller copient également
-`LICENSE` et le présent fichier à la racine du produit (ou dans `Contents/Resources` pour le bundle
-macOS), et les paquets Debian/RPM les installent dans `/usr/share/doc/azimut`.
+Les textes intégraux des licences des icônes sont livrés dans
+`azimut/resources/icons_animated/LICENSE-lucide-animated.txt`,
+`azimut/resources/icons_solar/LICENSE-CC-BY-4.0.txt` et
+`azimut/resources/icons_vadivam/LICENSE-Vadivam.txt` ; ces fichiers sont embarqués par
+PyInstaller et repris dans les données du paquet Python. Le thème Solar (CC BY 4.0) impose aussi
+l'attribution à 480 Design et la mention de modification par icons-d2, reproduite dans
+`azimut/resources/icons_solar/README.md` et dans le README du projet. Les builds PyInstaller
+copient également `LICENSE` et le présent fichier à la racine du produit (ou dans
+`Contents/Resources` pour le bundle macOS), et les paquets Debian/RPM les installent dans
+`/usr/share/doc/azimut`.

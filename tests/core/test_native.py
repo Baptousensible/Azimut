@@ -815,6 +815,12 @@ def test_image_probe_et_read_dimensions_parite_pillow(tmp_path, monkeypatch):
         except Exception:  # noqa: BLE001 - format Pillow facultatif
             continue
         cases.append((path, (40, 20)))
+    palette = Image.new("RGB", (40, 20), "red").convert(
+        "P", palette=Image.Palette.ADAPTIVE, colors=4)
+    gif = tmp_path / "palette.gif"
+    palette.save(gif, format="GIF")
+    assert native.image_probe(gif) == (40, 20, 1, False)
+    assert read_dimensions(gif) == (40, 20)
     for path, expected in cases:
         probe = native.image_probe(path)
         assert probe is not None and probe[:2] == (40, 20)
@@ -1243,6 +1249,24 @@ def test_sondes_images_par_lot_parite_et_limites(tmp_path, monkeypatch):
         assert native.image_probe_many(paths) is None
 
 
+def test_sondes_images_par_lot_annulation_entre_paquets(tmp_path):
+    from PIL import Image
+
+    _native_or_skip()
+    image = tmp_path / "image.png"
+    Image.new("RGB", (8, 8), "blue").save(image)
+    paths = [image] * 40
+    calls = 0
+
+    def cancel() -> bool:
+        nonlocal calls
+        calls += 1
+        return calls > 1
+
+    assert native.image_probe_many(paths, workers=1, cancel=cancel) is None
+    assert calls >= 2
+
+
 def test_medias_duree_par_lot_parite_et_limites(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
@@ -1310,7 +1334,7 @@ def test_dedup_dimensions_utilise_le_lot_natif(tmp_path, monkeypatch):
     calls: list[list[Path]] = []
     original = native.image_probe_many
 
-    def spy(paths, workers=0):
+    def spy(paths, workers=0, cancel=None):
         calls.append(list(paths))
         return original(paths, workers=workers)
 
@@ -1322,14 +1346,14 @@ def test_dedup_dimensions_utilise_le_lot_natif(tmp_path, monkeypatch):
     assert calls == [[image]]
     assert (item.width, item.height) == (30, 10)
 
-    monkeypatch.setattr(native, "image_probe_many", lambda paths, workers=0: None)
+    monkeypatch.setattr(native, "image_probe_many", lambda paths, workers=0, cancel=None: None)
     fallback = SimpleNamespace(path=image, width=None, height=None)
     dedup_engine._fill_dimensions([SimpleNamespace(items=[fallback])], dedup_engine.Hooks())
     assert (fallback.width, fallback.height) == (30, 10)
 
     logs: list[tuple[str, str]] = []
 
-    def broken_batch(paths, workers=0):
+    def broken_batch(paths, workers=0, cancel=None):
         raise RuntimeError("lot cassé")
 
     monkeypatch.setattr(native, "image_probe_many", broken_batch)

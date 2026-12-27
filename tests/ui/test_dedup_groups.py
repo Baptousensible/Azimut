@@ -9,7 +9,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from azimut.modules.dedup import MODULE
-from azimut.modules.dedup.actions import MODE_DELETE, MODE_QUARANTINE
+from azimut.modules.dedup.actions import MODE_DELETE, MODE_QUARANTINE, MODE_TRASH
 from azimut.modules.dedup.model import (
     ACTION_DELETE,
     ACTION_KEEP,
@@ -1258,7 +1258,17 @@ def test_action_bar_stays_visible_below_the_scrolling_content(qapp, tmp_path):
         assert isinstance(win.run_button, CountdownButton)
         assert isinstance(win.btn_apply, CountdownButton)
         from azimut.ui import icons
+        win.cmb_mode.setCurrentIndex(win.cmb_mode.findData(MODE_QUARANTINE))
+        assert icons.icon_name(win.btn_apply.icon()) == "archive"
+        trash_index = win.cmb_mode.findData(MODE_TRASH)
+        if trash_index >= 0:
+            win.cmb_mode.setCurrentIndex(trash_index)
+            assert icons.icon_name(win.btn_apply.icon()) == "trash"
+        win.cmb_mode.setCurrentIndex(win.cmb_mode.findData(MODE_DELETE))
         assert icons.icon_name(win.btn_apply.icon()) == "trash"
+        win.cmb_mode.setCurrentIndex(win.cmb_mode.findData(MODE_QUARANTINE))
+        assert icons.icon_name(win.btn_apply.icon()) == "archive"
+        assert icons.icon_name(win.btn_undo.icon()) == "arrow-left"
         assert "10 secondes" in win.run_button.toolTip()
         assert not win.central_scroll.isAncestorOf(win.action_bar)
         win.resize(1250, 800)

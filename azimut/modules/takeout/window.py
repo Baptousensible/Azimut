@@ -72,6 +72,7 @@ class TakeoutWindow(ModuleWindow):
             self.tr("Annuler la dernière application"), self._undo_last, kind="secondary",
             tooltip=self.tr("Rétablit les valeurs d'avant la dernière application de Takeout"),
             button_class=HoldConfirmButton)
+        self._undo_btn.set_action_icon("arrow-left")
         self.show_binary_status(("exiftool",))
         self._ensure_exiftool(quiet=False)
         self._refresh_undo_button()

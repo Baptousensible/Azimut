@@ -32,7 +32,7 @@ from azimut.core.binaries import BinaryInfo
 from azimut.core.prefs import Preferences
 from azimut.ui import glass, media_preview, widgets
 from azimut.ui.glass import GlassFrame
-from azimut.ui.theme import ThemeManager, scaled, token
+from azimut.ui.theme import ThemeManager, hover_veil, scaled, token
 from azimut.ui.widgets import (
     Card,
     Column,
@@ -1028,6 +1028,91 @@ def test_data_table_recolors_on_theme_change(manager):
     assert brush.color().name() == "#aacdba"
 
 
+def _close_colour(image, x: int, y: int, name: str, tolerance: int = 4) -> bool:
+    pixel, wanted = image.pixelColor(x, y), QColor(name)
+    return (abs(pixel.red() - wanted.red()) <= tolerance
+            and abs(pixel.green() - wanted.green()) <= tolerance
+            and abs(pixel.blue() - wanted.blue()) <= tolerance)
+
+
+def _veil_over(colour: str, theme: str) -> str:
+    veil = hover_veil(theme)
+    alpha = veil.alphaF()
+    base = QColor(colour)
+    return QColor(
+        round(veil.red() * alpha + base.red() * (1 - alpha)),
+        round(veil.green() * alpha + base.green() * (1 - alpha)),
+        round(veil.blue() * alpha + base.blue() * (1 - alpha))).name()
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_data_table_hover_is_a_row_wide_pill_that_keeps_row_colour(manager, qt_app, theme):
+    """Le survol des tableaux reprend la pastille du menu déroulant, sur toute la ligne."""
+    manager.set_theme(theme)
+    manager.apply(qt_app)
+    table = DataTable(COLS)
+    assert table.objectName() == "DataTable"
+    table.data_model.set_rows([{"name": "a", "size": 1},
+                               {"name": "b", "size": 2, "_tag": "err"}])
+    table.resize(520, 180)
+    table.show()
+    try:
+        QTest.qWait(10)
+        row = table.visualRect(table.model().index(0, 0))
+        tagged = table.visualRect(table.model().index(1, 0))
+        QTest.mouseMove(table.viewport(), QPoint(row.center().x(), row.center().y()))
+        QTest.qWait(10)
+        assert table.hovered_row() == 0
+        image = table.viewport().grab().toImage()
+        wanted = _veil_over(token("surface"), theme)
+        # La pastille couvre toute la ligne, en retrait des bords du tableau.
+        beside = table.visualRect(table.model().index(0, 1))
+        assert _close_colour(image, beside.center().x(), row.center().y(), wanted)
+        assert _close_colour(image, 1, row.center().y(), token("surface"))
+        # Une ligne porteuse d'une couleur d'état garde cette couleur sous le voile.
+        QTest.mouseMove(table.viewport(), QPoint(tagged.center().x(), tagged.center().y()))
+        QTest.qWait(10)
+        assert table.hovered_row() == 1
+        image = table.viewport().grab().toImage()
+        assert _close_colour(image, tagged.center().x(), tagged.center().y(),
+                             _veil_over(token("err_bg"), theme))
+        # Quitter les lignes éteint la pastille.
+        QTest.mouseMove(table.viewport(), QPoint(5, table.viewport().height() - 2))
+        QTest.qWait(10)
+        assert table.hovered_row() == -1
+    finally:
+        table.close()
+
+
+def test_data_table_hover_follows_zoom_and_clears_when_hidden(manager, qt_app):
+    """Le survol ne reste pas sur une mauvaise ligne après un zoom ou un onglet masqué."""
+    previous_zoom = manager.zoom()
+    manager.set_theme("light")
+    manager.apply(qt_app)
+    table = DataTable(COLS)
+    table.data_model.set_rows([{"name": f"ligne {i}", "size": i} for i in range(12)])
+    table.resize(520, 320)
+    table.show()
+    try:
+        QTest.qWait(10)
+        rect = table.visualRect(table.model().index(2, 0))
+        point = QPoint(rect.center().x(), rect.center().y())
+        QTest.mouseMove(table.viewport(), point)
+        QTest.qWait(10)
+        assert table.hovered_row() == 2
+        manager.set_zoom(1.5)
+        QTest.qWait(20)
+        under = table.indexAt(point)
+        assert table.hovered_row() == (under.row() if under.isValid() else -1)
+        assert table.hovered_row() != 2
+        table.hide()
+        QTest.qWait(10)
+        assert table.hovered_row() == -1
+    finally:
+        manager.set_zoom(previous_zoom)
+        table.close()
+
+
 # ── ImagePreview ─────────────────────────────────────────────────────────────
 def _wait(qt_app) -> None:
     widgets._pool().waitForDone(10000)
@@ -1135,7 +1220,8 @@ def test_pdf_preview_stops_a_stale_tool(tmp_path, monkeypatch):
         import time
         time.sleep(60)
         """)
-    monkeypatch.setenv("PATH", str(bin_dir) + os.pathsep + os.environ.get("PATH", ""))
+    monkeypatch.setattr(media_preview, "find_system_tool",
+                        lambda name, **_kw: str(bin_dir / name) if name == "pdftoppm" else None)
     pdf = tmp_path / "d.pdf"
     pdf.write_bytes(b"x")
     stop = threading.Event()

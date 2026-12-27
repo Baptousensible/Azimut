@@ -637,6 +637,51 @@ def test_hold_confirm_button_cancels_on_leave_focus_out_and_auto_repeat(qapp) ->
     button.close()
 
 
+def test_hold_confirm_button_action_icon_follows_theme_zoom_and_direction(qapp) -> None:
+    from azimut.ui import icons
+
+    manager = ThemeManager.instance()
+    previous_theme, previous_zoom = manager.theme(), manager.zoom()
+    button = HoldConfirmButton("Annuler")
+    try:
+        button.set_action_icon("arrow-left")
+        assert icons.icon_name(button.icon()) == "arrow-left"
+        assert button.iconSize().width() == scaled(HoldConfirmButton.ICON_SIZE)
+        manager.set_theme("light" if previous_theme == "dark" else "dark")
+        assert icons.icon_name(button.icon()) == "arrow-left"
+        manager.set_zoom(1.5)
+        assert button.iconSize().width() == scaled(HoldConfirmButton.ICON_SIZE)
+        button.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        assert icons.icon_name(button.icon()) == "arrow-right"
+        button.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+        assert icons.icon_name(button.icon()) == "arrow-left"
+    finally:
+        button.close()
+        manager.set_theme(previous_theme)
+        manager.set_zoom(previous_zoom)
+
+
+def test_countdown_button_fit_width_widens_without_shrinking_below_idle(qapp) -> None:
+    button = CountdownButton("Démarrer", countdown_ms=10_000)
+    button.show()
+    qapp.processEvents()
+    try:
+        idle = button.sizeHint()
+        assert button.idle_width() == idle.width()
+        assert button.fit_width() is None
+        button.set_fit_width(idle.width() + 120)
+        assert button.sizeHint().width() == idle.width() + 120
+        assert button.sizeHint().height() == idle.height()
+        assert button.idle_width() == idle.width()
+        button.set_fit_width(10)                 # une demande plus courte ne rétrécit pas le bouton
+        assert button.sizeHint().width() == idle.width()
+        button.set_fit_width(None)
+        assert button.sizeHint() == idle
+        assert button.fit_width() is None
+    finally:
+        button.close()
+
+
 def test_countdown_button_click_runs_after_the_delayed_timer_icon(qapp) -> None:
     from azimut.ui import icons
 

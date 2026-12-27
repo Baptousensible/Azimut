@@ -4,8 +4,7 @@
 <context>
     <name>ActionMorphOverlay</name>
     <message>
-        <location filename="../../ui/action_morph.py" line="874"/>
-        <location filename="../../ui/action_morph.py" line="974"/>
+        <location filename="../../ui/action_morph.py" line="398"/>
         <source>Annulation demandée…</source>
         <translation>Abbruch angefordert…</translation>
     </message>
@@ -27,7 +26,7 @@
 <context>
     <name>AppearancePreview</name>
     <message>
-        <location filename="../../ui/appearance_preview.py" line="43"/>
+        <location filename="../../ui/appearance_preview.py" line="46"/>
         <source>Aperçu en direct des réglages d&apos;apparence</source>
         <translation>Live-Vorschau der Darstellungseinstellungen</translation>
     </message>
@@ -81,7 +80,7 @@
     </message>
     <message>
         <location filename="../../launcher/atlas_window.py" line="339"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1374"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1435"/>
         <source>Version {version}</source>
         <translation>Version {version}</translation>
     </message>
@@ -113,7 +112,7 @@
         <translation>Protokolle und Verlauf</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="1143"/>
+        <location filename="../../launcher/atlas_widgets.py" line="1450"/>
         <source>Ce module n&apos;a pas pu être chargé.</source>
         <translation>Dieses Modul konnte nicht geladen werden.</translation>
     </message>
@@ -234,32 +233,32 @@
         <translation>Keine Module verfügbar.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="939"/>
+        <location filename="../../launcher/atlas_window.py" line="955"/>
         <source>Binaire(s) requis introuvable(s) : {list}. Indiquez leur chemin dans « Préférences… » ou déposez-les dans le dossier bin/.</source>
         <translation>Erforderliche Binärdatei(en) nicht gefunden: {list}. Geben Sie den Pfad in „Einstellungen…“ an oder legen Sie sie im Ordner bin/ ab.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="986"/>
+        <location filename="../../launcher/atlas_window.py" line="1002"/>
         <source>Merci !</source>
         <translation>DANKE !</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1175"/>
+        <location filename="../../launcher/atlas_window.py" line="1191"/>
         <source>Fermer les {count} onglets sélectionnés</source>
         <translation>Ausgewählte {count} Tabs schließen</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1177"/>
+        <location filename="../../launcher/atlas_window.py" line="1193"/>
         <source>Fermer l&apos;onglet</source>
         <translation>Tab schließen</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1187"/>
+        <location filename="../../launcher/atlas_window.py" line="1203"/>
         <source>{count} onglets sélectionnés — glissez pour les déplacer, Suppr pour les fermer.</source>
         <translation>{count} ausgewählte Tabs – ziehen Sie, um sie zu verschieben, und löschen Sie sie, um sie zu schließen.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1334"/>
+        <location filename="../../launcher/atlas_window.py" line="1350"/>
         <source>Impossible d&apos;ouvrir {name}.
 
 {message}</source>
@@ -268,54 +267,54 @@
 {message}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1369"/>
+        <location filename="../../launcher/atlas_window.py" line="1385"/>
         <source>Les fichiers n&apos;ont pas pu être transmis au module.</source>
         <translation>Die Dateien konnten nicht an das Modul übertragen werden.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1490"/>
+        <location filename="../../launcher/atlas_window.py" line="1506"/>
         <source>Relance impossible</source>
         <translation>Neustart fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1491"/>
+        <location filename="../../launcher/atlas_window.py" line="1507"/>
         <source>Azimut n&apos;a pas pu être relancé automatiquement. Fermez puis rouvrez l&apos;application.</source>
         <translation>Azimut konnte nicht automatisch neu gestartet werden. Schließen Sie die Anwendung und öffnen Sie sie erneut.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1511"/>
+        <location filename="../../launcher/atlas_window.py" line="1527"/>
         <source>Traitements en cours</source>
         <translation>Laufende Aufgaben</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1512"/>
+        <location filename="../../launcher/atlas_window.py" line="1528"/>
         <source>Traitement en cours dans :
 {modules}</source>
         <translation>Läuft in:
 {modules}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1515"/>
+        <location filename="../../launcher/atlas_window.py" line="1531"/>
         <source>Fermer ces onglets interrompra les traitements en cours.</source>
         <translation>Durch das Schließen dieser Registerkarten wird die aktuelle Verarbeitung unterbrochen.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1517"/>
+        <location filename="../../launcher/atlas_window.py" line="1533"/>
         <source>Fermer cet onglet interrompra le traitement en cours.</source>
         <translation>Beim Schließen dieses Tabs wird die laufende Aufgabe abgebrochen.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1519"/>
+        <location filename="../../launcher/atlas_window.py" line="1535"/>
         <source>Fermer Azimut interrompra les traitements en cours.</source>
         <translation>Beim Schließen von Azimut werden die laufenden Aufgaben abgebrochen.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1521"/>
+        <location filename="../../launcher/atlas_window.py" line="1537"/>
         <source>Fermer quand même</source>
         <translation>Trotzdem schließen</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1522"/>
+        <location filename="../../launcher/atlas_window.py" line="1538"/>
         <source>Annuler</source>
         <translation>Abbrechen</translation>
     </message>
@@ -787,239 +786,239 @@
 <context>
     <name>ConvertWindow</name>
     <message>
-        <location filename="../../modules/convert/window.py" line="50"/>
+        <location filename="../../modules/convert/window.py" line="51"/>
         <source>Fichier</source>
         <translation>Datei</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="51"/>
+        <location filename="../../modules/convert/window.py" line="52"/>
         <source>Type</source>
         <translation>Typ</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="55"/>
+        <location filename="../../modules/convert/window.py" line="56"/>
         <source>Format et qualité</source>
         <translation>Format und Qualität</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="56"/>
+        <location filename="../../modules/convert/window.py" line="57"/>
         <source>État</source>
         <translation>Zustand</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="57"/>
+        <location filename="../../modules/convert/window.py" line="58"/>
         <source>Progression</source>
         <translation>Fortschritt</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="61"/>
+        <location filename="../../modules/convert/window.py" line="62"/>
         <source>Tous</source>
         <translation>Alle</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="62"/>
+        <location filename="../../modules/convert/window.py" line="63"/>
         <source>Images</source>
         <translation>Bilder</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="63"/>
+        <location filename="../../modules/convert/window.py" line="64"/>
         <source>Vidéos</source>
         <translation>Videos</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="64"/>
+        <location filename="../../modules/convert/window.py" line="65"/>
         <source>Audios</source>
         <translation>Audios</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="65"/>
+        <location filename="../../modules/convert/window.py" line="66"/>
         <source>Fichiers volumineux</source>
         <translation>Große Dateien</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="70"/>
+        <location filename="../../modules/convert/window.py" line="71"/>
         <source>gris</source>
         <translation>grau</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="71"/>
+        <location filename="../../modules/convert/window.py" line="72"/>
         <source>bleu</source>
         <translation>Blau</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="72"/>
+        <location filename="../../modules/convert/window.py" line="73"/>
         <source>violet</source>
         <translation>lila</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="73"/>
+        <location filename="../../modules/convert/window.py" line="74"/>
         <source>orange</source>
         <translation>orange</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="89"/>
+        <location filename="../../modules/convert/window.py" line="90"/>
         <source>Image</source>
         <translation>Bild</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="90"/>
+        <location filename="../../modules/convert/window.py" line="91"/>
         <source>Vidéo</source>
         <translation>Video</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="91"/>
+        <location filename="../../modules/convert/window.py" line="92"/>
         <source>Audio</source>
         <translation>Audio</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="92"/>
+        <location filename="../../modules/convert/window.py" line="93"/>
         <source>Autre</source>
         <translation>Andere</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="95"/>
+        <location filename="../../modules/convert/window.py" line="96"/>
         <source>En attente</source>
         <translation>In der Warteschleife</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="96"/>
+        <location filename="../../modules/convert/window.py" line="97"/>
         <source>En cours</source>
         <translation>Im Gange</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="97"/>
+        <location filename="../../modules/convert/window.py" line="98"/>
         <source>Terminé</source>
         <translation>Fertig</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="98"/>
+        <location filename="../../modules/convert/window.py" line="99"/>
         <source>Déjà converti</source>
         <translation>Bereits konvertiert</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="99"/>
+        <location filename="../../modules/convert/window.py" line="100"/>
         <source>Encodeur manquant</source>
         <translation>Fehlender Encoder</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="100"/>
+        <location filename="../../modules/convert/window.py" line="101"/>
         <source>Non pris en charge</source>
         <translation>Nicht unterstützt</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="101"/>
+        <location filename="../../modules/convert/window.py" line="102"/>
         <source>Erreur</source>
         <translation>Fehler</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="102"/>
+        <location filename="../../modules/convert/window.py" line="103"/>
         <source>Annulé</source>
         <translation>Abgebrochen</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="103"/>
+        <location filename="../../modules/convert/window.py" line="104"/>
         <source>Source conservée</source>
         <translation>Original behalten</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="104"/>
+        <location filename="../../modules/convert/window.py" line="105"/>
         <source>Copié</source>
         <translation>Kopiert</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="105"/>
+        <location filename="../../modules/convert/window.py" line="106"/>
         <source>JSON non copié</source>
         <translation>JSON nicht kopiert</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="124"/>
+        <location filename="../../modules/convert/window.py" line="125"/>
         <source>Niveau</source>
         <translation>Stufe</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="125"/>
+        <location filename="../../modules/convert/window.py" line="126"/>
         <source>Effort</source>
         <translation>Aufwand</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="126"/>
+        <location filename="../../modules/convert/window.py" line="127"/>
         <source>Compression</source>
         <translation>Kompression</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="127"/>
+        <location filename="../../modules/convert/window.py" line="128"/>
         <source>Profil</source>
         <translation>Profil</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="128"/>
+        <location filename="../../modules/convert/window.py" line="129"/>
         <source>Preset</source>
         <translation>Voreinstellung</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="129"/>
+        <location filename="../../modules/convert/window.py" line="130"/>
         <source>Distance</source>
         <translation>Distanz</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="130"/>
+        <location filename="../../modules/convert/window.py" line="131"/>
         <source>Qualité</source>
         <translation>Qualität</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="131"/>
+        <location filename="../../modules/convert/window.py" line="132"/>
         <source>Threads</source>
         <translation>Threads</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="302"/>
+        <location filename="../../modules/convert/window.py" line="303"/>
         <source>Démarrer la conversion</source>
         <translation>Konvertierung starten</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="303"/>
+        <location filename="../../modules/convert/window.py" line="304"/>
         <source>Conversion en cours…</source>
         <translation>Konvertierung läuft…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="325"/>
+        <location filename="../../modules/convert/window.py" line="326"/>
         <source>Glissez ici des fichiers ou des dossiers à convertir
 (ou cliquez pour parcourir)</source>
         <translation>Ziehen Sie Dateien oder Ordner zum Konvertieren hierher
 (oder klicken Sie zum Durchsuchen)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="329"/>
+        <location filename="../../modules/convert/window.py" line="330"/>
         <source>Annuler l&apos;analyse du son</source>
         <translation>Audioanalyse abbrechen</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="330"/>
+        <location filename="../../modules/convert/window.py" line="331"/>
         <source>Annuler l&apos;analyse du son en cours</source>
         <translation>Laufende Audioanalyse abbrechen</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="338"/>
+        <location filename="../../modules/convert/window.py" line="339"/>
         <source>Afficher :</source>
         <translation>Anzeigen:</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="354"/>
+        <location filename="../../modules/convert/window.py" line="355"/>
         <source>Taille minimale des fichiers affichés</source>
         <translation>Mindestgröße der angezeigten Dateien</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="363"/>
+        <location filename="../../modules/convert/window.py" line="364"/>
         <source>Taille personnalisée…</source>
         <translation>Benutzerdefinierte Größe…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="368"/>
+        <location filename="../../modules/convert/window.py" line="369"/>
         <source>Retirer la sélection</source>
         <translation>Auswahl entfernen</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="369"/>
+        <location filename="../../modules/convert/window.py" line="370"/>
         <source>Vider la liste</source>
         <translation>Liste leeren</translation>
     </message>
@@ -1305,7 +1304,7 @@ Datei(en):
         <translation>JSONs mit Datum und Position, die in die konvertierte Datei geschrieben werden, werden nicht in den Ausgabeordner kopiert. Es wird nichts gelöscht: Der JSON verbleibt im Quellordner. Der andere JSON wird kopiert.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="184"/>
+        <location filename="../../modules/convert/window.py" line="185"/>
         <location filename="../../modules/convert/window.py" line="512"/>
         <location filename="../../modules/convert/window.py" line="628"/>
         <location filename="../../modules/convert/window.py" line="629"/>
@@ -1313,12 +1312,12 @@ Datei(en):
         <translation>Einstellungen</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="53"/>
+        <location filename="../../modules/convert/window.py" line="54"/>
         <source>Taille avant</source>
         <translation>Größe vorher</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="54"/>
+        <location filename="../../modules/convert/window.py" line="55"/>
         <source>Taille après</source>
         <translation>Größe nachher</translation>
     </message>
@@ -1747,7 +1746,7 @@ Löschen? Sie werden bei der nächsten Konvertierung neu erstellt; keine andere 
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1788"/>
+        <location filename="../../ui/controls.py" line="1892"/>
         <source>Copié</source>
         <translation>Kopiert</translation>
     </message>
@@ -1755,12 +1754,12 @@ Löschen? Sie werden bei der nächsten Konvertierung neu erstellt; keine andere 
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2135"/>
+        <location filename="../../ui/controls.py" line="2274"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Klicken Sie, um in 10 Sekunden zu starten. Klicken Sie erneut oder halten Sie die Taste gedrückt, um den Countdown abzubrechen.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2310"/>
+        <location filename="../../ui/controls.py" line="2473"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Verbleibende Zeit: {seconds} s</translation>
     </message>
@@ -1892,17 +1891,17 @@ Löschen? Sie werden bei der nächsten Konvertierung neu erstellt; keine andere 
 <context>
     <name>DedupWindow</name>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1718"/>
+        <location filename="../../modules/dedup/window.py" line="1723"/>
         <source>Choisir le journal d&apos;une quarantaine</source>
         <translation>Quarantäne-Protokoll wählen</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1719"/>
+        <location filename="../../modules/dedup/window.py" line="1724"/>
         <source>Journal (journal.csv);;Fichiers CSV (*.csv)</source>
         <translation>Protokoll (journal.csv);;CSV-Dateien (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="723"/>
+        <location filename="../../modules/dedup/window.py" line="724"/>
         <source>Importer un dossier</source>
         <translation>Ordner importieren</translation>
     </message>
@@ -1958,13 +1957,13 @@ Löschen? Sie werden bei der nächsten Konvertierung neu erstellt; keine andere 
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="44"/>
-        <location filename="../../modules/dedup/window.py" line="182"/>
+        <location filename="../../modules/dedup/window.py" line="183"/>
         <source>Tous</source>
         <translation>Alle</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="45"/>
-        <location filename="../../modules/dedup/window.py" line="190"/>
+        <location filename="../../modules/dedup/window.py" line="191"/>
         <source>Doublons exacts</source>
         <translation>Exakte Duplikate</translation>
     </message>
@@ -1975,7 +1974,7 @@ Löschen? Sie werden bei der nächsten Konvertierung neu erstellt; keine andere 
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="47"/>
-        <location filename="../../modules/dedup/window.py" line="213"/>
+        <location filename="../../modules/dedup/window.py" line="214"/>
         <source>Live Photos</source>
         <translation>Live-Fotos</translation>
     </message>
@@ -2011,13 +2010,13 @@ Löschen? Sie werden bei der nächsten Konvertierung neu erstellt; keine andere 
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="59"/>
-        <location filename="../../modules/dedup/window.py" line="853"/>
+        <location filename="../../modules/dedup/window.py" line="858"/>
         <source>Garder</source>
         <translation>Behalten</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="60"/>
-        <location filename="../../modules/dedup/window.py" line="855"/>
+        <location filename="../../modules/dedup/window.py" line="860"/>
         <source>Supprimer</source>
         <translation>Löschen</translation>
     </message>
@@ -2098,7 +2097,7 @@ Löschen? Sie werden bei der nächsten Konvertierung neu erstellt; keine andere 
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="82"/>
-        <location filename="../../modules/dedup/window.py" line="1653"/>
+        <location filename="../../modules/dedup/window.py" line="1658"/>
         <source>Appliquer les modifications</source>
         <translation>Änderungen übernehmen</translation>
     </message>
@@ -2118,37 +2117,37 @@ Löschen? Sie werden bei der nächsten Konvertierung neu erstellt; keine andere 
         <translation>Ersetzt Quarantänedateien aus seiner log.csv</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="90"/>
+        <location filename="../../modules/dedup/window.py" line="91"/>
         <source>Exporter le rapport…</source>
         <translation>Exportieren Sie den Bericht…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="91"/>
+        <location filename="../../modules/dedup/window.py" line="92"/>
         <source>Enregistre le rapport complet des groupes en CSV</source>
         <translation>Speichert den vollständigen Gruppenbericht als CSV</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="109"/>
+        <location filename="../../modules/dedup/window.py" line="110"/>
         <source>Dossiers</source>
         <translation>Ordner</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="110"/>
+        <location filename="../../modules/dedup/window.py" line="111"/>
         <source>Dossier A :</source>
         <translation>Ordner A:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="111"/>
+        <location filename="../../modules/dedup/window.py" line="112"/>
         <source>Dossier B (facultatif) :</source>
         <translation>Ordner B (optional):</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="113"/>
+        <location filename="../../modules/dedup/window.py" line="114"/>
         <source>Protéger A (référence)</source>
         <translation>A schützen (Referenz)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="114"/>
+        <location filename="../../modules/dedup/window.py" line="115"/>
         <source>Protéger A (référence)
 Fermé, les fichiers de A ne sont jamais proposés à la suppression.
 Cliquez pour ouvrir ou fermer le cadenas.</source>
@@ -2157,12 +2156,12 @@ Im geschlossenen Zustand werden die Dateien von A niemals zum Löschen angeboten
 Klicken Sie, um das Vorhängeschloss zu öffnen oder zu schließen.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="117"/>
+        <location filename="../../modules/dedup/window.py" line="118"/>
         <source>Protéger B (comparaison)</source>
         <translation>B schützen (Vergleich)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="118"/>
+        <location filename="../../modules/dedup/window.py" line="119"/>
         <source>Protéger B (comparaison)
 Fermé, les fichiers de B ne sont jamais proposés à la suppression.
 Cliquez pour ouvrir ou fermer le cadenas.</source>
@@ -2171,401 +2170,401 @@ Im geschlossenen Zustand werden die Dateien von B niemals zum Löschen angeboten
 Klicken Sie, um das Vorhängeschloss zu öffnen oder zu schließen.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="134"/>
+        <location filename="../../modules/dedup/window.py" line="135"/>
         <source>Échange les dossiers A et B</source>
         <translation>Tauschen Sie die Ordner A und B aus</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="135"/>
+        <location filename="../../modules/dedup/window.py" line="136"/>
         <source>Inverser les dossiers A et B</source>
         <translation>Vertauschen Sie die Ordner A und B</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="157"/>
-        <location filename="../../modules/dedup/window.py" line="165"/>
+        <location filename="../../modules/dedup/window.py" line="158"/>
+        <location filename="../../modules/dedup/window.py" line="166"/>
         <source>Options</source>
         <translation>Optionen</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="157"/>
+        <location filename="../../modules/dedup/window.py" line="158"/>
         <source>Résultats</source>
         <translation>Ergebnisse</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="170"/>
+        <location filename="../../modules/dedup/window.py" line="171"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Unterordner einschließen</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="172"/>
+        <location filename="../../modules/dedup/window.py" line="173"/>
         <source>Photos, vidéos et audios uniquement</source>
         <translation>Nur Fotos, Videos und Audios</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="173"/>
+        <location filename="../../modules/dedup/window.py" line="174"/>
         <source>Ignorer les fichiers cachés</source>
         <translation>Versteckte Dateien ignorieren</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="181"/>
+        <location filename="../../modules/dedup/window.py" line="182"/>
         <source> Ko</source>
         <translation> KB</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="184"/>
+        <location filename="../../modules/dedup/window.py" line="185"/>
         <source>Ignorer les fichiers plus petits que cette taille ; 0 analyse tout.</source>
         <translation>Ignorieren Sie Dateien, die kleiner als diese Größe sind. 0 analysiert alles.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="186"/>
+        <location filename="../../modules/dedup/window.py" line="187"/>
         <source>Taille minimale :</source>
         <translation>Mindestgröße:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="187"/>
+        <location filename="../../modules/dedup/window.py" line="188"/>
         <source>Portée de l&apos;analyse</source>
         <translation>Umfang der Analyse</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="192"/>
+        <location filename="../../modules/dedup/window.py" line="193"/>
         <source>Contenu identique, quel que soit le nom (empreinte BLAKE2b).</source>
         <translation>Identischer Inhalt, unabhängig vom Namen (BLAKE2b-Impressum).</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="193"/>
+        <location filename="../../modules/dedup/window.py" line="194"/>
         <source>Fichiers modifiés</source>
         <translation>Geänderte Dateien</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="195"/>
+        <location filename="../../modules/dedup/window.py" line="196"/>
         <source>Même chemin relatif dans A et B, mais contenu différent. Jamais proposés à la suppression.</source>
         <translation>Gleicher relativer Pfad in A und B, aber unterschiedlicher Inhalt. Nie zur Löschung vorgeschlagen.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="197"/>
+        <location filename="../../modules/dedup/window.py" line="198"/>
         <source>Similaires</source>
         <translation>Ähnlich</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="198"/>
+        <location filename="../../modules/dedup/window.py" line="199"/>
         <source>Détecter les images visuellement proches (dHash) ; la tolérance règle l&apos;écart accepté.</source>
         <translation>Visuell nahe Bilder erkennen (dHash); Die Toleranz regelt die akzeptierte Abweichung.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="209"/>
+        <location filename="../../modules/dedup/window.py" line="210"/>
         <source>Tolérance :</source>
         <translation>Toleranz:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="214"/>
+        <location filename="../../modules/dedup/window.py" line="215"/>
         <source>Repère les paires IMG_1234.HEIC + IMG_1234.MOV (ou les noms convertis IMG_1234_heic.avif + IMG_1234_mov.webm). Elles sont seulement signalées, sauf si vous demandez d&apos;écarter la vidéo.</source>
         <translation>Findet die Paare IMG_1234.HEIC + IMG_1234.MOV (oder die konvertierten Namen IMG_1234_heic.avif + IMG_1234_mov.webm). Sie werden nur markiert, es sei denn, Sie bitten darum, das Video zu schließen.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="223"/>
+        <location filename="../../modules/dedup/window.py" line="224"/>
         <source>Écarter la vidéo</source>
         <translation>Video verwerfen</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="225"/>
+        <location filename="../../modules/dedup/window.py" line="226"/>
         <source>Proposer la vidéo à la suppression ; la photo est conservée.</source>
         <translation>Schlagen Sie das Video zum Löschen vor. Das Foto bleibt erhalten.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="233"/>
+        <location filename="../../modules/dedup/window.py" line="234"/>
         <source>Durée max :</source>
         <translation>Maximale Dauer:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="239"/>
+        <location filename="../../modules/dedup/window.py" line="240"/>
         <source>Détection</source>
         <translation>Erkennung</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="247"/>
+        <location filename="../../modules/dedup/window.py" line="248"/>
         <source>Proposition automatique :</source>
         <translation>Automatischer Vorschlag:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="259"/>
+        <location filename="../../modules/dedup/window.py" line="260"/>
         <source>Mode de suppression :</source>
         <translation>Löschmodus:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="260"/>
+        <location filename="../../modules/dedup/window.py" line="261"/>
         <source>Dossiers vides</source>
         <translation>Leere Ordner</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="261"/>
+        <location filename="../../modules/dedup/window.py" line="262"/>
         <source>Supprimer les dossiers devenus vides après les suppressions.</source>
         <translation>Löschen Sie Ordner, die nach dem Löschen leer geworden sind.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="264"/>
+        <location filename="../../modules/dedup/window.py" line="265"/>
         <source>Dossier de quarantaine :</source>
         <translation>Quarantäneordner:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="267"/>
+        <location filename="../../modules/dedup/window.py" line="268"/>
         <source>Traitement</source>
         <translation>Verarbeitung</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="291"/>
+        <location filename="../../modules/dedup/window.py" line="292"/>
         <source>Afficher :</source>
         <translation>Anzeigen:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="297"/>
+        <location filename="../../modules/dedup/window.py" line="298"/>
         <source>Rechercher un nom ou un dossier…</source>
         <translation>Nach einem Namen oder Ordner suchen…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="299"/>
+        <location filename="../../modules/dedup/window.py" line="300"/>
         <source>Filtrer les groupes par nom de fichier ou par dossier (Ctrl+F).</source>
         <translation>Filtern Sie Gruppen nach Dateiname oder Ordner (Strg+F).</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="323"/>
+        <location filename="../../modules/dedup/window.py" line="324"/>
         <source>Tout déplier</source>
         <translation>Alles erweitern</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="328"/>
+        <location filename="../../modules/dedup/window.py" line="329"/>
         <source>Tout replier</source>
         <translation>Alles einklappen</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="333"/>
-        <location filename="../../modules/dedup/window.py" line="335"/>
-        <location filename="../../modules/dedup/window.py" line="487"/>
+        <location filename="../../modules/dedup/window.py" line="334"/>
+        <location filename="../../modules/dedup/window.py" line="336"/>
+        <location filename="../../modules/dedup/window.py" line="488"/>
         <source>Plein écran</source>
         <translation>Vollbild</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="337"/>
+        <location filename="../../modules/dedup/window.py" line="338"/>
         <source>Afficher les résultats en plein écran, ou revenir à la fenêtre normale (F11)</source>
         <translation>Ergebnisse im Vollbildmodus anzeigen oder zum normalen Fenster zurückkehren (F11)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="486"/>
+        <location filename="../../modules/dedup/window.py" line="487"/>
         <source>Quitter le plein écran</source>
         <translation>Vollbild verlassen</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="629"/>
+        <location filename="../../modules/dedup/window.py" line="630"/>
         <source>Corrections manuelles</source>
         <translation>Manuelle Korrekturen</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="853"/>
+        <location filename="../../modules/dedup/window.py" line="858"/>
         <source>Garder la sélection</source>
         <translation>Auswahl behalten</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="855"/>
+        <location filename="../../modules/dedup/window.py" line="860"/>
         <source>Proposer la sélection à la suppression (Suppr)</source>
         <translation>Auswahl zum Löschen vorschlagen (Löschen)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="857"/>
+        <location filename="../../modules/dedup/window.py" line="862"/>
         <source>Tout supprimer</source>
         <translation>Alles löschen</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="858"/>
+        <location filename="../../modules/dedup/window.py" line="863"/>
         <source>Proposer tous les fichiers du groupe sélectionné à la suppression (les fichiers protégés sont conservés)</source>
         <translation>Alle Dateien der ausgewählten Gruppe zum Löschen vorschlagen (geschützte Dateien bleiben erhalten)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="861"/>
+        <location filename="../../modules/dedup/window.py" line="866"/>
         <source>Garder uniquement celui-ci</source>
         <translation>Nur diese behalten</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="862"/>
+        <location filename="../../modules/dedup/window.py" line="867"/>
         <source>Garder ce fichier, proposer les autres du groupe</source>
         <translation>Diese Datei behalten, die anderen der Gruppe vorschlagen</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="864"/>
+        <location filename="../../modules/dedup/window.py" line="869"/>
         <source>Proposition auto pour la sélection</source>
         <translation>Automatischer Vorschlag zur Auswahl</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="865"/>
+        <location filename="../../modules/dedup/window.py" line="870"/>
         <source>Appliquer la stratégie choisie à la sélection</source>
         <translation>Wenden Sie die gewählte Strategie auf die Auswahl an</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1602"/>
+        <location filename="../../modules/dedup/window.py" line="1607"/>
         <source>Les options ou dossiers ont changé depuis l&apos;analyse : relancez l&apos;analyse pour des résultats à jour.</source>
         <translation>Optionen oder Ordner haben sich seit dem Scan geändert: Starten Sie den Scan erneut, um aktuelle Ergebnisse zu erhalten.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1765"/>
+        <location filename="../../modules/dedup/window.py" line="1770"/>
         <source>Export impossible : {error}</source>
         <translation>Export nicht möglich: {error}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1767"/>
+        <location filename="../../modules/dedup/window.py" line="1772"/>
         <source>Rapport exporté ({rows} ligne(s)) : {path}</source>
         <translation>Exportierter Bericht ({rows}-Zeile(n)): {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="642"/>
+        <location filename="../../modules/dedup/window.py" line="643"/>
         <source>Espace : bascule Garder / Supprimer · Suppr : Supprimer · Double-clic : lire (audio, vidéo) ou ouvrir le fichier</source>
         <translation>Leertaste: Umschalten „Behalten/Löschen“ · Löschen: Löschen · Doppelklick: Wiedergabe (Audio, Video) oder Datei öffnen</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="654"/>
+        <location filename="../../modules/dedup/window.py" line="655"/>
         <source>Aperçu et corrections</source>
         <translation>Übersicht und Korrekturen</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1225"/>
+        <location filename="../../modules/dedup/window.py" line="1230"/>
         <source>Groupe {id} · {kind} · {count} fichiers · gain : {gain}</source>
         <translation>Gruppe {id} · {kind} · {count} Dateien · Gewinn: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1102"/>
-        <location filename="../../modules/dedup/window.py" line="1234"/>
+        <location filename="../../modules/dedup/window.py" line="1107"/>
+        <location filename="../../modules/dedup/window.py" line="1239"/>
         <source> · protégé</source>
         <translation> · geschützt</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="919"/>
+        <location filename="../../modules/dedup/window.py" line="924"/>
         <source>Choisissez le dossier A.</source>
         <translation>Wählen Sie Ordner A.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="923"/>
+        <location filename="../../modules/dedup/window.py" line="928"/>
         <source>Dossier A introuvable : {path}</source>
         <translation>Ordner A nicht gefunden: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="929"/>
+        <location filename="../../modules/dedup/window.py" line="934"/>
         <source>Dossier B introuvable : {path}</source>
         <translation>Ordner B nicht gefunden: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="932"/>
+        <location filename="../../modules/dedup/window.py" line="937"/>
         <source>A et B sont le même dossier : recherche dans A seulement.</source>
         <translation>A und B sind derselbe Ordner: Suchen Sie nur in A.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="937"/>
+        <location filename="../../modules/dedup/window.py" line="942"/>
         <source>A est protégé et B est vide : aucun fichier ne sera proposé à la suppression.</source>
         <translation>A ist geschützt und B ist leer: Es wird keine Datei zum Löschen angeboten.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="939"/>
+        <location filename="../../modules/dedup/window.py" line="944"/>
         <source>A et B sont protégés : aucun fichier ne sera proposé à la suppression.</source>
         <translation>A und B sind geschützt: Es wird keine Datei zum Löschen angeboten.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="945"/>
+        <location filename="../../modules/dedup/window.py" line="950"/>
         <source>Cochez au moins une détection : doublons exacts, images similaires, Live Photos ou fichiers modifiés (avec un dossier B).</source>
         <translation>Überprüfen Sie mindestens eine Erkennung: exakte Duplikate, ähnliche Bilder, Live Photos oder geänderte Dateien (mit einem B-Ordner).</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="975"/>
+        <location filename="../../modules/dedup/window.py" line="980"/>
         <source>Analyse en cours…</source>
         <translation>Analyse läuft…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="983"/>
+        <location filename="../../modules/dedup/window.py" line="988"/>
         <source>Échec de l&apos;analyse : {message}</source>
         <translation>Analyse fehlgeschlagen: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="984"/>
+        <location filename="../../modules/dedup/window.py" line="989"/>
         <source>Analyse annulée.</source>
         <translation>Analyse abgebrochen.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1005"/>
+        <location filename="../../modules/dedup/window.py" line="1010"/>
         <source>Aucun doublon trouvé.</source>
         <translation>Keine Duplikate gefunden.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1258"/>
+        <location filename="../../modules/dedup/window.py" line="1263"/>
         <source>Aucune analyse effectuée.</source>
         <translation>Keine Analyse durchgeführt.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1261"/>
+        <location filename="../../modules/dedup/window.py" line="1266"/>
         <source>{scanned} fichier(s) analysé(s) · {count} groupe(s) · {files} fichier(s) concerné(s) · gain libérable : {gain}</source>
         <translation>{scanned} Datei(en) gescannt · {count} Gruppe(n) · {files} Datei(en) betroffen · freisetzbarer Gewinn: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1265"/>
+        <location filename="../../modules/dedup/window.py" line="1270"/>
         <source> · {count} fichier(s) ignoré(s) (taille)</source>
         <translation> · {count} ignorierte Datei(en) (Größe)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1268"/>
+        <location filename="../../modules/dedup/window.py" line="1273"/>
         <source> · résultats obsolètes : relancez l&apos;analyse</source>
         <translation> · Veraltete Ergebnisse: Führen Sie die Analyse erneut aus</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1272"/>
+        <location filename="../../modules/dedup/window.py" line="1277"/>
         <source> · {visible} groupe(s) affiché(s)</source>
         <translation> · {visible} angezeigte Gruppe(n)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1356"/>
+        <location filename="../../modules/dedup/window.py" line="1361"/>
         <source>Côté {side}</source>
         <translation>{side}-Seite</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1358"/>
+        <location filename="../../modules/dedup/window.py" line="1363"/>
         <source> (protégé)</source>
         <translation> (geschützt)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1360"/>
+        <location filename="../../modules/dedup/window.py" line="1365"/>
         <source>Taille : {size}</source>
         <translation>Größe: {size}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1361"/>
+        <location filename="../../modules/dedup/window.py" line="1366"/>
         <source>Modifié : {date}</source>
         <translation>Geändert: {date}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1363"/>
+        <location filename="../../modules/dedup/window.py" line="1368"/>
         <source>Dimensions : {dimensions}</source>
         <translation>Abmessungen: {dimensions}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1365"/>
+        <location filename="../../modules/dedup/window.py" line="1370"/>
         <source>Durée : {seconds} s</source>
         <translation>Dauer: {seconds} s</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1367"/>
+        <location filename="../../modules/dedup/window.py" line="1372"/>
         <source>Empreinte : {digest}…</source>
         <translation>Fingerabdruck: {digest}…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1368"/>
+        <location filename="../../modules/dedup/window.py" line="1373"/>
         <source>Action : {action}</source>
         <translation>Aktion: {action}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1371"/>
+        <location filename="../../modules/dedup/window.py" line="1376"/>
         <source>Groupe {id} ({kind})</source>
         <translation>Gruppe {id} ({kind})</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1400"/>
+        <location filename="../../modules/dedup/window.py" line="1405"/>
         <source>Groupe {id}</source>
         <translation>Gruppe {id}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1401"/>
+        <location filename="../../modules/dedup/window.py" line="1406"/>
         <source>{count} fichiers · {kind}
 Taille totale : {size}
 Gain libérable : {gain}</source>
@@ -2574,67 +2573,67 @@ Gesamtgröße: {size}
 Freisetzbarer Gewinn: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1407"/>
+        <location filename="../../modules/dedup/window.py" line="1412"/>
         <source>Sélectionnez un fichier, ou deux fichiers du même groupe pour les comparer.</source>
         <translation>Wählen Sie eine Datei oder zwei Dateien aus derselben Gruppe aus, um sie zu vergleichen.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1408"/>
+        <location filename="../../modules/dedup/window.py" line="1413"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>{count} ausgewählte Datei(en)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1470"/>
+        <location filename="../../modules/dedup/window.py" line="1475"/>
         <source>Impossible d&apos;ouvrir : {path}</source>
         <translation>Öffnen nicht möglich: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1510"/>
+        <location filename="../../modules/dedup/window.py" line="1515"/>
         <source>Sélectionnez un groupe (ou un fichier de ce groupe) pour tout y supprimer.</source>
         <translation>Wählen Sie eine Gruppe (oder eine Datei in dieser Gruppe) aus, um alles darin zu löschen.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1515"/>
+        <location filename="../../modules/dedup/window.py" line="1520"/>
         <source>Aucun fichier à supprimer : les fichiers de ce groupe sont protégés.</source>
         <translation>Keine Dateien zum Löschen: Dateien in dieser Gruppe sind geschützt.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1523"/>
+        <location filename="../../modules/dedup/window.py" line="1528"/>
         <source>{count} fichier(s) proposé(s) à la suppression dans {groups} groupe(s).</source>
         <translation>{count} Datei(en) zum Löschen in {groups} Gruppe(n) vorgeschlagen.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1527"/>
+        <location filename="../../modules/dedup/window.py" line="1532"/>
         <source>{count} fichier(s) protégé(s) conservé(s).</source>
         <translation>{count} geschützte Datei(en) beibehalten.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1549"/>
+        <location filename="../../modules/dedup/window.py" line="1554"/>
         <source>Sélectionnez un seul fichier pour « Garder uniquement celui-ci ».</source>
         <translation>Wählen Sie eine einzelne Datei aus, um „Nur diese zu behalten“.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1585"/>
+        <location filename="../../modules/dedup/window.py" line="1590"/>
         <source>Dossier de quarantaine invalide : {path} ({error})</source>
         <translation>Ungültiger Quarantäneordner: {path} ({error})</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1591"/>
+        <location filename="../../modules/dedup/window.py" line="1596"/>
         <source>Le dossier de quarantaine n&apos;est pas un dossier : {path}</source>
         <translation>Der Quarantäneordner ist kein Ordner: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1593"/>
+        <location filename="../../modules/dedup/window.py" line="1598"/>
         <source>Le dossier de quarantaine n&apos;est pas accessible en écriture : {path}</source>
         <translation>Der Quarantäneordner ist nicht beschreibbar: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1606"/>
+        <location filename="../../modules/dedup/window.py" line="1611"/>
         <source>Aucun fichier proposé à la suppression.</source>
         <translation>Es werden keine Dateien zum Löschen angeboten.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1614"/>
+        <location filename="../../modules/dedup/window.py" line="1619"/>
         <source>Aucun fichier ne sera conservé dans {groups} groupe(s) ({files} fichier(s)).
 Tous les fichiers de ces groupes seront supprimés.
 
@@ -2645,12 +2644,12 @@ Alle Dateien in diesen Gruppen werden gelöscht.
 </translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1624"/>
+        <location filename="../../modules/dedup/window.py" line="1629"/>
         <source>Choisissez le dossier de quarantaine.</source>
         <translation>Wählen Sie den Quarantäneordner.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1632"/>
+        <location filename="../../modules/dedup/window.py" line="1637"/>
         <source>{count} fichier(s) ({size}) vont être déplacés dans un dossier « Quarantaine_… » créé dans :
 {folder}
 
@@ -2661,7 +2660,7 @@ L&apos;opération est réversible grâce au journal.csv.</source>
 Der Vorgang ist dank journal.csv umkehrbar.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1642"/>
+        <location filename="../../modules/dedup/window.py" line="1647"/>
         <source>
 
 Attention : la quarantaine sera créée à l&apos;intérieur du dossier analysé « {path} ».</source>
@@ -2670,79 +2669,79 @@ Attention : la quarantaine sera créée à l&apos;intérieur du dossier analysé
 Warnung: Die Quarantäne wird im analysierten Ordner „{path}“ erstellt.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1647"/>
+        <location filename="../../modules/dedup/window.py" line="1652"/>
         <source>{count} fichier(s) ({size}) vont être envoyés à la corbeille du système.</source>
         <translation>{count}-Datei(en) ({size}) werden in den Systempapierkorb verschoben.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1651"/>
+        <location filename="../../modules/dedup/window.py" line="1656"/>
         <source>{count} fichier(s) ({size}) vont être supprimés DÉFINITIVEMENT.
 Cette opération est irréversible.</source>
         <translation>{count}-Datei(en) ({size}) werden DAUERHAFT gelöscht.
 Dieser Vorgang ist irreversibel.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1653"/>
+        <location filename="../../modules/dedup/window.py" line="1658"/>
         <source>Aucun fichier conservé</source>
         <translation>Keine Dateien aufbewahrt</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1654"/>
+        <location filename="../../modules/dedup/window.py" line="1659"/>
         <source>Continuer ?</source>
         <translation>Fortfahren?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1658"/>
+        <location filename="../../modules/dedup/window.py" line="1663"/>
         <source>Dernière confirmation</source>
         <translation>Letzte Bestätigung</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1659"/>
+        <location filename="../../modules/dedup/window.py" line="1664"/>
         <source>Supprimer définitivement {count} fichier(s) sans passer par la corbeille ?</source>
         <translation>{count}-Datei(en) dauerhaft löschen, ohne in den Papierkorb zu wechseln?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1672"/>
+        <location filename="../../modules/dedup/window.py" line="1677"/>
         <source>Échec de l&apos;application : {message}</source>
         <translation>Anwenden fehlgeschlagen: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1687"/>
+        <location filename="../../modules/dedup/window.py" line="1692"/>
         <source>Journal de quarantaine : {path}</source>
         <translation>Quarantäneprotokoll: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1689"/>
+        <location filename="../../modules/dedup/window.py" line="1694"/>
         <source>{count} dossier(s) vidé(s) supprimé(s).</source>
         <translation>{count} geleerte Ordner gelöscht.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1693"/>
+        <location filename="../../modules/dedup/window.py" line="1698"/>
         <source>{skipped} fichier(s) ignoré(s) par sécurité, {errors} erreur(s) : consultez le journal.</source>
         <translation>{skipped}-Datei(en) werden aus Sicherheitsgründen ignoriert, {errors}-Fehler: Konsultieren Sie das Protokoll.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1697"/>
+        <location filename="../../modules/dedup/window.py" line="1702"/>
         <source>Libéré : {size}. Relancez une analyse pour actualiser les résultats.</source>
         <translation>Veröffentlicht: {size}. Führen Sie einen erneuten Scan durch, um die Ergebnisse zu aktualisieren.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1701"/>
+        <location filename="../../modules/dedup/window.py" line="1706"/>
         <source>Envoyé à la corbeille : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>In den Papierkorb verschoben: {size} (noch nicht veröffentlicht). Führen Sie einen erneuten Scan durch, um die Ergebnisse zu aktualisieren.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1706"/>
+        <location filename="../../modules/dedup/window.py" line="1711"/>
         <source>Déplacé en quarantaine : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>In die Quarantäne verschoben: {size} (noch nicht freigegeben). Führen Sie einen erneuten Scan durch, um die Ergebnisse zu aktualisieren.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1729"/>
+        <location filename="../../modules/dedup/window.py" line="1734"/>
         <source>Journal non vérifiable</source>
         <translation>Nicht überprüfbares Protokoll</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1730"/>
+        <location filename="../../modules/dedup/window.py" line="1735"/>
         <source>Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).
 
 La restauration déplacera des fichiers vers les emplacements qu&apos;il indique. Ne continuez que si vous faites entièrement confiance à ce journal.
@@ -2755,37 +2754,37 @@ Die Wiederherstellung verschiebt Dateien an die angegebenen Orte. Fahren Sie nur
 Wiederherstellen?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1734"/>
+        <location filename="../../modules/dedup/window.py" line="1739"/>
         <source>Restauration annulée : journal non vérifiable.</source>
         <translation>Wiederherstellung abgebrochen: Protokoll nicht überprüfbar.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1742"/>
+        <location filename="../../modules/dedup/window.py" line="1747"/>
         <source>Restauration terminée. Relancez une analyse pour actualiser les résultats.</source>
         <translation>Restaurierung abgeschlossen. Führen Sie einen erneuten Scan durch, um die Ergebnisse zu aktualisieren.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1744"/>
+        <location filename="../../modules/dedup/window.py" line="1749"/>
         <source>Échec de la restauration : {message}</source>
         <translation>Wiederherstellung fehlgeschlagen: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1745"/>
+        <location filename="../../modules/dedup/window.py" line="1750"/>
         <source>Restauration interrompue.</source>
         <translation>Wiederherstellung unterbrochen.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1755"/>
+        <location filename="../../modules/dedup/window.py" line="1760"/>
         <source>Aucun résultat à exporter : lancez d&apos;abord une analyse.</source>
         <translation>Keine Ergebnisse zum Exportieren: Führen Sie zuerst eine Analyse durch.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1758"/>
+        <location filename="../../modules/dedup/window.py" line="1763"/>
         <source>Exporter le rapport</source>
         <translation>Bericht exportieren</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1759"/>
+        <location filename="../../modules/dedup/window.py" line="1764"/>
         <source>Fichiers CSV (*.csv)</source>
         <translation>CSV-Dateien (*.csv)</translation>
     </message>
@@ -2793,32 +2792,32 @@ Wiederherstellen?</translation>
 <context>
     <name>DropZone</name>
     <message>
-        <location filename="../../ui/widgets.py" line="1587"/>
+        <location filename="../../ui/widgets.py" line="1608"/>
         <source>Choisir des fichiers…</source>
         <translation>Dateien wählen…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1588"/>
+        <location filename="../../ui/widgets.py" line="1609"/>
         <source>Choisir un dossier…</source>
         <translation>Ordner wählen…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1604"/>
+        <location filename="../../ui/widgets.py" line="1625"/>
         <source>Fichiers acceptés ({masks});;Tous les fichiers (*)</source>
         <translation>Akzeptierte Dateien ({masks});;Alle Dateien (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1606"/>
+        <location filename="../../ui/widgets.py" line="1627"/>
         <source>Tous les fichiers (*)</source>
         <translation>Alle Dateien (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1607"/>
+        <location filename="../../ui/widgets.py" line="1628"/>
         <source>Choisir des fichiers</source>
         <translation>Dateien wählen</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1615"/>
+        <location filename="../../ui/widgets.py" line="1636"/>
         <source>Choisir un dossier</source>
         <translation>Ordner wählen</translation>
     </message>
@@ -2881,7 +2880,7 @@ Wiederherstellen?</translation>
         <translation>Medien ({patterns});;Alle Dateien (*)</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1280"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1329"/>
         <location filename="../../ui/file_dialog.py" line="316"/>
         <source>Retour</source>
         <translation>Zurück</translation>
@@ -3061,7 +3060,7 @@ Wiederherstellen?</translation>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1882"/>
+        <location filename="../../ui/controls.py" line="2001"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Halten Sie zur Bestätigung die Taste gedrückt.</translation>
     </message>
@@ -3077,7 +3076,7 @@ Wiederherstellen?</translation>
 <context>
     <name>ImportProgress</name>
     <message>
-        <location filename="../../ui/widgets.py" line="898"/>
+        <location filename="../../ui/widgets.py" line="919"/>
         <source>Importation terminée !</source>
         <translation>Import abgeschlossen!</translation>
     </message>
@@ -3143,22 +3142,22 @@ Wiederherstellen?</translation>
 <context>
     <name>ModuleCard</name>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="91"/>
+        <location filename="../../launcher/atlas_widgets.py" line="139"/>
         <source>Ouvrir</source>
         <translation>Öffnen</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="130"/>
+        <location filename="../../launcher/atlas_widgets.py" line="213"/>
         <source>erreur inconnue</source>
         <translation>unbekannter Fehler</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="136"/>
+        <location filename="../../launcher/atlas_widgets.py" line="219"/>
         <source>✖ indisponible</source>
         <translation>✖ nicht verfügbar</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="157"/>
+        <location filename="../../launcher/atlas_widgets.py" line="240"/>
         <source>Introuvable : voir « Préférences… » ou le dossier bin/.</source>
         <translation>Nicht gefunden: siehe „Einstellungen…“ oder den Ordner bin/.</translation>
     </message>
@@ -3166,80 +3165,80 @@ Wiederherstellen?</translation>
 <context>
     <name>ModuleWindow</name>
     <message>
-        <location filename="../../ui/module_window.py" line="238"/>
-        <location filename="../../ui/module_window.py" line="563"/>
-        <location filename="../../ui/module_window.py" line="570"/>
+        <location filename="../../ui/module_window.py" line="239"/>
+        <location filename="../../ui/module_window.py" line="566"/>
+        <location filename="../../ui/module_window.py" line="573"/>
         <source>Journal</source>
         <translation>Protokoll</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="239"/>
+        <location filename="../../ui/module_window.py" line="240"/>
         <source>Afficher ou masquer le journal</source>
         <translation>Protokoll ein- oder ausblenden</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="69"/>
-        <location filename="../../ui/module_window.py" line="243"/>
-        <location filename="../../ui/module_window.py" line="461"/>
+        <location filename="../../ui/module_window.py" line="244"/>
+        <location filename="../../ui/module_window.py" line="462"/>
         <source>Aide</source>
         <translation>Hilfe</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="66"/>
-        <location filename="../../ui/module_window.py" line="434"/>
+        <location filename="../../ui/module_window.py" line="435"/>
         <source>Afficher / masquer le journal</source>
         <translation>Protokoll ein-/ausblenden</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="67"/>
-        <location filename="../../ui/module_window.py" line="436"/>
+        <location filename="../../ui/module_window.py" line="437"/>
         <source>Basculer entre thème sombre et clair</source>
         <translation>Wechseln Sie zwischen dunklem und hellem Thema</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="244"/>
+        <location filename="../../ui/module_window.py" line="245"/>
         <source>Aide et raccourcis</source>
         <translation>Hilfe und Tastenkürzel</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="345"/>
-        <location filename="../../ui/module_window.py" line="448"/>
+        <location filename="../../ui/module_window.py" line="346"/>
+        <location filename="../../ui/module_window.py" line="449"/>
         <source>Démarrer</source>
         <translation>Starten</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="64"/>
-        <location filename="../../ui/module_window.py" line="346"/>
+        <location filename="../../ui/module_window.py" line="347"/>
         <source>Démarrer le traitement</source>
         <translation>Verarbeitung starten</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="350"/>
-        <location filename="../../ui/module_window.py" line="422"/>
-        <location filename="../../ui/module_window.py" line="450"/>
+        <location filename="../../ui/module_window.py" line="351"/>
+        <location filename="../../ui/module_window.py" line="423"/>
+        <location filename="../../ui/module_window.py" line="451"/>
         <source>Annuler</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="65"/>
-        <location filename="../../ui/module_window.py" line="351"/>
+        <location filename="../../ui/module_window.py" line="352"/>
         <source>Annuler le traitement en cours</source>
         <translation>Laufende Verarbeitung abbrechen</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="370"/>
+        <location filename="../../ui/module_window.py" line="371"/>
         <source>Principale</source>
         <translation>Haupt</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="68"/>
-        <location filename="../../ui/module_window.py" line="381"/>
-        <location filename="../../ui/module_window.py" line="394"/>
+        <location filename="../../ui/module_window.py" line="382"/>
+        <location filename="../../ui/module_window.py" line="395"/>
         <source>Préférences…</source>
         <translation>Einstellungen…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="52"/>
+        <location filename="../../modules/convert/window.py" line="53"/>
         <location filename="../../ui/module_window.py" line="76"/>
         <source>Date</source>
         <translation>Datum</translation>
@@ -3265,134 +3264,134 @@ Wiederherstellen?</translation>
         <translation>Fehler</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="171"/>
+        <location filename="../../ui/module_window.py" line="172"/>
         <source>Traitement en cours…</source>
         <translation>Verarbeitung läuft…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="382"/>
+        <location filename="../../ui/module_window.py" line="383"/>
         <source>Langue, thème, taille du texte, outils externes</source>
         <translation>Sprache, Design, Textgröße, externe Werkzeuge</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="390"/>
+        <location filename="../../ui/module_window.py" line="391"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="391"/>
-        <location filename="../../ui/module_window.py" line="497"/>
+        <location filename="../../ui/module_window.py" line="392"/>
+        <location filename="../../ui/module_window.py" line="498"/>
         <source>À propos d&apos;Azimut</source>
         <translation>Über Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="397"/>
+        <location filename="../../ui/module_window.py" line="398"/>
         <source>Vérifier les mises à jour…</source>
         <translation>Nach Updates suchen…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="400"/>
+        <location filename="../../ui/module_window.py" line="401"/>
         <source>Quitter</source>
         <translation>Gehen</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="405"/>
+        <location filename="../../ui/module_window.py" line="406"/>
         <source>Fichier</source>
         <translation>Datei</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="406"/>
+        <location filename="../../ui/module_window.py" line="407"/>
         <source>Ajouter des fichiers…</source>
         <translation>Dateien hinzufügen…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="408"/>
+        <location filename="../../ui/module_window.py" line="409"/>
         <source>Ajouter un dossier…</source>
         <translation>Einen Ordner hinzufügen…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="415"/>
+        <location filename="../../ui/module_window.py" line="416"/>
         <source>Édition</source>
         <translation>Ausgabe</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="416"/>
-        <location filename="../../ui/module_window.py" line="481"/>
+        <location filename="../../ui/module_window.py" line="417"/>
+        <location filename="../../ui/module_window.py" line="482"/>
         <source>Annuler le dernier renommage</source>
         <translation>Letzte Umbenennung rückgängig machen</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="423"/>
+        <location filename="../../ui/module_window.py" line="424"/>
         <source>Rétablir</source>
         <translation>Wiederherstellen</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="424"/>
+        <location filename="../../ui/module_window.py" line="425"/>
         <source>Couper</source>
         <translation>Schneiden</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="425"/>
+        <location filename="../../ui/module_window.py" line="426"/>
         <source>Copier</source>
         <translation>Kopie</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="426"/>
+        <location filename="../../ui/module_window.py" line="427"/>
         <source>Coller</source>
         <translation>Stock</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="427"/>
+        <location filename="../../ui/module_window.py" line="428"/>
         <source>Tout sélectionner</source>
         <translation>Alles auswählen</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="433"/>
+        <location filename="../../ui/module_window.py" line="434"/>
         <source>Présentation</source>
         <translation>Präsentation</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="440"/>
+        <location filename="../../ui/module_window.py" line="441"/>
         <source>Agrandir le texte</source>
         <translation>Text vergrößern</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="443"/>
+        <location filename="../../ui/module_window.py" line="444"/>
         <source>Réduire le texte</source>
         <translation>Text reduzieren</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="447"/>
+        <location filename="../../ui/module_window.py" line="448"/>
         <source>Traitement</source>
         <translation>Verarbeitung</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="453"/>
+        <location filename="../../ui/module_window.py" line="454"/>
         <source>Fenêtre</source>
         <translation>Fenster</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="454"/>
+        <location filename="../../ui/module_window.py" line="455"/>
         <source>Réduire</source>
         <translation>Reduzieren</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="457"/>
+        <location filename="../../ui/module_window.py" line="458"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="462"/>
+        <location filename="../../ui/module_window.py" line="463"/>
         <source>Raccourcis clavier</source>
         <translation>Tastaturkürzel</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="490"/>
+        <location filename="../../ui/module_window.py" line="491"/>
         <source>Vider la liste</source>
         <translation>Liste leeren</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="491"/>
+        <location filename="../../ui/module_window.py" line="492"/>
         <source>Voulez-vous vraiment vider la liste ?
 
 Les fichiers ne seront pas modifiés.</source>
@@ -3401,103 +3400,103 @@ Les fichiers ne seront pas modifiés.</source>
 Die Dateien werden nicht verändert.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="564"/>
+        <location filename="../../ui/module_window.py" line="567"/>
         <source>Historique</source>
         <translation>Verlauf</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="566"/>
+        <location filename="../../ui/module_window.py" line="569"/>
         <source>Effacer le journal</source>
         <translation>Protokoll leeren</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="757"/>
+        <location filename="../../ui/module_window.py" line="765"/>
         <source>{name} est introuvable.
 Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>{name} wurde nicht gefunden.
 Installieren Sie es oder geben Sie den Pfad in den Einstellungen an.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="806"/>
+        <location filename="../../ui/module_window.py" line="814"/>
         <source>Un traitement est déjà en cours : nouvelle demande ignorée.</source>
         <translation>Es läuft bereits eine Verarbeitung: neue Anfrage ignoriert.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="889"/>
+        <location filename="../../ui/module_window.py" line="897"/>
         <source>Annulation demandée…</source>
         <translation>Abbruch angefordert…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="928"/>
-        <location filename="../../ui/module_window.py" line="1047"/>
+        <location filename="../../ui/module_window.py" line="936"/>
+        <location filename="../../ui/module_window.py" line="1055"/>
         <source>Traitement terminé.</source>
         <translation>Verarbeitung abgeschlossen.</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="45"/>
-        <location filename="../../ui/module_window.py" line="933"/>
+        <location filename="../../ui/module_window.py" line="941"/>
         <source>Traitement annulé.</source>
         <translation>Verarbeitung abgebrochen.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="938"/>
+        <location filename="../../ui/module_window.py" line="946"/>
         <source>Échec du traitement : {message}</source>
         <translation>Verarbeitung fehlgeschlagen: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1040"/>
+        <location filename="../../ui/module_window.py" line="1048"/>
         <source>Erreur interne : {error}</source>
         <translation>Interner Fehler: {error}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="46"/>
-        <location filename="../../ui/module_window.py" line="1051"/>
+        <location filename="../../ui/module_window.py" line="1059"/>
         <source>Échec : {reason}</source>
         <translation>Fehlgeschlagen: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1248"/>
+        <location filename="../../ui/module_window.py" line="1256"/>
         <source>Entrée</source>
         <translation>Eingang</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1249"/>
+        <location filename="../../ui/module_window.py" line="1257"/>
         <source>Échap</source>
         <translation>Flucht</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1257"/>
+        <location filename="../../ui/module_window.py" line="1265"/>
         <source>Plein écran</source>
         <translation>Vollbild</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1262"/>
+        <location filename="../../ui/module_window.py" line="1270"/>
         <source>Aide — {name}</source>
         <translation>Hilfe — {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1283"/>
+        <location filename="../../ui/module_window.py" line="1291"/>
         <source>{app} · version {version}</source>
         <translation>{app} · Version {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="411"/>
-        <location filename="../../ui/module_window.py" line="1293"/>
+        <location filename="../../ui/module_window.py" line="412"/>
+        <location filename="../../ui/module_window.py" line="1301"/>
         <source>Fermer</source>
         <translation>Schließen</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1298"/>
+        <location filename="../../ui/module_window.py" line="1306"/>
         <source>Ouvrir les conseils : {section}</source>
         <translation>Tipps öffnen: {section}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1389"/>
+        <location filename="../../ui/module_window.py" line="1397"/>
         <source>Un traitement est en cours : dépôt ignoré.</source>
         <translation>Es läuft eine Verarbeitung: Ablegen ignoriert.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1421"/>
+        <location filename="../../ui/module_window.py" line="1429"/>
         <source>Fermeture reportée : le traitement doit s&apos;arrêter.</source>
         <translation>Schließung verschoben: Die Verarbeitung muss eingestellt werden.</translation>
     </message>
@@ -3622,19 +3621,19 @@ Installieren Sie es oder geben Sie den Pfad in den Einstellungen an.</translatio
 <context>
     <name>PathDropZone</name>
     <message>
-        <location filename="../../ui/widgets.py" line="1642"/>
-        <location filename="../../ui/widgets.py" line="1857"/>
+        <location filename="../../ui/widgets.py" line="1663"/>
+        <location filename="../../ui/widgets.py" line="1878"/>
         <source>Glissez un dossier ici…</source>
         <translation>Ziehen Sie einen Ordner hierher ...</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1656"/>
-        <location filename="../../ui/widgets.py" line="1657"/>
+        <location filename="../../ui/widgets.py" line="1677"/>
+        <location filename="../../ui/widgets.py" line="1678"/>
         <source>Effacer le dossier</source>
         <translation>Ordner löschen</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1860"/>
+        <location filename="../../ui/widgets.py" line="1881"/>
         <source>Glissez un dossier ici ou cliquez pour parcourir</source>
         <translation>Ziehen Sie einen Ordner hierher oder klicken Sie zum Durchsuchen</translation>
     </message>
@@ -3642,37 +3641,37 @@ Installieren Sie es oder geben Sie den Pfad in den Einstellungen an.</translatio
 <context>
     <name>PathField</name>
     <message>
-        <location filename="../../ui/widgets.py" line="384"/>
+        <location filename="../../ui/widgets.py" line="385"/>
         <source>Glissez un dossier ici…</source>
         <translation>Ziehen Sie einen Ordner hierher ...</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="384"/>
+        <location filename="../../ui/widgets.py" line="385"/>
         <source>Glissez un fichier ici…</source>
         <translation>Ziehen Sie eine Datei hierher ...</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="386"/>
+        <location filename="../../ui/widgets.py" line="387"/>
         <source>Glissez un dossier ici ou cliquez sur « Parcourir… »</source>
         <translation>Ordner hierher ziehen oder auf „Durchsuchen…“ klicken</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="387"/>
+        <location filename="../../ui/widgets.py" line="388"/>
         <source>Glissez un fichier ici ou cliquez sur « Parcourir… »</source>
         <translation>Datei hierher ziehen oder auf „Durchsuchen…“ klicken</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="388"/>
+        <location filename="../../ui/widgets.py" line="389"/>
         <source>Parcourir…</source>
         <translation>Durchsuchen…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="415"/>
+        <location filename="../../ui/widgets.py" line="416"/>
         <source>Choisir : {label}</source>
         <translation>Wählen: {label}</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="416"/>
+        <location filename="../../ui/widgets.py" line="417"/>
         <source>Tous les fichiers (*)</source>
         <translation>Alle Dateien (*)</translation>
     </message>
@@ -3680,12 +3679,12 @@ Installieren Sie es oder geben Sie den Pfad in den Einstellungen an.</translatio
 <context>
     <name>PersistentNotification</name>
     <message>
-        <location filename="../../ui/notification.py" line="639"/>
+        <location filename="../../ui/notification.py" line="640"/>
         <source>Fermer</source>
         <translation>Schließen</translation>
     </message>
     <message>
-        <location filename="../../ui/notification.py" line="640"/>
+        <location filename="../../ui/notification.py" line="641"/>
         <source>Fermer la notification</source>
         <translation>Benachrichtigung schließen</translation>
     </message>
@@ -3693,57 +3692,57 @@ Installieren Sie es oder geben Sie den Pfad in den Einstellungen an.</translatio
 <context>
     <name>PreferencesDialog</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="51"/>
+        <location filename="../../ui/preferences_dialog.py" line="52"/>
         <source> — traduction à venir</source>
         <translation> — Übersetzung folgt</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="57"/>
+        <location filename="../../ui/preferences_dialog.py" line="58"/>
         <source>embarqué</source>
         <translation>an Bord</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="58"/>
+        <location filename="../../ui/preferences_dialog.py" line="59"/>
         <source>personnalisé</source>
         <translation>personalisiert</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="59"/>
+        <location filename="../../ui/preferences_dialog.py" line="60"/>
         <source>système</source>
         <translation>System</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="60"/>
+        <location filename="../../ui/preferences_dialog.py" line="61"/>
         <source>introuvable</source>
         <translation>nicht gefunden</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="82"/>
+        <location filename="../../ui/preferences_dialog.py" line="83"/>
         <source>✖ introuvable</source>
         <translation>✖ nicht gefunden</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="83"/>
+        <location filename="../../ui/preferences_dialog.py" line="84"/>
         <source>{name} est introuvable : indiquez son chemin ou installez-le.</source>
         <translation>{name} kann nicht gefunden werden: Geben Sie den Pfad an oder installieren Sie es.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="87"/>
+        <location filename="../../ui/preferences_dialog.py" line="88"/>
         <source>⚠ {source} · {version}</source>
         <translation>⚠ {source} · {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="88"/>
+        <location filename="../../ui/preferences_dialog.py" line="89"/>
         <source>Version {version} antérieure au minimum recommandé ({minimum}) ; mettez-le à jour. Chemin : {path}</source>
         <translation>Version {version} vor dem empfohlenen Minimum ({minimum}); aktualisiere es. Pfad: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="93"/>
+        <location filename="../../ui/preferences_dialog.py" line="94"/>
         <source>✔ {source}</source>
         <translation>✔ {source}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1195"/>
+        <location filename="../../ui/preferences_dialog.py" line="1221"/>
         <source>Préférences</source>
         <translation>Einstellungen</translation>
     </message>
@@ -3751,498 +3750,537 @@ Installieren Sie es oder geben Sie den Pfad in den Einstellungen an.</translatio
 <context>
     <name>PreferencesPage</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="680"/>
+        <location filename="../../ui/preferences_dialog.py" line="701"/>
         <source>… non vérifié</source>
         <translation>…nicht verifiziert</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="806"/>
+        <location filename="../../ui/preferences_dialog.py" line="827"/>
         <source>Détection en cours…</source>
         <translation>Erkennung läuft…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="133"/>
+        <location filename="../../ui/preferences_dialog.py" line="134"/>
         <source>Préférences</source>
         <translation>Einstellungen</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="134"/>
+        <location filename="../../ui/preferences_dialog.py" line="135"/>
         <source>Apparence, langue et outils externes.</source>
         <translation>Aussehen, Sprache und externe Tools.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="156"/>
-        <location filename="../../ui/preferences_dialog.py" line="219"/>
+        <location filename="../../ui/preferences_dialog.py" line="157"/>
+        <location filename="../../ui/preferences_dialog.py" line="236"/>
         <source>Apparence</source>
         <translation>Aussehen</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1318"/>
-        <location filename="../../ui/preferences_dialog.py" line="161"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1367"/>
+        <location filename="../../ui/preferences_dialog.py" line="162"/>
         <source>Système</source>
         <translation>System</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1319"/>
-        <location filename="../../ui/preferences_dialog.py" line="162"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1368"/>
+        <location filename="../../ui/preferences_dialog.py" line="163"/>
         <source>Sombre</source>
         <translation>Dunkel</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1320"/>
-        <location filename="../../ui/preferences_dialog.py" line="163"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1369"/>
+        <location filename="../../ui/preferences_dialog.py" line="164"/>
         <source>Clair</source>
         <translation>Klar</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1322"/>
-        <location filename="../../ui/preferences_dialog.py" line="179"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1371"/>
+        <location filename="../../ui/preferences_dialog.py" line="180"/>
         <source>Kit de couleurs</source>
         <translation>Farbset</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="509"/>
+        <location filename="../../ui/theme.py" line="569"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="510"/>
+        <location filename="../../ui/theme.py" line="570"/>
         <source>Lagon</source>
         <translation>Lagon</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="511"/>
+        <location filename="../../ui/theme.py" line="571"/>
         <source>Aurore</source>
         <translation>Aurore</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="512"/>
+        <location filename="../../ui/theme.py" line="572"/>
         <source>Signal</source>
         <translation>Signal</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="513"/>
+        <location filename="../../ui/theme.py" line="573"/>
         <source>Absinthe</source>
         <translation>Absinthe</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1326"/>
-        <location filename="../../ui/preferences_dialog.py" line="178"/>
+        <location filename="../../ui/theme.py" line="584"/>
+        <source>Basic</source>
+        <translation>Basic</translation>
+    </message>
+    <message>
+        <location filename="../../ui/theme.py" line="585"/>
+        <source>Neuromorphism</source>
+        <translation>Neuromorphism</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1375"/>
+        <location filename="../../ui/preferences_dialog.py" line="179"/>
         <source>Kit de couleurs de l&apos;interface. Le mode clair ou sombre reste réglé par « Thème ».</source>
         <translation>Schnittstellen-Farbkit. Der Hell- oder Dunkelmodus bleibt durch „Theme“ festgelegt.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1330"/>
-        <location filename="../../ui/preferences_dialog.py" line="203"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1378"/>
+        <location filename="../../ui/preferences_dialog.py" line="192"/>
+        <source>Style</source>
+        <translation>Stil</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1382"/>
+        <location filename="../../ui/preferences_dialog.py" line="190"/>
+        <source>Style de l&apos;interface : Basic garde les surfaces actuelles ; Neuromorphism sculpte les contrôles dans des reliefs doux, à ombres claires et sombres.</source>
+        <translation>Oberflächenstil: Basic behält die aktuellen Oberflächen; Neuromorphism formt Bedienelemente zu sanften Reliefs mit hellen und dunklen Schatten.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1387"/>
+        <location filename="../../ui/preferences_dialog.py" line="220"/>
         <source>Sélection de ligne</source>
         <translation>Zeilenmarkierung</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1333"/>
-        <location filename="../../ui/preferences_dialog.py" line="196"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1390"/>
+        <location filename="../../ui/preferences_dialog.py" line="213"/>
         <source>Barre</source>
         <translation>Balken</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1335"/>
-        <location filename="../../ui/preferences_dialog.py" line="197"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1392"/>
+        <location filename="../../ui/preferences_dialog.py" line="214"/>
         <source>Encadré</source>
         <translation>Rahmen</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1336"/>
-        <location filename="../../ui/preferences_dialog.py" line="201"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1393"/>
+        <location filename="../../ui/preferences_dialog.py" line="218"/>
         <source>Marque la ligne choisie dans les tableaux et les arbres : barre orange à gauche, ou fin encadrement orange.</source>
         <translation>Markiert die gewählte Zeile in Tabellen und Bäumen: orangefarbener Balken links oder dünner orangefarbener Rahmen.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="912"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1316"/>
-        <location filename="../../ui/preferences_dialog.py" line="171"/>
+        <location filename="../../launcher/welcome_dialog.py" line="943"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1365"/>
+        <location filename="../../ui/preferences_dialog.py" line="172"/>
         <source>Thème</source>
         <translation>Thema</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="184"/>
+        <location filename="../../ui/preferences_dialog.py" line="197"/>
         <source>Taille du texte</source>
         <translation>Textgröße</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1348"/>
-        <location filename="../../ui/preferences_dialog.py" line="187"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1405"/>
+        <location filename="../../ui/preferences_dialog.py" line="200"/>
         <source>Papicons</source>
         <translation>Papicons</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1350"/>
-        <location filename="../../ui/preferences_dialog.py" line="188"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1407"/>
+        <location filename="../../ui/preferences_dialog.py" line="201"/>
+        <source>Solar</source>
+        <translation>Solar</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1409"/>
+        <location filename="../../ui/preferences_dialog.py" line="202"/>
+        <source>Vadivam</source>
+        <translation>Vadivam</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1411"/>
+        <location filename="../../ui/preferences_dialog.py" line="203"/>
         <source>Lucide Animées</source>
         <translation>Lucide Animiert</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="191"/>
+        <location filename="../../ui/preferences_dialog.py" line="206"/>
         <source>Papicons : icônes pleines historiques. Lucide Animées : icônes au trait, animées au survol (sans animation si « Réduire les animations » est actif).</source>
         <translation>Papicons: klassische gefüllte Symbole. Lucide Animiert: Umriss-Symbole, beim Überfahren animiert (keine Animation, wenn Animationen reduziert sind).</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="976"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1345"/>
-        <location filename="../../ui/preferences_dialog.py" line="193"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1019"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1402"/>
+        <location filename="../../ui/preferences_dialog.py" line="210"/>
         <source>Icônes</source>
         <translation>Symbole</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="223"/>
-        <location filename="../../ui/preferences_dialog.py" line="252"/>
+        <location filename="../../ui/preferences_dialog.py" line="240"/>
+        <location filename="../../ui/preferences_dialog.py" line="269"/>
         <source>Accessibilité</source>
         <translation>Zugänglichkeit</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1352"/>
-        <location filename="../../ui/preferences_dialog.py" line="226"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1413"/>
+        <location filename="../../ui/preferences_dialog.py" line="243"/>
         <source>Réduire les animations</source>
         <translation>Animationen reduzieren</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1353"/>
-        <location filename="../../ui/preferences_dialog.py" line="228"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1414"/>
+        <location filename="../../ui/preferences_dialog.py" line="245"/>
         <source>Coupe les animations de capsule, d&apos;en-tête et les icônes d&apos;onglet animées.</source>
         <translation>Schneidet Kapselanimationen, Header-Animationen und animierte Tab-Symbole aus.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="229"/>
+        <location filename="../../ui/preferences_dialog.py" line="246"/>
         <source>Réduire la transparence</source>
         <translation>Transparenz reduzieren</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="231"/>
+        <location filename="../../ui/preferences_dialog.py" line="248"/>
         <source>Rend opaques les surfaces en verre : barres, cartes et dialogues restent nets.</source>
         <translation>Macht Glasoberflächen undurchsichtig: Balken, Karten und Dialoge bleiben klar.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="232"/>
+        <location filename="../../ui/preferences_dialog.py" line="249"/>
         <source>Contraste élevé</source>
         <translation>Hoher Kontrast</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="234"/>
+        <location filename="../../ui/preferences_dialog.py" line="251"/>
         <source>Renforce les liserés et l&apos;anneau de focus pour les personnes à basse vision.</source>
         <translation>Verstärkt die Ränder und den Fokusring für Menschen mit Sehbehinderung.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="243"/>
+        <location filename="../../ui/preferences_dialog.py" line="260"/>
         <source>Tant qu&apos;une option n&apos;est pas modifiée ici, elle suit le réglage d&apos;accessibilité du système lorsqu&apos;il est disponible.</source>
         <translation>Bis eine Option hier geändert wird, folgt sie der Barrierefreiheitseinstellung des Systems, sofern verfügbar.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="297"/>
+        <location filename="../../ui/preferences_dialog.py" line="314"/>
         <source>Retire Azimut de cet ordinateur (paquet, AppImage, archive, Windows, macOS ou Microsoft Store). Vos préférences, votre historique et vos fichiers ne sont pas supprimés.</source>
         <translation>Azimut von diesem Computer entfernen (Paket, AppImage, Archiv, Windows, macOS oder Microsoft Store). Ihre Einstellungen, Ihr Verlauf und Ihre Dateien werden nicht gelöscht.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="310"/>
-        <location filename="../../ui/preferences_dialog.py" line="331"/>
+        <location filename="../../ui/preferences_dialog.py" line="327"/>
+        <location filename="../../ui/preferences_dialog.py" line="348"/>
         <source>Langue</source>
         <translation>Sprache</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1308"/>
-        <location filename="../../ui/preferences_dialog.py" line="316"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1357"/>
+        <location filename="../../ui/preferences_dialog.py" line="333"/>
         <source>Langue de l&apos;interface</source>
         <translation>Schnittstellensprache</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="322"/>
+        <location filename="../../ui/preferences_dialog.py" line="339"/>
         <source>« Automatique » suit la langue du système. Les langues marquées « traduction à venir » n&apos;ont pas encore de catalogue : l&apos;anglais, puis le français, sont utilisés. Le changement prend effet au prochain démarrage d&apos;Azimut.</source>
         <translation>„Automatisch“ folgt der Systemsprache. Für Sprachen, die mit „zukünftige Übersetzung“ gekennzeichnet sind, gibt es noch keinen Katalog: Es wird Englisch, dann Französisch verwendet. Die Änderung wird wirksam, wenn Sie Azimut das nächste Mal starten.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="335"/>
-        <location filename="../../ui/preferences_dialog.py" line="390"/>
+        <location filename="../../ui/preferences_dialog.py" line="352"/>
+        <location filename="../../ui/preferences_dialog.py" line="407"/>
         <source>Outils externes</source>
         <translation>Externe Tools</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="337"/>
+        <location filename="../../ui/preferences_dialog.py" line="354"/>
         <source>Un exemplaire embarqué est utilisé en priorité ; sinon le chemin saisi, puis le PATH du système. Les changements sont enregistrés avec « Enregistrer ».</source>
         <translation>Vorrangig wird eine Onboard-Kopie verwendet; andernfalls der eingegebene Pfad, dann der Systempfad. Änderungen werden mit „Speichern“ gespeichert.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="354"/>
+        <location filename="../../ui/preferences_dialog.py" line="371"/>
         <source>Tous les fichiers (*)</source>
         <translation>Alle Dateien (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="345"/>
-        <location filename="../../ui/preferences_dialog.py" line="808"/>
+        <location filename="../../ui/preferences_dialog.py" line="362"/>
+        <location filename="../../ui/preferences_dialog.py" line="829"/>
         <source>Détecter</source>
         <translation>Erkennen</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="423"/>
-        <location filename="../../ui/preferences_dialog.py" line="1150"/>
+        <location filename="../../ui/preferences_dialog.py" line="440"/>
+        <location filename="../../ui/preferences_dialog.py" line="1175"/>
         <source>Préférences enregistrées.</source>
         <translation>Einstellungen gespeichert.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="428"/>
+        <location filename="../../ui/preferences_dialog.py" line="445"/>
         <source>Annuler</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="432"/>
-        <location filename="../../ui/preferences_dialog.py" line="621"/>
+        <location filename="../../ui/preferences_dialog.py" line="449"/>
+        <location filename="../../ui/preferences_dialog.py" line="642"/>
         <source>Enregistrer</source>
         <translation>Speichern</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1389"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1418"/>
-        <location filename="../../ui/preferences_dialog.py" line="566"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1450"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1479"/>
+        <location filename="../../ui/preferences_dialog.py" line="585"/>
         <source>Automatique (système)</source>
         <translation>Automatisch (System)</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1421"/>
-        <location filename="../../ui/preferences_dialog.py" line="567"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1482"/>
+        <location filename="../../ui/preferences_dialog.py" line="586"/>
         <source>Suit la langue de l&apos;interface du système.</source>
         <translation>Folgt der Systemschnittstellensprache.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="575"/>
+        <location filename="../../ui/preferences_dialog.py" line="594"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: Katalog folgt, greifen Sie auf Englisch und dann auf Französisch zurück.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="621"/>
+        <location filename="../../ui/preferences_dialog.py" line="642"/>
         <source>Enregistrer et relancer</source>
         <translation>Speichern und neu starten</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="211"/>
+        <location filename="../../ui/preferences_dialog.py" line="228"/>
         <source>Aperçu en direct</source>
         <translation>Live-Vorschau</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="141"/>
+        <location filename="../../ui/preferences_dialog.py" line="142"/>
         <source>Sections des préférences</source>
         <translation>Abschnitte „Einstellungen“</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="256"/>
-        <location filename="../../ui/preferences_dialog.py" line="266"/>
+        <location filename="../../ui/preferences_dialog.py" line="209"/>
+        <source>Solar : icônes pleines modernes (style Bold). Vadivam : icônes au trait.</source>
+        <translation>Solar: moderne gefüllte Symbole (Stil Bold). Vadivam: Umriss-Symbole.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="273"/>
+        <location filename="../../ui/preferences_dialog.py" line="283"/>
         <source>Notifications</source>
         <translation>Benachrichtigungen</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="257"/>
+        <location filename="../../ui/preferences_dialog.py" line="274"/>
         <source>Son des notifications</source>
         <translation>Benachrichtigungston</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="259"/>
+        <location filename="../../ui/preferences_dialog.py" line="276"/>
         <source>Joue un son court lorsqu&apos;un traitement se termine.</source>
         <translation>Spielt einen kurzen Ton ab, wenn eine Verarbeitung endet.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="270"/>
-        <location filename="../../ui/preferences_dialog.py" line="306"/>
-        <location filename="../../ui/preferences_dialog.py" line="951"/>
+        <location filename="../../ui/preferences_dialog.py" line="287"/>
+        <location filename="../../ui/preferences_dialog.py" line="323"/>
+        <location filename="../../ui/preferences_dialog.py" line="976"/>
         <source>Mises à jour</source>
         <translation>Aktualisierungen</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="271"/>
+        <location filename="../../ui/preferences_dialog.py" line="288"/>
         <source>Rechercher les mises à jour automatiquement</source>
         <translation>Automatisch nach Updates suchen</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="274"/>
+        <location filename="../../ui/preferences_dialog.py" line="291"/>
         <source>Azimut vérifie au plus une fois par jour, sans envoyer de données personnelles.</source>
         <translation>Azimut prüft höchstens einmal täglich, ohne persönliche Daten zu übermitteln.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="279"/>
+        <location filename="../../ui/preferences_dialog.py" line="296"/>
         <source>La vérification contacte GitHub et ne télécharge rien sans votre accord. Aucune donnée d&apos;utilisation n&apos;est envoyée.</source>
         <translation>Die Überprüfung kontaktiert GitHub und lädt nichts ohne Ihre Zustimmung hoch. Es werden keine Nutzungsdaten übermittelt.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="284"/>
+        <location filename="../../ui/preferences_dialog.py" line="301"/>
         <source>Vérifier maintenant</source>
         <translation>Jetzt prüfen</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="288"/>
+        <location filename="../../ui/preferences_dialog.py" line="305"/>
         <source>Choisir une ancienne version…</source>
         <translation>Ältere Version auswählen…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="292"/>
+        <location filename="../../ui/preferences_dialog.py" line="309"/>
         <source>Désinstaller Azimut…</source>
         <translation>Azimut deinstallieren…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="624"/>
+        <location filename="../../ui/preferences_dialog.py" line="645"/>
         <source>Enregistre les préférences et redémarre Azimut pour les appliquer.</source>
         <translation>Speichert die Einstellungen und startet Azimut neu, um sie anzuwenden.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="703"/>
+        <location filename="../../ui/preferences_dialog.py" line="724"/>
         <source>… vérification</source>
         <translation>… Verifizierung</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="704"/>
+        <location filename="../../ui/preferences_dialog.py" line="725"/>
         <source>Exécution du binaire saisi pour lire sa version.</source>
         <translation>Ausführen der eingegebenen Binärdatei, um deren Version zu lesen.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="753"/>
+        <location filename="../../ui/preferences_dialog.py" line="774"/>
         <source>✔ saisi</source>
         <translation>✔ eingegeben</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="754"/>
+        <location filename="../../ui/preferences_dialog.py" line="775"/>
         <source>Chemin saisi, pas encore enregistré.</source>
         <translation>Pfad eingegeben, noch nicht gespeichert.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="756"/>
+        <location filename="../../ui/preferences_dialog.py" line="777"/>
         <source>✖ chemin saisi inutilisable</source>
         <translation>✖ eingegebener Pfad unbrauchbar</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="757"/>
+        <location filename="../../ui/preferences_dialog.py" line="778"/>
         <source>Le fichier saisi n&apos;a pas pu être exécuté.</source>
         <translation>Die eingegebene Datei konnte nicht ausgeführt werden.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="818"/>
+        <location filename="../../ui/preferences_dialog.py" line="839"/>
         <source>✖ détection impossible</source>
         <translation>✖ Erkennung unmöglich</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="819"/>
+        <location filename="../../ui/preferences_dialog.py" line="840"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>Die Erkennung ist fehlgeschlagen (siehe Protokoll).</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="952"/>
+        <location filename="../../ui/preferences_dialog.py" line="977"/>
         <source>Les anciennes versions ne sont pas proposées pour cette installation.</source>
         <translation>Ältere Versionen werden für diese Installation nicht angeboten.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="972"/>
+        <location filename="../../ui/preferences_dialog.py" line="997"/>
         <source>Le gestionnaire de paquets requis ou l&apos;autorisation administrateur est indisponible. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>Der erforderliche Paketmanager oder die Administratorberechtigung ist nicht verfügbar. Deinstallieren Sie Azimut mit Ihrem Paketmanager.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="974"/>
+        <location filename="../../ui/preferences_dialog.py" line="999"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu désinstaller Azimut.</source>
         <translation>Der Paketmanager konnte Azimut nicht deinstallieren.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="977"/>
+        <location filename="../../ui/preferences_dialog.py" line="1002"/>
         <source>La désinstallation automatique n&apos;est pas disponible pour cette installation. Supprimez Azimut avec l&apos;outil prévu par votre système ou manuellement.</source>
         <translation>Die automatische Deinstallation ist für diese Installation nicht verfügbar. Entfernen Sie Azimut mit dem Werkzeug Ihres Systems oder manuell.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="982"/>
+        <location filename="../../ui/preferences_dialog.py" line="1007"/>
         <source>Azimut se trouve dans un dossier non modifiable par votre compte. Supprimez-le avec les droits administrateur.</source>
         <translation>Azimut befindet sich in einem Ordner, den Ihr Konto nicht ändern kann. Entfernen Sie es mit Administratorrechten.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="980"/>
+        <location filename="../../ui/preferences_dialog.py" line="1005"/>
         <source>L&apos;emplacement de l&apos;installation n&apos;a pas pu être vérifié. Supprimez Azimut manuellement.</source>
         <translation>Der Installationsort konnte nicht überprüft werden. Entfernen Sie Azimut manuell.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="985"/>
+        <location filename="../../ui/preferences_dialog.py" line="1010"/>
         <source>Le paquet système de cette installation n&apos;a pas pu être identifié. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>Das Systempaket dieser Installation konnte nicht ermittelt werden. Deinstallieren Sie Azimut mit Ihrem Paketmanager.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="990"/>
+        <location filename="../../ui/preferences_dialog.py" line="1015"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>Die Administratorberechtigung wurde abgelehnt oder abgebrochen.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="992"/>
+        <location filename="../../ui/preferences_dialog.py" line="1017"/>
         <source>La désinstallation a dépassé le délai imparti.</source>
         <translation>Die Deinstallation hat das Zeitlimit überschritten.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="996"/>
+        <location filename="../../ui/preferences_dialog.py" line="1021"/>
         <source>Azimut est installé depuis le Microsoft Store : désinstallez-le dans Paramètres → Applications.</source>
         <translation>Azimut wurde aus dem Microsoft Store installiert: Deinstallieren Sie es in Einstellungen → Apps.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1003"/>
+        <location filename="../../ui/preferences_dialog.py" line="1028"/>
         <source>La désinstallation a échoué.</source>
         <translation>Die Deinstallation ist fehlgeschlagen.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1028"/>
-        <location filename="../../ui/preferences_dialog.py" line="1043"/>
-        <location filename="../../ui/preferences_dialog.py" line="1067"/>
-        <location filename="../../ui/preferences_dialog.py" line="1077"/>
-        <location filename="../../ui/preferences_dialog.py" line="1083"/>
-        <location filename="../../ui/preferences_dialog.py" line="1089"/>
+        <location filename="../../ui/preferences_dialog.py" line="1053"/>
+        <location filename="../../ui/preferences_dialog.py" line="1068"/>
+        <location filename="../../ui/preferences_dialog.py" line="1092"/>
+        <location filename="../../ui/preferences_dialog.py" line="1102"/>
+        <location filename="../../ui/preferences_dialog.py" line="1108"/>
+        <location filename="../../ui/preferences_dialog.py" line="1114"/>
         <source>Désinstaller Azimut</source>
         <translation>Azimut deinstallieren</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1029"/>
+        <location filename="../../ui/preferences_dialog.py" line="1054"/>
         <source>Un traitement est en cours. Terminez-le avant de désinstaller Azimut.</source>
         <translation>Eine Aufgabe läuft. Schließen Sie sie ab, bevor Sie Azimut deinstallieren.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1047"/>
+        <location filename="../../ui/preferences_dialog.py" line="1072"/>
         <source>Désinstaller le paquet « {package} » avec le gestionnaire de paquets de votre système ? Une autorisation administrateur sera demandée. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Das Paket « {package} » mit dem Paketmanager Ihres Systems deinstallieren? Eine Administratorberechtigung wird angefordert. Ihre Einstellungen und Dateien werden nicht gelöscht.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1052"/>
+        <location filename="../../ui/preferences_dialog.py" line="1077"/>
         <source>Supprimer le fichier AppImage « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Die AppImage-Datei « {path} » löschen? Ihre Einstellungen und Dateien werden nicht gelöscht.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1056"/>
+        <location filename="../../ui/preferences_dialog.py" line="1081"/>
         <source>Lancer le désinstalleur Windows d&apos;Azimut ? Azimut va se fermer. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Den Windows-Deinstaller von Azimut starten? Azimut wird geschlossen. Ihre Einstellungen und Dateien werden nicht gelöscht.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1060"/>
+        <location filename="../../ui/preferences_dialog.py" line="1085"/>
         <source>Déplacer « {path} » dans la Corbeille ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>« {path} » in den Papierkorb verschieben? Ihre Einstellungen und Dateien werden nicht gelöscht.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1064"/>
+        <location filename="../../ui/preferences_dialog.py" line="1089"/>
         <source>Supprimer le dossier d&apos;installation « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Den Installationsordner « {path} » löschen? Ihre Einstellungen und Dateien werden nicht gelöscht.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1078"/>
+        <location filename="../../ui/preferences_dialog.py" line="1103"/>
         <source>La désinstallation a échoué : {message}</source>
         <translation>Die Deinstallation ist fehlgeschlagen: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1084"/>
+        <location filename="../../ui/preferences_dialog.py" line="1109"/>
         <source>Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés.</source>
         <translation>Azimut wurde deinstalliert. Ihre Einstellungen und Dateien bleiben erhalten.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1090"/>
+        <location filename="../../ui/preferences_dialog.py" line="1115"/>
         <source>La suppression n&apos;a pas pu être lancée. Supprimez Azimut manuellement : {path}</source>
         <translation>Das Entfernen konnte nicht gestartet werden. Entfernen Sie Azimut manuell: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1128"/>
+        <location filename="../../ui/preferences_dialog.py" line="1153"/>
         <source>Enregistrement impossible : {reason}</source>
         <translation>Speichern nicht möglich: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1129"/>
+        <location filename="../../ui/preferences_dialog.py" line="1154"/>
         <source>erreur d&apos;écriture</source>
         <translation>Schreibfehler</translation>
     </message>
@@ -4682,8 +4720,8 @@ Installieren Sie es oder geben Sie den Pfad in den Einstellungen an.</translatio
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="140"/>
-        <location filename="../../modules/rename/window.py" line="865"/>
-        <location filename="../../modules/rename/window.py" line="946"/>
+        <location filename="../../modules/rename/window.py" line="866"/>
+        <location filename="../../modules/rename/window.py" line="947"/>
         <source>Annuler le dernier renommage</source>
         <translation>Letzte Umbenennung rückgängig machen</translation>
     </message>
@@ -4693,213 +4731,213 @@ Installieren Sie es oder geben Sie den Pfad in den Einstellungen an.</translatio
         <translation>Geben Sie den Dateien von der letzten Umbenennung ihren alten Namen zurück</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="143"/>
+        <location filename="../../modules/rename/window.py" line="144"/>
         <source>Exporter le plan (CSV)…</source>
         <translation>Plan exportieren (CSV)…</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="165"/>
+        <location filename="../../modules/rename/window.py" line="166"/>
         <source>Afficher :</source>
         <translation>Anzeigen:</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="170"/>
+        <location filename="../../modules/rename/window.py" line="171"/>
         <source>Cocher la sélection</source>
         <translation>Auswahl markieren</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="171"/>
+        <location filename="../../modules/rename/window.py" line="172"/>
         <source>Décocher la sélection</source>
         <translation>Auswahl abwählen</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="175"/>
+        <location filename="../../modules/rename/window.py" line="176"/>
         <source>Vider la liste</source>
         <translation>Liste leeren</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="183"/>
+        <location filename="../../modules/rename/window.py" line="184"/>
         <source>Aucun fichier : ouvrez des photos, vidéos ou fichiers audio.</source>
         <translation>Keine Dateien: Öffnen Sie Fotos, Videos oder Audiodateien.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="188"/>
-        <location filename="../../modules/rename/window.py" line="630"/>
+        <location filename="../../modules/rename/window.py" line="189"/>
+        <location filename="../../modules/rename/window.py" line="631"/>
         <source>Aucun dossier analysé.</source>
         <translation>Kein Ordner analysiert.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="198"/>
+        <location filename="../../modules/rename/window.py" line="199"/>
         <source>Nom proposé</source>
         <translation>Vorgeschlagener Name</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="199"/>
+        <location filename="../../modules/rename/window.py" line="200"/>
         <source>Format de la date</source>
         <translation>Datumsformat</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="202"/>
+        <location filename="../../modules/rename/window.py" line="203"/>
         <source>AAAA-MM-JJ_HH-MM-SS   (2008-06-15_14-30-00)</source>
         <translation>JJJJ-MM-TT_HH-MM-SS (2008-06-15_14-30-00)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="203"/>
+        <location filename="../../modules/rename/window.py" line="204"/>
         <source>AAAAMMJJ_HHMMSS   (20080615_143000)</source>
         <translation>JJJJMMTT_HHMMSS (20080615_143000)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="204"/>
+        <location filename="../../modules/rename/window.py" line="205"/>
         <source>AAAA-MM-JJ   (jour seul, 2008-06-15)</source>
         <translation>JJJJ-MM-TT (nur Tag, 15.06.2008)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="219"/>
+        <location filename="../../modules/rename/window.py" line="220"/>
         <source>Personnalisé (ex. 2008.06.15)</source>
         <translation>Benutzerdefiniert (z. B. 15.06.2008)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="221"/>
+        <location filename="../../modules/rename/window.py" line="222"/>
         <source>Format personnalisé : écrivez les jetons dans le champ ci-dessous.</source>
         <translation>Benutzerdefiniertes Format: Schreiben Sie die Token in das Feld unten.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="234"/>
+        <location filename="../../modules/rename/window.py" line="235"/>
         <source>Format personnalisé (jetons : %Y, %m, %d, %H, %M, %S)</source>
         <translation>Benutzerdefiniertes Format (Tokens: %Y, %m, %d, %H, %M, %S)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="238"/>
+        <location filename="../../modules/rename/window.py" line="239"/>
         <source>%d.%m.%Y</source>
         <translation>%d.%m.%Y</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="241"/>
+        <location filename="../../modules/rename/window.py" line="242"/>
         <source>Jetons : %Y année, %m mois, %d jour, %H heure, %M minute, %S seconde. Exemple : %d.%m.%Y. Les caractères interdits dans un nom de fichier deviennent « _ ».</source>
         <translation>Token: %Y Jahr, %m Monat, %d Tag, %H Stunde, %M Minute, %S Sekunde. Beispiel: %d.%m.%Y. Verbotene Zeichen in einem Dateinamen werden zu „_“.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="247"/>
+        <location filename="../../modules/rename/window.py" line="248"/>
         <source>Modèle personnalisé (facultatif)</source>
         <translation>Benutzerdefinierte Vorlage (optional)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="249"/>
+        <location filename="../../modules/rename/window.py" line="250"/>
         <source>{type}_{prefix}_{date}_{index}</source>
         <translation>{type}_{prefix}_{date}_{index}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="251"/>
+        <location filename="../../modules/rename/window.py" line="252"/>
         <source>Remplace le format de date. Jetons : {date}, {prefix}, {type}, {index}. L&apos;index est numéroté par dossier, dans l&apos;ordre des dates.</source>
         <translation>Überschreibt das Datumsformat. Token: {date}, {prefix}, {type}, {index}. Der Index ist nach Datei und Datum sortiert nummeriert.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="262"/>
+        <location filename="../../modules/rename/window.py" line="263"/>
         <source>Conserver le préfixe personnalisé</source>
         <translation>Benutzerdefiniertes Präfix beibehalten</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="263"/>
+        <location filename="../../modules/rename/window.py" line="264"/>
         <source>Ajouter IMG / VID / AUD au début</source>
         <translation>IMG / VID / AUD am Anfang hinzufügen</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="264"/>
+        <location filename="../../modules/rename/window.py" line="265"/>
         <source>Sans métadonnées : utiliser la date de modification</source>
         <translation>Ohne Metadaten: Änderungsdatum verwenden</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="265"/>
+        <location filename="../../modules/rename/window.py" line="266"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Unterordner einschließen</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="273"/>
+        <location filename="../../modules/rename/window.py" line="274"/>
         <source>Préfixe personnalisé</source>
         <translation>Benutzerdefiniertes Präfix</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="275"/>
+        <location filename="../../modules/rename/window.py" line="276"/>
         <source>(aucun) — ex. Vacances Corse</source>
         <translation>(keine) – z.B. Korsika-Urlaub</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="277"/>
+        <location filename="../../modules/rename/window.py" line="278"/>
         <source>Appliquer à la sélection</source>
         <translation>Auf Auswahl anwenden</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="279"/>
+        <location filename="../../modules/rename/window.py" line="280"/>
         <source>Rétablir le préfixe automatique</source>
         <translation>Automatisches Präfix wiederherstellen</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="285"/>
+        <location filename="../../modules/rename/window.py" line="286"/>
         <source>Sélection</source>
         <translation>Auswahl</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="296"/>
+        <location filename="../../modules/rename/window.py" line="297"/>
         <source>Entrée ou double-clic : cocher / décocher la ligne. Le contenu, les métadonnées et la date de modification ne sont jamais touchés.</source>
         <translation>Geben Sie Folgendes ein oder doppelklicken Sie: Aktivieren/deaktivieren Sie die Zeile. Inhalt, Metadaten und Änderungsdatum werden niemals berührt.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="306"/>
+        <location filename="../../modules/rename/window.py" line="307"/>
         <source>Réglages</source>
         <translation>Einstellungen</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="332"/>
+        <location filename="../../modules/rename/window.py" line="333"/>
         <source>Non valide — repli sur le format complet : {example}</source>
         <translation>Ungültig – Fallback auf das vollständige Format: {example}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="386"/>
+        <location filename="../../modules/rename/window.py" line="387"/>
         <source>Facultatif : {type}_{prefix}_{date}_{index} ; sans modèle, le format choisi s&apos;applique.</source>
         <translation>Optional: {type}_{prefix}_{date}_{index}; Ohne Vorlage gilt das gewählte Format.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="392"/>
+        <location filename="../../modules/rename/window.py" line="393"/>
         <source>Exemple : {name}.jpg</source>
         <translation>Beispiel: {name}.jpg</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="422"/>
+        <location filename="../../modules/rename/window.py" line="423"/>
         <source>Importer des fichiers</source>
         <translation>Dateien importieren</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="431"/>
+        <location filename="../../modules/rename/window.py" line="432"/>
         <source>Importer un dossier</source>
         <translation>Ordner importieren</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="629"/>
+        <location filename="../../modules/rename/window.py" line="630"/>
         <source>Aucun fichier à afficher.</source>
         <translation>Keine Dateien zum Anzeigen vorhanden.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="634"/>
+        <location filename="../../modules/rename/window.py" line="635"/>
         <source>{shown} affiché(s) / {total} fichiers · à renommer {rename} · conformes {ok} · décochés {skipped} · sans date {nodate}</source>
         <translation>{shown} angezeigt / {total} Dateien · umzubenennen {rename} · konform {ok} · ungeprüft {skipped} · ohne Datum {nodate}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="640"/>
+        <location filename="../../modules/rename/window.py" line="641"/>
         <source> · noms invalides {invalid}</source>
         <translation> · ungültige Namen {invalid}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="672"/>
+        <location filename="../../modules/rename/window.py" line="673"/>
         <source>{count} fichiers sélectionnés</source>
         <translation>{count} ausgewählte Dateien</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="676"/>
+        <location filename="../../modules/rename/window.py" line="677"/>
         <source>(inchangé)</source>
         <translation>(unverändert)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="677"/>
+        <location filename="../../modules/rename/window.py" line="678"/>
         <source>Avant : {before}
 Après : {after}
 Date : {date}
@@ -4912,99 +4950,99 @@ Quelle: {source}
 Status: {status}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="684"/>
+        <location filename="../../modules/rename/window.py" line="685"/>
         <source>Problème : {issue}</source>
         <translation>Problem: {issue}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="769"/>
+        <location filename="../../modules/rename/window.py" line="770"/>
         <source>Rien à renommer</source>
         <translation>Nichts zum Umbenennen</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="770"/>
+        <location filename="../../modules/rename/window.py" line="771"/>
         <source>Aucun fichier coché à renommer.</source>
         <translation>Keine markierten Dateien zum Umbenennen.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="786"/>
+        <location filename="../../modules/rename/window.py" line="787"/>
         <source>Confirmer le renommage</source>
         <translation>Umbenennung bestätigen</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="791"/>
+        <location filename="../../modules/rename/window.py" line="792"/>
         <source>{count} fichier(s) vont être renommés ({prefixed} avec préfixe conservé).
 Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier renommage reste possible.</source>
         <translation>{count}-Datei(en) werden umbenannt ({prefixed} mit beibehaltenem Präfix).
 Es werden keine Inhalte oder Metadaten geändert; ein Widerruf der letzten Umbenennung bleibt möglich.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="795"/>
+        <location filename="../../modules/rename/window.py" line="796"/>
         <source>Attention : {count} nom(s) basé(s) sur la date de modification (pas sur les métadonnées).</source>
         <translation>Warnung: {count}-Name(n) basieren auf dem Änderungsdatum (nicht auf Metadaten).</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="815"/>
+        <location filename="../../modules/rename/window.py" line="816"/>
         <source>Annuler</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="818"/>
+        <location filename="../../modules/rename/window.py" line="819"/>
         <source>Renommer {count} fichier(s)</source>
         <translation>{count}-Datei(en) umbenennen</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="934"/>
+        <location filename="../../modules/rename/window.py" line="935"/>
         <source>Aucun fichier à restaurer : les fichiers du dernier renommage sont introuvables.</source>
         <translation>Keine Dateien zum Wiederherstellen: Dateien aus der letzten Umbenennung konnten nicht gefunden werden.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="936"/>
+        <location filename="../../modules/rename/window.py" line="937"/>
         <source>Rien à annuler</source>
         <translation>Nichts rückgängig zu machen</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="935"/>
+        <location filename="../../modules/rename/window.py" line="936"/>
         <source>Aucun renommage à annuler.</source>
         <translation>Kein Umbenennen zum Rückgängigmachen.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="157"/>
+        <location filename="../../modules/rename/window.py" line="158"/>
         <source>Glissez ici des fichiers ou un dossier de photos, vidéos ou fichiers audio à renommer</source>
         <translation>Ziehen Sie Dateien oder einen Ordner mit Fotos, Videos oder Audiodateien hierher, um sie umzubenennen</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="940"/>
+        <location filename="../../modules/rename/window.py" line="941"/>
         <source>Rendre leur ancien nom aux {count} fichier(s) renommés le {date} ?</source>
         <translation>Den alten Namen der {count}-Datei(en) zurückgeben und in {date} umbenennen?</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="943"/>
+        <location filename="../../modules/rename/window.py" line="944"/>
         <source>{count} fichier(s) introuvable(s) seront ignorés et conservés pour plus tard.</source>
         <translation>Nicht gefundene {count}-Dateien werden ignoriert und für später aufbewahrt.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="977"/>
+        <location filename="../../modules/rename/window.py" line="978"/>
         <source>Rien à exporter</source>
         <translation>Nichts zum Exportieren</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="978"/>
+        <location filename="../../modules/rename/window.py" line="979"/>
         <source>Aucun résultat d&apos;analyse.</source>
         <translation>Keine Analyseergebnisse.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="981"/>
+        <location filename="../../modules/rename/window.py" line="982"/>
         <source>Exporter le plan</source>
         <translation>Plan exportieren</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="981"/>
+        <location filename="../../modules/rename/window.py" line="982"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="989"/>
+        <location filename="../../modules/rename/window.py" line="990"/>
         <source>Erreur</source>
         <translation>Fehler</translation>
     </message>
@@ -5089,58 +5127,58 @@ Es werden keine Inhalte oder Metadaten geändert; ein Widerruf der letzten Umben
         <translation>Dateien</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="446"/>
+        <location filename="../../modules/scope/tree_model.py" line="440"/>
         <source>Dossier</source>
         <translation>Ordner</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="447"/>
+        <location filename="../../modules/scope/tree_model.py" line="441"/>
         <source>Mère</source>
         <translation>Elternordner</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="448"/>
+        <location filename="../../modules/scope/tree_model.py" line="442"/>
         <source>Fille</source>
         <translation>Kindordner</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="449"/>
+        <location filename="../../modules/scope/tree_model.py" line="443"/>
         <source>Écart</source>
         <translation>Abweichung</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="450"/>
+        <location filename="../../modules/scope/tree_model.py" line="444"/>
         <source>État</source>
         <translation>Zustand</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="504"/>
+        <location filename="../../modules/scope/tree_model.py" line="498"/>
         <source>Dossier et effectif du dossier lui-même (hors sous-dossiers).</source>
         <translation>Ordner und Dateianzahl des Ordners selbst (ohne Unterordner).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="505"/>
+        <location filename="../../modules/scope/tree_model.py" line="499"/>
         <source>Fichiers valides dans la mère, pour ce dossier.</source>
         <translation>Gültige Dateien im Elternordner für diesen Ordner.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="506"/>
+        <location filename="../../modules/scope/tree_model.py" line="500"/>
         <source>Fichiers valides dans la fille, pour ce dossier.</source>
         <translation>Gültige Dateien im Kindordner für diesen Ordner.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="507"/>
+        <location filename="../../modules/scope/tree_model.py" line="501"/>
         <source>Fille − mère : nombre de fichiers manquants (négatif) ou en plus (positif).</source>
         <translation>Kindordner − Elternordner: Anzahl fehlender (negativ) oder zusätzlicher Dateien (positiv).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="508"/>
+        <location filename="../../modules/scope/tree_model.py" line="502"/>
         <source>Identique, différent, ou présent d&apos;un seul côté.</source>
         <translation>Gleich, unterschiedlich oder nur auf einer Seite vorhanden.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="525"/>
-        <location filename="../../modules/scope/tree_model.py" line="630"/>
+        <location filename="../../modules/scope/tree_model.py" line="519"/>
+        <location filename="../../modules/scope/tree_model.py" line="624"/>
         <location filename="../../modules/scope/treeview.py" line="99"/>
         <source>Racine</source>
         <translation>Wurzel</translation>
@@ -5164,29 +5202,29 @@ Ordner fehlt</translation>
     </message>
     <message>
         <location filename="../../modules/scope/tree_model.py" line="147"/>
-        <location filename="../../modules/scope/tree_model.py" line="588"/>
-        <location filename="../../modules/scope/tree_model.py" line="650"/>
-        <location filename="../../modules/scope/tree_model.py" line="692"/>
+        <location filename="../../modules/scope/tree_model.py" line="582"/>
+        <location filename="../../modules/scope/tree_model.py" line="644"/>
+        <location filename="../../modules/scope/tree_model.py" line="686"/>
         <source>MÈRE : {details}</source>
         <translation>ELTERNORDNER: {details}</translation>
     </message>
     <message>
         <location filename="../../modules/scope/tree_model.py" line="148"/>
-        <location filename="../../modules/scope/tree_model.py" line="591"/>
-        <location filename="../../modules/scope/tree_model.py" line="651"/>
-        <location filename="../../modules/scope/tree_model.py" line="693"/>
+        <location filename="../../modules/scope/tree_model.py" line="585"/>
+        <location filename="../../modules/scope/tree_model.py" line="645"/>
+        <location filename="../../modules/scope/tree_model.py" line="687"/>
         <source>FILLE : {details}</source>
         <translation>KINDORDNER: {details}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="596"/>
+        <location filename="../../modules/scope/tree_model.py" line="590"/>
         <source>Écart (fille − mère) : {delta} fichier(s)
 {state}</source>
         <translation>Unterschied (Kindordner − Elternordner): {delta} Datei(en)
 {state}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="604"/>
+        <location filename="../../modules/scope/tree_model.py" line="598"/>
         <source>MÈRE : {a}
 
 FILLE : {b}
@@ -5226,47 +5264,47 @@ Auf den Ordner kann nicht zugegriffen werden ({error})</translation>
         <translation>Auf den Ordner kann nicht zugegriffen werden</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="723"/>
-        <location filename="../../modules/scope/tree_model.py" line="724"/>
-        <location filename="../../modules/scope/tree_model.py" line="741"/>
-        <location filename="../../modules/scope/tree_model.py" line="743"/>
+        <location filename="../../modules/scope/tree_model.py" line="717"/>
+        <location filename="../../modules/scope/tree_model.py" line="718"/>
+        <location filename="../../modules/scope/tree_model.py" line="735"/>
+        <location filename="../../modules/scope/tree_model.py" line="737"/>
         <source>Absent</source>
         <translation>Nicht vorhanden</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="725"/>
+        <location filename="../../modules/scope/tree_model.py" line="719"/>
         <source>MÈRE : {name}
 FILLE : {name2}</source>
         <translation>ELTERNORDNER: {name}
 KINDORDNER: {name2}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="728"/>
+        <location filename="../../modules/scope/tree_model.py" line="722"/>
         <location filename="../../modules/scope/treeview.py" line="183"/>
         <source>Contenu non vérifié (fichier illisible).</source>
         <translation>Nicht verifizierter Inhalt (nicht lesbare Datei).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="735"/>
+        <location filename="../../modules/scope/tree_model.py" line="729"/>
         <location filename="../../modules/scope/treeview.py" line="191"/>
         <source>Empreinte perceptuelle identique (média réencodé).</source>
         <translation>Identischer Wahrnehmungsabdruck (neu kodierte Medien).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="738"/>
+        <location filename="../../modules/scope/tree_model.py" line="732"/>
         <location filename="../../modules/scope/treeview.py" line="194"/>
         <source>Contenu différent.</source>
         <translation>Unterschiedlicher Inhalt.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="740"/>
-        <location filename="../../modules/scope/tree_model.py" line="742"/>
+        <location filename="../../modules/scope/tree_model.py" line="734"/>
+        <location filename="../../modules/scope/tree_model.py" line="736"/>
         <location filename="../../modules/scope/treeview.py" line="196"/>
         <source>Présent</source>
         <translation>Vorhanden</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="744"/>
+        <location filename="../../modules/scope/tree_model.py" line="738"/>
         <source>MÈRE : {state}
 FILLE : {state2}</source>
         <translation>ELTERNORDNER: {state}
@@ -5494,13 +5532,13 @@ KINDORDNER: {details2}</translation>
         <translation>Die gescannten Ordner enthalten keine Ordner.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="749"/>
+        <location filename="../../modules/scope/tree_model.py" line="743"/>
         <location filename="../../modules/scope/treeview.py" line="200"/>
         <source>Double-cliquez pour ouvrir le fichier ; un type non lançable affiche son dossier.</source>
         <translation>Doppelklicken Sie, um die Datei zu öffnen; ein nicht startbarer Dateityp zeigt stattdessen seinen Ordner.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="747"/>
+        <location filename="../../modules/scope/tree_model.py" line="741"/>
         <location filename="../../modules/scope/treeview.py" line="198"/>
         <source>Contenu vidéo non vérifié : comparez les fichiers à la main.</source>
         <translation>Videoinhalt nicht geprüft: Vergleichen Sie die Dateien manuell.</translation>
@@ -5538,7 +5576,7 @@ Eine negative Zahl zeigt fehlende Elemente im Kindordner an.</translation>
         <translation>geprüfte identische Inhalte</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="601"/>
+        <location filename="../../modules/scope/tree_model.py" line="595"/>
         <location filename="../../modules/scope/treeview.py" line="1609"/>
         <location filename="../../modules/scope/treeview.py" line="1617"/>
         <source>Les vidéos ne sont pas comparées.</source>
@@ -5931,7 +5969,7 @@ Die Zahlen betreffen beide Ordner. Videos werden nicht geprüft; Bilder sind ber
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="594"/>
+        <location filename="../../ui/controls.py" line="611"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>Vorschau der ausgewählten Zeile</translation>
     </message>
@@ -6147,245 +6185,245 @@ Die Zahlen betreffen beide Ordner. Videos werden nicht geprüft; Bilder sind ber
         <translation>Änderungen übernehmen</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="117"/>
-        <location filename="../../modules/tags/window.py" line="120"/>
-        <location filename="../../modules/tags/window.py" line="453"/>
-        <location filename="../../modules/tags/window.py" line="459"/>
+        <location filename="../../modules/tags/window.py" line="118"/>
+        <location filename="../../modules/tags/window.py" line="121"/>
+        <location filename="../../modules/tags/window.py" line="455"/>
+        <location filename="../../modules/tags/window.py" line="461"/>
         <source>Plein écran</source>
         <translation>Vollbild</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="118"/>
+        <location filename="../../modules/tags/window.py" line="119"/>
         <source>Afficher les fichiers et les métadonnées en plein écran, ou revenir à la fenêtre normale (F11)</source>
         <translation>Dateien und Metadaten im Vollbildmodus anzeigen oder zum normalen Fenster zurückkehren (F11)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="127"/>
-        <location filename="../../modules/tags/window.py" line="1108"/>
+        <location filename="../../modules/tags/window.py" line="128"/>
+        <location filename="../../modules/tags/window.py" line="1110"/>
         <source>Annuler la dernière application</source>
         <translation>Letzte Anwendung rückgängig</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="128"/>
+        <location filename="../../modules/tags/window.py" line="129"/>
         <source>Rétablit les valeurs d&apos;avant la dernière application</source>
         <translation>Stellt die Werte vor der letzten Anwendung wieder her</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="140"/>
+        <location filename="../../modules/tags/window.py" line="142"/>
         <source>Glissez des fichiers ou des dossiers ici (ou cliquez pour parcourir)</source>
         <translation>Ziehen Sie Dateien oder Ordner hierher (oder klicken Sie zum Durchsuchen)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="149"/>
+        <location filename="../../modules/tags/window.py" line="151"/>
         <source>Fichiers</source>
         <translation>Dateien</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="151"/>
+        <location filename="../../modules/tags/window.py" line="153"/>
         <source>Nom</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="151"/>
+        <location filename="../../modules/tags/window.py" line="153"/>
         <source>Type</source>
         <translation>Typ</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="152"/>
+        <location filename="../../modules/tags/window.py" line="154"/>
         <source>Taille</source>
         <translation>Größe</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="152"/>
+        <location filename="../../modules/tags/window.py" line="154"/>
         <source>Tags</source>
         <translation>Schlagworte</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="153"/>
-        <location filename="../../modules/tags/window.py" line="184"/>
+        <location filename="../../modules/tags/window.py" line="155"/>
+        <location filename="../../modules/tags/window.py" line="186"/>
         <source>État</source>
         <translation>Zustand</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="154"/>
+        <location filename="../../modules/tags/window.py" line="156"/>
         <source>Aucun fichier : ouvrez des fichiers pour lire leurs métadonnées.</source>
         <translation>Keine Dateien: Dateien öffnen, um deren Metadaten zu lesen.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="156"/>
-        <location filename="../../modules/tags/window.py" line="587"/>
+        <location filename="../../modules/tags/window.py" line="158"/>
+        <location filename="../../modules/tags/window.py" line="589"/>
         <source>Aucun fichier.</source>
         <translation>Keine Dateien.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="161"/>
+        <location filename="../../modules/tags/window.py" line="163"/>
         <source>Métadonnées</source>
         <translation>Metadaten</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="168"/>
+        <location filename="../../modules/tags/window.py" line="170"/>
         <source>Filtrer les tags (groupe, nom ou valeur)…</source>
         <translation>Tags filtern (Gruppe, Name oder Wert)…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="182"/>
+        <location filename="../../modules/tags/window.py" line="184"/>
         <source>Groupe</source>
         <translation>Gruppe</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="182"/>
-        <location filename="../../modules/tags/window.py" line="213"/>
+        <location filename="../../modules/tags/window.py" line="184"/>
+        <location filename="../../modules/tags/window.py" line="215"/>
         <source>Tag</source>
         <translation>Etikett</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="183"/>
-        <location filename="../../modules/tags/window.py" line="214"/>
+        <location filename="../../modules/tags/window.py" line="185"/>
+        <location filename="../../modules/tags/window.py" line="216"/>
         <source>Valeur</source>
         <translation>Wert</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="189"/>
+        <location filename="../../modules/tags/window.py" line="191"/>
         <source>Modifier la valeur…</source>
         <translation>Ändern Sie den Wert…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="190"/>
+        <location filename="../../modules/tags/window.py" line="192"/>
         <source>Supprimer le tag</source>
         <translation>Tag entfernen</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="193"/>
+        <location filename="../../modules/tags/window.py" line="195"/>
         <source>Maintenez le bouton appuyé pour supprimer le tag sélectionné.</source>
         <translation>Halten Sie die Taste gedrückt, um das ausgewählte Tag zu löschen.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="211"/>
+        <location filename="../../modules/tags/window.py" line="213"/>
         <source>Modifications en attente (rien n&apos;est écrit avant « Appliquer les modifications »)</source>
         <translation>Ausstehende Änderungen (vor „Änderungen anwenden“ wird nichts geschrieben)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="213"/>
+        <location filename="../../modules/tags/window.py" line="215"/>
         <source>Opération</source>
         <translation>Betrieb</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="222"/>
+        <location filename="../../modules/tags/window.py" line="224"/>
         <source>Retirer la sélection</source>
         <translation>Auswahl entfernen</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="223"/>
+        <location filename="../../modules/tags/window.py" line="225"/>
         <source>Tout retirer</source>
         <translation>Alles entfernen</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="251"/>
+        <location filename="../../modules/tags/window.py" line="253"/>
         <source>Fichiers et métadonnées</source>
         <translation>Dateien und Metadaten</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="251"/>
-        <location filename="../../modules/tags/window.py" line="716"/>
-        <location filename="../../modules/tags/window.py" line="901"/>
+        <location filename="../../modules/tags/window.py" line="253"/>
+        <location filename="../../modules/tags/window.py" line="718"/>
+        <location filename="../../modules/tags/window.py" line="903"/>
         <source>Modifications en attente</source>
         <translation>Ausstehende Änderungen</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="254"/>
+        <location filename="../../modules/tags/window.py" line="256"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Unterordner einschließen</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="257"/>
-        <location filename="../../modules/tags/window.py" line="569"/>
+        <location filename="../../modules/tags/window.py" line="259"/>
+        <location filename="../../modules/tags/window.py" line="571"/>
         <source>Vider la liste</source>
         <translation>Liste leeren</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="277"/>
+        <location filename="../../modules/tags/window.py" line="279"/>
         <source>Préréglages</source>
         <translation>Voreinstellungen</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="279"/>
+        <location filename="../../modules/tags/window.py" line="281"/>
         <source>Supprimer le GPS</source>
         <translation>GPS entfernen</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="280"/>
+        <location filename="../../modules/tags/window.py" line="282"/>
         <source>Supprimer toutes les métadonnées…</source>
         <translation>Alle Metadaten entfernen…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="281"/>
+        <location filename="../../modules/tags/window.py" line="283"/>
         <source>Définir la date de prise de vue…</source>
         <translation>Legen Sie das Aufnahmedatum fest…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="282"/>
+        <location filename="../../modules/tags/window.py" line="284"/>
         <source>Définir la position GPS…</source>
         <translation>GPS-Standort festlegen…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="288"/>
+        <location filename="../../modules/tags/window.py" line="290"/>
         <source>Options</source>
         <translation>Optionen</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="289"/>
+        <location filename="../../modules/tags/window.py" line="291"/>
         <source>Aligner la date de modification du fichier</source>
         <translation>Dateiänderungsdatum ausrichten</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="290"/>
+        <location filename="../../modules/tags/window.py" line="292"/>
         <source>Après écriture de la date de prise de vue, la date de modification du fichier est alignée dessus.</source>
         <translation>Nach dem Schreiben des Aufnahmedatums wird das Dateiänderungsdatum daran angepasst.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="294"/>
+        <location filename="../../modules/tags/window.py" line="296"/>
         <source>Conserver une copie de l&apos;original</source>
         <translation>Kopie des Originals behalten</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="296"/>
+        <location filename="../../modules/tags/window.py" line="298"/>
         <source>ExifTool laisse une copie « fichier.ext_original » à côté de chaque fichier modifié. Elle double temporairement l&apos;espace occupé et n&apos;est pas supprimée automatiquement.</source>
         <translation>ExifTool hinterlässt neben jeder geänderten Datei eine Kopie „Datei.ext_original“. Es verdoppelt vorübergehend den belegten Speicherplatz und wird nicht automatisch gelöscht.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="312"/>
+        <location filename="../../modules/tags/window.py" line="314"/>
         <source>Aperçu et préréglages</source>
         <translation>Vorschau und Voreinstellungen</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="452"/>
+        <location filename="../../modules/tags/window.py" line="454"/>
         <source>Quitter le plein écran</source>
         <translation>Vollbild verlassen</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="539"/>
-        <location filename="../../modules/tags/window.py" line="990"/>
-        <location filename="../../modules/tags/window.py" line="1096"/>
+        <location filename="../../modules/tags/window.py" line="541"/>
+        <location filename="../../modules/tags/window.py" line="992"/>
+        <location filename="../../modules/tags/window.py" line="1098"/>
         <source>ExifTool introuvable</source>
         <translation>ExifTool nicht gefunden</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="540"/>
+        <location filename="../../modules/tags/window.py" line="542"/>
         <source>ExifTool est nécessaire pour lire les métadonnées. Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>Zum Lesen von Metadaten ist ExifTool erforderlich. Installieren Sie es oder geben Sie seinen Pfad in den Einstellungen an.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="551"/>
+        <location filename="../../modules/tags/window.py" line="553"/>
         <source>Importer des fichiers</source>
         <translation>Dateien importieren</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="558"/>
+        <location filename="../../modules/tags/window.py" line="560"/>
         <source>Importer un dossier</source>
         <translation>Ordner importieren</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="570"/>
+        <location filename="../../modules/tags/window.py" line="572"/>
         <source>Voulez-vous vraiment vider la liste ?
 
 Les fichiers ne seront pas modifiés. {count} modification(s) en attente seront également abandonnées.</source>
@@ -6394,106 +6432,106 @@ Les fichiers ne seront pas modifiés. {count} modification(s) en attente seront 
 Die Dateien werden nicht verändert. {count} ausstehende Änderungen werden ebenfalls verworfen.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="597"/>
+        <location filename="../../modules/tags/window.py" line="599"/>
         <source>Non modifiable ici</source>
         <translation>Hier nicht editierbar</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="629"/>
+        <location filename="../../modules/tags/window.py" line="631"/>
         <source>{count} fichier(s) dans la liste, aucun sélectionné.</source>
         <translation>{count} Datei(en) in der Liste, keine ausgewählt.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="638"/>
+        <location filename="../../modules/tags/window.py" line="640"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>{count} ausgewählte Datei(en)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="639"/>
+        <location filename="../../modules/tags/window.py" line="641"/>
         <source> : édition par lot.</source>
         <translation> : Stapelbearbeitung.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="175"/>
-        <location filename="../../modules/tags/window.py" line="671"/>
+        <location filename="../../modules/tags/window.py" line="177"/>
+        <location filename="../../modules/tags/window.py" line="673"/>
         <source>En attente</source>
         <translation>In der Warteschleife</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="671"/>
+        <location filename="../../modules/tags/window.py" line="673"/>
         <source>Lecture seule</source>
         <translation>Nur lesen</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="679"/>
+        <location filename="../../modules/tags/window.py" line="681"/>
         <source>{name} — {count} tag(s)</source>
         <translation>{name} – {count} Tag(s)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="713"/>
+        <location filename="../../modules/tags/window.py" line="715"/>
         <source>Des modifications sont en attente pour {count} fichier(s) cible(s). Appliquez-les ou retirez-les avant de modifier une autre sélection.</source>
         <translation>Für die {count}-Zieldatei(en) stehen Änderungen aus. Wenden Sie sie an oder entfernen Sie sie, bevor Sie eine andere Auswahl bearbeiten.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="778"/>
+        <location filename="../../modules/tags/window.py" line="780"/>
         <source>Aucun fichier sélectionné.</source>
         <translation>Keine Dateien ausgewählt.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="804"/>
+        <location filename="../../modules/tags/window.py" line="806"/>
         <source>Modification refusée</source>
         <translation>Änderung abgelehnt</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="816"/>
+        <location filename="../../modules/tags/window.py" line="818"/>
         <source>Modifier la valeur</source>
         <translation>Wert ändern</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="842"/>
-        <location filename="../../modules/tags/window.py" line="857"/>
+        <location filename="../../modules/tags/window.py" line="844"/>
+        <location filename="../../modules/tags/window.py" line="859"/>
         <source>Suppression refusée</source>
         <translation>Löschung abgelehnt</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="858"/>
+        <location filename="../../modules/tags/window.py" line="860"/>
         <source>{count} tag(s) en lecture seule ou binaires n&apos;ont pas été retenus : seuls les tags EXIF, IPTC et XMP sont modifiables.</source>
         <translation>{count} schreibgeschützte oder binäre Tags wurden nicht beibehalten: Nur die EXIF-, IPTC- und XMP-Tags können geändert werden.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="872"/>
-        <location filename="../../modules/tags/window.py" line="1009"/>
+        <location filename="../../modules/tags/window.py" line="874"/>
+        <location filename="../../modules/tags/window.py" line="1011"/>
         <source>Aucun fichier modifiable sélectionné pour ces modifications.</source>
         <translation>Für diese Bearbeitungen sind keine bearbeitbaren Dateien ausgewählt.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="873"/>
+        <location filename="../../modules/tags/window.py" line="875"/>
         <source>Aucun fichier cible</source>
         <translation>Keine Zieldatei</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="891"/>
-        <location filename="../../modules/tags/window.py" line="1017"/>
+        <location filename="../../modules/tags/window.py" line="893"/>
+        <location filename="../../modules/tags/window.py" line="1019"/>
         <source>… et {count} autre(s)</source>
         <translation>…und {count} andere(s)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="893"/>
+        <location filename="../../modules/tags/window.py" line="895"/>
         <source>Fichiers cibles ({count}) : {names}</source>
         <translation>Zieldateien ({count}): {names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="900"/>
+        <location filename="../../modules/tags/window.py" line="902"/>
         <source>Modifications en attente ({count})</source>
         <translation>Ausstehende Änderungen ({count})</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="930"/>
+        <location filename="../../modules/tags/window.py" line="932"/>
         <source>Supprimer toutes les métadonnées</source>
         <translation>Entfernen Sie alle Metadaten</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="931"/>
+        <location filename="../../modules/tags/window.py" line="933"/>
         <source>Cette modification supprimera TOUTES les métadonnées modifiables (EXIF, IPTC, XMP) des fichiers sélectionnés au moment de « Appliquer les modifications ».
 
 Elle reste annulable avec « Annuler la dernière application » (hors valeurs binaires).
@@ -6506,119 +6544,119 @@ Es kann weiterhin mit „Letzte Anwendung abbrechen“ abgebrochen werden (ausge
 Diese ausstehende Änderung hinzufügen?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="942"/>
+        <location filename="../../modules/tags/window.py" line="944"/>
         <source>Définir la date de prise de vue</source>
         <translation>Legen Sie das Aufnahmedatum fest</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="942"/>
+        <location filename="../../modules/tags/window.py" line="944"/>
         <source>Date (AAAA-MM-JJ HH:MM:SS) :</source>
         <translation>Datum (JJJJ-MM-TT HH:MM:SS):</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="949"/>
+        <location filename="../../modules/tags/window.py" line="951"/>
         <source>Date invalide</source>
         <translation>Ungültiges Datum</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="990"/>
+        <location filename="../../modules/tags/window.py" line="992"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>Kann nicht ohne ExifTool angewendet werden.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="993"/>
+        <location filename="../../modules/tags/window.py" line="995"/>
         <source>Rien à appliquer</source>
         <translation>Nichts anzuwenden</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="993"/>
+        <location filename="../../modules/tags/window.py" line="995"/>
         <source>Aucune modification en attente.</source>
         <translation>Keine ausstehenden Änderungen.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1011"/>
+        <location filename="../../modules/tags/window.py" line="1013"/>
         <source>Sélectionnez au moins un fichier modifiable dans la liste.</source>
         <translation>Wählen Sie mindestens eine bearbeitbare Datei aus der Liste aus.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1012"/>
+        <location filename="../../modules/tags/window.py" line="1014"/>
         <source>Aucun fichier</source>
         <translation>Keine Dateien</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1018"/>
+        <location filename="../../modules/tags/window.py" line="1020"/>
         <source>{changes} modification(s) vont être écrites dans {files} fichier(s) :
 {names}</source>
         <translation>{changes}-Änderungen werden in die {files}-Datei(en) geschrieben:
 {names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1021"/>
+        <location filename="../../modules/tags/window.py" line="1023"/>
         <source>Attention : TOUTES les métadonnées modifiables seront supprimées.</source>
         <translation>Warnung: ALLE bearbeitbaren Metadaten werden gelöscht.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1023"/>
+        <location filename="../../modules/tags/window.py" line="1025"/>
         <source>{count} fichier(s) non modifiable(s) seront ignorés.</source>
         <translation>{count} nicht bearbeitbare Dateien werden ignoriert.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1024"/>
+        <location filename="../../modules/tags/window.py" line="1026"/>
         <source>L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
         <translation>Der vorherige Zustand wird gespeichert, um ein Rückgängigmachen zu ermöglichen.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1026"/>
+        <location filename="../../modules/tags/window.py" line="1028"/>
         <source>Une copie « _original » de chaque fichier sera conservée.</source>
         <translation>Von jeder Datei wird eine „_original“-Kopie aufbewahrt.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1027"/>
+        <location filename="../../modules/tags/window.py" line="1029"/>
         <source>Continuer ?</source>
         <translation>Fortfahren?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1124"/>
+        <location filename="../../modules/tags/window.py" line="1126"/>
         <source>{count} fichier(s) non restauré(s) : voir le journal.</source>
         <translation>{count} nicht wiederhergestellte Datei(en): siehe Protokoll.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="997"/>
+        <location filename="../../modules/tags/window.py" line="999"/>
         <source>Modifications refusées</source>
         <translation>Änderungen abgelehnt</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1028"/>
+        <location filename="../../modules/tags/window.py" line="1030"/>
         <source>Confirmer l&apos;application</source>
         <translation>Anwenden bestätigen</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1059"/>
+        <location filename="../../modules/tags/window.py" line="1061"/>
         <source>Lot partiel : {done} / {total} fichier(s) modifié(s). Les modifications en attente restent liées aux {left} fichier(s) restant(s).</source>
         <translation>Teilweiser Batch: {done} / {total} geänderte Datei(en). Ausstehende Änderungen bleiben mit den verbleibenden {left}-Dateien verknüpft.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1096"/>
+        <location filename="../../modules/tags/window.py" line="1098"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>Kann ohne ExifTool nicht rückgängig gemacht werden.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1101"/>
+        <location filename="../../modules/tags/window.py" line="1103"/>
         <source>Rien à annuler</source>
         <translation>Nichts rückgängig zu machen</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1101"/>
+        <location filename="../../modules/tags/window.py" line="1103"/>
         <source>Aucune application à annuler.</source>
         <translation>Keine Anwendung rückgängig zu machen.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1109"/>
+        <location filename="../../modules/tags/window.py" line="1111"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>Den Status wiederherstellen, bevor {date} auf die {count}-Datei(en) angewendet wird?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="815"/>
+        <location filename="../../modules/tags/window.py" line="817"/>
         <source>Un élément par ligne (les virgules sont conservées).</source>
         <translation>Ein Eintrag pro Zeile (Kommas bleiben erhalten).</translation>
     </message>
@@ -6684,33 +6722,33 @@ Diese ausstehende Änderung hinzufügen?</translation>
 <context>
     <name>TakeoutWindow</name>
     <message>
-        <location filename="../../modules/takeout/window.py" line="203"/>
+        <location filename="../../modules/takeout/window.py" line="204"/>
         <source>Fichier</source>
         <translation>Datei</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="204"/>
+        <location filename="../../modules/takeout/window.py" line="205"/>
         <source>JSON</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="131"/>
-        <location filename="../../modules/takeout/window.py" line="205"/>
+        <location filename="../../modules/takeout/window.py" line="132"/>
+        <location filename="../../modules/takeout/window.py" line="206"/>
         <source>Date de prise de vue</source>
         <translation>Aufnahmedatum</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="206"/>
+        <location filename="../../modules/takeout/window.py" line="207"/>
         <source>Position</source>
         <translation>Position</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="207"/>
+        <location filename="../../modules/takeout/window.py" line="208"/>
         <source>État</source>
         <translation>Zustand</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="208"/>
+        <location filename="../../modules/takeout/window.py" line="209"/>
         <source>Détail</source>
         <translation>Details</translation>
     </message>
@@ -6756,7 +6794,7 @@ Diese ausstehende Änderung hinzufügen?</translation>
     </message>
     <message>
         <location filename="../../modules/takeout/window.py" line="72"/>
-        <location filename="../../modules/takeout/window.py" line="631"/>
+        <location filename="../../modules/takeout/window.py" line="632"/>
         <source>Annuler la dernière application</source>
         <translation>Letzte Anwendung rückgängig</translation>
     </message>
@@ -6766,242 +6804,242 @@ Diese ausstehende Änderung hinzufügen?</translation>
         <translation>Stellt die Werte vor der letzten Anwendung von Takeout wieder her</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="87"/>
+        <location filename="../../modules/takeout/window.py" line="88"/>
         <source>Glissez ici le dossier de l&apos;export Google Photos
 (les médias et leurs fichiers .json)</source>
         <translation>Ziehen Sie den Google Fotos-Exportordner hierher
 (die Medien und ihre .json-Dateien)</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="93"/>
+        <location filename="../../modules/takeout/window.py" line="94"/>
         <source>Afficher :</source>
         <translation>Anzeigen:</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="95"/>
+        <location filename="../../modules/takeout/window.py" line="96"/>
         <source>Tout</source>
         <translation>Alle</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="96"/>
+        <location filename="../../modules/takeout/window.py" line="97"/>
         <source>Fichiers prêts</source>
         <translation>Fertige Dateien</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="97"/>
+        <location filename="../../modules/takeout/window.py" line="98"/>
         <source>Fichiers sans JSON</source>
         <translation>Dateien ohne JSON</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="98"/>
+        <location filename="../../modules/takeout/window.py" line="99"/>
         <source>Fichiers en erreur</source>
         <translation>Fehlerdateien</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="99"/>
+        <location filename="../../modules/takeout/window.py" line="100"/>
         <source>Fichiers retirés</source>
         <translation>Dateien entfernt</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="103"/>
+        <location filename="../../modules/takeout/window.py" line="104"/>
         <source>Retirer la sélection</source>
         <translation>Auswahl entfernen</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="104"/>
+        <location filename="../../modules/takeout/window.py" line="105"/>
         <source>Retire les lignes sélectionnées de la liste, sans modifier les fichiers.</source>
         <translation>Entfernt ausgewählte Zeilen aus der Liste, ohne die Dateien zu ändern.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="108"/>
+        <location filename="../../modules/takeout/window.py" line="109"/>
         <source>Vider la liste</source>
         <translation>Liste leeren</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="109"/>
+        <location filename="../../modules/takeout/window.py" line="110"/>
         <source>Vide la liste et les dossiers analysés, sans modifier les fichiers.</source>
         <translation>Leert die Liste und die gescannten Ordner, ohne die Dateien zu ändern.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="115"/>
-        <location filename="../../modules/takeout/window.py" line="453"/>
+        <location filename="../../modules/takeout/window.py" line="116"/>
+        <location filename="../../modules/takeout/window.py" line="454"/>
         <source>Aucun fichier : déposez un export Google Photos.</source>
         <translation>Keine Dateien: Ziehen Sie einen Google Fotos-Export hierher.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="119"/>
-        <location filename="../../modules/takeout/window.py" line="459"/>
+        <location filename="../../modules/takeout/window.py" line="120"/>
+        <location filename="../../modules/takeout/window.py" line="460"/>
         <source>Aucun dossier analysé.</source>
         <translation>Kein Ordner analysiert.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="128"/>
+        <location filename="../../modules/takeout/window.py" line="129"/>
         <source>Réglages</source>
         <translation>Einstellungen</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="129"/>
+        <location filename="../../modules/takeout/window.py" line="130"/>
         <source>Écrire dans les fichiers</source>
         <translation>In Dateien schreiben</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="132"/>
+        <location filename="../../modules/takeout/window.py" line="133"/>
         <source>Position GPS</source>
         <translation>GPS-Standort</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="133"/>
+        <location filename="../../modules/takeout/window.py" line="134"/>
         <source>Écraser les valeurs déjà présentes</source>
         <translation>Bereits vorhandene Werte überschreiben</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="134"/>
+        <location filename="../../modules/takeout/window.py" line="135"/>
         <source>Décoché : un fichier qui a déjà une date (ou une position) la garde.</source>
         <translation>Deaktiviert: Eine Datei, die bereits ein Datum (oder eine Position) hat, behält dieses.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="135"/>
+        <location filename="../../modules/takeout/window.py" line="136"/>
         <source>Aligner la date de modification du fichier</source>
         <translation>Dateiänderungsdatum ausrichten</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="136"/>
+        <location filename="../../modules/takeout/window.py" line="137"/>
         <source>Conserver une copie binaire de l&apos;original</source>
         <translation>Behalten Sie eine binäre Kopie des Originals</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="137"/>
+        <location filename="../../modules/takeout/window.py" line="138"/>
         <source>ExifTool conserve le fichier tel quel sous « nom.ext_original » avant modification. Une copie déjà présente n&apos;est pas remplacée. Cette copie n&apos;est pas supprimée par l&apos;annulation.</source>
         <translation>ExifTool behält die Datei vor der Änderung unverändert unter „Name.ext_original“ bei. Eine bereits vorhandene Kopie wird nicht ersetzt. Diese Kopie wird durch die Stornierung nicht gelöscht.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="273"/>
+        <location filename="../../modules/takeout/window.py" line="274"/>
         <source>ExifTool est introuvable : « Démarrer » est désactivé. Indiquez son chemin dans les Préférences.</source>
         <translation>ExifTool nicht gefunden: „Start“ ist deaktiviert. Geben Sie den Pfad in den Einstellungen an.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="463"/>
+        <location filename="../../modules/takeout/window.py" line="464"/>
         <source>{total} média(s) · {ready} prêt(s) · {done} mis à jour · {unchanged} déjà renseigné(s) · {mtime} date du fichier seule · {nodata} sans date ni position · {nojson} sans JSON · {illisible} JSON illisible · {errors} erreur(s) · {orphans} JSON sans média.</source>
         <translation>{total} Medien · {ready} bereit(e) · {done} aktualisiert · {unchanged} bereits eingetragen · {mtime} nur Dateidatum · {nodata} ohne Datum oder Position · {nojson} ohne JSON · {illisible} JSON unlesbar · {errors} Fehler(e) · {orphans} JSON ohne Medien.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="140"/>
+        <location filename="../../modules/takeout/window.py" line="141"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Unterordner einschließen</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="147"/>
+        <location filename="../../modules/takeout/window.py" line="148"/>
         <source>Fuseau des dates des images</source>
         <translation>Bilddatumsbereich</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="149"/>
+        <location filename="../../modules/takeout/window.py" line="150"/>
         <source>UTC (recommandé, identique à Google)</source>
         <translation>UTC (empfohlen, wie Google)</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="150"/>
+        <location filename="../../modules/takeout/window.py" line="151"/>
         <source>Heure locale de cet ordinateur</source>
         <translation>Ortszeit dieses Computers</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="151"/>
+        <location filename="../../modules/takeout/window.py" line="152"/>
         <source>Google enregistre l&apos;heure en UTC. Le fuseau est aussi écrit dans le fichier (OffsetTime), donc la date reste exacte pour les logiciels qui le lisent. Les vidéos QuickTime sont toujours écrites en UTC.</source>
         <translation>Google zeichnet die Zeit in UTC auf. Die Zeitzone wird ebenfalls in die Datei geschrieben (OffsetTime), sodass das Datum für die Software, die es liest, korrekt bleibt. QuickTime-Videos werden immer in UTC geschrieben.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="283"/>
+        <location filename="../../modules/takeout/window.py" line="284"/>
         <source>Importer des fichiers</source>
         <translation>Dateien importieren</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="291"/>
+        <location filename="../../modules/takeout/window.py" line="292"/>
         <source>Importer le dossier de l&apos;export Google Photos</source>
         <translation>Ordner aus Google Fotos-Export importieren</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="315"/>
+        <location filename="../../modules/takeout/window.py" line="316"/>
         <source>Un traitement est en cours : réessayez dans un instant.</source>
         <translation>Die Verarbeitung läuft. Versuchen Sie es gleich noch einmal.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="330"/>
+        <location filename="../../modules/takeout/window.py" line="331"/>
         <source>Fichier ignoré (format non pris en charge) : {name}</source>
         <translation>Datei ignoriert (nicht unterstütztes Format): {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="445"/>
+        <location filename="../../modules/takeout/window.py" line="446"/>
         <source>Aucun fichier retiré.</source>
         <translation>Keine Dateien entfernt.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="447"/>
+        <location filename="../../modules/takeout/window.py" line="448"/>
         <source>Aucun fichier sans JSON.</source>
         <translation>Keine Dateien ohne JSON.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="449"/>
+        <location filename="../../modules/takeout/window.py" line="450"/>
         <source>Aucun fichier prêt.</source>
         <translation>Keine Dateien bereit.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="451"/>
+        <location filename="../../modules/takeout/window.py" line="452"/>
         <source>Aucun fichier en erreur.</source>
         <translation>Keine Datei fehlerhaft.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="457"/>
+        <location filename="../../modules/takeout/window.py" line="458"/>
         <source>{n} fichier(s) retiré(s) de la liste.</source>
         <translation>{n} Datei(en) aus der Liste entfernt.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="476"/>
+        <location filename="../../modules/takeout/window.py" line="477"/>
         <source>Aucun JSON compagnon trouvé.</source>
         <translation>Keine zugehörige JSON-Datei gefunden.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="478"/>
+        <location filename="../../modules/takeout/window.py" line="479"/>
         <source>Le JSON ne contient ni date ni position.</source>
         <translation>Die JSON-Datei enthält weder Datum noch Standort.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="481"/>
+        <location filename="../../modules/takeout/window.py" line="482"/>
         <source>JSON illisible : {name}</source>
         <translation>JSON unlesbar: {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="559"/>
-        <location filename="../../modules/takeout/window.py" line="618"/>
+        <location filename="../../modules/takeout/window.py" line="560"/>
+        <location filename="../../modules/takeout/window.py" line="619"/>
         <source>ExifTool introuvable</source>
         <translation>ExifTool nicht gefunden</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="560"/>
+        <location filename="../../modules/takeout/window.py" line="561"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>Kann nicht ohne ExifTool angewendet werden.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="564"/>
+        <location filename="../../modules/takeout/window.py" line="565"/>
         <source>Rien à écrire</source>
         <translation>Nichts zu schreiben</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="565"/>
+        <location filename="../../modules/takeout/window.py" line="566"/>
         <source>Cochez au moins une option d&apos;écriture.</source>
         <translation>Markieren Sie mindestens eine Schreibmöglichkeit.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="569"/>
+        <location filename="../../modules/takeout/window.py" line="570"/>
         <source>Rien à appliquer</source>
         <translation>Nichts anzuwenden</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="570"/>
+        <location filename="../../modules/takeout/window.py" line="571"/>
         <source>Aucun média prêt : ajoutez un dossier d&apos;export.</source>
         <translation>Kein Medium bereit: Fügen Sie einen Exportordner hinzu.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="573"/>
+        <location filename="../../modules/takeout/window.py" line="574"/>
         <source>Les dates et positions de {count} fichier(s) vont être écrites dans les fichiers eux-mêmes.
 
 L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
@@ -7010,42 +7048,42 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 Der vorherige Zustand wird gespeichert, um ein Rückgängigmachen zu ermöglichen.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="577"/>
+        <location filename="../../modules/takeout/window.py" line="578"/>
         <source>Une copie binaire de chaque original sera conservée à côté du fichier.</source>
         <translation>Neben der Datei wird von jedem Original eine binäre Kopie aufbewahrt.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="581"/>
+        <location filename="../../modules/takeout/window.py" line="582"/>
         <source>Attention : {count} fichier(s) RAW seront modifiés sur place sans copie binaire. Cochez « Conserver une copie binaire de l&apos;original » pour garder l&apos;original.</source>
         <translation>Warnung: {count} RAW-Dateien werden an Ort und Stelle ohne Binärkopie geändert. Aktivieren Sie „Eine binäre Kopie des Originals behalten“, um das Original zu behalten.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="584"/>
+        <location filename="../../modules/takeout/window.py" line="585"/>
         <source>Continuer ?</source>
         <translation>Fortfahren?</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="585"/>
+        <location filename="../../modules/takeout/window.py" line="586"/>
         <source>Confirmer l&apos;application</source>
         <translation>Anwenden bestätigen</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="619"/>
+        <location filename="../../modules/takeout/window.py" line="620"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>Kann ohne ExifTool nicht rückgängig gemacht werden.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="624"/>
+        <location filename="../../modules/takeout/window.py" line="625"/>
         <source>Rien à annuler</source>
         <translation>Nichts rückgängig zu machen</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="625"/>
+        <location filename="../../modules/takeout/window.py" line="626"/>
         <source>Aucune application à annuler.</source>
         <translation>Keine Anwendung rückgängig zu machen.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="632"/>
+        <location filename="../../modules/takeout/window.py" line="633"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>Den Status wiederherstellen, bevor {date} auf die {count}-Datei(en) angewendet wird?</translation>
     </message>
@@ -8293,121 +8331,121 @@ Der vorherige Zustand wird gespeichert, um ein Rückgängigmachen zu ermögliche
 <context>
     <name>WelcomeDialog</name>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="736"/>
-        <location filename="../../launcher/welcome_dialog.py" line="765"/>
-        <location filename="../../launcher/welcome_dialog.py" line="886"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1293"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1294"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1311"/>
+        <location filename="../../launcher/welcome_dialog.py" line="767"/>
+        <location filename="../../launcher/welcome_dialog.py" line="796"/>
+        <location filename="../../launcher/welcome_dialog.py" line="917"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1342"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1343"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1360"/>
         <source>Bienvenue dans Azimut</source>
         <translation>Willkommen bei Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="766"/>
-        <location filename="../../launcher/welcome_dialog.py" line="888"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1296"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1312"/>
+        <location filename="../../launcher/welcome_dialog.py" line="797"/>
+        <location filename="../../launcher/welcome_dialog.py" line="919"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1345"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1361"/>
         <source>Quelques réglages, puis vous êtes prêt.</source>
         <translation>Ein paar Einstellungen, dann kann es losgehen.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1042"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1300"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1363"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1087"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1349"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1424"/>
         <source>Vos outils</source>
         <translation>Ihre Werkzeuge</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1043"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1305"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1365"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1088"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1354"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1426"/>
         <source>Six modules pour préparer, convertir, vérifier et ranger vos médias.</source>
         <translation>Sechs Module zum Vorbereiten, Konvertieren, Prüfen und Ordnen Ihrer Medien.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="883"/>
-        <location filename="../../launcher/welcome_dialog.py" line="956"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1009"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1310"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1341"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1357"/>
+        <location filename="../../launcher/welcome_dialog.py" line="914"/>
+        <location filename="../../launcher/welcome_dialog.py" line="999"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1054"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1359"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1398"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1418"/>
         <source>Aperçu en direct</source>
         <translation>Live-Vorschau</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="857"/>
-        <location filename="../../launcher/welcome_dialog.py" line="892"/>
-        <location filename="../../launcher/welcome_dialog.py" line="909"/>
-        <location filename="../../launcher/welcome_dialog.py" line="973"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1301"/>
+        <location filename="../../launcher/welcome_dialog.py" line="888"/>
+        <location filename="../../launcher/welcome_dialog.py" line="923"/>
+        <location filename="../../launcher/welcome_dialog.py" line="940"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1016"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1350"/>
         <source>Chaque choix s&apos;applique immédiatement ; l&apos;aperçu en tient compte.</source>
         <translation>Jede Auswahl wird sofort angewendet; die Vorschau zeigt sie.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1376"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1437"/>
         <source>Ignorer</source>
         <translation>Überspringen</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1378"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1439"/>
         <source>Fermer l&apos;accueil ; les réglages choisis sont conservés.</source>
         <translation>Willkommensbildschirm schließen; die gewählten Einstellungen bleiben erhalten.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1275"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1324"/>
         <source>Commencer</source>
         <translation>Loslegen</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="908"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1298"/>
+        <location filename="../../launcher/welcome_dialog.py" line="939"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1347"/>
         <source>Apparence</source>
         <translation>Aussehen</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="972"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1299"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1015"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1348"/>
         <source>Icônes</source>
         <translation>Symbole</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1277"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1326"/>
         <source>Ouvrir Azimut avec ces réglages. Vous pourrez les modifier dans Préférences.</source>
         <translation>Azimut mit diesen Einstellungen öffnen. Sie können sie später in den Einstellungen ändern.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1340"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1397"/>
         <source>Aperçu de la sélection de ligne</source>
         <translation>Vorschau der Zeilenmarkierung</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1399"/>
-        <source>Les icônes Papicons restent fixes ; choisissez Lucide Animées pour les voir s&apos;animer.</source>
-        <translation>Papicons bleiben starr; wählen Sie Lucide Animiert, um sie in Bewegung zu sehen.</translation>
+        <location filename="../../launcher/welcome_dialog.py" line="1460"/>
+        <source>Les icônes de ce pack restent fixes ; choisissez Lucide Animées pour les voir s&apos;animer.</source>
+        <translation>Die Symbole dieses Pakets bleiben starr; wählen Sie Lucide Animiert, um sie in Bewegung zu sehen.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1403"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1464"/>
         <source>Les animations sont réduites : l&apos;icône reste fixe. Désactivez « Réduire les animations » pour la voir bouger.</source>
         <translation>Animationen sind reduziert: Das Symbol bleibt starr. Deaktivieren Sie „Reduzieren Sie Animationen“, um es zu bewegen.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1407"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1468"/>
         <source>Survolez l&apos;icône : elle s&apos;anime lorsque les animations sont actives.</source>
         <translation>Bewegen Sie den Mauszeiger über das Symbol: Es animiert, wenn Animationen aktiv sind.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1431"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1492"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: Katalog folgt in Kürze, Rückfall auf Englisch, dann Französisch.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="856"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1297"/>
+        <location filename="../../launcher/welcome_dialog.py" line="887"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1346"/>
         <source>Choisissez votre langue</source>
         <translation>Wählen Sie Ihre Sprache</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1275"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1324"/>
         <source>Suivant</source>
         <translation>Weiter</translation>
     </message>
@@ -8420,32 +8458,32 @@ Der vorherige Zustand wird gespeichert, um ein Rückgängigmachen zu ermögliche
         <translation>Vorschau nicht verfügbar</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="304"/>
+        <location filename="../../ui/widgets.py" line="305"/>
         <source>disponible</source>
         <translation>verfügbar</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="304"/>
+        <location filename="../../ui/widgets.py" line="305"/>
         <source>facultatif ou incomplet</source>
         <translation>optional oder unvollständig</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="305"/>
+        <location filename="../../ui/widgets.py" line="306"/>
         <source>introuvable ou en erreur</source>
         <translation>nicht gefunden oder fehlerhaft</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="305"/>
+        <location filename="../../ui/widgets.py" line="306"/>
         <source>information</source>
         <translation>Information</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="306"/>
+        <location filename="../../ui/widgets.py" line="307"/>
         <source>état inconnu</source>
         <translation>unbekannter Zustand</translation>
     </message>
     <message>
-        <location filename="../../ui/table_widgets.py" line="238"/>
+        <location filename="../../ui/table_widgets.py" line="262"/>
         <source>Aucun élément</source>
         <translation>Keine Artikel</translation>
     </message>
@@ -8592,7 +8630,7 @@ Der vorherige Zustand wird gespeichert, um ein Rückgängigmachen zu ermögliche
 <context>
     <name>_TabCloseButton</name>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="1114"/>
+        <location filename="../../launcher/atlas_widgets.py" line="1421"/>
         <source>Fermer l&apos;onglet</source>
         <translation>Tab schließen</translation>
     </message>

@@ -1,7 +1,7 @@
 """Transitions animées du bouton de lancement et de son bouton Annuler.
 
 Quand un compte à rebours démarre, les deux boutons sont peints comme une seule
-capsule : l'icône et le libellé de lancement fusionnent au centre, le triangle
+capsule : l'icône et le libellé de lancement fusionnent au centre, l'icône
 devient le cercle du minuteur et la zone « Annuler » rouge apparaît par la
 droite, avec la même capsule élastique que les onglets d'Azimut. Au départ du
 traitement, la capsule se sépare en deux boutons. Si un bouton intermédiaire
@@ -11,6 +11,7 @@ en sens inverse, avec un cercle d'activité.
 """
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING, Callable
 
 from PySide6.QtCore import (
@@ -20,6 +21,7 @@ from PySide6.QtGui import QBrush, QColor, QFont, QFontMetricsF, QLinearGradient,
 from PySide6.QtWidgets import QGraphicsOpacityEffect, QPushButton, QWidget
 
 from azimut.ui import icons
+from azimut.ui import neumorphism as neu
 from azimut.ui.capsule import lerp_rect
 from azimut.ui.motion import clamp01, ease, ease_back, ease_io, lerp, mix, rounded_path
 from azimut.ui.theme import (
@@ -44,6 +46,11 @@ class ActionMorphOverlay(QWidget):
     CANCEL_MIN_MS = 720
     FRAME_MS = 33
     RADIUS = 6.0
+    RUN_TEXT_IN_START = 0.26        # début de l'apparition du libellé pendant la séparation
+    RUN_TEXT_IN_END = 0.96
+    RUN_FADE_CONTENT_END = 0.35     # fin de l'effacement du contenu pendant la disparition
+    CANCEL_GROW_END = 0.46          # largeur d'annulation atteinte avant l'apparition de son libellé
+    CANCEL_FADE_END = 0.42          # fin de l'effacement du contenu pendant la sortie d'annulation
 
     def __init__(self, run_button: CountdownButton, cancel_button: QPushButton,
                  parent: QWidget, *, action_layout: FlowLayout | None = None) -> None:
@@ -60,6 +67,10 @@ class ActionMorphOverlay(QWidget):
         self._progress = 0.0
         self._done_cb: Callable[[], None] | None = None
         self._running_text = ""
+        self._run_width_base = 0
+        self._run_width_target = 0
+        self._run_cancel_width = 0
+        self._run_width_applied: int | None = None
         self._run_idle_accessibility = (run_button.accessibleName(),
                                         run_button.accessibleDescription())
         self._timer_fraction = 1.0
@@ -97,6 +108,8 @@ class ActionMorphOverlay(QWidget):
 
     def set_running_text(self, text: str) -> None:
         self._running_text = str(text)
+        if self._state != "idle":
+            self._refresh_running_width()
         if self.isVisible():
             self.update()
 
@@ -121,6 +134,8 @@ class ActionMorphOverlay(QWidget):
         self._state = "countdown"
         self._progress = 0.0
         self._cancel_done = False
+        self._run_cancel_width = 0
+        self._apply_run_width()
         self._timer_fraction = self._run.countdown_fraction()
         self._timer_seconds = self._run.countdown_seconds()
         self._set_hidden(self._run, True)
@@ -182,6 +197,9 @@ class ActionMorphOverlay(QWidget):
         # Le cercle garde le dernier état affiché par le décompte pendant la séparation.
         self._state = "split"
         self._progress = 0.0
+        self._run_cancel_width = 0
+        self._run_width_base, self._run_width_target = self._measure_running_width()
+        self._apply_run_width()
         self._set_running_accessibility(True)
         self._style_cancel(True)
         self._pause_active = bool(self._pause is not None and not self._pause.isHidden())
@@ -198,6 +216,7 @@ class ActionMorphOverlay(QWidget):
 
     def on_cancel_requested(self) -> None:
         if self._state == "running":
+            self._measure_cancel_width()
             self._stop_anim()
             self._delay.stop()
             self._stop_tick()
@@ -248,6 +267,8 @@ class ActionMorphOverlay(QWidget):
         self._progress = 0.0
         self._cancel_done = False
         self._pause_active = False
+        self._run_cancel_width = 0
+        self._apply_run_width()
         self._set_running_accessibility(False)
         self._set_hidden(self._run, False)
         if self._pause is not None:
@@ -271,6 +292,7 @@ class ActionMorphOverlay(QWidget):
     def _finish_split(self) -> None:
         self._state = "running"
         self._progress = 1.0
+        self._apply_run_width()
         self._set_push_progress(1.0)
         self._cancel.show()
         self._set_hidden(self._cancel, False)
@@ -290,6 +312,7 @@ class ActionMorphOverlay(QWidget):
         self._stop_tick()
         self._state = "fade"
         self._progress = 0.0
+        self._apply_run_width()
         self._set_hidden(self._run, True)
         self._set_cancel_opacity(1.0)
         self._set_intercept(False)
@@ -302,6 +325,7 @@ class ActionMorphOverlay(QWidget):
             return
         self._state = "cancelling"
         self._progress = 1.0
+        self._apply_run_width()
         self.update()
         if self._cancel_done:
             self._schedule_cancel_exit()
@@ -341,6 +365,8 @@ class ActionMorphOverlay(QWidget):
         self._cancel_done = False
         self._pause_active = False
         self._external_work = False
+        self._run_cancel_width = 0
+        self._apply_run_width()
         self._set_running_accessibility(False)
         self._set_hidden(self._run, False)
         if self._pause is not None:
@@ -350,6 +376,98 @@ class ActionMorphOverlay(QWidget):
         self._hide_cancel_widget()
         self._set_intercept(False)
         self.hide()
+
+    # ── Largeur du bouton pendant le traitement ────────────────────────────
+    def _running_metrics(self, height: float) -> tuple[float, float, float]:
+        """Icône, espace icône-texte et marge de chaque côté du groupe peint."""
+        height = float(height or self._run.sizeHint().height() or 34)
+        return (float(self._run.iconSize().width()), max(4.0, height * 0.17),
+                max(8.0, height * 0.22))
+
+    def _measure_running_width(self) -> tuple[int, int]:
+        """Largeur de repos du bouton et largeur nécessaire pour afficher tout le libellé."""
+        base = self._run.idle_width()
+        icon, gap, pad = self._running_metrics(self._run.height())
+        text = self._running_text or self._run.text()
+        advance = QFontMetricsF(self._font()).horizontalAdvance(text)
+        needed = int(math.ceil(2.0 * pad + icon + gap + advance)) + 2
+        return base, max(base, needed)
+
+    def _cancelling_text(self) -> str:
+        """Libellé peint pendant l'annulation, ajusté au thème et à la langue."""
+        return self.tr("Annulation demandée…")
+
+    def _cancel_group_metrics(self, height: float) -> tuple[float, float, float]:
+        """Spinner, espace et avance du libellé du groupe d'annulation fusionné."""
+        height = float(height or self._run.sizeHint().height() or 34)
+        advance = QFontMetricsF(self._font()).horizontalAdvance(self._cancelling_text())
+        spinner = min(height * 0.62, self._run.height() * 0.66)
+        gap = max(4.0, height * 0.18)
+        return spinner, gap, advance
+
+    def _cancel_group_width(self, height: float) -> int:
+        """Largeur nécessaire au groupe spinner + libellé d'annulation, marges comprises."""
+        spinner, gap, advance = self._cancel_group_metrics(height)
+        _, _, pad = self._running_metrics(height)
+        return int(math.ceil(2.0 * pad + spinner + gap + advance)) + 2
+
+    def _measure_cancel_width(self) -> None:
+        """Élargit la capsule si la place réservée ne suffit pas au libellé d'annulation."""
+        _run, _cancel, combined = self._local_rects()
+        overhead = max(0.0, combined.width() - self._run.width())
+        needed = self._cancel_group_width(self._run.height()) - int(round(overhead))
+        self._run_cancel_width = max(self._run_width_target, needed)
+
+    def _refresh_running_width(self) -> None:
+        if self._state == "idle":
+            return
+        self._run_width_base, self._run_width_target = self._measure_running_width()
+        if self._state in ("cancel_merge", "cancelling", "cancel_exit"):
+            self._measure_cancel_width()
+        else:
+            self._run_cancel_width = 0
+        self._apply_run_width(force=True)
+
+    def _width_for_state(self) -> int | None:
+        base, target = self._run_width_base, self._run_width_target
+        cancel_target = max(target, self._run_cancel_width)
+        state = self._state
+        if state == "split":
+            # La largeur cible est atteinte avant que le libellé ne commence à apparaître.
+            t = ease_io(clamp01(self._progress / self.RUN_TEXT_IN_START))
+            width = int(round(lerp(base, target, t)))
+        elif state == "running":
+            width = target
+        elif state == "cancel_merge":
+            # La largeur d'annulation est atteinte avant l'apparition du groupe peint.
+            t = ease_io(clamp01(self._progress / self.CANCEL_GROW_END))
+            width = int(round(lerp(target, cancel_target, t)))
+        elif state == "cancelling":
+            width = cancel_target
+        elif state == "fade":
+            # Le contenu s'efface d'abord ; la largeur ne se replie qu'ensuite.
+            t = ease_io(clamp01((self._progress - self.RUN_FADE_CONTENT_END)
+                                / (1.0 - self.RUN_FADE_CONTENT_END)))
+            width = int(round(lerp(target, base, t)))
+        elif state == "cancel_exit":
+            # Le contenu d'annulation s'efface avant que la capsule ne se replie.
+            t = ease_io(clamp01((self._progress - self.CANCEL_FADE_END)
+                                / (1.0 - self.CANCEL_FADE_END)))
+            width = int(round(lerp(cancel_target, base, t)))
+        else:
+            return None
+        return width if width > base else None
+
+    def _apply_run_width(self, *, force: bool = False) -> None:
+        """Élargit le bouton (et pousse les actions qui suivent) pour le libellé de traitement."""
+        width = self._width_for_state()
+        if not force and width == self._run_width_applied:
+            return
+        self._run_width_applied = width
+        self._run.set_fit_width(width)
+        if self._action_layout is not None:
+            self._action_layout.relayout()
+        self._sync_geometry()
 
     # ── Animation ──────────────────────────────────────────────────────────
     def _animate(self, duration: int, done: Callable[[], None] | None = None) -> None:
@@ -369,6 +487,7 @@ class ActionMorphOverlay(QWidget):
     def _on_anim(self, value: object) -> None:
         self._progress = float(value)
         self._sync_push()
+        self._apply_run_width()
         self.update()
 
     def _on_anim_finished(self) -> None:
@@ -402,6 +521,10 @@ class ActionMorphOverlay(QWidget):
             self._tick.stop()
 
     def _on_theme(self, *_args: object) -> None:
+        if self._state != "idle":
+            # La police et le zoom peuvent changer la largeur nécessaire au libellé.
+            self._refresh_running_width()
+            QTimer.singleShot(0, self._refresh_running_width)
         if self.isVisible():
             self._sync_geometry()
             self.update()
@@ -606,7 +729,9 @@ class ActionMorphOverlay(QWidget):
         elif self._state == "running":
             self._paint_running(painter, run, 1.0, now)
         elif self._state == "fade":
-            self._paint_running(painter, run, 1.0 - clamp01(self._progress), now)
+            progress = clamp01(self._progress)
+            content = 1.0 - ease(clamp01(progress / self.RUN_FADE_CONTENT_END))
+            self._paint_running(painter, run, 1.0 - progress, now, content=content)
         elif self._state == "cancel_merge":
             self._paint_cancel_merge(painter, run, cancel, combined, now)
         elif self._state == "cancelling":
@@ -638,7 +763,7 @@ class ActionMorphOverlay(QWidget):
         icon_size = float(self._run.iconSize().width())
         play_alpha = 1.0 - ease(ring_t)
         if play_alpha > 0.004:
-            self._draw_icon(painter, "play", icon_x, run.center().y(), icon_size,
+            self._draw_icon(painter, self._run_icon_name(), icon_x, run.center().y(), icon_size,
                             ink, play_alpha)
         ring_alpha = ease(ring_t)
         if ring_alpha > 0.004:
@@ -708,7 +833,7 @@ class ActionMorphOverlay(QWidget):
         painter.restore()
         # Le bouton Pause éclôt entre les deux, avec la même capsule élastique.
         self._paint_split_pause(painter, combined, p)
-        # Côté lancement : le cercle redevient triangle et le texte se déploie.
+        # Côté lancement : le cercle redevient l'icône du bouton et le texte se déploie.
         ink = QColor(ink_on(action_color()))
         font = self._font()
         r_icon, _r_text, label, _tw = self._running_layout(run)
@@ -725,9 +850,10 @@ class ActionMorphOverlay(QWidget):
                              self._timer_fraction, self._timer_seconds, ink,
                              ring_alpha, grow)
         if play_t > 0.004:
-            self._draw_icon(painter, "play", icon_x, cap.center().y(), icon_size,
+            self._draw_icon(painter, self._run_icon_name(), icon_x, cap.center().y(), icon_size,
                             ink, play_t, scale=lerp(0.70, 1.0, ease_back(play_t)))
-        text_t = ease(clamp01((p - 0.26) / 0.70))
+        text_t = ease(clamp01((p - self.RUN_TEXT_IN_START)
+                              / (self.RUN_TEXT_IN_END - self.RUN_TEXT_IN_START)))
         if text_t > 0.004:
             tx = icon_x + icon_size / 2.0 + self._icon_gap(run)
             self._draw_text_left(painter, label, tx, cap.center().y(), font, ink, text_t)
@@ -765,7 +891,7 @@ class ActionMorphOverlay(QWidget):
         painter.restore()
 
     def _paint_running(self, painter: QPainter, run: QRectF, opacity: float,
-                       now: float) -> None:
+                       now: float, *, content: float = 1.0) -> None:
         if opacity <= 0.004:
             return
         painter.save()
@@ -776,9 +902,9 @@ class ActionMorphOverlay(QWidget):
         ink = QColor(ink_on(action_color()))
         font = self._font()
         icon_x, text_x, label, _tw = self._running_layout(run)
-        self._draw_icon(painter, "play", icon_x, run.center().y(),
-                        float(self._run.iconSize().width()), ink, 1.0)
-        self._draw_text_left(painter, label, text_x, run.center().y(), font, ink, 1.0)
+        self._draw_icon(painter, self._run_icon_name(), icon_x, run.center().y(),
+                        float(self._run.iconSize().width()), ink, content)
+        self._draw_text_left(painter, label, text_x, run.center().y(), font, ink, content)
         painter.restore()
 
     def _paint_cancel_merge(self, painter: QPainter, run: QRectF, cancel: QRectF,
@@ -829,7 +955,7 @@ class ActionMorphOverlay(QWidget):
                                  cancel_text_alpha)
         painter.setClipPath(rounded_path(cap, self.RADIUS), Qt.ClipOperation.IntersectClip)
         if play_alpha > 0.004:
-            self._draw_icon(painter, "play", lerp(r_icon, center_x, move_out),
+            self._draw_icon(painter, self._run_icon_name(), lerp(r_icon, center_x, move_out),
                             center_y, icon_size, ink, play_alpha)
         if rtext_alpha > 0.004:
             self._draw_text_left(painter, r_label, lerp(r_text, center_x, move_out),
@@ -864,24 +990,26 @@ class ActionMorphOverlay(QWidget):
         if label_alpha > 0.004:
             font = self._font()
             shift = spinner_x - layout_spinner_x
-            self._draw_text_left(painter, self.tr("Annulation demandée…"), text_x + shift,
+            self._draw_text_left(painter, self._cancelling_text(), text_x + shift,
                                  combined.center().y(), font, ink, label_alpha)
 
     def _paint_cancel_exit(self, painter: QPainter, run: QRectF, cancel: QRectF,
                            combined: QRectF, now: float) -> None:
         p = clamp01(self._progress)
-        k = ease_io(p)
         rtl = self._is_rtl()
-        width = lerp(combined.width(), run.width(), k)
+        shrink = ease_io(clamp01((p - self.CANCEL_FADE_END)
+                                 / (1.0 - self.CANCEL_FADE_END)))
+        end_width = float(self._run_width_base or self._run.idle_width() or run.width())
+        width = lerp(combined.width(), end_width, shrink)
         cap = QRectF(run.right() - width if rtl else run.left(), run.top(),
                      width, run.height())
-        seam = lerp(0.32, 1.0, k)
+        seam = lerp(0.32, 1.0, shrink)
         brush = self._merged_brush(cap, seam_frac=seam if cap.width() > run.width() + 1 else 1.0,
                                    rtl=rtl)
-        self._fill_capsule(painter, cap, brush, gloss=1.0 - ease(p))
+        self._fill_capsule(painter, cap, brush, gloss=1.0 - ease(shrink))
         painter.save()
         painter.setClipPath(rounded_path(cap, self.RADIUS), Qt.ClipOperation.IntersectClip)
-        fade = 1.0 - ease(clamp01(p / 0.42))
+        fade = 1.0 - ease(clamp01(p / self.CANCEL_FADE_END))
         if fade > 0.004:
             self._paint_cancelling_content(painter, cap, now, fade)
         ink = QColor(ink_on(action_color()))
@@ -891,7 +1019,7 @@ class ActionMorphOverlay(QWidget):
         play_t = ease(clamp01((p - 0.22) / 0.48))
         icon_x = lerp(run.center().x(), init_icon, ease_io(clamp01(p / 0.78)))
         if play_t > 0.004:
-            self._draw_icon(painter, "play", icon_x, cap.center().y(), icon_size,
+            self._draw_icon(painter, self._run_icon_name(), icon_x, cap.center().y(), icon_size,
                             ink, play_t, scale=lerp(0.68, 1.0, ease_back(play_t)))
         text_t = ease(clamp01((p - 0.34) / 0.62))
         if text_t > 0.004:
@@ -901,6 +1029,10 @@ class ActionMorphOverlay(QWidget):
         painter.restore()
 
     # ── Primitives de peinture ─────────────────────────────────────────────
+    def _run_icon_name(self) -> str:
+        """Pictogramme du bouton de lancement, « play » par défaut."""
+        return self._run.action_icon_name() or "play"
+
     def _font(self, weight: QFont.Weight = QFont.Weight.Normal) -> QFont:
         font = QFont(self._run.font())
         font.setWeight(weight)
@@ -926,9 +1058,8 @@ class ActionMorphOverlay(QWidget):
     def _running_layout(self, run: QRectF) -> tuple[float, float, str, float]:
         font = self._font()
         metrics = QFontMetricsF(font)
-        icon = float(self._run.iconSize().width())
-        gap = self._icon_gap(run)
-        avail = max(0.0, run.width() - 2.0 * max(8.0, run.height() * 0.22) - icon - gap)
+        icon, gap, pad = self._running_metrics(run.height())
+        avail = max(0.0, run.width() - 2.0 * pad - icon - gap)
         text = self._running_text or self._run.text()
         label = metrics.elidedText(text, Qt.TextElideMode.ElideRight, int(max(0.0, avail)))
         tw = metrics.horizontalAdvance(label)
@@ -962,12 +1093,7 @@ class ActionMorphOverlay(QWidget):
         return left + icon / 2.0, left + icon + gap, text, tw
 
     def _cancel_group_layout(self, combined: QRectF) -> tuple[float, float]:
-        font = self._font()
-        metrics = QFontMetricsF(font)
-        text = self.tr("Annulation demandée…")
-        tw = metrics.horizontalAdvance(text)
-        spinner = min(combined.height() * 0.62, self._run.height() * 0.66)
-        gap = max(4.0, combined.height() * 0.18)
+        spinner, gap, tw = self._cancel_group_metrics(combined.height())
         total = spinner + gap + tw
         left = combined.center().x() - total / 2.0
         return left + spinner / 2.0, left + spinner + gap
@@ -1025,6 +1151,10 @@ class ActionMorphOverlay(QWidget):
                       *, gloss: float = 0.0, alpha: float = 1.0) -> None:
         if rect.width() < 1.0 or rect.height() < 1.0 or alpha <= 0.004:
             return
+        if neu.is_active():
+            # Relief mat : même biseau que les boutons pleins, sans reflet de verre.
+            neu.paint_filled(painter, rect, self.RADIUS, brush, gloss=gloss, alpha=alpha)
+            return
         path = rounded_path(rect, self.RADIUS)
         painter.save()
         if alpha < 0.999:
@@ -1052,8 +1182,10 @@ class ActionMorphOverlay(QWidget):
         center = rect.left() - band + phase * (rect.width() + 2.0 * band)
         gradient = QLinearGradient(center - band / 2.0, rect.top(),
                                    center + band / 2.0, rect.top())
+        # En Neuromorphism le balayage reste un repère de mouvement, plus discret et mat.
+        peak = 14 if neu.is_active() else 26
         gradient.setColorAt(0.0, QColor(255, 255, 255, 0))
-        gradient.setColorAt(0.5, QColor(255, 255, 255, 26))
+        gradient.setColorAt(0.5, QColor(255, 255, 255, peak))
         gradient.setColorAt(1.0, QColor(255, 255, 255, 0))
         painter.save()
         painter.setClipPath(path, Qt.ClipOperation.IntersectClip)

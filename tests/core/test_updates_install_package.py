@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -20,10 +21,29 @@ pytestmark = pytest.mark.skipif(
 
 
 def _tools(monkeypatch, names: list[str], *, root: bool = False) -> None:
-    mapping = {name: f"/usr/bin/{name}" for name in names}
+    mapping = {name: f"/usr/bin/{name}"
+               for name in [*names, "mktemp", "cp", "wc", "sha256sum", "rm"]}
     monkeypatch.setattr(pkg, "_find_tool", lambda name: mapping.get(name))
     monkeypatch.setattr(pkg, "_immutable_ostree", lambda: False)
     monkeypatch.setattr(pkg.os, "geteuid", lambda: 0 if root else 1000, raising=False)
+
+
+def _expected(package: Path) -> dict[str, object]:
+    return {
+        "expected_size": package.stat().st_size,
+        "expected_sha256": hashlib.sha256(package.read_bytes()).hexdigest(),
+    }
+
+
+def _assert_wrapped(command: list[str], executable: str, package: Path, *,
+                    kind: InstallKind, prefix: list[str], manager_tail: list[str]) -> None:
+    assert command[:len(prefix)] == prefix
+    assert command[len(prefix):len(prefix) + 2] == ["/bin/sh", "-c"]
+    index = command.index(executable)
+    assert command[index - 5:index] == [
+        "azimut-update", kind.value, str(package), str(package.stat().st_size),
+        hashlib.sha256(package.read_bytes()).hexdigest()]
+    assert command[index:] == manager_tail
 
 
 def test_rpm_uses_dnf_with_pkexec(monkeypatch, tmp_path):
@@ -31,20 +51,26 @@ def test_rpm_uses_dnf_with_pkexec(monkeypatch, tmp_path):
     package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
     package.write_bytes(b"rpm")
     assert pkg.can_install_package(InstallKind.RPM) is True
-    assert pkg.package_install_command(InstallKind.RPM, package) == [
-        "/usr/bin/pkexec", "/usr/bin/dnf", "install", "-y", str(package)]
+    _assert_wrapped(
+        pkg.package_install_command(InstallKind.RPM, package, **_expected(package)),
+        "/usr/bin/dnf", package, kind=InstallKind.RPM, prefix=["/usr/bin/pkexec"],
+        manager_tail=["/usr/bin/dnf", "install", "-y"])
 
 
 def test_rpm_falls_back_to_zypper_then_rpm(monkeypatch, tmp_path):
     package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
     package.write_bytes(b"rpm")
     _tools(monkeypatch, ["pkexec", "zypper", "rpm"])
-    assert pkg.package_install_command(InstallKind.RPM, package) == [
-        "/usr/bin/pkexec", "/usr/bin/zypper", "--non-interactive", "install",
-        "--allow-unsigned-rpm", str(package)]
+    _assert_wrapped(
+        pkg.package_install_command(InstallKind.RPM, package, **_expected(package)),
+        "/usr/bin/zypper", package, kind=InstallKind.RPM, prefix=["/usr/bin/pkexec"],
+        manager_tail=["/usr/bin/zypper", "--non-interactive", "install",
+                      "--allow-unsigned-rpm"])
     _tools(monkeypatch, ["pkexec", "rpm"])
-    assert pkg.package_install_command(InstallKind.RPM, package) == [
-        "/usr/bin/pkexec", "/usr/bin/rpm", "-U", "--replacepkgs", str(package)]
+    _assert_wrapped(
+        pkg.package_install_command(InstallKind.RPM, package, **_expected(package)),
+        "/usr/bin/rpm", package, kind=InstallKind.RPM, prefix=["/usr/bin/pkexec"],
+        manager_tail=["/usr/bin/rpm", "-U", "--replacepkgs"])
 
 
 def test_deb_uses_apt_get_with_lock_wait_and_pkexec(monkeypatch, tmp_path):
@@ -52,31 +78,44 @@ def test_deb_uses_apt_get_with_lock_wait_and_pkexec(monkeypatch, tmp_path):
     package = tmp_path / "Azimut-0.3.0-linux-x86_64.deb"
     package.write_bytes(b"deb")
     assert pkg.can_install_package(InstallKind.DEB) is True
-    assert pkg.package_install_command(InstallKind.DEB, package) == [
-        "/usr/bin/pkexec", "/usr/bin/apt-get", "-o", "DPkg::Lock::Timeout=60",
-        "install", "-y", "--allow-downgrades", str(package)]
+    _assert_wrapped(
+        pkg.package_install_command(InstallKind.DEB, package, **_expected(package)),
+        "/usr/bin/apt-get", package, kind=InstallKind.DEB, prefix=["/usr/bin/pkexec"],
+        manager_tail=["/usr/bin/apt-get", "-o", "DPkg::Lock::Timeout=60",
+                      "install", "-y", "--allow-downgrades"])
 
 
 def test_downgrade_commands_use_explicit_rollback_flags(monkeypatch, tmp_path):
     package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
     package.write_bytes(b"rpm")
     _tools(monkeypatch, ["pkexec", "dnf", "zypper", "rpm"])
-    assert pkg.package_install_command(InstallKind.RPM, package, downgrade=True) == [
-        "/usr/bin/pkexec", "/usr/bin/dnf", "downgrade", "-y", str(package)]
+    _assert_wrapped(
+        pkg.package_install_command(InstallKind.RPM, package, downgrade=True,
+                                    **_expected(package)),
+        "/usr/bin/dnf", package, kind=InstallKind.RPM, prefix=["/usr/bin/pkexec"],
+        manager_tail=["/usr/bin/dnf", "downgrade", "-y"])
     _tools(monkeypatch, ["pkexec", "zypper", "rpm"])
-    assert pkg.package_install_command(InstallKind.RPM, package, downgrade=True) == [
-        "/usr/bin/pkexec", "/usr/bin/zypper", "--non-interactive", "install",
-        "--allow-unsigned-rpm", "--oldpackage", str(package)]
+    _assert_wrapped(
+        pkg.package_install_command(InstallKind.RPM, package, downgrade=True,
+                                    **_expected(package)),
+        "/usr/bin/zypper", package, kind=InstallKind.RPM, prefix=["/usr/bin/pkexec"],
+        manager_tail=["/usr/bin/zypper", "--non-interactive", "install",
+                      "--allow-unsigned-rpm", "--oldpackage"])
     _tools(monkeypatch, ["pkexec", "rpm"])
-    assert pkg.package_install_command(InstallKind.RPM, package, downgrade=True) == [
-        "/usr/bin/pkexec", "/usr/bin/rpm", "-U", "--replacepkgs", "--oldpackage",
-        str(package)]
+    _assert_wrapped(
+        pkg.package_install_command(InstallKind.RPM, package, downgrade=True,
+                                    **_expected(package)),
+        "/usr/bin/rpm", package, kind=InstallKind.RPM, prefix=["/usr/bin/pkexec"],
+        manager_tail=["/usr/bin/rpm", "-U", "--replacepkgs", "--oldpackage"])
     deb = tmp_path / "Azimut-0.3.0-linux-x86_64.deb"
     deb.write_bytes(b"deb")
     _tools(monkeypatch, ["pkexec", "apt-get"])
-    assert pkg.package_install_command(InstallKind.DEB, deb, downgrade=True) == [
-        "/usr/bin/pkexec", "/usr/bin/apt-get", "-o", "DPkg::Lock::Timeout=60",
-        "install", "-y", "--allow-downgrades", str(deb)]
+    _assert_wrapped(
+        pkg.package_install_command(InstallKind.DEB, deb, downgrade=True,
+                                    **_expected(deb)),
+        "/usr/bin/apt-get", deb, kind=InstallKind.DEB, prefix=["/usr/bin/pkexec"],
+        manager_tail=["/usr/bin/apt-get", "-o", "DPkg::Lock::Timeout=60",
+                      "install", "-y", "--allow-downgrades"])
 
 
 def test_install_system_package_passes_the_downgrade_flag(tmp_path, monkeypatch):
@@ -92,15 +131,22 @@ def test_install_system_package_passes_the_downgrade_flag(tmp_path, monkeypatch)
 
     pkg.install_system_package(package, InstallKind.RPM, expected_size=package.stat().st_size,
                                expected_sha256=digest, downgrade=True, runner=success)
-    assert seen == [pkg.package_install_command(InstallKind.RPM, package, downgrade=True)]
+    assert len(seen) == 1
+    command = seen[0]
+    assert command[:2] == ["/usr/bin/pkexec", "/bin/sh"]
+    assert "/usr/bin/dnf" in command
+    assert command[command.index("/usr/bin/dnf"):][:2] == ["/usr/bin/dnf", "downgrade"]
+    assert str(package) in command and command[-1] != str(package)
 
 
 def test_root_installs_without_pkexec(monkeypatch, tmp_path):
     _tools(monkeypatch, ["dnf"], root=True)
     package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
     package.write_bytes(b"rpm")
-    assert pkg.package_install_command(InstallKind.RPM, package) == [
-        "/usr/bin/dnf", "install", "-y", str(package)]
+    _assert_wrapped(
+        pkg.package_install_command(InstallKind.RPM, package, **_expected(package)),
+        "/usr/bin/dnf", package, kind=InstallKind.RPM, prefix=[],
+        manager_tail=["/usr/bin/dnf", "install", "-y"])
 
 
 def test_missing_pkexec_or_manager_disables_auto_install(monkeypatch, tmp_path):
@@ -109,12 +155,12 @@ def test_missing_pkexec_or_manager_disables_auto_install(monkeypatch, tmp_path):
     _tools(monkeypatch, ["dnf"])
     assert pkg.can_install_package(InstallKind.RPM) is False
     with pytest.raises(UpdateApplyError) as error:
-        pkg.package_install_command(InstallKind.RPM, package)
+        pkg.package_install_command(InstallKind.RPM, package, **_expected(package))
     assert error.value.code == "apply_package_auth_unavailable"
     _tools(monkeypatch, ["pkexec"])
     assert pkg.can_install_package(InstallKind.RPM) is False
     with pytest.raises(UpdateApplyError) as error:
-        pkg.package_install_command(InstallKind.RPM, package)
+        pkg.package_install_command(InstallKind.RPM, package, **_expected(package))
     assert error.value.code == "apply_package_tool_missing"
 
 
@@ -125,7 +171,7 @@ def test_immutable_ostree_disables_auto_install(monkeypatch, tmp_path):
     package.write_bytes(b"rpm")
     assert pkg.can_install_package(InstallKind.RPM) is False
     with pytest.raises(UpdateApplyError) as error:
-        pkg.package_install_command(InstallKind.RPM, package)
+        pkg.package_install_command(InstallKind.RPM, package, **_expected(package))
     assert error.value.code == "apply_package_tool_missing"
 
 
@@ -134,10 +180,11 @@ def test_package_command_rejects_other_kind_and_relative_path(monkeypatch, tmp_p
     wrong = tmp_path / "Azimut-0.3.0-linux-x86_64.deb"
     wrong.write_bytes(b"deb")
     with pytest.raises(UpdateApplyError) as error:
-        pkg.package_install_command(InstallKind.RPM, wrong)
+        pkg.package_install_command(InstallKind.RPM, wrong, **_expected(wrong))
     assert error.value.code == "apply_source_invalid"
     with pytest.raises(UpdateApplyError) as error:
-        pkg.package_install_command(InstallKind.RPM, Path("Azimut.rpm"))
+        pkg.package_install_command(InstallKind.RPM, Path("Azimut.rpm"),
+                                    expected_size=1, expected_sha256="0" * 64)
     assert error.value.code == "apply_source_invalid"
     assert pkg.can_install_package(InstallKind.APPIMAGE) is False
 
@@ -155,7 +202,8 @@ def test_install_system_package_verifies_hash_and_maps_exit_codes(tmp_path, monk
 
     pkg.install_system_package(package, InstallKind.RPM, expected_size=package.stat().st_size,
                                expected_sha256=digest, runner=success)
-    assert seen == [pkg.package_install_command(InstallKind.RPM, package)]
+    assert len(seen) == 1 and seen[0][:2] == ["/usr/bin/pkexec", "/bin/sh"]
+    assert seen[0][seen[0].index("/usr/bin/dnf"):] == ["/usr/bin/dnf", "install", "-y"]
 
     with pytest.raises(UpdateApplyError) as error:
         pkg.install_system_package(package, InstallKind.RPM, expected_size=1,
@@ -165,7 +213,9 @@ def test_install_system_package_verifies_hash_and_maps_exit_codes(tmp_path, monk
     def run_with(code: int):
         return lambda command, **_kwargs: SimpleNamespace(returncode=code, stdout="", stderr="")
 
-    for code, expected in ((126, "apply_package_auth_cancelled"),
+    for code, expected in ((123, "apply_source_invalid"),
+                           (125, "apply_package_failed"),
+                           (126, "apply_package_auth_cancelled"),
                            (127, "apply_package_auth_cancelled"),
                            (1, "apply_package_failed")):
         with pytest.raises(UpdateApplyError) as error:
@@ -182,6 +232,60 @@ def test_install_system_package_verifies_hash_and_maps_exit_codes(tmp_path, monk
                                    expected_size=package.stat().st_size,
                                    expected_sha256=digest, runner=timeout)
     assert error.value.code == "apply_package_timeout"
+
+
+def test_verified_wrapper_copies_and_checks_before_running_manager(tmp_path):
+    """Le gestionnaire reçoit une copie privée vérifiée, jamais le fichier du cache."""
+    package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
+    package.write_bytes(b"paquet verifie")
+    digest = hashlib.sha256(package.read_bytes()).hexdigest()
+    tools = {name: pkg._find_tool(name) for name in ("mktemp", "cp", "wc", "sha256sum", "rm")}
+    assert all(tools.values())
+    script = pkg._verified_install_script(tools)
+    manager = tmp_path / "manager.py"
+    marker = tmp_path / "manager-called.json"
+    manager.write_text(
+        "import json, os, stat, sys\n"
+        "target = sys.argv[-1]\n"
+        "with open(sys.argv[1], 'w', encoding='utf-8') as handle:\n"
+        "    json.dump({'path': target, 'mode': stat.S_IMODE(os.stat(target).st_mode),\n"
+        "               'dir_mode': stat.S_IMODE(os.stat(os.path.dirname(target)).st_mode),\n"
+        "               'content': open(target, 'rb').read().decode('utf-8')}, handle)\n",
+        encoding="utf-8")
+
+    def run(expected_sha: str):
+        command = ["/bin/sh", "-c", script, "azimut-update", "rpm", str(package),
+                   str(package.stat().st_size), expected_sha,
+                   sys.executable, str(manager), str(marker)]
+        return subprocess.run(command, capture_output=True, text=True, timeout=30)
+
+    result = run(digest)
+    assert result.returncode == 0, result.stderr
+    import json
+    seen = json.loads(marker.read_text(encoding="utf-8"))
+    assert seen["content"] == "paquet verifie"
+    assert seen["path"] != str(package) and seen["path"].endswith("/azimut.rpm")
+    assert seen["mode"] == 0o600 and seen["dir_mode"] == 0o700
+    assert not Path(seen["path"]).exists()             # dossier temporaire supprimé
+
+    marker.unlink()
+    failed = run("0" * 64)
+    assert failed.returncode == 123
+    assert not marker.exists()                          # gestionnaire jamais lancé
+
+
+def test_find_tool_ignores_a_hijacked_path(tmp_path, monkeypatch):
+    fake_dir = tmp_path / "faux-bin"
+    fake_dir.mkdir()
+    fake = fake_dir / "pkexec"
+    fake.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{fake_dir}{os.pathsep}{os.environ.get('PATH', '')}")
+    found = pkg._find_tool("pkexec")
+    assert found != str(fake)
+    if found is not None:
+        assert Path(found).resolve() != fake.resolve()
+        assert str(Path(found)).startswith(("/usr/", "/bin/", "/sbin/"))
 
 
 def test_remove_commands_prefer_dnf_zypper_rpm_and_apt_get(monkeypatch):

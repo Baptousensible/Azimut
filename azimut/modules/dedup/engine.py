@@ -1130,7 +1130,8 @@ def _fill_dimensions(groups: list[Group], hooks: Hooks) -> None:
         return
     hooks.status("Lecture des dimensions…")
     known_dimensions: dict[int, tuple[int, int]] = _native_batch_cache(
-        todo, native_dimensions_many, hooks, chunk_size=256)
+        todo, lambda paths: native_dimensions_many(paths, cancel=hooks.cancel),
+        hooks, chunk_size=256)
 
     def dimensions(item: FileItem) -> tuple[int, int]:
         known = known_dimensions.get(id(item))

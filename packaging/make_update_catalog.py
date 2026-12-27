@@ -5,7 +5,9 @@ date de génération. Il est signé avec la même clé Ed25519 que ``update.json
 l'interroge par défaut sur la dernière release ; frais, il impose la liaison au manifeste
 et son âge (24 h maximum). En mode automatique, un catalogue absent ou périmé (le
 catalogue d'une release expire au bout de 24 h) fait poursuivre avec le manifeste signé
-seul ; une signature ou une liaison invalide reste refusée. Une URL explicite
+seulement si sa version n'est pas antérieure à la dernière release publiée lue sur le flux
+GitHub ;
+une signature ou une liaison invalide reste refusée. Une URL explicite
 (``AZIMUT_UPDATE_CATALOG_URL`` ou ``catalog_url`` en Python) reste stricte : catalogue
 absent, périmé ou futur refusé. Une valeur vide désactive le catalogue.
 

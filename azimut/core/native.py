@@ -174,8 +174,14 @@ def _batch_workers(workers: Any) -> int:
         return 0
 
 
-def _batch_call(name: str, paths: Any, workers: Any, label: str) -> list[Any] | None:
-    """Appelle une sonde par lot ; None si l'extension ou son API par lot manque."""
+def _batch_call(name: str, paths: Any, workers: Any, label: str,
+                cancel: Any = None) -> list[Any] | None:
+    """Appelle une sonde par lot ; None si l'extension, l'API ou l'annulation l'exige.
+
+    Quand ``cancel`` est fourni, le lot est découpé en paquets de 32 et l'annulation est
+    vérifiée entre chaque paquet : un lot natif ne bloque plus l'interface ni l'arrêt
+    pendant toute la durée d'une longue liste de fichiers.
+    """
     module = load()
     function = getattr(module, name, None) if module is not None else None
     if not callable(function):
@@ -183,21 +189,37 @@ def _batch_call(name: str, paths: Any, workers: Any, label: str) -> list[Any] | 
     text_paths = _batch_paths(paths)
     if text_paths is None:
         return None
-    results = function(text_paths, _batch_workers(workers))
-    if len(results) != len(text_paths):
-        raise RuntimeError(f"résultat de sonde {label} par lot incomplet")
-    return list(results)
+    worker_count = _batch_workers(workers)
+    if cancel is None:
+        results = function(text_paths, worker_count)
+        if len(results) != len(text_paths):
+            raise RuntimeError(f"résultat de sonde {label} par lot incomplet")
+        return list(results)
+    results: list[Any] = []
+    for start in range(0, len(text_paths), 32):
+        if cancel():
+            return None
+        chunk = text_paths[start:start + 32]
+        part = function(chunk, worker_count)
+        if len(part) != len(chunk):
+            raise RuntimeError(f"résultat de sonde {label} par lot incomplet")
+        results.extend(part)
+    if cancel():
+        return None
+    return results
 
 
-def image_probe_many(paths: Any, workers: int = 0
+def image_probe_many(paths: Any, workers: int = 0, cancel: Any = None
                      ) -> list[tuple[int, int, int, bool | None] | None] | None:
-    """Sonde un lot d'images en parallèle ; None si l'extension ou son API par lot manque.
+    """Sonde un lot d'images en parallèle ; None si l'extension, l'API ou l'annulation manque.
 
     Chaque élément vaut le même résultat que :func:`image_probe`, ou None pour laisser
     l'appelant utiliser Pillow fichier par fichier. Un seul chemin non UTF-8 renvoie
     None pour tout le lot : le repli Python garde alors la main sans mélange d'ordres.
+    ``cancel`` est appelé entre des paquets de 32 fichiers ; s'il devient vrai, la sonde
+    rend la main sans attendre la fin du lot.
     """
-    results = _batch_call("image_probe_many", paths, workers, "d'images")
+    results = _batch_call("image_probe_many", paths, workers, "d'images", cancel=cancel)
     if results is None:
         return None
     return [_normalize_image_probe(result) for result in results]

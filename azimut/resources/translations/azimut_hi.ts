@@ -4,8 +4,7 @@
 <context>
     <name>ActionMorphOverlay</name>
     <message>
-        <location filename="../../ui/action_morph.py" line="874"/>
-        <location filename="../../ui/action_morph.py" line="974"/>
+        <location filename="../../ui/action_morph.py" line="398"/>
         <source>Annulation demandée…</source>
         <translation>रद्द करने का अनुरोध किया गया...</translation>
     </message>
@@ -27,7 +26,7 @@
 <context>
     <name>AppearancePreview</name>
     <message>
-        <location filename="../../ui/appearance_preview.py" line="43"/>
+        <location filename="../../ui/appearance_preview.py" line="46"/>
         <source>Aperçu en direct des réglages d&apos;apparence</source>
         <translation>उपस्थिति सेटिंग्स का लाइव पूर्वावलोकन</translation>
     </message>
@@ -81,7 +80,7 @@
     </message>
     <message>
         <location filename="../../launcher/atlas_window.py" line="339"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1374"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1435"/>
         <source>Version {version}</source>
         <translation>संस्करण {version}</translation>
     </message>
@@ -113,7 +112,7 @@
         <translation>लॉग और इतिहास</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="1143"/>
+        <location filename="../../launcher/atlas_widgets.py" line="1450"/>
         <source>Ce module n&apos;a pas pu être chargé.</source>
         <translation>यह मॉड्यूल लोड नहीं किया जा सका.</translation>
     </message>
@@ -234,32 +233,32 @@
         <translation>कोई मॉड्यूल उपलब्ध नहीं है.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="939"/>
+        <location filename="../../launcher/atlas_window.py" line="955"/>
         <source>Binaire(s) requis introuvable(s) : {list}. Indiquez leur chemin dans « Préférences… » ou déposez-les dans le dossier bin/.</source>
         <translation>आवश्यक बाइनरी नहीं मिली: {list}. &quot;प्राथमिकताएँ...&quot; में उनका पथ इंगित करें या उन्हें बिन/फ़ोल्डर में छोड़ दें।</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="986"/>
+        <location filename="../../launcher/atlas_window.py" line="1002"/>
         <source>Merci !</source>
         <translation>धन्यवाद !</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1175"/>
+        <location filename="../../launcher/atlas_window.py" line="1191"/>
         <source>Fermer les {count} onglets sélectionnés</source>
         <translation>{count} चयनित टैब बंद करें</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1177"/>
+        <location filename="../../launcher/atlas_window.py" line="1193"/>
         <source>Fermer l&apos;onglet</source>
         <translation>टैब बंद करें</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1187"/>
+        <location filename="../../launcher/atlas_window.py" line="1203"/>
         <source>{count} onglets sélectionnés — glissez pour les déplacer, Suppr pour les fermer.</source>
         <translation>{count} चयनित टैब - उन्हें स्थानांतरित करने के लिए खींचें, उन्हें बंद करने के लिए हटाएं।</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1334"/>
+        <location filename="../../launcher/atlas_window.py" line="1350"/>
         <source>Impossible d&apos;ouvrir {name}.
 
 {message}</source>
@@ -268,54 +267,54 @@
 {message}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1369"/>
+        <location filename="../../launcher/atlas_window.py" line="1385"/>
         <source>Les fichiers n&apos;ont pas pu être transmis au module.</source>
         <translation>फ़ाइलें मॉड्यूल में प्रेषित नहीं की जा सकीं.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1490"/>
+        <location filename="../../launcher/atlas_window.py" line="1506"/>
         <source>Relance impossible</source>
         <translation>पुनरारंभ विफल रहा</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1491"/>
+        <location filename="../../launcher/atlas_window.py" line="1507"/>
         <source>Azimut n&apos;a pas pu être relancé automatiquement. Fermez puis rouvrez l&apos;application.</source>
         <translation>अज़ीमुत को स्वचालित रूप से पुनः प्रारंभ नहीं किया जा सका. एप्लिकेशन को बंद करें और दोबारा खोलें.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1511"/>
+        <location filename="../../launcher/atlas_window.py" line="1527"/>
         <source>Traitements en cours</source>
         <translation>कार्य प्रगति पर हैं</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1512"/>
+        <location filename="../../launcher/atlas_window.py" line="1528"/>
         <source>Traitement en cours dans :
 {modules}</source>
         <translation>में चल रहा है:
 {modules}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1515"/>
+        <location filename="../../launcher/atlas_window.py" line="1531"/>
         <source>Fermer ces onglets interrompra les traitements en cours.</source>
         <translation>इन टैब को बंद करने से वर्तमान प्रसंस्करण बाधित हो जाएगा।</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1517"/>
+        <location filename="../../launcher/atlas_window.py" line="1533"/>
         <source>Fermer cet onglet interrompra le traitement en cours.</source>
         <translation>इस टैब को बंद करने से चल रहा कार्य रुक जाएगा।</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1519"/>
+        <location filename="../../launcher/atlas_window.py" line="1535"/>
         <source>Fermer Azimut interrompra les traitements en cours.</source>
         <translation>Azimut को बंद करने से चल रहे कार्य बंद हो जायेंगे।</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1521"/>
+        <location filename="../../launcher/atlas_window.py" line="1537"/>
         <source>Fermer quand même</source>
         <translation>फिर भी बंद करें</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1522"/>
+        <location filename="../../launcher/atlas_window.py" line="1538"/>
         <source>Annuler</source>
         <translation>रद्द करें</translation>
     </message>
@@ -787,239 +786,239 @@
 <context>
     <name>ConvertWindow</name>
     <message>
-        <location filename="../../modules/convert/window.py" line="50"/>
+        <location filename="../../modules/convert/window.py" line="51"/>
         <source>Fichier</source>
         <translation>फ़ाइल</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="51"/>
+        <location filename="../../modules/convert/window.py" line="52"/>
         <source>Type</source>
         <translation>दयालु</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="55"/>
+        <location filename="../../modules/convert/window.py" line="56"/>
         <source>Format et qualité</source>
         <translation>स्वरूप एवं गुणवत्ता</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="56"/>
+        <location filename="../../modules/convert/window.py" line="57"/>
         <source>État</source>
         <translation>राज्य</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="57"/>
+        <location filename="../../modules/convert/window.py" line="58"/>
         <source>Progression</source>
         <translation>प्रगति</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="61"/>
+        <location filename="../../modules/convert/window.py" line="62"/>
         <source>Tous</source>
         <translation>सभी</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="62"/>
+        <location filename="../../modules/convert/window.py" line="63"/>
         <source>Images</source>
         <translation>छवियाँ</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="63"/>
+        <location filename="../../modules/convert/window.py" line="64"/>
         <source>Vidéos</source>
         <translation>वीडियो</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="64"/>
+        <location filename="../../modules/convert/window.py" line="65"/>
         <source>Audios</source>
         <translation>ऑडियो</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="65"/>
+        <location filename="../../modules/convert/window.py" line="66"/>
         <source>Fichiers volumineux</source>
         <translation>बड़ी फ़ाइलें</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="70"/>
+        <location filename="../../modules/convert/window.py" line="71"/>
         <source>gris</source>
         <translation>स्लेटी</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="71"/>
+        <location filename="../../modules/convert/window.py" line="72"/>
         <source>bleu</source>
         <translation>नीला</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="72"/>
+        <location filename="../../modules/convert/window.py" line="73"/>
         <source>violet</source>
         <translation>बैंगनी</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="73"/>
+        <location filename="../../modules/convert/window.py" line="74"/>
         <source>orange</source>
         <translation>नारंगी</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="89"/>
+        <location filename="../../modules/convert/window.py" line="90"/>
         <source>Image</source>
         <translation>चित्र</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="90"/>
+        <location filename="../../modules/convert/window.py" line="91"/>
         <source>Vidéo</source>
         <translation>वीडियो</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="91"/>
+        <location filename="../../modules/convert/window.py" line="92"/>
         <source>Audio</source>
         <translation>ऑडियो</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="92"/>
+        <location filename="../../modules/convert/window.py" line="93"/>
         <source>Autre</source>
         <translation>अन्य</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="95"/>
+        <location filename="../../modules/convert/window.py" line="96"/>
         <source>En attente</source>
         <translation>होल्ड पर</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="96"/>
+        <location filename="../../modules/convert/window.py" line="97"/>
         <source>En cours</source>
         <translation>प्रगति पर है</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="97"/>
+        <location filename="../../modules/convert/window.py" line="98"/>
         <source>Terminé</source>
         <translation>खत्म</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="98"/>
+        <location filename="../../modules/convert/window.py" line="99"/>
         <source>Déjà converti</source>
         <translation>पहले ही परिवर्तित हो चुका है</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="99"/>
+        <location filename="../../modules/convert/window.py" line="100"/>
         <source>Encodeur manquant</source>
         <translation>एनकोडर गुम</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="100"/>
+        <location filename="../../modules/convert/window.py" line="101"/>
         <source>Non pris en charge</source>
         <translation>समर्थित नहीं</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="101"/>
+        <location filename="../../modules/convert/window.py" line="102"/>
         <source>Erreur</source>
         <translation>गलती</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="102"/>
+        <location filename="../../modules/convert/window.py" line="103"/>
         <source>Annulé</source>
         <translation>रद्द कर दिया गया</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="103"/>
+        <location filename="../../modules/convert/window.py" line="104"/>
         <source>Source conservée</source>
         <translation>स्रोत संरक्षित</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="104"/>
+        <location filename="../../modules/convert/window.py" line="105"/>
         <source>Copié</source>
         <translation>प्रतिलिपि</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="105"/>
+        <location filename="../../modules/convert/window.py" line="106"/>
         <source>JSON non copié</source>
         <translation>JSON कॉपी नहीं किया गया</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="124"/>
+        <location filename="../../modules/convert/window.py" line="125"/>
         <source>Niveau</source>
         <translation>स्तर</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="125"/>
+        <location filename="../../modules/convert/window.py" line="126"/>
         <source>Effort</source>
         <translation>प्रयास</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="126"/>
+        <location filename="../../modules/convert/window.py" line="127"/>
         <source>Compression</source>
         <translation>संपीड़न</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="127"/>
+        <location filename="../../modules/convert/window.py" line="128"/>
         <source>Profil</source>
         <translation>प्रोफ़ाइल</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="128"/>
+        <location filename="../../modules/convert/window.py" line="129"/>
         <source>Preset</source>
         <translation>प्रीसेट</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="129"/>
+        <location filename="../../modules/convert/window.py" line="130"/>
         <source>Distance</source>
         <translation>दूरी</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="130"/>
+        <location filename="../../modules/convert/window.py" line="131"/>
         <source>Qualité</source>
         <translation>गुणवत्ता</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="131"/>
+        <location filename="../../modules/convert/window.py" line="132"/>
         <source>Threads</source>
         <translation>थ्रेड्स</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="302"/>
+        <location filename="../../modules/convert/window.py" line="303"/>
         <source>Démarrer la conversion</source>
         <translation>रूपांतरण प्रारंभ करें</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="303"/>
+        <location filename="../../modules/convert/window.py" line="304"/>
         <source>Conversion en cours…</source>
         <translation>रूपांतरण जारी है…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="325"/>
+        <location filename="../../modules/convert/window.py" line="326"/>
         <source>Glissez ici des fichiers ou des dossiers à convertir
 (ou cliquez pour parcourir)</source>
         <translation>यहां कनवर्ट करने के लिए फ़ाइलों या फ़ोल्डरों को खींचें
 (या ब्राउज़ करने के लिए क्लिक करें)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="329"/>
+        <location filename="../../modules/convert/window.py" line="330"/>
         <source>Annuler l&apos;analyse du son</source>
         <translation>ऑडियो विश्लेषण रद्द करें</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="330"/>
+        <location filename="../../modules/convert/window.py" line="331"/>
         <source>Annuler l&apos;analyse du son en cours</source>
         <translation>चल रहे ऑडियो विश्लेषण को रद्द करें</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="338"/>
+        <location filename="../../modules/convert/window.py" line="339"/>
         <source>Afficher :</source>
         <translation>प्रदर्शन :</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="354"/>
+        <location filename="../../modules/convert/window.py" line="355"/>
         <source>Taille minimale des fichiers affichés</source>
         <translation>प्रदर्शित फ़ाइलों का न्यूनतम आकार</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="363"/>
+        <location filename="../../modules/convert/window.py" line="364"/>
         <source>Taille personnalisée…</source>
         <translation>प्रचलन आकार…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="368"/>
+        <location filename="../../modules/convert/window.py" line="369"/>
         <source>Retirer la sélection</source>
         <translation>चयन हटाएँ</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="369"/>
+        <location filename="../../modules/convert/window.py" line="370"/>
         <source>Vider la liste</source>
         <translation>स्पष्ट सूची</translation>
     </message>
@@ -1305,7 +1304,7 @@ Dossier(s) :
         <translation>परिवर्तित फ़ाइल में लिखी तारीख और स्थिति वाले JSON को आउटपुट फ़ोल्डर में कॉपी नहीं किया जाता है। कुछ भी हटाया नहीं गया है: JSON स्रोत फ़ोल्डर में रहता है। दूसरा JSON कॉपी किया गया है.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="184"/>
+        <location filename="../../modules/convert/window.py" line="185"/>
         <location filename="../../modules/convert/window.py" line="512"/>
         <location filename="../../modules/convert/window.py" line="628"/>
         <location filename="../../modules/convert/window.py" line="629"/>
@@ -1313,12 +1312,12 @@ Dossier(s) :
         <translation>सेटिंग्स</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="53"/>
+        <location filename="../../modules/convert/window.py" line="54"/>
         <source>Taille avant</source>
         <translation>सामने का आकार</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="54"/>
+        <location filename="../../modules/convert/window.py" line="55"/>
         <source>Taille après</source>
         <translation>बाद का आकार</translation>
     </message>
@@ -1747,7 +1746,7 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1788"/>
+        <location filename="../../ui/controls.py" line="1892"/>
         <source>Copié</source>
         <translation>प्रतिलिपि</translation>
     </message>
@@ -1755,12 +1754,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2135"/>
+        <location filename="../../ui/controls.py" line="2274"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>10 सेकंड में शुरू करने के लिए क्लिक करें। उलटी गिनती रद्द करने के लिए फिर से क्लिक करें या बटन दबाए रखें।</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2310"/>
+        <location filename="../../ui/controls.py" line="2473"/>
         <source>Temps restant : {seconds} s</source>
         <translation>शेष समय: {seconds} से</translation>
     </message>
@@ -1892,17 +1891,17 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>DedupWindow</name>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1718"/>
+        <location filename="../../modules/dedup/window.py" line="1723"/>
         <source>Choisir le journal d&apos;une quarantaine</source>
         <translation>एक संगरोध की डायरी का चयन करना</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1719"/>
+        <location filename="../../modules/dedup/window.py" line="1724"/>
         <source>Journal (journal.csv);;Fichiers CSV (*.csv)</source>
         <translation>लॉग (journal.csv);;CSV फ़ाइलें (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="723"/>
+        <location filename="../../modules/dedup/window.py" line="724"/>
         <source>Importer un dossier</source>
         <translation>फ़ोल्डर आयात करें</translation>
     </message>
@@ -1958,13 +1957,13 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="44"/>
-        <location filename="../../modules/dedup/window.py" line="182"/>
+        <location filename="../../modules/dedup/window.py" line="183"/>
         <source>Tous</source>
         <translation>सभी</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="45"/>
-        <location filename="../../modules/dedup/window.py" line="190"/>
+        <location filename="../../modules/dedup/window.py" line="191"/>
         <source>Doublons exacts</source>
         <translation>सटीक डुप्लिकेट</translation>
     </message>
@@ -1975,7 +1974,7 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="47"/>
-        <location filename="../../modules/dedup/window.py" line="213"/>
+        <location filename="../../modules/dedup/window.py" line="214"/>
         <source>Live Photos</source>
         <translation>लाइव तस्वीरें</translation>
     </message>
@@ -2011,13 +2010,13 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="59"/>
-        <location filename="../../modules/dedup/window.py" line="853"/>
+        <location filename="../../modules/dedup/window.py" line="858"/>
         <source>Garder</source>
         <translation>रखना</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="60"/>
-        <location filename="../../modules/dedup/window.py" line="855"/>
+        <location filename="../../modules/dedup/window.py" line="860"/>
         <source>Supprimer</source>
         <translation>मिटाना</translation>
     </message>
@@ -2098,7 +2097,7 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="82"/>
-        <location filename="../../modules/dedup/window.py" line="1653"/>
+        <location filename="../../modules/dedup/window.py" line="1658"/>
         <source>Appliquer les modifications</source>
         <translation>परिवर्तनों को लागू करें</translation>
     </message>
@@ -2118,37 +2117,37 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
         <translation>संगरोध फ़ाइलों को इसके log.csv से बदल देता है</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="90"/>
+        <location filename="../../modules/dedup/window.py" line="91"/>
         <source>Exporter le rapport…</source>
         <translation>रिपोर्ट निर्यात करें...</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="91"/>
+        <location filename="../../modules/dedup/window.py" line="92"/>
         <source>Enregistre le rapport complet des groupes en CSV</source>
         <translation>संपूर्ण समूह रिपोर्ट को CSV के रूप में सहेजता है</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="109"/>
+        <location filename="../../modules/dedup/window.py" line="110"/>
         <source>Dossiers</source>
         <translation>फ़ोल्डर</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="110"/>
+        <location filename="../../modules/dedup/window.py" line="111"/>
         <source>Dossier A :</source>
         <translation>फ़ोल्डर ए:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="111"/>
+        <location filename="../../modules/dedup/window.py" line="112"/>
         <source>Dossier B (facultatif) :</source>
         <translation>फ़ोल्डर बी (वैकल्पिक):</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="113"/>
+        <location filename="../../modules/dedup/window.py" line="114"/>
         <source>Protéger A (référence)</source>
         <translation>ए को सुरक्षित रखें (संदर्भ)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="114"/>
+        <location filename="../../modules/dedup/window.py" line="115"/>
         <source>Protéger A (référence)
 Fermé, les fichiers de A ne sont jamais proposés à la suppression.
 Cliquez pour ouvrir ou fermer le cadenas.</source>
@@ -2157,12 +2156,12 @@ Cliquez pour ouvrir ou fermer le cadenas.</source>
 पैडलॉक खोलने या बंद करने के लिए क्लिक करें।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="117"/>
+        <location filename="../../modules/dedup/window.py" line="118"/>
         <source>Protéger B (comparaison)</source>
         <translation>बी को सुरक्षित रखें (तुलना)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="118"/>
+        <location filename="../../modules/dedup/window.py" line="119"/>
         <source>Protéger B (comparaison)
 Fermé, les fichiers de B ne sont jamais proposés à la suppression.
 Cliquez pour ouvrir ou fermer le cadenas.</source>
@@ -2171,401 +2170,401 @@ Cliquez pour ouvrir ou fermer le cadenas.</source>
 पैडलॉक खोलने या बंद करने के लिए क्लिक करें।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="134"/>
+        <location filename="../../modules/dedup/window.py" line="135"/>
         <source>Échange les dossiers A et B</source>
         <translation>फ़ोल्डर ए और बी का आदान-प्रदान करें</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="135"/>
+        <location filename="../../modules/dedup/window.py" line="136"/>
         <source>Inverser les dossiers A et B</source>
         <translation>फ़ोल्डर ए और बी को उल्टा करें</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="157"/>
-        <location filename="../../modules/dedup/window.py" line="165"/>
+        <location filename="../../modules/dedup/window.py" line="158"/>
+        <location filename="../../modules/dedup/window.py" line="166"/>
         <source>Options</source>
         <translation>विकल्प</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="157"/>
+        <location filename="../../modules/dedup/window.py" line="158"/>
         <source>Résultats</source>
         <translation>परिणाम</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="170"/>
+        <location filename="../../modules/dedup/window.py" line="171"/>
         <source>Inclure les sous-dossiers</source>
         <translation>सबफ़ोल्डर शामिल करें</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="172"/>
+        <location filename="../../modules/dedup/window.py" line="173"/>
         <source>Photos, vidéos et audios uniquement</source>
         <translation>केवल फ़ोटो, वीडियो और ऑडियो</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="173"/>
+        <location filename="../../modules/dedup/window.py" line="174"/>
         <source>Ignorer les fichiers cachés</source>
         <translation>छुपी हुई फ़ाइलों पर ध्यान न दें</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="181"/>
+        <location filename="../../modules/dedup/window.py" line="182"/>
         <source> Ko</source>
         <translation> के.बी</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="184"/>
+        <location filename="../../modules/dedup/window.py" line="185"/>
         <source>Ignorer les fichiers plus petits que cette taille ; 0 analyse tout.</source>
         <translation>इस आकार से छोटी फ़ाइलों पर ध्यान न दें; 0 हर चीज़ का विश्लेषण करता है।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="186"/>
+        <location filename="../../modules/dedup/window.py" line="187"/>
         <source>Taille minimale :</source>
         <translation>न्यूनतम आकार:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="187"/>
+        <location filename="../../modules/dedup/window.py" line="188"/>
         <source>Portée de l&apos;analyse</source>
         <translation>विश्लेषण का दायरा</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="192"/>
+        <location filename="../../modules/dedup/window.py" line="193"/>
         <source>Contenu identique, quel que soit le nom (empreinte BLAKE2b).</source>
         <translation>समान सामग्री, नाम की परवाह किए बिना (BLAKE2b छाप)।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="193"/>
+        <location filename="../../modules/dedup/window.py" line="194"/>
         <source>Fichiers modifiés</source>
         <translation>संशोधित फ़ाइलें</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="195"/>
+        <location filename="../../modules/dedup/window.py" line="196"/>
         <source>Même chemin relatif dans A et B, mais contenu différent. Jamais proposés à la suppression.</source>
         <translation>ए और बी में समान सापेक्ष पथ, लेकिन सामग्री भिन्न। कभी भी हटाने का प्रस्ताव नहीं किया गया.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="197"/>
+        <location filename="../../modules/dedup/window.py" line="198"/>
         <source>Similaires</source>
         <translation>समान</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="198"/>
+        <location filename="../../modules/dedup/window.py" line="199"/>
         <source>Détecter les images visuellement proches (dHash) ; la tolérance règle l&apos;écart accepté.</source>
         <translation>दृष्टिगत रूप से नज़दीकी छवियों (dHash) का पता लगाएं; सहिष्णुता स्वीकृत विचलन को नियंत्रित करती है।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="209"/>
+        <location filename="../../modules/dedup/window.py" line="210"/>
         <source>Tolérance :</source>
         <translation>सहनशीलता :</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="214"/>
+        <location filename="../../modules/dedup/window.py" line="215"/>
         <source>Repère les paires IMG_1234.HEIC + IMG_1234.MOV (ou les noms convertis IMG_1234_heic.avif + IMG_1234_mov.webm). Elles sont seulement signalées, sauf si vous demandez d&apos;écarter la vidéo.</source>
         <translation>IMG_1234.HEIC + IMG_1234.MOV (या परिवर्तित नाम IMG_1234_heic.avif + IMG_1234_mov.webm) जोड़े ढूँढता है। जब तक आप वीडियो को ख़ारिज करने के लिए नहीं कहते तब तक उन्हें केवल फ़्लैग किया जाता है।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="223"/>
+        <location filename="../../modules/dedup/window.py" line="224"/>
         <source>Écarter la vidéo</source>
         <translation>वीडियो त्यागें</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="225"/>
+        <location filename="../../modules/dedup/window.py" line="226"/>
         <source>Proposer la vidéo à la suppression ; la photo est conservée.</source>
         <translation>वीडियो को हटाने का प्रस्ताव रखें; फोटो संरक्षित है.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="233"/>
+        <location filename="../../modules/dedup/window.py" line="234"/>
         <source>Durée max :</source>
         <translation>अधिकतम अवधि:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="239"/>
+        <location filename="../../modules/dedup/window.py" line="240"/>
         <source>Détection</source>
         <translation>खोज</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="247"/>
+        <location filename="../../modules/dedup/window.py" line="248"/>
         <source>Proposition automatique :</source>
         <translation>स्वचालित प्रस्ताव:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="259"/>
+        <location filename="../../modules/dedup/window.py" line="260"/>
         <source>Mode de suppression :</source>
         <translation>विलोपन मोड:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="260"/>
+        <location filename="../../modules/dedup/window.py" line="261"/>
         <source>Dossiers vides</source>
         <translation>खाली फ़ोल्डर</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="261"/>
+        <location filename="../../modules/dedup/window.py" line="262"/>
         <source>Supprimer les dossiers devenus vides après les suppressions.</source>
         <translation>उन फ़ोल्डरों को हटा दें जो हटाने के बाद खाली हो गए हैं।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="264"/>
+        <location filename="../../modules/dedup/window.py" line="265"/>
         <source>Dossier de quarantaine :</source>
         <translation>क्वारंटीन फ़ोल्डर:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="267"/>
+        <location filename="../../modules/dedup/window.py" line="268"/>
         <source>Traitement</source>
         <translation>इलाज</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="291"/>
+        <location filename="../../modules/dedup/window.py" line="292"/>
         <source>Afficher :</source>
         <translation>प्रदर्शन :</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="297"/>
+        <location filename="../../modules/dedup/window.py" line="298"/>
         <source>Rechercher un nom ou un dossier…</source>
         <translation>कोई नाम या फ़ोल्डर खोजें...</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="299"/>
+        <location filename="../../modules/dedup/window.py" line="300"/>
         <source>Filtrer les groupes par nom de fichier ou par dossier (Ctrl+F).</source>
         <translation>फ़ाइल नाम या फ़ोल्डर (Ctrl+F) के आधार पर समूहों को फ़िल्टर करें।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="323"/>
+        <location filename="../../modules/dedup/window.py" line="324"/>
         <source>Tout déplier</source>
         <translation>सभी का विस्तार</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="328"/>
+        <location filename="../../modules/dedup/window.py" line="329"/>
         <source>Tout replier</source>
         <translation>सभी को संकुचित करें</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="333"/>
-        <location filename="../../modules/dedup/window.py" line="335"/>
-        <location filename="../../modules/dedup/window.py" line="487"/>
+        <location filename="../../modules/dedup/window.py" line="334"/>
+        <location filename="../../modules/dedup/window.py" line="336"/>
+        <location filename="../../modules/dedup/window.py" line="488"/>
         <source>Plein écran</source>
         <translation>पूरी स्क्रीन</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="337"/>
+        <location filename="../../modules/dedup/window.py" line="338"/>
         <source>Afficher les résultats en plein écran, ou revenir à la fenêtre normale (F11)</source>
         <translation>पूर्ण स्क्रीन में परिणाम देखें, या सामान्य विंडो पर लौटें (F11)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="486"/>
+        <location filename="../../modules/dedup/window.py" line="487"/>
         <source>Quitter le plein écran</source>
         <translation>पूरी स्क्रीन से बाहर निकलें</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="629"/>
+        <location filename="../../modules/dedup/window.py" line="630"/>
         <source>Corrections manuelles</source>
         <translation>मैन्युअल सुधार</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="853"/>
+        <location filename="../../modules/dedup/window.py" line="858"/>
         <source>Garder la sélection</source>
         <translation>चयन जारी रखें</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="855"/>
+        <location filename="../../modules/dedup/window.py" line="860"/>
         <source>Proposer la sélection à la suppression (Suppr)</source>
         <translation>हटाने के लिए चयन का प्रस्ताव करें (हटाएं)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="857"/>
+        <location filename="../../modules/dedup/window.py" line="862"/>
         <source>Tout supprimer</source>
         <translation>सभी हटा दो</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="858"/>
+        <location filename="../../modules/dedup/window.py" line="863"/>
         <source>Proposer tous les fichiers du groupe sélectionné à la suppression (les fichiers protégés sont conservés)</source>
         <translation>चयनित समूह की सभी फ़ाइलों को हटाने के लिए प्रस्तावित करें (संरक्षित फ़ाइलें रखी जाती हैं)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="861"/>
+        <location filename="../../modules/dedup/window.py" line="866"/>
         <source>Garder uniquement celui-ci</source>
         <translation>बस यही रखो</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="862"/>
+        <location filename="../../modules/dedup/window.py" line="867"/>
         <source>Garder ce fichier, proposer les autres du groupe</source>
         <translation>इस फ़ाइल को रखें, समूह के अन्य लोगों को प्रस्तावित करें</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="864"/>
+        <location filename="../../modules/dedup/window.py" line="869"/>
         <source>Proposition auto pour la sélection</source>
         <translation>चयन के लिए ऑटो प्रस्ताव</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="865"/>
+        <location filename="../../modules/dedup/window.py" line="870"/>
         <source>Appliquer la stratégie choisie à la sélection</source>
         <translation>चुनी गई रणनीति को चयन पर लागू करें</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1602"/>
+        <location filename="../../modules/dedup/window.py" line="1607"/>
         <source>Les options ou dossiers ont changé depuis l&apos;analyse : relancez l&apos;analyse pour des résultats à jour.</source>
         <translation>स्कैन के बाद विकल्प या फ़ोल्डर बदल गए हैं: अद्यतित परिणामों के लिए स्कैन फिर से चलाएँ।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1765"/>
+        <location filename="../../modules/dedup/window.py" line="1770"/>
         <source>Export impossible : {error}</source>
         <translation>निर्यात असंभव: {error}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1767"/>
+        <location filename="../../modules/dedup/window.py" line="1772"/>
         <source>Rapport exporté ({rows} ligne(s)) : {path}</source>
         <translation>निर्यातित रिपोर्ट ({rows} लाइन): {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="642"/>
+        <location filename="../../modules/dedup/window.py" line="643"/>
         <source>Espace : bascule Garder / Supprimer · Suppr : Supprimer · Double-clic : lire (audio, vidéo) ou ouvrir le fichier</source>
         <translation>स्पेस: रखें / हटाएं टॉगल · हटाएं: हटाएं · डबल-क्लिक करें: चलाएं (ऑडियो, वीडियो) या फ़ाइल खोलें</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="654"/>
+        <location filename="../../modules/dedup/window.py" line="655"/>
         <source>Aperçu et corrections</source>
         <translation>अवलोकन और सुधार</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1225"/>
+        <location filename="../../modules/dedup/window.py" line="1230"/>
         <source>Groupe {id} · {kind} · {count} fichiers · gain : {gain}</source>
         <translation>समूह {id} · {kind} · {count} फ़ाइलें · लाभ: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1102"/>
-        <location filename="../../modules/dedup/window.py" line="1234"/>
+        <location filename="../../modules/dedup/window.py" line="1107"/>
+        <location filename="../../modules/dedup/window.py" line="1239"/>
         <source> · protégé</source>
         <translation> · संरक्षित</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="919"/>
+        <location filename="../../modules/dedup/window.py" line="924"/>
         <source>Choisissez le dossier A.</source>
         <translation>फ़ोल्डर A चुनें.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="923"/>
+        <location filename="../../modules/dedup/window.py" line="928"/>
         <source>Dossier A introuvable : {path}</source>
         <translation>फ़ोल्डर A नहीं मिला: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="929"/>
+        <location filename="../../modules/dedup/window.py" line="934"/>
         <source>Dossier B introuvable : {path}</source>
         <translation>फ़ोल्डर B नहीं मिला: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="932"/>
+        <location filename="../../modules/dedup/window.py" line="937"/>
         <source>A et B sont le même dossier : recherche dans A seulement.</source>
         <translation>A और B एक ही फ़ोल्डर हैं: केवल A में खोजें।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="937"/>
+        <location filename="../../modules/dedup/window.py" line="942"/>
         <source>A est protégé et B est vide : aucun fichier ne sera proposé à la suppression.</source>
         <translation>ए सुरक्षित है और बी खाली है: हटाने के लिए कोई फ़ाइल पेश नहीं की जाएगी।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="939"/>
+        <location filename="../../modules/dedup/window.py" line="944"/>
         <source>A et B sont protégés : aucun fichier ne sera proposé à la suppression.</source>
         <translation>ए और बी सुरक्षित हैं: हटाने के लिए कोई फ़ाइल पेश नहीं की जाएगी।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="945"/>
+        <location filename="../../modules/dedup/window.py" line="950"/>
         <source>Cochez au moins une détection : doublons exacts, images similaires, Live Photos ou fichiers modifiés (avec un dossier B).</source>
         <translation>कम से कम एक पहचान की जाँच करें: सटीक डुप्लिकेट, समान छवियां, Live Photos या संशोधित फ़ाइलें (बी फ़ोल्डर के साथ)।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="975"/>
+        <location filename="../../modules/dedup/window.py" line="980"/>
         <source>Analyse en cours…</source>
         <translation>विश्लेषण प्रगति पर है...</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="983"/>
+        <location filename="../../modules/dedup/window.py" line="988"/>
         <source>Échec de l&apos;analyse : {message}</source>
         <translation>पार्स विफल: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="984"/>
+        <location filename="../../modules/dedup/window.py" line="989"/>
         <source>Analyse annulée.</source>
         <translation>विश्लेषण रद्द कर दिया गया.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1005"/>
+        <location filename="../../modules/dedup/window.py" line="1010"/>
         <source>Aucun doublon trouvé.</source>
         <translation>कोई डुप्लिकेट नहीं मिला.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1258"/>
+        <location filename="../../modules/dedup/window.py" line="1263"/>
         <source>Aucune analyse effectuée.</source>
         <translation>कोई विश्लेषण नहीं किया गया.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1261"/>
+        <location filename="../../modules/dedup/window.py" line="1266"/>
         <source>{scanned} fichier(s) analysé(s) · {count} groupe(s) · {files} fichier(s) concerné(s) · gain libérable : {gain}</source>
         <translation>{scanned} फ़ाइल(फ़ाइलों) का विश्लेषण किया गया · {count} समूह · संबंधित {files} फ़ाइल(फ़ाइलें) · रिलीज़ करने योग्य लाभ: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1265"/>
+        <location filename="../../modules/dedup/window.py" line="1270"/>
         <source> · {count} fichier(s) ignoré(s) (taille)</source>
         <translation> · {count} उपेक्षित फ़ाइल(फ़ाइलें) (आकार)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1268"/>
+        <location filename="../../modules/dedup/window.py" line="1273"/>
         <source> · résultats obsolètes : relancez l&apos;analyse</source>
         <translation> · अप्रचलित परिणाम: विश्लेषण पुनः चलाएँ</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1272"/>
+        <location filename="../../modules/dedup/window.py" line="1277"/>
         <source> · {visible} groupe(s) affiché(s)</source>
         <translation> · {visible} प्रदर्शित समूह</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1356"/>
+        <location filename="../../modules/dedup/window.py" line="1361"/>
         <source>Côté {side}</source>
         <translation>{side} पक्ष</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1358"/>
+        <location filename="../../modules/dedup/window.py" line="1363"/>
         <source> (protégé)</source>
         <translation> (संरक्षित)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1360"/>
+        <location filename="../../modules/dedup/window.py" line="1365"/>
         <source>Taille : {size}</source>
         <translation>आकार: {size}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1361"/>
+        <location filename="../../modules/dedup/window.py" line="1366"/>
         <source>Modifié : {date}</source>
         <translation>संशोधित: {date}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1363"/>
+        <location filename="../../modules/dedup/window.py" line="1368"/>
         <source>Dimensions : {dimensions}</source>
         <translation>आयाम: {dimensions}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1365"/>
+        <location filename="../../modules/dedup/window.py" line="1370"/>
         <source>Durée : {seconds} s</source>
         <translation>अवधि: {seconds} s</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1367"/>
+        <location filename="../../modules/dedup/window.py" line="1372"/>
         <source>Empreinte : {digest}…</source>
         <translation>फ़िंगरप्रिंट: {digest}…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1368"/>
+        <location filename="../../modules/dedup/window.py" line="1373"/>
         <source>Action : {action}</source>
         <translation>क्रिया: {action}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1371"/>
+        <location filename="../../modules/dedup/window.py" line="1376"/>
         <source>Groupe {id} ({kind})</source>
         <translation>समूह {id} ({kind})</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1400"/>
+        <location filename="../../modules/dedup/window.py" line="1405"/>
         <source>Groupe {id}</source>
         <translation>समूह {id}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1401"/>
+        <location filename="../../modules/dedup/window.py" line="1406"/>
         <source>{count} fichiers · {kind}
 Taille totale : {size}
 Gain libérable : {gain}</source>
@@ -2574,67 +2573,67 @@ Gain libérable : {gain}</source>
 जारी करने योग्य लाभ: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1407"/>
+        <location filename="../../modules/dedup/window.py" line="1412"/>
         <source>Sélectionnez un fichier, ou deux fichiers du même groupe pour les comparer.</source>
         <translation>उनकी तुलना करने के लिए एक ही समूह से एक फ़ाइल या दो फ़ाइलों का चयन करें।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1408"/>
+        <location filename="../../modules/dedup/window.py" line="1413"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>{count} चयनित फ़ाइल</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1470"/>
+        <location filename="../../modules/dedup/window.py" line="1475"/>
         <source>Impossible d&apos;ouvrir : {path}</source>
         <translation>खोल नहीं सका: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1510"/>
+        <location filename="../../modules/dedup/window.py" line="1515"/>
         <source>Sélectionnez un groupe (ou un fichier de ce groupe) pour tout y supprimer.</source>
         <translation>किसी समूह (या उस समूह में एक फ़ाइल) की सभी चीज़ों को हटाने के लिए उसका चयन करें।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1515"/>
+        <location filename="../../modules/dedup/window.py" line="1520"/>
         <source>Aucun fichier à supprimer : les fichiers de ce groupe sont protégés.</source>
         <translation>हटाने के लिए कोई फ़ाइल नहीं: इस समूह की फ़ाइलें सुरक्षित हैं।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1523"/>
+        <location filename="../../modules/dedup/window.py" line="1528"/>
         <source>{count} fichier(s) proposé(s) à la suppression dans {groups} groupe(s).</source>
         <translation>{groups} समूह(समूहों) में {count} फ़ाइल(फ़ाइलों) को हटाने के लिए प्रस्तावित किया गया है।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1527"/>
+        <location filename="../../modules/dedup/window.py" line="1532"/>
         <source>{count} fichier(s) protégé(s) conservé(s).</source>
         <translation>{count} संरक्षित फ़ाइल(फ़ाइलें) बरकरार रखी गईं।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1549"/>
+        <location filename="../../modules/dedup/window.py" line="1554"/>
         <source>Sélectionnez un seul fichier pour « Garder uniquement celui-ci ».</source>
         <translation>&quot;केवल यही रखें&quot; के लिए एक फ़ाइल का चयन करें।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1585"/>
+        <location filename="../../modules/dedup/window.py" line="1590"/>
         <source>Dossier de quarantaine invalide : {path} ({error})</source>
         <translation>अमान्य संगरोध रिकॉर्ड: {path} ({error})</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1591"/>
+        <location filename="../../modules/dedup/window.py" line="1596"/>
         <source>Le dossier de quarantaine n&apos;est pas un dossier : {path}</source>
         <translation>संगरोध फ़ोल्डर एक फ़ोल्डर नहीं है: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1593"/>
+        <location filename="../../modules/dedup/window.py" line="1598"/>
         <source>Le dossier de quarantaine n&apos;est pas accessible en écriture : {path}</source>
         <translation>संगरोध फ़ोल्डर लिखने योग्य नहीं है: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1606"/>
+        <location filename="../../modules/dedup/window.py" line="1611"/>
         <source>Aucun fichier proposé à la suppression.</source>
         <translation>हटाने के लिए कोई फ़ाइल प्रस्तावित नहीं है.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1614"/>
+        <location filename="../../modules/dedup/window.py" line="1619"/>
         <source>Aucun fichier ne sera conservé dans {groups} groupe(s) ({files} fichier(s)).
 Tous les fichiers de ces groupes seront supprimés.
 
@@ -2645,12 +2644,12 @@ Tous les fichiers de ces groupes seront supprimés.
 </translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1624"/>
+        <location filename="../../modules/dedup/window.py" line="1629"/>
         <source>Choisissez le dossier de quarantaine.</source>
         <translation>संगरोध फ़ोल्डर चुनें.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1632"/>
+        <location filename="../../modules/dedup/window.py" line="1637"/>
         <source>{count} fichier(s) ({size}) vont être déplacés dans un dossier « Quarantaine_… » créé dans :
 {folder}
 
@@ -2661,7 +2660,7 @@ L&apos;opération est réversible grâce au journal.csv.</source>
 journal.csv की बदौलत ऑपरेशन प्रतिवर्ती है।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1642"/>
+        <location filename="../../modules/dedup/window.py" line="1647"/>
         <source>
 
 Attention : la quarantaine sera créée à l&apos;intérieur du dossier analysé « {path} ».</source>
@@ -2670,79 +2669,79 @@ Attention : la quarantaine sera créée à l&apos;intérieur du dossier analysé
 चेतावनी: संगरोध विश्लेषण किए गए फ़ोल्डर &quot;{path}&quot; के अंदर बनाया जाएगा।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1647"/>
+        <location filename="../../modules/dedup/window.py" line="1652"/>
         <source>{count} fichier(s) ({size}) vont être envoyés à la corbeille du système.</source>
         <translation>{count} फ़ाइल (फ़ाइलें) ({size}) सिस्टम ट्रैश में भेजी जाएंगी।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1651"/>
+        <location filename="../../modules/dedup/window.py" line="1656"/>
         <source>{count} fichier(s) ({size}) vont être supprimés DÉFINITIVEMENT.
 Cette opération est irréversible.</source>
         <translation>{count} फ़ाइल (फ़ाइलें) ({size}) स्थायी रूप से हटा दी जाएंगी।
 यह ऑपरेशन अपरिवर्तनीय है.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1653"/>
+        <location filename="../../modules/dedup/window.py" line="1658"/>
         <source>Aucun fichier conservé</source>
         <translation>कोई फ़ाइल नहीं रखी गई</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1654"/>
+        <location filename="../../modules/dedup/window.py" line="1659"/>
         <source>Continuer ?</source>
         <translation>जारी रखना ?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1658"/>
+        <location filename="../../modules/dedup/window.py" line="1663"/>
         <source>Dernière confirmation</source>
         <translation>अंतिम पुष्टि</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1659"/>
+        <location filename="../../modules/dedup/window.py" line="1664"/>
         <source>Supprimer définitivement {count} fichier(s) sans passer par la corbeille ?</source>
         <translation>कूड़ेदान में जाए बिना {count} फ़ाइल(फ़ाइलों) को स्थायी रूप से हटाएं?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1672"/>
+        <location filename="../../modules/dedup/window.py" line="1677"/>
         <source>Échec de l&apos;application : {message}</source>
         <translation>एप्लिकेशन विफल: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1687"/>
+        <location filename="../../modules/dedup/window.py" line="1692"/>
         <source>Journal de quarantaine : {path}</source>
         <translation>संगरोध लॉग: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1689"/>
+        <location filename="../../modules/dedup/window.py" line="1694"/>
         <source>{count} dossier(s) vidé(s) supprimé(s).</source>
         <translation>{count} खाली फ़ोल्डर हटा दिया गया।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1693"/>
+        <location filename="../../modules/dedup/window.py" line="1698"/>
         <source>{skipped} fichier(s) ignoré(s) par sécurité, {errors} erreur(s) : consultez le journal.</source>
         <translation>सुरक्षा के लिए {skipped} फ़ाइल(फ़ाइलों) को अनदेखा किया गया, {errors} त्रुटि(त्रुटियाँ): लॉग से परामर्श लें।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1697"/>
+        <location filename="../../modules/dedup/window.py" line="1702"/>
         <source>Libéré : {size}. Relancez une analyse pour actualiser les résultats.</source>
         <translation>जारी: {size}. परिणामों को अपडेट करने के लिए दोबारा स्कैन चलाएँ।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1701"/>
+        <location filename="../../modules/dedup/window.py" line="1706"/>
         <source>Envoyé à la corbeille : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>ट्रैश में भेजा गया: {size} (अभी तक जारी नहीं हुआ)। परिणामों को अपडेट करने के लिए दोबारा स्कैन चलाएँ।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1706"/>
+        <location filename="../../modules/dedup/window.py" line="1711"/>
         <source>Déplacé en quarantaine : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>संगरोध में ले जाया गया: {size} (अभी तक जारी नहीं किया गया)। परिणामों को अपडेट करने के लिए दोबारा स्कैन चलाएँ।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1729"/>
+        <location filename="../../modules/dedup/window.py" line="1734"/>
         <source>Journal non vérifiable</source>
         <translation>असत्यापित लॉग</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1730"/>
+        <location filename="../../modules/dedup/window.py" line="1735"/>
         <source>Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).
 
 La restauration déplacera des fichiers vers les emplacements qu&apos;il indique. Ne continuez que si vous faites entièrement confiance à ce journal.
@@ -2755,37 +2754,37 @@ Restaurer ?</source>
 पुनर्स्थापित करें?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1734"/>
+        <location filename="../../modules/dedup/window.py" line="1739"/>
         <source>Restauration annulée : journal non vérifiable.</source>
         <translation>पुनर्स्थापना रद्द: लॉग सत्यापन योग्य नहीं.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1742"/>
+        <location filename="../../modules/dedup/window.py" line="1747"/>
         <source>Restauration terminée. Relancez une analyse pour actualiser les résultats.</source>
         <translation>पुनरुद्धार पूरा हुआ. परिणामों को अपडेट करने के लिए दोबारा स्कैन चलाएँ।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1744"/>
+        <location filename="../../modules/dedup/window.py" line="1749"/>
         <source>Échec de la restauration : {message}</source>
         <translation>पुनर्स्थापना विफल: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1745"/>
+        <location filename="../../modules/dedup/window.py" line="1750"/>
         <source>Restauration interrompue.</source>
         <translation>पुनर्स्थापना बाधित.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1755"/>
+        <location filename="../../modules/dedup/window.py" line="1760"/>
         <source>Aucun résultat à exporter : lancez d&apos;abord une analyse.</source>
         <translation>निर्यात करने के लिए कोई परिणाम नहीं: पहले एक विश्लेषण चलाएँ।</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1758"/>
+        <location filename="../../modules/dedup/window.py" line="1763"/>
         <source>Exporter le rapport</source>
         <translation>रिपोर्ट निर्यात करें</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1759"/>
+        <location filename="../../modules/dedup/window.py" line="1764"/>
         <source>Fichiers CSV (*.csv)</source>
         <translation>CSV फ़ाइलें (*.csv)</translation>
     </message>
@@ -2793,32 +2792,32 @@ Restaurer ?</source>
 <context>
     <name>DropZone</name>
     <message>
-        <location filename="../../ui/widgets.py" line="1587"/>
+        <location filename="../../ui/widgets.py" line="1608"/>
         <source>Choisir des fichiers…</source>
         <translation>फ़ाइलें चुनें...</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1588"/>
+        <location filename="../../ui/widgets.py" line="1609"/>
         <source>Choisir un dossier…</source>
         <translation>एक फ़ोल्डर चुनें...</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1604"/>
+        <location filename="../../ui/widgets.py" line="1625"/>
         <source>Fichiers acceptés ({masks});;Tous les fichiers (*)</source>
         <translation>स्वीकृत फ़ाइलें ({masks});;सभी फ़ाइलें (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1606"/>
+        <location filename="../../ui/widgets.py" line="1627"/>
         <source>Tous les fichiers (*)</source>
         <translation>सभी फ़ाइलें (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1607"/>
+        <location filename="../../ui/widgets.py" line="1628"/>
         <source>Choisir des fichiers</source>
         <translation>फ़ाइलें चुनें</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1615"/>
+        <location filename="../../ui/widgets.py" line="1636"/>
         <source>Choisir un dossier</source>
         <translation>एक फ़ोल्डर चुनें</translation>
     </message>
@@ -2881,7 +2880,7 @@ Restaurer ?</source>
         <translation>मीडिया ({patterns});;सभी फ़ाइलें (*)</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1280"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1329"/>
         <location filename="../../ui/file_dialog.py" line="316"/>
         <source>Retour</source>
         <translation>पीछे</translation>
@@ -3061,7 +3060,7 @@ Restaurer ?</source>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1882"/>
+        <location filename="../../ui/controls.py" line="2001"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>पुष्टि करने के लिए बटन को दबाकर रखें।</translation>
     </message>
@@ -3077,7 +3076,7 @@ Restaurer ?</source>
 <context>
     <name>ImportProgress</name>
     <message>
-        <location filename="../../ui/widgets.py" line="898"/>
+        <location filename="../../ui/widgets.py" line="919"/>
         <source>Importation terminée !</source>
         <translation>आयात पूर्ण हुआ!</translation>
     </message>
@@ -3143,22 +3142,22 @@ Restaurer ?</source>
 <context>
     <name>ModuleCard</name>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="91"/>
+        <location filename="../../launcher/atlas_widgets.py" line="139"/>
         <source>Ouvrir</source>
         <translation>खुला</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="130"/>
+        <location filename="../../launcher/atlas_widgets.py" line="213"/>
         <source>erreur inconnue</source>
         <translation>अज्ञात त्रुटि</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="136"/>
+        <location filename="../../launcher/atlas_widgets.py" line="219"/>
         <source>✖ indisponible</source>
         <translation>✖ अनुपलब्ध</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="157"/>
+        <location filename="../../launcher/atlas_widgets.py" line="240"/>
         <source>Introuvable : voir « Préférences… » ou le dossier bin/.</source>
         <translation>नहीं मिला: &quot;प्राथमिकताएँ...&quot; या बिन/फ़ोल्डर देखें।</translation>
     </message>
@@ -3166,80 +3165,80 @@ Restaurer ?</source>
 <context>
     <name>ModuleWindow</name>
     <message>
-        <location filename="../../ui/module_window.py" line="238"/>
-        <location filename="../../ui/module_window.py" line="563"/>
-        <location filename="../../ui/module_window.py" line="570"/>
+        <location filename="../../ui/module_window.py" line="239"/>
+        <location filename="../../ui/module_window.py" line="566"/>
+        <location filename="../../ui/module_window.py" line="573"/>
         <source>Journal</source>
         <translation>लॉग</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="239"/>
+        <location filename="../../ui/module_window.py" line="240"/>
         <source>Afficher ou masquer le journal</source>
         <translation>लॉग दिखाएँ या छिपाएँ</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="69"/>
-        <location filename="../../ui/module_window.py" line="243"/>
-        <location filename="../../ui/module_window.py" line="461"/>
+        <location filename="../../ui/module_window.py" line="244"/>
+        <location filename="../../ui/module_window.py" line="462"/>
         <source>Aide</source>
         <translation>सहायता</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="66"/>
-        <location filename="../../ui/module_window.py" line="434"/>
+        <location filename="../../ui/module_window.py" line="435"/>
         <source>Afficher / masquer le journal</source>
         <translation>लॉग दिखाएँ/छिपाएँ</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="67"/>
-        <location filename="../../ui/module_window.py" line="436"/>
+        <location filename="../../ui/module_window.py" line="437"/>
         <source>Basculer entre thème sombre et clair</source>
         <translation>गहरे और हल्के थीम के बीच स्विच करें</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="244"/>
+        <location filename="../../ui/module_window.py" line="245"/>
         <source>Aide et raccourcis</source>
         <translation>सहायता और शॉर्टकट</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="345"/>
-        <location filename="../../ui/module_window.py" line="448"/>
+        <location filename="../../ui/module_window.py" line="346"/>
+        <location filename="../../ui/module_window.py" line="449"/>
         <source>Démarrer</source>
         <translation>प्रारंभ करें</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="64"/>
-        <location filename="../../ui/module_window.py" line="346"/>
+        <location filename="../../ui/module_window.py" line="347"/>
         <source>Démarrer le traitement</source>
         <translation>प्रसंस्करण प्रारंभ करें</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="350"/>
-        <location filename="../../ui/module_window.py" line="422"/>
-        <location filename="../../ui/module_window.py" line="450"/>
+        <location filename="../../ui/module_window.py" line="351"/>
+        <location filename="../../ui/module_window.py" line="423"/>
+        <location filename="../../ui/module_window.py" line="451"/>
         <source>Annuler</source>
         <translation>रद्द करें</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="65"/>
-        <location filename="../../ui/module_window.py" line="351"/>
+        <location filename="../../ui/module_window.py" line="352"/>
         <source>Annuler le traitement en cours</source>
         <translation>वर्तमान कार्य रद्द करें</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="370"/>
+        <location filename="../../ui/module_window.py" line="371"/>
         <source>Principale</source>
         <translation>मुख्य</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="68"/>
-        <location filename="../../ui/module_window.py" line="381"/>
-        <location filename="../../ui/module_window.py" line="394"/>
+        <location filename="../../ui/module_window.py" line="382"/>
+        <location filename="../../ui/module_window.py" line="395"/>
         <source>Préférences…</source>
         <translation>प्राथमिकताएँ…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="52"/>
+        <location filename="../../modules/convert/window.py" line="53"/>
         <location filename="../../ui/module_window.py" line="76"/>
         <source>Date</source>
         <translation>तारीख</translation>
@@ -3265,134 +3264,134 @@ Restaurer ?</source>
         <translation>त्रुटियाँ</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="171"/>
+        <location filename="../../ui/module_window.py" line="172"/>
         <source>Traitement en cours…</source>
         <translation>प्रसंस्करण जारी है…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="382"/>
+        <location filename="../../ui/module_window.py" line="383"/>
         <source>Langue, thème, taille du texte, outils externes</source>
         <translation>भाषा, विषय, पाठ का आकार, बाहरी उपकरण</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="390"/>
+        <location filename="../../ui/module_window.py" line="391"/>
         <source>Azimut</source>
         <translation>दिगंश</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="391"/>
-        <location filename="../../ui/module_window.py" line="497"/>
+        <location filename="../../ui/module_window.py" line="392"/>
+        <location filename="../../ui/module_window.py" line="498"/>
         <source>À propos d&apos;Azimut</source>
         <translation>अज़ीमुत के बारे में</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="397"/>
+        <location filename="../../ui/module_window.py" line="398"/>
         <source>Vérifier les mises à jour…</source>
         <translation>अद्यतन के लिए जाँच…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="400"/>
+        <location filename="../../ui/module_window.py" line="401"/>
         <source>Quitter</source>
         <translation>छोड़ जाना</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="405"/>
+        <location filename="../../ui/module_window.py" line="406"/>
         <source>Fichier</source>
         <translation>फ़ाइल</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="406"/>
+        <location filename="../../ui/module_window.py" line="407"/>
         <source>Ajouter des fichiers…</source>
         <translation>फाइलें जोड़ो…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="408"/>
+        <location filename="../../ui/module_window.py" line="409"/>
         <source>Ajouter un dossier…</source>
         <translation>एक फ़ोल्डर जोड़ें...</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="415"/>
+        <location filename="../../ui/module_window.py" line="416"/>
         <source>Édition</source>
         <translation>संस्करण</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="416"/>
-        <location filename="../../ui/module_window.py" line="481"/>
+        <location filename="../../ui/module_window.py" line="417"/>
+        <location filename="../../ui/module_window.py" line="482"/>
         <source>Annuler le dernier renommage</source>
         <translation>अंतिम नाम बदलें पूर्ववत करें</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="423"/>
+        <location filename="../../ui/module_window.py" line="424"/>
         <source>Rétablir</source>
         <translation>पुनर्स्थापित करना</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="424"/>
+        <location filename="../../ui/module_window.py" line="425"/>
         <source>Couper</source>
         <translation>काटना</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="425"/>
+        <location filename="../../ui/module_window.py" line="426"/>
         <source>Copier</source>
         <translation>प्रतिलिपि</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="426"/>
+        <location filename="../../ui/module_window.py" line="427"/>
         <source>Coller</source>
         <translation>चिपकना</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="427"/>
+        <location filename="../../ui/module_window.py" line="428"/>
         <source>Tout sélectionner</source>
         <translation>सबका चयन करें</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="433"/>
+        <location filename="../../ui/module_window.py" line="434"/>
         <source>Présentation</source>
         <translation>प्रस्तुति</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="440"/>
+        <location filename="../../ui/module_window.py" line="441"/>
         <source>Agrandir le texte</source>
         <translation>पाठ बड़ा करें</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="443"/>
+        <location filename="../../ui/module_window.py" line="444"/>
         <source>Réduire le texte</source>
         <translation>पाठ कम करें</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="447"/>
+        <location filename="../../ui/module_window.py" line="448"/>
         <source>Traitement</source>
         <translation>इलाज</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="453"/>
+        <location filename="../../ui/module_window.py" line="454"/>
         <source>Fenêtre</source>
         <translation>खिड़की</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="454"/>
+        <location filename="../../ui/module_window.py" line="455"/>
         <source>Réduire</source>
         <translation>कम करना</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="457"/>
+        <location filename="../../ui/module_window.py" line="458"/>
         <source>Zoom</source>
         <translation>ज़ूम</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="462"/>
+        <location filename="../../ui/module_window.py" line="463"/>
         <source>Raccourcis clavier</source>
         <translation>कुंजीपटल अल्प मार्ग</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="490"/>
+        <location filename="../../ui/module_window.py" line="491"/>
         <source>Vider la liste</source>
         <translation>स्पष्ट सूची</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="491"/>
+        <location filename="../../ui/module_window.py" line="492"/>
         <source>Voulez-vous vraiment vider la liste ?
 
 Les fichiers ne seront pas modifiés.</source>
@@ -3401,103 +3400,103 @@ Les fichiers ne seront pas modifiés.</source>
 फ़ाइलें संशोधित नहीं की जाएंगी.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="564"/>
+        <location filename="../../ui/module_window.py" line="567"/>
         <source>Historique</source>
         <translation>इतिहास</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="566"/>
+        <location filename="../../ui/module_window.py" line="569"/>
         <source>Effacer le journal</source>
         <translation>लॉग साफ़ करें</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="757"/>
+        <location filename="../../ui/module_window.py" line="765"/>
         <source>{name} est introuvable.
 Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>{name} नहीं मिला।
 इसे इंस्टॉल करें या प्राथमिकता में इसका पथ सेट करें।</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="806"/>
+        <location filename="../../ui/module_window.py" line="814"/>
         <source>Un traitement est déjà en cours : nouvelle demande ignorée.</source>
         <translation>एक कार्य पहले से ही चल रहा है: नए अनुरोध पर ध्यान नहीं दिया गया।</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="889"/>
+        <location filename="../../ui/module_window.py" line="897"/>
         <source>Annulation demandée…</source>
         <translation>रद्द करने का अनुरोध किया गया...</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="928"/>
-        <location filename="../../ui/module_window.py" line="1047"/>
+        <location filename="../../ui/module_window.py" line="936"/>
+        <location filename="../../ui/module_window.py" line="1055"/>
         <source>Traitement terminé.</source>
         <translation>प्रसंस्करण पूर्ण।</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="45"/>
-        <location filename="../../ui/module_window.py" line="933"/>
+        <location filename="../../ui/module_window.py" line="941"/>
         <source>Traitement annulé.</source>
         <translation>प्रसंस्करण रद्द कर दिया गया.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="938"/>
+        <location filename="../../ui/module_window.py" line="946"/>
         <source>Échec du traitement : {message}</source>
         <translation>प्रसंस्करण विफल: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1040"/>
+        <location filename="../../ui/module_window.py" line="1048"/>
         <source>Erreur interne : {error}</source>
         <translation>आंतरिक त्रुटि: {error}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="46"/>
-        <location filename="../../ui/module_window.py" line="1051"/>
+        <location filename="../../ui/module_window.py" line="1059"/>
         <source>Échec : {reason}</source>
         <translation>विफल: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1248"/>
+        <location filename="../../ui/module_window.py" line="1256"/>
         <source>Entrée</source>
         <translation>प्रवेश द्वार</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1249"/>
+        <location filename="../../ui/module_window.py" line="1257"/>
         <source>Échap</source>
         <translation>पलायन</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1257"/>
+        <location filename="../../ui/module_window.py" line="1265"/>
         <source>Plein écran</source>
         <translation>पूरी स्क्रीन</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1262"/>
+        <location filename="../../ui/module_window.py" line="1270"/>
         <source>Aide — {name}</source>
         <translation>सहायता - {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1283"/>
+        <location filename="../../ui/module_window.py" line="1291"/>
         <source>{app} · version {version}</source>
         <translation>{app} · संस्करण {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="411"/>
-        <location filename="../../ui/module_window.py" line="1293"/>
+        <location filename="../../ui/module_window.py" line="412"/>
+        <location filename="../../ui/module_window.py" line="1301"/>
         <source>Fermer</source>
         <translation>बंद करें</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1298"/>
+        <location filename="../../ui/module_window.py" line="1306"/>
         <source>Ouvrir les conseils : {section}</source>
         <translation>सुझाव खोलें: {section}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1389"/>
+        <location filename="../../ui/module_window.py" line="1397"/>
         <source>Un traitement est en cours : dépôt ignoré.</source>
         <translation>एक कार्य चल रहा है: ड्रॉप पर ध्यान नहीं दिया गया।</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1421"/>
+        <location filename="../../ui/module_window.py" line="1429"/>
         <source>Fermeture reportée : le traitement doit s&apos;arrêter.</source>
         <translation>समापन स्थगित: प्रसंस्करण रुकना चाहिए।</translation>
     </message>
@@ -3622,19 +3621,19 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PathDropZone</name>
     <message>
-        <location filename="../../ui/widgets.py" line="1642"/>
-        <location filename="../../ui/widgets.py" line="1857"/>
+        <location filename="../../ui/widgets.py" line="1663"/>
+        <location filename="../../ui/widgets.py" line="1878"/>
         <source>Glissez un dossier ici…</source>
         <translation>एक फ़ोल्डर यहां खींचें...</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1656"/>
-        <location filename="../../ui/widgets.py" line="1657"/>
+        <location filename="../../ui/widgets.py" line="1677"/>
+        <location filename="../../ui/widgets.py" line="1678"/>
         <source>Effacer le dossier</source>
         <translation>फ़ोल्डर साफ़ करें</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1860"/>
+        <location filename="../../ui/widgets.py" line="1881"/>
         <source>Glissez un dossier ici ou cliquez pour parcourir</source>
         <translation>किसी फ़ोल्डर को यहां खींचें या ब्राउज़ करने के लिए क्लिक करें</translation>
     </message>
@@ -3642,37 +3641,37 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PathField</name>
     <message>
-        <location filename="../../ui/widgets.py" line="384"/>
+        <location filename="../../ui/widgets.py" line="385"/>
         <source>Glissez un dossier ici…</source>
         <translation>एक फ़ोल्डर यहां खींचें...</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="384"/>
+        <location filename="../../ui/widgets.py" line="385"/>
         <source>Glissez un fichier ici…</source>
         <translation>किसी फ़ाइल को यहां खींचें...</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="386"/>
+        <location filename="../../ui/widgets.py" line="387"/>
         <source>Glissez un dossier ici ou cliquez sur « Parcourir… »</source>
         <translation>किसी फ़ोल्डर को यहां खींचें या &quot;ब्राउज़ करें...&quot; पर क्लिक करें</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="387"/>
+        <location filename="../../ui/widgets.py" line="388"/>
         <source>Glissez un fichier ici ou cliquez sur « Parcourir… »</source>
         <translation>किसी फ़ाइल को यहां खींचें या &quot;ब्राउज़ करें...&quot; पर क्लिक करें</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="388"/>
+        <location filename="../../ui/widgets.py" line="389"/>
         <source>Parcourir…</source>
         <translation>ब्राउज़ करें…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="415"/>
+        <location filename="../../ui/widgets.py" line="416"/>
         <source>Choisir : {label}</source>
         <translation>चुनें: {label}</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="416"/>
+        <location filename="../../ui/widgets.py" line="417"/>
         <source>Tous les fichiers (*)</source>
         <translation>सभी फ़ाइलें (*)</translation>
     </message>
@@ -3680,12 +3679,12 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PersistentNotification</name>
     <message>
-        <location filename="../../ui/notification.py" line="639"/>
+        <location filename="../../ui/notification.py" line="640"/>
         <source>Fermer</source>
         <translation>बंद करना</translation>
     </message>
     <message>
-        <location filename="../../ui/notification.py" line="640"/>
+        <location filename="../../ui/notification.py" line="641"/>
         <source>Fermer la notification</source>
         <translation>अधिसूचना बंद करें</translation>
     </message>
@@ -3693,57 +3692,57 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PreferencesDialog</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="51"/>
+        <location filename="../../ui/preferences_dialog.py" line="52"/>
         <source> — traduction à venir</source>
         <translation> - अनुवाद आने वाला है</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="57"/>
+        <location filename="../../ui/preferences_dialog.py" line="58"/>
         <source>embarqué</source>
         <translation>सवार</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="58"/>
+        <location filename="../../ui/preferences_dialog.py" line="59"/>
         <source>personnalisé</source>
         <translation>निजीकृत</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="59"/>
+        <location filename="../../ui/preferences_dialog.py" line="60"/>
         <source>système</source>
         <translation>प्रणाली</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="60"/>
+        <location filename="../../ui/preferences_dialog.py" line="61"/>
         <source>introuvable</source>
         <translation>नहीं मिला</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="82"/>
+        <location filename="../../ui/preferences_dialog.py" line="83"/>
         <source>✖ introuvable</source>
         <translation>✖ नहीं मिला</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="83"/>
+        <location filename="../../ui/preferences_dialog.py" line="84"/>
         <source>{name} est introuvable : indiquez son chemin ou installez-le.</source>
         <translation>{name} नहीं मिल सका: इसका पथ प्रदान करें या इसे स्थापित करें।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="87"/>
+        <location filename="../../ui/preferences_dialog.py" line="88"/>
         <source>⚠ {source} · {version}</source>
         <translation>⚠ {source} · {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="88"/>
+        <location filename="../../ui/preferences_dialog.py" line="89"/>
         <source>Version {version} antérieure au minimum recommandé ({minimum}) ; mettez-le à jour. Chemin : {path}</source>
         <translation>अनुशंसित न्यूनतम ({minimum}) से पहले का संस्करण {version}; इसे अपडेट करो। पथ: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="93"/>
+        <location filename="../../ui/preferences_dialog.py" line="94"/>
         <source>✔ {source}</source>
         <translation>✔{source}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1195"/>
+        <location filename="../../ui/preferences_dialog.py" line="1221"/>
         <source>Préférences</source>
         <translation>प्राथमिकताएँ</translation>
     </message>
@@ -3751,498 +3750,537 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PreferencesPage</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="680"/>
+        <location filename="../../ui/preferences_dialog.py" line="701"/>
         <source>… non vérifié</source>
         <translation>…सत्यापित नहीं है</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="806"/>
+        <location filename="../../ui/preferences_dialog.py" line="827"/>
         <source>Détection en cours…</source>
         <translation>पता लगाया जा रहा है...</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="133"/>
+        <location filename="../../ui/preferences_dialog.py" line="134"/>
         <source>Préférences</source>
         <translation>प्राथमिकताएँ</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="134"/>
+        <location filename="../../ui/preferences_dialog.py" line="135"/>
         <source>Apparence, langue et outils externes.</source>
         <translation>रूप, भाषा और बाह्य उपकरण।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="156"/>
-        <location filename="../../ui/preferences_dialog.py" line="219"/>
+        <location filename="../../ui/preferences_dialog.py" line="157"/>
+        <location filename="../../ui/preferences_dialog.py" line="236"/>
         <source>Apparence</source>
         <translation>उपस्थिति</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1318"/>
-        <location filename="../../ui/preferences_dialog.py" line="161"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1367"/>
+        <location filename="../../ui/preferences_dialog.py" line="162"/>
         <source>Système</source>
         <translation>प्रणाली</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1319"/>
-        <location filename="../../ui/preferences_dialog.py" line="162"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1368"/>
+        <location filename="../../ui/preferences_dialog.py" line="163"/>
         <source>Sombre</source>
         <translation>अँधेरा</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1320"/>
-        <location filename="../../ui/preferences_dialog.py" line="163"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1369"/>
+        <location filename="../../ui/preferences_dialog.py" line="164"/>
         <source>Clair</source>
         <translation>स्पष्ट</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1322"/>
-        <location filename="../../ui/preferences_dialog.py" line="179"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1371"/>
+        <location filename="../../ui/preferences_dialog.py" line="180"/>
         <source>Kit de couleurs</source>
         <translation>रंग किट</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="509"/>
+        <location filename="../../ui/theme.py" line="569"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="510"/>
+        <location filename="../../ui/theme.py" line="570"/>
         <source>Lagon</source>
         <translation>Lagon</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="511"/>
+        <location filename="../../ui/theme.py" line="571"/>
         <source>Aurore</source>
         <translation>Aurore</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="512"/>
+        <location filename="../../ui/theme.py" line="572"/>
         <source>Signal</source>
         <translation>Signal</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="513"/>
+        <location filename="../../ui/theme.py" line="573"/>
         <source>Absinthe</source>
         <translation>Absinthe</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1326"/>
-        <location filename="../../ui/preferences_dialog.py" line="178"/>
+        <location filename="../../ui/theme.py" line="584"/>
+        <source>Basic</source>
+        <translation>Basic</translation>
+    </message>
+    <message>
+        <location filename="../../ui/theme.py" line="585"/>
+        <source>Neuromorphism</source>
+        <translation>Neuromorphism</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1375"/>
+        <location filename="../../ui/preferences_dialog.py" line="179"/>
         <source>Kit de couleurs de l&apos;interface. Le mode clair ou sombre reste réglé par « Thème ».</source>
         <translation>इंटरफ़ेस रंग किट. लाइट या डार्क मोड &quot;थीम&quot; द्वारा सेट रहता है।</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1330"/>
-        <location filename="../../ui/preferences_dialog.py" line="203"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1378"/>
+        <location filename="../../ui/preferences_dialog.py" line="192"/>
+        <source>Style</source>
+        <translation>शैली</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1382"/>
+        <location filename="../../ui/preferences_dialog.py" line="190"/>
+        <source>Style de l&apos;interface : Basic garde les surfaces actuelles ; Neuromorphism sculpte les contrôles dans des reliefs doux, à ombres claires et sombres.</source>
+        <translation>इंटरफ़ेस शैली: Basic वर्तमान सतहों को बनाए रखता है; Neuromorphism नियंत्रणों को हल्की और गहरी छाया वाले कोमल उभारों में ढालता है।</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1387"/>
+        <location filename="../../ui/preferences_dialog.py" line="220"/>
         <source>Sélection de ligne</source>
         <translation>पंक्ति हाइलाइट</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1333"/>
-        <location filename="../../ui/preferences_dialog.py" line="196"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1390"/>
+        <location filename="../../ui/preferences_dialog.py" line="213"/>
         <source>Barre</source>
         <translation>पट्टी</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1335"/>
-        <location filename="../../ui/preferences_dialog.py" line="197"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1392"/>
+        <location filename="../../ui/preferences_dialog.py" line="214"/>
         <source>Encadré</source>
         <translation>फ़्रेम</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1336"/>
-        <location filename="../../ui/preferences_dialog.py" line="201"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1393"/>
+        <location filename="../../ui/preferences_dialog.py" line="218"/>
         <source>Marque la ligne choisie dans les tableaux et les arbres : barre orange à gauche, ou fin encadrement orange.</source>
         <translation>तालिकाओं और पेड़ों में चुनी गई पंक्ति को चिह्नित करता है: बाईं ओर नारंगी पट्टी, या पतला नारंगी फ़्रेम।</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="912"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1316"/>
-        <location filename="../../ui/preferences_dialog.py" line="171"/>
+        <location filename="../../launcher/welcome_dialog.py" line="943"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1365"/>
+        <location filename="../../ui/preferences_dialog.py" line="172"/>
         <source>Thème</source>
         <translation>विषय</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="184"/>
+        <location filename="../../ui/preferences_dialog.py" line="197"/>
         <source>Taille du texte</source>
         <translation>टेक्स्ट का साइज़</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1348"/>
-        <location filename="../../ui/preferences_dialog.py" line="187"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1405"/>
+        <location filename="../../ui/preferences_dialog.py" line="200"/>
         <source>Papicons</source>
         <translation>Papicons</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1350"/>
-        <location filename="../../ui/preferences_dialog.py" line="188"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1407"/>
+        <location filename="../../ui/preferences_dialog.py" line="201"/>
+        <source>Solar</source>
+        <translation>Solar</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1409"/>
+        <location filename="../../ui/preferences_dialog.py" line="202"/>
+        <source>Vadivam</source>
+        <translation>Vadivam</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1411"/>
+        <location filename="../../ui/preferences_dialog.py" line="203"/>
         <source>Lucide Animées</source>
         <translation>Lucide एनिमेटेड</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="191"/>
+        <location filename="../../ui/preferences_dialog.py" line="206"/>
         <source>Papicons : icônes pleines historiques. Lucide Animées : icônes au trait, animées au survol (sans animation si « Réduire les animations » est actif).</source>
         <translation>Papicons: क्लासिक भरे आइकन। Lucide एनिमेटेड: रेखा आइकन, होवर पर एनिमेटेड (यदि एनिमेशन कम हैं तो बिना एनिमेशन)।</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="976"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1345"/>
-        <location filename="../../ui/preferences_dialog.py" line="193"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1019"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1402"/>
+        <location filename="../../ui/preferences_dialog.py" line="210"/>
         <source>Icônes</source>
         <translation>आइकन</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="223"/>
-        <location filename="../../ui/preferences_dialog.py" line="252"/>
+        <location filename="../../ui/preferences_dialog.py" line="240"/>
+        <location filename="../../ui/preferences_dialog.py" line="269"/>
         <source>Accessibilité</source>
         <translation>सरल उपयोग</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1352"/>
-        <location filename="../../ui/preferences_dialog.py" line="226"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1413"/>
+        <location filename="../../ui/preferences_dialog.py" line="243"/>
         <source>Réduire les animations</source>
         <translation>एनिमेशन कम करें</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1353"/>
-        <location filename="../../ui/preferences_dialog.py" line="228"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1414"/>
+        <location filename="../../ui/preferences_dialog.py" line="245"/>
         <source>Coupe les animations de capsule, d&apos;en-tête et les icônes d&apos;onglet animées.</source>
         <translation>कैप्सूल एनिमेशन, हेडर एनिमेशन और एनिमेटेड टैब आइकन को काटता है।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="229"/>
+        <location filename="../../ui/preferences_dialog.py" line="246"/>
         <source>Réduire la transparence</source>
         <translation>पारदर्शिता कम करें</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="231"/>
+        <location filename="../../ui/preferences_dialog.py" line="248"/>
         <source>Rend opaques les surfaces en verre : barres, cartes et dialogues restent nets.</source>
         <translation>कांच की सतहों को अपारदर्शी बनाता है: बार, कार्ड और संवाद स्पष्ट रहते हैं।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="232"/>
+        <location filename="../../ui/preferences_dialog.py" line="249"/>
         <source>Contraste élevé</source>
         <translation>हाई कॉन्ट्रास्ट</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="234"/>
+        <location filename="../../ui/preferences_dialog.py" line="251"/>
         <source>Renforce les liserés et l&apos;anneau de focus pour les personnes à basse vision.</source>
         <translation>कम दृष्टि वाले लोगों के लिए सीमाओं और फोकस रिंग को सुदृढ़ करता है।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="243"/>
+        <location filename="../../ui/preferences_dialog.py" line="260"/>
         <source>Tant qu&apos;une option n&apos;est pas modifiée ici, elle suit le réglage d&apos;accessibilité du système lorsqu&apos;il est disponible.</source>
         <translation>जब तक यहां कोई विकल्प नहीं बदला जाता है, तब तक यह उपलब्ध होने पर सिस्टम की पहुंच सेटिंग का पालन करता है।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="297"/>
+        <location filename="../../ui/preferences_dialog.py" line="314"/>
         <source>Retire Azimut de cet ordinateur (paquet, AppImage, archive, Windows, macOS ou Microsoft Store). Vos préférences, votre historique et vos fichiers ne sont pas supprimés.</source>
         <translation>Azimut को इस कंप्यूटर से हटाएँ (पैकेज, AppImage, संग्रह, Windows, macOS या Microsoft Store)। आपकी प्राथमिकताएँ, इतिहास और फ़ाइलें नहीं मिटाई जाएँगी।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="310"/>
-        <location filename="../../ui/preferences_dialog.py" line="331"/>
+        <location filename="../../ui/preferences_dialog.py" line="327"/>
+        <location filename="../../ui/preferences_dialog.py" line="348"/>
         <source>Langue</source>
         <translation>भाषा</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1308"/>
-        <location filename="../../ui/preferences_dialog.py" line="316"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1357"/>
+        <location filename="../../ui/preferences_dialog.py" line="333"/>
         <source>Langue de l&apos;interface</source>
         <translation>इंटरफ़ेस भाषा</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="322"/>
+        <location filename="../../ui/preferences_dialog.py" line="339"/>
         <source>« Automatique » suit la langue du système. Les langues marquées « traduction à venir » n&apos;ont pas encore de catalogue : l&apos;anglais, puis le français, sont utilisés. Le changement prend effet au prochain démarrage d&apos;Azimut.</source>
         <translation>&quot;स्वचालित&quot; सिस्टम भाषा का अनुसरण करता है। &quot;भविष्य के अनुवाद&quot; के रूप में चिह्नित भाषाओं में अभी तक कोई कैटलॉग नहीं है: अंग्रेजी, फिर फ्रेंच का उपयोग किया जाता है। अगली बार जब आप अज़ीमुत शुरू करेंगे तो परिवर्तन प्रभावी हो जाएगा।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="335"/>
-        <location filename="../../ui/preferences_dialog.py" line="390"/>
+        <location filename="../../ui/preferences_dialog.py" line="352"/>
+        <location filename="../../ui/preferences_dialog.py" line="407"/>
         <source>Outils externes</source>
         <translation>बाहरी उपकरण</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="337"/>
+        <location filename="../../ui/preferences_dialog.py" line="354"/>
         <source>Un exemplaire embarqué est utilisé en priorité ; sinon le chemin saisi, puis le PATH du système. Les changements sont enregistrés avec « Enregistrer ».</source>
         <translation>ऑनबोर्ड प्रतिलिपि को प्राथमिकता के रूप में उपयोग किया जाता है; अन्यथा पथ दर्ज किया गया, तो सिस्टम पथ। परिवर्तन &quot;सहेजें&quot; के साथ सहेजे जाते हैं।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="354"/>
+        <location filename="../../ui/preferences_dialog.py" line="371"/>
         <source>Tous les fichiers (*)</source>
         <translation>सभी फाइलें (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="345"/>
-        <location filename="../../ui/preferences_dialog.py" line="808"/>
+        <location filename="../../ui/preferences_dialog.py" line="362"/>
+        <location filename="../../ui/preferences_dialog.py" line="829"/>
         <source>Détecter</source>
         <translation>पता लगाना</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="423"/>
-        <location filename="../../ui/preferences_dialog.py" line="1150"/>
+        <location filename="../../ui/preferences_dialog.py" line="440"/>
+        <location filename="../../ui/preferences_dialog.py" line="1175"/>
         <source>Préférences enregistrées.</source>
         <translation>प्राथमिकताएँ सहेजी गईं.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="428"/>
+        <location filename="../../ui/preferences_dialog.py" line="445"/>
         <source>Annuler</source>
         <translation>रद्द करना</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="432"/>
-        <location filename="../../ui/preferences_dialog.py" line="621"/>
+        <location filename="../../ui/preferences_dialog.py" line="449"/>
+        <location filename="../../ui/preferences_dialog.py" line="642"/>
         <source>Enregistrer</source>
         <translation>बचाना</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1389"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1418"/>
-        <location filename="../../ui/preferences_dialog.py" line="566"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1450"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1479"/>
+        <location filename="../../ui/preferences_dialog.py" line="585"/>
         <source>Automatique (système)</source>
         <translation>स्वचालित (प्रणाली)</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1421"/>
-        <location filename="../../ui/preferences_dialog.py" line="567"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1482"/>
+        <location filename="../../ui/preferences_dialog.py" line="586"/>
         <source>Suit la langue de l&apos;interface du système.</source>
         <translation>सिस्टम इंटरफ़ेस भाषा का अनुसरण करता है.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="575"/>
+        <location filename="../../ui/preferences_dialog.py" line="594"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: कैटलॉग आएगा, अंग्रेजी और फिर फ्रेंच पर वापस आएगा।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="621"/>
+        <location filename="../../ui/preferences_dialog.py" line="642"/>
         <source>Enregistrer et relancer</source>
         <translation>सहेजें और पुनः आरंभ करें</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="211"/>
+        <location filename="../../ui/preferences_dialog.py" line="228"/>
         <source>Aperçu en direct</source>
         <translation>लाइव पूर्वावलोकन</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="141"/>
+        <location filename="../../ui/preferences_dialog.py" line="142"/>
         <source>Sections des préférences</source>
         <translation>प्राथमिकताएँ अनुभाग</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="256"/>
-        <location filename="../../ui/preferences_dialog.py" line="266"/>
+        <location filename="../../ui/preferences_dialog.py" line="209"/>
+        <source>Solar : icônes pleines modernes (style Bold). Vadivam : icônes au trait.</source>
+        <translation>Solar: आधुनिक भरे आइकन (Bold शैली)। Vadivam: रेखा आइकन।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="273"/>
+        <location filename="../../ui/preferences_dialog.py" line="283"/>
         <source>Notifications</source>
         <translation>सूचनाएं</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="257"/>
+        <location filename="../../ui/preferences_dialog.py" line="274"/>
         <source>Son des notifications</source>
         <translation>अधिसूचना ध्वनि</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="259"/>
+        <location filename="../../ui/preferences_dialog.py" line="276"/>
         <source>Joue un son court lorsqu&apos;un traitement se termine.</source>
         <translation>उपचार समाप्त होने पर छोटी ध्वनि बजाता है।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="270"/>
-        <location filename="../../ui/preferences_dialog.py" line="306"/>
-        <location filename="../../ui/preferences_dialog.py" line="951"/>
+        <location filename="../../ui/preferences_dialog.py" line="287"/>
+        <location filename="../../ui/preferences_dialog.py" line="323"/>
+        <location filename="../../ui/preferences_dialog.py" line="976"/>
         <source>Mises à jour</source>
         <translation>अपडेट</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="271"/>
+        <location filename="../../ui/preferences_dialog.py" line="288"/>
         <source>Rechercher les mises à jour automatiquement</source>
         <translation>स्वत: अपडेट के लिए जांचें</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="274"/>
+        <location filename="../../ui/preferences_dialog.py" line="291"/>
         <source>Azimut vérifie au plus une fois par jour, sans envoyer de données personnelles.</source>
         <translation>Azimut बिना कोई व्यक्तिगत डेटा भेजे, दिन में अधिकतम एक बार जाँच करता है।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="279"/>
+        <location filename="../../ui/preferences_dialog.py" line="296"/>
         <source>La vérification contacte GitHub et ne télécharge rien sans votre accord. Aucune donnée d&apos;utilisation n&apos;est envoyée.</source>
         <translation>सत्यापन GitHub से संपर्क करता है और आपकी सहमति के बिना कुछ भी अपलोड नहीं करता है। कोई उपयोग डेटा नहीं भेजा गया है.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="284"/>
+        <location filename="../../ui/preferences_dialog.py" line="301"/>
         <source>Vérifier maintenant</source>
         <translation>अब जांचें</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="288"/>
+        <location filename="../../ui/preferences_dialog.py" line="305"/>
         <source>Choisir une ancienne version…</source>
         <translation>पुराना संस्करण चुनें…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="292"/>
+        <location filename="../../ui/preferences_dialog.py" line="309"/>
         <source>Désinstaller Azimut…</source>
         <translation>Azimut को अनइंस्टॉल करें…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="624"/>
+        <location filename="../../ui/preferences_dialog.py" line="645"/>
         <source>Enregistre les préférences et redémarre Azimut pour les appliquer.</source>
         <translation>प्राथमिकताओं को सहेजता है और उन्हें लागू करने के लिए Azimut को पुनरारंभ करता है।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="703"/>
+        <location filename="../../ui/preferences_dialog.py" line="724"/>
         <source>… vérification</source>
         <translation>...सत्यापन</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="704"/>
+        <location filename="../../ui/preferences_dialog.py" line="725"/>
         <source>Exécution du binaire saisi pour lire sa version.</source>
         <translation>इसके संस्करण को पढ़ने के लिए दर्ज बाइनरी को निष्पादित करना।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="753"/>
+        <location filename="../../ui/preferences_dialog.py" line="774"/>
         <source>✔ saisi</source>
         <translation>✔ दर्ज किया गया</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="754"/>
+        <location filename="../../ui/preferences_dialog.py" line="775"/>
         <source>Chemin saisi, pas encore enregistré.</source>
         <translation>पथ प्रविष्ट हुआ, अभी तक सहेजा नहीं गया।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="756"/>
+        <location filename="../../ui/preferences_dialog.py" line="777"/>
         <source>✖ chemin saisi inutilisable</source>
         <translation>✖ प्रविष्ट पथ अनुपयोगी</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="757"/>
+        <location filename="../../ui/preferences_dialog.py" line="778"/>
         <source>Le fichier saisi n&apos;a pas pu être exécuté.</source>
         <translation>दर्ज की गई फ़ाइल निष्पादित नहीं की जा सकी.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="818"/>
+        <location filename="../../ui/preferences_dialog.py" line="839"/>
         <source>✖ détection impossible</source>
         <translation>✖ पता लगाना असंभव</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="819"/>
+        <location filename="../../ui/preferences_dialog.py" line="840"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>पता लगाना विफल रहा (लॉग देखें)।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="952"/>
+        <location filename="../../ui/preferences_dialog.py" line="977"/>
         <source>Les anciennes versions ne sont pas proposées pour cette installation.</source>
         <translation>इस स्थापना के लिए पुराने संस्करण नहीं दिए जाते।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="972"/>
+        <location filename="../../ui/preferences_dialog.py" line="997"/>
         <source>Le gestionnaire de paquets requis ou l&apos;autorisation administrateur est indisponible. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>आवश्यक पैकेज मैनेजर या व्यवस्थापक अनुमति उपलब्ध नहीं है। अपने पैकेज मैनेजर से Azimut को अनइंस्टॉल करें।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="974"/>
+        <location filename="../../ui/preferences_dialog.py" line="999"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu désinstaller Azimut.</source>
         <translation>पैकेज मैनेजर Azimut को अनइंस्टॉल नहीं कर सका।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="977"/>
+        <location filename="../../ui/preferences_dialog.py" line="1002"/>
         <source>La désinstallation automatique n&apos;est pas disponible pour cette installation. Supprimez Azimut avec l&apos;outil prévu par votre système ou manuellement.</source>
         <translation>इस इंस्टॉलेशन के लिए स्वचालित अनइंस्टॉलेशन उपलब्ध नहीं है। Azimut को अपने सिस्टम के उपकरण से या मैन्युअल रूप से हटाएँ।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="982"/>
+        <location filename="../../ui/preferences_dialog.py" line="1007"/>
         <source>Azimut se trouve dans un dossier non modifiable par votre compte. Supprimez-le avec les droits administrateur.</source>
         <translation>Azimut एक ऐसे फ़ोल्डर में है जिसे आपका खाता संशोधित नहीं कर सकता। इसे व्यवस्थापक अधिकारों के साथ हटाएँ।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="980"/>
+        <location filename="../../ui/preferences_dialog.py" line="1005"/>
         <source>L&apos;emplacement de l&apos;installation n&apos;a pas pu être vérifié. Supprimez Azimut manuellement.</source>
         <translation>इंस्टॉलेशन का स्थान सत्यापित नहीं किया जा सका। Azimut को मैन्युअल रूप से हटाएँ।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="985"/>
+        <location filename="../../ui/preferences_dialog.py" line="1010"/>
         <source>Le paquet système de cette installation n&apos;a pas pu être identifié. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>इस इंस्टॉलेशन का सिस्टम पैकेज पहचाना नहीं जा सका। अपने पैकेज मैनेजर से Azimut को अनइंस्टॉल करें।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="990"/>
+        <location filename="../../ui/preferences_dialog.py" line="1015"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>व्यवस्थापक अनुमति अस्वीकृत या रद्द कर दी गई।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="992"/>
+        <location filename="../../ui/preferences_dialog.py" line="1017"/>
         <source>La désinstallation a dépassé le délai imparti.</source>
         <translation>अनइंस्टॉलेशन ने समय-सीमा पार कर ली।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="996"/>
+        <location filename="../../ui/preferences_dialog.py" line="1021"/>
         <source>Azimut est installé depuis le Microsoft Store : désinstallez-le dans Paramètres → Applications.</source>
         <translation>Azimut Microsoft Store से इंस्टॉल है: इसे सेटिंग्स → ऐप्स में अनइंस्टॉल करें।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1003"/>
+        <location filename="../../ui/preferences_dialog.py" line="1028"/>
         <source>La désinstallation a échoué.</source>
         <translation>अनइंस्टॉलेशन विफल रहा।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1028"/>
-        <location filename="../../ui/preferences_dialog.py" line="1043"/>
-        <location filename="../../ui/preferences_dialog.py" line="1067"/>
-        <location filename="../../ui/preferences_dialog.py" line="1077"/>
-        <location filename="../../ui/preferences_dialog.py" line="1083"/>
-        <location filename="../../ui/preferences_dialog.py" line="1089"/>
+        <location filename="../../ui/preferences_dialog.py" line="1053"/>
+        <location filename="../../ui/preferences_dialog.py" line="1068"/>
+        <location filename="../../ui/preferences_dialog.py" line="1092"/>
+        <location filename="../../ui/preferences_dialog.py" line="1102"/>
+        <location filename="../../ui/preferences_dialog.py" line="1108"/>
+        <location filename="../../ui/preferences_dialog.py" line="1114"/>
         <source>Désinstaller Azimut</source>
         <translation>Azimut को अनइंस्टॉल करें</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1029"/>
+        <location filename="../../ui/preferences_dialog.py" line="1054"/>
         <source>Un traitement est en cours. Terminez-le avant de désinstaller Azimut.</source>
         <translation>एक कार्य चल रहा है। Azimut को अनइंस्टॉल करने से पहले उसे पूरा करें।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1047"/>
+        <location filename="../../ui/preferences_dialog.py" line="1072"/>
         <source>Désinstaller le paquet « {package} » avec le gestionnaire de paquets de votre système ? Une autorisation administrateur sera demandée. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>अपने सिस्टम के पैकेज मैनेजर से « {package} » पैकेज को अनइंस्टॉल करें? व्यवस्थापक अनुमति माँगी जाएगी। आपकी प्राथमिकताएँ और फ़ाइलें नहीं मिटाई जाएँगी।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1052"/>
+        <location filename="../../ui/preferences_dialog.py" line="1077"/>
         <source>Supprimer le fichier AppImage « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>AppImage फ़ाइल « {path} » को हटाएँ? आपकी प्राथमिकताएँ और फ़ाइलें नहीं मिटाई जाएँगी।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1056"/>
+        <location filename="../../ui/preferences_dialog.py" line="1081"/>
         <source>Lancer le désinstalleur Windows d&apos;Azimut ? Azimut va se fermer. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Azimut का Windows अनइंस्टॉलर लॉन्च करें? Azimut बंद हो जाएगा। आपकी प्राथमिकताएँ और फ़ाइलें नहीं मिटाई जाएँगी।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1060"/>
+        <location filename="../../ui/preferences_dialog.py" line="1085"/>
         <source>Déplacer « {path} » dans la Corbeille ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>« {path} » को रीसायकल बिन में ले जाएँ? आपकी प्राथमिकताएँ और फ़ाइलें नहीं मिटाई जाएँगी।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1064"/>
+        <location filename="../../ui/preferences_dialog.py" line="1089"/>
         <source>Supprimer le dossier d&apos;installation « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>इंस्टॉलेशन फ़ोल्डर « {path} » को हटाएँ? आपकी प्राथमिकताएँ और फ़ाइलें नहीं मिटाई जाएँगी।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1078"/>
+        <location filename="../../ui/preferences_dialog.py" line="1103"/>
         <source>La désinstallation a échoué : {message}</source>
         <translation>अनइंस्टॉलेशन विफल रहा: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1084"/>
+        <location filename="../../ui/preferences_dialog.py" line="1109"/>
         <source>Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés.</source>
         <translation>Azimut अनइंस्टॉल हो गया। आपकी प्राथमिकताएँ और फ़ाइलें सुरक्षित हैं।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1090"/>
+        <location filename="../../ui/preferences_dialog.py" line="1115"/>
         <source>La suppression n&apos;a pas pu être lancée. Supprimez Azimut manuellement : {path}</source>
         <translation>हटाना शुरू नहीं किया जा सका। Azimut को मैन्युअल रूप से हटाएँ: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1128"/>
+        <location filename="../../ui/preferences_dialog.py" line="1153"/>
         <source>Enregistrement impossible : {reason}</source>
         <translation>सहेजा नहीं जा सका: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1129"/>
+        <location filename="../../ui/preferences_dialog.py" line="1154"/>
         <source>erreur d&apos;écriture</source>
         <translation>लिखने में त्रुटि</translation>
     </message>
@@ -4682,8 +4720,8 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="140"/>
-        <location filename="../../modules/rename/window.py" line="865"/>
-        <location filename="../../modules/rename/window.py" line="946"/>
+        <location filename="../../modules/rename/window.py" line="866"/>
+        <location filename="../../modules/rename/window.py" line="947"/>
         <source>Annuler le dernier renommage</source>
         <translation>अंतिम नाम बदलें पूर्ववत करें</translation>
     </message>
@@ -4693,213 +4731,213 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>फ़ाइलों को अंतिम नाम से उनके पुराने नाम पर लौटाएँ</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="143"/>
+        <location filename="../../modules/rename/window.py" line="144"/>
         <source>Exporter le plan (CSV)…</source>
         <translation>योजना निर्यात करें (सीएसवी)…</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="165"/>
+        <location filename="../../modules/rename/window.py" line="166"/>
         <source>Afficher :</source>
         <translation>प्रदर्शन :</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="170"/>
+        <location filename="../../modules/rename/window.py" line="171"/>
         <source>Cocher la sélection</source>
         <translation>चयन को चिह्नित करें</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="171"/>
+        <location filename="../../modules/rename/window.py" line="172"/>
         <source>Décocher la sélection</source>
         <translation>चयन से चिह्न हटाएँ</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="175"/>
+        <location filename="../../modules/rename/window.py" line="176"/>
         <source>Vider la liste</source>
         <translation>स्पष्ट सूची</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="183"/>
+        <location filename="../../modules/rename/window.py" line="184"/>
         <source>Aucun fichier : ouvrez des photos, vidéos ou fichiers audio.</source>
         <translation>कोई फ़ाइल नहीं: फ़ोटो, वीडियो या ऑडियो फ़ाइलें खोलें।</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="188"/>
-        <location filename="../../modules/rename/window.py" line="630"/>
+        <location filename="../../modules/rename/window.py" line="189"/>
+        <location filename="../../modules/rename/window.py" line="631"/>
         <source>Aucun dossier analysé.</source>
         <translation>किसी फ़ाइल का विश्लेषण नहीं किया गया.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="198"/>
+        <location filename="../../modules/rename/window.py" line="199"/>
         <source>Nom proposé</source>
         <translation>प्रस्तावित नाम</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="199"/>
+        <location filename="../../modules/rename/window.py" line="200"/>
         <source>Format de la date</source>
         <translation>तारिख का प्रारूप</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="202"/>
+        <location filename="../../modules/rename/window.py" line="203"/>
         <source>AAAA-MM-JJ_HH-MM-SS   (2008-06-15_14-30-00)</source>
         <translation>YYYY-MM-DD_HH-MM-SS (2008-06-15_14-30-00)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="203"/>
+        <location filename="../../modules/rename/window.py" line="204"/>
         <source>AAAAMMJJ_HHMMSS   (20080615_143000)</source>
         <translation>YYYYMMDD_HHMMSS (20080615_143000)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="204"/>
+        <location filename="../../modules/rename/window.py" line="205"/>
         <source>AAAA-MM-JJ   (jour seul, 2008-06-15)</source>
         <translation>YYYY-MM-DD (केवल दिन, 2008-06-15)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="219"/>
+        <location filename="../../modules/rename/window.py" line="220"/>
         <source>Personnalisé (ex. 2008.06.15)</source>
         <translation>कस्टम (उदा. 2008.06.15)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="221"/>
+        <location filename="../../modules/rename/window.py" line="222"/>
         <source>Format personnalisé : écrivez les jetons dans le champ ci-dessous.</source>
         <translation>कस्टम प्रारूप: नीचे दिए गए फ़ील्ड में टोकन लिखें।</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="234"/>
+        <location filename="../../modules/rename/window.py" line="235"/>
         <source>Format personnalisé (jetons : %Y, %m, %d, %H, %M, %S)</source>
         <translation>कस्टम प्रारूप (टोकन: %Y, %m, %d, %H, %M, %S)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="238"/>
+        <location filename="../../modules/rename/window.py" line="239"/>
         <source>%d.%m.%Y</source>
         <translation>%d.%m.%Y</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="241"/>
+        <location filename="../../modules/rename/window.py" line="242"/>
         <source>Jetons : %Y année, %m mois, %d jour, %H heure, %M minute, %S seconde. Exemple : %d.%m.%Y. Les caractères interdits dans un nom de fichier deviennent « _ ».</source>
         <translation>टोकन: %Y वर्ष, %m महीना, %d दिन, %H घंटा, %M मिनट, %S दूसरा। उदाहरण: %d.%m.%Y. फ़ाइल नाम में निषिद्ध वर्ण &quot;_&quot; बन जाते हैं।</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="247"/>
+        <location filename="../../modules/rename/window.py" line="248"/>
         <source>Modèle personnalisé (facultatif)</source>
         <translation>कस्टम टेम्पलेट (वैकल्पिक)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="249"/>
+        <location filename="../../modules/rename/window.py" line="250"/>
         <source>{type}_{prefix}_{date}_{index}</source>
         <translation>{type}_{prefix}_{date}_{index}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="251"/>
+        <location filename="../../modules/rename/window.py" line="252"/>
         <source>Remplace le format de date. Jetons : {date}, {prefix}, {type}, {index}. L&apos;index est numéroté par dossier, dans l&apos;ordre des dates.</source>
         <translation>दिनांक स्वरूप को ओवरराइड करता है. टोकन: {date}, {prefix}, {type}, {index}। सूचकांक को दिनांक क्रम में फ़ाइल द्वारा क्रमांकित किया गया है।</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="262"/>
+        <location filename="../../modules/rename/window.py" line="263"/>
         <source>Conserver le préfixe personnalisé</source>
         <translation>कस्टम उपसर्ग रखें</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="263"/>
+        <location filename="../../modules/rename/window.py" line="264"/>
         <source>Ajouter IMG / VID / AUD au début</source>
         <translation>शुरुआत में IMG/VID/AUD जोड़ें</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="264"/>
+        <location filename="../../modules/rename/window.py" line="265"/>
         <source>Sans métadonnées : utiliser la date de modification</source>
         <translation>मेटाडेटा के बिना: संशोधन तिथि का उपयोग करें</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="265"/>
+        <location filename="../../modules/rename/window.py" line="266"/>
         <source>Inclure les sous-dossiers</source>
         <translation>सबफ़ोल्डर शामिल करें</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="273"/>
+        <location filename="../../modules/rename/window.py" line="274"/>
         <source>Préfixe personnalisé</source>
         <translation>कस्टम उपसर्ग</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="275"/>
+        <location filename="../../modules/rename/window.py" line="276"/>
         <source>(aucun) — ex. Vacances Corse</source>
         <translation>(कोई नहीं) - जैसे कोर्सिका छुट्टियाँ</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="277"/>
+        <location filename="../../modules/rename/window.py" line="278"/>
         <source>Appliquer à la sélection</source>
         <translation>चयन के लिए आवेदन करें</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="279"/>
+        <location filename="../../modules/rename/window.py" line="280"/>
         <source>Rétablir le préfixe automatique</source>
         <translation>स्वचालित उपसर्ग पुनर्स्थापित करें</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="285"/>
+        <location filename="../../modules/rename/window.py" line="286"/>
         <source>Sélection</source>
         <translation>चयन</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="296"/>
+        <location filename="../../modules/rename/window.py" line="297"/>
         <source>Entrée ou double-clic : cocher / décocher la ligne. Le contenu, les métadonnées et la date de modification ne sont jamais touchés.</source>
         <translation>दर्ज करें या डबल-क्लिक करें: लाइन को चेक/अनचेक करें। सामग्री, मेटाडेटा और संशोधन तिथि को कभी नहीं छुआ जाता है।</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="306"/>
+        <location filename="../../modules/rename/window.py" line="307"/>
         <source>Réglages</source>
         <translation>सेटिंग्स</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="332"/>
+        <location filename="../../modules/rename/window.py" line="333"/>
         <source>Non valide — repli sur le format complet : {example}</source>
         <translation>अमान्य - पूर्ण प्रारूप में फ़ॉलबैक: {example}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="386"/>
+        <location filename="../../modules/rename/window.py" line="387"/>
         <source>Facultatif : {type}_{prefix}_{date}_{index} ; sans modèle, le format choisi s&apos;applique.</source>
         <translation>वैकल्पिक: {type}_{prefix}_{date}_{index}; टेम्पलेट के बिना, चुना हुआ प्रारूप लागू होता है।</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="392"/>
+        <location filename="../../modules/rename/window.py" line="393"/>
         <source>Exemple : {name}.jpg</source>
         <translation>उदाहरण: {name}.jpg</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="422"/>
+        <location filename="../../modules/rename/window.py" line="423"/>
         <source>Importer des fichiers</source>
         <translation>फ़ाइलें आयात करें</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="431"/>
+        <location filename="../../modules/rename/window.py" line="432"/>
         <source>Importer un dossier</source>
         <translation>फ़ोल्डर आयात करें</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="629"/>
+        <location filename="../../modules/rename/window.py" line="630"/>
         <source>Aucun fichier à afficher.</source>
         <translation>प्रदर्शित करने के लिए कोई फ़ाइल नहीं.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="634"/>
+        <location filename="../../modules/rename/window.py" line="635"/>
         <source>{shown} affiché(s) / {total} fichiers · à renommer {rename} · conformes {ok} · décochés {skipped} · sans date {nodate}</source>
         <translation>{shown} प्रदर्शित / {total} फ़ाइलें · नाम बदला जाएगा {rename} · आज्ञाकारी {ok} · अनियंत्रित {skipped} · बिना दिनांक {nodate}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="640"/>
+        <location filename="../../modules/rename/window.py" line="641"/>
         <source> · noms invalides {invalid}</source>
         <translation> · अमान्य नाम {invalid}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="672"/>
+        <location filename="../../modules/rename/window.py" line="673"/>
         <source>{count} fichiers sélectionnés</source>
         <translation>{count} चयनित फ़ाइलें</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="676"/>
+        <location filename="../../modules/rename/window.py" line="677"/>
         <source>(inchangé)</source>
         <translation>(अपरिवर्तित)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="677"/>
+        <location filename="../../modules/rename/window.py" line="678"/>
         <source>Avant : {before}
 Après : {after}
 Date : {date}
@@ -4912,99 +4950,99 @@ Statut : {status}</source>
 स्थिति: {status}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="684"/>
+        <location filename="../../modules/rename/window.py" line="685"/>
         <source>Problème : {issue}</source>
         <translation>समस्या: {issue}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="769"/>
+        <location filename="../../modules/rename/window.py" line="770"/>
         <source>Rien à renommer</source>
         <translation>नाम बदलने के लिए कुछ भी नहीं</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="770"/>
+        <location filename="../../modules/rename/window.py" line="771"/>
         <source>Aucun fichier coché à renommer.</source>
         <translation>नाम बदलने के लिए कोई जाँची गई फ़ाइल नहीं।</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="786"/>
+        <location filename="../../modules/rename/window.py" line="787"/>
         <source>Confirmer le renommage</source>
         <translation>नाम बदलने की पुष्टि करें</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="791"/>
+        <location filename="../../modules/rename/window.py" line="792"/>
         <source>{count} fichier(s) vont être renommés ({prefixed} avec préfixe conservé).
 Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier renommage reste possible.</source>
         <translation>{count} फ़ाइल(फ़ाइलों) का नाम बदल दिया जाएगा (उपसर्ग के साथ {prefixed} बरकरार रखा जाएगा)।
 कोई सामग्री या मेटाडेटा संशोधित नहीं किया गया है; अंतिम नाम परिवर्तन को रद्द करना संभव रहता है।</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="795"/>
+        <location filename="../../modules/rename/window.py" line="796"/>
         <source>Attention : {count} nom(s) basé(s) sur la date de modification (pas sur les métadonnées).</source>
         <translation>चेतावनी: {count} नाम संशोधन तिथि पर आधारित है (मेटाडेटा पर नहीं)।</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="815"/>
+        <location filename="../../modules/rename/window.py" line="816"/>
         <source>Annuler</source>
         <translation>रद्द करें</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="818"/>
+        <location filename="../../modules/rename/window.py" line="819"/>
         <source>Renommer {count} fichier(s)</source>
         <translation>{count} फ़ाइल(फ़ाइलों) का नाम बदलें</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="934"/>
+        <location filename="../../modules/rename/window.py" line="935"/>
         <source>Aucun fichier à restaurer : les fichiers du dernier renommage sont introuvables.</source>
         <translation>पुनर्स्थापित करने के लिए कोई फ़ाइल नहीं: पिछले नाम से फ़ाइलें नहीं मिल सकीं।</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="936"/>
+        <location filename="../../modules/rename/window.py" line="937"/>
         <source>Rien à annuler</source>
         <translation>रद्द करने लायक कुछ भी नहीं</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="935"/>
+        <location filename="../../modules/rename/window.py" line="936"/>
         <source>Aucun renommage à annuler.</source>
         <translation>पूर्ववत करने के लिए कोई नाम नहीं बदला जा सकता.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="157"/>
+        <location filename="../../modules/rename/window.py" line="158"/>
         <source>Glissez ici des fichiers ou un dossier de photos, vidéos ou fichiers audio à renommer</source>
         <translation>नाम बदलने के लिए फ़ाइलों या फ़ोटो, वीडियो या ऑडियो फ़ाइलों के फ़ोल्डर को यहां खींचें</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="940"/>
+        <location filename="../../modules/rename/window.py" line="941"/>
         <source>Rendre leur ancien nom aux {count} fichier(s) renommés le {date} ?</source>
         <translation>{count} फ़ाइल(फ़ाइलों) का पुराना नाम लौटाएँ और उनका नाम बदलकर {date} कर दें?</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="943"/>
+        <location filename="../../modules/rename/window.py" line="944"/>
         <source>{count} fichier(s) introuvable(s) seront ignorés et conservés pour plus tard.</source>
         <translation>{count} फ़ाइल नहीं मिलने पर उसे नज़रअंदाज कर दिया जाएगा और बाद के लिए रखा जाएगा।</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="977"/>
+        <location filename="../../modules/rename/window.py" line="978"/>
         <source>Rien à exporter</source>
         <translation>निर्यात करने के लिए कुछ भी नहीं</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="978"/>
+        <location filename="../../modules/rename/window.py" line="979"/>
         <source>Aucun résultat d&apos;analyse.</source>
         <translation>कोई विश्लेषण परिणाम नहीं.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="981"/>
+        <location filename="../../modules/rename/window.py" line="982"/>
         <source>Exporter le plan</source>
         <translation>योजना निर्यात करें</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="981"/>
+        <location filename="../../modules/rename/window.py" line="982"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="989"/>
+        <location filename="../../modules/rename/window.py" line="990"/>
         <source>Erreur</source>
         <translation>गलती</translation>
     </message>
@@ -5089,58 +5127,58 @@ Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier
         <translation>फ़ाइलें</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="446"/>
+        <location filename="../../modules/scope/tree_model.py" line="440"/>
         <source>Dossier</source>
         <translation>फ़ोल्डर</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="447"/>
+        <location filename="../../modules/scope/tree_model.py" line="441"/>
         <source>Mère</source>
         <translation>मूल फ़ोल्डर</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="448"/>
+        <location filename="../../modules/scope/tree_model.py" line="442"/>
         <source>Fille</source>
         <translation>उप फ़ोल्डर</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="449"/>
+        <location filename="../../modules/scope/tree_model.py" line="443"/>
         <source>Écart</source>
         <translation>अंतर</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="450"/>
+        <location filename="../../modules/scope/tree_model.py" line="444"/>
         <source>État</source>
         <translation>राज्य</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="504"/>
+        <location filename="../../modules/scope/tree_model.py" line="498"/>
         <source>Dossier et effectif du dossier lui-même (hors sous-dossiers).</source>
         <translation>फ़ोल्डर और फ़ोल्डर का आकार (सबफ़ोल्डर्स को छोड़कर)।</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="505"/>
+        <location filename="../../modules/scope/tree_model.py" line="499"/>
         <source>Fichiers valides dans la mère, pour ce dossier.</source>
         <translation>इस फ़ोल्डर के लिए मूल फ़ोल्डर में मान्य फ़ाइलें।</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="506"/>
+        <location filename="../../modules/scope/tree_model.py" line="500"/>
         <source>Fichiers valides dans la fille, pour ce dossier.</source>
         <translation>इस फ़ोल्डर के लिए उप फ़ोल्डर में मान्य फ़ाइलें।</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="507"/>
+        <location filename="../../modules/scope/tree_model.py" line="501"/>
         <source>Fille − mère : nombre de fichiers manquants (négatif) ou en plus (positif).</source>
         <translation>उप फ़ोल्डर − मूल फ़ोल्डर: अनुपलब्ध (ऋणात्मक) या अतिरिक्त (धनात्मक) फ़ाइलों की संख्या।</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="508"/>
+        <location filename="../../modules/scope/tree_model.py" line="502"/>
         <source>Identique, différent, ou présent d&apos;un seul côté.</source>
         <translation>समान, भिन्न, या केवल एक तरफ मौजूद।</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="525"/>
-        <location filename="../../modules/scope/tree_model.py" line="630"/>
+        <location filename="../../modules/scope/tree_model.py" line="519"/>
+        <location filename="../../modules/scope/tree_model.py" line="624"/>
         <location filename="../../modules/scope/treeview.py" line="99"/>
         <source>Racine</source>
         <translation>जड़</translation>
@@ -5164,29 +5202,29 @@ Dossier absent</source>
     </message>
     <message>
         <location filename="../../modules/scope/tree_model.py" line="147"/>
-        <location filename="../../modules/scope/tree_model.py" line="588"/>
-        <location filename="../../modules/scope/tree_model.py" line="650"/>
-        <location filename="../../modules/scope/tree_model.py" line="692"/>
+        <location filename="../../modules/scope/tree_model.py" line="582"/>
+        <location filename="../../modules/scope/tree_model.py" line="644"/>
+        <location filename="../../modules/scope/tree_model.py" line="686"/>
         <source>MÈRE : {details}</source>
         <translation>मूल फ़ोल्डर: {details}</translation>
     </message>
     <message>
         <location filename="../../modules/scope/tree_model.py" line="148"/>
-        <location filename="../../modules/scope/tree_model.py" line="591"/>
-        <location filename="../../modules/scope/tree_model.py" line="651"/>
-        <location filename="../../modules/scope/tree_model.py" line="693"/>
+        <location filename="../../modules/scope/tree_model.py" line="585"/>
+        <location filename="../../modules/scope/tree_model.py" line="645"/>
+        <location filename="../../modules/scope/tree_model.py" line="687"/>
         <source>FILLE : {details}</source>
         <translation>उप फ़ोल्डर: {details}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="596"/>
+        <location filename="../../modules/scope/tree_model.py" line="590"/>
         <source>Écart (fille − mère) : {delta} fichier(s)
 {state}</source>
         <translation>अंतर (उप फ़ोल्डर − मूल फ़ोल्डर): {delta} फ़ाइल
 {state}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="604"/>
+        <location filename="../../modules/scope/tree_model.py" line="598"/>
         <source>MÈRE : {a}
 
 FILLE : {b}
@@ -5226,47 +5264,47 @@ Dossier inaccessible ({error})</source>
         <translation>फ़ोल्डर अप्राप्य</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="723"/>
-        <location filename="../../modules/scope/tree_model.py" line="724"/>
-        <location filename="../../modules/scope/tree_model.py" line="741"/>
-        <location filename="../../modules/scope/tree_model.py" line="743"/>
+        <location filename="../../modules/scope/tree_model.py" line="717"/>
+        <location filename="../../modules/scope/tree_model.py" line="718"/>
+        <location filename="../../modules/scope/tree_model.py" line="735"/>
+        <location filename="../../modules/scope/tree_model.py" line="737"/>
         <source>Absent</source>
         <translation>अनुपस्थित</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="725"/>
+        <location filename="../../modules/scope/tree_model.py" line="719"/>
         <source>MÈRE : {name}
 FILLE : {name2}</source>
         <translation>मूल फ़ोल्डर: {name}
 उप फ़ोल्डर: {name2}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="728"/>
+        <location filename="../../modules/scope/tree_model.py" line="722"/>
         <location filename="../../modules/scope/treeview.py" line="183"/>
         <source>Contenu non vérifié (fichier illisible).</source>
         <translation>असत्यापित सामग्री (अपठनीय फ़ाइल)।</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="735"/>
+        <location filename="../../modules/scope/tree_model.py" line="729"/>
         <location filename="../../modules/scope/treeview.py" line="191"/>
         <source>Empreinte perceptuelle identique (média réencodé).</source>
         <translation>समान अवधारणात्मक छाप (पुनः एन्कोडेड मीडिया)।</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="738"/>
+        <location filename="../../modules/scope/tree_model.py" line="732"/>
         <location filename="../../modules/scope/treeview.py" line="194"/>
         <source>Contenu différent.</source>
         <translation>भिन्न सामग्री.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="740"/>
-        <location filename="../../modules/scope/tree_model.py" line="742"/>
+        <location filename="../../modules/scope/tree_model.py" line="734"/>
+        <location filename="../../modules/scope/tree_model.py" line="736"/>
         <location filename="../../modules/scope/treeview.py" line="196"/>
         <source>Présent</source>
         <translation>यहाँ</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="744"/>
+        <location filename="../../modules/scope/tree_model.py" line="738"/>
         <source>MÈRE : {state}
 FILLE : {state2}</source>
         <translation>मूल फ़ोल्डर: {state}
@@ -5494,13 +5532,13 @@ FILLE : {details2}</source>
         <translation>स्कैन किए गए फ़ोल्डर में कोई फ़ोल्डर नहीं है.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="749"/>
+        <location filename="../../modules/scope/tree_model.py" line="743"/>
         <location filename="../../modules/scope/treeview.py" line="200"/>
         <source>Double-cliquez pour ouvrir le fichier ; un type non lançable affiche son dossier.</source>
         <translation>फ़ाइल खोलने के लिए डबल-क्लिक करें; जिस फ़ाइल प्रकार को लॉन्च नहीं किया जा सकता, वह अपना फ़ोल्डर दिखाता है।</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="747"/>
+        <location filename="../../modules/scope/tree_model.py" line="741"/>
         <location filename="../../modules/scope/treeview.py" line="198"/>
         <source>Contenu vidéo non vérifié : comparez les fichiers à la main.</source>
         <translation>वीडियो सामग्री सत्यापित नहीं: फ़ाइलों की तुलना मैन्युअल रूप से करें।</translation>
@@ -5538,7 +5576,7 @@ Un nombre négatif signale des éléments manquants dans la fille.</source>
         <translation>सत्यापित समान सामग्री</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="601"/>
+        <location filename="../../modules/scope/tree_model.py" line="595"/>
         <location filename="../../modules/scope/treeview.py" line="1609"/>
         <location filename="../../modules/scope/treeview.py" line="1617"/>
         <source>Les vidéos ne sont pas comparées.</source>
@@ -5931,7 +5969,7 @@ Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="594"/>
+        <location filename="../../ui/controls.py" line="611"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>चयनित पंक्ति का पूर्वावलोकन करें</translation>
     </message>
@@ -6147,245 +6185,245 @@ Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées
         <translation>परिवर्तनों को लागू करें</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="117"/>
-        <location filename="../../modules/tags/window.py" line="120"/>
-        <location filename="../../modules/tags/window.py" line="453"/>
-        <location filename="../../modules/tags/window.py" line="459"/>
+        <location filename="../../modules/tags/window.py" line="118"/>
+        <location filename="../../modules/tags/window.py" line="121"/>
+        <location filename="../../modules/tags/window.py" line="455"/>
+        <location filename="../../modules/tags/window.py" line="461"/>
         <source>Plein écran</source>
         <translation>पूरी स्क्रीन</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="118"/>
+        <location filename="../../modules/tags/window.py" line="119"/>
         <source>Afficher les fichiers et les métadonnées en plein écran, ou revenir à la fenêtre normale (F11)</source>
         <translation>फ़ाइलें और मेटाडेटा पूर्ण स्क्रीन में देखें, या सामान्य विंडो पर लौटें (F11)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="127"/>
-        <location filename="../../modules/tags/window.py" line="1108"/>
+        <location filename="../../modules/tags/window.py" line="128"/>
+        <location filename="../../modules/tags/window.py" line="1110"/>
         <source>Annuler la dernière application</source>
         <translation>अंतिम ऐप पूर्ववत करें</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="128"/>
+        <location filename="../../modules/tags/window.py" line="129"/>
         <source>Rétablit les valeurs d&apos;avant la dernière application</source>
         <translation>अंतिम एप्लिकेशन से पहले मान पुनर्स्थापित करता है</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="140"/>
+        <location filename="../../modules/tags/window.py" line="142"/>
         <source>Glissez des fichiers ou des dossiers ici (ou cliquez pour parcourir)</source>
         <translation>फ़ाइलें या फ़ोल्डर यहां खींचें (या ब्राउज़ करने के लिए क्लिक करें)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="149"/>
+        <location filename="../../modules/tags/window.py" line="151"/>
         <source>Fichiers</source>
         <translation>फ़ाइलें</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="151"/>
+        <location filename="../../modules/tags/window.py" line="153"/>
         <source>Nom</source>
         <translation>नाम</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="151"/>
+        <location filename="../../modules/tags/window.py" line="153"/>
         <source>Type</source>
         <translation>दयालु</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="152"/>
+        <location filename="../../modules/tags/window.py" line="154"/>
         <source>Taille</source>
         <translation>आकार</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="152"/>
+        <location filename="../../modules/tags/window.py" line="154"/>
         <source>Tags</source>
         <translation>टैग</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="153"/>
-        <location filename="../../modules/tags/window.py" line="184"/>
+        <location filename="../../modules/tags/window.py" line="155"/>
+        <location filename="../../modules/tags/window.py" line="186"/>
         <source>État</source>
         <translation>राज्य</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="154"/>
+        <location filename="../../modules/tags/window.py" line="156"/>
         <source>Aucun fichier : ouvrez des fichiers pour lire leurs métadonnées.</source>
         <translation>कोई फ़ाइल नहीं: मेटाडेटा पढ़ने के लिए फ़ाइलें खोलें।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="156"/>
-        <location filename="../../modules/tags/window.py" line="587"/>
+        <location filename="../../modules/tags/window.py" line="158"/>
+        <location filename="../../modules/tags/window.py" line="589"/>
         <source>Aucun fichier.</source>
         <translation>कोई फ़ाइल नहीं.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="161"/>
+        <location filename="../../modules/tags/window.py" line="163"/>
         <source>Métadonnées</source>
         <translation>मेटाडाटा</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="168"/>
+        <location filename="../../modules/tags/window.py" line="170"/>
         <source>Filtrer les tags (groupe, nom ou valeur)…</source>
         <translation>फ़िल्टर टैग (समूह, नाम या मान)…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="182"/>
+        <location filename="../../modules/tags/window.py" line="184"/>
         <source>Groupe</source>
         <translation>बैंड</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="182"/>
-        <location filename="../../modules/tags/window.py" line="213"/>
+        <location filename="../../modules/tags/window.py" line="184"/>
+        <location filename="../../modules/tags/window.py" line="215"/>
         <source>Tag</source>
         <translation>टैग</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="183"/>
-        <location filename="../../modules/tags/window.py" line="214"/>
+        <location filename="../../modules/tags/window.py" line="185"/>
+        <location filename="../../modules/tags/window.py" line="216"/>
         <source>Valeur</source>
         <translation>कीमत</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="189"/>
+        <location filename="../../modules/tags/window.py" line="191"/>
         <source>Modifier la valeur…</source>
         <translation>मान बदलें...</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="190"/>
+        <location filename="../../modules/tags/window.py" line="192"/>
         <source>Supprimer le tag</source>
         <translation>टैग हटाएँ</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="193"/>
+        <location filename="../../modules/tags/window.py" line="195"/>
         <source>Maintenez le bouton appuyé pour supprimer le tag sélectionné.</source>
         <translation>चयनित टैग को हटाने के लिए बटन दबाए रखें।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="211"/>
+        <location filename="../../modules/tags/window.py" line="213"/>
         <source>Modifications en attente (rien n&apos;est écrit avant « Appliquer les modifications »)</source>
         <translation>लंबित परिवर्तन (&quot;परिवर्तन लागू करें&quot; से पहले कुछ भी नहीं लिखा गया है)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="213"/>
+        <location filename="../../modules/tags/window.py" line="215"/>
         <source>Opération</source>
         <translation>संचालन</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="222"/>
+        <location filename="../../modules/tags/window.py" line="224"/>
         <source>Retirer la sélection</source>
         <translation>चयन हटाएँ</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="223"/>
+        <location filename="../../modules/tags/window.py" line="225"/>
         <source>Tout retirer</source>
         <translation>सभी हटाएं</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="251"/>
+        <location filename="../../modules/tags/window.py" line="253"/>
         <source>Fichiers et métadonnées</source>
         <translation>फ़ाइलें और मेटाडेटा</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="251"/>
-        <location filename="../../modules/tags/window.py" line="716"/>
-        <location filename="../../modules/tags/window.py" line="901"/>
+        <location filename="../../modules/tags/window.py" line="253"/>
+        <location filename="../../modules/tags/window.py" line="718"/>
+        <location filename="../../modules/tags/window.py" line="903"/>
         <source>Modifications en attente</source>
         <translation>लंबित परिवर्तन</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="254"/>
+        <location filename="../../modules/tags/window.py" line="256"/>
         <source>Inclure les sous-dossiers</source>
         <translation>सबफ़ोल्डर शामिल करें</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="257"/>
-        <location filename="../../modules/tags/window.py" line="569"/>
+        <location filename="../../modules/tags/window.py" line="259"/>
+        <location filename="../../modules/tags/window.py" line="571"/>
         <source>Vider la liste</source>
         <translation>स्पष्ट सूची</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="277"/>
+        <location filename="../../modules/tags/window.py" line="279"/>
         <source>Préréglages</source>
         <translation>प्रीसेट</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="279"/>
+        <location filename="../../modules/tags/window.py" line="281"/>
         <source>Supprimer le GPS</source>
         <translation>जीपीएस हटाएं</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="280"/>
+        <location filename="../../modules/tags/window.py" line="282"/>
         <source>Supprimer toutes les métadonnées…</source>
         <translation>सभी मेटाडेटा हटाएं...</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="281"/>
+        <location filename="../../modules/tags/window.py" line="283"/>
         <source>Définir la date de prise de vue…</source>
         <translation>शूटिंग की तारीख तय करें...</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="282"/>
+        <location filename="../../modules/tags/window.py" line="284"/>
         <source>Définir la position GPS…</source>
         <translation>जीपीएस स्थान सेट करें...</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="288"/>
+        <location filename="../../modules/tags/window.py" line="290"/>
         <source>Options</source>
         <translation>विकल्प</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="289"/>
+        <location filename="../../modules/tags/window.py" line="291"/>
         <source>Aligner la date de modification du fichier</source>
         <translation>फ़ाइल संशोधन तिथि संरेखित करें</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="290"/>
+        <location filename="../../modules/tags/window.py" line="292"/>
         <source>Après écriture de la date de prise de vue, la date de modification du fichier est alignée dessus.</source>
         <translation>शूटिंग तिथि लिखने के बाद, फ़ाइल संशोधन तिथि उसके साथ संरेखित हो जाती है।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="294"/>
+        <location filename="../../modules/tags/window.py" line="296"/>
         <source>Conserver une copie de l&apos;original</source>
         <translation>मूल की एक प्रति अपने पास रखें</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="296"/>
+        <location filename="../../modules/tags/window.py" line="298"/>
         <source>ExifTool laisse une copie « fichier.ext_original » à côté de chaque fichier modifié. Elle double temporairement l&apos;espace occupé et n&apos;est pas supprimée automatiquement.</source>
         <translation>ExifTool प्रत्येक संशोधित फ़ाइल के आगे एक प्रति &quot;फ़ाइल.ext_original&quot; छोड़ता है। यह अस्थायी रूप से कब्जे वाले स्थान को दोगुना कर देता है और स्वचालित रूप से हटाया नहीं जाता है।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="312"/>
+        <location filename="../../modules/tags/window.py" line="314"/>
         <source>Aperçu et préréglages</source>
         <translation>पूर्वावलोकन और प्रीसेट</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="452"/>
+        <location filename="../../modules/tags/window.py" line="454"/>
         <source>Quitter le plein écran</source>
         <translation>पूरी स्क्रीन से बाहर निकलें</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="539"/>
-        <location filename="../../modules/tags/window.py" line="990"/>
-        <location filename="../../modules/tags/window.py" line="1096"/>
+        <location filename="../../modules/tags/window.py" line="541"/>
+        <location filename="../../modules/tags/window.py" line="992"/>
+        <location filename="../../modules/tags/window.py" line="1098"/>
         <source>ExifTool introuvable</source>
         <translation>ExifTool नहीं मिला</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="540"/>
+        <location filename="../../modules/tags/window.py" line="542"/>
         <source>ExifTool est nécessaire pour lire les métadonnées. Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>मेटाडेटा पढ़ने के लिए ExifTool आवश्यक है। इसे स्थापित करें या प्राथमिकता में इसका पथ निर्दिष्ट करें।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="551"/>
+        <location filename="../../modules/tags/window.py" line="553"/>
         <source>Importer des fichiers</source>
         <translation>फ़ाइलें आयात करें</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="558"/>
+        <location filename="../../modules/tags/window.py" line="560"/>
         <source>Importer un dossier</source>
         <translation>फ़ोल्डर आयात करें</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="570"/>
+        <location filename="../../modules/tags/window.py" line="572"/>
         <source>Voulez-vous vraiment vider la liste ?
 
 Les fichiers ne seront pas modifiés. {count} modification(s) en attente seront également abandonnées.</source>
@@ -6394,106 +6432,106 @@ Les fichiers ne seront pas modifiés. {count} modification(s) en attente seront 
 फ़ाइलें संशोधित नहीं की जाएंगी. {count} लंबित परिवर्तन भी खारिज कर दिए जाएंगे।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="597"/>
+        <location filename="../../modules/tags/window.py" line="599"/>
         <source>Non modifiable ici</source>
         <translation>यहां संपादन योग्य नहीं है</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="629"/>
+        <location filename="../../modules/tags/window.py" line="631"/>
         <source>{count} fichier(s) dans la liste, aucun sélectionné.</source>
         <translation>सूची में {count} फ़ाइल(फ़ाइलें), कोई भी चयनित नहीं।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="638"/>
+        <location filename="../../modules/tags/window.py" line="640"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>{count} चयनित फ़ाइल</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="639"/>
+        <location filename="../../modules/tags/window.py" line="641"/>
         <source> : édition par lot.</source>
         <translation> : बैच संपादन.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="175"/>
-        <location filename="../../modules/tags/window.py" line="671"/>
+        <location filename="../../modules/tags/window.py" line="177"/>
+        <location filename="../../modules/tags/window.py" line="673"/>
         <source>En attente</source>
         <translation>होल्ड पर</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="671"/>
+        <location filename="../../modules/tags/window.py" line="673"/>
         <source>Lecture seule</source>
         <translation>केवल पढ़ने के लिए</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="679"/>
+        <location filename="../../modules/tags/window.py" line="681"/>
         <source>{name} — {count} tag(s)</source>
         <translation>{name} - {count} टैग</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="713"/>
+        <location filename="../../modules/tags/window.py" line="715"/>
         <source>Des modifications sont en attente pour {count} fichier(s) cible(s). Appliquez-les ou retirez-les avant de modifier une autre sélection.</source>
         <translation>{count} लक्ष्य फ़ाइल(फ़ाइलों) के लिए परिवर्तन लंबित हैं। किसी अन्य चयन को संपादित करने से पहले उन्हें लागू करें या हटा दें।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="778"/>
+        <location filename="../../modules/tags/window.py" line="780"/>
         <source>Aucun fichier sélectionné.</source>
         <translation>कोई फ़ाइल चयनित नहीं.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="804"/>
+        <location filename="../../modules/tags/window.py" line="806"/>
         <source>Modification refusée</source>
         <translation>परिवर्तन से इनकार कर दिया</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="816"/>
+        <location filename="../../modules/tags/window.py" line="818"/>
         <source>Modifier la valeur</source>
         <translation>विनिमय मूल्य</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="842"/>
-        <location filename="../../modules/tags/window.py" line="857"/>
+        <location filename="../../modules/tags/window.py" line="844"/>
+        <location filename="../../modules/tags/window.py" line="859"/>
         <source>Suppression refusée</source>
         <translation>हटाने से इनकार कर दिया</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="858"/>
+        <location filename="../../modules/tags/window.py" line="860"/>
         <source>{count} tag(s) en lecture seule ou binaires n&apos;ont pas été retenus : seuls les tags EXIF, IPTC et XMP sont modifiables.</source>
         <translation>{count} रीड-ओनली या बाइनरी टैग को बरकरार नहीं रखा गया है: केवल EXIF, IPTC और XMP टैग को संशोधित किया जा सकता है।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="872"/>
-        <location filename="../../modules/tags/window.py" line="1009"/>
+        <location filename="../../modules/tags/window.py" line="874"/>
+        <location filename="../../modules/tags/window.py" line="1011"/>
         <source>Aucun fichier modifiable sélectionné pour ces modifications.</source>
         <translation>इन संपादनों के लिए कोई संपादन योग्य फ़ाइल चयनित नहीं है।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="873"/>
+        <location filename="../../modules/tags/window.py" line="875"/>
         <source>Aucun fichier cible</source>
         <translation>कोई लक्ष्य फ़ाइल नहीं</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="891"/>
-        <location filename="../../modules/tags/window.py" line="1017"/>
+        <location filename="../../modules/tags/window.py" line="893"/>
+        <location filename="../../modules/tags/window.py" line="1019"/>
         <source>… et {count} autre(s)</source>
         <translation>...और {count} अन्य</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="893"/>
+        <location filename="../../modules/tags/window.py" line="895"/>
         <source>Fichiers cibles ({count}) : {names}</source>
         <translation>लक्ष्य फ़ाइलें ({count}): {names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="900"/>
+        <location filename="../../modules/tags/window.py" line="902"/>
         <source>Modifications en attente ({count})</source>
         <translation>लंबित परिवर्तन ({count})</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="930"/>
+        <location filename="../../modules/tags/window.py" line="932"/>
         <source>Supprimer toutes les métadonnées</source>
         <translation>सभी मेटाडेटा हटाएँ</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="931"/>
+        <location filename="../../modules/tags/window.py" line="933"/>
         <source>Cette modification supprimera TOUTES les métadonnées modifiables (EXIF, IPTC, XMP) des fichiers sélectionnés au moment de « Appliquer les modifications ».
 
 Elle reste annulable avec « Annuler la dernière application » (hors valeurs binaires).
@@ -6506,119 +6544,119 @@ Ajouter cette modification en attente ?</source>
 इस लंबित परिवर्तन को जोड़ें?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="942"/>
+        <location filename="../../modules/tags/window.py" line="944"/>
         <source>Définir la date de prise de vue</source>
         <translation>शूटिंग की तारीख तय करें</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="942"/>
+        <location filename="../../modules/tags/window.py" line="944"/>
         <source>Date (AAAA-MM-JJ HH:MM:SS) :</source>
         <translation>दिनांक (YYYY-MM-DD HH:MM:SS):</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="949"/>
+        <location filename="../../modules/tags/window.py" line="951"/>
         <source>Date invalide</source>
         <translation>अमान्य दिनांक</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="990"/>
+        <location filename="../../modules/tags/window.py" line="992"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>ExifTool के बिना आवेदन नहीं किया जा सकता।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="993"/>
+        <location filename="../../modules/tags/window.py" line="995"/>
         <source>Rien à appliquer</source>
         <translation>लागू करने के लिए कुछ भी नहीं</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="993"/>
+        <location filename="../../modules/tags/window.py" line="995"/>
         <source>Aucune modification en attente.</source>
         <translation>कोई लंबित परिवर्तन नहीं.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1011"/>
+        <location filename="../../modules/tags/window.py" line="1013"/>
         <source>Sélectionnez au moins un fichier modifiable dans la liste.</source>
         <translation>सूची से कम से कम एक संपादन योग्य फ़ाइल का चयन करें।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1012"/>
+        <location filename="../../modules/tags/window.py" line="1014"/>
         <source>Aucun fichier</source>
         <translation>कोई फ़ाइल नहीं</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1018"/>
+        <location filename="../../modules/tags/window.py" line="1020"/>
         <source>{changes} modification(s) vont être écrites dans {files} fichier(s) :
 {names}</source>
         <translation>{changes} संशोधन {files} फ़ाइल(फ़ाइलों) में लिखा जाएगा:
 {names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1021"/>
+        <location filename="../../modules/tags/window.py" line="1023"/>
         <source>Attention : TOUTES les métadonnées modifiables seront supprimées.</source>
         <translation>चेतावनी: सभी संपादन योग्य मेटाडेटा हटा दिए जाएंगे।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1023"/>
+        <location filename="../../modules/tags/window.py" line="1025"/>
         <source>{count} fichier(s) non modifiable(s) seront ignorés.</source>
         <translation>{count} गैर-संपादन योग्य फ़ाइल(फ़ाइलों) को अनदेखा कर दिया जाएगा।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1024"/>
+        <location filename="../../modules/tags/window.py" line="1026"/>
         <source>L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
         <translation>पिछली स्थिति को पूर्ववत करने की अनुमति देने के लिए सहेजा गया है।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1026"/>
+        <location filename="../../modules/tags/window.py" line="1028"/>
         <source>Une copie « _original » de chaque fichier sera conservée.</source>
         <translation>प्रत्येक फ़ाइल की एक &quot;_मूल&quot; प्रति रखी जाएगी।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1027"/>
+        <location filename="../../modules/tags/window.py" line="1029"/>
         <source>Continuer ?</source>
         <translation>जारी रखना ?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1124"/>
+        <location filename="../../modules/tags/window.py" line="1126"/>
         <source>{count} fichier(s) non restauré(s) : voir le journal.</source>
         <translation>{count} अप्रतिष्ठित फ़ाइल(फ़ाइलें): लॉग देखें।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="997"/>
+        <location filename="../../modules/tags/window.py" line="999"/>
         <source>Modifications refusées</source>
         <translation>परिवर्तन से इनकार कर दिया</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1028"/>
+        <location filename="../../modules/tags/window.py" line="1030"/>
         <source>Confirmer l&apos;application</source>
         <translation>आवेदन की पुष्टि करें</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1059"/>
+        <location filename="../../modules/tags/window.py" line="1061"/>
         <source>Lot partiel : {done} / {total} fichier(s) modifié(s). Les modifications en attente restent liées aux {left} fichier(s) restant(s).</source>
         <translation>आंशिक बैच: {done} / {total} संशोधित फ़ाइल। लंबित परिवर्तन शेष {left} फ़ाइल(फ़ाइलों) से जुड़े रहेंगे।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1096"/>
+        <location filename="../../modules/tags/window.py" line="1098"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>ExifTool के बिना पूर्ववत नहीं किया जा सकता।</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1101"/>
+        <location filename="../../modules/tags/window.py" line="1103"/>
         <source>Rien à annuler</source>
         <translation>रद्द करने लायक कुछ भी नहीं</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1101"/>
+        <location filename="../../modules/tags/window.py" line="1103"/>
         <source>Aucune application à annuler.</source>
         <translation>रद्द करने के लिए कोई ऐप्स नहीं.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1109"/>
+        <location filename="../../modules/tags/window.py" line="1111"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>{date} को {count} फ़ाइल(फ़ाइलों) पर लागू करने से पहले स्थिति को पुनर्स्थापित करें?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="815"/>
+        <location filename="../../modules/tags/window.py" line="817"/>
         <source>Un élément par ligne (les virgules sont conservées).</source>
         <translation>प्रति पंक्ति एक आइटम (कॉमा सुरक्षित रहते हैं)।</translation>
     </message>
@@ -6684,33 +6722,33 @@ Ajouter cette modification en attente ?</source>
 <context>
     <name>TakeoutWindow</name>
     <message>
-        <location filename="../../modules/takeout/window.py" line="203"/>
+        <location filename="../../modules/takeout/window.py" line="204"/>
         <source>Fichier</source>
         <translation>फ़ाइल</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="204"/>
+        <location filename="../../modules/takeout/window.py" line="205"/>
         <source>JSON</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="131"/>
-        <location filename="../../modules/takeout/window.py" line="205"/>
+        <location filename="../../modules/takeout/window.py" line="132"/>
+        <location filename="../../modules/takeout/window.py" line="206"/>
         <source>Date de prise de vue</source>
         <translation>शूटिंग की तारीख</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="206"/>
+        <location filename="../../modules/takeout/window.py" line="207"/>
         <source>Position</source>
         <translation>पद</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="207"/>
+        <location filename="../../modules/takeout/window.py" line="208"/>
         <source>État</source>
         <translation>राज्य</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="208"/>
+        <location filename="../../modules/takeout/window.py" line="209"/>
         <source>Détail</source>
         <translation>विवरण</translation>
     </message>
@@ -6756,7 +6794,7 @@ Ajouter cette modification en attente ?</source>
     </message>
     <message>
         <location filename="../../modules/takeout/window.py" line="72"/>
-        <location filename="../../modules/takeout/window.py" line="631"/>
+        <location filename="../../modules/takeout/window.py" line="632"/>
         <source>Annuler la dernière application</source>
         <translation>अंतिम ऐप पूर्ववत करें</translation>
     </message>
@@ -6766,242 +6804,242 @@ Ajouter cette modification en attente ?</source>
         <translation>टेकआउट के अंतिम अनुप्रयोग से पहले मूल्यों को पुनर्स्थापित करता है</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="87"/>
+        <location filename="../../modules/takeout/window.py" line="88"/>
         <source>Glissez ici le dossier de l&apos;export Google Photos
 (les médias et leurs fichiers .json)</source>
         <translation>Google फ़ोटो निर्यात फ़ोल्डर को यहां खींचें
 (मीडिया और उनकी .json फ़ाइलें)</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="93"/>
+        <location filename="../../modules/takeout/window.py" line="94"/>
         <source>Afficher :</source>
         <translation>प्रदर्शन :</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="95"/>
+        <location filename="../../modules/takeout/window.py" line="96"/>
         <source>Tout</source>
         <translation>सभी</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="96"/>
+        <location filename="../../modules/takeout/window.py" line="97"/>
         <source>Fichiers prêts</source>
         <translation>तैयार फ़ाइलें</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="97"/>
+        <location filename="../../modules/takeout/window.py" line="98"/>
         <source>Fichiers sans JSON</source>
         <translation>JSON के बिना फ़ाइलें</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="98"/>
+        <location filename="../../modules/takeout/window.py" line="99"/>
         <source>Fichiers en erreur</source>
         <translation>त्रुटि फ़ाइलें</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="99"/>
+        <location filename="../../modules/takeout/window.py" line="100"/>
         <source>Fichiers retirés</source>
         <translation>फ़ाइलें हटा दी गईं</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="103"/>
+        <location filename="../../modules/takeout/window.py" line="104"/>
         <source>Retirer la sélection</source>
         <translation>चयन हटाएँ</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="104"/>
+        <location filename="../../modules/takeout/window.py" line="105"/>
         <source>Retire les lignes sélectionnées de la liste, sans modifier les fichiers.</source>
         <translation>फ़ाइलों को संशोधित किए बिना, सूची से चयनित पंक्तियों को हटा देता है।</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="108"/>
+        <location filename="../../modules/takeout/window.py" line="109"/>
         <source>Vider la liste</source>
         <translation>स्पष्ट सूची</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="109"/>
+        <location filename="../../modules/takeout/window.py" line="110"/>
         <source>Vide la liste et les dossiers analysés, sans modifier les fichiers.</source>
         <translation>फ़ाइलों को संशोधित किए बिना, सूची और स्कैन किए गए फ़ोल्डरों को खाली कर देता है।</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="115"/>
-        <location filename="../../modules/takeout/window.py" line="453"/>
+        <location filename="../../modules/takeout/window.py" line="116"/>
+        <location filename="../../modules/takeout/window.py" line="454"/>
         <source>Aucun fichier : déposez un export Google Photos.</source>
         <translation>कोई फ़ाइल नहीं: Google फ़ोटो निर्यात छोड़ें।</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="119"/>
-        <location filename="../../modules/takeout/window.py" line="459"/>
+        <location filename="../../modules/takeout/window.py" line="120"/>
+        <location filename="../../modules/takeout/window.py" line="460"/>
         <source>Aucun dossier analysé.</source>
         <translation>किसी फ़ाइल का विश्लेषण नहीं किया गया.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="128"/>
+        <location filename="../../modules/takeout/window.py" line="129"/>
         <source>Réglages</source>
         <translation>सेटिंग्स</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="129"/>
+        <location filename="../../modules/takeout/window.py" line="130"/>
         <source>Écrire dans les fichiers</source>
         <translation>फ़ाइलों को लिखें</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="132"/>
+        <location filename="../../modules/takeout/window.py" line="133"/>
         <source>Position GPS</source>
         <translation>जीपीएस स्थान</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="133"/>
+        <location filename="../../modules/takeout/window.py" line="134"/>
         <source>Écraser les valeurs déjà présentes</source>
         <translation>पहले से मौजूद मानों को अधिलेखित करें</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="134"/>
+        <location filename="../../modules/takeout/window.py" line="135"/>
         <source>Décoché : un fichier qui a déjà une date (ou une position) la garde.</source>
         <translation>अनियंत्रित: एक फ़ाइल जिसमें पहले से ही एक तारीख (या स्थिति) होती है, उसे रखती है।</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="135"/>
+        <location filename="../../modules/takeout/window.py" line="136"/>
         <source>Aligner la date de modification du fichier</source>
         <translation>फ़ाइल संशोधन तिथि संरेखित करें</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="136"/>
+        <location filename="../../modules/takeout/window.py" line="137"/>
         <source>Conserver une copie binaire de l&apos;original</source>
         <translation>मूल की एक बाइनरी प्रति रखें</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="137"/>
+        <location filename="../../modules/takeout/window.py" line="138"/>
         <source>ExifTool conserve le fichier tel quel sous « nom.ext_original » avant modification. Une copie déjà présente n&apos;est pas remplacée. Cette copie n&apos;est pas supprimée par l&apos;annulation.</source>
         <translation>ExifTool संशोधन से पहले फ़ाइल को &quot;नाम.ext_original&quot; के अंतर्गत रखता है। पहले से मौजूद प्रतिलिपि को प्रतिस्थापित नहीं किया जाता है. यह प्रति रद्दीकरण द्वारा नष्ट नहीं की जाती है.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="273"/>
+        <location filename="../../modules/takeout/window.py" line="274"/>
         <source>ExifTool est introuvable : « Démarrer » est désactivé. Indiquez son chemin dans les Préférences.</source>
         <translation>ExifTool नहीं मिला: &quot;प्रारंभ&quot; अक्षम है। प्राथमिकताएँ में इसका पथ इंगित करें।</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="463"/>
+        <location filename="../../modules/takeout/window.py" line="464"/>
         <source>{total} média(s) · {ready} prêt(s) · {done} mis à jour · {unchanged} déjà renseigné(s) · {mtime} date du fichier seule · {nodata} sans date ni position · {nojson} sans JSON · {illisible} JSON illisible · {errors} erreur(s) · {orphans} JSON sans média.</source>
         <translation>{total} मीडिया · {ready} तैयार · {done} अद्यतन · {unchanged} पहले से ही दर्ज · {mtime} फ़ाइल दिनांक केवल · {nodata} बिना दिनांक या स्थिति के · {nojson} बिना JSON · {illisible} JSON अपठनीय · {errors} त्रुटियाँ · {orphans} JSON बिना मीडिया.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="140"/>
+        <location filename="../../modules/takeout/window.py" line="141"/>
         <source>Inclure les sous-dossiers</source>
         <translation>सबफ़ोल्डर शामिल करें</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="147"/>
+        <location filename="../../modules/takeout/window.py" line="148"/>
         <source>Fuseau des dates des images</source>
         <translation>छवि दिनांक क्षेत्र</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="149"/>
+        <location filename="../../modules/takeout/window.py" line="150"/>
         <source>UTC (recommandé, identique à Google)</source>
         <translation>UTC (अनुशंसित, Google के समान)</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="150"/>
+        <location filename="../../modules/takeout/window.py" line="151"/>
         <source>Heure locale de cet ordinateur</source>
         <translation>इस कंप्यूटर का स्थानीय समय</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="151"/>
+        <location filename="../../modules/takeout/window.py" line="152"/>
         <source>Google enregistre l&apos;heure en UTC. Le fuseau est aussi écrit dans le fichier (OffsetTime), donc la date reste exacte pour les logiciels qui le lisent. Les vidéos QuickTime sont toujours écrites en UTC.</source>
         <translation>Google समय को UTC में रिकॉर्ड करता है. फ़ाइल में समय क्षेत्र भी लिखा होता है (ऑफसेटटाइम), इसलिए इसे पढ़ने वाले सॉफ़्टवेयर के लिए तारीख सटीक रहती है। क्विकटाइम वीडियो हमेशा यूटीसी में लिखे जाते हैं।</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="283"/>
+        <location filename="../../modules/takeout/window.py" line="284"/>
         <source>Importer des fichiers</source>
         <translation>फ़ाइलें आयात करें</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="291"/>
+        <location filename="../../modules/takeout/window.py" line="292"/>
         <source>Importer le dossier de l&apos;export Google Photos</source>
         <translation>Google फ़ोटो निर्यात से फ़ोल्डर आयात करें</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="315"/>
+        <location filename="../../modules/takeout/window.py" line="316"/>
         <source>Un traitement est en cours : réessayez dans un instant.</source>
         <translation>प्रसंस्करण प्रगति पर है: थोड़ी देर में पुनः प्रयास करें।</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="330"/>
+        <location filename="../../modules/takeout/window.py" line="331"/>
         <source>Fichier ignoré (format non pris en charge) : {name}</source>
         <translation>फ़ाइल पर ध्यान नहीं दिया गया (असमर्थित प्रारूप): {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="445"/>
+        <location filename="../../modules/takeout/window.py" line="446"/>
         <source>Aucun fichier retiré.</source>
         <translation>कोई फ़ाइल नहीं हटाई गई.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="447"/>
+        <location filename="../../modules/takeout/window.py" line="448"/>
         <source>Aucun fichier sans JSON.</source>
         <translation>JSON के बिना कोई फ़ाइल नहीं.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="449"/>
+        <location filename="../../modules/takeout/window.py" line="450"/>
         <source>Aucun fichier prêt.</source>
         <translation>कोई फ़ाइल तैयार नहीं.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="451"/>
+        <location filename="../../modules/takeout/window.py" line="452"/>
         <source>Aucun fichier en erreur.</source>
         <translation>कोई फ़ाइल त्रुटिपूर्ण नहीं है.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="457"/>
+        <location filename="../../modules/takeout/window.py" line="458"/>
         <source>{n} fichier(s) retiré(s) de la liste.</source>
         <translation>{n} फ़ाइल(फ़ाइलों) को सूची से हटा दिया गया।</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="476"/>
+        <location filename="../../modules/takeout/window.py" line="477"/>
         <source>Aucun JSON compagnon trouvé.</source>
         <translation>कोई साथी JSON नहीं मिला.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="478"/>
+        <location filename="../../modules/takeout/window.py" line="479"/>
         <source>Le JSON ne contient ni date ni position.</source>
         <translation>JSON में कोई दिनांक या स्थिति नहीं है।</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="481"/>
+        <location filename="../../modules/takeout/window.py" line="482"/>
         <source>JSON illisible : {name}</source>
         <translation>JSON अपठनीय: {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="559"/>
-        <location filename="../../modules/takeout/window.py" line="618"/>
+        <location filename="../../modules/takeout/window.py" line="560"/>
+        <location filename="../../modules/takeout/window.py" line="619"/>
         <source>ExifTool introuvable</source>
         <translation>ExifTool नहीं मिला</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="560"/>
+        <location filename="../../modules/takeout/window.py" line="561"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>ExifTool के बिना आवेदन नहीं किया जा सकता।</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="564"/>
+        <location filename="../../modules/takeout/window.py" line="565"/>
         <source>Rien à écrire</source>
         <translation>लिखने को कुछ नहीं</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="565"/>
+        <location filename="../../modules/takeout/window.py" line="566"/>
         <source>Cochez au moins une option d&apos;écriture.</source>
         <translation>कम से कम एक लेखन विकल्प की जाँच करें.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="569"/>
+        <location filename="../../modules/takeout/window.py" line="570"/>
         <source>Rien à appliquer</source>
         <translation>लागू करने के लिए कुछ भी नहीं</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="570"/>
+        <location filename="../../modules/takeout/window.py" line="571"/>
         <source>Aucun média prêt : ajoutez un dossier d&apos;export.</source>
         <translation>कोई मीडिया तैयार नहीं: एक निर्यात फ़ोल्डर जोड़ें।</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="573"/>
+        <location filename="../../modules/takeout/window.py" line="574"/>
         <source>Les dates et positions de {count} fichier(s) vont être écrites dans les fichiers eux-mêmes.
 
 L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
@@ -7010,42 +7048,42 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 पिछली स्थिति को पूर्ववत करने की अनुमति देने के लिए सहेजा गया है।</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="577"/>
+        <location filename="../../modules/takeout/window.py" line="578"/>
         <source>Une copie binaire de chaque original sera conservée à côté du fichier.</source>
         <translation>प्रत्येक मूल की एक बाइनरी प्रतिलिपि फ़ाइल के साथ रखी जाएगी।</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="581"/>
+        <location filename="../../modules/takeout/window.py" line="582"/>
         <source>Attention : {count} fichier(s) RAW seront modifiés sur place sans copie binaire. Cochez « Conserver une copie binaire de l&apos;original » pour garder l&apos;original.</source>
         <translation>चेतावनी: {count} RAW फ़ाइल(फ़ाइलों) को बाइनरी कॉपी के बिना संशोधित किया जाएगा। मूल को रखने के लिए &quot;मूल की बाइनरी कॉपी रखें&quot; को चेक करें।</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="584"/>
+        <location filename="../../modules/takeout/window.py" line="585"/>
         <source>Continuer ?</source>
         <translation>जारी रखना ?</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="585"/>
+        <location filename="../../modules/takeout/window.py" line="586"/>
         <source>Confirmer l&apos;application</source>
         <translation>आवेदन की पुष्टि करें</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="619"/>
+        <location filename="../../modules/takeout/window.py" line="620"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>ExifTool के बिना पूर्ववत नहीं किया जा सकता।</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="624"/>
+        <location filename="../../modules/takeout/window.py" line="625"/>
         <source>Rien à annuler</source>
         <translation>रद्द करने लायक कुछ भी नहीं</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="625"/>
+        <location filename="../../modules/takeout/window.py" line="626"/>
         <source>Aucune application à annuler.</source>
         <translation>रद्द करने के लिए कोई ऐप्स नहीं.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="632"/>
+        <location filename="../../modules/takeout/window.py" line="633"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>{date} को {count} फ़ाइल(फ़ाइलों) पर लागू करने से पहले स्थिति को पुनर्स्थापित करें?</translation>
     </message>
@@ -8293,121 +8331,121 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>WelcomeDialog</name>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="736"/>
-        <location filename="../../launcher/welcome_dialog.py" line="765"/>
-        <location filename="../../launcher/welcome_dialog.py" line="886"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1293"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1294"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1311"/>
+        <location filename="../../launcher/welcome_dialog.py" line="767"/>
+        <location filename="../../launcher/welcome_dialog.py" line="796"/>
+        <location filename="../../launcher/welcome_dialog.py" line="917"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1342"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1343"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1360"/>
         <source>Bienvenue dans Azimut</source>
         <translation>Azimut में आपका स्वागत है</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="766"/>
-        <location filename="../../launcher/welcome_dialog.py" line="888"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1296"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1312"/>
+        <location filename="../../launcher/welcome_dialog.py" line="797"/>
+        <location filename="../../launcher/welcome_dialog.py" line="919"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1345"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1361"/>
         <source>Quelques réglages, puis vous êtes prêt.</source>
         <translation>कुछ सेटिंग्स, फिर आप तैयार हैं।</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1042"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1300"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1363"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1087"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1349"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1424"/>
         <source>Vos outils</source>
         <translation>आपके उपकरण</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1043"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1305"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1365"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1088"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1354"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1426"/>
         <source>Six modules pour préparer, convertir, vérifier et ranger vos médias.</source>
         <translation>आपके मीडिया को तैयार करने, बदलने, जाँचने और व्यवस्थित करने के छह मॉड्यूल।</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="883"/>
-        <location filename="../../launcher/welcome_dialog.py" line="956"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1009"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1310"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1341"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1357"/>
+        <location filename="../../launcher/welcome_dialog.py" line="914"/>
+        <location filename="../../launcher/welcome_dialog.py" line="999"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1054"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1359"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1398"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1418"/>
         <source>Aperçu en direct</source>
         <translation>लाइव पूर्वावलोकन</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="857"/>
-        <location filename="../../launcher/welcome_dialog.py" line="892"/>
-        <location filename="../../launcher/welcome_dialog.py" line="909"/>
-        <location filename="../../launcher/welcome_dialog.py" line="973"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1301"/>
+        <location filename="../../launcher/welcome_dialog.py" line="888"/>
+        <location filename="../../launcher/welcome_dialog.py" line="923"/>
+        <location filename="../../launcher/welcome_dialog.py" line="940"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1016"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1350"/>
         <source>Chaque choix s&apos;applique immédiatement ; l&apos;aperçu en tient compte.</source>
         <translation>हर चुनाव तुरंत लागू होता है; पूर्वावलोकन उसे दिखाता है।</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1376"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1437"/>
         <source>Ignorer</source>
         <translation>छोड़ें</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1378"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1439"/>
         <source>Fermer l&apos;accueil ; les réglages choisis sont conservés.</source>
         <translation>स्वागत स्क्रीन बंद करें; चुनी गई सेटिंग्स सुरक्षित रहती हैं।</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1275"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1324"/>
         <source>Commencer</source>
         <translation>शुरू करें</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="908"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1298"/>
+        <location filename="../../launcher/welcome_dialog.py" line="939"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1347"/>
         <source>Apparence</source>
         <translation>उपस्थिति</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="972"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1299"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1015"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1348"/>
         <source>Icônes</source>
         <translation>माउस</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1277"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1326"/>
         <source>Ouvrir Azimut avec ces réglages. Vous pourrez les modifier dans Préférences.</source>
         <translation>इन सेटिंग्स के साथ Azimut खोलें। आप इन्हें बाद में प्राथमिकताओं में बदल सकते हैं।</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1340"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1397"/>
         <source>Aperçu de la sélection de ligne</source>
         <translation>पंक्ति हाइलाइट का पूर्वावलोकन</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1399"/>
-        <source>Les icônes Papicons restent fixes ; choisissez Lucide Animées pour les voir s&apos;animer.</source>
-        <translation>Papicons आइकन स्थिर रहते हैं; उन्हें हिलते देखने के लिए Lucide एनिमेटेड चुनें।</translation>
+        <location filename="../../launcher/welcome_dialog.py" line="1460"/>
+        <source>Les icônes de ce pack restent fixes ; choisissez Lucide Animées pour les voir s&apos;animer.</source>
+        <translation>इस पैक के आइकन स्थिर रहते हैं; उन्हें हिलते देखने के लिए Lucide एनिमेटेड चुनें।</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1403"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1464"/>
         <source>Les animations sont réduites : l&apos;icône reste fixe. Désactivez « Réduire les animations » pour la voir bouger.</source>
         <translation>एनिमेशन सीमित हैं: आइकन स्थिर रहता है। इसे हिलते देखने के लिए “एनिमेशन कम करें” बंद करें।</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1407"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1468"/>
         <source>Survolez l&apos;icône : elle s&apos;anime lorsque les animations sont actives.</source>
         <translation>आइकन पर कर्सर ले जाएँ: एनिमेशन चालू होने पर यह हिलता है।</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1431"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1492"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: कैटलॉग जल्द आ रहा है, अंग्रेज़ी और फिर फ़्रेंच पर वापसी।</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="856"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1297"/>
+        <location filename="../../launcher/welcome_dialog.py" line="887"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1346"/>
         <source>Choisissez votre langue</source>
         <translation>अपनी भाषा चुनें</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1275"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1324"/>
         <source>Suivant</source>
         <translation>अगला</translation>
     </message>
@@ -8420,32 +8458,32 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
         <translation>पूर्वावलोकन अनुपलब्ध</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="304"/>
+        <location filename="../../ui/widgets.py" line="305"/>
         <source>disponible</source>
         <translation>उपलब्ध</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="304"/>
+        <location filename="../../ui/widgets.py" line="305"/>
         <source>facultatif ou incomplet</source>
         <translation>वैकल्पिक या अपूर्ण</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="305"/>
+        <location filename="../../ui/widgets.py" line="306"/>
         <source>introuvable ou en erreur</source>
         <translation>नहीं मिला या त्रुटिपूर्ण है</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="305"/>
+        <location filename="../../ui/widgets.py" line="306"/>
         <source>information</source>
         <translation>जानकारी</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="306"/>
+        <location filename="../../ui/widgets.py" line="307"/>
         <source>état inconnu</source>
         <translation>अज्ञात अवस्था</translation>
     </message>
     <message>
-        <location filename="../../ui/table_widgets.py" line="238"/>
+        <location filename="../../ui/table_widgets.py" line="262"/>
         <source>Aucun élément</source>
         <translation>कोई आइटम नहीं</translation>
     </message>
@@ -8592,7 +8630,7 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>_TabCloseButton</name>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="1114"/>
+        <location filename="../../launcher/atlas_widgets.py" line="1421"/>
         <source>Fermer l&apos;onglet</source>
         <translation>टैब बंद करें</translation>
     </message>

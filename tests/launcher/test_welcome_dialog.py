@@ -121,6 +121,28 @@ def test_icon_choice_and_motion_apply_immediately(qt_app, prefs, manager, specs)
     assert "réduites" in dlg.preview_hint.text()
 
 
+def test_welcome_offers_solar_and_vadivam_icon_packs(qt_app, prefs, manager, specs):
+    """L'accueil propose les quatre packs ; Solar et Vadivam restent fixes et sont mémorisés."""
+    dlg = WelcomeDialog(prefs=prefs, specs=specs)
+    assert [dlg.icons_control.itemData(i) for i in range(dlg.icons_control.count())] == [
+        "papicons", "solar", "vadivam", "animated"]
+    assert [dlg.icons_control.itemText(i) for i in range(dlg.icons_control.count())] == [
+        "Papicons", "Solar", "Vadivam", "Lucide Animées"]
+
+    dlg.icons_control.setCurrentIndex(dlg.icons_control.findData("solar"))
+    assert manager.icon_theme() == "solar"
+    assert prefs.get("icon_theme") == "solar"
+    assert "restent fixes" in dlg.preview_hint.text()
+    assert not dlg.preview_icon.is_animating()
+
+    dlg.icons_control.setCurrentIndex(dlg.icons_control.findData("vadivam"))
+    assert manager.icon_theme() == "vadivam"
+    assert prefs.get("icon_theme") == "vadivam"
+    assert "restent fixes" in dlg.preview_hint.text()
+    assert not dlg.preview_icon.is_animating()
+    dlg.close()
+
+
 def test_every_lucide_icon_of_the_welcome_animates(qt_app, prefs, manager, specs):
     """Toutes les icônes animées de l'accueil bouclent, pas seulement le grand aperçu."""
     dlg = WelcomeDialog(prefs=prefs, specs=specs)

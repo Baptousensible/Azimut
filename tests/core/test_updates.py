@@ -882,7 +882,8 @@ def test_linux_archive_in_opt_is_not_treated_as_a_system_package(monkeypatch):
 
 
 def test_linux_package_kind_requires_actual_package_ownership(monkeypatch):
-    monkeypatch.setattr(install_mod.shutil, "which", lambda _name: "/usr/bin/dpkg")
+    monkeypatch.setattr(install_mod, "find_system_tool",
+                        lambda name: "/usr/bin/dpkg" if name in ("dpkg-query", "dpkg") else None)
     monkeypatch.setattr(install_mod.subprocess, "run",
                         lambda *_args, **_kwargs: type("R", (), {"returncode": 1,
                                                                   "stdout": ""})())
@@ -1006,13 +1007,13 @@ def test_linux_package_tool_found_without_path(tmp_path, monkeypatch):
     fake = tmp_path / "rpm"
     fake.write_text("#!/bin/sh\n", encoding="utf-8")
     fake.chmod(0o755)
-    monkeypatch.setattr(install_mod.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(install_mod, "find_system_tool", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(install_mod, "_PACKAGE_TOOL_FALLBACKS", {"rpm": (str(fake),)})
     assert install_mod._find_package_tool("rpm") == str(fake)
 
 
 def test_linux_package_query_survives_a_timeout(monkeypatch):
-    monkeypatch.setattr(install_mod.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(install_mod, "find_system_tool", lambda name: f"/usr/bin/{name}")
 
     def slow(*_args, **_kwargs):
         raise install_mod.subprocess.TimeoutExpired("rpm", 10)

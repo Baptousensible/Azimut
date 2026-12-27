@@ -1928,6 +1928,40 @@ def test_settings_panel_retracts_to_a_rail_and_returns_on_click(qapp):
         win.deleteLater()
 
 
+def test_convert_queue_bar_wraps_instead_of_clipping_labels(qapp):
+    """À 150 %, la barre de la file passe à la ligne : aucun libellé n'est coupé à droite."""
+    from PySide6.QtTest import QTest
+
+    from azimut.modules.convert.window import ConvertWindow
+    from azimut.ui.theme import ThemeManager
+
+    manager = ThemeManager.instance()
+    previous_zoom, previous_theme = manager.zoom(), manager.theme()
+    win = ConvertWindow()
+    win._probe_timer.stop()
+    try:
+        manager.set_zoom(1.5)
+        win.resize(1250, 800)
+        win.show()
+        qapp.processEvents()
+        QTest.qWait(30)
+        qapp.processEvents()
+        controls = (win.cmb_filter, win.btn_large, win.btn_remove, win.btn_clear, win.btn_focus)
+        for control in controls:
+            assert control.width() >= control.sizeHint().width(), control.objectName()
+
+        # Le libellé de Plein écran change en cours de route : la barre lui fait place.
+        hinted = win.btn_focus.sizeHint().width()
+        win.btn_focus.setText("Quitter le plein écran")
+        win.btn_focus.updateGeometry()
+        qapp.processEvents()
+        assert win.btn_focus.width() >= win.btn_focus.sizeHint().width() > hinted
+    finally:
+        win.close()
+        manager.set_theme(previous_theme)
+        manager.set_zoom(previous_zoom)
+
+
 def test_convert_fullscreen_folds_the_header_and_drop_zone(tmp_path, qapp):
     """« Plein écran » replie la préparation et le panneau ; Échap les rend."""
     from PySide6.QtCore import Qt

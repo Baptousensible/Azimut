@@ -4,8 +4,7 @@
 <context>
     <name>ActionMorphOverlay</name>
     <message>
-        <location filename="../../ui/action_morph.py" line="874"/>
-        <location filename="../../ui/action_morph.py" line="974"/>
+        <location filename="../../ui/action_morph.py" line="398"/>
         <source>Annulation demandée…</source>
         <translation>Solicitare de anulare…</translation>
     </message>
@@ -27,7 +26,7 @@
 <context>
     <name>AppearancePreview</name>
     <message>
-        <location filename="../../ui/appearance_preview.py" line="43"/>
+        <location filename="../../ui/appearance_preview.py" line="46"/>
         <source>Aperçu en direct des réglages d&apos;apparence</source>
         <translation>Previzualizare live a setărilor de aspect</translation>
     </message>
@@ -81,7 +80,7 @@
     </message>
     <message>
         <location filename="../../launcher/atlas_window.py" line="339"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1374"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1435"/>
         <source>Version {version}</source>
         <translation>Versiunea {version}</translation>
     </message>
@@ -113,7 +112,7 @@
         <translation>Jurnale și istoric</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="1143"/>
+        <location filename="../../launcher/atlas_widgets.py" line="1450"/>
         <source>Ce module n&apos;a pas pu être chargé.</source>
         <translation>Acest modul nu a putut fi încărcat.</translation>
     </message>
@@ -234,32 +233,32 @@
         <translation>Nu sunt disponibile module.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="939"/>
+        <location filename="../../launcher/atlas_window.py" line="955"/>
         <source>Binaire(s) requis introuvable(s) : {list}. Indiquez leur chemin dans « Préférences… » ou déposez-les dans le dossier bin/.</source>
         <translation>Fișierul(e) binar(e) necesar(e) nu a fost(nu au fost) găsit(e): {list}. Setează calea lor în „Preferințe…” sau plasează-le în folderul bin/.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="986"/>
+        <location filename="../../launcher/atlas_window.py" line="1002"/>
         <source>Merci !</source>
         <translation>MULTUMESC!</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1175"/>
+        <location filename="../../launcher/atlas_window.py" line="1191"/>
         <source>Fermer les {count} onglets sélectionnés</source>
         <translation>Închideți {count} file selectate</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1177"/>
+        <location filename="../../launcher/atlas_window.py" line="1193"/>
         <source>Fermer l&apos;onglet</source>
         <translation>Închide fila</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1187"/>
+        <location filename="../../launcher/atlas_window.py" line="1203"/>
         <source>{count} onglets sélectionnés — glissez pour les déplacer, Suppr pour les fermer.</source>
         <translation>{count} file selectate — trageți pentru a le muta, Ștergeți pentru a le închide.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1334"/>
+        <location filename="../../launcher/atlas_window.py" line="1350"/>
         <source>Impossible d&apos;ouvrir {name}.
 
 {message}</source>
@@ -268,54 +267,54 @@
 {message}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1369"/>
+        <location filename="../../launcher/atlas_window.py" line="1385"/>
         <source>Les fichiers n&apos;ont pas pu être transmis au module.</source>
         <translation>Fișierele nu au putut fi transmise la modul.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1490"/>
+        <location filename="../../launcher/atlas_window.py" line="1506"/>
         <source>Relance impossible</source>
         <translation>Repornirea a eșuat</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1491"/>
+        <location filename="../../launcher/atlas_window.py" line="1507"/>
         <source>Azimut n&apos;a pas pu être relancé automatiquement. Fermez puis rouvrez l&apos;application.</source>
         <translation>Azimut nu a putut fi repornit automat. Închideți și redeschideți aplicația.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1511"/>
+        <location filename="../../launcher/atlas_window.py" line="1527"/>
         <source>Traitements en cours</source>
         <translation>Sarcini în desfășurare</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1512"/>
+        <location filename="../../launcher/atlas_window.py" line="1528"/>
         <source>Traitement en cours dans :
 {modules}</source>
         <translation>Rulând în:
 {modules}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1515"/>
+        <location filename="../../launcher/atlas_window.py" line="1531"/>
         <source>Fermer ces onglets interrompra les traitements en cours.</source>
         <translation>Închiderea acestor file va întrerupe procesarea curentă.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1517"/>
+        <location filename="../../launcher/atlas_window.py" line="1533"/>
         <source>Fermer cet onglet interrompra le traitement en cours.</source>
         <translation>Închiderea acestui tab va opri sarcina în desfășurare.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1519"/>
+        <location filename="../../launcher/atlas_window.py" line="1535"/>
         <source>Fermer Azimut interrompra les traitements en cours.</source>
         <translation>Închiderea Azimut va opri sarcinile care rulează.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1521"/>
+        <location filename="../../launcher/atlas_window.py" line="1537"/>
         <source>Fermer quand même</source>
         <translation>Oricum aproape</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1522"/>
+        <location filename="../../launcher/atlas_window.py" line="1538"/>
         <source>Annuler</source>
         <translation>Anulează</translation>
     </message>
@@ -787,239 +786,239 @@
 <context>
     <name>ConvertWindow</name>
     <message>
-        <location filename="../../modules/convert/window.py" line="50"/>
+        <location filename="../../modules/convert/window.py" line="51"/>
         <source>Fichier</source>
         <translation>Fişier</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="51"/>
+        <location filename="../../modules/convert/window.py" line="52"/>
         <source>Type</source>
         <translation>Fel</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="55"/>
+        <location filename="../../modules/convert/window.py" line="56"/>
         <source>Format et qualité</source>
         <translation>Format și calitate</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="56"/>
+        <location filename="../../modules/convert/window.py" line="57"/>
         <source>État</source>
         <translation>Stat</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="57"/>
+        <location filename="../../modules/convert/window.py" line="58"/>
         <source>Progression</source>
         <translation>Progres</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="61"/>
+        <location filename="../../modules/convert/window.py" line="62"/>
         <source>Tous</source>
         <translation>Toate</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="62"/>
+        <location filename="../../modules/convert/window.py" line="63"/>
         <source>Images</source>
         <translation>Imagini</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="63"/>
+        <location filename="../../modules/convert/window.py" line="64"/>
         <source>Vidéos</source>
         <translation>Videoclipuri</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="64"/>
+        <location filename="../../modules/convert/window.py" line="65"/>
         <source>Audios</source>
         <translation>Audio</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="65"/>
+        <location filename="../../modules/convert/window.py" line="66"/>
         <source>Fichiers volumineux</source>
         <translation>Fișiere mari</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="70"/>
+        <location filename="../../modules/convert/window.py" line="71"/>
         <source>gris</source>
         <translation>gri</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="71"/>
+        <location filename="../../modules/convert/window.py" line="72"/>
         <source>bleu</source>
         <translation>albastru</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="72"/>
+        <location filename="../../modules/convert/window.py" line="73"/>
         <source>violet</source>
         <translation>violet</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="73"/>
+        <location filename="../../modules/convert/window.py" line="74"/>
         <source>orange</source>
         <translation>portocale</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="89"/>
+        <location filename="../../modules/convert/window.py" line="90"/>
         <source>Image</source>
         <translation>Imagine</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="90"/>
+        <location filename="../../modules/convert/window.py" line="91"/>
         <source>Vidéo</source>
         <translation>Video</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="91"/>
+        <location filename="../../modules/convert/window.py" line="92"/>
         <source>Audio</source>
         <translation>Audio</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="92"/>
+        <location filename="../../modules/convert/window.py" line="93"/>
         <source>Autre</source>
         <translation>Alte</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="95"/>
+        <location filename="../../modules/convert/window.py" line="96"/>
         <source>En attente</source>
         <translation>În așteptare</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="96"/>
+        <location filename="../../modules/convert/window.py" line="97"/>
         <source>En cours</source>
         <translation>În curs</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="97"/>
+        <location filename="../../modules/convert/window.py" line="98"/>
         <source>Terminé</source>
         <translation>Terminat</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="98"/>
+        <location filename="../../modules/convert/window.py" line="99"/>
         <source>Déjà converti</source>
         <translation>Deja convertit</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="99"/>
+        <location filename="../../modules/convert/window.py" line="100"/>
         <source>Encodeur manquant</source>
         <translation>Lipsește codificatorul</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="100"/>
+        <location filename="../../modules/convert/window.py" line="101"/>
         <source>Non pris en charge</source>
         <translation>Nu este acceptat</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="101"/>
+        <location filename="../../modules/convert/window.py" line="102"/>
         <source>Erreur</source>
         <translation>Eroare</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="102"/>
+        <location filename="../../modules/convert/window.py" line="103"/>
         <source>Annulé</source>
         <translation>Anulat</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="103"/>
+        <location filename="../../modules/convert/window.py" line="104"/>
         <source>Source conservée</source>
         <translation>Sursa păstrată</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="104"/>
+        <location filename="../../modules/convert/window.py" line="105"/>
         <source>Copié</source>
         <translation>Copie</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="105"/>
+        <location filename="../../modules/convert/window.py" line="106"/>
         <source>JSON non copié</source>
         <translation>JSON nu a fost copiat</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="124"/>
+        <location filename="../../modules/convert/window.py" line="125"/>
         <source>Niveau</source>
         <translation>Nivel</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="125"/>
+        <location filename="../../modules/convert/window.py" line="126"/>
         <source>Effort</source>
         <translation>Efort</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="126"/>
+        <location filename="../../modules/convert/window.py" line="127"/>
         <source>Compression</source>
         <translation>Comprimare</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="127"/>
+        <location filename="../../modules/convert/window.py" line="128"/>
         <source>Profil</source>
         <translation>Profil</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="128"/>
+        <location filename="../../modules/convert/window.py" line="129"/>
         <source>Preset</source>
         <translation>Presetări</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="129"/>
+        <location filename="../../modules/convert/window.py" line="130"/>
         <source>Distance</source>
         <translation>Distanţă</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="130"/>
+        <location filename="../../modules/convert/window.py" line="131"/>
         <source>Qualité</source>
         <translation>Calitate</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="131"/>
+        <location filename="../../modules/convert/window.py" line="132"/>
         <source>Threads</source>
         <translation>Fire</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="302"/>
+        <location filename="../../modules/convert/window.py" line="303"/>
         <source>Démarrer la conversion</source>
         <translation>Începeți conversia</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="303"/>
+        <location filename="../../modules/convert/window.py" line="304"/>
         <source>Conversion en cours…</source>
         <translation>Conversie în curs…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="325"/>
+        <location filename="../../modules/convert/window.py" line="326"/>
         <source>Glissez ici des fichiers ou des dossiers à convertir
 (ou cliquez pour parcourir)</source>
         <translation>Trageți fișiere sau foldere pentru a le converti aici
 (sau faceți clic pentru a naviga)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="329"/>
+        <location filename="../../modules/convert/window.py" line="330"/>
         <source>Annuler l&apos;analyse du son</source>
         <translation>Anulează analiza sunetului</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="330"/>
+        <location filename="../../modules/convert/window.py" line="331"/>
         <source>Annuler l&apos;analyse du son en cours</source>
         <translation>Anulează analiza sunetului în curs</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="338"/>
+        <location filename="../../modules/convert/window.py" line="339"/>
         <source>Afficher :</source>
         <translation>Afișare:</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="354"/>
+        <location filename="../../modules/convert/window.py" line="355"/>
         <source>Taille minimale des fichiers affichés</source>
         <translation>Dimensiunea minimă a fișierelor afișate</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="363"/>
+        <location filename="../../modules/convert/window.py" line="364"/>
         <source>Taille personnalisée…</source>
         <translation>Dimensiune personalizata...</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="368"/>
+        <location filename="../../modules/convert/window.py" line="369"/>
         <source>Retirer la sélection</source>
         <translation>Eliminați selecția</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="369"/>
+        <location filename="../../modules/convert/window.py" line="370"/>
         <source>Vider la liste</source>
         <translation>Ștergeți lista</translation>
     </message>
@@ -1305,7 +1304,7 @@ Fișier(e):
         <translation>JSON-urile cu data și poziția scrise în fișierul convertit nu sunt copiate în folderul de ieșire. Nimic nu este șters: JSON rămâne în folderul sursă. Celălalt JSON este copiat.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="184"/>
+        <location filename="../../modules/convert/window.py" line="185"/>
         <location filename="../../modules/convert/window.py" line="512"/>
         <location filename="../../modules/convert/window.py" line="628"/>
         <location filename="../../modules/convert/window.py" line="629"/>
@@ -1313,12 +1312,12 @@ Fișier(e):
         <translation>Setări</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="53"/>
+        <location filename="../../modules/convert/window.py" line="54"/>
         <source>Taille avant</source>
         <translation>Dimensiune fata</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="54"/>
+        <location filename="../../modules/convert/window.py" line="55"/>
         <source>Taille après</source>
         <translation>Mărimea după</translation>
     </message>
@@ -1747,7 +1746,7 @@ Le ștergi? Vor fi recreate la următoarea conversie; niciun alt fișier nu este
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1788"/>
+        <location filename="../../ui/controls.py" line="1892"/>
         <source>Copié</source>
         <translation>Copie</translation>
     </message>
@@ -1755,12 +1754,12 @@ Le ștergi? Vor fi recreate la următoarea conversie; niciun alt fișier nu este
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2135"/>
+        <location filename="../../ui/controls.py" line="2274"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Faceți clic pentru a porni în 10 secunde. Faceți din nou clic sau țineți butonul apăsat pentru a anula numărătoarea inversă.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2310"/>
+        <location filename="../../ui/controls.py" line="2473"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Timp rămas: {seconds} s</translation>
     </message>
@@ -1892,17 +1891,17 @@ Le ștergi? Vor fi recreate la următoarea conversie; niciun alt fișier nu este
 <context>
     <name>DedupWindow</name>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1718"/>
+        <location filename="../../modules/dedup/window.py" line="1723"/>
         <source>Choisir le journal d&apos;une quarantaine</source>
         <translation>Alegerea jurnalului unei carantine</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1719"/>
+        <location filename="../../modules/dedup/window.py" line="1724"/>
         <source>Journal (journal.csv);;Fichiers CSV (*.csv)</source>
         <translation>Jurnal (journal.csv);;Fișiere CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="723"/>
+        <location filename="../../modules/dedup/window.py" line="724"/>
         <source>Importer un dossier</source>
         <translation>Importă un folder</translation>
     </message>
@@ -1958,13 +1957,13 @@ Le ștergi? Vor fi recreate la următoarea conversie; niciun alt fișier nu este
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="44"/>
-        <location filename="../../modules/dedup/window.py" line="182"/>
+        <location filename="../../modules/dedup/window.py" line="183"/>
         <source>Tous</source>
         <translation>Toate</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="45"/>
-        <location filename="../../modules/dedup/window.py" line="190"/>
+        <location filename="../../modules/dedup/window.py" line="191"/>
         <source>Doublons exacts</source>
         <translation>Duble exacte</translation>
     </message>
@@ -1975,7 +1974,7 @@ Le ștergi? Vor fi recreate la următoarea conversie; niciun alt fișier nu este
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="47"/>
-        <location filename="../../modules/dedup/window.py" line="213"/>
+        <location filename="../../modules/dedup/window.py" line="214"/>
         <source>Live Photos</source>
         <translation>Fotografii live</translation>
     </message>
@@ -2011,13 +2010,13 @@ Le ștergi? Vor fi recreate la următoarea conversie; niciun alt fișier nu este
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="59"/>
-        <location filename="../../modules/dedup/window.py" line="853"/>
+        <location filename="../../modules/dedup/window.py" line="858"/>
         <source>Garder</source>
         <translation>Păstrează</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="60"/>
-        <location filename="../../modules/dedup/window.py" line="855"/>
+        <location filename="../../modules/dedup/window.py" line="860"/>
         <source>Supprimer</source>
         <translation>ŞTERGE</translation>
     </message>
@@ -2098,7 +2097,7 @@ Le ștergi? Vor fi recreate la următoarea conversie; niciun alt fișier nu este
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="82"/>
-        <location filename="../../modules/dedup/window.py" line="1653"/>
+        <location filename="../../modules/dedup/window.py" line="1658"/>
         <source>Appliquer les modifications</source>
         <translation>Aplicați modificări</translation>
     </message>
@@ -2118,37 +2117,37 @@ Le ștergi? Vor fi recreate la următoarea conversie; niciun alt fișier nu este
         <translation>Înlocuiește fișierele de carantină din log.csv</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="90"/>
+        <location filename="../../modules/dedup/window.py" line="91"/>
         <source>Exporter le rapport…</source>
         <translation>Exportați raportul...</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="91"/>
+        <location filename="../../modules/dedup/window.py" line="92"/>
         <source>Enregistre le rapport complet des groupes en CSV</source>
         <translation>Salvează raportul complet al grupurilor ca CSV</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="109"/>
+        <location filename="../../modules/dedup/window.py" line="110"/>
         <source>Dossiers</source>
         <translation>Foldere</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="110"/>
+        <location filename="../../modules/dedup/window.py" line="111"/>
         <source>Dossier A :</source>
         <translation>Dosarul A:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="111"/>
+        <location filename="../../modules/dedup/window.py" line="112"/>
         <source>Dossier B (facultatif) :</source>
         <translation>Folder B (opțional):</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="113"/>
+        <location filename="../../modules/dedup/window.py" line="114"/>
         <source>Protéger A (référence)</source>
         <translation>Protejează A (referință)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="114"/>
+        <location filename="../../modules/dedup/window.py" line="115"/>
         <source>Protéger A (référence)
 Fermé, les fichiers de A ne sont jamais proposés à la suppression.
 Cliquez pour ouvrir ou fermer le cadenas.</source>
@@ -2157,12 +2156,12 @@ Cliquez pour ouvrir ou fermer le cadenas.</source>
 Faceți clic pentru a deschide sau a închide lacătul.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="117"/>
+        <location filename="../../modules/dedup/window.py" line="118"/>
         <source>Protéger B (comparaison)</source>
         <translation>Protect B (comparație)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="118"/>
+        <location filename="../../modules/dedup/window.py" line="119"/>
         <source>Protéger B (comparaison)
 Fermé, les fichiers de B ne sont jamais proposés à la suppression.
 Cliquez pour ouvrir ou fermer le cadenas.</source>
@@ -2171,401 +2170,401 @@ Cliquez pour ouvrir ou fermer le cadenas.</source>
 Faceți clic pentru a deschide sau a închide lacătul.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="134"/>
+        <location filename="../../modules/dedup/window.py" line="135"/>
         <source>Échange les dossiers A et B</source>
         <translation>Schimbați folderele A și B</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="135"/>
+        <location filename="../../modules/dedup/window.py" line="136"/>
         <source>Inverser les dossiers A et B</source>
         <translation>Inversați folderele A și B</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="157"/>
-        <location filename="../../modules/dedup/window.py" line="165"/>
+        <location filename="../../modules/dedup/window.py" line="158"/>
+        <location filename="../../modules/dedup/window.py" line="166"/>
         <source>Options</source>
         <translation>Opțiuni</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="157"/>
+        <location filename="../../modules/dedup/window.py" line="158"/>
         <source>Résultats</source>
         <translation>Rezultate</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="170"/>
+        <location filename="../../modules/dedup/window.py" line="171"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Includeți subdosare</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="172"/>
+        <location filename="../../modules/dedup/window.py" line="173"/>
         <source>Photos, vidéos et audios uniquement</source>
         <translation>Numai fotografii, videoclipuri și audio</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="173"/>
+        <location filename="../../modules/dedup/window.py" line="174"/>
         <source>Ignorer les fichiers cachés</source>
         <translation>Ignorați fișierele ascunse</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="181"/>
+        <location filename="../../modules/dedup/window.py" line="182"/>
         <source> Ko</source>
         <translation> KB</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="184"/>
+        <location filename="../../modules/dedup/window.py" line="185"/>
         <source>Ignorer les fichiers plus petits que cette taille ; 0 analyse tout.</source>
         <translation>Ignorați fișierele mai mici decât această dimensiune; 0 analizeaza totul.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="186"/>
+        <location filename="../../modules/dedup/window.py" line="187"/>
         <source>Taille minimale :</source>
         <translation>Dimensiune minima:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="187"/>
+        <location filename="../../modules/dedup/window.py" line="188"/>
         <source>Portée de l&apos;analyse</source>
         <translation>Domeniul analizei</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="192"/>
+        <location filename="../../modules/dedup/window.py" line="193"/>
         <source>Contenu identique, quel que soit le nom (empreinte BLAKE2b).</source>
         <translation>Conținut identic, indiferent de nume (imprint BLAKE2b).</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="193"/>
+        <location filename="../../modules/dedup/window.py" line="194"/>
         <source>Fichiers modifiés</source>
         <translation>Fișiere modificate</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="195"/>
+        <location filename="../../modules/dedup/window.py" line="196"/>
         <source>Même chemin relatif dans A et B, mais contenu différent. Jamais proposés à la suppression.</source>
         <translation>Aceeași cale relativă în A și B, dar conținut diferit. Nu a fost niciodată propus pentru ștergere.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="197"/>
+        <location filename="../../modules/dedup/window.py" line="198"/>
         <source>Similaires</source>
         <translation>Similar</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="198"/>
+        <location filename="../../modules/dedup/window.py" line="199"/>
         <source>Détecter les images visuellement proches (dHash) ; la tolérance règle l&apos;écart accepté.</source>
         <translation>Detectează vizual imagini apropiate (dHash); toleranţa reglementează abaterea acceptată.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="209"/>
+        <location filename="../../modules/dedup/window.py" line="210"/>
         <source>Tolérance :</source>
         <translation>Toleranta:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="214"/>
+        <location filename="../../modules/dedup/window.py" line="215"/>
         <source>Repère les paires IMG_1234.HEIC + IMG_1234.MOV (ou les noms convertis IMG_1234_heic.avif + IMG_1234_mov.webm). Elles sont seulement signalées, sauf si vous demandez d&apos;écarter la vidéo.</source>
         <translation>Găsește perechile IMG_1234.HEIC + IMG_1234.MOV (sau numele convertite IMG_1234_heic.avif + IMG_1234_mov.webm). Sunt semnalate doar dacă nu cereți să respingeți videoclipul.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="223"/>
+        <location filename="../../modules/dedup/window.py" line="224"/>
         <source>Écarter la vidéo</source>
         <translation>Aruncă videoclipul</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="225"/>
+        <location filename="../../modules/dedup/window.py" line="226"/>
         <source>Proposer la vidéo à la suppression ; la photo est conservée.</source>
         <translation>Propune videoclipul spre ștergere; fotografia este păstrată.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="233"/>
+        <location filename="../../modules/dedup/window.py" line="234"/>
         <source>Durée max :</source>
         <translation>Durata maxima:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="239"/>
+        <location filename="../../modules/dedup/window.py" line="240"/>
         <source>Détection</source>
         <translation>Detectare</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="247"/>
+        <location filename="../../modules/dedup/window.py" line="248"/>
         <source>Proposition automatique :</source>
         <translation>Propunere automată:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="259"/>
+        <location filename="../../modules/dedup/window.py" line="260"/>
         <source>Mode de suppression :</source>
         <translation>Modul de ștergere:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="260"/>
+        <location filename="../../modules/dedup/window.py" line="261"/>
         <source>Dossiers vides</source>
         <translation>Dosare goale</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="261"/>
+        <location filename="../../modules/dedup/window.py" line="262"/>
         <source>Supprimer les dossiers devenus vides après les suppressions.</source>
         <translation>Ștergeți folderele care au devenit goale după ștergere.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="264"/>
+        <location filename="../../modules/dedup/window.py" line="265"/>
         <source>Dossier de quarantaine :</source>
         <translation>Folder de carantină:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="267"/>
+        <location filename="../../modules/dedup/window.py" line="268"/>
         <source>Traitement</source>
         <translation>Tratament</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="291"/>
+        <location filename="../../modules/dedup/window.py" line="292"/>
         <source>Afficher :</source>
         <translation>Afișare:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="297"/>
+        <location filename="../../modules/dedup/window.py" line="298"/>
         <source>Rechercher un nom ou un dossier…</source>
         <translation>Căutați un nume sau un dosar...</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="299"/>
+        <location filename="../../modules/dedup/window.py" line="300"/>
         <source>Filtrer les groupes par nom de fichier ou par dossier (Ctrl+F).</source>
         <translation>Filtrați grupurile după numele fișierului sau folderul (Ctrl+F).</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="323"/>
+        <location filename="../../modules/dedup/window.py" line="324"/>
         <source>Tout déplier</source>
         <translation>Extindeți-le pe toate</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="328"/>
+        <location filename="../../modules/dedup/window.py" line="329"/>
         <source>Tout replier</source>
         <translation>prăbușiți toate</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="333"/>
-        <location filename="../../modules/dedup/window.py" line="335"/>
-        <location filename="../../modules/dedup/window.py" line="487"/>
+        <location filename="../../modules/dedup/window.py" line="334"/>
+        <location filename="../../modules/dedup/window.py" line="336"/>
+        <location filename="../../modules/dedup/window.py" line="488"/>
         <source>Plein écran</source>
         <translation>Ecran complet</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="337"/>
+        <location filename="../../modules/dedup/window.py" line="338"/>
         <source>Afficher les résultats en plein écran, ou revenir à la fenêtre normale (F11)</source>
         <translation>Vizualizați rezultatele pe ecran complet sau reveniți la fereastra normală (F11)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="486"/>
+        <location filename="../../modules/dedup/window.py" line="487"/>
         <source>Quitter le plein écran</source>
         <translation>Ieși din ecranul complet</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="629"/>
+        <location filename="../../modules/dedup/window.py" line="630"/>
         <source>Corrections manuelles</source>
         <translation>Corecții manuale</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="853"/>
+        <location filename="../../modules/dedup/window.py" line="858"/>
         <source>Garder la sélection</source>
         <translation>Păstrați selecția</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="855"/>
+        <location filename="../../modules/dedup/window.py" line="860"/>
         <source>Proposer la sélection à la suppression (Suppr)</source>
         <translation>Propune selecția pentru ștergere (Ștergere)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="857"/>
+        <location filename="../../modules/dedup/window.py" line="862"/>
         <source>Tout supprimer</source>
         <translation>Ștergeți tot</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="858"/>
+        <location filename="../../modules/dedup/window.py" line="863"/>
         <source>Proposer tous les fichiers du groupe sélectionné à la suppression (les fichiers protégés sont conservés)</source>
         <translation>Propune toate fișierele din grupul selectat pentru ștergere (fișierele protejate sunt păstrate)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="861"/>
+        <location filename="../../modules/dedup/window.py" line="866"/>
         <source>Garder uniquement celui-ci</source>
         <translation>Păstrează-l doar pe acesta</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="862"/>
+        <location filename="../../modules/dedup/window.py" line="867"/>
         <source>Garder ce fichier, proposer les autres du groupe</source>
         <translation>Păstrează acest dosar, propune-i pe ceilalți din grup</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="864"/>
+        <location filename="../../modules/dedup/window.py" line="869"/>
         <source>Proposition auto pour la sélection</source>
         <translation>Propunere automată pentru selecție</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="865"/>
+        <location filename="../../modules/dedup/window.py" line="870"/>
         <source>Appliquer la stratégie choisie à la sélection</source>
         <translation>Aplicați strategia aleasă la selecție</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1602"/>
+        <location filename="../../modules/dedup/window.py" line="1607"/>
         <source>Les options ou dossiers ont changé depuis l&apos;analyse : relancez l&apos;analyse pour des résultats à jour.</source>
         <translation>Opțiunile sau dosarele s-au schimbat de la scanare: relansați scanarea pentru rezultate actualizate.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1765"/>
+        <location filename="../../modules/dedup/window.py" line="1770"/>
         <source>Export impossible : {error}</source>
         <translation>Export imposibil: {error}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1767"/>
+        <location filename="../../modules/dedup/window.py" line="1772"/>
         <source>Rapport exporté ({rows} ligne(s)) : {path}</source>
         <translation>Raport exportat (linii {rows}): {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="642"/>
+        <location filename="../../modules/dedup/window.py" line="643"/>
         <source>Espace : bascule Garder / Supprimer · Suppr : Supprimer · Double-clic : lire (audio, vidéo) ou ouvrir le fichier</source>
         <translation>Spațiu: Comutare Păstrare / Ștergere · Ștergere: Ștergere · Faceți dublu clic: redare (audio, video) sau deschideți fișierul</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="654"/>
+        <location filename="../../modules/dedup/window.py" line="655"/>
         <source>Aperçu et corrections</source>
         <translation>Prezentare generală și remedieri</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1225"/>
+        <location filename="../../modules/dedup/window.py" line="1230"/>
         <source>Groupe {id} · {kind} · {count} fichiers · gain : {gain}</source>
         <translation>Grupați {id} · {kind} · {count} fișiere · câștig: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1102"/>
-        <location filename="../../modules/dedup/window.py" line="1234"/>
+        <location filename="../../modules/dedup/window.py" line="1107"/>
+        <location filename="../../modules/dedup/window.py" line="1239"/>
         <source> · protégé</source>
         <translation> · protejat</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="919"/>
+        <location filename="../../modules/dedup/window.py" line="924"/>
         <source>Choisissez le dossier A.</source>
         <translation>Alegeți folderul A.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="923"/>
+        <location filename="../../modules/dedup/window.py" line="928"/>
         <source>Dossier A introuvable : {path}</source>
         <translation>Dosarul A nu a fost găsit: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="929"/>
+        <location filename="../../modules/dedup/window.py" line="934"/>
         <source>Dossier B introuvable : {path}</source>
         <translation>Dosarul B nu a fost găsit: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="932"/>
+        <location filename="../../modules/dedup/window.py" line="937"/>
         <source>A et B sont le même dossier : recherche dans A seulement.</source>
         <translation>A și B sunt același folder: căutați numai în A.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="937"/>
+        <location filename="../../modules/dedup/window.py" line="942"/>
         <source>A est protégé et B est vide : aucun fichier ne sera proposé à la suppression.</source>
         <translation>A este protejat și B este gol: niciun fișier nu va fi oferit pentru ștergere.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="939"/>
+        <location filename="../../modules/dedup/window.py" line="944"/>
         <source>A et B sont protégés : aucun fichier ne sera proposé à la suppression.</source>
         <translation>A și B sunt protejate: niciun fișier nu va fi oferit pentru ștergere.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="945"/>
+        <location filename="../../modules/dedup/window.py" line="950"/>
         <source>Cochez au moins une détection : doublons exacts, images similaires, Live Photos ou fichiers modifiés (avec un dossier B).</source>
         <translation>Verificați cel puțin o detecție: duplicate exacte, imagini similare, Live Photos sau fișiere modificate (cu un folder B).</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="975"/>
+        <location filename="../../modules/dedup/window.py" line="980"/>
         <source>Analyse en cours…</source>
         <translation>Analiza in curs...</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="983"/>
+        <location filename="../../modules/dedup/window.py" line="988"/>
         <source>Échec de l&apos;analyse : {message}</source>
         <translation>Analiza eșuată: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="984"/>
+        <location filename="../../modules/dedup/window.py" line="989"/>
         <source>Analyse annulée.</source>
         <translation>Analiza anulată.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1005"/>
+        <location filename="../../modules/dedup/window.py" line="1010"/>
         <source>Aucun doublon trouvé.</source>
         <translation>Nu s-au găsit duplicate.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1258"/>
+        <location filename="../../modules/dedup/window.py" line="1263"/>
         <source>Aucune analyse effectuée.</source>
         <translation>Nu a fost efectuată nicio analiză.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1261"/>
+        <location filename="../../modules/dedup/window.py" line="1266"/>
         <source>{scanned} fichier(s) analysé(s) · {count} groupe(s) · {files} fichier(s) concerné(s) · gain libérable : {gain}</source>
         <translation>Fișier(e) {scanned} analizat(e) · Grup(e) {count} · Fișier(e) {files} în cauză · câștig eliberabil: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1265"/>
+        <location filename="../../modules/dedup/window.py" line="1270"/>
         <source> · {count} fichier(s) ignoré(s) (taille)</source>
         <translation> · Fișier(e) ignorat(e) {count} (dimensiune)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1268"/>
+        <location filename="../../modules/dedup/window.py" line="1273"/>
         <source> · résultats obsolètes : relancez l&apos;analyse</source>
         <translation> · rezultate învechite: reluați analiza</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1272"/>
+        <location filename="../../modules/dedup/window.py" line="1277"/>
         <source> · {visible} groupe(s) affiché(s)</source>
         <translation> · {visible} grup(e) afișat(e)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1356"/>
+        <location filename="../../modules/dedup/window.py" line="1361"/>
         <source>Côté {side}</source>
         <translation>partea {side}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1358"/>
+        <location filename="../../modules/dedup/window.py" line="1363"/>
         <source> (protégé)</source>
         <translation> (protejat)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1360"/>
+        <location filename="../../modules/dedup/window.py" line="1365"/>
         <source>Taille : {size}</source>
         <translation>Dimensiune: {size}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1361"/>
+        <location filename="../../modules/dedup/window.py" line="1366"/>
         <source>Modifié : {date}</source>
         <translation>Modificat: {date}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1363"/>
+        <location filename="../../modules/dedup/window.py" line="1368"/>
         <source>Dimensions : {dimensions}</source>
         <translation>Dimensiuni: {dimensions}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1365"/>
+        <location filename="../../modules/dedup/window.py" line="1370"/>
         <source>Durée : {seconds} s</source>
         <translation>Durata: {seconds} s</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1367"/>
+        <location filename="../../modules/dedup/window.py" line="1372"/>
         <source>Empreinte : {digest}…</source>
         <translation>Amprentă: {digest}...</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1368"/>
+        <location filename="../../modules/dedup/window.py" line="1373"/>
         <source>Action : {action}</source>
         <translation>Acțiune: {action}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1371"/>
+        <location filename="../../modules/dedup/window.py" line="1376"/>
         <source>Groupe {id} ({kind})</source>
         <translation>Grupul {id} ({kind})</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1400"/>
+        <location filename="../../modules/dedup/window.py" line="1405"/>
         <source>Groupe {id}</source>
         <translation>Grup {id}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1401"/>
+        <location filename="../../modules/dedup/window.py" line="1406"/>
         <source>{count} fichiers · {kind}
 Taille totale : {size}
 Gain libérable : {gain}</source>
@@ -2574,67 +2573,67 @@ Dimensiune totală: {size}
 Câștig eliberabil: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1407"/>
+        <location filename="../../modules/dedup/window.py" line="1412"/>
         <source>Sélectionnez un fichier, ou deux fichiers du même groupe pour les comparer.</source>
         <translation>Selectați un fișier sau două fișiere din același grup pentru a le compara.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1408"/>
+        <location filename="../../modules/dedup/window.py" line="1413"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>{count} fișier(e) selectat(e)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1470"/>
+        <location filename="../../modules/dedup/window.py" line="1475"/>
         <source>Impossible d&apos;ouvrir : {path}</source>
         <translation>Nu se poate deschide: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1510"/>
+        <location filename="../../modules/dedup/window.py" line="1515"/>
         <source>Sélectionnez un groupe (ou un fichier de ce groupe) pour tout y supprimer.</source>
         <translation>Selectați un grup (sau un fișier din acel grup) pentru a șterge tot ce se află în el.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1515"/>
+        <location filename="../../modules/dedup/window.py" line="1520"/>
         <source>Aucun fichier à supprimer : les fichiers de ce groupe sont protégés.</source>
         <translation>Nu există fișiere de șters: fișierele din acest grup sunt protejate.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1523"/>
+        <location filename="../../modules/dedup/window.py" line="1528"/>
         <source>{count} fichier(s) proposé(s) à la suppression dans {groups} groupe(s).</source>
         <translation>Fișier(ele) {count} propus(e) pentru ștergere din grup(ele) {groups}.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1527"/>
+        <location filename="../../modules/dedup/window.py" line="1532"/>
         <source>{count} fichier(s) protégé(s) conservé(s).</source>
         <translation>{count} fișiere protejate păstrate.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1549"/>
+        <location filename="../../modules/dedup/window.py" line="1554"/>
         <source>Sélectionnez un seul fichier pour « Garder uniquement celui-ci ».</source>
         <translation>Selectați un singur fișier pentru „Păstrați numai acesta”.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1585"/>
+        <location filename="../../modules/dedup/window.py" line="1590"/>
         <source>Dossier de quarantaine invalide : {path} ({error})</source>
         <translation>Înregistrare de carantină nevalidă: {path} ({error})</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1591"/>
+        <location filename="../../modules/dedup/window.py" line="1596"/>
         <source>Le dossier de quarantaine n&apos;est pas un dossier : {path}</source>
         <translation>Dosarul de carantină nu este un dosar: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1593"/>
+        <location filename="../../modules/dedup/window.py" line="1598"/>
         <source>Le dossier de quarantaine n&apos;est pas accessible en écriture : {path}</source>
         <translation>Dosarul de carantină nu poate fi scris: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1606"/>
+        <location filename="../../modules/dedup/window.py" line="1611"/>
         <source>Aucun fichier proposé à la suppression.</source>
         <translation>Nu sunt oferite fișiere pentru ștergere.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1614"/>
+        <location filename="../../modules/dedup/window.py" line="1619"/>
         <source>Aucun fichier ne sera conservé dans {groups} groupe(s) ({files} fichier(s)).
 Tous les fichiers de ces groupes seront supprimés.
 
@@ -2645,12 +2644,12 @@ Toate fișierele din aceste grupuri vor fi șterse.
 </translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1624"/>
+        <location filename="../../modules/dedup/window.py" line="1629"/>
         <source>Choisissez le dossier de quarantaine.</source>
         <translation>Alegeți folderul de carantină.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1632"/>
+        <location filename="../../modules/dedup/window.py" line="1637"/>
         <source>{count} fichier(s) ({size}) vont être déplacés dans un dossier « Quarantaine_… » créé dans :
 {folder}
 
@@ -2661,7 +2660,7 @@ L&apos;opération est réversible grâce au journal.csv.</source>
 Operația este reversibilă datorită journal.csv.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1642"/>
+        <location filename="../../modules/dedup/window.py" line="1647"/>
         <source>
 
 Attention : la quarantaine sera créée à l&apos;intérieur du dossier analysé « {path} ».</source>
@@ -2670,79 +2669,79 @@ Attention : la quarantaine sera créée à l&apos;intérieur du dossier analysé
 Atenție: carantina va fi creată în dosarul analizat „{path}”.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1647"/>
+        <location filename="../../modules/dedup/window.py" line="1652"/>
         <source>{count} fichier(s) ({size}) vont être envoyés à la corbeille du système.</source>
         <translation>Fișierele {count} ({size}) vor fi trimise la coșul de gunoi de sistem.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1651"/>
+        <location filename="../../modules/dedup/window.py" line="1656"/>
         <source>{count} fichier(s) ({size}) vont être supprimés DÉFINITIVEMENT.
 Cette opération est irréversible.</source>
         <translation>Fișierele {count} ({size}) vor fi șterse PERMANENT.
 Această operațiune este ireversibilă.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1653"/>
+        <location filename="../../modules/dedup/window.py" line="1658"/>
         <source>Aucun fichier conservé</source>
         <translation>Nu sunt păstrate fișiere</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1654"/>
+        <location filename="../../modules/dedup/window.py" line="1659"/>
         <source>Continuer ?</source>
         <translation>Continuați?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1658"/>
+        <location filename="../../modules/dedup/window.py" line="1663"/>
         <source>Dernière confirmation</source>
         <translation>Ultima confirmare</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1659"/>
+        <location filename="../../modules/dedup/window.py" line="1664"/>
         <source>Supprimer définitivement {count} fichier(s) sans passer par la corbeille ?</source>
         <translation>Ștergeți definitiv fișierele {count} fără a merge la coșul de gunoi?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1672"/>
+        <location filename="../../modules/dedup/window.py" line="1677"/>
         <source>Échec de l&apos;application : {message}</source>
         <translation>Aplicația a eșuat: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1687"/>
+        <location filename="../../modules/dedup/window.py" line="1692"/>
         <source>Journal de quarantaine : {path}</source>
         <translation>Jurnal de carantină: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1689"/>
+        <location filename="../../modules/dedup/window.py" line="1694"/>
         <source>{count} dossier(s) vidé(s) supprimé(s).</source>
         <translation>Dosarele golite {count} au fost șterse.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1693"/>
+        <location filename="../../modules/dedup/window.py" line="1698"/>
         <source>{skipped} fichier(s) ignoré(s) par sécurité, {errors} erreur(s) : consultez le journal.</source>
         <translation>Fișier(e) {skipped} ignorat(e) pentru securitate, eroare(e) {errors}: consultați jurnalul.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1697"/>
+        <location filename="../../modules/dedup/window.py" line="1702"/>
         <source>Libéré : {size}. Relancez une analyse pour actualiser les résultats.</source>
         <translation>Lansat: {size}. Rulați din nou o scanare pentru a actualiza rezultatele.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1701"/>
+        <location filename="../../modules/dedup/window.py" line="1706"/>
         <source>Envoyé à la corbeille : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>Trimis la coșul de gunoi: {size} (nu a fost încă lansat). Rulați din nou o scanare pentru a actualiza rezultatele.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1706"/>
+        <location filename="../../modules/dedup/window.py" line="1711"/>
         <source>Déplacé en quarantaine : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>Mutat în carantină: {size} (nu a fost încă lansat). Rulați din nou o scanare pentru a actualiza rezultatele.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1729"/>
+        <location filename="../../modules/dedup/window.py" line="1734"/>
         <source>Journal non vérifiable</source>
         <translation>Jurnal neverificabil</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1730"/>
+        <location filename="../../modules/dedup/window.py" line="1735"/>
         <source>Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).
 
 La restauration déplacera des fichiers vers les emplacements qu&apos;il indique. Ne continuez que si vous faites entièrement confiance à ce journal.
@@ -2755,37 +2754,37 @@ Restaurarea va muta fișiere în locațiile indicate. Continuați doar dacă ave
 Restaurare?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1734"/>
+        <location filename="../../modules/dedup/window.py" line="1739"/>
         <source>Restauration annulée : journal non vérifiable.</source>
         <translation>Restaurare anulată: jurnalul nu poate fi verificat.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1742"/>
+        <location filename="../../modules/dedup/window.py" line="1747"/>
         <source>Restauration terminée. Relancez une analyse pour actualiser les résultats.</source>
         <translation>Restaurare finalizată. Rulați din nou o scanare pentru a actualiza rezultatele.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1744"/>
+        <location filename="../../modules/dedup/window.py" line="1749"/>
         <source>Échec de la restauration : {message}</source>
         <translation>Restaurarea eșuată: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1745"/>
+        <location filename="../../modules/dedup/window.py" line="1750"/>
         <source>Restauration interrompue.</source>
         <translation>Restaurare întreruptă.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1755"/>
+        <location filename="../../modules/dedup/window.py" line="1760"/>
         <source>Aucun résultat à exporter : lancez d&apos;abord une analyse.</source>
         <translation>Niciun rezultat de exportat: executați mai întâi o analiză.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1758"/>
+        <location filename="../../modules/dedup/window.py" line="1763"/>
         <source>Exporter le rapport</source>
         <translation>Exportă raportul</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1759"/>
+        <location filename="../../modules/dedup/window.py" line="1764"/>
         <source>Fichiers CSV (*.csv)</source>
         <translation>Fișiere CSV (*.csv)</translation>
     </message>
@@ -2793,32 +2792,32 @@ Restaurare?</translation>
 <context>
     <name>DropZone</name>
     <message>
-        <location filename="../../ui/widgets.py" line="1587"/>
+        <location filename="../../ui/widgets.py" line="1608"/>
         <source>Choisir des fichiers…</source>
         <translation>Alege fișiere…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1588"/>
+        <location filename="../../ui/widgets.py" line="1609"/>
         <source>Choisir un dossier…</source>
         <translation>Alege un dosar…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1604"/>
+        <location filename="../../ui/widgets.py" line="1625"/>
         <source>Fichiers acceptés ({masks});;Tous les fichiers (*)</source>
         <translation>Fișiere acceptate ({masks});;Toate fișierele (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1606"/>
+        <location filename="../../ui/widgets.py" line="1627"/>
         <source>Tous les fichiers (*)</source>
         <translation>Toate fișierele (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1607"/>
+        <location filename="../../ui/widgets.py" line="1628"/>
         <source>Choisir des fichiers</source>
         <translation>Alege fișiere</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1615"/>
+        <location filename="../../ui/widgets.py" line="1636"/>
         <source>Choisir un dossier</source>
         <translation>Alege un dosar</translation>
     </message>
@@ -2881,7 +2880,7 @@ Restaurare?</translation>
         <translation>Fișiere media ({patterns});;Toate fișierele (*)</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1280"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1329"/>
         <location filename="../../ui/file_dialog.py" line="316"/>
         <source>Retour</source>
         <translation>Înapoi</translation>
@@ -3061,7 +3060,7 @@ Restaurare?</translation>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1882"/>
+        <location filename="../../ui/controls.py" line="2001"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Apăsați și mențineți apăsat butonul pentru a confirma.</translation>
     </message>
@@ -3077,7 +3076,7 @@ Restaurare?</translation>
 <context>
     <name>ImportProgress</name>
     <message>
-        <location filename="../../ui/widgets.py" line="898"/>
+        <location filename="../../ui/widgets.py" line="919"/>
         <source>Importation terminée !</source>
         <translation>Import finalizat!</translation>
     </message>
@@ -3143,22 +3142,22 @@ Restaurare?</translation>
 <context>
     <name>ModuleCard</name>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="91"/>
+        <location filename="../../launcher/atlas_widgets.py" line="139"/>
         <source>Ouvrir</source>
         <translation>Deschis</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="130"/>
+        <location filename="../../launcher/atlas_widgets.py" line="213"/>
         <source>erreur inconnue</source>
         <translation>eroare necunoscută</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="136"/>
+        <location filename="../../launcher/atlas_widgets.py" line="219"/>
         <source>✖ indisponible</source>
         <translation>✖ indisponibil</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="157"/>
+        <location filename="../../launcher/atlas_widgets.py" line="240"/>
         <source>Introuvable : voir « Préférences… » ou le dossier bin/.</source>
         <translation>Nu a fost găsit: vezi „Preferințe…” sau dosarul bin/.</translation>
     </message>
@@ -3166,80 +3165,80 @@ Restaurare?</translation>
 <context>
     <name>ModuleWindow</name>
     <message>
-        <location filename="../../ui/module_window.py" line="238"/>
-        <location filename="../../ui/module_window.py" line="563"/>
-        <location filename="../../ui/module_window.py" line="570"/>
+        <location filename="../../ui/module_window.py" line="239"/>
+        <location filename="../../ui/module_window.py" line="566"/>
+        <location filename="../../ui/module_window.py" line="573"/>
         <source>Journal</source>
         <translation>Jurnal</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="239"/>
+        <location filename="../../ui/module_window.py" line="240"/>
         <source>Afficher ou masquer le journal</source>
         <translation>Afișează sau ascunde jurnalul</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="69"/>
-        <location filename="../../ui/module_window.py" line="243"/>
-        <location filename="../../ui/module_window.py" line="461"/>
+        <location filename="../../ui/module_window.py" line="244"/>
+        <location filename="../../ui/module_window.py" line="462"/>
         <source>Aide</source>
         <translation>ajutor</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="66"/>
-        <location filename="../../ui/module_window.py" line="434"/>
+        <location filename="../../ui/module_window.py" line="435"/>
         <source>Afficher / masquer le journal</source>
         <translation>Afișați/ascundeți jurnalul</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="67"/>
-        <location filename="../../ui/module_window.py" line="436"/>
+        <location filename="../../ui/module_window.py" line="437"/>
         <source>Basculer entre thème sombre et clair</source>
         <translation>Comutați între tema întunecată și cea deschisă</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="244"/>
+        <location filename="../../ui/module_window.py" line="245"/>
         <source>Aide et raccourcis</source>
         <translation>Ajutor și scurtături</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="345"/>
-        <location filename="../../ui/module_window.py" line="448"/>
+        <location filename="../../ui/module_window.py" line="346"/>
+        <location filename="../../ui/module_window.py" line="449"/>
         <source>Démarrer</source>
         <translation>Începe</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="64"/>
-        <location filename="../../ui/module_window.py" line="346"/>
+        <location filename="../../ui/module_window.py" line="347"/>
         <source>Démarrer le traitement</source>
         <translation>Începe procesarea</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="350"/>
-        <location filename="../../ui/module_window.py" line="422"/>
-        <location filename="../../ui/module_window.py" line="450"/>
+        <location filename="../../ui/module_window.py" line="351"/>
+        <location filename="../../ui/module_window.py" line="423"/>
+        <location filename="../../ui/module_window.py" line="451"/>
         <source>Annuler</source>
         <translation>Anulează</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="65"/>
-        <location filename="../../ui/module_window.py" line="351"/>
+        <location filename="../../ui/module_window.py" line="352"/>
         <source>Annuler le traitement en cours</source>
         <translation>Anulează jobul curent</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="370"/>
+        <location filename="../../ui/module_window.py" line="371"/>
         <source>Principale</source>
         <translation>principal</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="68"/>
-        <location filename="../../ui/module_window.py" line="381"/>
-        <location filename="../../ui/module_window.py" line="394"/>
+        <location filename="../../ui/module_window.py" line="382"/>
+        <location filename="../../ui/module_window.py" line="395"/>
         <source>Préférences…</source>
         <translation>Preferințe…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="52"/>
+        <location filename="../../modules/convert/window.py" line="53"/>
         <location filename="../../ui/module_window.py" line="76"/>
         <source>Date</source>
         <translation>Data</translation>
@@ -3265,134 +3264,134 @@ Restaurare?</translation>
         <translation>Erori</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="171"/>
+        <location filename="../../ui/module_window.py" line="172"/>
         <source>Traitement en cours…</source>
         <translation>Procesare în curs…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="382"/>
+        <location filename="../../ui/module_window.py" line="383"/>
         <source>Langue, thème, taille du texte, outils externes</source>
         <translation>Limbă, temă, dimensiunea textului, unelte externe</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="390"/>
+        <location filename="../../ui/module_window.py" line="391"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="391"/>
-        <location filename="../../ui/module_window.py" line="497"/>
+        <location filename="../../ui/module_window.py" line="392"/>
+        <location filename="../../ui/module_window.py" line="498"/>
         <source>À propos d&apos;Azimut</source>
         <translation>Despre Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="397"/>
+        <location filename="../../ui/module_window.py" line="398"/>
         <source>Vérifier les mises à jour…</source>
         <translation>Verificați actualizările...</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="400"/>
+        <location filename="../../ui/module_window.py" line="401"/>
         <source>Quitter</source>
         <translation>Să plece</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="405"/>
+        <location filename="../../ui/module_window.py" line="406"/>
         <source>Fichier</source>
         <translation>Fişier</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="406"/>
+        <location filename="../../ui/module_window.py" line="407"/>
         <source>Ajouter des fichiers…</source>
         <translation>Adăugați fișiere...</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="408"/>
+        <location filename="../../ui/module_window.py" line="409"/>
         <source>Ajouter un dossier…</source>
         <translation>Adăugați un dosar...</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="415"/>
+        <location filename="../../ui/module_window.py" line="416"/>
         <source>Édition</source>
         <translation>Ediţie</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="416"/>
-        <location filename="../../ui/module_window.py" line="481"/>
+        <location filename="../../ui/module_window.py" line="417"/>
+        <location filename="../../ui/module_window.py" line="482"/>
         <source>Annuler le dernier renommage</source>
         <translation>Anulați ultima redenumire</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="423"/>
+        <location filename="../../ui/module_window.py" line="424"/>
         <source>Rétablir</source>
         <translation>Restabili</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="424"/>
+        <location filename="../../ui/module_window.py" line="425"/>
         <source>Couper</source>
         <translation>Tăiați</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="425"/>
+        <location filename="../../ui/module_window.py" line="426"/>
         <source>Copier</source>
         <translation>Copie</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="426"/>
+        <location filename="../../ui/module_window.py" line="427"/>
         <source>Coller</source>
         <translation>Stick</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="427"/>
+        <location filename="../../ui/module_window.py" line="428"/>
         <source>Tout sélectionner</source>
         <translation>Selectați toate</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="433"/>
+        <location filename="../../ui/module_window.py" line="434"/>
         <source>Présentation</source>
         <translation>Prezentare</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="440"/>
+        <location filename="../../ui/module_window.py" line="441"/>
         <source>Agrandir le texte</source>
         <translation>Măriți textul</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="443"/>
+        <location filename="../../ui/module_window.py" line="444"/>
         <source>Réduire le texte</source>
         <translation>Reduceți textul</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="447"/>
+        <location filename="../../ui/module_window.py" line="448"/>
         <source>Traitement</source>
         <translation>Tratament</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="453"/>
+        <location filename="../../ui/module_window.py" line="454"/>
         <source>Fenêtre</source>
         <translation>Fereastră</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="454"/>
+        <location filename="../../ui/module_window.py" line="455"/>
         <source>Réduire</source>
         <translation>Reduce</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="457"/>
+        <location filename="../../ui/module_window.py" line="458"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="462"/>
+        <location filename="../../ui/module_window.py" line="463"/>
         <source>Raccourcis clavier</source>
         <translation>Comenzi rapide de la tastatură</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="490"/>
+        <location filename="../../ui/module_window.py" line="491"/>
         <source>Vider la liste</source>
         <translation>Ștergeți lista</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="491"/>
+        <location filename="../../ui/module_window.py" line="492"/>
         <source>Voulez-vous vraiment vider la liste ?
 
 Les fichiers ne seront pas modifiés.</source>
@@ -3401,103 +3400,103 @@ Les fichiers ne seront pas modifiés.</source>
 Fișierele nu vor fi modificate.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="564"/>
+        <location filename="../../ui/module_window.py" line="567"/>
         <source>Historique</source>
         <translation>Istorie</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="566"/>
+        <location filename="../../ui/module_window.py" line="569"/>
         <source>Effacer le journal</source>
         <translation>Șterge jurnalul</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="757"/>
+        <location filename="../../ui/module_window.py" line="765"/>
         <source>{name} est introuvable.
 Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>{name} nu a fost găsit. Instalați 
  sau setați calea sa în Preferințe.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="806"/>
+        <location filename="../../ui/module_window.py" line="814"/>
         <source>Un traitement est déjà en cours : nouvelle demande ignorée.</source>
         <translation>Un job rulează deja: noua solicitare a fost ignorată.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="889"/>
+        <location filename="../../ui/module_window.py" line="897"/>
         <source>Annulation demandée…</source>
         <translation>Solicitare de anulare…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="928"/>
-        <location filename="../../ui/module_window.py" line="1047"/>
+        <location filename="../../ui/module_window.py" line="936"/>
+        <location filename="../../ui/module_window.py" line="1055"/>
         <source>Traitement terminé.</source>
         <translation>Procesarea a fost finalizată.</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="45"/>
-        <location filename="../../ui/module_window.py" line="933"/>
+        <location filename="../../ui/module_window.py" line="941"/>
         <source>Traitement annulé.</source>
         <translation>Procesarea a fost anulată.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="938"/>
+        <location filename="../../ui/module_window.py" line="946"/>
         <source>Échec du traitement : {message}</source>
         <translation>Procesarea a eșuat: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1040"/>
+        <location filename="../../ui/module_window.py" line="1048"/>
         <source>Erreur interne : {error}</source>
         <translation>Eroare internă: {error}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="46"/>
-        <location filename="../../ui/module_window.py" line="1051"/>
+        <location filename="../../ui/module_window.py" line="1059"/>
         <source>Échec : {reason}</source>
         <translation>Eșuat: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1248"/>
+        <location filename="../../ui/module_window.py" line="1256"/>
         <source>Entrée</source>
         <translation>Intrare</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1249"/>
+        <location filename="../../ui/module_window.py" line="1257"/>
         <source>Échap</source>
         <translation>Evadare</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1257"/>
+        <location filename="../../ui/module_window.py" line="1265"/>
         <source>Plein écran</source>
         <translation>Ecran complet</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1262"/>
+        <location filename="../../ui/module_window.py" line="1270"/>
         <source>Aide — {name}</source>
         <translation>Ajutor — {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1283"/>
+        <location filename="../../ui/module_window.py" line="1291"/>
         <source>{app} · version {version}</source>
         <translation>{app} · versiunea {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="411"/>
-        <location filename="../../ui/module_window.py" line="1293"/>
+        <location filename="../../ui/module_window.py" line="412"/>
+        <location filename="../../ui/module_window.py" line="1301"/>
         <source>Fermer</source>
         <translation>Închide</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1298"/>
+        <location filename="../../ui/module_window.py" line="1306"/>
         <source>Ouvrir les conseils : {section}</source>
         <translation>Deschide sfaturile: {section}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1389"/>
+        <location filename="../../ui/module_window.py" line="1397"/>
         <source>Un traitement est en cours : dépôt ignoré.</source>
         <translation>Un job rulează: ignorare drop.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1421"/>
+        <location filename="../../ui/module_window.py" line="1429"/>
         <source>Fermeture reportée : le traitement doit s&apos;arrêter.</source>
         <translation>Închidere amânată: procesarea trebuie să se oprească.</translation>
     </message>
@@ -3622,19 +3621,19 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PathDropZone</name>
     <message>
-        <location filename="../../ui/widgets.py" line="1642"/>
-        <location filename="../../ui/widgets.py" line="1857"/>
+        <location filename="../../ui/widgets.py" line="1663"/>
+        <location filename="../../ui/widgets.py" line="1878"/>
         <source>Glissez un dossier ici…</source>
         <translation>Trageți un dosar aici...</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1656"/>
-        <location filename="../../ui/widgets.py" line="1657"/>
+        <location filename="../../ui/widgets.py" line="1677"/>
+        <location filename="../../ui/widgets.py" line="1678"/>
         <source>Effacer le dossier</source>
         <translation>Ștergeți folderul</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1860"/>
+        <location filename="../../ui/widgets.py" line="1881"/>
         <source>Glissez un dossier ici ou cliquez pour parcourir</source>
         <translation>Trageți un dosar aici sau faceți clic pentru a răsfoi</translation>
     </message>
@@ -3642,37 +3641,37 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PathField</name>
     <message>
-        <location filename="../../ui/widgets.py" line="384"/>
+        <location filename="../../ui/widgets.py" line="385"/>
         <source>Glissez un dossier ici…</source>
         <translation>Trageți un dosar aici...</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="384"/>
+        <location filename="../../ui/widgets.py" line="385"/>
         <source>Glissez un fichier ici…</source>
         <translation>Trageți un fișier aici...</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="386"/>
+        <location filename="../../ui/widgets.py" line="387"/>
         <source>Glissez un dossier ici ou cliquez sur « Parcourir… »</source>
         <translation>Trageți un folder aici sau faceți clic pe „Răsfoire…”</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="387"/>
+        <location filename="../../ui/widgets.py" line="388"/>
         <source>Glissez un fichier ici ou cliquez sur « Parcourir… »</source>
         <translation>Trageți un fișier aici sau faceți clic pe „Răsfoiește…”</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="388"/>
+        <location filename="../../ui/widgets.py" line="389"/>
         <source>Parcourir…</source>
         <translation>Răsfoiește…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="415"/>
+        <location filename="../../ui/widgets.py" line="416"/>
         <source>Choisir : {label}</source>
         <translation>Alege: {label}</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="416"/>
+        <location filename="../../ui/widgets.py" line="417"/>
         <source>Tous les fichiers (*)</source>
         <translation>Toate fișierele (*)</translation>
     </message>
@@ -3680,12 +3679,12 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PersistentNotification</name>
     <message>
-        <location filename="../../ui/notification.py" line="639"/>
+        <location filename="../../ui/notification.py" line="640"/>
         <source>Fermer</source>
         <translation>Aproape</translation>
     </message>
     <message>
-        <location filename="../../ui/notification.py" line="640"/>
+        <location filename="../../ui/notification.py" line="641"/>
         <source>Fermer la notification</source>
         <translation>Închideți notificarea</translation>
     </message>
@@ -3693,57 +3692,57 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PreferencesDialog</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="51"/>
+        <location filename="../../ui/preferences_dialog.py" line="52"/>
         <source> — traduction à venir</source>
         <translation> — va veni traducerea</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="57"/>
+        <location filename="../../ui/preferences_dialog.py" line="58"/>
         <source>embarqué</source>
         <translation>la bord</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="58"/>
+        <location filename="../../ui/preferences_dialog.py" line="59"/>
         <source>personnalisé</source>
         <translation>personalizate</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="59"/>
+        <location filename="../../ui/preferences_dialog.py" line="60"/>
         <source>système</source>
         <translation>sistem</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="60"/>
+        <location filename="../../ui/preferences_dialog.py" line="61"/>
         <source>introuvable</source>
         <translation>nu a fost găsit</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="82"/>
+        <location filename="../../ui/preferences_dialog.py" line="83"/>
         <source>✖ introuvable</source>
         <translation>✖ nu a fost găsit</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="83"/>
+        <location filename="../../ui/preferences_dialog.py" line="84"/>
         <source>{name} est introuvable : indiquez son chemin ou installez-le.</source>
         <translation>{name} nu poate fi găsit: furnizați calea sau instalați-l.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="87"/>
+        <location filename="../../ui/preferences_dialog.py" line="88"/>
         <source>⚠ {source} · {version}</source>
         <translation>⚠ {source} · {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="88"/>
+        <location filename="../../ui/preferences_dialog.py" line="89"/>
         <source>Version {version} antérieure au minimum recommandé ({minimum}) ; mettez-le à jour. Chemin : {path}</source>
         <translation>Versiunea {version} anterioară minimului recomandat ({minimum}); actualizați-l. Calea: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="93"/>
+        <location filename="../../ui/preferences_dialog.py" line="94"/>
         <source>✔ {source}</source>
         <translation>✔ {source}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1195"/>
+        <location filename="../../ui/preferences_dialog.py" line="1221"/>
         <source>Préférences</source>
         <translation>Preferințe</translation>
     </message>
@@ -3751,498 +3750,537 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PreferencesPage</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="680"/>
+        <location filename="../../ui/preferences_dialog.py" line="701"/>
         <source>… non vérifié</source>
         <translation>… neverificat</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="806"/>
+        <location filename="../../ui/preferences_dialog.py" line="827"/>
         <source>Détection en cours…</source>
         <translation>Detectare…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="133"/>
+        <location filename="../../ui/preferences_dialog.py" line="134"/>
         <source>Préférences</source>
         <translation>Preferințe</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="134"/>
+        <location filename="../../ui/preferences_dialog.py" line="135"/>
         <source>Apparence, langue et outils externes.</source>
         <translation>Aspectul, limbajul și instrumentele externe.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="156"/>
-        <location filename="../../ui/preferences_dialog.py" line="219"/>
+        <location filename="../../ui/preferences_dialog.py" line="157"/>
+        <location filename="../../ui/preferences_dialog.py" line="236"/>
         <source>Apparence</source>
         <translation>Aspect</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1318"/>
-        <location filename="../../ui/preferences_dialog.py" line="161"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1367"/>
+        <location filename="../../ui/preferences_dialog.py" line="162"/>
         <source>Système</source>
         <translation>Sistem</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1319"/>
-        <location filename="../../ui/preferences_dialog.py" line="162"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1368"/>
+        <location filename="../../ui/preferences_dialog.py" line="163"/>
         <source>Sombre</source>
         <translation>Întuneric</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1320"/>
-        <location filename="../../ui/preferences_dialog.py" line="163"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1369"/>
+        <location filename="../../ui/preferences_dialog.py" line="164"/>
         <source>Clair</source>
         <translation>Clar</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1322"/>
-        <location filename="../../ui/preferences_dialog.py" line="179"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1371"/>
+        <location filename="../../ui/preferences_dialog.py" line="180"/>
         <source>Kit de couleurs</source>
         <translation>Kit de culori</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="509"/>
+        <location filename="../../ui/theme.py" line="569"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="510"/>
+        <location filename="../../ui/theme.py" line="570"/>
         <source>Lagon</source>
         <translation>Lagon</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="511"/>
+        <location filename="../../ui/theme.py" line="571"/>
         <source>Aurore</source>
         <translation>Aurore</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="512"/>
+        <location filename="../../ui/theme.py" line="572"/>
         <source>Signal</source>
         <translation>Signal</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="513"/>
+        <location filename="../../ui/theme.py" line="573"/>
         <source>Absinthe</source>
         <translation>Absinthe</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1326"/>
-        <location filename="../../ui/preferences_dialog.py" line="178"/>
+        <location filename="../../ui/theme.py" line="584"/>
+        <source>Basic</source>
+        <translation>Basic</translation>
+    </message>
+    <message>
+        <location filename="../../ui/theme.py" line="585"/>
+        <source>Neuromorphism</source>
+        <translation>Neuromorphism</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1375"/>
+        <location filename="../../ui/preferences_dialog.py" line="179"/>
         <source>Kit de couleurs de l&apos;interface. Le mode clair ou sombre reste réglé par « Thème ».</source>
         <translation>Kit de culoare pentru interfață. Modul deschis sau întunecat rămâne setat de „Temă”.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1330"/>
-        <location filename="../../ui/preferences_dialog.py" line="203"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1378"/>
+        <location filename="../../ui/preferences_dialog.py" line="192"/>
+        <source>Style</source>
+        <translation>Stil</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1382"/>
+        <location filename="../../ui/preferences_dialog.py" line="190"/>
+        <source>Style de l&apos;interface : Basic garde les surfaces actuelles ; Neuromorphism sculpte les contrôles dans des reliefs doux, à ombres claires et sombres.</source>
+        <translation>Stilul interfeței: Basic păstrează suprafețele actuale; Neuromorphism modelează controalele în reliefuri moi, cu umbre deschise și închise.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1387"/>
+        <location filename="../../ui/preferences_dialog.py" line="220"/>
         <source>Sélection de ligne</source>
         <translation>Evidențiere rând</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1333"/>
-        <location filename="../../ui/preferences_dialog.py" line="196"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1390"/>
+        <location filename="../../ui/preferences_dialog.py" line="213"/>
         <source>Barre</source>
         <translation>Bară</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1335"/>
-        <location filename="../../ui/preferences_dialog.py" line="197"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1392"/>
+        <location filename="../../ui/preferences_dialog.py" line="214"/>
         <source>Encadré</source>
         <translation>Cadru</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1336"/>
-        <location filename="../../ui/preferences_dialog.py" line="201"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1393"/>
+        <location filename="../../ui/preferences_dialog.py" line="218"/>
         <source>Marque la ligne choisie dans les tableaux et les arbres : barre orange à gauche, ou fin encadrement orange.</source>
         <translation>Marchează rândul selectat în tabele și arbori: bară portocalie în stânga sau cadru portocaliu subțire.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="912"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1316"/>
-        <location filename="../../ui/preferences_dialog.py" line="171"/>
+        <location filename="../../launcher/welcome_dialog.py" line="943"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1365"/>
+        <location filename="../../ui/preferences_dialog.py" line="172"/>
         <source>Thème</source>
         <translation>Temă</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="184"/>
+        <location filename="../../ui/preferences_dialog.py" line="197"/>
         <source>Taille du texte</source>
         <translation>Dimensiunea textului</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1348"/>
-        <location filename="../../ui/preferences_dialog.py" line="187"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1405"/>
+        <location filename="../../ui/preferences_dialog.py" line="200"/>
         <source>Papicons</source>
         <translation>Papicons</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1350"/>
-        <location filename="../../ui/preferences_dialog.py" line="188"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1407"/>
+        <location filename="../../ui/preferences_dialog.py" line="201"/>
+        <source>Solar</source>
+        <translation>Solar</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1409"/>
+        <location filename="../../ui/preferences_dialog.py" line="202"/>
+        <source>Vadivam</source>
+        <translation>Vadivam</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1411"/>
+        <location filename="../../ui/preferences_dialog.py" line="203"/>
         <source>Lucide Animées</source>
         <translation>Lucide Animate</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="191"/>
+        <location filename="../../ui/preferences_dialog.py" line="206"/>
         <source>Papicons : icônes pleines historiques. Lucide Animées : icônes au trait, animées au survol (sans animation si « Réduire les animations » est actif).</source>
         <translation>Papicons: pictograme pline clasice. Lucide Animate: pictograme contur, animate la trecerea cursorului (fără animație dacă animațiile sunt reduse).</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="976"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1345"/>
-        <location filename="../../ui/preferences_dialog.py" line="193"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1019"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1402"/>
+        <location filename="../../ui/preferences_dialog.py" line="210"/>
         <source>Icônes</source>
         <translation>Pictograme</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="223"/>
-        <location filename="../../ui/preferences_dialog.py" line="252"/>
+        <location filename="../../ui/preferences_dialog.py" line="240"/>
+        <location filename="../../ui/preferences_dialog.py" line="269"/>
         <source>Accessibilité</source>
         <translation>Accesibilitate</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1352"/>
-        <location filename="../../ui/preferences_dialog.py" line="226"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1413"/>
+        <location filename="../../ui/preferences_dialog.py" line="243"/>
         <source>Réduire les animations</source>
         <translation>Reduceți animațiile</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1353"/>
-        <location filename="../../ui/preferences_dialog.py" line="228"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1414"/>
+        <location filename="../../ui/preferences_dialog.py" line="245"/>
         <source>Coupe les animations de capsule, d&apos;en-tête et les icônes d&apos;onglet animées.</source>
         <translation>Decupează animațiile capsulelor, animațiile antetului și pictogramele animate pentru file.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="229"/>
+        <location filename="../../ui/preferences_dialog.py" line="246"/>
         <source>Réduire la transparence</source>
         <translation>Reduceți transparența</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="231"/>
+        <location filename="../../ui/preferences_dialog.py" line="248"/>
         <source>Rend opaques les surfaces en verre : barres, cartes et dialogues restent nets.</source>
         <translation>Face suprafețele de sticlă opace: barele, cărțile și dialogurile rămân clare.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="232"/>
+        <location filename="../../ui/preferences_dialog.py" line="249"/>
         <source>Contraste élevé</source>
         <translation>Contrast ridicat</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="234"/>
+        <location filename="../../ui/preferences_dialog.py" line="251"/>
         <source>Renforce les liserés et l&apos;anneau de focus pour les personnes à basse vision.</source>
         <translation>Întărește marginile și inelul de focalizare pentru persoanele cu vedere scăzută.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="243"/>
+        <location filename="../../ui/preferences_dialog.py" line="260"/>
         <source>Tant qu&apos;une option n&apos;est pas modifiée ici, elle suit le réglage d&apos;accessibilité du système lorsqu&apos;il est disponible.</source>
         <translation>Până când o opțiune este schimbată aici, aceasta urmează setarea de accesibilitate a sistemului atunci când este disponibilă.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="297"/>
+        <location filename="../../ui/preferences_dialog.py" line="314"/>
         <source>Retire Azimut de cet ordinateur (paquet, AppImage, archive, Windows, macOS ou Microsoft Store). Vos préférences, votre historique et vos fichiers ne sont pas supprimés.</source>
         <translation>Elimină Azimut de pe acest computer (pachet, AppImage, arhivă, Windows, macOS sau Microsoft Store). Preferințele, istoricul și fișierele tale nu sunt șterse.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="310"/>
-        <location filename="../../ui/preferences_dialog.py" line="331"/>
+        <location filename="../../ui/preferences_dialog.py" line="327"/>
+        <location filename="../../ui/preferences_dialog.py" line="348"/>
         <source>Langue</source>
         <translation>Limbă</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1308"/>
-        <location filename="../../ui/preferences_dialog.py" line="316"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1357"/>
+        <location filename="../../ui/preferences_dialog.py" line="333"/>
         <source>Langue de l&apos;interface</source>
         <translation>Limbajul interfeței</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="322"/>
+        <location filename="../../ui/preferences_dialog.py" line="339"/>
         <source>« Automatique » suit la langue du système. Les langues marquées « traduction à venir » n&apos;ont pas encore de catalogue : l&apos;anglais, puis le français, sont utilisés. Le changement prend effet au prochain démarrage d&apos;Azimut.</source>
         <translation>„Automat” urmează limba sistemului. Limbile marcate „traducere viitoare” nu au încă un catalog: se folosesc engleza, apoi franceza. Modificarea va intra în vigoare data viitoare când porniți Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="335"/>
-        <location filename="../../ui/preferences_dialog.py" line="390"/>
+        <location filename="../../ui/preferences_dialog.py" line="352"/>
+        <location filename="../../ui/preferences_dialog.py" line="407"/>
         <source>Outils externes</source>
         <translation>Instrumente externe</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="337"/>
+        <location filename="../../ui/preferences_dialog.py" line="354"/>
         <source>Un exemplaire embarqué est utilisé en priorité ; sinon le chemin saisi, puis le PATH du système. Les changements sont enregistrés avec « Enregistrer ».</source>
         <translation>O copie integrată este utilizată cu prioritate; în caz contrar calea introdusă, apoi calea sistemului. Modificările sunt salvate cu „Salvare”.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="354"/>
+        <location filename="../../ui/preferences_dialog.py" line="371"/>
         <source>Tous les fichiers (*)</source>
         <translation>Toate fișierele (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="345"/>
-        <location filename="../../ui/preferences_dialog.py" line="808"/>
+        <location filename="../../ui/preferences_dialog.py" line="362"/>
+        <location filename="../../ui/preferences_dialog.py" line="829"/>
         <source>Détecter</source>
         <translation>Detecta</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="423"/>
-        <location filename="../../ui/preferences_dialog.py" line="1150"/>
+        <location filename="../../ui/preferences_dialog.py" line="440"/>
+        <location filename="../../ui/preferences_dialog.py" line="1175"/>
         <source>Préférences enregistrées.</source>
         <translation>Preferințe salvate.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="428"/>
+        <location filename="../../ui/preferences_dialog.py" line="445"/>
         <source>Annuler</source>
         <translation>Anula</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="432"/>
-        <location filename="../../ui/preferences_dialog.py" line="621"/>
+        <location filename="../../ui/preferences_dialog.py" line="449"/>
+        <location filename="../../ui/preferences_dialog.py" line="642"/>
         <source>Enregistrer</source>
         <translation>Salva</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1389"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1418"/>
-        <location filename="../../ui/preferences_dialog.py" line="566"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1450"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1479"/>
+        <location filename="../../ui/preferences_dialog.py" line="585"/>
         <source>Automatique (système)</source>
         <translation>automat (sistem)</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1421"/>
-        <location filename="../../ui/preferences_dialog.py" line="567"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1482"/>
+        <location filename="../../ui/preferences_dialog.py" line="586"/>
         <source>Suit la langue de l&apos;interface du système.</source>
         <translation>Urmează limba interfeței sistemului.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="575"/>
+        <location filename="../../ui/preferences_dialog.py" line="594"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: va veni catalog, reveniți la engleză, apoi la franceză.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="621"/>
+        <location filename="../../ui/preferences_dialog.py" line="642"/>
         <source>Enregistrer et relancer</source>
         <translation>Salvați și reporniți</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="211"/>
+        <location filename="../../ui/preferences_dialog.py" line="228"/>
         <source>Aperçu en direct</source>
         <translation>Previzualizare live</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="141"/>
+        <location filename="../../ui/preferences_dialog.py" line="142"/>
         <source>Sections des préférences</source>
         <translation>Secțiunile de preferințe</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="256"/>
-        <location filename="../../ui/preferences_dialog.py" line="266"/>
+        <location filename="../../ui/preferences_dialog.py" line="209"/>
+        <source>Solar : icônes pleines modernes (style Bold). Vadivam : icônes au trait.</source>
+        <translation>Solar: pictograme pline moderne (stil Bold). Vadivam: pictograme contur.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="273"/>
+        <location filename="../../ui/preferences_dialog.py" line="283"/>
         <source>Notifications</source>
         <translation>Notificări</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="257"/>
+        <location filename="../../ui/preferences_dialog.py" line="274"/>
         <source>Son des notifications</source>
         <translation>Sunet de notificare</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="259"/>
+        <location filename="../../ui/preferences_dialog.py" line="276"/>
         <source>Joue un son court lorsqu&apos;un traitement se termine.</source>
         <translation>Redă un sunet scurt când se termină un tratament.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="270"/>
-        <location filename="../../ui/preferences_dialog.py" line="306"/>
-        <location filename="../../ui/preferences_dialog.py" line="951"/>
+        <location filename="../../ui/preferences_dialog.py" line="287"/>
+        <location filename="../../ui/preferences_dialog.py" line="323"/>
+        <location filename="../../ui/preferences_dialog.py" line="976"/>
         <source>Mises à jour</source>
         <translation>Actualizări</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="271"/>
+        <location filename="../../ui/preferences_dialog.py" line="288"/>
         <source>Rechercher les mises à jour automatiquement</source>
         <translation>Verificați automat actualizările</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="274"/>
+        <location filename="../../ui/preferences_dialog.py" line="291"/>
         <source>Azimut vérifie au plus une fois par jour, sans envoyer de données personnelles.</source>
         <translation>Azimut verifică cel mult o dată pe zi, fără a trimite date personale.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="279"/>
+        <location filename="../../ui/preferences_dialog.py" line="296"/>
         <source>La vérification contacte GitHub et ne télécharge rien sans votre accord. Aucune donnée d&apos;utilisation n&apos;est envoyée.</source>
         <translation>Verificarea contactează GitHub și nu încarcă nimic fără consimțământul tău. Nu sunt trimise date de utilizare.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="284"/>
+        <location filename="../../ui/preferences_dialog.py" line="301"/>
         <source>Vérifier maintenant</source>
         <translation>Verificați acum</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="288"/>
+        <location filename="../../ui/preferences_dialog.py" line="305"/>
         <source>Choisir une ancienne version…</source>
         <translation>Alege o versiune anterioară…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="292"/>
+        <location filename="../../ui/preferences_dialog.py" line="309"/>
         <source>Désinstaller Azimut…</source>
         <translation>Dezinstalează Azimut…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="624"/>
+        <location filename="../../ui/preferences_dialog.py" line="645"/>
         <source>Enregistre les préférences et redémarre Azimut pour les appliquer.</source>
         <translation>Salvează preferințele și repornește Azimut pentru a le aplica.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="703"/>
+        <location filename="../../ui/preferences_dialog.py" line="724"/>
         <source>… vérification</source>
         <translation>… verificare</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="704"/>
+        <location filename="../../ui/preferences_dialog.py" line="725"/>
         <source>Exécution du binaire saisi pour lire sa version.</source>
         <translation>Executarea binarului introdus pentru a citi versiunea acestuia.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="753"/>
+        <location filename="../../ui/preferences_dialog.py" line="774"/>
         <source>✔ saisi</source>
         <translation>✔ intrat</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="754"/>
+        <location filename="../../ui/preferences_dialog.py" line="775"/>
         <source>Chemin saisi, pas encore enregistré.</source>
         <translation>Calea introdusă, nu a fost încă salvată.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="756"/>
+        <location filename="../../ui/preferences_dialog.py" line="777"/>
         <source>✖ chemin saisi inutilisable</source>
         <translation>✖ cale introdusă inutilizabilă</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="757"/>
+        <location filename="../../ui/preferences_dialog.py" line="778"/>
         <source>Le fichier saisi n&apos;a pas pu être exécuté.</source>
         <translation>Fișierul introdus nu a putut fi executat.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="818"/>
+        <location filename="../../ui/preferences_dialog.py" line="839"/>
         <source>✖ détection impossible</source>
         <translation>✖ detectarea imposibilă</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="819"/>
+        <location filename="../../ui/preferences_dialog.py" line="840"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>Detectarea a eșuat (vezi jurnalul).</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="952"/>
+        <location filename="../../ui/preferences_dialog.py" line="977"/>
         <source>Les anciennes versions ne sont pas proposées pour cette installation.</source>
         <translation>Versiunile anterioare nu sunt propuse pentru această instalare.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="972"/>
+        <location filename="../../ui/preferences_dialog.py" line="997"/>
         <source>Le gestionnaire de paquets requis ou l&apos;autorisation administrateur est indisponible. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>Managerul de pachete necesar sau autorizația de administrator nu sunt disponibile. Dezinstalează Azimut cu managerul de pachete.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="974"/>
+        <location filename="../../ui/preferences_dialog.py" line="999"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu désinstaller Azimut.</source>
         <translation>Managerul de pachete nu a putut dezinstala Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="977"/>
+        <location filename="../../ui/preferences_dialog.py" line="1002"/>
         <source>La désinstallation automatique n&apos;est pas disponible pour cette installation. Supprimez Azimut avec l&apos;outil prévu par votre système ou manuellement.</source>
         <translation>Dezinstalarea automată nu este disponibilă pentru această instalare. Elimină Azimut cu instrumentul sistemului tău sau manual.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="982"/>
+        <location filename="../../ui/preferences_dialog.py" line="1007"/>
         <source>Azimut se trouve dans un dossier non modifiable par votre compte. Supprimez-le avec les droits administrateur.</source>
         <translation>Azimut se află într-un folder pe care contul tău nu îl poate modifica. Elimină-l cu drepturi de administrator.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="980"/>
+        <location filename="../../ui/preferences_dialog.py" line="1005"/>
         <source>L&apos;emplacement de l&apos;installation n&apos;a pas pu être vérifié. Supprimez Azimut manuellement.</source>
         <translation>Locația instalării nu a putut fi verificată. Elimină Azimut manual.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="985"/>
+        <location filename="../../ui/preferences_dialog.py" line="1010"/>
         <source>Le paquet système de cette installation n&apos;a pas pu être identifié. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>Pachetul de sistem al acestei instalări nu a putut fi identificat. Dezinstalează Azimut cu managerul de pachete.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="990"/>
+        <location filename="../../ui/preferences_dialog.py" line="1015"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>Autorizația de administrator a fost refuzată sau anulată.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="992"/>
+        <location filename="../../ui/preferences_dialog.py" line="1017"/>
         <source>La désinstallation a dépassé le délai imparti.</source>
         <translation>Dezinstalarea a depășit termenul limită.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="996"/>
+        <location filename="../../ui/preferences_dialog.py" line="1021"/>
         <source>Azimut est installé depuis le Microsoft Store : désinstallez-le dans Paramètres → Applications.</source>
         <translation>Azimut este instalat din Microsoft Store: dezinstalează-l în Setări → Aplicații.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1003"/>
+        <location filename="../../ui/preferences_dialog.py" line="1028"/>
         <source>La désinstallation a échoué.</source>
         <translation>Dezinstalarea nu a reușit.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1028"/>
-        <location filename="../../ui/preferences_dialog.py" line="1043"/>
-        <location filename="../../ui/preferences_dialog.py" line="1067"/>
-        <location filename="../../ui/preferences_dialog.py" line="1077"/>
-        <location filename="../../ui/preferences_dialog.py" line="1083"/>
-        <location filename="../../ui/preferences_dialog.py" line="1089"/>
+        <location filename="../../ui/preferences_dialog.py" line="1053"/>
+        <location filename="../../ui/preferences_dialog.py" line="1068"/>
+        <location filename="../../ui/preferences_dialog.py" line="1092"/>
+        <location filename="../../ui/preferences_dialog.py" line="1102"/>
+        <location filename="../../ui/preferences_dialog.py" line="1108"/>
+        <location filename="../../ui/preferences_dialog.py" line="1114"/>
         <source>Désinstaller Azimut</source>
         <translation>Dezinstalează Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1029"/>
+        <location filename="../../ui/preferences_dialog.py" line="1054"/>
         <source>Un traitement est en cours. Terminez-le avant de désinstaller Azimut.</source>
         <translation>O sarcină este în curs. Termină-o înainte de a dezinstala Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1047"/>
+        <location filename="../../ui/preferences_dialog.py" line="1072"/>
         <source>Désinstaller le paquet « {package} » avec le gestionnaire de paquets de votre système ? Une autorisation administrateur sera demandée. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Dezinstalezi pachetul « {package} » cu managerul de pachete al sistemului? Va fi solicitată o autorizație de administrator. Preferințele și fișierele tale nu vor fi șterse.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1052"/>
+        <location filename="../../ui/preferences_dialog.py" line="1077"/>
         <source>Supprimer le fichier AppImage « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Ștergi fișierul AppImage « {path} »? Preferințele și fișierele tale nu vor fi șterse.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1056"/>
+        <location filename="../../ui/preferences_dialog.py" line="1081"/>
         <source>Lancer le désinstalleur Windows d&apos;Azimut ? Azimut va se fermer. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Lansezi dezinstalatorul Windows al Azimut? Azimut se va închide. Preferințele și fișierele tale nu vor fi șterse.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1060"/>
+        <location filename="../../ui/preferences_dialog.py" line="1085"/>
         <source>Déplacer « {path} » dans la Corbeille ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Muți « {path} » în Coșul de reciclare? Preferințele și fișierele tale nu vor fi șterse.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1064"/>
+        <location filename="../../ui/preferences_dialog.py" line="1089"/>
         <source>Supprimer le dossier d&apos;installation « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Ștergi folderul de instalare « {path} »? Preferințele și fișierele tale nu vor fi șterse.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1078"/>
+        <location filename="../../ui/preferences_dialog.py" line="1103"/>
         <source>La désinstallation a échoué : {message}</source>
         <translation>Dezinstalarea nu a reușit: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1084"/>
+        <location filename="../../ui/preferences_dialog.py" line="1109"/>
         <source>Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés.</source>
         <translation>Azimut a fost dezinstalat. Preferințele și fișierele tale sunt păstrate.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1090"/>
+        <location filename="../../ui/preferences_dialog.py" line="1115"/>
         <source>La suppression n&apos;a pas pu être lancée. Supprimez Azimut manuellement : {path}</source>
         <translation>Eliminarea nu a putut fi pornită. Elimină Azimut manual: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1128"/>
+        <location filename="../../ui/preferences_dialog.py" line="1153"/>
         <source>Enregistrement impossible : {reason}</source>
         <translation>Nu se poate salva: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1129"/>
+        <location filename="../../ui/preferences_dialog.py" line="1154"/>
         <source>erreur d&apos;écriture</source>
         <translation>eroare de scriere</translation>
     </message>
@@ -4682,8 +4720,8 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="140"/>
-        <location filename="../../modules/rename/window.py" line="865"/>
-        <location filename="../../modules/rename/window.py" line="946"/>
+        <location filename="../../modules/rename/window.py" line="866"/>
+        <location filename="../../modules/rename/window.py" line="947"/>
         <source>Annuler le dernier renommage</source>
         <translation>Anulați ultima redenumire</translation>
     </message>
@@ -4693,213 +4731,213 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>Returnează fișierele de la ultima redenumire la numele lor vechi</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="143"/>
+        <location filename="../../modules/rename/window.py" line="144"/>
         <source>Exporter le plan (CSV)…</source>
         <translation>Exportați planul (CSV)...</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="165"/>
+        <location filename="../../modules/rename/window.py" line="166"/>
         <source>Afficher :</source>
         <translation>Afișare:</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="170"/>
+        <location filename="../../modules/rename/window.py" line="171"/>
         <source>Cocher la sélection</source>
         <translation>Bifează selecția</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="171"/>
+        <location filename="../../modules/rename/window.py" line="172"/>
         <source>Décocher la sélection</source>
         <translation>Debifează selecția</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="175"/>
+        <location filename="../../modules/rename/window.py" line="176"/>
         <source>Vider la liste</source>
         <translation>Ștergeți lista</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="183"/>
+        <location filename="../../modules/rename/window.py" line="184"/>
         <source>Aucun fichier : ouvrez des photos, vidéos ou fichiers audio.</source>
         <translation>Fără fișiere: deschideți fotografii, videoclipuri sau fișiere audio.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="188"/>
-        <location filename="../../modules/rename/window.py" line="630"/>
+        <location filename="../../modules/rename/window.py" line="189"/>
+        <location filename="../../modules/rename/window.py" line="631"/>
         <source>Aucun dossier analysé.</source>
         <translation>Nu au fost analizate fișiere.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="198"/>
+        <location filename="../../modules/rename/window.py" line="199"/>
         <source>Nom proposé</source>
         <translation>Numele propus</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="199"/>
+        <location filename="../../modules/rename/window.py" line="200"/>
         <source>Format de la date</source>
         <translation>Formatul datei</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="202"/>
+        <location filename="../../modules/rename/window.py" line="203"/>
         <source>AAAA-MM-JJ_HH-MM-SS   (2008-06-15_14-30-00)</source>
         <translation>AAAA-LL-ZZ_HH-LL-SS (2008-06-15_14-30-00)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="203"/>
+        <location filename="../../modules/rename/window.py" line="204"/>
         <source>AAAAMMJJ_HHMMSS   (20080615_143000)</source>
         <translation>YYYYMMDD_HHMMSS (20080615_143000)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="204"/>
+        <location filename="../../modules/rename/window.py" line="205"/>
         <source>AAAA-MM-JJ   (jour seul, 2008-06-15)</source>
         <translation>AAAA-LL-ZZ (numai ziua, 15.06.2008)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="219"/>
+        <location filename="../../modules/rename/window.py" line="220"/>
         <source>Personnalisé (ex. 2008.06.15)</source>
         <translation>Personalizat (de ex. 2008.06.15)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="221"/>
+        <location filename="../../modules/rename/window.py" line="222"/>
         <source>Format personnalisé : écrivez les jetons dans le champ ci-dessous.</source>
         <translation>Format personalizat: scrieți jetoanele în câmpul de mai jos.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="234"/>
+        <location filename="../../modules/rename/window.py" line="235"/>
         <source>Format personnalisé (jetons : %Y, %m, %d, %H, %M, %S)</source>
         <translation>Format personalizat (jetoane: %Y, %m, %d, %H, %M, %S)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="238"/>
+        <location filename="../../modules/rename/window.py" line="239"/>
         <source>%d.%m.%Y</source>
         <translation>%d.%m.%Y</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="241"/>
+        <location filename="../../modules/rename/window.py" line="242"/>
         <source>Jetons : %Y année, %m mois, %d jour, %H heure, %M minute, %S seconde. Exemple : %d.%m.%Y. Les caractères interdits dans un nom de fichier deviennent « _ ».</source>
         <translation>Jetoane: %Y an, %m luna, %d zi, %H ora, %M minut, %S secundă. Exemplu: %d.%m.%Y. Caracterele interzise dintr-un nume de fișier devin „_”.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="247"/>
+        <location filename="../../modules/rename/window.py" line="248"/>
         <source>Modèle personnalisé (facultatif)</source>
         <translation>Șablon personalizat (opțional)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="249"/>
+        <location filename="../../modules/rename/window.py" line="250"/>
         <source>{type}_{prefix}_{date}_{index}</source>
         <translation>{type}_{prefix}_{date}_{index}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="251"/>
+        <location filename="../../modules/rename/window.py" line="252"/>
         <source>Remplace le format de date. Jetons : {date}, {prefix}, {type}, {index}. L&apos;index est numéroté par dossier, dans l&apos;ordre des dates.</source>
         <translation>Înlocuiește formatul datei. Jetoane: {date}, {prefix}, {type}, {index}. Indexul este numerotat după fișier, în ordinea datei.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="262"/>
+        <location filename="../../modules/rename/window.py" line="263"/>
         <source>Conserver le préfixe personnalisé</source>
         <translation>Păstrați prefixul personalizat</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="263"/>
+        <location filename="../../modules/rename/window.py" line="264"/>
         <source>Ajouter IMG / VID / AUD au début</source>
         <translation>Adăugați IMG/VID/AUD la început</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="264"/>
+        <location filename="../../modules/rename/window.py" line="265"/>
         <source>Sans métadonnées : utiliser la date de modification</source>
         <translation>Fără metadate: utilizați data modificării</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="265"/>
+        <location filename="../../modules/rename/window.py" line="266"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Includeți subdosare</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="273"/>
+        <location filename="../../modules/rename/window.py" line="274"/>
         <source>Préfixe personnalisé</source>
         <translation>Prefix personalizat</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="275"/>
+        <location filename="../../modules/rename/window.py" line="276"/>
         <source>(aucun) — ex. Vacances Corse</source>
         <translation>(niciunul) - de ex. Sărbători în Corsica</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="277"/>
+        <location filename="../../modules/rename/window.py" line="278"/>
         <source>Appliquer à la sélection</source>
         <translation>Aplicați la selecție</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="279"/>
+        <location filename="../../modules/rename/window.py" line="280"/>
         <source>Rétablir le préfixe automatique</source>
         <translation>Restabiliți prefixul automat</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="285"/>
+        <location filename="../../modules/rename/window.py" line="286"/>
         <source>Sélection</source>
         <translation>Selecţie</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="296"/>
+        <location filename="../../modules/rename/window.py" line="297"/>
         <source>Entrée ou double-clic : cocher / décocher la ligne. Le contenu, les métadonnées et la date de modification ne sont jamais touchés.</source>
         <translation>Introduceți sau faceți dublu clic: bifați/debifați linia. Conținutul, metadatele și data modificării nu sunt niciodată atinse.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="306"/>
+        <location filename="../../modules/rename/window.py" line="307"/>
         <source>Réglages</source>
         <translation>Setări</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="332"/>
+        <location filename="../../modules/rename/window.py" line="333"/>
         <source>Non valide — repli sur le format complet : {example}</source>
         <translation>Nevalid — alternativă la formatul complet: {example}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="386"/>
+        <location filename="../../modules/rename/window.py" line="387"/>
         <source>Facultatif : {type}_{prefix}_{date}_{index} ; sans modèle, le format choisi s&apos;applique.</source>
         <translation>Opțional: {type}_{prefix}_{date}_{index}; fără șablon, se aplică formatul ales.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="392"/>
+        <location filename="../../modules/rename/window.py" line="393"/>
         <source>Exemple : {name}.jpg</source>
         <translation>Exemplu: {name}.jpg</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="422"/>
+        <location filename="../../modules/rename/window.py" line="423"/>
         <source>Importer des fichiers</source>
         <translation>Importă fișiere</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="431"/>
+        <location filename="../../modules/rename/window.py" line="432"/>
         <source>Importer un dossier</source>
         <translation>Importă un folder</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="629"/>
+        <location filename="../../modules/rename/window.py" line="630"/>
         <source>Aucun fichier à afficher.</source>
         <translation>Nu există fișiere de afișat.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="634"/>
+        <location filename="../../modules/rename/window.py" line="635"/>
         <source>{shown} affiché(s) / {total} fichiers · à renommer {rename} · conformes {ok} · décochés {skipped} · sans date {nodate}</source>
         <translation>{shown} afișat / fișiere {total} · pentru a fi redenumit {rename} · compatibil {ok} · nebifat {skipped} · fără dată {nodate}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="640"/>
+        <location filename="../../modules/rename/window.py" line="641"/>
         <source> · noms invalides {invalid}</source>
         <translation> · nume nevalide {invalid}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="672"/>
+        <location filename="../../modules/rename/window.py" line="673"/>
         <source>{count} fichiers sélectionnés</source>
         <translation>{count} fișiere selectate</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="676"/>
+        <location filename="../../modules/rename/window.py" line="677"/>
         <source>(inchangé)</source>
         <translation>(neschimbat)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="677"/>
+        <location filename="../../modules/rename/window.py" line="678"/>
         <source>Avant : {before}
 Après : {after}
 Date : {date}
@@ -4912,99 +4950,99 @@ Sursa: {source}
 Stare: {status}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="684"/>
+        <location filename="../../modules/rename/window.py" line="685"/>
         <source>Problème : {issue}</source>
         <translation>Problemă: {issue}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="769"/>
+        <location filename="../../modules/rename/window.py" line="770"/>
         <source>Rien à renommer</source>
         <translation>Nimic de redenumit</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="770"/>
+        <location filename="../../modules/rename/window.py" line="771"/>
         <source>Aucun fichier coché à renommer.</source>
         <translation>Nu există fișiere bifate de redenumit.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="786"/>
+        <location filename="../../modules/rename/window.py" line="787"/>
         <source>Confirmer le renommage</source>
         <translation>Confirmați redenumirea</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="791"/>
+        <location filename="../../modules/rename/window.py" line="792"/>
         <source>{count} fichier(s) vont être renommés ({prefixed} avec préfixe conservé).
 Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier renommage reste possible.</source>
         <translation>Fișierele {count} vor fi redenumite ({prefixed} cu prefixul păstrat).
 Niciun conținut sau metadate nu sunt modificate; anularea ultimei redenumiri rămâne posibilă.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="795"/>
+        <location filename="../../modules/rename/window.py" line="796"/>
         <source>Attention : {count} nom(s) basé(s) sur la date de modification (pas sur les métadonnées).</source>
         <translation>Avertisment: numele {count} se bazează pe data modificării (nu pe metadate).</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="815"/>
+        <location filename="../../modules/rename/window.py" line="816"/>
         <source>Annuler</source>
         <translation>Anulează</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="818"/>
+        <location filename="../../modules/rename/window.py" line="819"/>
         <source>Renommer {count} fichier(s)</source>
         <translation>Redenumiți fișierele {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="934"/>
+        <location filename="../../modules/rename/window.py" line="935"/>
         <source>Aucun fichier à restaurer : les fichiers du dernier renommage sont introuvables.</source>
         <translation>Nu există fișiere de restaurat: fișierele de la ultima redenumire nu au putut fi găsite.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="936"/>
+        <location filename="../../modules/rename/window.py" line="937"/>
         <source>Rien à annuler</source>
         <translation>Nimic de anulat</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="935"/>
+        <location filename="../../modules/rename/window.py" line="936"/>
         <source>Aucun renommage à annuler.</source>
         <translation>Fără redenumire de anulat.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="157"/>
+        <location filename="../../modules/rename/window.py" line="158"/>
         <source>Glissez ici des fichiers ou un dossier de photos, vidéos ou fichiers audio à renommer</source>
         <translation>Trageți fișiere sau un dosar cu fotografii, videoclipuri sau fișiere audio aici pentru a redenumi</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="940"/>
+        <location filename="../../modules/rename/window.py" line="941"/>
         <source>Rendre leur ancien nom aux {count} fichier(s) renommés le {date} ?</source>
         <translation>Returnați fișierele {count} redenumite pe {date} la vechiul nume?</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="943"/>
+        <location filename="../../modules/rename/window.py" line="944"/>
         <source>{count} fichier(s) introuvable(s) seront ignorés et conservés pour plus tard.</source>
         <translation>Fișierele {count} care nu au fost găsite vor fi ignorate și păstrate pentru mai târziu.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="977"/>
+        <location filename="../../modules/rename/window.py" line="978"/>
         <source>Rien à exporter</source>
         <translation>Nimic de exportat</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="978"/>
+        <location filename="../../modules/rename/window.py" line="979"/>
         <source>Aucun résultat d&apos;analyse.</source>
         <translation>Niciun rezultat al analizei.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="981"/>
+        <location filename="../../modules/rename/window.py" line="982"/>
         <source>Exporter le plan</source>
         <translation>Exportă planul</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="981"/>
+        <location filename="../../modules/rename/window.py" line="982"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="989"/>
+        <location filename="../../modules/rename/window.py" line="990"/>
         <source>Erreur</source>
         <translation>Eroare</translation>
     </message>
@@ -5089,58 +5127,58 @@ Niciun conținut sau metadate nu sunt modificate; anularea ultimei redenumiri r�
         <translation>fișiere</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="446"/>
+        <location filename="../../modules/scope/tree_model.py" line="440"/>
         <source>Dossier</source>
         <translation>Folder</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="447"/>
+        <location filename="../../modules/scope/tree_model.py" line="441"/>
         <source>Mère</source>
         <translation>Folder părinte</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="448"/>
+        <location filename="../../modules/scope/tree_model.py" line="442"/>
         <source>Fille</source>
         <translation>Folder copil</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="449"/>
+        <location filename="../../modules/scope/tree_model.py" line="443"/>
         <source>Écart</source>
         <translation>Decalaj</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="450"/>
+        <location filename="../../modules/scope/tree_model.py" line="444"/>
         <source>État</source>
         <translation>Stat</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="504"/>
+        <location filename="../../modules/scope/tree_model.py" line="498"/>
         <source>Dossier et effectif du dossier lui-même (hors sous-dossiers).</source>
         <translation>Folder și dimensiunea folderului în sine (excluzând subfolderele).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="505"/>
+        <location filename="../../modules/scope/tree_model.py" line="499"/>
         <source>Fichiers valides dans la mère, pour ce dossier.</source>
         <translation>Fișiere valide în folderul părinte, pentru acest folder.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="506"/>
+        <location filename="../../modules/scope/tree_model.py" line="500"/>
         <source>Fichiers valides dans la fille, pour ce dossier.</source>
         <translation>Fișiere valide în folderul copil, pentru acest folder.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="507"/>
+        <location filename="../../modules/scope/tree_model.py" line="501"/>
         <source>Fille − mère : nombre de fichiers manquants (négatif) ou en plus (positif).</source>
         <translation>Folder copil − folder părinte: numărul de fișiere lipsă (negativ) sau în plus (pozitiv).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="508"/>
+        <location filename="../../modules/scope/tree_model.py" line="502"/>
         <source>Identique, différent, ou présent d&apos;un seul côté.</source>
         <translation>Același, diferit sau prezent doar pe o singură parte.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="525"/>
-        <location filename="../../modules/scope/tree_model.py" line="630"/>
+        <location filename="../../modules/scope/tree_model.py" line="519"/>
+        <location filename="../../modules/scope/tree_model.py" line="624"/>
         <location filename="../../modules/scope/treeview.py" line="99"/>
         <source>Racine</source>
         <translation>Rădăcină</translation>
@@ -5164,29 +5202,29 @@ Folder absent</translation>
     </message>
     <message>
         <location filename="../../modules/scope/tree_model.py" line="147"/>
-        <location filename="../../modules/scope/tree_model.py" line="588"/>
-        <location filename="../../modules/scope/tree_model.py" line="650"/>
-        <location filename="../../modules/scope/tree_model.py" line="692"/>
+        <location filename="../../modules/scope/tree_model.py" line="582"/>
+        <location filename="../../modules/scope/tree_model.py" line="644"/>
+        <location filename="../../modules/scope/tree_model.py" line="686"/>
         <source>MÈRE : {details}</source>
         <translation>FOLDER PĂRINTE: {details}</translation>
     </message>
     <message>
         <location filename="../../modules/scope/tree_model.py" line="148"/>
-        <location filename="../../modules/scope/tree_model.py" line="591"/>
-        <location filename="../../modules/scope/tree_model.py" line="651"/>
-        <location filename="../../modules/scope/tree_model.py" line="693"/>
+        <location filename="../../modules/scope/tree_model.py" line="585"/>
+        <location filename="../../modules/scope/tree_model.py" line="645"/>
+        <location filename="../../modules/scope/tree_model.py" line="687"/>
         <source>FILLE : {details}</source>
         <translation>FOLDER COPIL: {details}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="596"/>
+        <location filename="../../modules/scope/tree_model.py" line="590"/>
         <source>Écart (fille − mère) : {delta} fichier(s)
 {state}</source>
         <translation>Diferență (folder copil − folder părinte): {delta} fișier(e)
 {state}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="604"/>
+        <location filename="../../modules/scope/tree_model.py" line="598"/>
         <source>MÈRE : {a}
 
 FILLE : {b}
@@ -5226,47 +5264,47 @@ Dosar inaccesibil ({error})</translation>
         <translation>Folder inaccesibil</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="723"/>
-        <location filename="../../modules/scope/tree_model.py" line="724"/>
-        <location filename="../../modules/scope/tree_model.py" line="741"/>
-        <location filename="../../modules/scope/tree_model.py" line="743"/>
+        <location filename="../../modules/scope/tree_model.py" line="717"/>
+        <location filename="../../modules/scope/tree_model.py" line="718"/>
+        <location filename="../../modules/scope/tree_model.py" line="735"/>
+        <location filename="../../modules/scope/tree_model.py" line="737"/>
         <source>Absent</source>
         <translation>Absent</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="725"/>
+        <location filename="../../modules/scope/tree_model.py" line="719"/>
         <source>MÈRE : {name}
 FILLE : {name2}</source>
         <translation>FOLDER PĂRINTE: {name}
 FOLDER COPIL: {name2}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="728"/>
+        <location filename="../../modules/scope/tree_model.py" line="722"/>
         <location filename="../../modules/scope/treeview.py" line="183"/>
         <source>Contenu non vérifié (fichier illisible).</source>
         <translation>Conținut neverificat (fișier care nu poate fi citit).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="735"/>
+        <location filename="../../modules/scope/tree_model.py" line="729"/>
         <location filename="../../modules/scope/treeview.py" line="191"/>
         <source>Empreinte perceptuelle identique (média réencodé).</source>
         <translation>Amprentă perceptivă identică (media re-codificată).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="738"/>
+        <location filename="../../modules/scope/tree_model.py" line="732"/>
         <location filename="../../modules/scope/treeview.py" line="194"/>
         <source>Contenu différent.</source>
         <translation>Conținut diferit.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="740"/>
-        <location filename="../../modules/scope/tree_model.py" line="742"/>
+        <location filename="../../modules/scope/tree_model.py" line="734"/>
+        <location filename="../../modules/scope/tree_model.py" line="736"/>
         <location filename="../../modules/scope/treeview.py" line="196"/>
         <source>Présent</source>
         <translation>Aici</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="744"/>
+        <location filename="../../modules/scope/tree_model.py" line="738"/>
         <source>MÈRE : {state}
 FILLE : {state2}</source>
         <translation>FOLDER PĂRINTE: {state}
@@ -5494,13 +5532,13 @@ FOLDER COPIL: {details2}</translation>
         <translation>Dosarele scanate nu conțin niciun folder.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="749"/>
+        <location filename="../../modules/scope/tree_model.py" line="743"/>
         <location filename="../../modules/scope/treeview.py" line="200"/>
         <source>Double-cliquez pour ouvrir le fichier ; un type non lançable affiche son dossier.</source>
         <translation>Fă dublu clic pentru a deschide fișierul; un tip de fișier care nu poate fi lansat își afișează folderul.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="747"/>
+        <location filename="../../modules/scope/tree_model.py" line="741"/>
         <location filename="../../modules/scope/treeview.py" line="198"/>
         <source>Contenu vidéo non vérifié : comparez les fichiers à la main.</source>
         <translation>Conținut video neverificat: compară fișierele manual.</translation>
@@ -5538,7 +5576,7 @@ Un număr negativ indică elemente lipsă din folderul copil.</translation>
         <translation>conținuturi verificate identice</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="601"/>
+        <location filename="../../modules/scope/tree_model.py" line="595"/>
         <location filename="../../modules/scope/treeview.py" line="1609"/>
         <location filename="../../modules/scope/treeview.py" line="1617"/>
         <source>Les vidéos ne sont pas comparées.</source>
@@ -5931,7 +5969,7 @@ Numărătorile acoperă ambele foldere. Videoclipurile nu sunt verificate; imagi
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="594"/>
+        <location filename="../../ui/controls.py" line="611"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>Previzualizează linia selectată</translation>
     </message>
@@ -6147,245 +6185,245 @@ Numărătorile acoperă ambele foldere. Videoclipurile nu sunt verificate; imagi
         <translation>Aplicați modificări</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="117"/>
-        <location filename="../../modules/tags/window.py" line="120"/>
-        <location filename="../../modules/tags/window.py" line="453"/>
-        <location filename="../../modules/tags/window.py" line="459"/>
+        <location filename="../../modules/tags/window.py" line="118"/>
+        <location filename="../../modules/tags/window.py" line="121"/>
+        <location filename="../../modules/tags/window.py" line="455"/>
+        <location filename="../../modules/tags/window.py" line="461"/>
         <source>Plein écran</source>
         <translation>Ecran complet</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="118"/>
+        <location filename="../../modules/tags/window.py" line="119"/>
         <source>Afficher les fichiers et les métadonnées en plein écran, ou revenir à la fenêtre normale (F11)</source>
         <translation>Vizualizați fișierele și metadatele pe ecran complet sau reveniți la fereastra normală (F11)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="127"/>
-        <location filename="../../modules/tags/window.py" line="1108"/>
+        <location filename="../../modules/tags/window.py" line="128"/>
+        <location filename="../../modules/tags/window.py" line="1110"/>
         <source>Annuler la dernière application</source>
         <translation>Anulați ultima aplicație</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="128"/>
+        <location filename="../../modules/tags/window.py" line="129"/>
         <source>Rétablit les valeurs d&apos;avant la dernière application</source>
         <translation>Restabilește valorile de dinaintea ultimei aplicații</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="140"/>
+        <location filename="../../modules/tags/window.py" line="142"/>
         <source>Glissez des fichiers ou des dossiers ici (ou cliquez pour parcourir)</source>
         <translation>Trageți fișiere sau foldere aici (sau faceți clic pentru a răsfoi)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="149"/>
+        <location filename="../../modules/tags/window.py" line="151"/>
         <source>Fichiers</source>
         <translation>Fișiere</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="151"/>
+        <location filename="../../modules/tags/window.py" line="153"/>
         <source>Nom</source>
         <translation>Nume</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="151"/>
+        <location filename="../../modules/tags/window.py" line="153"/>
         <source>Type</source>
         <translation>Fel</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="152"/>
+        <location filename="../../modules/tags/window.py" line="154"/>
         <source>Taille</source>
         <translation>Dimensiune</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="152"/>
+        <location filename="../../modules/tags/window.py" line="154"/>
         <source>Tags</source>
         <translation>Etichete</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="153"/>
-        <location filename="../../modules/tags/window.py" line="184"/>
+        <location filename="../../modules/tags/window.py" line="155"/>
+        <location filename="../../modules/tags/window.py" line="186"/>
         <source>État</source>
         <translation>Stat</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="154"/>
+        <location filename="../../modules/tags/window.py" line="156"/>
         <source>Aucun fichier : ouvrez des fichiers pour lire leurs métadonnées.</source>
         <translation>Fără fișiere: deschideți fișierele pentru a le citi metadatele.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="156"/>
-        <location filename="../../modules/tags/window.py" line="587"/>
+        <location filename="../../modules/tags/window.py" line="158"/>
+        <location filename="../../modules/tags/window.py" line="589"/>
         <source>Aucun fichier.</source>
         <translation>Fără fișiere.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="161"/>
+        <location filename="../../modules/tags/window.py" line="163"/>
         <source>Métadonnées</source>
         <translation>Metadate</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="168"/>
+        <location filename="../../modules/tags/window.py" line="170"/>
         <source>Filtrer les tags (groupe, nom ou valeur)…</source>
         <translation>Filtrați etichetele (grup, nume sau valoare)...</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="182"/>
+        <location filename="../../modules/tags/window.py" line="184"/>
         <source>Groupe</source>
         <translation>Bandă</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="182"/>
-        <location filename="../../modules/tags/window.py" line="213"/>
+        <location filename="../../modules/tags/window.py" line="184"/>
+        <location filename="../../modules/tags/window.py" line="215"/>
         <source>Tag</source>
         <translation>Etichetă</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="183"/>
-        <location filename="../../modules/tags/window.py" line="214"/>
+        <location filename="../../modules/tags/window.py" line="185"/>
+        <location filename="../../modules/tags/window.py" line="216"/>
         <source>Valeur</source>
         <translation>Valoare</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="189"/>
+        <location filename="../../modules/tags/window.py" line="191"/>
         <source>Modifier la valeur…</source>
         <translation>Schimbați valoarea...</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="190"/>
+        <location filename="../../modules/tags/window.py" line="192"/>
         <source>Supprimer le tag</source>
         <translation>Eliminați eticheta</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="193"/>
+        <location filename="../../modules/tags/window.py" line="195"/>
         <source>Maintenez le bouton appuyé pour supprimer le tag sélectionné.</source>
         <translation>Țineți apăsat butonul pentru a șterge eticheta selectată.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="211"/>
+        <location filename="../../modules/tags/window.py" line="213"/>
         <source>Modifications en attente (rien n&apos;est écrit avant « Appliquer les modifications »)</source>
         <translation>Modificări în așteptare (nu este scris nimic înainte de „Aplicați modificări”)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="213"/>
+        <location filename="../../modules/tags/window.py" line="215"/>
         <source>Opération</source>
         <translation>Operațiunea</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="222"/>
+        <location filename="../../modules/tags/window.py" line="224"/>
         <source>Retirer la sélection</source>
         <translation>Eliminați selecția</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="223"/>
+        <location filename="../../modules/tags/window.py" line="225"/>
         <source>Tout retirer</source>
         <translation>Eliminați toate</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="251"/>
+        <location filename="../../modules/tags/window.py" line="253"/>
         <source>Fichiers et métadonnées</source>
         <translation>Fișiere și metadate</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="251"/>
-        <location filename="../../modules/tags/window.py" line="716"/>
-        <location filename="../../modules/tags/window.py" line="901"/>
+        <location filename="../../modules/tags/window.py" line="253"/>
+        <location filename="../../modules/tags/window.py" line="718"/>
+        <location filename="../../modules/tags/window.py" line="903"/>
         <source>Modifications en attente</source>
         <translation>Modificări în așteptare</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="254"/>
+        <location filename="../../modules/tags/window.py" line="256"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Includeți subdosare</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="257"/>
-        <location filename="../../modules/tags/window.py" line="569"/>
+        <location filename="../../modules/tags/window.py" line="259"/>
+        <location filename="../../modules/tags/window.py" line="571"/>
         <source>Vider la liste</source>
         <translation>Ștergeți lista</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="277"/>
+        <location filename="../../modules/tags/window.py" line="279"/>
         <source>Préréglages</source>
         <translation>Presetări</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="279"/>
+        <location filename="../../modules/tags/window.py" line="281"/>
         <source>Supprimer le GPS</source>
         <translation>Scoateți GPS-ul</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="280"/>
+        <location filename="../../modules/tags/window.py" line="282"/>
         <source>Supprimer toutes les métadonnées…</source>
         <translation>Eliminați toate metadatele...</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="281"/>
+        <location filename="../../modules/tags/window.py" line="283"/>
         <source>Définir la date de prise de vue…</source>
         <translation>Setați data filmării...</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="282"/>
+        <location filename="../../modules/tags/window.py" line="284"/>
         <source>Définir la position GPS…</source>
         <translation>Setați locația GPS...</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="288"/>
+        <location filename="../../modules/tags/window.py" line="290"/>
         <source>Options</source>
         <translation>Opțiuni</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="289"/>
+        <location filename="../../modules/tags/window.py" line="291"/>
         <source>Aligner la date de modification du fichier</source>
         <translation>Aliniați data modificării fișierului</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="290"/>
+        <location filename="../../modules/tags/window.py" line="292"/>
         <source>Après écriture de la date de prise de vue, la date de modification du fichier est alignée dessus.</source>
         <translation>După scrierea datei de fotografiere, data modificării fișierului este aliniată cu aceasta.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="294"/>
+        <location filename="../../modules/tags/window.py" line="296"/>
         <source>Conserver une copie de l&apos;original</source>
         <translation>Păstrați o copie a originalului</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="296"/>
+        <location filename="../../modules/tags/window.py" line="298"/>
         <source>ExifTool laisse une copie « fichier.ext_original » à côté de chaque fichier modifié. Elle double temporairement l&apos;espace occupé et n&apos;est pas supprimée automatiquement.</source>
         <translation>ExifTool lasă o copie „Fişier.ext_original” lângă fiecare fișier modificat. Acesta dublează temporar spațiul ocupat și nu este șters automat.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="312"/>
+        <location filename="../../modules/tags/window.py" line="314"/>
         <source>Aperçu et préréglages</source>
         <translation>Previzualizare și presetări</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="452"/>
+        <location filename="../../modules/tags/window.py" line="454"/>
         <source>Quitter le plein écran</source>
         <translation>Ieși din ecranul complet</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="539"/>
-        <location filename="../../modules/tags/window.py" line="990"/>
-        <location filename="../../modules/tags/window.py" line="1096"/>
+        <location filename="../../modules/tags/window.py" line="541"/>
+        <location filename="../../modules/tags/window.py" line="992"/>
+        <location filename="../../modules/tags/window.py" line="1098"/>
         <source>ExifTool introuvable</source>
         <translation>ExifTool nu a fost găsit</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="540"/>
+        <location filename="../../modules/tags/window.py" line="542"/>
         <source>ExifTool est nécessaire pour lire les métadonnées. Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>ExifTool este necesar pentru a citi metadatele. Instalați-l sau specificați calea în Preferințe.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="551"/>
+        <location filename="../../modules/tags/window.py" line="553"/>
         <source>Importer des fichiers</source>
         <translation>Importă fișiere</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="558"/>
+        <location filename="../../modules/tags/window.py" line="560"/>
         <source>Importer un dossier</source>
         <translation>Importă un folder</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="570"/>
+        <location filename="../../modules/tags/window.py" line="572"/>
         <source>Voulez-vous vraiment vider la liste ?
 
 Les fichiers ne seront pas modifiés. {count} modification(s) en attente seront également abandonnées.</source>
@@ -6394,106 +6432,106 @@ Les fichiers ne seront pas modifiés. {count} modification(s) en attente seront 
 Fișierele nu vor fi modificate. {count} modificările în așteptare vor fi, de asemenea, eliminate.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="597"/>
+        <location filename="../../modules/tags/window.py" line="599"/>
         <source>Non modifiable ici</source>
         <translation>Nu este editabil aici</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="629"/>
+        <location filename="../../modules/tags/window.py" line="631"/>
         <source>{count} fichier(s) dans la liste, aucun sélectionné.</source>
         <translation>{count} fișier(e) în listă, niciunul nu a fost selectat.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="638"/>
+        <location filename="../../modules/tags/window.py" line="640"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>{count} fișier(e) selectat(e)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="639"/>
+        <location filename="../../modules/tags/window.py" line="641"/>
         <source> : édition par lot.</source>
         <translation> : editarea loturilor.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="175"/>
-        <location filename="../../modules/tags/window.py" line="671"/>
+        <location filename="../../modules/tags/window.py" line="177"/>
+        <location filename="../../modules/tags/window.py" line="673"/>
         <source>En attente</source>
         <translation>În așteptare</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="671"/>
+        <location filename="../../modules/tags/window.py" line="673"/>
         <source>Lecture seule</source>
         <translation>Numai citire</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="679"/>
+        <location filename="../../modules/tags/window.py" line="681"/>
         <source>{name} — {count} tag(s)</source>
         <translation>{name} — {count} etichete(e)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="713"/>
+        <location filename="../../modules/tags/window.py" line="715"/>
         <source>Des modifications sont en attente pour {count} fichier(s) cible(s). Appliquez-les ou retirez-les avant de modifier une autre sélection.</source>
         <translation>Sunt în așteptare modificări pentru fișierele țintă {count}. Aplicați-le sau eliminați-le înainte de a edita o altă selecție.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="778"/>
+        <location filename="../../modules/tags/window.py" line="780"/>
         <source>Aucun fichier sélectionné.</source>
         <translation>Niciun fișier selectat.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="804"/>
+        <location filename="../../modules/tags/window.py" line="806"/>
         <source>Modification refusée</source>
         <translation>Schimbarea a fost refuzată</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="816"/>
+        <location filename="../../modules/tags/window.py" line="818"/>
         <source>Modifier la valeur</source>
         <translation>Schimbați valoarea</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="842"/>
-        <location filename="../../modules/tags/window.py" line="857"/>
+        <location filename="../../modules/tags/window.py" line="844"/>
+        <location filename="../../modules/tags/window.py" line="859"/>
         <source>Suppression refusée</source>
         <translation>Ștergerea a fost refuzată</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="858"/>
+        <location filename="../../modules/tags/window.py" line="860"/>
         <source>{count} tag(s) en lecture seule ou binaires n&apos;ont pas été retenus : seuls les tags EXIF, IPTC et XMP sont modifiables.</source>
         <translation>{count} numai citire sau etichete binare nu au fost reținute: doar etichetele EXIF, IPTC și XMP pot fi modificate.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="872"/>
-        <location filename="../../modules/tags/window.py" line="1009"/>
+        <location filename="../../modules/tags/window.py" line="874"/>
+        <location filename="../../modules/tags/window.py" line="1011"/>
         <source>Aucun fichier modifiable sélectionné pour ces modifications.</source>
         <translation>Nu au fost selectate fișiere editabile pentru aceste modificări.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="873"/>
+        <location filename="../../modules/tags/window.py" line="875"/>
         <source>Aucun fichier cible</source>
         <translation>Niciun fișier țintă</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="891"/>
-        <location filename="../../modules/tags/window.py" line="1017"/>
+        <location filename="../../modules/tags/window.py" line="893"/>
+        <location filename="../../modules/tags/window.py" line="1019"/>
         <source>… et {count} autre(s)</source>
         <translation>… și {count} altele</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="893"/>
+        <location filename="../../modules/tags/window.py" line="895"/>
         <source>Fichiers cibles ({count}) : {names}</source>
         <translation>Fișiere țintă ({count}): {names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="900"/>
+        <location filename="../../modules/tags/window.py" line="902"/>
         <source>Modifications en attente ({count})</source>
         <translation>Modificări în așteptare ({count})</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="930"/>
+        <location filename="../../modules/tags/window.py" line="932"/>
         <source>Supprimer toutes les métadonnées</source>
         <translation>Eliminați toate metadatele</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="931"/>
+        <location filename="../../modules/tags/window.py" line="933"/>
         <source>Cette modification supprimera TOUTES les métadonnées modifiables (EXIF, IPTC, XMP) des fichiers sélectionnés au moment de « Appliquer les modifications ».
 
 Elle reste annulable avec « Annuler la dernière application » (hors valeurs binaires).
@@ -6506,119 +6544,119 @@ Poate fi anulat cu „Anulare ultima aplicație” (excluzând valorile binare).
 Adăugați această modificare în așteptare?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="942"/>
+        <location filename="../../modules/tags/window.py" line="944"/>
         <source>Définir la date de prise de vue</source>
         <translation>Setați data filmării</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="942"/>
+        <location filename="../../modules/tags/window.py" line="944"/>
         <source>Date (AAAA-MM-JJ HH:MM:SS) :</source>
         <translation>Data (AAAA-LL-ZZ HH:LL:SS):</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="949"/>
+        <location filename="../../modules/tags/window.py" line="951"/>
         <source>Date invalide</source>
         <translation>Data nevalidă</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="990"/>
+        <location filename="../../modules/tags/window.py" line="992"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>Nu se poate aplica fără ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="993"/>
+        <location filename="../../modules/tags/window.py" line="995"/>
         <source>Rien à appliquer</source>
         <translation>Nimic de aplicat</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="993"/>
+        <location filename="../../modules/tags/window.py" line="995"/>
         <source>Aucune modification en attente.</source>
         <translation>Fără modificări în așteptare.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1011"/>
+        <location filename="../../modules/tags/window.py" line="1013"/>
         <source>Sélectionnez au moins un fichier modifiable dans la liste.</source>
         <translation>Selectați cel puțin un fișier editabil din listă.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1012"/>
+        <location filename="../../modules/tags/window.py" line="1014"/>
         <source>Aucun fichier</source>
         <translation>Fără fișiere</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1018"/>
+        <location filename="../../modules/tags/window.py" line="1020"/>
         <source>{changes} modification(s) vont être écrites dans {files} fichier(s) :
 {names}</source>
         <translation>Modificările {changes} vor fi scrise în fișierele {files}:
 {names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1021"/>
+        <location filename="../../modules/tags/window.py" line="1023"/>
         <source>Attention : TOUTES les métadonnées modifiables seront supprimées.</source>
         <translation>Avertisment: TOATE metadatele editabile vor fi șterse.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1023"/>
+        <location filename="../../modules/tags/window.py" line="1025"/>
         <source>{count} fichier(s) non modifiable(s) seront ignorés.</source>
         <translation>{count} fișierele needitabile vor fi ignorate.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1024"/>
+        <location filename="../../modules/tags/window.py" line="1026"/>
         <source>L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
         <translation>Starea anterioară este salvată pentru a permite anularea.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1026"/>
+        <location filename="../../modules/tags/window.py" line="1028"/>
         <source>Une copie « _original » de chaque fichier sera conservée.</source>
         <translation>Se va păstra o copie „_original” a fiecărui fișier.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1027"/>
+        <location filename="../../modules/tags/window.py" line="1029"/>
         <source>Continuer ?</source>
         <translation>Continuați?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1124"/>
+        <location filename="../../modules/tags/window.py" line="1126"/>
         <source>{count} fichier(s) non restauré(s) : voir le journal.</source>
         <translation>{count} fișiere nerestaurate: vezi jurnalul.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="997"/>
+        <location filename="../../modules/tags/window.py" line="999"/>
         <source>Modifications refusées</source>
         <translation>Schimbări refuzate</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1028"/>
+        <location filename="../../modules/tags/window.py" line="1030"/>
         <source>Confirmer l&apos;application</source>
         <translation>Confirmați aplicația</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1059"/>
+        <location filename="../../modules/tags/window.py" line="1061"/>
         <source>Lot partiel : {done} / {total} fichier(s) modifié(s). Les modifications en attente restent liées aux {left} fichier(s) restant(s).</source>
         <translation>Lot parțial: fișiere modificate {done} / {total}. Modificările în așteptare rămân legate de fișierele {left} rămase.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1096"/>
+        <location filename="../../modules/tags/window.py" line="1098"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>Nu se poate anula fără ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1101"/>
+        <location filename="../../modules/tags/window.py" line="1103"/>
         <source>Rien à annuler</source>
         <translation>Nimic de anulat</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1101"/>
+        <location filename="../../modules/tags/window.py" line="1103"/>
         <source>Aucune application à annuler.</source>
         <translation>Nu există aplicații de anulat.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1109"/>
+        <location filename="../../modules/tags/window.py" line="1111"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>Restabiliți starea înainte de a aplica {date} la fișierele {count}?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="815"/>
+        <location filename="../../modules/tags/window.py" line="817"/>
         <source>Un élément par ligne (les virgules sont conservées).</source>
         <translation>Un element pe linie (virgulele sunt păstrate).</translation>
     </message>
@@ -6684,33 +6722,33 @@ Adăugați această modificare în așteptare?</translation>
 <context>
     <name>TakeoutWindow</name>
     <message>
-        <location filename="../../modules/takeout/window.py" line="203"/>
+        <location filename="../../modules/takeout/window.py" line="204"/>
         <source>Fichier</source>
         <translation>Fişier</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="204"/>
+        <location filename="../../modules/takeout/window.py" line="205"/>
         <source>JSON</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="131"/>
-        <location filename="../../modules/takeout/window.py" line="205"/>
+        <location filename="../../modules/takeout/window.py" line="132"/>
+        <location filename="../../modules/takeout/window.py" line="206"/>
         <source>Date de prise de vue</source>
         <translation>Data filmării</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="206"/>
+        <location filename="../../modules/takeout/window.py" line="207"/>
         <source>Position</source>
         <translation>Poziţie</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="207"/>
+        <location filename="../../modules/takeout/window.py" line="208"/>
         <source>État</source>
         <translation>Stat</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="208"/>
+        <location filename="../../modules/takeout/window.py" line="209"/>
         <source>Détail</source>
         <translation>Detalii</translation>
     </message>
@@ -6756,7 +6794,7 @@ Adăugați această modificare în așteptare?</translation>
     </message>
     <message>
         <location filename="../../modules/takeout/window.py" line="72"/>
-        <location filename="../../modules/takeout/window.py" line="631"/>
+        <location filename="../../modules/takeout/window.py" line="632"/>
         <source>Annuler la dernière application</source>
         <translation>Anulați ultima aplicație</translation>
     </message>
@@ -6766,242 +6804,242 @@ Adăugați această modificare în așteptare?</translation>
         <translation>Restabilește valorile de dinainte de ultima aplicare a Takeout</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="87"/>
+        <location filename="../../modules/takeout/window.py" line="88"/>
         <source>Glissez ici le dossier de l&apos;export Google Photos
 (les médias et leurs fichiers .json)</source>
         <translation>Trageți folderul de export Google Foto aici
 (media și fișierele lor .json)</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="93"/>
+        <location filename="../../modules/takeout/window.py" line="94"/>
         <source>Afficher :</source>
         <translation>Afișare:</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="95"/>
+        <location filename="../../modules/takeout/window.py" line="96"/>
         <source>Tout</source>
         <translation>Toate</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="96"/>
+        <location filename="../../modules/takeout/window.py" line="97"/>
         <source>Fichiers prêts</source>
         <translation>Fișiere gata</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="97"/>
+        <location filename="../../modules/takeout/window.py" line="98"/>
         <source>Fichiers sans JSON</source>
         <translation>Fișiere fără JSON</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="98"/>
+        <location filename="../../modules/takeout/window.py" line="99"/>
         <source>Fichiers en erreur</source>
         <translation>Fișiere de eroare</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="99"/>
+        <location filename="../../modules/takeout/window.py" line="100"/>
         <source>Fichiers retirés</source>
         <translation>Fișierele au fost eliminate</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="103"/>
+        <location filename="../../modules/takeout/window.py" line="104"/>
         <source>Retirer la sélection</source>
         <translation>Eliminați selecția</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="104"/>
+        <location filename="../../modules/takeout/window.py" line="105"/>
         <source>Retire les lignes sélectionnées de la liste, sans modifier les fichiers.</source>
         <translation>Elimină liniile selectate din listă, fără a modifica fișierele.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="108"/>
+        <location filename="../../modules/takeout/window.py" line="109"/>
         <source>Vider la liste</source>
         <translation>Ștergeți lista</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="109"/>
+        <location filename="../../modules/takeout/window.py" line="110"/>
         <source>Vide la liste et les dossiers analysés, sans modifier les fichiers.</source>
         <translation>Golește lista și folderele scanate, fără a modifica fișierele.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="115"/>
-        <location filename="../../modules/takeout/window.py" line="453"/>
+        <location filename="../../modules/takeout/window.py" line="116"/>
+        <location filename="../../modules/takeout/window.py" line="454"/>
         <source>Aucun fichier : déposez un export Google Photos.</source>
         <translation>Fără fișiere: aruncați un export Google Foto.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="119"/>
-        <location filename="../../modules/takeout/window.py" line="459"/>
+        <location filename="../../modules/takeout/window.py" line="120"/>
+        <location filename="../../modules/takeout/window.py" line="460"/>
         <source>Aucun dossier analysé.</source>
         <translation>Nu au fost analizate fișiere.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="128"/>
+        <location filename="../../modules/takeout/window.py" line="129"/>
         <source>Réglages</source>
         <translation>Setări</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="129"/>
+        <location filename="../../modules/takeout/window.py" line="130"/>
         <source>Écrire dans les fichiers</source>
         <translation>Scrieți în fișiere</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="132"/>
+        <location filename="../../modules/takeout/window.py" line="133"/>
         <source>Position GPS</source>
         <translation>Locația GPS</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="133"/>
+        <location filename="../../modules/takeout/window.py" line="134"/>
         <source>Écraser les valeurs déjà présentes</source>
         <translation>Suprascrieți valorile deja prezente</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="134"/>
+        <location filename="../../modules/takeout/window.py" line="135"/>
         <source>Décoché : un fichier qui a déjà une date (ou une position) la garde.</source>
         <translation>Nebifat: un fișier care are deja o dată (sau o poziție) îl păstrează.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="135"/>
+        <location filename="../../modules/takeout/window.py" line="136"/>
         <source>Aligner la date de modification du fichier</source>
         <translation>Aliniați data modificării fișierului</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="136"/>
+        <location filename="../../modules/takeout/window.py" line="137"/>
         <source>Conserver une copie binaire de l&apos;original</source>
         <translation>Păstrați o copie binară a originalului</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="137"/>
+        <location filename="../../modules/takeout/window.py" line="138"/>
         <source>ExifTool conserve le fichier tel quel sous « nom.ext_original » avant modification. Une copie déjà présente n&apos;est pas remplacée. Cette copie n&apos;est pas supprimée par l&apos;annulation.</source>
         <translation>ExifTool păstrează fișierul așa cum este sub „Nume.ext_original” înainte de modificare. O copie deja prezentă nu este înlocuită. Această copie nu este ștearsă prin anulare.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="273"/>
+        <location filename="../../modules/takeout/window.py" line="274"/>
         <source>ExifTool est introuvable : « Démarrer » est désactivé. Indiquez son chemin dans les Préférences.</source>
         <translation>ExifTool nu a fost găsit: „Start” este dezactivat. Indicați calea acestuia în Preferințe.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="463"/>
+        <location filename="../../modules/takeout/window.py" line="464"/>
         <source>{total} média(s) · {ready} prêt(s) · {done} mis à jour · {unchanged} déjà renseigné(s) · {mtime} date du fichier seule · {nodata} sans date ni position · {nojson} sans JSON · {illisible} JSON illisible · {errors} erreur(s) · {orphans} JSON sans média.</source>
         <translation>{total} suport(e) · {ready} gata(e) · {done} actualizat · {unchanged} deja introdus · {mtime} numai data fișierului · {nodata} fără dată sau poziție · {nojson} fără JSON · {illisible} JSON imposibil de citit · {errors} erori · {orphans} JSON fără mediu.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="140"/>
+        <location filename="../../modules/takeout/window.py" line="141"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Includeți subdosare</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="147"/>
+        <location filename="../../modules/takeout/window.py" line="148"/>
         <source>Fuseau des dates des images</source>
         <translation>Zona de dată a imaginii</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="149"/>
+        <location filename="../../modules/takeout/window.py" line="150"/>
         <source>UTC (recommandé, identique à Google)</source>
         <translation>UTC (recomandat, la fel ca Google)</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="150"/>
+        <location filename="../../modules/takeout/window.py" line="151"/>
         <source>Heure locale de cet ordinateur</source>
         <translation>Ora locală a acestui computer</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="151"/>
+        <location filename="../../modules/takeout/window.py" line="152"/>
         <source>Google enregistre l&apos;heure en UTC. Le fuseau est aussi écrit dans le fichier (OffsetTime), donc la date reste exacte pour les logiciels qui le lisent. Les vidéos QuickTime sont toujours écrites en UTC.</source>
         <translation>Google înregistrează ora în UTC. În fișier este scris și fusul orar (OffsetTime), astfel încât data rămâne exactă pentru software-ul care o citește. Videoclipurile QuickTime sunt întotdeauna scrise în UTC.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="283"/>
+        <location filename="../../modules/takeout/window.py" line="284"/>
         <source>Importer des fichiers</source>
         <translation>Importă fișiere</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="291"/>
+        <location filename="../../modules/takeout/window.py" line="292"/>
         <source>Importer le dossier de l&apos;export Google Photos</source>
         <translation>Importați dosarul din exportul Google Foto</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="315"/>
+        <location filename="../../modules/takeout/window.py" line="316"/>
         <source>Un traitement est en cours : réessayez dans un instant.</source>
         <translation>Procesarea este în curs: încercați din nou peste un moment.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="330"/>
+        <location filename="../../modules/takeout/window.py" line="331"/>
         <source>Fichier ignoré (format non pris en charge) : {name}</source>
         <translation>Fișier ignorat (format neacceptat): {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="445"/>
+        <location filename="../../modules/takeout/window.py" line="446"/>
         <source>Aucun fichier retiré.</source>
         <translation>Niciun fișier eliminat.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="447"/>
+        <location filename="../../modules/takeout/window.py" line="448"/>
         <source>Aucun fichier sans JSON.</source>
         <translation>Nu există fișiere fără JSON.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="449"/>
+        <location filename="../../modules/takeout/window.py" line="450"/>
         <source>Aucun fichier prêt.</source>
         <translation>Niciun fișier gata.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="451"/>
+        <location filename="../../modules/takeout/window.py" line="452"/>
         <source>Aucun fichier en erreur.</source>
         <translation>Niciun fișier în eroare.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="457"/>
+        <location filename="../../modules/takeout/window.py" line="458"/>
         <source>{n} fichier(s) retiré(s) de la liste.</source>
         <translation>{n} fișiere eliminate din listă.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="476"/>
+        <location filename="../../modules/takeout/window.py" line="477"/>
         <source>Aucun JSON compagnon trouvé.</source>
         <translation>Nu a fost găsit niciun însoțitor JSON.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="478"/>
+        <location filename="../../modules/takeout/window.py" line="479"/>
         <source>Le JSON ne contient ni date ni position.</source>
         <translation>JSON nu conține nicio dată sau poziție.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="481"/>
+        <location filename="../../modules/takeout/window.py" line="482"/>
         <source>JSON illisible : {name}</source>
         <translation>JSON imposibil de citit: {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="559"/>
-        <location filename="../../modules/takeout/window.py" line="618"/>
+        <location filename="../../modules/takeout/window.py" line="560"/>
+        <location filename="../../modules/takeout/window.py" line="619"/>
         <source>ExifTool introuvable</source>
         <translation>ExifTool nu a fost găsit</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="560"/>
+        <location filename="../../modules/takeout/window.py" line="561"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>Nu se poate aplica fără ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="564"/>
+        <location filename="../../modules/takeout/window.py" line="565"/>
         <source>Rien à écrire</source>
         <translation>Nimic de scris</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="565"/>
+        <location filename="../../modules/takeout/window.py" line="566"/>
         <source>Cochez au moins une option d&apos;écriture.</source>
         <translation>Bifați cel puțin o opțiune de scriere.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="569"/>
+        <location filename="../../modules/takeout/window.py" line="570"/>
         <source>Rien à appliquer</source>
         <translation>Nimic de aplicat</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="570"/>
+        <location filename="../../modules/takeout/window.py" line="571"/>
         <source>Aucun média prêt : ajoutez un dossier d&apos;export.</source>
         <translation>Niciun conținut media gata: adăugați un folder de export.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="573"/>
+        <location filename="../../modules/takeout/window.py" line="574"/>
         <source>Les dates et positions de {count} fichier(s) vont être écrites dans les fichiers eux-mêmes.
 
 L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
@@ -7010,42 +7048,42 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 Starea anterioară este salvată pentru a permite anularea.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="577"/>
+        <location filename="../../modules/takeout/window.py" line="578"/>
         <source>Une copie binaire de chaque original sera conservée à côté du fichier.</source>
         <translation>O copie binară a fiecărui original va fi păstrată alături de fișier.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="581"/>
+        <location filename="../../modules/takeout/window.py" line="582"/>
         <source>Attention : {count} fichier(s) RAW seront modifiés sur place sans copie binaire. Cochez « Conserver une copie binaire de l&apos;original » pour garder l&apos;original.</source>
         <translation>Avertisment: fișierele RAW {count} vor fi modificate fără copie binară. Bifați „Păstrați o copie binară a originalului” pentru a păstra originalul.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="584"/>
+        <location filename="../../modules/takeout/window.py" line="585"/>
         <source>Continuer ?</source>
         <translation>Continuați?</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="585"/>
+        <location filename="../../modules/takeout/window.py" line="586"/>
         <source>Confirmer l&apos;application</source>
         <translation>Confirmați aplicația</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="619"/>
+        <location filename="../../modules/takeout/window.py" line="620"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>Nu se poate anula fără ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="624"/>
+        <location filename="../../modules/takeout/window.py" line="625"/>
         <source>Rien à annuler</source>
         <translation>Nimic de anulat</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="625"/>
+        <location filename="../../modules/takeout/window.py" line="626"/>
         <source>Aucune application à annuler.</source>
         <translation>Nu există aplicații de anulat.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="632"/>
+        <location filename="../../modules/takeout/window.py" line="633"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>Restabiliți starea înainte de a aplica {date} la fișierele {count}?</translation>
     </message>
@@ -8293,121 +8331,121 @@ Starea anterioară este salvată pentru a permite anularea.</translation>
 <context>
     <name>WelcomeDialog</name>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="736"/>
-        <location filename="../../launcher/welcome_dialog.py" line="765"/>
-        <location filename="../../launcher/welcome_dialog.py" line="886"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1293"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1294"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1311"/>
+        <location filename="../../launcher/welcome_dialog.py" line="767"/>
+        <location filename="../../launcher/welcome_dialog.py" line="796"/>
+        <location filename="../../launcher/welcome_dialog.py" line="917"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1342"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1343"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1360"/>
         <source>Bienvenue dans Azimut</source>
         <translation>Bine ați venit în Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="766"/>
-        <location filename="../../launcher/welcome_dialog.py" line="888"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1296"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1312"/>
+        <location filename="../../launcher/welcome_dialog.py" line="797"/>
+        <location filename="../../launcher/welcome_dialog.py" line="919"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1345"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1361"/>
         <source>Quelques réglages, puis vous êtes prêt.</source>
         <translation>Câteva setări, apoi sunteți gata.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1042"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1300"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1363"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1087"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1349"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1424"/>
         <source>Vos outils</source>
         <translation>Instrumentele dumneavoastră</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1043"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1305"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1365"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1088"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1354"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1426"/>
         <source>Six modules pour préparer, convertir, vérifier et ranger vos médias.</source>
         <translation>Șase module pentru pregătirea, conversia, verificarea și organizarea media.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="883"/>
-        <location filename="../../launcher/welcome_dialog.py" line="956"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1009"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1310"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1341"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1357"/>
+        <location filename="../../launcher/welcome_dialog.py" line="914"/>
+        <location filename="../../launcher/welcome_dialog.py" line="999"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1054"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1359"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1398"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1418"/>
         <source>Aperçu en direct</source>
         <translation>Previzualizare live</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="857"/>
-        <location filename="../../launcher/welcome_dialog.py" line="892"/>
-        <location filename="../../launcher/welcome_dialog.py" line="909"/>
-        <location filename="../../launcher/welcome_dialog.py" line="973"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1301"/>
+        <location filename="../../launcher/welcome_dialog.py" line="888"/>
+        <location filename="../../launcher/welcome_dialog.py" line="923"/>
+        <location filename="../../launcher/welcome_dialog.py" line="940"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1016"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1350"/>
         <source>Chaque choix s&apos;applique immédiatement ; l&apos;aperçu en tient compte.</source>
         <translation>Fiecare alegere se aplică imediat; previzualizarea o reflectă.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1376"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1437"/>
         <source>Ignorer</source>
         <translation>Sari peste</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1378"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1439"/>
         <source>Fermer l&apos;accueil ; les réglages choisis sont conservés.</source>
         <translation>Închide ecranul de bun venit; setările alese sunt păstrate.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1275"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1324"/>
         <source>Commencer</source>
         <translation>Începe</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="908"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1298"/>
+        <location filename="../../launcher/welcome_dialog.py" line="939"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1347"/>
         <source>Apparence</source>
         <translation>Aspect</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="972"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1299"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1015"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1348"/>
         <source>Icônes</source>
         <translation>Pictograme</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1277"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1326"/>
         <source>Ouvrir Azimut avec ces réglages. Vous pourrez les modifier dans Préférences.</source>
         <translation>Deschide Azimut cu aceste setări. Le puteți modifica mai târziu în Preferințe.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1340"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1397"/>
         <source>Aperçu de la sélection de ligne</source>
         <translation>Previzualizare evidențiere rând</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1399"/>
-        <source>Les icônes Papicons restent fixes ; choisissez Lucide Animées pour les voir s&apos;animer.</source>
-        <translation>Pictogramele Papicons rămân fixe; alegeți Lucide Animate pentru a le vedea mișcându-se.</translation>
+        <location filename="../../launcher/welcome_dialog.py" line="1460"/>
+        <source>Les icônes de ce pack restent fixes ; choisissez Lucide Animées pour les voir s&apos;animer.</source>
+        <translation>Pictogramele din acest pachet rămân fixe; alegeți Lucide Animate pentru a le vedea mișcându-se.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1403"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1464"/>
         <source>Les animations sont réduites : l&apos;icône reste fixe. Désactivez « Réduire les animations » pour la voir bouger.</source>
         <translation>Animațiile sunt reduse: pictograma rămâne fixă. Dezactivați „Reduceți animațiile” pentru a o vedea mișcându-se.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1407"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1468"/>
         <source>Survolez l&apos;icône : elle s&apos;anime lorsque les animations sont actives.</source>
         <translation>Treceți cursorul peste pictogramă: aceasta se animează când animațiile sunt active.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1431"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1492"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: catalogul va apărea în curând, cu revenire la engleză și apoi la franceză.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="856"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1297"/>
+        <location filename="../../launcher/welcome_dialog.py" line="887"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1346"/>
         <source>Choisissez votre langue</source>
         <translation>Alegeți limba</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1275"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1324"/>
         <source>Suivant</source>
         <translation>Înainte</translation>
     </message>
@@ -8420,32 +8458,32 @@ Starea anterioară este salvată pentru a permite anularea.</translation>
         <translation>Previzualizare indisponibilă</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="304"/>
+        <location filename="../../ui/widgets.py" line="305"/>
         <source>disponible</source>
         <translation>disponibil</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="304"/>
+        <location filename="../../ui/widgets.py" line="305"/>
         <source>facultatif ou incomplet</source>
         <translation>opțional sau incomplet</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="305"/>
+        <location filename="../../ui/widgets.py" line="306"/>
         <source>introuvable ou en erreur</source>
         <translation>nu a fost găsit sau este în eroare</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="305"/>
+        <location filename="../../ui/widgets.py" line="306"/>
         <source>information</source>
         <translation>informaţii</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="306"/>
+        <location filename="../../ui/widgets.py" line="307"/>
         <source>état inconnu</source>
         <translation>stare necunoscută</translation>
     </message>
     <message>
-        <location filename="../../ui/table_widgets.py" line="238"/>
+        <location filename="../../ui/table_widgets.py" line="262"/>
         <source>Aucun élément</source>
         <translation>Fără articole</translation>
     </message>
@@ -8592,7 +8630,7 @@ Starea anterioară este salvată pentru a permite anularea.</translation>
 <context>
     <name>_TabCloseButton</name>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="1114"/>
+        <location filename="../../launcher/atlas_widgets.py" line="1421"/>
         <source>Fermer l&apos;onglet</source>
         <translation>Închide fila</translation>
     </message>

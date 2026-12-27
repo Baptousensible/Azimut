@@ -78,8 +78,8 @@ def parse_catalog(catalog_bytes: bytes, signature_bytes: bytes, *,
 
     Si ``require_fresh`` est vrai (défaut), la date du catalogue doit aussi être fraîche
     (ni trop ancienne ni dans le futur). Si faux, seuls la signature et les champs liés
-    sont contrôlés : le mode automatique peut alors vérifier la liaison d'un catalogue
-    périmé au manifeste.
+    sont contrôlés : le mode automatique vérifie alors la liaison d'un catalogue périmé
+    au manifeste, puis exige que ce manifeste ne soit pas antérieur à la dernière release publiée.
     """
     if not isinstance(catalog_bytes, bytes):
         raise ManifestError("Catalogue de mise à jour illisible.", code="catalog_unreadable")

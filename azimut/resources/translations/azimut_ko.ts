@@ -4,8 +4,7 @@
 <context>
     <name>ActionMorphOverlay</name>
     <message>
-        <location filename="../../ui/action_morph.py" line="874"/>
-        <location filename="../../ui/action_morph.py" line="974"/>
+        <location filename="../../ui/action_morph.py" line="398"/>
         <source>Annulation demandée…</source>
         <translation>취소를 요청했습니다…</translation>
     </message>
@@ -27,7 +26,7 @@
 <context>
     <name>AppearancePreview</name>
     <message>
-        <location filename="../../ui/appearance_preview.py" line="43"/>
+        <location filename="../../ui/appearance_preview.py" line="46"/>
         <source>Aperçu en direct des réglages d&apos;apparence</source>
         <translation>모양 설정의 실시간 미리보기</translation>
     </message>
@@ -81,7 +80,7 @@
     </message>
     <message>
         <location filename="../../launcher/atlas_window.py" line="339"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1374"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1435"/>
         <source>Version {version}</source>
         <translation>버전 {version}</translation>
     </message>
@@ -113,7 +112,7 @@
         <translation>로그 및 이력</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="1143"/>
+        <location filename="../../launcher/atlas_widgets.py" line="1450"/>
         <source>Ce module n&apos;a pas pu être chargé.</source>
         <translation>이 모듈을 로드할 수 없습니다.</translation>
     </message>
@@ -234,32 +233,32 @@
         <translation>사용 가능한 모듈이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="939"/>
+        <location filename="../../launcher/atlas_window.py" line="955"/>
         <source>Binaire(s) requis introuvable(s) : {list}. Indiquez leur chemin dans « Préférences… » ou déposez-les dans le dossier bin/.</source>
         <translation>필수 바이너리를 찾을 수 없습니다: {list}. &quot;기본 설정...&quot;에 경로를 지정하거나 bin/ 폴더에 놓습니다.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="986"/>
+        <location filename="../../launcher/atlas_window.py" line="1002"/>
         <source>Merci !</source>
         <translation>감사해요 !</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1175"/>
+        <location filename="../../launcher/atlas_window.py" line="1191"/>
         <source>Fermer les {count} onglets sélectionnés</source>
         <translation>선택한 {count}개 탭 닫기</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1177"/>
+        <location filename="../../launcher/atlas_window.py" line="1193"/>
         <source>Fermer l&apos;onglet</source>
         <translation>탭 닫기</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1187"/>
+        <location filename="../../launcher/atlas_window.py" line="1203"/>
         <source>{count} onglets sélectionnés — glissez pour les déplacer, Suppr pour les fermer.</source>
         <translation>선택한 탭 {count}개 — 탭을 이동하려면 드래그하고, 닫으려면 삭제하세요.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1334"/>
+        <location filename="../../launcher/atlas_window.py" line="1350"/>
         <source>Impossible d&apos;ouvrir {name}.
 
 {message}</source>
@@ -268,54 +267,54 @@
 {message}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1369"/>
+        <location filename="../../launcher/atlas_window.py" line="1385"/>
         <source>Les fichiers n&apos;ont pas pu être transmis au module.</source>
         <translation>파일을 모듈로 전송할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1490"/>
+        <location filename="../../launcher/atlas_window.py" line="1506"/>
         <source>Relance impossible</source>
         <translation>재시작 실패</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1491"/>
+        <location filename="../../launcher/atlas_window.py" line="1507"/>
         <source>Azimut n&apos;a pas pu être relancé automatiquement. Fermez puis rouvrez l&apos;application.</source>
         <translation>Azimut을 자동으로 다시 시작할 수 없습니다. 응용 프로그램을 닫았다가 다시 엽니다.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1511"/>
+        <location filename="../../launcher/atlas_window.py" line="1527"/>
         <source>Traitements en cours</source>
         <translation>진행중인 작업</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1512"/>
+        <location filename="../../launcher/atlas_window.py" line="1528"/>
         <source>Traitement en cours dans :
 {modules}</source>
         <translation>런닝 인:
 {modules}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1515"/>
+        <location filename="../../launcher/atlas_window.py" line="1531"/>
         <source>Fermer ces onglets interrompra les traitements en cours.</source>
         <translation>이 탭을 닫으면 현재 처리가 중단됩니다.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1517"/>
+        <location filename="../../launcher/atlas_window.py" line="1533"/>
         <source>Fermer cet onglet interrompra le traitement en cours.</source>
         <translation>이 탭을 닫으면 실행 중인 작업이 중지됩니다.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1519"/>
+        <location filename="../../launcher/atlas_window.py" line="1535"/>
         <source>Fermer Azimut interrompra les traitements en cours.</source>
         <translation>Azimut를 닫으면 실행 중인 작업이 중지됩니다.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1521"/>
+        <location filename="../../launcher/atlas_window.py" line="1537"/>
         <source>Fermer quand même</source>
         <translation>어쨌든 닫으세요</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1522"/>
+        <location filename="../../launcher/atlas_window.py" line="1538"/>
         <source>Annuler</source>
         <translation>취소</translation>
     </message>
@@ -787,239 +786,239 @@
 <context>
     <name>ConvertWindow</name>
     <message>
-        <location filename="../../modules/convert/window.py" line="50"/>
+        <location filename="../../modules/convert/window.py" line="51"/>
         <source>Fichier</source>
         <translation>파일</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="51"/>
+        <location filename="../../modules/convert/window.py" line="52"/>
         <source>Type</source>
         <translation>친절한</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="55"/>
+        <location filename="../../modules/convert/window.py" line="56"/>
         <source>Format et qualité</source>
         <translation>형식과 품질</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="56"/>
+        <location filename="../../modules/convert/window.py" line="57"/>
         <source>État</source>
         <translation>상태</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="57"/>
+        <location filename="../../modules/convert/window.py" line="58"/>
         <source>Progression</source>
         <translation>진전</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="61"/>
+        <location filename="../../modules/convert/window.py" line="62"/>
         <source>Tous</source>
         <translation>모두</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="62"/>
+        <location filename="../../modules/convert/window.py" line="63"/>
         <source>Images</source>
         <translation>이미지</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="63"/>
+        <location filename="../../modules/convert/window.py" line="64"/>
         <source>Vidéos</source>
         <translation>동영상</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="64"/>
+        <location filename="../../modules/convert/window.py" line="65"/>
         <source>Audios</source>
         <translation>오디오</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="65"/>
+        <location filename="../../modules/convert/window.py" line="66"/>
         <source>Fichiers volumineux</source>
         <translation>대용량 파일</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="70"/>
+        <location filename="../../modules/convert/window.py" line="71"/>
         <source>gris</source>
         <translation>회색</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="71"/>
+        <location filename="../../modules/convert/window.py" line="72"/>
         <source>bleu</source>
         <translation>파란색</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="72"/>
+        <location filename="../../modules/convert/window.py" line="73"/>
         <source>violet</source>
         <translation>보라</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="73"/>
+        <location filename="../../modules/convert/window.py" line="74"/>
         <source>orange</source>
         <translation>주황색</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="89"/>
+        <location filename="../../modules/convert/window.py" line="90"/>
         <source>Image</source>
         <translation>그림</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="90"/>
+        <location filename="../../modules/convert/window.py" line="91"/>
         <source>Vidéo</source>
         <translation>동영상</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="91"/>
+        <location filename="../../modules/convert/window.py" line="92"/>
         <source>Audio</source>
         <translation>오디오</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="92"/>
+        <location filename="../../modules/convert/window.py" line="93"/>
         <source>Autre</source>
         <translation>다른</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="95"/>
+        <location filename="../../modules/convert/window.py" line="96"/>
         <source>En attente</source>
         <translation>보류 중</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="96"/>
+        <location filename="../../modules/convert/window.py" line="97"/>
         <source>En cours</source>
         <translation>진행 중</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="97"/>
+        <location filename="../../modules/convert/window.py" line="98"/>
         <source>Terminé</source>
         <translation>완성된</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="98"/>
+        <location filename="../../modules/convert/window.py" line="99"/>
         <source>Déjà converti</source>
         <translation>이미 변환됨</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="99"/>
+        <location filename="../../modules/convert/window.py" line="100"/>
         <source>Encodeur manquant</source>
         <translation>인코더 누락</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="100"/>
+        <location filename="../../modules/convert/window.py" line="101"/>
         <source>Non pris en charge</source>
         <translation>지원되지 않음</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="101"/>
+        <location filename="../../modules/convert/window.py" line="102"/>
         <source>Erreur</source>
         <translation>오류</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="102"/>
+        <location filename="../../modules/convert/window.py" line="103"/>
         <source>Annulé</source>
         <translation>취소</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="103"/>
+        <location filename="../../modules/convert/window.py" line="104"/>
         <source>Source conservée</source>
         <translation>소스 보존</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="104"/>
+        <location filename="../../modules/convert/window.py" line="105"/>
         <source>Copié</source>
         <translation>복사</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="105"/>
+        <location filename="../../modules/convert/window.py" line="106"/>
         <source>JSON non copié</source>
         <translation>JSON가 복사되지 않았습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="124"/>
+        <location filename="../../modules/convert/window.py" line="125"/>
         <source>Niveau</source>
         <translation>수준</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="125"/>
+        <location filename="../../modules/convert/window.py" line="126"/>
         <source>Effort</source>
         <translation>처리 강도</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="126"/>
+        <location filename="../../modules/convert/window.py" line="127"/>
         <source>Compression</source>
         <translation>압축</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="127"/>
+        <location filename="../../modules/convert/window.py" line="128"/>
         <source>Profil</source>
         <translation>프로필</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="128"/>
+        <location filename="../../modules/convert/window.py" line="129"/>
         <source>Preset</source>
         <translation>사전 설정</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="129"/>
+        <location filename="../../modules/convert/window.py" line="130"/>
         <source>Distance</source>
         <translation>거리</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="130"/>
+        <location filename="../../modules/convert/window.py" line="131"/>
         <source>Qualité</source>
         <translation>품질</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="131"/>
+        <location filename="../../modules/convert/window.py" line="132"/>
         <source>Threads</source>
         <translation>스레드</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="302"/>
+        <location filename="../../modules/convert/window.py" line="303"/>
         <source>Démarrer la conversion</source>
         <translation>변환 시작</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="303"/>
+        <location filename="../../modules/convert/window.py" line="304"/>
         <source>Conversion en cours…</source>
         <translation>변환 중…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="325"/>
+        <location filename="../../modules/convert/window.py" line="326"/>
         <source>Glissez ici des fichiers ou des dossiers à convertir
 (ou cliquez pour parcourir)</source>
         <translation>변환할 파일이나 폴더를 여기로 드래그하세요.
 (또는 클릭해서 찾아보세요)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="329"/>
+        <location filename="../../modules/convert/window.py" line="330"/>
         <source>Annuler l&apos;analyse du son</source>
         <translation>오디오 분석 취소</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="330"/>
+        <location filename="../../modules/convert/window.py" line="331"/>
         <source>Annuler l&apos;analyse du son en cours</source>
         <translation>진행 중인 오디오 분석 취소</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="338"/>
+        <location filename="../../modules/convert/window.py" line="339"/>
         <source>Afficher :</source>
         <translation>표시하다 :</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="354"/>
+        <location filename="../../modules/convert/window.py" line="355"/>
         <source>Taille minimale des fichiers affichés</source>
         <translation>표시되는 파일의 최소 크기</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="363"/>
+        <location filename="../../modules/convert/window.py" line="364"/>
         <source>Taille personnalisée…</source>
         <translation>맞춤 크기…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="368"/>
+        <location filename="../../modules/convert/window.py" line="369"/>
         <source>Retirer la sélection</source>
         <translation>선택 항목 제거</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="369"/>
+        <location filename="../../modules/convert/window.py" line="370"/>
         <source>Vider la liste</source>
         <translation>목록 지우기</translation>
     </message>
@@ -1305,7 +1304,7 @@ Dossier(s) :
         <translation>변환된 파일에 날짜와 위치가 기록된 JSON은 출력 폴더에 복사되지 않습니다. 아무것도 삭제되지 않습니다. JSON은 소스 폴더에 남아 있습니다. 다른 JSON은 복사됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="184"/>
+        <location filename="../../modules/convert/window.py" line="185"/>
         <location filename="../../modules/convert/window.py" line="512"/>
         <location filename="../../modules/convert/window.py" line="628"/>
         <location filename="../../modules/convert/window.py" line="629"/>
@@ -1313,12 +1312,12 @@ Dossier(s) :
         <translation>설정</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="53"/>
+        <location filename="../../modules/convert/window.py" line="54"/>
         <source>Taille avant</source>
         <translation>전면 사이즈</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="54"/>
+        <location filename="../../modules/convert/window.py" line="55"/>
         <source>Taille après</source>
         <translation>이후 사이즈</translation>
     </message>
@@ -1747,7 +1746,7 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1788"/>
+        <location filename="../../ui/controls.py" line="1892"/>
         <source>Copié</source>
         <translation>복사</translation>
     </message>
@@ -1755,12 +1754,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2135"/>
+        <location filename="../../ui/controls.py" line="2274"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>클릭하면 10초 후에 시작됩니다. 카운트다운을 취소하려면 다시 클릭하거나 버튼을 길게 누르세요.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2310"/>
+        <location filename="../../ui/controls.py" line="2473"/>
         <source>Temps restant : {seconds} s</source>
         <translation>남은 시간: {seconds}초</translation>
     </message>
@@ -1892,17 +1891,17 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>DedupWindow</name>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1718"/>
+        <location filename="../../modules/dedup/window.py" line="1723"/>
         <source>Choisir le journal d&apos;une quarantaine</source>
         <translation>격리 일기 선택</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1719"/>
+        <location filename="../../modules/dedup/window.py" line="1724"/>
         <source>Journal (journal.csv);;Fichiers CSV (*.csv)</source>
         <translation>로그 (journal.csv);;CSV 파일 (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="723"/>
+        <location filename="../../modules/dedup/window.py" line="724"/>
         <source>Importer un dossier</source>
         <translation>폴더 가져오기</translation>
     </message>
@@ -1958,13 +1957,13 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="44"/>
-        <location filename="../../modules/dedup/window.py" line="182"/>
+        <location filename="../../modules/dedup/window.py" line="183"/>
         <source>Tous</source>
         <translation>모두</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="45"/>
-        <location filename="../../modules/dedup/window.py" line="190"/>
+        <location filename="../../modules/dedup/window.py" line="191"/>
         <source>Doublons exacts</source>
         <translation>정확한 중복</translation>
     </message>
@@ -1975,7 +1974,7 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="47"/>
-        <location filename="../../modules/dedup/window.py" line="213"/>
+        <location filename="../../modules/dedup/window.py" line="214"/>
         <source>Live Photos</source>
         <translation>라이브 사진</translation>
     </message>
@@ -2011,13 +2010,13 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="59"/>
-        <location filename="../../modules/dedup/window.py" line="853"/>
+        <location filename="../../modules/dedup/window.py" line="858"/>
         <source>Garder</source>
         <translation>유지하다</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="60"/>
-        <location filename="../../modules/dedup/window.py" line="855"/>
+        <location filename="../../modules/dedup/window.py" line="860"/>
         <source>Supprimer</source>
         <translation>삭제</translation>
     </message>
@@ -2098,7 +2097,7 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="82"/>
-        <location filename="../../modules/dedup/window.py" line="1653"/>
+        <location filename="../../modules/dedup/window.py" line="1658"/>
         <source>Appliquer les modifications</source>
         <translation>변경사항 적용</translation>
     </message>
@@ -2118,37 +2117,37 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
         <translation>log.csv에서 격리 파일을 대체합니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="90"/>
+        <location filename="../../modules/dedup/window.py" line="91"/>
         <source>Exporter le rapport…</source>
         <translation>보고서 내보내기…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="91"/>
+        <location filename="../../modules/dedup/window.py" line="92"/>
         <source>Enregistre le rapport complet des groupes en CSV</source>
         <translation>전체 그룹 보고서를 CSV로 저장합니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="109"/>
+        <location filename="../../modules/dedup/window.py" line="110"/>
         <source>Dossiers</source>
         <translation>폴더</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="110"/>
+        <location filename="../../modules/dedup/window.py" line="111"/>
         <source>Dossier A :</source>
         <translation>폴더 A:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="111"/>
+        <location filename="../../modules/dedup/window.py" line="112"/>
         <source>Dossier B (facultatif) :</source>
         <translation>폴더 B(선택 사항):</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="113"/>
+        <location filename="../../modules/dedup/window.py" line="114"/>
         <source>Protéger A (référence)</source>
         <translation>A 보호(참고)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="114"/>
+        <location filename="../../modules/dedup/window.py" line="115"/>
         <source>Protéger A (référence)
 Fermé, les fichiers de A ne sont jamais proposés à la suppression.
 Cliquez pour ouvrir ou fermer le cadenas.</source>
@@ -2157,12 +2156,12 @@ Cliquez pour ouvrir ou fermer le cadenas.</source>
 자물쇠를 열거나 닫으려면 클릭하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="117"/>
+        <location filename="../../modules/dedup/window.py" line="118"/>
         <source>Protéger B (comparaison)</source>
         <translation>프로텍트 B(비교)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="118"/>
+        <location filename="../../modules/dedup/window.py" line="119"/>
         <source>Protéger B (comparaison)
 Fermé, les fichiers de B ne sont jamais proposés à la suppression.
 Cliquez pour ouvrir ou fermer le cadenas.</source>
@@ -2171,401 +2170,401 @@ Cliquez pour ouvrir ou fermer le cadenas.</source>
 자물쇠를 열거나 닫으려면 클릭하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="134"/>
+        <location filename="../../modules/dedup/window.py" line="135"/>
         <source>Échange les dossiers A et B</source>
         <translation>폴더 A와 B 교환</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="135"/>
+        <location filename="../../modules/dedup/window.py" line="136"/>
         <source>Inverser les dossiers A et B</source>
         <translation>폴더 A와 B를 반대로 바꿉니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="157"/>
-        <location filename="../../modules/dedup/window.py" line="165"/>
+        <location filename="../../modules/dedup/window.py" line="158"/>
+        <location filename="../../modules/dedup/window.py" line="166"/>
         <source>Options</source>
         <translation>옵션</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="157"/>
+        <location filename="../../modules/dedup/window.py" line="158"/>
         <source>Résultats</source>
         <translation>결과</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="170"/>
+        <location filename="../../modules/dedup/window.py" line="171"/>
         <source>Inclure les sous-dossiers</source>
         <translation>하위 폴더 포함</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="172"/>
+        <location filename="../../modules/dedup/window.py" line="173"/>
         <source>Photos, vidéos et audios uniquement</source>
         <translation>사진, 비디오, 오디오만</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="173"/>
+        <location filename="../../modules/dedup/window.py" line="174"/>
         <source>Ignorer les fichiers cachés</source>
         <translation>숨겨진 파일 무시</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="181"/>
+        <location filename="../../modules/dedup/window.py" line="182"/>
         <source> Ko</source>
         <translation> KB</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="184"/>
+        <location filename="../../modules/dedup/window.py" line="185"/>
         <source>Ignorer les fichiers plus petits que cette taille ; 0 analyse tout.</source>
         <translation>이 크기보다 작은 파일은 무시합니다. 0은 모든 것을 분석합니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="186"/>
+        <location filename="../../modules/dedup/window.py" line="187"/>
         <source>Taille minimale :</source>
         <translation>최소 크기:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="187"/>
+        <location filename="../../modules/dedup/window.py" line="188"/>
         <source>Portée de l&apos;analyse</source>
         <translation>분석 범위</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="192"/>
+        <location filename="../../modules/dedup/window.py" line="193"/>
         <source>Contenu identique, quel que soit le nom (empreinte BLAKE2b).</source>
         <translation>이름에 관계없이 동일한 내용(BLAKE2b 임프린트).</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="193"/>
+        <location filename="../../modules/dedup/window.py" line="194"/>
         <source>Fichiers modifiés</source>
         <translation>수정된 파일</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="195"/>
+        <location filename="../../modules/dedup/window.py" line="196"/>
         <source>Même chemin relatif dans A et B, mais contenu différent. Jamais proposés à la suppression.</source>
         <translation>A와 B의 상대 경로는 동일하지만 내용이 다릅니다. 삭제를 제안한 적이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="197"/>
+        <location filename="../../modules/dedup/window.py" line="198"/>
         <source>Similaires</source>
         <translation>비슷한</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="198"/>
+        <location filename="../../modules/dedup/window.py" line="199"/>
         <source>Détecter les images visuellement proches (dHash) ; la tolérance règle l&apos;écart accepté.</source>
         <translation>시각적으로 가까운 이미지를 감지합니다(dHash). 공차는 허용되는 편차를 규제합니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="209"/>
+        <location filename="../../modules/dedup/window.py" line="210"/>
         <source>Tolérance :</source>
         <translation>용인 :</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="214"/>
+        <location filename="../../modules/dedup/window.py" line="215"/>
         <source>Repère les paires IMG_1234.HEIC + IMG_1234.MOV (ou les noms convertis IMG_1234_heic.avif + IMG_1234_mov.webm). Elles sont seulement signalées, sauf si vous demandez d&apos;écarter la vidéo.</source>
         <translation>IMG_1234.HEIC + IMG_1234.MOV 쌍(또는 변환된 이름 IMG_1234_heic.avif + IMG_1234_mov.webm)을 찾습니다. 동영상 삭제를 요청하지 않는 한 신고만 됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="223"/>
+        <location filename="../../modules/dedup/window.py" line="224"/>
         <source>Écarter la vidéo</source>
         <translation>동영상 삭제</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="225"/>
+        <location filename="../../modules/dedup/window.py" line="226"/>
         <source>Proposer la vidéo à la suppression ; la photo est conservée.</source>
         <translation>동영상 삭제를 제안합니다. 사진은 보존됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="233"/>
+        <location filename="../../modules/dedup/window.py" line="234"/>
         <source>Durée max :</source>
         <translation>최대 기간:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="239"/>
+        <location filename="../../modules/dedup/window.py" line="240"/>
         <source>Détection</source>
         <translation>발각</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="247"/>
+        <location filename="../../modules/dedup/window.py" line="248"/>
         <source>Proposition automatique :</source>
         <translation>자동 제안:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="259"/>
+        <location filename="../../modules/dedup/window.py" line="260"/>
         <source>Mode de suppression :</source>
         <translation>삭제 모드:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="260"/>
+        <location filename="../../modules/dedup/window.py" line="261"/>
         <source>Dossiers vides</source>
         <translation>빈 폴더</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="261"/>
+        <location filename="../../modules/dedup/window.py" line="262"/>
         <source>Supprimer les dossiers devenus vides après les suppressions.</source>
         <translation>삭제 후 비어 있는 폴더를 삭제하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="264"/>
+        <location filename="../../modules/dedup/window.py" line="265"/>
         <source>Dossier de quarantaine :</source>
         <translation>격리 폴더:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="267"/>
+        <location filename="../../modules/dedup/window.py" line="268"/>
         <source>Traitement</source>
         <translation>치료</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="291"/>
+        <location filename="../../modules/dedup/window.py" line="292"/>
         <source>Afficher :</source>
         <translation>표시하다 :</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="297"/>
+        <location filename="../../modules/dedup/window.py" line="298"/>
         <source>Rechercher un nom ou un dossier…</source>
         <translation>이름이나 폴더를 검색하세요...</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="299"/>
+        <location filename="../../modules/dedup/window.py" line="300"/>
         <source>Filtrer les groupes par nom de fichier ou par dossier (Ctrl+F).</source>
         <translation>파일 이름이나 폴더별로 그룹을 필터링합니다(Ctrl+F).</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="323"/>
+        <location filename="../../modules/dedup/window.py" line="324"/>
         <source>Tout déplier</source>
         <translation>모두 펼치기</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="328"/>
+        <location filename="../../modules/dedup/window.py" line="329"/>
         <source>Tout replier</source>
         <translation>모두 축소</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="333"/>
-        <location filename="../../modules/dedup/window.py" line="335"/>
-        <location filename="../../modules/dedup/window.py" line="487"/>
+        <location filename="../../modules/dedup/window.py" line="334"/>
+        <location filename="../../modules/dedup/window.py" line="336"/>
+        <location filename="../../modules/dedup/window.py" line="488"/>
         <source>Plein écran</source>
         <translation>전체 화면</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="337"/>
+        <location filename="../../modules/dedup/window.py" line="338"/>
         <source>Afficher les résultats en plein écran, ou revenir à la fenêtre normale (F11)</source>
         <translation>전체 화면으로 결과를 보거나 일반 창(F11)으로 돌아갑니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="486"/>
+        <location filename="../../modules/dedup/window.py" line="487"/>
         <source>Quitter le plein écran</source>
         <translation>전체 화면 종료</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="629"/>
+        <location filename="../../modules/dedup/window.py" line="630"/>
         <source>Corrections manuelles</source>
         <translation>수동 수정</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="853"/>
+        <location filename="../../modules/dedup/window.py" line="858"/>
         <source>Garder la sélection</source>
         <translation>선택 유지</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="855"/>
+        <location filename="../../modules/dedup/window.py" line="860"/>
         <source>Proposer la sélection à la suppression (Suppr)</source>
         <translation>삭제 선택 제안(삭제)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="857"/>
+        <location filename="../../modules/dedup/window.py" line="862"/>
         <source>Tout supprimer</source>
         <translation>모두 삭제</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="858"/>
+        <location filename="../../modules/dedup/window.py" line="863"/>
         <source>Proposer tous les fichiers du groupe sélectionné à la suppression (les fichiers protégés sont conservés)</source>
         <translation>선택한 그룹의 모든 파일 삭제 제안(보호된 파일은 유지됨)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="861"/>
+        <location filename="../../modules/dedup/window.py" line="866"/>
         <source>Garder uniquement celui-ci</source>
         <translation>이것만 보관하세요</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="862"/>
+        <location filename="../../modules/dedup/window.py" line="867"/>
         <source>Garder ce fichier, proposer les autres du groupe</source>
         <translation>이 파일을 보관하고 그룹의 다른 사람에게 제안하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="864"/>
+        <location filename="../../modules/dedup/window.py" line="869"/>
         <source>Proposition auto pour la sélection</source>
         <translation>선택에 대한 자동 제안</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="865"/>
+        <location filename="../../modules/dedup/window.py" line="870"/>
         <source>Appliquer la stratégie choisie à la sélection</source>
         <translation>선택한 전략을 선택 항목에 적용</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1602"/>
+        <location filename="../../modules/dedup/window.py" line="1607"/>
         <source>Les options ou dossiers ont changé depuis l&apos;analyse : relancez l&apos;analyse pour des résultats à jour.</source>
         <translation>스캔 이후 옵션이나 폴더가 변경되었습니다. 최신 결과를 보려면 스캔을 다시 실행하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1765"/>
+        <location filename="../../modules/dedup/window.py" line="1770"/>
         <source>Export impossible : {error}</source>
         <translation>수출 불가 : {error}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1767"/>
+        <location filename="../../modules/dedup/window.py" line="1772"/>
         <source>Rapport exporté ({rows} ligne(s)) : {path}</source>
         <translation>내보낸 보고서({rows} 라인): {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="642"/>
+        <location filename="../../modules/dedup/window.py" line="643"/>
         <source>Espace : bascule Garder / Supprimer · Suppr : Supprimer · Double-clic : lire (audio, vidéo) ou ouvrir le fichier</source>
         <translation>스페이스: 유지/삭제 토글 · 삭제: 삭제 · 더블클릭: 재생(오디오, 비디오) 또는 파일 열기</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="654"/>
+        <location filename="../../modules/dedup/window.py" line="655"/>
         <source>Aperçu et corrections</source>
         <translation>개요 및 수정사항</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1225"/>
+        <location filename="../../modules/dedup/window.py" line="1230"/>
         <source>Groupe {id} · {kind} · {count} fichiers · gain : {gain}</source>
         <translation>그룹 {id} · {kind} · {count} 파일 · 이득: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1102"/>
-        <location filename="../../modules/dedup/window.py" line="1234"/>
+        <location filename="../../modules/dedup/window.py" line="1107"/>
+        <location filename="../../modules/dedup/window.py" line="1239"/>
         <source> · protégé</source>
         <translation> · 보호됨</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="919"/>
+        <location filename="../../modules/dedup/window.py" line="924"/>
         <source>Choisissez le dossier A.</source>
         <translation>폴더 A를 선택합니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="923"/>
+        <location filename="../../modules/dedup/window.py" line="928"/>
         <source>Dossier A introuvable : {path}</source>
         <translation>폴더 A를 찾을 수 없음: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="929"/>
+        <location filename="../../modules/dedup/window.py" line="934"/>
         <source>Dossier B introuvable : {path}</source>
         <translation>폴더 B를 찾을 수 없음: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="932"/>
+        <location filename="../../modules/dedup/window.py" line="937"/>
         <source>A et B sont le même dossier : recherche dans A seulement.</source>
         <translation>A와 B는 동일한 폴더입니다. A에서만 검색하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="937"/>
+        <location filename="../../modules/dedup/window.py" line="942"/>
         <source>A est protégé et B est vide : aucun fichier ne sera proposé à la suppression.</source>
         <translation>A는 보호되고 B는 비어 있습니다. 삭제할 파일이 제공되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="939"/>
+        <location filename="../../modules/dedup/window.py" line="944"/>
         <source>A et B sont protégés : aucun fichier ne sera proposé à la suppression.</source>
         <translation>A와 B는 보호됩니다. 삭제할 파일이 제공되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="945"/>
+        <location filename="../../modules/dedup/window.py" line="950"/>
         <source>Cochez au moins une détection : doublons exacts, images similaires, Live Photos ou fichiers modifiés (avec un dossier B).</source>
         <translation>최소한 하나의 감지를 확인하십시오: 정확한 중복, 유사한 이미지, Live Photos 또는 수정된 파일(B 폴더 포함).</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="975"/>
+        <location filename="../../modules/dedup/window.py" line="980"/>
         <source>Analyse en cours…</source>
         <translation>분석 진행 중…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="983"/>
+        <location filename="../../modules/dedup/window.py" line="988"/>
         <source>Échec de l&apos;analyse : {message}</source>
         <translation>구문 분석 실패: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="984"/>
+        <location filename="../../modules/dedup/window.py" line="989"/>
         <source>Analyse annulée.</source>
         <translation>분석이 취소되었습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1005"/>
+        <location filename="../../modules/dedup/window.py" line="1010"/>
         <source>Aucun doublon trouvé.</source>
         <translation>중복된 항목이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1258"/>
+        <location filename="../../modules/dedup/window.py" line="1263"/>
         <source>Aucune analyse effectuée.</source>
         <translation>분석이 수행되지 않았습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1261"/>
+        <location filename="../../modules/dedup/window.py" line="1266"/>
         <source>{scanned} fichier(s) analysé(s) · {count} groupe(s) · {files} fichier(s) concerné(s) · gain libérable : {gain}</source>
         <translation>스캔된 파일 {scanned}개 · 그룹 {count}개 · 관련 파일 {files}개 · 해제 가능한 이득: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1265"/>
+        <location filename="../../modules/dedup/window.py" line="1270"/>
         <source> · {count} fichier(s) ignoré(s) (taille)</source>
         <translation> · {count} 무시된 파일(들)(크기)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1268"/>
+        <location filename="../../modules/dedup/window.py" line="1273"/>
         <source> · résultats obsolètes : relancez l&apos;analyse</source>
         <translation> · 더 이상 사용되지 않는 결과: 분석을 다시 실행합니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1272"/>
+        <location filename="../../modules/dedup/window.py" line="1277"/>
         <source> · {visible} groupe(s) affiché(s)</source>
         <translation> · {visible} 표시 그룹</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1356"/>
+        <location filename="../../modules/dedup/window.py" line="1361"/>
         <source>Côté {side}</source>
         <translation>{side} 측</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1358"/>
+        <location filename="../../modules/dedup/window.py" line="1363"/>
         <source> (protégé)</source>
         <translation> (보호됨)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1360"/>
+        <location filename="../../modules/dedup/window.py" line="1365"/>
         <source>Taille : {size}</source>
         <translation>크기: {size}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1361"/>
+        <location filename="../../modules/dedup/window.py" line="1366"/>
         <source>Modifié : {date}</source>
         <translation>수정됨: {date}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1363"/>
+        <location filename="../../modules/dedup/window.py" line="1368"/>
         <source>Dimensions : {dimensions}</source>
         <translation>치수: {dimensions}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1365"/>
+        <location filename="../../modules/dedup/window.py" line="1370"/>
         <source>Durée : {seconds} s</source>
         <translation>기간: {seconds}초</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1367"/>
+        <location filename="../../modules/dedup/window.py" line="1372"/>
         <source>Empreinte : {digest}…</source>
         <translation>지문: {digest}…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1368"/>
+        <location filename="../../modules/dedup/window.py" line="1373"/>
         <source>Action : {action}</source>
         <translation>동작: {action}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1371"/>
+        <location filename="../../modules/dedup/window.py" line="1376"/>
         <source>Groupe {id} ({kind})</source>
         <translation>그룹 {id}({kind})</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1400"/>
+        <location filename="../../modules/dedup/window.py" line="1405"/>
         <source>Groupe {id}</source>
         <translation>그룹 {id}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1401"/>
+        <location filename="../../modules/dedup/window.py" line="1406"/>
         <source>{count} fichiers · {kind}
 Taille totale : {size}
 Gain libérable : {gain}</source>
@@ -2574,67 +2573,67 @@ Gain libérable : {gain}</source>
 해제 가능한 이득: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1407"/>
+        <location filename="../../modules/dedup/window.py" line="1412"/>
         <source>Sélectionnez un fichier, ou deux fichiers du même groupe pour les comparer.</source>
         <translation>동일한 그룹에서 하나의 파일 또는 두 개의 파일을 선택하여 비교할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1408"/>
+        <location filename="../../modules/dedup/window.py" line="1413"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>{count}개의 선택된 파일</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1470"/>
+        <location filename="../../modules/dedup/window.py" line="1475"/>
         <source>Impossible d&apos;ouvrir : {path}</source>
         <translation>열 수 없음: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1510"/>
+        <location filename="../../modules/dedup/window.py" line="1515"/>
         <source>Sélectionnez un groupe (ou un fichier de ce groupe) pour tout y supprimer.</source>
         <translation>그룹(또는 해당 그룹의 파일)을 선택하면 그룹 안의 모든 항목이 삭제됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1515"/>
+        <location filename="../../modules/dedup/window.py" line="1520"/>
         <source>Aucun fichier à supprimer : les fichiers de ce groupe sont protégés.</source>
         <translation>삭제할 파일이 없습니다. 이 그룹의 파일은 보호됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1523"/>
+        <location filename="../../modules/dedup/window.py" line="1528"/>
         <source>{count} fichier(s) proposé(s) à la suppression dans {groups} groupe(s).</source>
         <translation>{groups} 그룹에서 {count}개의 파일 삭제가 제안되었습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1527"/>
+        <location filename="../../modules/dedup/window.py" line="1532"/>
         <source>{count} fichier(s) protégé(s) conservé(s).</source>
         <translation>{count}개의 보호된 파일이 보관되었습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1549"/>
+        <location filename="../../modules/dedup/window.py" line="1554"/>
         <source>Sélectionnez un seul fichier pour « Garder uniquement celui-ci ».</source>
         <translation>&quot;이 파일만 유지&quot;하려면 단일 파일을 선택하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1585"/>
+        <location filename="../../modules/dedup/window.py" line="1590"/>
         <source>Dossier de quarantaine invalide : {path} ({error})</source>
         <translation>잘못된 검역 기록: {path}({error})</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1591"/>
+        <location filename="../../modules/dedup/window.py" line="1596"/>
         <source>Le dossier de quarantaine n&apos;est pas un dossier : {path}</source>
         <translation>격리 폴더는 폴더가 아닙니다: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1593"/>
+        <location filename="../../modules/dedup/window.py" line="1598"/>
         <source>Le dossier de quarantaine n&apos;est pas accessible en écriture : {path}</source>
         <translation>격리 폴더에 쓸 수 없습니다: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1606"/>
+        <location filename="../../modules/dedup/window.py" line="1611"/>
         <source>Aucun fichier proposé à la suppression.</source>
         <translation>삭제할 파일이 제공되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1614"/>
+        <location filename="../../modules/dedup/window.py" line="1619"/>
         <source>Aucun fichier ne sera conservé dans {groups} groupe(s) ({files} fichier(s)).
 Tous les fichiers de ces groupes seront supprimés.
 
@@ -2645,12 +2644,12 @@ Tous les fichiers de ces groupes seront supprimés.
 </translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1624"/>
+        <location filename="../../modules/dedup/window.py" line="1629"/>
         <source>Choisissez le dossier de quarantaine.</source>
         <translation>격리 폴더를 선택합니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1632"/>
+        <location filename="../../modules/dedup/window.py" line="1637"/>
         <source>{count} fichier(s) ({size}) vont être déplacés dans un dossier « Quarantaine_… » créé dans :
 {folder}
 
@@ -2661,7 +2660,7 @@ L&apos;opération est réversible grâce au journal.csv.</source>
 journal.csv 덕분에 작업을 되돌릴 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1642"/>
+        <location filename="../../modules/dedup/window.py" line="1647"/>
         <source>
 
 Attention : la quarantaine sera créée à l&apos;intérieur du dossier analysé « {path} ».</source>
@@ -2670,79 +2669,79 @@ Attention : la quarantaine sera créée à l&apos;intérieur du dossier analysé
 경고: 격리는 분석된 폴더 &quot;{path}&quot; 내에 생성됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1647"/>
+        <location filename="../../modules/dedup/window.py" line="1652"/>
         <source>{count} fichier(s) ({size}) vont être envoyés à la corbeille du système.</source>
         <translation>{count} 파일({size})이 시스템 휴지통으로 전송됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1651"/>
+        <location filename="../../modules/dedup/window.py" line="1656"/>
         <source>{count} fichier(s) ({size}) vont être supprimés DÉFINITIVEMENT.
 Cette opération est irréversible.</source>
         <translation>{count} 파일({size})이 영구적으로 삭제됩니다.
 이 작업은 되돌릴 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1653"/>
+        <location filename="../../modules/dedup/window.py" line="1658"/>
         <source>Aucun fichier conservé</source>
         <translation>보관된 파일이 없습니다</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1654"/>
+        <location filename="../../modules/dedup/window.py" line="1659"/>
         <source>Continuer ?</source>
         <translation>계속하다 ?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1658"/>
+        <location filename="../../modules/dedup/window.py" line="1663"/>
         <source>Dernière confirmation</source>
         <translation>마지막 확인</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1659"/>
+        <location filename="../../modules/dedup/window.py" line="1664"/>
         <source>Supprimer définitivement {count} fichier(s) sans passer par la corbeille ?</source>
         <translation>휴지통으로 이동하지 않고 {count} 파일을 영구적으로 삭제하시겠습니까?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1672"/>
+        <location filename="../../modules/dedup/window.py" line="1677"/>
         <source>Échec de l&apos;application : {message}</source>
         <translation>신청 실패: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1687"/>
+        <location filename="../../modules/dedup/window.py" line="1692"/>
         <source>Journal de quarantaine : {path}</source>
         <translation>격리 로그: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1689"/>
+        <location filename="../../modules/dedup/window.py" line="1694"/>
         <source>{count} dossier(s) vidé(s) supprimé(s).</source>
         <translation>{count} 빈 폴더가 삭제되었습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1693"/>
+        <location filename="../../modules/dedup/window.py" line="1698"/>
         <source>{skipped} fichier(s) ignoré(s) par sécurité, {errors} erreur(s) : consultez le journal.</source>
         <translation>보안을 위해 {skipped} 파일이 무시되었습니다. {errors} 오류: 로그를 참조하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1697"/>
+        <location filename="../../modules/dedup/window.py" line="1702"/>
         <source>Libéré : {size}. Relancez une analyse pour actualiser les résultats.</source>
         <translation>출시: {size}. 검색을 다시 실행하여 결과를 업데이트하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1701"/>
+        <location filename="../../modules/dedup/window.py" line="1706"/>
         <source>Envoyé à la corbeille : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>휴지통으로 보냄: {size}(아직 출시되지 않음) 검색을 다시 실행하여 결과를 업데이트하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1706"/>
+        <location filename="../../modules/dedup/window.py" line="1711"/>
         <source>Déplacé en quarantaine : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>격리로 이동됨: {size}(아직 출시되지 않음) 검색을 다시 실행하여 결과를 업데이트하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1729"/>
+        <location filename="../../modules/dedup/window.py" line="1734"/>
         <source>Journal non vérifiable</source>
         <translation>확인할 수 없는 로그</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1730"/>
+        <location filename="../../modules/dedup/window.py" line="1735"/>
         <source>Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).
 
 La restauration déplacera des fichiers vers les emplacements qu&apos;il indique. Ne continuez que si vous faites entièrement confiance à ce journal.
@@ -2755,37 +2754,37 @@ Restaurer ?</source>
 복원할까요?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1734"/>
+        <location filename="../../modules/dedup/window.py" line="1739"/>
         <source>Restauration annulée : journal non vérifiable.</source>
         <translation>복원이 취소되었습니다. 로그를 확인할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1742"/>
+        <location filename="../../modules/dedup/window.py" line="1747"/>
         <source>Restauration terminée. Relancez une analyse pour actualiser les résultats.</source>
         <translation>복원이 완료되었습니다. 검색을 다시 실행하여 결과를 업데이트하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1744"/>
+        <location filename="../../modules/dedup/window.py" line="1749"/>
         <source>Échec de la restauration : {message}</source>
         <translation>복원 실패: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1745"/>
+        <location filename="../../modules/dedup/window.py" line="1750"/>
         <source>Restauration interrompue.</source>
         <translation>복원이 중단되었습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1755"/>
+        <location filename="../../modules/dedup/window.py" line="1760"/>
         <source>Aucun résultat à exporter : lancez d&apos;abord une analyse.</source>
         <translation>내보낼 결과가 없습니다. 먼저 분석을 실행하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1758"/>
+        <location filename="../../modules/dedup/window.py" line="1763"/>
         <source>Exporter le rapport</source>
         <translation>보고서 내보내기</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1759"/>
+        <location filename="../../modules/dedup/window.py" line="1764"/>
         <source>Fichiers CSV (*.csv)</source>
         <translation>CSV 파일 (*.csv)</translation>
     </message>
@@ -2793,32 +2792,32 @@ Restaurer ?</source>
 <context>
     <name>DropZone</name>
     <message>
-        <location filename="../../ui/widgets.py" line="1587"/>
+        <location filename="../../ui/widgets.py" line="1608"/>
         <source>Choisir des fichiers…</source>
         <translation>파일을 선택하세요…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1588"/>
+        <location filename="../../ui/widgets.py" line="1609"/>
         <source>Choisir un dossier…</source>
         <translation>폴더를 선택하세요…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1604"/>
+        <location filename="../../ui/widgets.py" line="1625"/>
         <source>Fichiers acceptés ({masks});;Tous les fichiers (*)</source>
         <translation>허용된 파일({masks});;모든 파일 (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1606"/>
+        <location filename="../../ui/widgets.py" line="1627"/>
         <source>Tous les fichiers (*)</source>
         <translation>모든 파일 (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1607"/>
+        <location filename="../../ui/widgets.py" line="1628"/>
         <source>Choisir des fichiers</source>
         <translation>파일 선택</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1615"/>
+        <location filename="../../ui/widgets.py" line="1636"/>
         <source>Choisir un dossier</source>
         <translation>폴더를 선택하세요</translation>
     </message>
@@ -2881,7 +2880,7 @@ Restaurer ?</source>
         <translation>미디어 ({patterns});;모든 파일 (*)</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1280"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1329"/>
         <location filename="../../ui/file_dialog.py" line="316"/>
         <source>Retour</source>
         <translation>뒤로</translation>
@@ -3061,7 +3060,7 @@ Restaurer ?</source>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1882"/>
+        <location filename="../../ui/controls.py" line="2001"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>버튼을 길게 눌러 확인하세요.</translation>
     </message>
@@ -3077,7 +3076,7 @@ Restaurer ?</source>
 <context>
     <name>ImportProgress</name>
     <message>
-        <location filename="../../ui/widgets.py" line="898"/>
+        <location filename="../../ui/widgets.py" line="919"/>
         <source>Importation terminée !</source>
         <translation>가져오기가 완료되었습니다!</translation>
     </message>
@@ -3143,22 +3142,22 @@ Restaurer ?</source>
 <context>
     <name>ModuleCard</name>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="91"/>
+        <location filename="../../launcher/atlas_widgets.py" line="139"/>
         <source>Ouvrir</source>
         <translation>오픈</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="130"/>
+        <location filename="../../launcher/atlas_widgets.py" line="213"/>
         <source>erreur inconnue</source>
         <translation>알 수 없는 오류</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="136"/>
+        <location filename="../../launcher/atlas_widgets.py" line="219"/>
         <source>✖ indisponible</source>
         <translation>✖ 이용 불가</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="157"/>
+        <location filename="../../launcher/atlas_widgets.py" line="240"/>
         <source>Introuvable : voir « Préférences… » ou le dossier bin/.</source>
         <translation>찾을 수 없음: “기본 설정…” 또는 bin/ 폴더를 참조하세요.</translation>
     </message>
@@ -3166,80 +3165,80 @@ Restaurer ?</source>
 <context>
     <name>ModuleWindow</name>
     <message>
-        <location filename="../../ui/module_window.py" line="238"/>
-        <location filename="../../ui/module_window.py" line="563"/>
-        <location filename="../../ui/module_window.py" line="570"/>
+        <location filename="../../ui/module_window.py" line="239"/>
+        <location filename="../../ui/module_window.py" line="566"/>
+        <location filename="../../ui/module_window.py" line="573"/>
         <source>Journal</source>
         <translation>로그</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="239"/>
+        <location filename="../../ui/module_window.py" line="240"/>
         <source>Afficher ou masquer le journal</source>
         <translation>로그 표시 또는 숨기기</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="69"/>
-        <location filename="../../ui/module_window.py" line="243"/>
-        <location filename="../../ui/module_window.py" line="461"/>
+        <location filename="../../ui/module_window.py" line="244"/>
+        <location filename="../../ui/module_window.py" line="462"/>
         <source>Aide</source>
         <translation>도움말</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="66"/>
-        <location filename="../../ui/module_window.py" line="434"/>
+        <location filename="../../ui/module_window.py" line="435"/>
         <source>Afficher / masquer le journal</source>
         <translation>로그 표시/숨기기</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="67"/>
-        <location filename="../../ui/module_window.py" line="436"/>
+        <location filename="../../ui/module_window.py" line="437"/>
         <source>Basculer entre thème sombre et clair</source>
         <translation>어두운 테마와 밝은 테마 간 전환</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="244"/>
+        <location filename="../../ui/module_window.py" line="245"/>
         <source>Aide et raccourcis</source>
         <translation>도움말 및 바로가기</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="345"/>
-        <location filename="../../ui/module_window.py" line="448"/>
+        <location filename="../../ui/module_window.py" line="346"/>
+        <location filename="../../ui/module_window.py" line="449"/>
         <source>Démarrer</source>
         <translation>시작</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="64"/>
-        <location filename="../../ui/module_window.py" line="346"/>
+        <location filename="../../ui/module_window.py" line="347"/>
         <source>Démarrer le traitement</source>
         <translation>처리 시작</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="350"/>
-        <location filename="../../ui/module_window.py" line="422"/>
-        <location filename="../../ui/module_window.py" line="450"/>
+        <location filename="../../ui/module_window.py" line="351"/>
+        <location filename="../../ui/module_window.py" line="423"/>
+        <location filename="../../ui/module_window.py" line="451"/>
         <source>Annuler</source>
         <translation>취소</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="65"/>
-        <location filename="../../ui/module_window.py" line="351"/>
+        <location filename="../../ui/module_window.py" line="352"/>
         <source>Annuler le traitement en cours</source>
         <translation>현재 작업을 취소합니다</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="370"/>
+        <location filename="../../ui/module_window.py" line="371"/>
         <source>Principale</source>
         <translation>메인</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="68"/>
-        <location filename="../../ui/module_window.py" line="381"/>
-        <location filename="../../ui/module_window.py" line="394"/>
+        <location filename="../../ui/module_window.py" line="382"/>
+        <location filename="../../ui/module_window.py" line="395"/>
         <source>Préférences…</source>
         <translation>환경설정…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="52"/>
+        <location filename="../../modules/convert/window.py" line="53"/>
         <location filename="../../ui/module_window.py" line="76"/>
         <source>Date</source>
         <translation>날짜</translation>
@@ -3265,134 +3264,134 @@ Restaurer ?</source>
         <translation>오류</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="171"/>
+        <location filename="../../ui/module_window.py" line="172"/>
         <source>Traitement en cours…</source>
         <translation>처리 중…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="382"/>
+        <location filename="../../ui/module_window.py" line="383"/>
         <source>Langue, thème, taille du texte, outils externes</source>
         <translation>언어, 테마, 텍스트 크기, 외부 도구</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="390"/>
+        <location filename="../../ui/module_window.py" line="391"/>
         <source>Azimut</source>
         <translation>방위각</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="391"/>
-        <location filename="../../ui/module_window.py" line="497"/>
+        <location filename="../../ui/module_window.py" line="392"/>
+        <location filename="../../ui/module_window.py" line="498"/>
         <source>À propos d&apos;Azimut</source>
         <translation>아지무트 소개</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="397"/>
+        <location filename="../../ui/module_window.py" line="398"/>
         <source>Vérifier les mises à jour…</source>
         <translation>업데이트 확인…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="400"/>
+        <location filename="../../ui/module_window.py" line="401"/>
         <source>Quitter</source>
         <translation>떠나다</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="405"/>
+        <location filename="../../ui/module_window.py" line="406"/>
         <source>Fichier</source>
         <translation>파일</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="406"/>
+        <location filename="../../ui/module_window.py" line="407"/>
         <source>Ajouter des fichiers…</source>
         <translation>파일 추가…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="408"/>
+        <location filename="../../ui/module_window.py" line="409"/>
         <source>Ajouter un dossier…</source>
         <translation>폴더 추가…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="415"/>
+        <location filename="../../ui/module_window.py" line="416"/>
         <source>Édition</source>
         <translation>판</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="416"/>
-        <location filename="../../ui/module_window.py" line="481"/>
+        <location filename="../../ui/module_window.py" line="417"/>
+        <location filename="../../ui/module_window.py" line="482"/>
         <source>Annuler le dernier renommage</source>
         <translation>마지막 이름 변경 실행 취소</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="423"/>
+        <location filename="../../ui/module_window.py" line="424"/>
         <source>Rétablir</source>
         <translation>복원하다</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="424"/>
+        <location filename="../../ui/module_window.py" line="425"/>
         <source>Couper</source>
         <translation>자르다</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="425"/>
+        <location filename="../../ui/module_window.py" line="426"/>
         <source>Copier</source>
         <translation>복사</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="426"/>
+        <location filename="../../ui/module_window.py" line="427"/>
         <source>Coller</source>
         <translation>막대</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="427"/>
+        <location filename="../../ui/module_window.py" line="428"/>
         <source>Tout sélectionner</source>
         <translation>모두 선택</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="433"/>
+        <location filename="../../ui/module_window.py" line="434"/>
         <source>Présentation</source>
         <translation>프레젠테이션</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="440"/>
+        <location filename="../../ui/module_window.py" line="441"/>
         <source>Agrandir le texte</source>
         <translation>텍스트 확대</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="443"/>
+        <location filename="../../ui/module_window.py" line="444"/>
         <source>Réduire le texte</source>
         <translation>텍스트 줄이기</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="447"/>
+        <location filename="../../ui/module_window.py" line="448"/>
         <source>Traitement</source>
         <translation>치료</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="453"/>
+        <location filename="../../ui/module_window.py" line="454"/>
         <source>Fenêtre</source>
         <translation>창문</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="454"/>
+        <location filename="../../ui/module_window.py" line="455"/>
         <source>Réduire</source>
         <translation>줄이다</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="457"/>
+        <location filename="../../ui/module_window.py" line="458"/>
         <source>Zoom</source>
         <translation>줌</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="462"/>
+        <location filename="../../ui/module_window.py" line="463"/>
         <source>Raccourcis clavier</source>
         <translation>키보드 단축키</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="490"/>
+        <location filename="../../ui/module_window.py" line="491"/>
         <source>Vider la liste</source>
         <translation>목록 지우기</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="491"/>
+        <location filename="../../ui/module_window.py" line="492"/>
         <source>Voulez-vous vraiment vider la liste ?
 
 Les fichiers ne seront pas modifiés.</source>
@@ -3401,103 +3400,103 @@ Les fichiers ne seront pas modifiés.</source>
 파일은 수정되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="564"/>
+        <location filename="../../ui/module_window.py" line="567"/>
         <source>Historique</source>
         <translation>역사</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="566"/>
+        <location filename="../../ui/module_window.py" line="569"/>
         <source>Effacer le journal</source>
         <translation>로그 지우기</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="757"/>
+        <location filename="../../ui/module_window.py" line="765"/>
         <source>{name} est introuvable.
 Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>{name}를 찾을 수 없습니다.
 설치하거나 환경설정에서 경로를 설정하세요.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="806"/>
+        <location filename="../../ui/module_window.py" line="814"/>
         <source>Un traitement est déjà en cours : nouvelle demande ignorée.</source>
         <translation>작업이 이미 실행 중입니다. 새 요청이 무시되었습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="889"/>
+        <location filename="../../ui/module_window.py" line="897"/>
         <source>Annulation demandée…</source>
         <translation>취소를 요청했습니다…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="928"/>
-        <location filename="../../ui/module_window.py" line="1047"/>
+        <location filename="../../ui/module_window.py" line="936"/>
+        <location filename="../../ui/module_window.py" line="1055"/>
         <source>Traitement terminé.</source>
         <translation>처리가 완료되었습니다.</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="45"/>
-        <location filename="../../ui/module_window.py" line="933"/>
+        <location filename="../../ui/module_window.py" line="941"/>
         <source>Traitement annulé.</source>
         <translation>처리가 취소되었습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="938"/>
+        <location filename="../../ui/module_window.py" line="946"/>
         <source>Échec du traitement : {message}</source>
         <translation>처리 실패: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1040"/>
+        <location filename="../../ui/module_window.py" line="1048"/>
         <source>Erreur interne : {error}</source>
         <translation>내부 오류: {error}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="46"/>
-        <location filename="../../ui/module_window.py" line="1051"/>
+        <location filename="../../ui/module_window.py" line="1059"/>
         <source>Échec : {reason}</source>
         <translation>실패: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1248"/>
+        <location filename="../../ui/module_window.py" line="1256"/>
         <source>Entrée</source>
         <translation>입구</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1249"/>
+        <location filename="../../ui/module_window.py" line="1257"/>
         <source>Échap</source>
         <translation>탈출하다</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1257"/>
+        <location filename="../../ui/module_window.py" line="1265"/>
         <source>Plein écran</source>
         <translation>전체 화면</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1262"/>
+        <location filename="../../ui/module_window.py" line="1270"/>
         <source>Aide — {name}</source>
         <translation>도움말 — {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1283"/>
+        <location filename="../../ui/module_window.py" line="1291"/>
         <source>{app} · version {version}</source>
         <translation>{app} · 버전 {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="411"/>
-        <location filename="../../ui/module_window.py" line="1293"/>
+        <location filename="../../ui/module_window.py" line="412"/>
+        <location filename="../../ui/module_window.py" line="1301"/>
         <source>Fermer</source>
         <translation>닫기</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1298"/>
+        <location filename="../../ui/module_window.py" line="1306"/>
         <source>Ouvrir les conseils : {section}</source>
         <translation>팁 열기: {section}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1389"/>
+        <location filename="../../ui/module_window.py" line="1397"/>
         <source>Un traitement est en cours : dépôt ignoré.</source>
         <translation>작업이 실행 중입니다. 삭제가 무시되었습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1421"/>
+        <location filename="../../ui/module_window.py" line="1429"/>
         <source>Fermeture reportée : le traitement doit s&apos;arrêter.</source>
         <translation>폐쇄 연기: 처리를 중지해야 합니다.</translation>
     </message>
@@ -3622,19 +3621,19 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PathDropZone</name>
     <message>
-        <location filename="../../ui/widgets.py" line="1642"/>
-        <location filename="../../ui/widgets.py" line="1857"/>
+        <location filename="../../ui/widgets.py" line="1663"/>
+        <location filename="../../ui/widgets.py" line="1878"/>
         <source>Glissez un dossier ici…</source>
         <translation>폴더를 여기로 드래그하세요…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1656"/>
-        <location filename="../../ui/widgets.py" line="1657"/>
+        <location filename="../../ui/widgets.py" line="1677"/>
+        <location filename="../../ui/widgets.py" line="1678"/>
         <source>Effacer le dossier</source>
         <translation>폴더 지우기</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1860"/>
+        <location filename="../../ui/widgets.py" line="1881"/>
         <source>Glissez un dossier ici ou cliquez pour parcourir</source>
         <translation>폴더를 여기로 드래그하거나 클릭하여 찾아보세요.</translation>
     </message>
@@ -3642,37 +3641,37 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PathField</name>
     <message>
-        <location filename="../../ui/widgets.py" line="384"/>
+        <location filename="../../ui/widgets.py" line="385"/>
         <source>Glissez un dossier ici…</source>
         <translation>폴더를 여기로 드래그하세요…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="384"/>
+        <location filename="../../ui/widgets.py" line="385"/>
         <source>Glissez un fichier ici…</source>
         <translation>여기로 파일을 드래그하세요…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="386"/>
+        <location filename="../../ui/widgets.py" line="387"/>
         <source>Glissez un dossier ici ou cliquez sur « Parcourir… »</source>
         <translation>여기에 폴더를 놓거나 “찾아보기…”를 클릭하세요.</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="387"/>
+        <location filename="../../ui/widgets.py" line="388"/>
         <source>Glissez un fichier ici ou cliquez sur « Parcourir… »</source>
         <translation>여기에 파일을 놓거나 “찾아보기…”를 클릭하세요.</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="388"/>
+        <location filename="../../ui/widgets.py" line="389"/>
         <source>Parcourir…</source>
         <translation>찾아보기…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="415"/>
+        <location filename="../../ui/widgets.py" line="416"/>
         <source>Choisir : {label}</source>
         <translation>선택: {label}</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="416"/>
+        <location filename="../../ui/widgets.py" line="417"/>
         <source>Tous les fichiers (*)</source>
         <translation>모든 파일 (*)</translation>
     </message>
@@ -3680,12 +3679,12 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PersistentNotification</name>
     <message>
-        <location filename="../../ui/notification.py" line="639"/>
+        <location filename="../../ui/notification.py" line="640"/>
         <source>Fermer</source>
         <translation>닫다</translation>
     </message>
     <message>
-        <location filename="../../ui/notification.py" line="640"/>
+        <location filename="../../ui/notification.py" line="641"/>
         <source>Fermer la notification</source>
         <translation>알림 닫기</translation>
     </message>
@@ -3693,57 +3692,57 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PreferencesDialog</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="51"/>
+        <location filename="../../ui/preferences_dialog.py" line="52"/>
         <source> — traduction à venir</source>
         <translation> — 번역 예정</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="57"/>
+        <location filename="../../ui/preferences_dialog.py" line="58"/>
         <source>embarqué</source>
         <translation>온보드</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="58"/>
+        <location filename="../../ui/preferences_dialog.py" line="59"/>
         <source>personnalisé</source>
         <translation>개인화된</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="59"/>
+        <location filename="../../ui/preferences_dialog.py" line="60"/>
         <source>système</source>
         <translation>체계</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="60"/>
+        <location filename="../../ui/preferences_dialog.py" line="61"/>
         <source>introuvable</source>
         <translation>찾을 수 없음</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="82"/>
+        <location filename="../../ui/preferences_dialog.py" line="83"/>
         <source>✖ introuvable</source>
         <translation>✖ 찾을 수 없음</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="83"/>
+        <location filename="../../ui/preferences_dialog.py" line="84"/>
         <source>{name} est introuvable : indiquez son chemin ou installez-le.</source>
         <translation>{name}을(를) 찾을 수 없습니다. 경로를 제공하거나 설치하세요.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="87"/>
+        <location filename="../../ui/preferences_dialog.py" line="88"/>
         <source>⚠ {source} · {version}</source>
         <translation>⚠ {source} · {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="88"/>
+        <location filename="../../ui/preferences_dialog.py" line="89"/>
         <source>Version {version} antérieure au minimum recommandé ({minimum}) ; mettez-le à jour. Chemin : {path}</source>
         <translation>권장 최소값({minimum})보다 이전 버전 {version}; 업데이트하세요. 경로: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="93"/>
+        <location filename="../../ui/preferences_dialog.py" line="94"/>
         <source>✔ {source}</source>
         <translation>✔ {source}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1195"/>
+        <location filename="../../ui/preferences_dialog.py" line="1221"/>
         <source>Préférences</source>
         <translation>환경 설정</translation>
     </message>
@@ -3751,498 +3750,537 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PreferencesPage</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="680"/>
+        <location filename="../../ui/preferences_dialog.py" line="701"/>
         <source>… non vérifié</source>
         <translation>…확인되지 않음</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="806"/>
+        <location filename="../../ui/preferences_dialog.py" line="827"/>
         <source>Détection en cours…</source>
         <translation>감지 중…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="133"/>
+        <location filename="../../ui/preferences_dialog.py" line="134"/>
         <source>Préférences</source>
         <translation>환경 설정</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="134"/>
+        <location filename="../../ui/preferences_dialog.py" line="135"/>
         <source>Apparence, langue et outils externes.</source>
         <translation>모양, 언어 및 외부 도구.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="156"/>
-        <location filename="../../ui/preferences_dialog.py" line="219"/>
+        <location filename="../../ui/preferences_dialog.py" line="157"/>
+        <location filename="../../ui/preferences_dialog.py" line="236"/>
         <source>Apparence</source>
         <translation>모습</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1318"/>
-        <location filename="../../ui/preferences_dialog.py" line="161"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1367"/>
+        <location filename="../../ui/preferences_dialog.py" line="162"/>
         <source>Système</source>
         <translation>체계</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1319"/>
-        <location filename="../../ui/preferences_dialog.py" line="162"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1368"/>
+        <location filename="../../ui/preferences_dialog.py" line="163"/>
         <source>Sombre</source>
         <translation>어두운</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1320"/>
-        <location filename="../../ui/preferences_dialog.py" line="163"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1369"/>
+        <location filename="../../ui/preferences_dialog.py" line="164"/>
         <source>Clair</source>
         <translation>분명한</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1322"/>
-        <location filename="../../ui/preferences_dialog.py" line="179"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1371"/>
+        <location filename="../../ui/preferences_dialog.py" line="180"/>
         <source>Kit de couleurs</source>
         <translation>컬러 키트</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="509"/>
+        <location filename="../../ui/theme.py" line="569"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="510"/>
+        <location filename="../../ui/theme.py" line="570"/>
         <source>Lagon</source>
         <translation>Lagon</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="511"/>
+        <location filename="../../ui/theme.py" line="571"/>
         <source>Aurore</source>
         <translation>Aurore</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="512"/>
+        <location filename="../../ui/theme.py" line="572"/>
         <source>Signal</source>
         <translation>Signal</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="513"/>
+        <location filename="../../ui/theme.py" line="573"/>
         <source>Absinthe</source>
         <translation>Absinthe</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1326"/>
-        <location filename="../../ui/preferences_dialog.py" line="178"/>
+        <location filename="../../ui/theme.py" line="584"/>
+        <source>Basic</source>
+        <translation>Basic</translation>
+    </message>
+    <message>
+        <location filename="../../ui/theme.py" line="585"/>
+        <source>Neuromorphism</source>
+        <translation>Neuromorphism</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1375"/>
+        <location filename="../../ui/preferences_dialog.py" line="179"/>
         <source>Kit de couleurs de l&apos;interface. Le mode clair ou sombre reste réglé par « Thème ».</source>
         <translation>인터페이스 컬러 키트. 밝거나 어두운 모드는 &quot;테마&quot;에 의해 설정된 상태로 유지됩니다.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1330"/>
-        <location filename="../../ui/preferences_dialog.py" line="203"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1378"/>
+        <location filename="../../ui/preferences_dialog.py" line="192"/>
+        <source>Style</source>
+        <translation>스타일</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1382"/>
+        <location filename="../../ui/preferences_dialog.py" line="190"/>
+        <source>Style de l&apos;interface : Basic garde les surfaces actuelles ; Neuromorphism sculpte les contrôles dans des reliefs doux, à ombres claires et sombres.</source>
+        <translation>인터페이스 스타일: Basic은 현재 표면을 유지하고, Neuromorphism은 밝고 어두운 그림자가 있는 부드러운 부조로 컨트롤을 조각합니다.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1387"/>
+        <location filename="../../ui/preferences_dialog.py" line="220"/>
         <source>Sélection de ligne</source>
         <translation>행 강조</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1333"/>
-        <location filename="../../ui/preferences_dialog.py" line="196"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1390"/>
+        <location filename="../../ui/preferences_dialog.py" line="213"/>
         <source>Barre</source>
         <translation>막대</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1335"/>
-        <location filename="../../ui/preferences_dialog.py" line="197"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1392"/>
+        <location filename="../../ui/preferences_dialog.py" line="214"/>
         <source>Encadré</source>
         <translation>테두리</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1336"/>
-        <location filename="../../ui/preferences_dialog.py" line="201"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1393"/>
+        <location filename="../../ui/preferences_dialog.py" line="218"/>
         <source>Marque la ligne choisie dans les tableaux et les arbres : barre orange à gauche, ou fin encadrement orange.</source>
         <translation>표와 트리에서 선택한 행을 표시합니다: 왼쪽의 주황색 막대 또는 얇은 주황색 테두리.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="912"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1316"/>
-        <location filename="../../ui/preferences_dialog.py" line="171"/>
+        <location filename="../../launcher/welcome_dialog.py" line="943"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1365"/>
+        <location filename="../../ui/preferences_dialog.py" line="172"/>
         <source>Thème</source>
         <translation>주제</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="184"/>
+        <location filename="../../ui/preferences_dialog.py" line="197"/>
         <source>Taille du texte</source>
         <translation>텍스트 크기</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1348"/>
-        <location filename="../../ui/preferences_dialog.py" line="187"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1405"/>
+        <location filename="../../ui/preferences_dialog.py" line="200"/>
         <source>Papicons</source>
         <translation>Papicons</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1350"/>
-        <location filename="../../ui/preferences_dialog.py" line="188"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1407"/>
+        <location filename="../../ui/preferences_dialog.py" line="201"/>
+        <source>Solar</source>
+        <translation>Solar</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1409"/>
+        <location filename="../../ui/preferences_dialog.py" line="202"/>
+        <source>Vadivam</source>
+        <translation>Vadivam</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1411"/>
+        <location filename="../../ui/preferences_dialog.py" line="203"/>
         <source>Lucide Animées</source>
         <translation>Lucide 애니메이션</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="191"/>
+        <location filename="../../ui/preferences_dialog.py" line="206"/>
         <source>Papicons : icônes pleines historiques. Lucide Animées : icônes au trait, animées au survol (sans animation si « Réduire les animations » est actif).</source>
         <translation>Papicons: 기존의 채워진 아이콘. Lucide 애니메이션: 선 아이콘이며 마우스를 올리면 애니메이션됩니다(애니메이션 줄이기가 켜져 있으면 움직이지 않음).</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="976"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1345"/>
-        <location filename="../../ui/preferences_dialog.py" line="193"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1019"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1402"/>
+        <location filename="../../ui/preferences_dialog.py" line="210"/>
         <source>Icônes</source>
         <translation>아이콘</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="223"/>
-        <location filename="../../ui/preferences_dialog.py" line="252"/>
+        <location filename="../../ui/preferences_dialog.py" line="240"/>
+        <location filename="../../ui/preferences_dialog.py" line="269"/>
         <source>Accessibilité</source>
         <translation>접근성</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1352"/>
-        <location filename="../../ui/preferences_dialog.py" line="226"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1413"/>
+        <location filename="../../ui/preferences_dialog.py" line="243"/>
         <source>Réduire les animations</source>
         <translation>애니메이션 줄이기</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1353"/>
-        <location filename="../../ui/preferences_dialog.py" line="228"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1414"/>
+        <location filename="../../ui/preferences_dialog.py" line="245"/>
         <source>Coupe les animations de capsule, d&apos;en-tête et les icônes d&apos;onglet animées.</source>
         <translation>캡슐 애니메이션, 헤더 애니메이션 및 애니메이션 탭 아이콘을 잘라냅니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="229"/>
+        <location filename="../../ui/preferences_dialog.py" line="246"/>
         <source>Réduire la transparence</source>
         <translation>투명도 감소</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="231"/>
+        <location filename="../../ui/preferences_dialog.py" line="248"/>
         <source>Rend opaques les surfaces en verre : barres, cartes et dialogues restent nets.</source>
         <translation>유리 표면을 불투명하게 만듭니다. 막대, 카드 및 대화 상자가 선명하게 유지됩니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="232"/>
+        <location filename="../../ui/preferences_dialog.py" line="249"/>
         <source>Contraste élevé</source>
         <translation>고대비</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="234"/>
+        <location filename="../../ui/preferences_dialog.py" line="251"/>
         <source>Renforce les liserés et l&apos;anneau de focus pour les personnes à basse vision.</source>
         <translation>시력이 약한 사람들을 위해 테두리와 초점 링을 강화합니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="243"/>
+        <location filename="../../ui/preferences_dialog.py" line="260"/>
         <source>Tant qu&apos;une option n&apos;est pas modifiée ici, elle suit le réglage d&apos;accessibilité du système lorsqu&apos;il est disponible.</source>
         <translation>여기에서 옵션을 변경할 때까지 시스템의 접근성 설정(사용 가능한 경우)을 따릅니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="297"/>
+        <location filename="../../ui/preferences_dialog.py" line="314"/>
         <source>Retire Azimut de cet ordinateur (paquet, AppImage, archive, Windows, macOS ou Microsoft Store). Vos préférences, votre historique et vos fichiers ne sont pas supprimés.</source>
         <translation>이 컴퓨터에서 Azimut을(를) 제거합니다(패키지, AppImage, 아카이브, Windows, macOS 또는 Microsoft Store). 기본 설정, 기록 및 파일은 삭제되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="310"/>
-        <location filename="../../ui/preferences_dialog.py" line="331"/>
+        <location filename="../../ui/preferences_dialog.py" line="327"/>
+        <location filename="../../ui/preferences_dialog.py" line="348"/>
         <source>Langue</source>
         <translation>언어</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1308"/>
-        <location filename="../../ui/preferences_dialog.py" line="316"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1357"/>
+        <location filename="../../ui/preferences_dialog.py" line="333"/>
         <source>Langue de l&apos;interface</source>
         <translation>인터페이스 언어</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="322"/>
+        <location filename="../../ui/preferences_dialog.py" line="339"/>
         <source>« Automatique » suit la langue du système. Les langues marquées « traduction à venir » n&apos;ont pas encore de catalogue : l&apos;anglais, puis le français, sont utilisés. Le changement prend effet au prochain démarrage d&apos;Azimut.</source>
         <translation>&quot;자동&quot;은 시스템 언어를 따릅니다. &quot;향후 번역&quot;으로 표시된 언어에는 아직 카탈로그가 없습니다. 영어, 그 다음 프랑스어가 사용됩니다. 변경 사항은 다음에 Azimut을 시작할 때 적용됩니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="335"/>
-        <location filename="../../ui/preferences_dialog.py" line="390"/>
+        <location filename="../../ui/preferences_dialog.py" line="352"/>
+        <location filename="../../ui/preferences_dialog.py" line="407"/>
         <source>Outils externes</source>
         <translation>외부 도구</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="337"/>
+        <location filename="../../ui/preferences_dialog.py" line="354"/>
         <source>Un exemplaire embarqué est utilisé en priorité ; sinon le chemin saisi, puis le PATH du système. Les changements sont enregistrés avec « Enregistrer ».</source>
         <translation>온보드 복사본이 우선적으로 사용됩니다. 그렇지 않으면 경로가 입력되고 시스템 경로가 입력됩니다. 변경 사항은 &quot;저장&quot;을 통해 저장됩니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="354"/>
+        <location filename="../../ui/preferences_dialog.py" line="371"/>
         <source>Tous les fichiers (*)</source>
         <translation>모든 파일(*)</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="345"/>
-        <location filename="../../ui/preferences_dialog.py" line="808"/>
+        <location filename="../../ui/preferences_dialog.py" line="362"/>
+        <location filename="../../ui/preferences_dialog.py" line="829"/>
         <source>Détecter</source>
         <translation>감지하다</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="423"/>
-        <location filename="../../ui/preferences_dialog.py" line="1150"/>
+        <location filename="../../ui/preferences_dialog.py" line="440"/>
+        <location filename="../../ui/preferences_dialog.py" line="1175"/>
         <source>Préférences enregistrées.</source>
         <translation>환경설정이 저장되었습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="428"/>
+        <location filename="../../ui/preferences_dialog.py" line="445"/>
         <source>Annuler</source>
         <translation>취소</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="432"/>
-        <location filename="../../ui/preferences_dialog.py" line="621"/>
+        <location filename="../../ui/preferences_dialog.py" line="449"/>
+        <location filename="../../ui/preferences_dialog.py" line="642"/>
         <source>Enregistrer</source>
         <translation>구하다</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1389"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1418"/>
-        <location filename="../../ui/preferences_dialog.py" line="566"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1450"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1479"/>
+        <location filename="../../ui/preferences_dialog.py" line="585"/>
         <source>Automatique (système)</source>
         <translation>자동(시스템)</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1421"/>
-        <location filename="../../ui/preferences_dialog.py" line="567"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1482"/>
+        <location filename="../../ui/preferences_dialog.py" line="586"/>
         <source>Suit la langue de l&apos;interface du système.</source>
         <translation>시스템 인터페이스 언어를 따릅니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="575"/>
+        <location filename="../../ui/preferences_dialog.py" line="594"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: 카탈로그는 곧 제공될 예정이며, 영어로 대체된 다음 프랑스어로 대체됩니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="621"/>
+        <location filename="../../ui/preferences_dialog.py" line="642"/>
         <source>Enregistrer et relancer</source>
         <translation>저장하고 다시 시작하세요</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="211"/>
+        <location filename="../../ui/preferences_dialog.py" line="228"/>
         <source>Aperçu en direct</source>
         <translation>실시간 미리보기</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="141"/>
+        <location filename="../../ui/preferences_dialog.py" line="142"/>
         <source>Sections des préférences</source>
         <translation>환경설정 섹션</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="256"/>
-        <location filename="../../ui/preferences_dialog.py" line="266"/>
+        <location filename="../../ui/preferences_dialog.py" line="209"/>
+        <source>Solar : icônes pleines modernes (style Bold). Vadivam : icônes au trait.</source>
+        <translation>Solar: 현대적인 채워진 아이콘(Bold 스타일). Vadivam: 선 아이콘.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="273"/>
+        <location filename="../../ui/preferences_dialog.py" line="283"/>
         <source>Notifications</source>
         <translation>알림</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="257"/>
+        <location filename="../../ui/preferences_dialog.py" line="274"/>
         <source>Son des notifications</source>
         <translation>알림음</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="259"/>
+        <location filename="../../ui/preferences_dialog.py" line="276"/>
         <source>Joue un son court lorsqu&apos;un traitement se termine.</source>
         <translation>치료가 끝나면 짧은 소리를 재생합니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="270"/>
-        <location filename="../../ui/preferences_dialog.py" line="306"/>
-        <location filename="../../ui/preferences_dialog.py" line="951"/>
+        <location filename="../../ui/preferences_dialog.py" line="287"/>
+        <location filename="../../ui/preferences_dialog.py" line="323"/>
+        <location filename="../../ui/preferences_dialog.py" line="976"/>
         <source>Mises à jour</source>
         <translation>업데이트</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="271"/>
+        <location filename="../../ui/preferences_dialog.py" line="288"/>
         <source>Rechercher les mises à jour automatiquement</source>
         <translation>자동으로 업데이트 확인</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="274"/>
+        <location filename="../../ui/preferences_dialog.py" line="291"/>
         <source>Azimut vérifie au plus une fois par jour, sans envoyer de données personnelles.</source>
         <translation>Azimut는 개인 데이터를 전송하지 않고 최대 하루에 한 번 확인합니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="279"/>
+        <location filename="../../ui/preferences_dialog.py" line="296"/>
         <source>La vérification contacte GitHub et ne télécharge rien sans votre accord. Aucune donnée d&apos;utilisation n&apos;est envoyée.</source>
         <translation>확인은 GitHub에 연결되며 귀하의 동의 없이는 아무것도 업로드하지 않습니다. 사용 데이터가 전송되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="284"/>
+        <location filename="../../ui/preferences_dialog.py" line="301"/>
         <source>Vérifier maintenant</source>
         <translation>지금 확인하세요</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="288"/>
+        <location filename="../../ui/preferences_dialog.py" line="305"/>
         <source>Choisir une ancienne version…</source>
         <translation>이전 버전 선택…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="292"/>
+        <location filename="../../ui/preferences_dialog.py" line="309"/>
         <source>Désinstaller Azimut…</source>
         <translation>Azimut 제거…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="624"/>
+        <location filename="../../ui/preferences_dialog.py" line="645"/>
         <source>Enregistre les préférences et redémarre Azimut pour les appliquer.</source>
         <translation>기본 설정을 저장하고 Azimut를 다시 시작하여 적용합니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="703"/>
+        <location filename="../../ui/preferences_dialog.py" line="724"/>
         <source>… vérification</source>
         <translation>… 확인</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="704"/>
+        <location filename="../../ui/preferences_dialog.py" line="725"/>
         <source>Exécution du binaire saisi pour lire sa version.</source>
         <translation>입력된 바이너리를 실행하여 버전을 읽습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="753"/>
+        <location filename="../../ui/preferences_dialog.py" line="774"/>
         <source>✔ saisi</source>
         <translation>✔ 입력됨</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="754"/>
+        <location filename="../../ui/preferences_dialog.py" line="775"/>
         <source>Chemin saisi, pas encore enregistré.</source>
         <translation>경로를 입력했지만 아직 저장되지 않았습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="756"/>
+        <location filename="../../ui/preferences_dialog.py" line="777"/>
         <source>✖ chemin saisi inutilisable</source>
         <translation>✖ 입력한 경로를 사용할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="757"/>
+        <location filename="../../ui/preferences_dialog.py" line="778"/>
         <source>Le fichier saisi n&apos;a pas pu être exécuté.</source>
         <translation>입력한 파일을 실행할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="818"/>
+        <location filename="../../ui/preferences_dialog.py" line="839"/>
         <source>✖ détection impossible</source>
         <translation>✖ 감지 불가능</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="819"/>
+        <location filename="../../ui/preferences_dialog.py" line="840"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>감지에 실패했습니다(로그 참조).</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="952"/>
+        <location filename="../../ui/preferences_dialog.py" line="977"/>
         <source>Les anciennes versions ne sont pas proposées pour cette installation.</source>
         <translation>이 설치에는 이전 버전이 제공되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="972"/>
+        <location filename="../../ui/preferences_dialog.py" line="997"/>
         <source>Le gestionnaire de paquets requis ou l&apos;autorisation administrateur est indisponible. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>필요한 패키지 관리자 또는 관리자 권한을 사용할 수 없습니다. 패키지 관리자로 Azimut을 제거하세요.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="974"/>
+        <location filename="../../ui/preferences_dialog.py" line="999"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu désinstaller Azimut.</source>
         <translation>패키지 관리자가 Azimut을 제거하지 못했습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="977"/>
+        <location filename="../../ui/preferences_dialog.py" line="1002"/>
         <source>La désinstallation automatique n&apos;est pas disponible pour cette installation. Supprimez Azimut avec l&apos;outil prévu par votre système ou manuellement.</source>
         <translation>이 설치에서는 자동 제거를 사용할 수 없습니다. 시스템의 도구 또는 수동으로 Azimut을 제거하세요.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="982"/>
+        <location filename="../../ui/preferences_dialog.py" line="1007"/>
         <source>Azimut se trouve dans un dossier non modifiable par votre compte. Supprimez-le avec les droits administrateur.</source>
         <translation>Azimut은(는) 사용자의 계정으로 수정할 수 없는 폴더에 있습니다. 관리자 권한으로 제거하세요.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="980"/>
+        <location filename="../../ui/preferences_dialog.py" line="1005"/>
         <source>L&apos;emplacement de l&apos;installation n&apos;a pas pu être vérifié. Supprimez Azimut manuellement.</source>
         <translation>설치 위치를 확인할 수 없습니다. Azimut을 수동으로 제거하세요.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="985"/>
+        <location filename="../../ui/preferences_dialog.py" line="1010"/>
         <source>Le paquet système de cette installation n&apos;a pas pu être identifié. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>이 설치의 시스템 패키지를 식별할 수 없습니다. 패키지 관리자로 Azimut을 제거하세요.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="990"/>
+        <location filename="../../ui/preferences_dialog.py" line="1015"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>관리자 권한이 거부되었거나 취소되었습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="992"/>
+        <location filename="../../ui/preferences_dialog.py" line="1017"/>
         <source>La désinstallation a dépassé le délai imparti.</source>
         <translation>제거 시간이 초과되었습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="996"/>
+        <location filename="../../ui/preferences_dialog.py" line="1021"/>
         <source>Azimut est installé depuis le Microsoft Store : désinstallez-le dans Paramètres → Applications.</source>
         <translation>Azimut은(는) Microsoft Store에서 설치되었습니다. 설정 → 앱에서 제거하세요.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1003"/>
+        <location filename="../../ui/preferences_dialog.py" line="1028"/>
         <source>La désinstallation a échoué.</source>
         <translation>제거하지 못했습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1028"/>
-        <location filename="../../ui/preferences_dialog.py" line="1043"/>
-        <location filename="../../ui/preferences_dialog.py" line="1067"/>
-        <location filename="../../ui/preferences_dialog.py" line="1077"/>
-        <location filename="../../ui/preferences_dialog.py" line="1083"/>
-        <location filename="../../ui/preferences_dialog.py" line="1089"/>
+        <location filename="../../ui/preferences_dialog.py" line="1053"/>
+        <location filename="../../ui/preferences_dialog.py" line="1068"/>
+        <location filename="../../ui/preferences_dialog.py" line="1092"/>
+        <location filename="../../ui/preferences_dialog.py" line="1102"/>
+        <location filename="../../ui/preferences_dialog.py" line="1108"/>
+        <location filename="../../ui/preferences_dialog.py" line="1114"/>
         <source>Désinstaller Azimut</source>
         <translation>Azimut 제거</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1029"/>
+        <location filename="../../ui/preferences_dialog.py" line="1054"/>
         <source>Un traitement est en cours. Terminez-le avant de désinstaller Azimut.</source>
         <translation>작업이 실행 중입니다. Azimut을 제거하기 전에 작업을 완료하세요.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1047"/>
+        <location filename="../../ui/preferences_dialog.py" line="1072"/>
         <source>Désinstaller le paquet « {package} » avec le gestionnaire de paquets de votre système ? Une autorisation administrateur sera demandée. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>시스템의 패키지 관리자로 « {package} » 패키지를 제거하시겠습니까? 관리자 권한이 요청됩니다. 기본 설정과 파일은 삭제되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1052"/>
+        <location filename="../../ui/preferences_dialog.py" line="1077"/>
         <source>Supprimer le fichier AppImage « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>AppImage 파일 « {path} »을(를) 삭제하시겠습니까? 기본 설정과 파일은 삭제되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1056"/>
+        <location filename="../../ui/preferences_dialog.py" line="1081"/>
         <source>Lancer le désinstalleur Windows d&apos;Azimut ? Azimut va se fermer. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Azimut의 Windows 제거 프로그램을 실행하시겠습니까? Azimut이(가) 종료됩니다. 기본 설정과 파일은 삭제되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1060"/>
+        <location filename="../../ui/preferences_dialog.py" line="1085"/>
         <source>Déplacer « {path} » dans la Corbeille ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>« {path} »을(를) 휴지통으로 이동하시겠습니까? 기본 설정과 파일은 삭제되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1064"/>
+        <location filename="../../ui/preferences_dialog.py" line="1089"/>
         <source>Supprimer le dossier d&apos;installation « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>설치 폴더 « {path} »을(를) 삭제하시겠습니까? 기본 설정과 파일은 삭제되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1078"/>
+        <location filename="../../ui/preferences_dialog.py" line="1103"/>
         <source>La désinstallation a échoué : {message}</source>
         <translation>제거하지 못했습니다: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1084"/>
+        <location filename="../../ui/preferences_dialog.py" line="1109"/>
         <source>Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés.</source>
         <translation>Azimut이(가) 제거되었습니다. 기본 설정과 파일은 유지됩니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1090"/>
+        <location filename="../../ui/preferences_dialog.py" line="1115"/>
         <source>La suppression n&apos;a pas pu être lancée. Supprimez Azimut manuellement : {path}</source>
         <translation>삭제를 시작할 수 없습니다. Azimut을 수동으로 제거하세요: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1128"/>
+        <location filename="../../ui/preferences_dialog.py" line="1153"/>
         <source>Enregistrement impossible : {reason}</source>
         <translation>저장할 수 없습니다: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1129"/>
+        <location filename="../../ui/preferences_dialog.py" line="1154"/>
         <source>erreur d&apos;écriture</source>
         <translation>쓰기 오류</translation>
     </message>
@@ -4682,8 +4720,8 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="140"/>
-        <location filename="../../modules/rename/window.py" line="865"/>
-        <location filename="../../modules/rename/window.py" line="946"/>
+        <location filename="../../modules/rename/window.py" line="866"/>
+        <location filename="../../modules/rename/window.py" line="947"/>
         <source>Annuler le dernier renommage</source>
         <translation>마지막 이름 변경 실행 취소</translation>
     </message>
@@ -4693,213 +4731,213 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>마지막 이름 변경의 파일을 이전 이름으로 되돌리기</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="143"/>
+        <location filename="../../modules/rename/window.py" line="144"/>
         <source>Exporter le plan (CSV)…</source>
         <translation>계획 내보내기(CSV)…</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="165"/>
+        <location filename="../../modules/rename/window.py" line="166"/>
         <source>Afficher :</source>
         <translation>표시하다 :</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="170"/>
+        <location filename="../../modules/rename/window.py" line="171"/>
         <source>Cocher la sélection</source>
         <translation>선택 항목 체크</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="171"/>
+        <location filename="../../modules/rename/window.py" line="172"/>
         <source>Décocher la sélection</source>
         <translation>선택 항목 체크 해제</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="175"/>
+        <location filename="../../modules/rename/window.py" line="176"/>
         <source>Vider la liste</source>
         <translation>목록 지우기</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="183"/>
+        <location filename="../../modules/rename/window.py" line="184"/>
         <source>Aucun fichier : ouvrez des photos, vidéos ou fichiers audio.</source>
         <translation>파일 없음: 사진, 비디오 또는 오디오 파일을 엽니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="188"/>
-        <location filename="../../modules/rename/window.py" line="630"/>
+        <location filename="../../modules/rename/window.py" line="189"/>
+        <location filename="../../modules/rename/window.py" line="631"/>
         <source>Aucun dossier analysé.</source>
         <translation>분석된 파일이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="198"/>
+        <location filename="../../modules/rename/window.py" line="199"/>
         <source>Nom proposé</source>
         <translation>제안된 이름</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="199"/>
+        <location filename="../../modules/rename/window.py" line="200"/>
         <source>Format de la date</source>
         <translation>날짜 형식</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="202"/>
+        <location filename="../../modules/rename/window.py" line="203"/>
         <source>AAAA-MM-JJ_HH-MM-SS   (2008-06-15_14-30-00)</source>
         <translation>YYYY-MM-DD_HH-MM-SS (2008-06-15_14-30-00)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="203"/>
+        <location filename="../../modules/rename/window.py" line="204"/>
         <source>AAAAMMJJ_HHMMSS   (20080615_143000)</source>
         <translation>YYYYMMDD_HHMMSS(20080615_143000)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="204"/>
+        <location filename="../../modules/rename/window.py" line="205"/>
         <source>AAAA-MM-JJ   (jour seul, 2008-06-15)</source>
         <translation>YYYY-MM-DD(일만, 2008-06-15)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="219"/>
+        <location filename="../../modules/rename/window.py" line="220"/>
         <source>Personnalisé (ex. 2008.06.15)</source>
         <translation>커스텀(예. 2008.06.15)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="221"/>
+        <location filename="../../modules/rename/window.py" line="222"/>
         <source>Format personnalisé : écrivez les jetons dans le champ ci-dessous.</source>
         <translation>맞춤 형식: 아래 필드에 토큰을 작성하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="234"/>
+        <location filename="../../modules/rename/window.py" line="235"/>
         <source>Format personnalisé (jetons : %Y, %m, %d, %H, %M, %S)</source>
         <translation>사용자 정의 형식(토큰: %Y, %m, %d, %H, %M, %S)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="238"/>
+        <location filename="../../modules/rename/window.py" line="239"/>
         <source>%d.%m.%Y</source>
         <translation>%d.%m.%Y</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="241"/>
+        <location filename="../../modules/rename/window.py" line="242"/>
         <source>Jetons : %Y année, %m mois, %d jour, %H heure, %M minute, %S seconde. Exemple : %d.%m.%Y. Les caractères interdits dans un nom de fichier deviennent « _ ».</source>
         <translation>토큰: %Y 연도, %m 월, %d 일, %H 시, %M 분, %S 초. 예: %d.%m.%Y. 파일 이름에 금지된 문자는 &quot;_&quot;가 됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="247"/>
+        <location filename="../../modules/rename/window.py" line="248"/>
         <source>Modèle personnalisé (facultatif)</source>
         <translation>맞춤 템플릿(선택사항)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="249"/>
+        <location filename="../../modules/rename/window.py" line="250"/>
         <source>{type}_{prefix}_{date}_{index}</source>
         <translation>{type}_{prefix}_{date}_{index}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="251"/>
+        <location filename="../../modules/rename/window.py" line="252"/>
         <source>Remplace le format de date. Jetons : {date}, {prefix}, {type}, {index}. L&apos;index est numéroté par dossier, dans l&apos;ordre des dates.</source>
         <translation>날짜 형식을 재정의합니다. 토큰: {date}, {prefix}, {type}, {index}. 색인은 파일별로 날짜순으로 번호가 매겨집니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="262"/>
+        <location filename="../../modules/rename/window.py" line="263"/>
         <source>Conserver le préfixe personnalisé</source>
         <translation>맞춤 접두사 유지</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="263"/>
+        <location filename="../../modules/rename/window.py" line="264"/>
         <source>Ajouter IMG / VID / AUD au début</source>
         <translation>시작 부분에 IMG/VID/AUD를 추가하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="264"/>
+        <location filename="../../modules/rename/window.py" line="265"/>
         <source>Sans métadonnées : utiliser la date de modification</source>
         <translation>메타데이터 없음: 수정 날짜 사용</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="265"/>
+        <location filename="../../modules/rename/window.py" line="266"/>
         <source>Inclure les sous-dossiers</source>
         <translation>하위 폴더 포함</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="273"/>
+        <location filename="../../modules/rename/window.py" line="274"/>
         <source>Préfixe personnalisé</source>
         <translation>맞춤 접두사</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="275"/>
+        <location filename="../../modules/rename/window.py" line="276"/>
         <source>(aucun) — ex. Vacances Corse</source>
         <translation>(없음) — 예: 코르시카 휴가</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="277"/>
+        <location filename="../../modules/rename/window.py" line="278"/>
         <source>Appliquer à la sélection</source>
         <translation>선택 항목에 적용</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="279"/>
+        <location filename="../../modules/rename/window.py" line="280"/>
         <source>Rétablir le préfixe automatique</source>
         <translation>자동 접두사 복원</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="285"/>
+        <location filename="../../modules/rename/window.py" line="286"/>
         <source>Sélection</source>
         <translation>선택</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="296"/>
+        <location filename="../../modules/rename/window.py" line="297"/>
         <source>Entrée ou double-clic : cocher / décocher la ligne. Le contenu, les métadonnées et la date de modification ne sont jamais touchés.</source>
         <translation>Enter 또는 두 번 클릭: 라인을 선택/선택 취소합니다. 콘텐츠, 메타데이터, 수정 날짜는 절대 건드리지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="306"/>
+        <location filename="../../modules/rename/window.py" line="307"/>
         <source>Réglages</source>
         <translation>설정</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="332"/>
+        <location filename="../../modules/rename/window.py" line="333"/>
         <source>Non valide — repli sur le format complet : {example}</source>
         <translation>잘못된 — 전체 형식으로 대체: {example}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="386"/>
+        <location filename="../../modules/rename/window.py" line="387"/>
         <source>Facultatif : {type}_{prefix}_{date}_{index} ; sans modèle, le format choisi s&apos;applique.</source>
         <translation>선택사항: {type}_{prefix}_{date}_{index}; 템플릿이 없으면 선택한 형식이 적용됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="392"/>
+        <location filename="../../modules/rename/window.py" line="393"/>
         <source>Exemple : {name}.jpg</source>
         <translation>예: {name}.jpg</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="422"/>
+        <location filename="../../modules/rename/window.py" line="423"/>
         <source>Importer des fichiers</source>
         <translation>파일 가져오기</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="431"/>
+        <location filename="../../modules/rename/window.py" line="432"/>
         <source>Importer un dossier</source>
         <translation>폴더 가져오기</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="629"/>
+        <location filename="../../modules/rename/window.py" line="630"/>
         <source>Aucun fichier à afficher.</source>
         <translation>표시할 파일이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="634"/>
+        <location filename="../../modules/rename/window.py" line="635"/>
         <source>{shown} affiché(s) / {total} fichiers · à renommer {rename} · conformes {ok} · décochés {skipped} · sans date {nodate}</source>
         <translation>{shown} 표시됨 / {total} 파일 · 이름이 변경됨 {rename} · 호환 {ok} · 선택 취소됨 {skipped} · 날짜 없음 {nodate}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="640"/>
+        <location filename="../../modules/rename/window.py" line="641"/>
         <source> · noms invalides {invalid}</source>
         <translation> · 잘못된 이름 {invalid}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="672"/>
+        <location filename="../../modules/rename/window.py" line="673"/>
         <source>{count} fichiers sélectionnés</source>
         <translation>선택한 파일 {count}개</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="676"/>
+        <location filename="../../modules/rename/window.py" line="677"/>
         <source>(inchangé)</source>
         <translation>(변하지 않은)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="677"/>
+        <location filename="../../modules/rename/window.py" line="678"/>
         <source>Avant : {before}
 Après : {after}
 Date : {date}
@@ -4912,99 +4950,99 @@ Statut : {status}</source>
 상태: {status}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="684"/>
+        <location filename="../../modules/rename/window.py" line="685"/>
         <source>Problème : {issue}</source>
         <translation>문제: {issue}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="769"/>
+        <location filename="../../modules/rename/window.py" line="770"/>
         <source>Rien à renommer</source>
         <translation>이름을 바꿀 항목이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="770"/>
+        <location filename="../../modules/rename/window.py" line="771"/>
         <source>Aucun fichier coché à renommer.</source>
         <translation>이름을 바꿀 선택된 파일이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="786"/>
+        <location filename="../../modules/rename/window.py" line="787"/>
         <source>Confirmer le renommage</source>
         <translation>이름 변경 확인</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="791"/>
+        <location filename="../../modules/rename/window.py" line="792"/>
         <source>{count} fichier(s) vont être renommés ({prefixed} avec préfixe conservé).
 Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier renommage reste possible.</source>
         <translation>{count} 파일의 이름이 변경됩니다(접두사가 유지된 {prefixed}).
 콘텐츠나 메타데이터는 수정되지 않습니다. 마지막 이름 변경을 취소하는 것은 여전히 ​​가능합니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="795"/>
+        <location filename="../../modules/rename/window.py" line="796"/>
         <source>Attention : {count} nom(s) basé(s) sur la date de modification (pas sur les métadonnées).</source>
         <translation>경고: {count} 이름은 수정 날짜를 기준으로 합니다(메타데이터가 아님).</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="815"/>
+        <location filename="../../modules/rename/window.py" line="816"/>
         <source>Annuler</source>
         <translation>취소</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="818"/>
+        <location filename="../../modules/rename/window.py" line="819"/>
         <source>Renommer {count} fichier(s)</source>
         <translation>{count} 파일 이름 바꾸기</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="934"/>
+        <location filename="../../modules/rename/window.py" line="935"/>
         <source>Aucun fichier à restaurer : les fichiers du dernier renommage sont introuvables.</source>
         <translation>복원할 파일 없음: 마지막으로 이름을 바꾼 파일을 찾을 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="936"/>
+        <location filename="../../modules/rename/window.py" line="937"/>
         <source>Rien à annuler</source>
         <translation>취소할 항목이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="935"/>
+        <location filename="../../modules/rename/window.py" line="936"/>
         <source>Aucun renommage à annuler.</source>
         <translation>실행취소하기 위해 이름을 변경할 필요가 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="157"/>
+        <location filename="../../modules/rename/window.py" line="158"/>
         <source>Glissez ici des fichiers ou un dossier de photos, vidéos ou fichiers audio à renommer</source>
         <translation>이름을 바꾸려면 파일이나 사진, 비디오, 오디오 파일 폴더를 여기로 드래그하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="940"/>
+        <location filename="../../modules/rename/window.py" line="941"/>
         <source>Rendre leur ancien nom aux {count} fichier(s) renommés le {date} ?</source>
         <translation>{date}에 이름이 변경된 {count}개의 파일을 이전 이름으로 되돌리시겠습니까?</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="943"/>
+        <location filename="../../modules/rename/window.py" line="944"/>
         <source>{count} fichier(s) introuvable(s) seront ignorés et conservés pour plus tard.</source>
         <translation>찾을 수 없는 {count} 파일은 무시되고 나중에 보관됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="977"/>
+        <location filename="../../modules/rename/window.py" line="978"/>
         <source>Rien à exporter</source>
         <translation>내보낼 항목이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="978"/>
+        <location filename="../../modules/rename/window.py" line="979"/>
         <source>Aucun résultat d&apos;analyse.</source>
         <translation>분석결과가 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="981"/>
+        <location filename="../../modules/rename/window.py" line="982"/>
         <source>Exporter le plan</source>
         <translation>계획 내보내기</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="981"/>
+        <location filename="../../modules/rename/window.py" line="982"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="989"/>
+        <location filename="../../modules/rename/window.py" line="990"/>
         <source>Erreur</source>
         <translation>오류</translation>
     </message>
@@ -5089,58 +5127,58 @@ Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier
         <translation>파일</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="446"/>
+        <location filename="../../modules/scope/tree_model.py" line="440"/>
         <source>Dossier</source>
         <translation>폴더</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="447"/>
+        <location filename="../../modules/scope/tree_model.py" line="441"/>
         <source>Mère</source>
         <translation>상위 폴더</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="448"/>
+        <location filename="../../modules/scope/tree_model.py" line="442"/>
         <source>Fille</source>
         <translation>하위 폴더</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="449"/>
+        <location filename="../../modules/scope/tree_model.py" line="443"/>
         <source>Écart</source>
         <translation>갭</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="450"/>
+        <location filename="../../modules/scope/tree_model.py" line="444"/>
         <source>État</source>
         <translation>상태</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="504"/>
+        <location filename="../../modules/scope/tree_model.py" line="498"/>
         <source>Dossier et effectif du dossier lui-même (hors sous-dossiers).</source>
         <translation>폴더 및 폴더 자체의 크기(하위 폴더 제외)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="505"/>
+        <location filename="../../modules/scope/tree_model.py" line="499"/>
         <source>Fichiers valides dans la mère, pour ce dossier.</source>
         <translation>이 폴더에 대한 상위 폴더의 유효한 파일.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="506"/>
+        <location filename="../../modules/scope/tree_model.py" line="500"/>
         <source>Fichiers valides dans la fille, pour ce dossier.</source>
         <translation>이 폴더에 대한 하위 폴더의 유효한 파일.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="507"/>
+        <location filename="../../modules/scope/tree_model.py" line="501"/>
         <source>Fille − mère : nombre de fichiers manquants (négatif) ou en plus (positif).</source>
         <translation>하위 폴더 − 상위 폴더: 부족한(음수) 또는 초과한(양수) 파일 수.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="508"/>
+        <location filename="../../modules/scope/tree_model.py" line="502"/>
         <source>Identique, différent, ou présent d&apos;un seul côté.</source>
         <translation>같거나 다르거나 한쪽에만 존재합니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="525"/>
-        <location filename="../../modules/scope/tree_model.py" line="630"/>
+        <location filename="../../modules/scope/tree_model.py" line="519"/>
+        <location filename="../../modules/scope/tree_model.py" line="624"/>
         <location filename="../../modules/scope/treeview.py" line="99"/>
         <source>Racine</source>
         <translation>뿌리</translation>
@@ -5164,29 +5202,29 @@ Dossier absent</source>
     </message>
     <message>
         <location filename="../../modules/scope/tree_model.py" line="147"/>
-        <location filename="../../modules/scope/tree_model.py" line="588"/>
-        <location filename="../../modules/scope/tree_model.py" line="650"/>
-        <location filename="../../modules/scope/tree_model.py" line="692"/>
+        <location filename="../../modules/scope/tree_model.py" line="582"/>
+        <location filename="../../modules/scope/tree_model.py" line="644"/>
+        <location filename="../../modules/scope/tree_model.py" line="686"/>
         <source>MÈRE : {details}</source>
         <translation>상위 폴더: {details}</translation>
     </message>
     <message>
         <location filename="../../modules/scope/tree_model.py" line="148"/>
-        <location filename="../../modules/scope/tree_model.py" line="591"/>
-        <location filename="../../modules/scope/tree_model.py" line="651"/>
-        <location filename="../../modules/scope/tree_model.py" line="693"/>
+        <location filename="../../modules/scope/tree_model.py" line="585"/>
+        <location filename="../../modules/scope/tree_model.py" line="645"/>
+        <location filename="../../modules/scope/tree_model.py" line="687"/>
         <source>FILLE : {details}</source>
         <translation>하위 폴더: {details}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="596"/>
+        <location filename="../../modules/scope/tree_model.py" line="590"/>
         <source>Écart (fille − mère) : {delta} fichier(s)
 {state}</source>
         <translation>차이(하위 폴더 − 상위 폴더): {delta}개 파일
 {state}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="604"/>
+        <location filename="../../modules/scope/tree_model.py" line="598"/>
         <source>MÈRE : {a}
 
 FILLE : {b}
@@ -5226,47 +5264,47 @@ Dossier inaccessible ({error})</source>
         <translation>폴더에 접근할 수 없음</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="723"/>
-        <location filename="../../modules/scope/tree_model.py" line="724"/>
-        <location filename="../../modules/scope/tree_model.py" line="741"/>
-        <location filename="../../modules/scope/tree_model.py" line="743"/>
+        <location filename="../../modules/scope/tree_model.py" line="717"/>
+        <location filename="../../modules/scope/tree_model.py" line="718"/>
+        <location filename="../../modules/scope/tree_model.py" line="735"/>
+        <location filename="../../modules/scope/tree_model.py" line="737"/>
         <source>Absent</source>
         <translation>결석한</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="725"/>
+        <location filename="../../modules/scope/tree_model.py" line="719"/>
         <source>MÈRE : {name}
 FILLE : {name2}</source>
         <translation>상위 폴더: {name}
 하위 폴더: {name2}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="728"/>
+        <location filename="../../modules/scope/tree_model.py" line="722"/>
         <location filename="../../modules/scope/treeview.py" line="183"/>
         <source>Contenu non vérifié (fichier illisible).</source>
         <translation>확인되지 않은 콘텐츠(읽을 수 없는 파일)입니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="735"/>
+        <location filename="../../modules/scope/tree_model.py" line="729"/>
         <location filename="../../modules/scope/treeview.py" line="191"/>
         <source>Empreinte perceptuelle identique (média réencodé).</source>
         <translation>동일한 지각 각인(재인코딩된 미디어)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="738"/>
+        <location filename="../../modules/scope/tree_model.py" line="732"/>
         <location filename="../../modules/scope/treeview.py" line="194"/>
         <source>Contenu différent.</source>
         <translation>다른 콘텐츠.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="740"/>
-        <location filename="../../modules/scope/tree_model.py" line="742"/>
+        <location filename="../../modules/scope/tree_model.py" line="734"/>
+        <location filename="../../modules/scope/tree_model.py" line="736"/>
         <location filename="../../modules/scope/treeview.py" line="196"/>
         <source>Présent</source>
         <translation>여기</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="744"/>
+        <location filename="../../modules/scope/tree_model.py" line="738"/>
         <source>MÈRE : {state}
 FILLE : {state2}</source>
         <translation>상위 폴더: {state}
@@ -5494,13 +5532,13 @@ FILLE : {details2}</source>
         <translation>검사한 폴더에는 폴더가 포함되어 있지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="749"/>
+        <location filename="../../modules/scope/tree_model.py" line="743"/>
         <location filename="../../modules/scope/treeview.py" line="200"/>
         <source>Double-cliquez pour ouvrir le fichier ; un type non lançable affiche son dossier.</source>
         <translation>파일을 열려면 두 번 클릭하세요. 실행할 수 없는 파일 형식은 해당 폴더를 표시합니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="747"/>
+        <location filename="../../modules/scope/tree_model.py" line="741"/>
         <location filename="../../modules/scope/treeview.py" line="198"/>
         <source>Contenu vidéo non vérifié : comparez les fichiers à la main.</source>
         <translation>동영상 내용은 확인되지 않았습니다: 파일을 직접 비교하세요.</translation>
@@ -5538,7 +5576,7 @@ Un nombre négatif signale des éléments manquants dans la fille.</source>
         <translation>확인된 동일한 내용들</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="601"/>
+        <location filename="../../modules/scope/tree_model.py" line="595"/>
         <location filename="../../modules/scope/treeview.py" line="1609"/>
         <location filename="../../modules/scope/treeview.py" line="1617"/>
         <source>Les vidéos ne sont pas comparées.</source>
@@ -5931,7 +5969,7 @@ Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="594"/>
+        <location filename="../../ui/controls.py" line="611"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>선택한 라인 미리보기</translation>
     </message>
@@ -6147,245 +6185,245 @@ Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées
         <translation>변경사항 적용</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="117"/>
-        <location filename="../../modules/tags/window.py" line="120"/>
-        <location filename="../../modules/tags/window.py" line="453"/>
-        <location filename="../../modules/tags/window.py" line="459"/>
+        <location filename="../../modules/tags/window.py" line="118"/>
+        <location filename="../../modules/tags/window.py" line="121"/>
+        <location filename="../../modules/tags/window.py" line="455"/>
+        <location filename="../../modules/tags/window.py" line="461"/>
         <source>Plein écran</source>
         <translation>전체 화면</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="118"/>
+        <location filename="../../modules/tags/window.py" line="119"/>
         <source>Afficher les fichiers et les métadonnées en plein écran, ou revenir à la fenêtre normale (F11)</source>
         <translation>파일 및 메타데이터를 전체 화면으로 보거나 일반 창(F11)으로 돌아가기</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="127"/>
-        <location filename="../../modules/tags/window.py" line="1108"/>
+        <location filename="../../modules/tags/window.py" line="128"/>
+        <location filename="../../modules/tags/window.py" line="1110"/>
         <source>Annuler la dernière application</source>
         <translation>마지막 앱 실행 취소</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="128"/>
+        <location filename="../../modules/tags/window.py" line="129"/>
         <source>Rétablit les valeurs d&apos;avant la dernière application</source>
         <translation>마지막 적용 이전의 값을 복원합니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="140"/>
+        <location filename="../../modules/tags/window.py" line="142"/>
         <source>Glissez des fichiers ou des dossiers ici (ou cliquez pour parcourir)</source>
         <translation>파일이나 폴더를 여기로 드래그하세요(또는 찾아보려면 클릭하세요).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="149"/>
+        <location filename="../../modules/tags/window.py" line="151"/>
         <source>Fichiers</source>
         <translation>파일</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="151"/>
+        <location filename="../../modules/tags/window.py" line="153"/>
         <source>Nom</source>
         <translation>이름</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="151"/>
+        <location filename="../../modules/tags/window.py" line="153"/>
         <source>Type</source>
         <translation>친절한</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="152"/>
+        <location filename="../../modules/tags/window.py" line="154"/>
         <source>Taille</source>
         <translation>크기</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="152"/>
+        <location filename="../../modules/tags/window.py" line="154"/>
         <source>Tags</source>
         <translation>태그</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="153"/>
-        <location filename="../../modules/tags/window.py" line="184"/>
+        <location filename="../../modules/tags/window.py" line="155"/>
+        <location filename="../../modules/tags/window.py" line="186"/>
         <source>État</source>
         <translation>상태</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="154"/>
+        <location filename="../../modules/tags/window.py" line="156"/>
         <source>Aucun fichier : ouvrez des fichiers pour lire leurs métadonnées.</source>
         <translation>파일 없음: 파일을 열어 메타데이터를 읽습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="156"/>
-        <location filename="../../modules/tags/window.py" line="587"/>
+        <location filename="../../modules/tags/window.py" line="158"/>
+        <location filename="../../modules/tags/window.py" line="589"/>
         <source>Aucun fichier.</source>
         <translation>파일이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="161"/>
+        <location filename="../../modules/tags/window.py" line="163"/>
         <source>Métadonnées</source>
         <translation>메타데이터</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="168"/>
+        <location filename="../../modules/tags/window.py" line="170"/>
         <source>Filtrer les tags (groupe, nom ou valeur)…</source>
         <translation>태그 필터링(그룹, 이름 또는 값)…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="182"/>
+        <location filename="../../modules/tags/window.py" line="184"/>
         <source>Groupe</source>
         <translation>밴드</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="182"/>
-        <location filename="../../modules/tags/window.py" line="213"/>
+        <location filename="../../modules/tags/window.py" line="184"/>
+        <location filename="../../modules/tags/window.py" line="215"/>
         <source>Tag</source>
         <translation>꼬리표</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="183"/>
-        <location filename="../../modules/tags/window.py" line="214"/>
+        <location filename="../../modules/tags/window.py" line="185"/>
+        <location filename="../../modules/tags/window.py" line="216"/>
         <source>Valeur</source>
         <translation>값</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="189"/>
+        <location filename="../../modules/tags/window.py" line="191"/>
         <source>Modifier la valeur…</source>
         <translation>값을 변경하세요…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="190"/>
+        <location filename="../../modules/tags/window.py" line="192"/>
         <source>Supprimer le tag</source>
         <translation>태그 제거</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="193"/>
+        <location filename="../../modules/tags/window.py" line="195"/>
         <source>Maintenez le bouton appuyé pour supprimer le tag sélectionné.</source>
         <translation>버튼을 길게 누르면 선택한 태그가 삭제됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="211"/>
+        <location filename="../../modules/tags/window.py" line="213"/>
         <source>Modifications en attente (rien n&apos;est écrit avant « Appliquer les modifications »)</source>
         <translation>보류 중인 변경 사항(&quot;변경 사항 적용&quot; 이전에는 아무 것도 기록되지 않음)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="213"/>
+        <location filename="../../modules/tags/window.py" line="215"/>
         <source>Opération</source>
         <translation>작업</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="222"/>
+        <location filename="../../modules/tags/window.py" line="224"/>
         <source>Retirer la sélection</source>
         <translation>선택 항목 제거</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="223"/>
+        <location filename="../../modules/tags/window.py" line="225"/>
         <source>Tout retirer</source>
         <translation>모두 제거</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="251"/>
+        <location filename="../../modules/tags/window.py" line="253"/>
         <source>Fichiers et métadonnées</source>
         <translation>파일 및 메타데이터</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="251"/>
-        <location filename="../../modules/tags/window.py" line="716"/>
-        <location filename="../../modules/tags/window.py" line="901"/>
+        <location filename="../../modules/tags/window.py" line="253"/>
+        <location filename="../../modules/tags/window.py" line="718"/>
+        <location filename="../../modules/tags/window.py" line="903"/>
         <source>Modifications en attente</source>
         <translation>보류 중인 변경사항</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="254"/>
+        <location filename="../../modules/tags/window.py" line="256"/>
         <source>Inclure les sous-dossiers</source>
         <translation>하위 폴더 포함</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="257"/>
-        <location filename="../../modules/tags/window.py" line="569"/>
+        <location filename="../../modules/tags/window.py" line="259"/>
+        <location filename="../../modules/tags/window.py" line="571"/>
         <source>Vider la liste</source>
         <translation>목록 지우기</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="277"/>
+        <location filename="../../modules/tags/window.py" line="279"/>
         <source>Préréglages</source>
         <translation>사전 설정</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="279"/>
+        <location filename="../../modules/tags/window.py" line="281"/>
         <source>Supprimer le GPS</source>
         <translation>GPS 제거</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="280"/>
+        <location filename="../../modules/tags/window.py" line="282"/>
         <source>Supprimer toutes les métadonnées…</source>
         <translation>모든 메타데이터 삭제…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="281"/>
+        <location filename="../../modules/tags/window.py" line="283"/>
         <source>Définir la date de prise de vue…</source>
         <translation>촬영 날짜를 정하고…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="282"/>
+        <location filename="../../modules/tags/window.py" line="284"/>
         <source>Définir la position GPS…</source>
         <translation>GPS 위치 설정…</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="288"/>
+        <location filename="../../modules/tags/window.py" line="290"/>
         <source>Options</source>
         <translation>옵션</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="289"/>
+        <location filename="../../modules/tags/window.py" line="291"/>
         <source>Aligner la date de modification du fichier</source>
         <translation>파일 수정 날짜 정렬</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="290"/>
+        <location filename="../../modules/tags/window.py" line="292"/>
         <source>Après écriture de la date de prise de vue, la date de modification du fichier est alignée dessus.</source>
         <translation>촬영 날짜를 입력한 후 파일 수정 날짜가 이에 맞춰 정렬됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="294"/>
+        <location filename="../../modules/tags/window.py" line="296"/>
         <source>Conserver une copie de l&apos;original</source>
         <translation>원본의 사본을 보관하세요</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="296"/>
+        <location filename="../../modules/tags/window.py" line="298"/>
         <source>ExifTool laisse une copie « fichier.ext_original » à côté de chaque fichier modifié. Elle double temporairement l&apos;espace occupé et n&apos;est pas supprimée automatiquement.</source>
         <translation>ExifTool는 수정된 각 파일 옆에 &quot;파일.ext_original&quot; 복사본을 남깁니다. 일시적으로 점유 공간을 두 배로 늘리며 자동으로 삭제되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="312"/>
+        <location filename="../../modules/tags/window.py" line="314"/>
         <source>Aperçu et préréglages</source>
         <translation>미리보기 및 사전 설정</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="452"/>
+        <location filename="../../modules/tags/window.py" line="454"/>
         <source>Quitter le plein écran</source>
         <translation>전체 화면 종료</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="539"/>
-        <location filename="../../modules/tags/window.py" line="990"/>
-        <location filename="../../modules/tags/window.py" line="1096"/>
+        <location filename="../../modules/tags/window.py" line="541"/>
+        <location filename="../../modules/tags/window.py" line="992"/>
+        <location filename="../../modules/tags/window.py" line="1098"/>
         <source>ExifTool introuvable</source>
         <translation>ExifTool을 찾을 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="540"/>
+        <location filename="../../modules/tags/window.py" line="542"/>
         <source>ExifTool est nécessaire pour lire les métadonnées. Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>메타데이터를 읽으려면 ExifTool이 필요합니다. 이를 설치하거나 환경 설정에서 경로를 지정하십시오.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="551"/>
+        <location filename="../../modules/tags/window.py" line="553"/>
         <source>Importer des fichiers</source>
         <translation>파일 가져오기</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="558"/>
+        <location filename="../../modules/tags/window.py" line="560"/>
         <source>Importer un dossier</source>
         <translation>폴더 가져오기</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="570"/>
+        <location filename="../../modules/tags/window.py" line="572"/>
         <source>Voulez-vous vraiment vider la liste ?
 
 Les fichiers ne seront pas modifiés. {count} modification(s) en attente seront également abandonnées.</source>
@@ -6394,106 +6432,106 @@ Les fichiers ne seront pas modifiés. {count} modification(s) en attente seront 
 파일은 수정되지 않습니다. {count} 보류 중인 변경 사항도 삭제됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="597"/>
+        <location filename="../../modules/tags/window.py" line="599"/>
         <source>Non modifiable ici</source>
         <translation>여기서는 편집할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="629"/>
+        <location filename="../../modules/tags/window.py" line="631"/>
         <source>{count} fichier(s) dans la liste, aucun sélectionné.</source>
         <translation>목록에 파일이 {count}개 있는데 선택된 파일이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="638"/>
+        <location filename="../../modules/tags/window.py" line="640"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>{count}개의 선택된 파일</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="639"/>
+        <location filename="../../modules/tags/window.py" line="641"/>
         <source> : édition par lot.</source>
         <translation> : 일괄 편집.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="175"/>
-        <location filename="../../modules/tags/window.py" line="671"/>
+        <location filename="../../modules/tags/window.py" line="177"/>
+        <location filename="../../modules/tags/window.py" line="673"/>
         <source>En attente</source>
         <translation>보류 중</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="671"/>
+        <location filename="../../modules/tags/window.py" line="673"/>
         <source>Lecture seule</source>
         <translation>읽기 전용</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="679"/>
+        <location filename="../../modules/tags/window.py" line="681"/>
         <source>{name} — {count} tag(s)</source>
         <translation>{name} — {count}개의 태그</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="713"/>
+        <location filename="../../modules/tags/window.py" line="715"/>
         <source>Des modifications sont en attente pour {count} fichier(s) cible(s). Appliquez-les ou retirez-les avant de modifier une autre sélection.</source>
         <translation>{count} 대상 파일에 대한 변경사항이 보류 중입니다. 다른 선택 항목을 편집하기 전에 적용하거나 제거하십시오.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="778"/>
+        <location filename="../../modules/tags/window.py" line="780"/>
         <source>Aucun fichier sélectionné.</source>
         <translation>선택한 파일이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="804"/>
+        <location filename="../../modules/tags/window.py" line="806"/>
         <source>Modification refusée</source>
         <translation>변경이 거부됨</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="816"/>
+        <location filename="../../modules/tags/window.py" line="818"/>
         <source>Modifier la valeur</source>
         <translation>값 변경</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="842"/>
-        <location filename="../../modules/tags/window.py" line="857"/>
+        <location filename="../../modules/tags/window.py" line="844"/>
+        <location filename="../../modules/tags/window.py" line="859"/>
         <source>Suppression refusée</source>
         <translation>삭제가 거부되었습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="858"/>
+        <location filename="../../modules/tags/window.py" line="860"/>
         <source>{count} tag(s) en lecture seule ou binaires n&apos;ont pas été retenus : seuls les tags EXIF, IPTC et XMP sont modifiables.</source>
         <translation>{count} 읽기 전용 또는 바이너리 태그는 유지되지 않았습니다. EXIF, IPTC 및 XMP 태그만 수정할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="872"/>
-        <location filename="../../modules/tags/window.py" line="1009"/>
+        <location filename="../../modules/tags/window.py" line="874"/>
+        <location filename="../../modules/tags/window.py" line="1011"/>
         <source>Aucun fichier modifiable sélectionné pour ces modifications.</source>
         <translation>이 편집을 위해 선택된 편집 가능한 파일이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="873"/>
+        <location filename="../../modules/tags/window.py" line="875"/>
         <source>Aucun fichier cible</source>
         <translation>대상 파일 없음</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="891"/>
-        <location filename="../../modules/tags/window.py" line="1017"/>
+        <location filename="../../modules/tags/window.py" line="893"/>
+        <location filename="../../modules/tags/window.py" line="1019"/>
         <source>… et {count} autre(s)</source>
         <translation>…그리고 {count} 기타</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="893"/>
+        <location filename="../../modules/tags/window.py" line="895"/>
         <source>Fichiers cibles ({count}) : {names}</source>
         <translation>대상 파일({count}): {names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="900"/>
+        <location filename="../../modules/tags/window.py" line="902"/>
         <source>Modifications en attente ({count})</source>
         <translation>보류 중인 변경 사항({count}개)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="930"/>
+        <location filename="../../modules/tags/window.py" line="932"/>
         <source>Supprimer toutes les métadonnées</source>
         <translation>모든 메타데이터 제거</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="931"/>
+        <location filename="../../modules/tags/window.py" line="933"/>
         <source>Cette modification supprimera TOUTES les métadonnées modifiables (EXIF, IPTC, XMP) des fichiers sélectionnés au moment de « Appliquer les modifications ».
 
 Elle reste annulable avec « Annuler la dernière application » (hors valeurs binaires).
@@ -6506,119 +6544,119 @@ Ajouter cette modification en attente ?</source>
 대기 중인 변경사항을 추가하시겠습니까?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="942"/>
+        <location filename="../../modules/tags/window.py" line="944"/>
         <source>Définir la date de prise de vue</source>
         <translation>촬영 날짜 설정</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="942"/>
+        <location filename="../../modules/tags/window.py" line="944"/>
         <source>Date (AAAA-MM-JJ HH:MM:SS) :</source>
         <translation>날짜(YYYY-MM-DD HH:MM:SS):</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="949"/>
+        <location filename="../../modules/tags/window.py" line="951"/>
         <source>Date invalide</source>
         <translation>잘못된 날짜</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="990"/>
+        <location filename="../../modules/tags/window.py" line="992"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>ExifTool 없이는 적용할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="993"/>
+        <location filename="../../modules/tags/window.py" line="995"/>
         <source>Rien à appliquer</source>
         <translation>신청할 내용이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="993"/>
+        <location filename="../../modules/tags/window.py" line="995"/>
         <source>Aucune modification en attente.</source>
         <translation>대기 중인 변경사항이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1011"/>
+        <location filename="../../modules/tags/window.py" line="1013"/>
         <source>Sélectionnez au moins un fichier modifiable dans la liste.</source>
         <translation>목록에서 편집 가능한 파일을 하나 이상 선택하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1012"/>
+        <location filename="../../modules/tags/window.py" line="1014"/>
         <source>Aucun fichier</source>
         <translation>파일 없음</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1018"/>
+        <location filename="../../modules/tags/window.py" line="1020"/>
         <source>{changes} modification(s) vont être écrites dans {files} fichier(s) :
 {names}</source>
         <translation>{changes} 수정 사항이 {files} 파일에 기록됩니다.
 {names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1021"/>
+        <location filename="../../modules/tags/window.py" line="1023"/>
         <source>Attention : TOUTES les métadonnées modifiables seront supprimées.</source>
         <translation>경고: 편집 가능한 모든 메타데이터가 삭제됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1023"/>
+        <location filename="../../modules/tags/window.py" line="1025"/>
         <source>{count} fichier(s) non modifiable(s) seront ignorés.</source>
         <translation>{count} 편집할 수 없는 파일은 무시됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1024"/>
+        <location filename="../../modules/tags/window.py" line="1026"/>
         <source>L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
         <translation>실행 취소를 허용하기 위해 이전 상태가 저장됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1026"/>
+        <location filename="../../modules/tags/window.py" line="1028"/>
         <source>Une copie « _original » de chaque fichier sera conservée.</source>
         <translation>각 파일의 &quot;_original&quot; 복사본이 보관됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1027"/>
+        <location filename="../../modules/tags/window.py" line="1029"/>
         <source>Continuer ?</source>
         <translation>계속하다 ?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1124"/>
+        <location filename="../../modules/tags/window.py" line="1126"/>
         <source>{count} fichier(s) non restauré(s) : voir le journal.</source>
         <translation>{count} 복원되지 않은 파일: 로그를 참조하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="997"/>
+        <location filename="../../modules/tags/window.py" line="999"/>
         <source>Modifications refusées</source>
         <translation>변경이 거부되었습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1028"/>
+        <location filename="../../modules/tags/window.py" line="1030"/>
         <source>Confirmer l&apos;application</source>
         <translation>신청 확인</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1059"/>
+        <location filename="../../modules/tags/window.py" line="1061"/>
         <source>Lot partiel : {done} / {total} fichier(s) modifié(s). Les modifications en attente restent liées aux {left} fichier(s) restant(s).</source>
         <translation>부분 배치: {done} / {total} 수정된 파일. 보류 중인 변경 사항은 나머지 {left} 파일에 연결된 상태로 유지됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1096"/>
+        <location filename="../../modules/tags/window.py" line="1098"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>ExifTool 없이는 실행 취소할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1101"/>
+        <location filename="../../modules/tags/window.py" line="1103"/>
         <source>Rien à annuler</source>
         <translation>취소할 항목이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1101"/>
+        <location filename="../../modules/tags/window.py" line="1103"/>
         <source>Aucune application à annuler.</source>
         <translation>취소할 앱이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1109"/>
+        <location filename="../../modules/tags/window.py" line="1111"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>{date}를 {count} 파일에 적용하기 전 상태를 복원하시겠습니까?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="815"/>
+        <location filename="../../modules/tags/window.py" line="817"/>
         <source>Un élément par ligne (les virgules sont conservées).</source>
         <translation>줄당 항목 하나(쉼표는 유지됩니다).</translation>
     </message>
@@ -6684,33 +6722,33 @@ Ajouter cette modification en attente ?</source>
 <context>
     <name>TakeoutWindow</name>
     <message>
-        <location filename="../../modules/takeout/window.py" line="203"/>
+        <location filename="../../modules/takeout/window.py" line="204"/>
         <source>Fichier</source>
         <translation>파일</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="204"/>
+        <location filename="../../modules/takeout/window.py" line="205"/>
         <source>JSON</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="131"/>
-        <location filename="../../modules/takeout/window.py" line="205"/>
+        <location filename="../../modules/takeout/window.py" line="132"/>
+        <location filename="../../modules/takeout/window.py" line="206"/>
         <source>Date de prise de vue</source>
         <translation>촬영 날짜</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="206"/>
+        <location filename="../../modules/takeout/window.py" line="207"/>
         <source>Position</source>
         <translation>위치</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="207"/>
+        <location filename="../../modules/takeout/window.py" line="208"/>
         <source>État</source>
         <translation>상태</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="208"/>
+        <location filename="../../modules/takeout/window.py" line="209"/>
         <source>Détail</source>
         <translation>세부 사항</translation>
     </message>
@@ -6756,7 +6794,7 @@ Ajouter cette modification en attente ?</source>
     </message>
     <message>
         <location filename="../../modules/takeout/window.py" line="72"/>
-        <location filename="../../modules/takeout/window.py" line="631"/>
+        <location filename="../../modules/takeout/window.py" line="632"/>
         <source>Annuler la dernière application</source>
         <translation>마지막 앱 실행 취소</translation>
     </message>
@@ -6766,242 +6804,242 @@ Ajouter cette modification en attente ?</source>
         <translation>테이크아웃을 마지막으로 적용하기 전의 값을 복원합니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="87"/>
+        <location filename="../../modules/takeout/window.py" line="88"/>
         <source>Glissez ici le dossier de l&apos;export Google Photos
 (les médias et leurs fichiers .json)</source>
         <translation>Google 포토 내보내기 폴더를 여기로 드래그하세요.
 (미디어 및 해당 .json 파일)</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="93"/>
+        <location filename="../../modules/takeout/window.py" line="94"/>
         <source>Afficher :</source>
         <translation>표시하다 :</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="95"/>
+        <location filename="../../modules/takeout/window.py" line="96"/>
         <source>Tout</source>
         <translation>모두</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="96"/>
+        <location filename="../../modules/takeout/window.py" line="97"/>
         <source>Fichiers prêts</source>
         <translation>준비된 파일</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="97"/>
+        <location filename="../../modules/takeout/window.py" line="98"/>
         <source>Fichiers sans JSON</source>
         <translation>JSON이 없는 파일</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="98"/>
+        <location filename="../../modules/takeout/window.py" line="99"/>
         <source>Fichiers en erreur</source>
         <translation>오류 파일</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="99"/>
+        <location filename="../../modules/takeout/window.py" line="100"/>
         <source>Fichiers retirés</source>
         <translation>파일이 삭제됨</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="103"/>
+        <location filename="../../modules/takeout/window.py" line="104"/>
         <source>Retirer la sélection</source>
         <translation>선택 항목 제거</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="104"/>
+        <location filename="../../modules/takeout/window.py" line="105"/>
         <source>Retire les lignes sélectionnées de la liste, sans modifier les fichiers.</source>
         <translation>파일을 수정하지 않고 목록에서 선택한 줄을 제거합니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="108"/>
+        <location filename="../../modules/takeout/window.py" line="109"/>
         <source>Vider la liste</source>
         <translation>목록 지우기</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="109"/>
+        <location filename="../../modules/takeout/window.py" line="110"/>
         <source>Vide la liste et les dossiers analysés, sans modifier les fichiers.</source>
         <translation>파일을 수정하지 않고 목록과 검사한 폴더를 비웁니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="115"/>
-        <location filename="../../modules/takeout/window.py" line="453"/>
+        <location filename="../../modules/takeout/window.py" line="116"/>
+        <location filename="../../modules/takeout/window.py" line="454"/>
         <source>Aucun fichier : déposez un export Google Photos.</source>
         <translation>파일 없음: Google 포토 내보내기를 삭제하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="119"/>
-        <location filename="../../modules/takeout/window.py" line="459"/>
+        <location filename="../../modules/takeout/window.py" line="120"/>
+        <location filename="../../modules/takeout/window.py" line="460"/>
         <source>Aucun dossier analysé.</source>
         <translation>분석된 파일이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="128"/>
+        <location filename="../../modules/takeout/window.py" line="129"/>
         <source>Réglages</source>
         <translation>설정</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="129"/>
+        <location filename="../../modules/takeout/window.py" line="130"/>
         <source>Écrire dans les fichiers</source>
         <translation>파일에 쓰기</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="132"/>
+        <location filename="../../modules/takeout/window.py" line="133"/>
         <source>Position GPS</source>
         <translation>GPS 위치</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="133"/>
+        <location filename="../../modules/takeout/window.py" line="134"/>
         <source>Écraser les valeurs déjà présentes</source>
         <translation>이미 존재하는 값 덮어쓰기</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="134"/>
+        <location filename="../../modules/takeout/window.py" line="135"/>
         <source>Décoché : un fichier qui a déjà une date (ou une position) la garde.</source>
         <translation>선택 취소: 이미 날짜(또는 위치)가 있는 파일이 해당 날짜를 유지합니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="135"/>
+        <location filename="../../modules/takeout/window.py" line="136"/>
         <source>Aligner la date de modification du fichier</source>
         <translation>파일 수정 날짜 정렬</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="136"/>
+        <location filename="../../modules/takeout/window.py" line="137"/>
         <source>Conserver une copie binaire de l&apos;original</source>
         <translation>원본의 바이너리 복사본을 보관하세요</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="137"/>
+        <location filename="../../modules/takeout/window.py" line="138"/>
         <source>ExifTool conserve le fichier tel quel sous « nom.ext_original » avant modification. Une copie déjà présente n&apos;est pas remplacée. Cette copie n&apos;est pas supprimée par l&apos;annulation.</source>
         <translation>ExifTool는 수정 전의 &quot;이름.ext_original&quot; 아래에 있는 파일을 그대로 유지합니다. 이미 존재하는 복사본은 교체되지 않습니다. 이 복사본은 취소해도 삭제되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="273"/>
+        <location filename="../../modules/takeout/window.py" line="274"/>
         <source>ExifTool est introuvable : « Démarrer » est désactivé. Indiquez son chemin dans les Préférences.</source>
         <translation>ExifTool를 찾을 수 없습니다. &quot;시작&quot;이 비활성화되었습니다. 환경 설정에 해당 경로를 표시하십시오.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="463"/>
+        <location filename="../../modules/takeout/window.py" line="464"/>
         <source>{total} média(s) · {ready} prêt(s) · {done} mis à jour · {unchanged} déjà renseigné(s) · {mtime} date du fichier seule · {nodata} sans date ni position · {nojson} sans JSON · {illisible} JSON illisible · {errors} erreur(s) · {orphans} JSON sans média.</source>
         <translation>{total} 미디어 · {ready} 준비 · {done} 업데이트됨 · 이미 입력된 {unchanged} · {mtime} 파일 날짜만 · 날짜나 위치가 없는 {nodata} · JSON가 없는 {nojson} · {illisible} JSON 읽을 수 없음 · {errors} 오류 · {orphans} JSON 없이 미디어.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="140"/>
+        <location filename="../../modules/takeout/window.py" line="141"/>
         <source>Inclure les sous-dossiers</source>
         <translation>하위 폴더 포함</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="147"/>
+        <location filename="../../modules/takeout/window.py" line="148"/>
         <source>Fuseau des dates des images</source>
         <translation>이미지 날짜 영역</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="149"/>
+        <location filename="../../modules/takeout/window.py" line="150"/>
         <source>UTC (recommandé, identique à Google)</source>
         <translation>UTC(권장, Google과 동일)</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="150"/>
+        <location filename="../../modules/takeout/window.py" line="151"/>
         <source>Heure locale de cet ordinateur</source>
         <translation>이 컴퓨터의 현지 시간</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="151"/>
+        <location filename="../../modules/takeout/window.py" line="152"/>
         <source>Google enregistre l&apos;heure en UTC. Le fuseau est aussi écrit dans le fichier (OffsetTime), donc la date reste exacte pour les logiciels qui le lisent. Les vidéos QuickTime sont toujours écrites en UTC.</source>
         <translation>Google은 시간을 UTC로 기록합니다. 시간대도 파일(OffsetTime)에 기록되므로 이를 읽는 소프트웨어에서 날짜가 정확하게 유지됩니다. QuickTime 비디오는 항상 UTC로 작성됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="283"/>
+        <location filename="../../modules/takeout/window.py" line="284"/>
         <source>Importer des fichiers</source>
         <translation>파일 가져오기</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="291"/>
+        <location filename="../../modules/takeout/window.py" line="292"/>
         <source>Importer le dossier de l&apos;export Google Photos</source>
         <translation>Google 포토 내보내기에서 폴더 가져오기</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="315"/>
+        <location filename="../../modules/takeout/window.py" line="316"/>
         <source>Un traitement est en cours : réessayez dans un instant.</source>
         <translation>처리가 진행 중입니다. 잠시 후 다시 시도해 주세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="330"/>
+        <location filename="../../modules/takeout/window.py" line="331"/>
         <source>Fichier ignoré (format non pris en charge) : {name}</source>
         <translation>파일이 무시됨(지원되지 않는 형식): {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="445"/>
+        <location filename="../../modules/takeout/window.py" line="446"/>
         <source>Aucun fichier retiré.</source>
         <translation>제거된 파일이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="447"/>
+        <location filename="../../modules/takeout/window.py" line="448"/>
         <source>Aucun fichier sans JSON.</source>
         <translation>JSON이 없으면 파일이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="449"/>
+        <location filename="../../modules/takeout/window.py" line="450"/>
         <source>Aucun fichier prêt.</source>
         <translation>준비된 파일이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="451"/>
+        <location filename="../../modules/takeout/window.py" line="452"/>
         <source>Aucun fichier en erreur.</source>
         <translation>오류가 발생한 파일이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="457"/>
+        <location filename="../../modules/takeout/window.py" line="458"/>
         <source>{n} fichier(s) retiré(s) de la liste.</source>
         <translation>{n}개의 파일이 목록에서 제거되었습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="476"/>
+        <location filename="../../modules/takeout/window.py" line="477"/>
         <source>Aucun JSON compagnon trouvé.</source>
         <translation>컴패니언 JSON를 찾을 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="478"/>
+        <location filename="../../modules/takeout/window.py" line="479"/>
         <source>Le JSON ne contient ni date ni position.</source>
         <translation>JSON에는 날짜나 위치가 포함되어 있지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="481"/>
+        <location filename="../../modules/takeout/window.py" line="482"/>
         <source>JSON illisible : {name}</source>
         <translation>JSON를 읽을 수 없음: {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="559"/>
-        <location filename="../../modules/takeout/window.py" line="618"/>
+        <location filename="../../modules/takeout/window.py" line="560"/>
+        <location filename="../../modules/takeout/window.py" line="619"/>
         <source>ExifTool introuvable</source>
         <translation>ExifTool을 찾을 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="560"/>
+        <location filename="../../modules/takeout/window.py" line="561"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>ExifTool 없이는 적용할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="564"/>
+        <location filename="../../modules/takeout/window.py" line="565"/>
         <source>Rien à écrire</source>
         <translation>쓸 게 없다</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="565"/>
+        <location filename="../../modules/takeout/window.py" line="566"/>
         <source>Cochez au moins une option d&apos;écriture.</source>
         <translation>쓰기 옵션을 하나 이상 선택하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="569"/>
+        <location filename="../../modules/takeout/window.py" line="570"/>
         <source>Rien à appliquer</source>
         <translation>신청할 내용이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="570"/>
+        <location filename="../../modules/takeout/window.py" line="571"/>
         <source>Aucun média prêt : ajoutez un dossier d&apos;export.</source>
         <translation>미디어가 준비되지 않았습니다. 내보내기 폴더를 추가하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="573"/>
+        <location filename="../../modules/takeout/window.py" line="574"/>
         <source>Les dates et positions de {count} fichier(s) vont être écrites dans les fichiers eux-mêmes.
 
 L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
@@ -7010,42 +7048,42 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 실행 취소를 허용하기 위해 이전 상태가 저장됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="577"/>
+        <location filename="../../modules/takeout/window.py" line="578"/>
         <source>Une copie binaire de chaque original sera conservée à côté du fichier.</source>
         <translation>각 원본의 바이너리 복사본은 파일과 함께 보관됩니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="581"/>
+        <location filename="../../modules/takeout/window.py" line="582"/>
         <source>Attention : {count} fichier(s) RAW seront modifiés sur place sans copie binaire. Cochez « Conserver une copie binaire de l&apos;original » pour garder l&apos;original.</source>
         <translation>경고: {count} RAW 파일은 바이너리 복사본 없이 수정됩니다. 원본을 유지하려면 “원본의 바이너리 복사본 유지”를 선택하세요.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="584"/>
+        <location filename="../../modules/takeout/window.py" line="585"/>
         <source>Continuer ?</source>
         <translation>계속하다 ?</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="585"/>
+        <location filename="../../modules/takeout/window.py" line="586"/>
         <source>Confirmer l&apos;application</source>
         <translation>신청 확인</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="619"/>
+        <location filename="../../modules/takeout/window.py" line="620"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>ExifTool 없이는 실행 취소할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="624"/>
+        <location filename="../../modules/takeout/window.py" line="625"/>
         <source>Rien à annuler</source>
         <translation>취소할 항목이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="625"/>
+        <location filename="../../modules/takeout/window.py" line="626"/>
         <source>Aucune application à annuler.</source>
         <translation>취소할 앱이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="632"/>
+        <location filename="../../modules/takeout/window.py" line="633"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>{date}를 {count} 파일에 적용하기 전 상태를 복원하시겠습니까?</translation>
     </message>
@@ -8293,121 +8331,121 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>WelcomeDialog</name>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="736"/>
-        <location filename="../../launcher/welcome_dialog.py" line="765"/>
-        <location filename="../../launcher/welcome_dialog.py" line="886"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1293"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1294"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1311"/>
+        <location filename="../../launcher/welcome_dialog.py" line="767"/>
+        <location filename="../../launcher/welcome_dialog.py" line="796"/>
+        <location filename="../../launcher/welcome_dialog.py" line="917"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1342"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1343"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1360"/>
         <source>Bienvenue dans Azimut</source>
         <translation>Azimut에 오신 것을 환영합니다</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="766"/>
-        <location filename="../../launcher/welcome_dialog.py" line="888"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1296"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1312"/>
+        <location filename="../../launcher/welcome_dialog.py" line="797"/>
+        <location filename="../../launcher/welcome_dialog.py" line="919"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1345"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1361"/>
         <source>Quelques réglages, puis vous êtes prêt.</source>
         <translation>몇 가지 설정만 하면 준비가 끝납니다.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1042"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1300"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1363"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1087"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1349"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1424"/>
         <source>Vos outils</source>
         <translation>내 도구</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1043"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1305"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1365"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1088"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1354"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1426"/>
         <source>Six modules pour préparer, convertir, vérifier et ranger vos médias.</source>
         <translation>미디어를 준비, 변환, 확인, 정리하는 여섯 개의 모듈입니다.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="883"/>
-        <location filename="../../launcher/welcome_dialog.py" line="956"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1009"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1310"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1341"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1357"/>
+        <location filename="../../launcher/welcome_dialog.py" line="914"/>
+        <location filename="../../launcher/welcome_dialog.py" line="999"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1054"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1359"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1398"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1418"/>
         <source>Aperçu en direct</source>
         <translation>실시간 미리보기</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="857"/>
-        <location filename="../../launcher/welcome_dialog.py" line="892"/>
-        <location filename="../../launcher/welcome_dialog.py" line="909"/>
-        <location filename="../../launcher/welcome_dialog.py" line="973"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1301"/>
+        <location filename="../../launcher/welcome_dialog.py" line="888"/>
+        <location filename="../../launcher/welcome_dialog.py" line="923"/>
+        <location filename="../../launcher/welcome_dialog.py" line="940"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1016"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1350"/>
         <source>Chaque choix s&apos;applique immédiatement ; l&apos;aperçu en tient compte.</source>
         <translation>각 선택은 즉시 적용되며 미리보기에 반영됩니다.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1376"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1437"/>
         <source>Ignorer</source>
         <translation>건너뛰기</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1378"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1439"/>
         <source>Fermer l&apos;accueil ; les réglages choisis sont conservés.</source>
         <translation>환영 화면을 닫습니다. 선택한 설정은 유지됩니다.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1275"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1324"/>
         <source>Commencer</source>
         <translation>시작하기</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="908"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1298"/>
+        <location filename="../../launcher/welcome_dialog.py" line="939"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1347"/>
         <source>Apparence</source>
         <translation>모습</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="972"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1299"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1015"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1348"/>
         <source>Icônes</source>
         <translation>아이콘</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1277"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1326"/>
         <source>Ouvrir Azimut avec ces réglages. Vous pourrez les modifier dans Préférences.</source>
         <translation>이 설정으로 Azimut을 엽니다. 나중에 환경 설정에서 변경할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1340"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1397"/>
         <source>Aperçu de la sélection de ligne</source>
         <translation>행 강조 미리보기</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1399"/>
-        <source>Les icônes Papicons restent fixes ; choisissez Lucide Animées pour les voir s&apos;animer.</source>
-        <translation>Papicons 아이콘은 고정되어 있습니다. 움직임을 보려면 Lucide 애니메이션을 선택하세요.</translation>
+        <location filename="../../launcher/welcome_dialog.py" line="1460"/>
+        <source>Les icônes de ce pack restent fixes ; choisissez Lucide Animées pour les voir s&apos;animer.</source>
+        <translation>이 팩의 아이콘은 고정되어 있습니다. 움직임을 보려면 Lucide 애니메이션을 선택하세요.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1403"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1464"/>
         <source>Les animations sont réduites : l&apos;icône reste fixe. Désactivez « Réduire les animations » pour la voir bouger.</source>
         <translation>애니메이션이 줄어든 상태입니다: 아이콘이 고정되어 있습니다. 움직임을 보려면 애니메이션 줄이기를 끄세요.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1407"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1468"/>
         <source>Survolez l&apos;icône : elle s&apos;anime lorsque les animations sont actives.</source>
         <translation>아이콘 위로 커서를 이동하세요. 애니메이션이 켜져 있으면 움직입니다.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1431"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1492"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: 카탈로그가 곧 제공됩니다. 영어, 그다음 프랑스어로 대체됩니다.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="856"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1297"/>
+        <location filename="../../launcher/welcome_dialog.py" line="887"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1346"/>
         <source>Choisissez votre langue</source>
         <translation>언어 선택</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1275"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1324"/>
         <source>Suivant</source>
         <translation>다음</translation>
     </message>
@@ -8420,32 +8458,32 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
         <translation>미리보기를 사용할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="304"/>
+        <location filename="../../ui/widgets.py" line="305"/>
         <source>disponible</source>
         <translation>사용 가능</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="304"/>
+        <location filename="../../ui/widgets.py" line="305"/>
         <source>facultatif ou incomplet</source>
         <translation>선택사항이거나 불완전함</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="305"/>
+        <location filename="../../ui/widgets.py" line="306"/>
         <source>introuvable ou en erreur</source>
         <translation>찾을 수 없거나 오류가 있음</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="305"/>
+        <location filename="../../ui/widgets.py" line="306"/>
         <source>information</source>
         <translation>정보</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="306"/>
+        <location filename="../../ui/widgets.py" line="307"/>
         <source>état inconnu</source>
         <translation>알 수 없는 상태</translation>
     </message>
     <message>
-        <location filename="../../ui/table_widgets.py" line="238"/>
+        <location filename="../../ui/table_widgets.py" line="262"/>
         <source>Aucun élément</source>
         <translation>항목 없음</translation>
     </message>
@@ -8592,7 +8630,7 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>_TabCloseButton</name>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="1114"/>
+        <location filename="../../launcher/atlas_widgets.py" line="1421"/>
         <source>Fermer l&apos;onglet</source>
         <translation>탭 닫기</translation>
     </message>

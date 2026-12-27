@@ -11,11 +11,14 @@ from PySide6.QtCore import (
     QEvent,
     QModelIndex,
     QObject,
+    QPoint,
+    QRect,
+    QRectF,
     QSortFilterProxyModel,
     Qt,
     Signal,
 )
-from PySide6.QtGui import QBrush, QColor, QFontMetrics, QKeyEvent, QPalette
+from PySide6.QtGui import QBrush, QColor, QFontMetrics, QKeyEvent, QPainter, QPalette
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
@@ -30,7 +33,7 @@ from PySide6.QtWidgets import (
 
 from azimut.ui import icons
 from azimut.ui.selection import attach_row_marker, paint_row_markers
-from azimut.ui.theme import connect_theme, scaled, token
+from azimut.ui.theme import connect_theme, hover_veil, scaled, token
 from azimut.ui.widget_common import _themed
 
 
@@ -160,17 +163,21 @@ class RowTableModel(QAbstractTableModel):
 
 
 class _ColoredRowDelegate(QStyledItemDelegate):
-    """Garde le fond et le texte d'origine d'une ligne quand elle est sélectionnée."""
+    """Garde le fond et le texte d'origine d'une ligne sélectionnée ou survolée."""
+
+    @staticmethod
+    def _row_background(index) -> QBrush:
+        """Fond sémantique de la ligne, ou bande alternée quand elle n'en a pas."""
+        background = index.data(Qt.ItemDataRole.BackgroundRole)
+        if isinstance(background, QBrush) and background.style() != Qt.BrushStyle.NoBrush:
+            return background
+        # Qt perd la bande alternee d'une ligne selectionnee et la repeint
+        # avec le fond de base, plus clair. On repose la couleur de la ligne.
+        return QBrush(QColor(token("surface_alt" if index.row() % 2 else "surface")))
 
     def paint(self, painter, option, index) -> None:  # noqa: N802 - API Qt
         if option.state & QStyle.StateFlag.State_Selected:
-            background = index.data(Qt.ItemDataRole.BackgroundRole)
-            if not isinstance(background, QBrush):
-                # Qt perd la bande alternee d'une ligne selectionnee et la repeint
-                # avec le fond de base, plus clair. On repose la couleur de la ligne.
-                background = QBrush(QColor(token(
-                    "surface_alt" if index.row() % 2 else "surface")))
-            painter.fillRect(option.rect, background)
+            painter.fillRect(option.rect, self._row_background(index))
             foreground = index.data(Qt.ItemDataRole.ForegroundRole)
             if isinstance(foreground, QBrush):
                 option.palette.setBrush(QPalette.ColorRole.Text, foreground)
@@ -180,6 +187,12 @@ class _ColoredRowDelegate(QStyledItemDelegate):
                              | QStyle.StateFlag.State_MouseOver)
             super().paint(painter, quiet, index)
             return
+        if option.state & QStyle.StateFlag.State_MouseOver:
+            # La règle de survol de DataTable est transparente (la vue peint sa
+            # pastille sur toute la ligne) : sans reposer le fond de la ligne, la
+            # cellule survolée retomberait sur le fond de la vue et perdrait sa
+            # couleur verte, rouge ou ambre.
+            painter.fillRect(option.rect, self._row_background(index))
         super().paint(painter, option, index)
 
 
@@ -191,8 +204,13 @@ class DataTable(QTableView):
 
     data_model: RowTableModel
 
+    # Pastille de survol : même retrait et même arrondi qu'un choix de menu déroulant.
+    HOVER_INSET = 5
+    HOVER_RADIUS = 6
+
     def __init__(self, columns: list[Column], parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self.setObjectName("DataTable")
         self.data_model = RowTableModel(columns, self)
         self._columns = list(columns)
         self._proxy = QSortFilterProxyModel(self)
@@ -233,6 +251,12 @@ class DataTable(QTableView):
         self.selectionModel().selectionChanged.connect(
             lambda *_: self.selectionRowsChanged.emit(self.selected_rows()))
         self.doubleClicked.connect(self._on_double_clicked)
+        self._hover_row = -1
+        self._hover_pos: QPoint | None = None
+        self.data_model.modelReset.connect(self._sync_hover)
+        self._proxy.layoutChanged.connect(self._sync_hover)
+        for bar in (self.verticalScrollBar(), self.horizontalScrollBar()):
+            bar.valueChanged.connect(self._sync_hover)
         connect_theme(self, self._on_theme_changed)
 
         self._empty_text = QCoreApplication.translate("Widgets", "Aucun élément")
@@ -266,10 +290,66 @@ class DataTable(QTableView):
         self._empty_label.setText(self._empty_text)
         self._sync_empty_state()
 
+    # ── Survol ────────────────────────────────────────────────────────────────
+    def hovered_row(self) -> int:
+        """Ligne affichée sous la souris, ou -1 hors des lignes."""
+        return self._hover_row
+
+    def _set_hover_row(self, row: int) -> None:
+        if row == self._hover_row:
+            return
+        previous, self._hover_row = self._hover_row, row
+        for candidate in (previous, row):
+            if 0 <= candidate < self._proxy.rowCount():
+                rect = self.visualRect(self._proxy.index(candidate, 0))
+                if rect.isValid():
+                    self.viewport().update(
+                        QRect(0, rect.y(), self.viewport().width(), rect.height()))
+
+    def _reset_hover(self, *_args: object) -> None:
+        self._hover_pos = None
+        self._set_hover_row(-1)
+
+    def _sync_hover(self, *_args: object) -> None:
+        if self._hover_pos is None:
+            return
+        index = self.indexAt(self._hover_pos)
+        self._set_hover_row(index.row() if index.isValid() else -1)
+
     # ── Mise en page ──────────────────────────────────────────────────────────
     def paintEvent(self, event) -> None:  # noqa: N802
         super().paintEvent(event)
+        self._paint_hover_pill(event)
         paint_row_markers(self, event)
+
+    def _paint_hover_pill(self, event) -> None:
+        """Pastille arrondie sur toute la ligne survolée, par-dessus la surface native.
+
+        Le voile translucide laisse lire la couleur d'état ; la ligne choisie n'en
+        reçoit pas (sa marque orange suffit). Le texte reste celui peint par Qt.
+        """
+        row = self._hover_row
+        if row < 0 or row >= self._proxy.rowCount():
+            return
+        selection = self.selectionModel()
+        if selection is not None and selection.isSelected(self._proxy.index(row, 0)):
+            return
+        rect = self.visualRect(self._proxy.index(row, 0))
+        if not rect.isValid() or not rect.intersects(event.rect()):
+            return
+        inset_x, inset_y = scaled(self.HOVER_INSET), scaled(1)
+        pill = QRectF(0, rect.y(), self.viewport().width(), rect.height()).adjusted(
+            inset_x, inset_y, -inset_x, -inset_y)
+        if pill.width() <= 0 or pill.height() <= 0:
+            return
+        painter = QPainter(self.viewport())
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setClipRect(event.rect())
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(hover_veil()))
+        radius = scaled(self.HOVER_RADIUS)
+        painter.drawRoundedRect(pill, radius, radius)
+        painter.end()
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
@@ -287,6 +367,8 @@ class DataTable(QTableView):
         barre horizontale de 1 px.
         """
         result = super().viewportEvent(event)
+        if event.type() == QEvent.Type.Leave and hasattr(self, "_hover_row"):
+            self._reset_hover()
         if event.type() == QEvent.Type.Resize and hasattr(self, "_empty_label"):
             self._fit_columns()
             self._sync_empty_state()
@@ -379,6 +461,21 @@ class DataTable(QTableView):
         if index.isValid():
             self.rowActivated.emit(self._proxy.mapToSource(index).row())
 
+    def mouseMoveEvent(self, event) -> None:  # noqa: N802 - API Qt
+        super().mouseMoveEvent(event)
+        self._hover_pos = event.position().toPoint()
+        self._sync_hover()
+
+    def leaveEvent(self, event) -> None:  # noqa: N802 - API Qt
+        if hasattr(self, "_hover_row"):
+            self._reset_hover()
+        super().leaveEvent(event)
+
+    def hideEvent(self, event) -> None:  # noqa: N802 - API Qt
+        if hasattr(self, "_hover_row"):
+            self._reset_hover()
+        super().hideEvent(event)
+
     def keyPressEvent(self, event: QKeyEvent) -> None:
         if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
             current = self.currentIndex()
@@ -393,4 +490,5 @@ class DataTable(QTableView):
         self.verticalHeader().setDefaultSectionSize(scaled(28))
         self.horizontalHeader().setMinimumSectionSize(max(28, scaled(28)))
         self._fit_columns()
+        self._sync_hover()                     # les lignes ont changé de hauteur au zoom
         self.viewport().update()

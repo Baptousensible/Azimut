@@ -321,11 +321,14 @@ dist/Azimut/Azimut --selftest rapport.json && python packaging/check_selftest.py
   Azimut les lance comme programmes séparés, mais redistribuer ces binaires impose de pouvoir fournir leurs
   sources : `bin/<plateforme>/BINARIES-SOURCES.txt`, joint au paquet, indique l'origine exacte (URL + empreinte).
 - PySide6 / Qt : LGPL v3. ExifTool et Perl : licence Perl / Artistic.
-- Icônes : Papicons (MIT) et lucide-animated (MIT). Le texte MIT est livré dans
-  `azimut/resources/icons_animated/` ; les paquets PyInstaller contiennent aussi `LICENSE` et
+- Icônes : Papicons (MIT) et lucide-animated (MIT), Solar (CC BY 4.0, attribution obligatoire) et
+  Vadivam (MIT). Les textes sont livrés dans `azimut/resources/icons_animated/`,
+  `azimut/resources/icons_solar/` (avec l'attribution dans son `README.md`) et
+  `azimut/resources/icons_vadivam/` ; les paquets PyInstaller contiennent aussi `LICENSE` et
   `THIRD_PARTY_NOTICES.md` à leur racine (ou dans `Contents/Resources` du bundle macOS).
 - `THIRD_PARTY_NOTICES.md`, finalisé, récapitule tous les composants tiers (FFmpeg GPL, PySide6 LGPL, polices
-  OFL, icônes MIT) ; `packaging/build.py` et les scripts de paquet refusent un paquet sans `LICENSE` ni notice.
+  OFL, icônes MIT et CC BY 4.0) ; `packaging/build.py` et les scripts de paquet refusent un paquet sans
+  `LICENSE` ni notice.
 
 (Je ne suis pas juriste : en cas de doute pour une diffusion large ou commerciale, faites valider ce point.)
 

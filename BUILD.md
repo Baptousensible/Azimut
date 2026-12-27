@@ -309,9 +309,12 @@ Pistes de réduction de la taille, sans retirer de codec :
 2. Ouvrir chaque module depuis Azimut : un module absent du paquet apparaît avec une carte désactivée.
 3. Sous macOS, vérifier que les binaires sont retrouvés dans le bundle (`app_root()` = `sys._MEIPASS`).
 4. Vérifier que `azimut/resources/icons_animated/` contient les 33 SVG et
-   `LICENSE-lucide-animated.txt`, et que `THIRD_PARTY_NOTICES.md` et `LICENSE` sont présents à la
-   racine du produit (ou dans `Contents/Resources` du bundle macOS) ; `packaging/build.py` le
-   contrôle et échoue si un élément manque.
+   `LICENSE-lucide-animated.txt`, que `azimut/resources/icons_solar/` et
+   `azimut/resources/icons_vadivam/` contiennent chacun les 106 SVG avec leur licence
+   (`LICENSE-CC-BY-4.0.txt`, `LICENSE-Vadivam.txt`) et leur README, et que
+   `THIRD_PARTY_NOTICES.md` et `LICENSE` sont présents à la racine du produit (ou dans
+   `Contents/Resources` du bundle macOS) ; `packaging/build.py` le contrôle et échoue si un
+   élément manque.
 5. Aucune écriture à côté de l'exécutable : préférences, historique et journaux sont dans les dossiers utilisateur.
 
 ## Licences
@@ -327,8 +330,11 @@ par `packaging/build.py` et les scripts de paquet.
 - **PySide6 / Qt** : LGPL v3 (respecter les obligations de relink et d'information) ;
 - **ExifTool** et **Perl portable** : licence Perl / Artistic ;
 - **Papicons** : MIT (thème d'icônes historique) et **lucide-animated** : MIT (thème « Lucide Animées ») ;
-  le texte intégral de lucide-animated est dans
-  `azimut/resources/icons_animated/LICENSE-lucide-animated.txt`, embarqué dans les distributions
+  **Solar** (480 Design, via icons-d2) : **CC BY 4.0**, attribution obligatoire (voir
+  `azimut/resources/icons_solar/README.md`) ; **Vadivam** (Praveen Juge, via icons-d2) : MIT ;
+  les textes intégraux sont dans `azimut/resources/icons_animated/LICENSE-lucide-animated.txt`,
+  `azimut/resources/icons_solar/LICENSE-CC-BY-4.0.txt` et
+  `azimut/resources/icons_vadivam/LICENSE-Vadivam.txt`, embarqués dans les distributions
   PyInstaller et dans les données du paquet Python ;
 - **Polices** dérivées de Noto Sans / Noto Sans Mono / Noto Sans Arabic / Hebrew / Devanagari :
   SIL Open Font License 1.1 (`OFL*.txt` dans `azimut/resources/fonts/`).

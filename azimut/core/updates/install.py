@@ -8,7 +8,6 @@ from __future__ import annotations
 import os
 import platform
 import re
-import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -17,6 +16,7 @@ from pathlib import Path
 from typing import Mapping
 
 from azimut.core.arch import windows_process_arch
+from azimut.core.system_tools import find_system_tool
 from azimut.core.updates.launchers import resolve_appimage_file
 
 INNO_APP_ID = "{6E2B8C1A-4F37-4D59-A1C8-3B9E7D50F2A4}"
@@ -139,8 +139,11 @@ def mark_downloaded(path: Path) -> None:
         except OSError:
             return
     elif sys.platform == "darwin":
+        xattr = find_system_tool("xattr")
+        if xattr is None:
+            return
         try:
-            subprocess.run(["xattr", "-w", "com.apple.quarantine",
+            subprocess.run([xattr, "-w", "com.apple.quarantine",
                             "0081;00000000;Azimut;", str(path)],
                            capture_output=True, timeout=5, check=False)
         except (OSError, subprocess.SubprocessError):
@@ -180,12 +183,12 @@ _PACKAGE_TOOL_FALLBACKS = {
 
 
 def _find_package_tool(name: str) -> str | None:
-    """Cherche un outil de paquet dans PATH puis à ses emplacements système habituels.
+    """Cherche un outil de paquet dans les seuls dossiers système, jamais dans PATH.
 
-    Un lancement depuis le menu ou Discover peut hériter d'un PATH réduit : ne pas
-    trouver ``rpm`` ne signifie pas que l'installation n'est pas un paquet RPM.
+    Un lancement depuis le menu ou Discover peut hériter d'un PATH réduit ou modifié :
+    les emplacements système fixes restent trouvables sans faire confiance au PATH.
     """
-    found = shutil.which(name)
+    found = find_system_tool(name)
     if found:
         return found
     for candidate in _PACKAGE_TOOL_FALLBACKS.get(name, ()):

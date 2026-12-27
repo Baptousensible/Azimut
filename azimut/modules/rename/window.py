@@ -140,6 +140,7 @@ class RenameWindow(ModuleWindow):
             self.tr("Annuler le dernier renommage"), self._undo_last, kind="secondary",
             tooltip=self.tr("Rend leur ancien nom aux fichiers du dernier renommage"),
             button_class=HoldConfirmButton)
+        self._undo_btn.set_action_icon("arrow-left")
         self.add_action_button(self.tr("Exporter le plan (CSV)…"), self._export_plan, kind="secondary")
         self.show_binary_status(("exiftool", "ffmpeg"))
         self._ensure_exiftool(quiet=False)

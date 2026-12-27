@@ -892,15 +892,31 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
                 # Si la largeur disponible ne permet pas ce format à cette hauteur,
                 # cette disposition est écartée au profit d'une autre.
                 golden_width = round(min_height * GOLDEN_RATIO)
-                if golden_width > min(cell_width, max_width):
-                    continue
+                if golden_width <= min(cell_width, max_width):
+                    width = golden_width
+                else:
+                    # Colonne plus étroite que le format minimal : on ne l'accepte
+                    # que si le contenu dépasse vraiment la hauteur dorée (zoom
+                    # élevé). Sinon, inutile de casser le nombre d'or.
+                    narrow_width = min(cell_width, max_width)
+                    narrow_needed = max((card.content_height(narrow_width)
+                                         for card in self._card_order), default=0)
+                    if narrow_needed <= height:
+                        continue
+                    width = narrow_width
                 height = min_height
-                width = golden_width
             # Hauteur réellement réclamée par le contenu à cette largeur (les taglines
             # se replient) : elle grandit avec le zoom, contrairement à un seuil figé.
             needed = max((card.content_height(width) for card in self._card_order), default=0)
-            if width < min_width or height < needed:
+            if width < min_width:
                 continue
+            if height < needed:
+                # Un zoom élevé peut demander quelques pixels de plus que le format
+                # doré sans pour autant justifier de perdre une colonne : si la rangée
+                # disponible les offre, la carte s'allonge un peu et garde sa colonne.
+                if needed > cell_height:
+                    continue
+                height = needed
             block_height = rows * height + row_gap * (rows - 1)
             candidates.append((columns, width, height, block_height / space))
         if candidates:

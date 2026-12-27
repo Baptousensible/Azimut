@@ -91,6 +91,7 @@ class TagsWindow(ModuleWindow):
     def __init__(self, spec: ModuleSpec, parent: QWidget | None = None) -> None:
         super().__init__(spec, parent)
         self.set_run_label(self.tr("Appliquer les modifications"))
+        self.set_run_icon("check")
         self._files: list[eng.FileTags] = []
         self._index: dict[str, int] = {}
         self._current_index: int | None = None
@@ -127,6 +128,7 @@ class TagsWindow(ModuleWindow):
             self.tr("Annuler la dernière application"), self._undo_last, kind="secondary",
             tooltip=self.tr("Rétablit les valeurs d'avant la dernière application"),
             button_class=HoldConfirmButton)
+        self._undo_btn.set_action_icon("arrow-left")
         self._init_binary()
         self._refresh_undo_button()
 

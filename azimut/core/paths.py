@@ -87,8 +87,8 @@ def user_log_dir() -> Path:
 
 
 def user_cache_dir() -> Path:
-    """Cache : ``<user_data_dir>/cache``."""
-    return _ensure(user_data_dir() / "cache")
+    """Cache privé : ``<user_data_dir>/cache``, réservé au propriétaire (0700)."""
+    return _ensure_private(user_data_dir() / "cache")
 
 
 def update_cache_dir() -> Path:

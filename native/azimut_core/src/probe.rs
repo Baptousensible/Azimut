@@ -5,7 +5,7 @@
 //! repli Python (Pillow ou ffprobe) garde alors son comportement et ses messages.
 
 use std::fs::File;
-use std::io::{Read, Seek, SeekFrom};
+use std::io::{BufReader, Read, Seek, SeekFrom};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -269,51 +269,62 @@ fn parse_png(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)>
     Some((w, h, orientation.unwrap_or(1), Some(is_animated)))
 }
 
-/// Saute les sous-blocs GIF jusqu'au terminateur (octet 0), sans un `seek` par bloc.
+/// Saute les sous-blocs GIF jusqu'au terminateur (octet 0), via un lecteur tamponné.
 ///
-/// Les tailles sont lues dans une fenêtre de 4 Kio : un GIF forgé de millions de petits
-/// sous-blocs ne provoque plus qu'un `seek` par fenêtre au lieu d'un par bloc.
-fn skip_gif_subblocks(file: &mut File, mut pos: u64, len: u64) -> Option<u64> {
-    let mut window = [0u8; 4096];
-    let mut window_start = 0u64;
-    let mut filled = 0usize;
+/// Les petits sous-blocs sont consommés dans le tampon de `BufReader` sans appel système
+/// par bloc ; les gros blocs sont sautés par `seek`. Un GIF forgé de millions de petits
+/// blocs coûte donc un parcours mémoire, pas des millions de `lseek`/`read`.
+fn skip_gif_subblocks<R: Read + Seek>(reader: &mut R, mut pos: u64, len: u64) -> Option<u64> {
+    let mut discard = [0u8; 256];
+    let mut blocks = 0u64;
     loop {
         if pos >= len {
             return None;
         }
-        if pos < window_start || pos - window_start >= filled as u64 {
-            window_start = pos;
-            let wanted = (len - pos).min(window.len() as u64) as usize;
-            file.seek(SeekFrom::Start(pos)).ok()?;
-            let mut read = 0usize;
-            while read < wanted {
-                match file.read(&mut window[read..wanted]) {
-                    Ok(0) => break,
-                    Ok(amount) => read += amount,
-                    Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
-                    Err(_) => return None,
-                }
-            }
-            filled = read;
-            if filled == 0 {
-                return None;
-            }
+        blocks += 1;
+        if blocks > MAX_GIF_BLOCKS {
+            return None;
         }
-        let amount = window[(pos - window_start) as usize] as u64;
+        let mut size = [0u8; 1];
+        reader.read_exact(&mut size).ok()?;
         pos += 1;
+        let amount = size[0] as u64;
         if amount == 0 {
             return Some(pos);
         }
-        pos = pos.checked_add(amount)?;
-        if pos > len {
+        let next = pos.checked_add(amount)?;
+        if next > len {
             return None;
         }
+        if amount <= discard.len() as u64 {
+            reader.read_exact(&mut discard[..amount as usize]).ok()?;
+        } else {
+            reader.seek(SeekFrom::Current(amount as i64)).ok()?;
+        }
+        pos = next;
     }
 }
 
+fn skip_gif_bytes<R: Read>(reader: &mut R, mut amount: u64) -> Option<()> {
+    let mut discard = [0u8; 768];
+    while amount > 0 {
+        let chunk = amount.min(discard.len() as u64) as usize;
+        reader.read_exact(&mut discard[..chunk]).ok()?;
+        amount -= chunk as u64;
+    }
+    Some(())
+}
+
+/// Nombre maximal de blocs (images et extensions) lus dans un GIF.
+/// Une animation réelle reste très loin de cette borne ; au-delà, l'en-tête est refusé
+/// pour qu'un fichier forgé ne retienne pas un thread de sonde trop longtemps.
+const MAX_GIF_BLOCKS: u64 = 1_000_000;
+
 fn parse_gif(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)> {
+    file.seek(SeekFrom::Start(0)).ok()?;
+    let mut reader = BufReader::with_capacity(8192, file);
     let mut head = [0u8; 13];
-    read_at(file, 0, &mut head)?;
+    reader.read_exact(&mut head).ok()?;
     if &head[..6] != b"GIF87a" && &head[..6] != b"GIF89a" {
         return None;
     }
@@ -330,17 +341,18 @@ fn parse_gif(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)>
         if pos > len {
             return None;
         }
+        skip_gif_bytes(&mut reader, table)?;
     }
     let mut frames = 0u32;
     let mut guard = 0u64;
     let mut trailer_seen = false;
     while pos < len {
         guard += 1;
-        if guard > 10_000_000 {
+        if guard > MAX_GIF_BLOCKS {
             return None;
         }
         let mut tag = [0u8; 1];
-        read_at(file, pos, &mut tag)?;
+        reader.read_exact(&mut tag).ok()?;
         pos += 1;
         match tag[0] {
             0x3B => {
@@ -352,7 +364,7 @@ fn parse_gif(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)>
                     return None;
                 }
                 let mut descriptor = [0u8; 9];
-                read_at(file, pos, &mut descriptor)?;
+                reader.read_exact(&mut descriptor).ok()?;
                 pos += 9;
                 let local = descriptor[8];
                 if local & 0x80 != 0 {
@@ -361,20 +373,25 @@ fn parse_gif(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)>
                     if pos > len {
                         return None;
                     }
+                    skip_gif_bytes(&mut reader, table)?;
                 }
                 if pos >= len {
                     return None;
                 }
+                let mut minimum_code_size = [0u8; 1];
+                reader.read_exact(&mut minimum_code_size).ok()?;
                 pos += 1; // taille minimale du code LZW
-                pos = skip_gif_subblocks(file, pos, len)?;
+                pos = skip_gif_subblocks(&mut reader, pos, len)?;
                 frames = frames.checked_add(1)?;
             }
             0x21 => {
                 if pos >= len {
                     return None;
                 }
+                let mut label = [0u8; 1];
+                reader.read_exact(&mut label).ok()?;
                 pos += 1; // étiquette d'extension
-                pos = skip_gif_subblocks(file, pos, len)?;
+                pos = skip_gif_subblocks(&mut reader, pos, len)?;
             }
             _ => return None,
         }
@@ -1292,6 +1309,24 @@ mod tests {
         data
     }
 
+    fn gif_bytes_avec_tables_de_couleurs(width: u16, height: u16) -> Vec<u8> {
+        let mut data = Vec::new();
+        data.extend_from_slice(b"GIF89a");
+        data.extend_from_slice(&width.to_le_bytes());
+        data.extend_from_slice(&height.to_le_bytes());
+        data.extend_from_slice(&[0x81, 0, 0]); // table globale de 4 couleurs
+        data.extend_from_slice(&[0x11; 12]);
+        data.push(0x2C);
+        data.extend_from_slice(&[0, 0, 0, 0]);
+        data.extend_from_slice(&width.to_le_bytes());
+        data.extend_from_slice(&height.to_le_bytes());
+        data.push(0x80); // table locale de 2 couleurs
+        data.extend_from_slice(&[0x22; 6]);
+        data.push(2); // taille minimale du code LZW
+        data.extend_from_slice(&[1, 0xAA, 0, 0x3B]); // sous-bloc + trailer
+        data
+    }
+
     fn jpeg_bytes(width: u16, height: u16, orientation: u16) -> Vec<u8> {
         let mut tiff = Vec::from(*b"II*\0");
         tiff.extend_from_slice(&8u32.to_le_bytes());
@@ -1401,6 +1436,11 @@ mod tests {
         assert_eq!(
             image_probe_path(gif.to_str().unwrap()),
             Some((16, 9, 1, Some(false)))
+        );
+        let colors = folder.write("couleurs.gif", &gif_bytes_avec_tables_de_couleurs(20, 10));
+        assert_eq!(
+            image_probe_path(colors.to_str().unwrap()),
+            Some((20, 10, 1, Some(false)))
         );
     }
 

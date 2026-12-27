@@ -3,15 +3,36 @@ from __future__ import annotations
 
 import math
 import sys
-from PySide6.QtCore import QCoreApplication, QEasingCurve, QElapsedTimer, QEvent, QPoint, QPointF, QRectF, QSize, Qt, QVariantAnimation, Signal
-from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPainterPath, QPen, QPixmap
-from PySide6.QtWidgets import QApplication, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QStyleFactory, QTabBar, QToolButton, QWidget
+from typing import NamedTuple
+from PySide6.QtCore import QCoreApplication, QEasingCurve, QElapsedTimer, QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt, QVariantAnimation, Signal
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QMouseEvent, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtWidgets import QApplication, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QStyleFactory, QTabBar, QToolButton, QVBoxLayout, QWidget
 from azimut.core.module_spec import ModuleSpec
 from azimut.launcher.dashboard import safe_resolve
 from azimut.ui import icons
 from azimut.ui.glass import GlassTabBar, HoverIcon
-from azimut.ui.theme import ThemeManager, connect_theme, scaled, token
+from azimut.ui.theme import TITLE_SIZE_RATIO, ThemeManager, connect_theme, point_size_floor, scaled, token
 from azimut.ui.widgets import GOLDEN_RATIO, Card, StatusChip, plain_tooltip
+
+
+class _CardMetrics(NamedTuple):
+    """Métriques du contenu d'une carte pour un zoom et une largeur donnés."""
+
+    card_scale: float
+    margin_x: int
+    margin_y: int
+    tile: int
+    icon_box: int
+    icon_px: int
+    gap: int
+    head_gap: int
+    arrow: int
+    body_pt: float
+    title_pt: float
+    tagline_pt: float
+    measure: int
+    wrap: bool
+
 
 class ModuleCard(Card):
     """Carte d'un module : icône, nom, tagline, pastilles de binaires, bouton « Ouvrir »."""
@@ -24,6 +45,16 @@ class ModuleCard(Card):
     CARD_MAX_WIDTH = 520
     CARD_MIN_HEIGHT = 148
     CARD_MAX_HEIGHT = 320
+    # Largeur de référence au zoom 100 % : les métriques du contenu y valent leur
+    # taille de base. Au-delà (grand écran), une carte plus large fait grandir un peu
+    # titre, tuile, marges et interlignes ; en deçà, on ne rapetisse pas sous
+    # l'échelle du zoom pour garder le texte lisible.
+    BASE_WIDTH = 280
+    MAX_CONTENT_SCALE = 1.30
+    TILE_SIZE = 36
+    TILE_BG_TOKEN = "accent_bg"
+    ICON_TOKEN = "focus"
+    ARROW_ICON = "arrow-right"
     # La carte étant survolée longtemps, sa boucle respire plus lentement que les
     # animations de boutons : 1,5× la durée propre de l'icône (630 à 1500 ms).
     ICON_LOOP_FACTOR = 1.5
@@ -44,6 +75,15 @@ class ModuleCard(Card):
         self._error = ""
         self.chips: dict[str, StatusChip] = {}
         self.setAcceptDrops(True)
+        self._metrics: _CardMetrics | None = None
+        self._footer_wrapped = False
+        self._arrow_key: tuple | None = None
+        zoom = ThemeManager.instance().zoom()
+        frame = self._frame_factor(zoom)
+        self._icon_px = max(1, round(20 * frame))
+        self._icon_box = max(1, round(28 * frame))
+        self._tile_side = max(1, round(self.TILE_SIZE * frame))
+        self._arrow_px = max(8, round(14 * frame))
 
         self._icon_base = QPixmap()
         self._icon_progress = 0.0
@@ -56,13 +96,24 @@ class ModuleCard(Card):
         self._icon_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._icon_anim.valueChanged.connect(self._on_icon_frame)
         self.icon_label = QLabel()
-        self.icon_label.setFixedSize(scaled(28), scaled(28))
+        self.icon_label.setFixedSize(self._icon_box, self._icon_box)
         self.icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._apply_icon()
+        self.icon_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        # Tuile arrondie autour du pictogramme : elle ancre l'identité de l'outil et
+        # donne à chaque carte le même point d'entrée visuel, quelle que soit sa taille.
+        self.icon_tile = QLabel()
+        self.icon_tile.setFixedSize(self._tile_side, self._tile_side)
+        self.icon_tile.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        tile_layout = QVBoxLayout(self.icon_tile)
+        tile_layout.setContentsMargins(0, 0, 0, 0)
+        tile_layout.setSpacing(0)
+        tile_layout.addWidget(self.icon_label, 0, Qt.AlignmentFlag.AlignCenter)
         self.name_label = QLabel(spec.name)
         self.name_label.setObjectName("ModuleName")
         head = QHBoxLayout()
-        head.addWidget(self.icon_label)
+        head.setContentsMargins(0, 0, 0, 0)
+        self._head_layout = head
+        head.addWidget(self.icon_tile, 0, Qt.AlignmentFlag.AlignVCenter)
         head.addWidget(self.name_label, 1)
         self.body_layout.addLayout(head)
 
@@ -74,30 +125,42 @@ class ModuleCard(Card):
         self._sync_header_alignment()
 
         self.chips_layout = QHBoxLayout()
+        self.chips_layout.setContentsMargins(0, 0, 0, 0)
         for name in spec.requires:
             chip = StatusChip(name, "neutre")
             chip.setProperty("quiet", True)
             self.chips[name] = chip
-            self.chips_layout.addWidget(chip)
-        self.chips_layout.addStretch(1)
-        self.body_layout.addLayout(self.chips_layout)
-
+            self.chips_layout.addWidget(chip, 0, Qt.AlignmentFlag.AlignVCenter)
         self.error_label = QLabel("")
         self.error_label.setTextFormat(Qt.TextFormat.PlainText)
         self.error_label.setWordWrap(True)
         self.error_label.hide()
-        self.body_layout.addWidget(self.error_label)
 
         self.open_button = QPushButton(self.tr("Ouvrir"))
         self.open_button.setProperty("kind", "ghost")   # six CTA primaires se neutralisaient
         self.open_button.installEventFilter(self)
         self.open_button.clicked.connect(self._on_open_button_clicked)
         self._button_ctrl = False
-        foot = QHBoxLayout()
-        foot.addStretch(1)
-        foot.addWidget(self.open_button)
+
+        # Pied de carte : les binaires requis à gauche, l'action à droite. Sur une
+        # carte étroite (zoom réduit, traduction longue), l'action passe sous les
+        # pastilles au lieu de les écraser ou de sortir de la carte.
+        self._footer_row = QHBoxLayout()
+        self._footer_row.setContentsMargins(0, 0, 0, 0)
+        self._footer_row.addLayout(self.chips_layout)
+        self._footer_row.addStretch(1)
+        self._footer_row.addWidget(self.open_button)
+        self._footer_stack = QHBoxLayout()
+        self._footer_stack.setContentsMargins(0, 0, 0, 0)
+        self._footer_stack.addStretch(1)
+        self.footer_layout = QVBoxLayout()
+        self.footer_layout.setContentsMargins(0, 0, 0, 0)
+        self.footer_layout.setSpacing(0)
+        self.footer_layout.addLayout(self._footer_row)
+
+        self.body_layout.addWidget(self.error_label)
         self.body_layout.addStretch(1)            # contenu aligné en haut quand la carte voisine est plus haute
-        self.body_layout.addLayout(foot)
+        self.body_layout.addLayout(self.footer_layout)
         # Carte cliquable et utilisable au clavier : la cible ne se limite plus au bouton.
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -115,11 +178,31 @@ class ModuleCard(Card):
             | Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignAbsolute
         self.name_label.setAlignment(align)
         self.tagline_label.setAlignment(align)
+        error = getattr(self, "error_label", None)
+        if error is not None:
+            error.setAlignment(align)
+
+    def _sync_open_icon(self) -> None:
+        """Flèche du bouton « Ouvrir », orientée selon le sens de lecture."""
+        if not hasattr(self, "open_button"):
+            return
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        name = "arrow-left" if rtl else self.ARROW_ICON
+        enabled = self.open_button.isEnabled()
+        color = token(self.ICON_TOKEN if enabled else "muted")
+        key = (name, color, self._arrow_px)
+        if key == self._arrow_key:
+            return
+        self._arrow_key = key
+        self.open_button.setIcon(icons.icon(name, color, self._arrow_px,
+                                            disabled_color=token("muted")))
+        self.open_button.setIconSize(QSize(self._arrow_px, self._arrow_px))
 
     def changeEvent(self, event) -> None:  # noqa: N802 - API Qt
         super().changeEvent(event)
         if event.type() == QEvent.Type.LayoutDirectionChange:
             self._sync_header_alignment()
+            self._sync_open_icon()
 
     # ── état ──
     def is_failed(self) -> bool:
@@ -137,7 +220,7 @@ class ModuleCard(Card):
             chip.setProperty("quiet", True)
             chip.setToolTip(plain_tooltip(self._error))
             self.chips["__error__"] = chip
-            self.chips_layout.insertWidget(0, chip)
+            self.chips_layout.insertWidget(0, chip, 0, Qt.AlignmentFlag.AlignVCenter)
         self.open_button.setEnabled(False)
         self.setAcceptDrops(False)
         self._set_drag_over(False)
@@ -158,13 +241,16 @@ class ModuleCard(Card):
 
     def _apply_icon(self) -> None:
         """Pictogramme SVG sur une tuile teintée ; un texte (ou emoji) sans SVG correspondant sert de repli."""
+        running = self._icon_anim.state() == self._icon_anim.State.Running
+        progress = self._icon_progress if running else 0.0
         self._icon_anim.stop()
         self._icon_anim.setLoopCount(1)
         self._icon_progress = 0.0
         self._icon_frame = None
         self._icon_clock.invalidate()
         if icons.available(self.spec.icon):
-            self._icon_base = icons.pixmap(self.spec.icon, scaled(20), token("muted"))
+            self._icon_base = icons.pixmap(self.spec.icon, self._icon_px,
+                                           token(self.ICON_TOKEN))
             self.icon_label.setText("")
             self.icon_label.setPixmap(self._icon_base)
             self.icon_label.setStyleSheet("background: transparent;")
@@ -172,8 +258,15 @@ class ModuleCard(Card):
             self._icon_base = QPixmap()
             self.icon_label.setPixmap(QPixmap())
             self.icon_label.setText(self.spec.icon)
-            self.icon_label.setStyleSheet(f"font-size: {scaled(20)}px; background: transparent; color: "
-                                         f"{token('muted')};")
+            self.icon_label.setStyleSheet(f"font-size: {self._icon_px}px; background: transparent; color: "
+                                         f"{token(self.ICON_TOKEN)};")
+        # Un redimensionnement ou un changement de thème pendant le survol ne coupe
+        # pas le mouvement de l'icône : la boucle reprend à la même phase.
+        if running and not self._icon_base.isNull() and icons.motion_enabled():
+            self._start_icon_loop()
+            if progress > 0.001:
+                self._icon_anim.setCurrentTime(
+                    round(progress * self._icon_anim.duration()))
 
     def enterEvent(self, event) -> None:  # noqa: N802 - API Qt
         super().enterEvent(event)
@@ -229,8 +322,8 @@ class ModuleCard(Card):
                 and self._icon_clock.elapsed() < self.ICON_FRAME_MS):
             return
         self._icon_clock.restart()
-        # Le libellé fait 28 px pour une icône de 20 : composer dans cette boîte donne
-        # 4 px de marge transparente et le saut de l'épingle Takeout ne touche plus le bord.
+        # Le libellé offre une marge transparente autour de l'icône : composer dans
+        # cette boîte garde le saut de l'épingle Takeout dans ses bords.
         base_side = round(self._icon_base.width() / max(1.0, self._icon_base.devicePixelRatio()))
         padding = max(0.0, (self.icon_label.width() - base_side) / 2.0)
         pixmap = icons.hovered_pixmap(self._icon_base, self.spec.icon, self._icon_progress,
@@ -244,6 +337,217 @@ class ModuleCard(Card):
         self.icon_label.setPixmap(pixmap)
 
 
+    @staticmethod
+    def _frame_factor(zoom: float) -> float:
+        """Échelle des marges, de la tuile et des interlignes.
+
+        En dessous de 100 %, elle suit le zoom pour que la carte reste compacte.
+        Au-dessus, elle croît moins vite que le texte (racine carrée du zoom) : à
+        150 %, les marges et la tuile ne prennent pas assez de place pour repousser
+        la carte hors de son format doré.
+        """
+        zoom = max(0.01, float(zoom))
+        return zoom if zoom <= 1.0 else zoom ** 0.5
+
+    def _visible_chips(self) -> list[QWidget]:
+        chips: list[QWidget] = []
+        for index in range(self.chips_layout.count()):
+            widget = self.chips_layout.itemAt(index).widget()
+            if widget is not None and not widget.isHidden():
+                chips.append(widget)
+        return chips
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 - API Qt
+        """Largeur plancher utile, indépendante de la taille affichée de la carte.
+
+        La largeur d'une rangée unique pastilles + bouton ne doit pas devenir le
+        plancher de la carte, sinon la grille perd une colonne sur un écran moyen
+        alors que le pied sait se replier.
+        """
+        base = super().minimumSizeHint()
+        manager = ThemeManager.instance()
+        zoom = max(0.01, float(manager.zoom()))
+        frame = self._frame_factor(zoom)
+        body_pt = max(point_size_floor(manager.base_point_size()),
+                      manager.base_point_size() * zoom)
+        title_font = QFont(self.font())
+        title_font.setPointSizeF(max(point_size_floor(manager.base_point_size()),
+                                     round(body_pt * TITLE_SIZE_RATIO, 1)))
+        title_font.setWeight(QFont.Weight.DemiBold)
+        name_w = QFontMetrics(title_font).horizontalAdvance(self.name_label.text()) + 2
+        head = max(1, round(self.TILE_SIZE * frame)) + max(2, round(12 * frame)) + name_w
+        tag_font = QFont(self.font())
+        tag_font.setPointSizeF(round(body_pt, 1))
+        tag_fm = QFontMetrics(tag_font)
+        words = self.tagline_label.text().split()
+        tagline = max((tag_fm.horizontalAdvance(word) for word in words), default=0) + 2
+        error_words = self.error_label.text().split() if not self.error_label.isHidden() else []
+        error_min = max((tag_fm.horizontalAdvance(word) for word in error_words), default=0) + 2
+        self.open_button.ensurePolished()
+        button = self.open_button.minimumSizeHint().width()
+        chips = 0
+        for chip in self._visible_chips():
+            chip.ensurePolished()
+            chips = max(chips, chip.minimumSizeHint().width())
+        margin_x = max(1, round(18 * frame))
+        width = max(head, tagline, error_min, button, chips) + 2 * margin_x
+        return QSize(width, base.height())
+
+    def _footer_sizes(self, gap: int, arrow: int) -> tuple[int, int, int, int]:
+        """Largeur et hauteur des pastilles et du bouton pour le pied de carte.
+
+        Les pastilles et le bouton ne dépendent que du zoom, du thème et de la
+        langue : pour une même échelle, seule la taille de la flèche peut changer.
+        """
+        chips = self._visible_chips()
+        for chip in chips:
+            chip.ensurePolished()
+        chips_width = 0
+        chips_height = 0
+        if chips:
+            chips_width = (sum(chip.sizeHint().width() for chip in chips)
+                           + gap * (len(chips) - 1))
+            chips_height = max(chip.sizeHint().height() for chip in chips)
+        self.open_button.ensurePolished()
+        hint = self.open_button.sizeHint()
+        button_width = hint.width()
+        if not self.open_button.icon().isNull():
+            # La largeur du bouton inclut la flèche : on remplace sa taille actuelle
+            # par celle des métriques visées.
+            button_width += arrow - self.open_button.iconSize().width()
+        return chips_width, chips_height, button_width, hint.height()
+
+    def _metrics_for(self, width: int) -> _CardMetrics:
+        """Calcule les métriques sans modifier la carte (fonction pure de zoom, largeur)."""
+        manager = ThemeManager.instance()
+        zoom = max(0.01, float(manager.zoom()))
+        base_width = max(1.0, self.BASE_WIDTH * zoom)
+        measure_width = int(width) if width > 0 else max(1, round(base_width))
+        card_scale = max(1.0, min(self.MAX_CONTENT_SCALE, measure_width / base_width))
+        boost = (card_scale - 1.0) / (self.MAX_CONTENT_SCALE - 1.0)
+        frame = self._frame_factor(zoom)
+
+        def px(base: float) -> int:
+            return max(1, round(base * frame * card_scale))
+
+        margin_x, margin_y = px(18), px(12)
+        tile, icon_box, icon_px = px(self.TILE_SIZE), px(28), px(20)
+        gap, head_gap = max(2, px(8)), max(2, px(12))
+        arrow = max(8, round(14 * frame))
+        floor = point_size_floor(manager.base_point_size())
+        body_pt = max(floor, manager.base_point_size() * zoom)
+        title_pt = max(floor, round(body_pt * TITLE_SIZE_RATIO * (1.0 + 0.16 * boost), 1))
+        tagline_pt = max(floor, round(body_pt * (1.0 + 0.08 * boost), 1))
+        # Mesure de lecture : sur une grande carte, la tagline se replie avant de
+        # traverser toute la largeur et reste lisible d'un seul coup d'œil.
+        font = QFont(self.font())
+        font.setPointSizeF(tagline_pt)
+        measure = max(1, round(QFontMetrics(font).averageCharWidth() * 40))
+        inner = max(1, measure_width - 2 * margin_x)
+        chips_w, chips_h, btn_w, _btn_h = self._footer_sizes(gap, arrow)
+        wrap = chips_h > 0 and chips_w + gap + btn_w > inner
+        return _CardMetrics(card_scale, margin_x, margin_y, tile, icon_box, icon_px,
+                            gap, head_gap, arrow, body_pt, title_pt, tagline_pt,
+                            measure, wrap)
+
+    @staticmethod
+    def _wrapped_text_height(text: str, font: QFont, width: int) -> int:
+        """Hauteur d'un texte replié à cette largeur ; même mesure que QLabel."""
+        if not text:
+            return 0
+        rect = QFontMetrics(font).boundingRect(
+            QRect(0, 0, max(1, int(width)), 1_000_000),
+            int(Qt.TextFlag.TextWordWrap), text)
+        return rect.height()
+
+    def _height_for(self, width: int, metrics: _CardMetrics) -> int:
+        """Hauteur réclamée par le contenu à cette largeur, sans modifier la carte."""
+        zoom = max(0.01, float(ThemeManager.instance().zoom()))
+        measure_width = int(width) if width > 0 else max(1, round(self.BASE_WIDTH * zoom))
+        inner = max(1, measure_width - 2 * metrics.margin_x)
+        base_font = QFont(self.font())
+        title_font = QFont(base_font)
+        title_font.setPointSizeF(metrics.title_pt)
+        title_font.setWeight(QFont.Weight.DemiBold)
+        head_h = max(metrics.tile, QFontMetrics(title_font).height())
+        tag_font = QFont(base_font)
+        tag_font.setPointSizeF(metrics.tagline_pt)
+        tag_w = max(1, min(inner, metrics.measure))
+        tag_h = self._wrapped_text_height(self.tagline_label.text(), tag_font, tag_w)
+        visible_items = 3          # en-tête, tagline, pied
+        error_h = 0
+        if not self.error_label.isHidden():
+            error_font = QFont(base_font)
+            error_font.setPointSizeF(metrics.body_pt)
+            error_h = self._wrapped_text_height(self.error_label.text(), error_font, inner)
+            visible_items += 1
+        _chips_w, chips_h, _btn_w, btn_h = self._footer_sizes(metrics.gap, metrics.arrow)
+        if metrics.wrap:
+            footer_h = btn_h + metrics.gap + chips_h
+        else:
+            footer_h = max(btn_h, chips_h)
+        return (2 * metrics.margin_y + head_h + tag_h + error_h + footer_h
+                + (visible_items - 1) * metrics.gap)
+
+    def _apply_metrics(self, metrics: _CardMetrics, *, force: bool = False,
+                       refresh_icon: bool = False) -> None:
+        """Applique les métriques calculées : seule fonction qui modifie la carte."""
+        changed = force or metrics != self._metrics
+        if not changed:
+            return
+        old_icon_px = self._icon_px
+        self._metrics = metrics
+        self._arrow_px = metrics.arrow
+        self.layout().setContentsMargins(metrics.margin_x, metrics.margin_y,
+                                         metrics.margin_x, metrics.margin_y)
+        self.layout().setSpacing(metrics.gap)
+        self.body_layout.setSpacing(metrics.gap)
+        self._head_layout.setSpacing(metrics.head_gap)
+        self.chips_layout.setSpacing(metrics.gap)
+        self._footer_row.setSpacing(metrics.gap)
+        self._footer_stack.setSpacing(metrics.gap)
+        self._set_footer_wrapped(metrics.wrap)
+        self.footer_layout.setSpacing(metrics.gap if metrics.wrap else 0)
+        if self.icon_tile.width() != metrics.tile or self.icon_tile.height() != metrics.tile:
+            self.icon_tile.setFixedSize(metrics.tile, metrics.tile)
+        self._tile_side = metrics.tile
+        if self.icon_label.width() != metrics.icon_box or self.icon_label.height() != metrics.icon_box:
+            self.icon_label.setFixedSize(metrics.icon_box, metrics.icon_box)
+        self._icon_box = metrics.icon_box
+        self._icon_px = metrics.icon_px
+        self._style_icon_tile()
+        self.name_label.setStyleSheet(
+            f"font-size: {metrics.title_pt:g}pt; font-weight: 600;")
+        self.tagline_label.setStyleSheet(
+            f"color: {token('muted')}; font-size: {metrics.tagline_pt:g}pt;")
+        self.tagline_label.setMaximumWidth(metrics.measure)
+        self._sync_open_icon()
+        if refresh_icon or metrics.icon_px != old_icon_px:
+            self._apply_icon()
+        self.layout().invalidate()
+
+    def _style_icon_tile(self) -> None:
+        radius = max(2, round(self._tile_side * 0.30))
+        self.icon_tile.setStyleSheet(
+            f"background-color: {token(self.TILE_BG_TOKEN)}; border-radius: {radius}px;")
+
+    def _set_footer_wrapped(self, wrapped: bool) -> None:
+        wrapped = bool(wrapped)
+        if wrapped == self._footer_wrapped:
+            return
+        if wrapped:
+            self._footer_row.removeWidget(self.open_button)
+            self._footer_stack.addWidget(self.open_button)
+            self.footer_layout.addLayout(self._footer_stack)
+        else:
+            self._footer_stack.removeWidget(self.open_button)
+            self._footer_row.addWidget(self.open_button)
+            self.footer_layout.removeItem(self._footer_stack)
+        self._footer_wrapped = wrapped
+        self.footer_layout.setSpacing(self._footer_row.spacing() if wrapped else 0)
+        self.footer_layout.invalidate()
+        self.updateGeometry()
+
     def set_card_geometry(self, width: int, height: int) -> None:
         """Applique la taille au nombre d'or calculée par la page des outils.
 
@@ -252,28 +556,31 @@ class ModuleCard(Card):
         vaut une rangée plus haute (et une page qui défile) qu'un bouton rogné.
         """
         width = max(1, int(width))
+        metrics = self._metrics_for(width)
         # Aucune tolérance retirée : la marge de 4 px se prenait sur la tagline repliée,
         # qui perdait sa dernière ligne (29 px pour 32 requis à 100 %).
-        roomy = self.content_height(width)
+        roomy = self._height_for(width, metrics)
+        self._apply_metrics(metrics)
         self._card_size = (width, max(1, int(height), roomy))
         self.setFixedSize(*self._card_size)
 
     def content_height(self, width: int) -> int:
-        """Hauteur réellement réclamée par le contenu à cette largeur (0 si inconnue)."""
-        needed = self.layout().totalHeightForWidth(width)
-        return needed if needed > 0 else 0
+        """Hauteur réclamée par le contenu à cette largeur ; ne modifie pas la carte."""
+        width = int(width)
+        if width <= 0:
+            return 0
+        metrics = self._metrics_for(width)
+        return max(0, self._height_for(width, metrics))
 
     def restyle(self, _name: str = "") -> None:
-        side = scaled(28)
-        if self.icon_label.width() != side or self.icon_label.height() != side:
-            self.icon_label.setFixedSize(side, side)
+        width = self._card_size[0] if self._card_size else 0
+        metrics = self._metrics_for(width)
+        self._apply_metrics(metrics, force=True, refresh_icon=True)
         if self._card_size is None:
             self.setMinimumHeight(scaled(self.CARD_MIN_HEIGHT))
         else:
             self.setFixedSize(*self._card_size)
-        self._apply_icon()
-        muted = f"color: {token('muted')};"
-        self.tagline_label.setStyleSheet(muted)
+        self._sync_header_alignment()
         self.error_label.setStyleSheet(f"color: {token('err_txt')};")
 
     # ── ouverture (souris, clavier) ──

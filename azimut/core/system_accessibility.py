@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import configparser
 import os
-import shutil
 import subprocess
 import sys
 import threading
@@ -17,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from azimut.core.logs import get_logger
+from azimut.core.system_tools import find_system_tool
 
 log = get_logger(__name__)
 
@@ -55,7 +55,7 @@ def _store_gsettings(key: tuple[str, str], value: str | None) -> None:
 def _run_gsettings(schema: str, key: str) -> str | None:
     """Lance ``gsettings get`` une fois ; la valeur brute ou None s'il est indisponible."""
     value: str | None = None
-    executable = shutil.which("gsettings")
+    executable = find_system_tool("gsettings", allow_local=True)
     if executable is not None:
         try:
             result = subprocess.run(
@@ -261,7 +261,7 @@ def _macos_read(key: str) -> str | None:
     cached = _MACOS_CACHE.get(cache_key)
     if cached is not None and now - cached[0] < _GSETTINGS_TTL:
         return cached[1]
-    executable = shutil.which("defaults")
+    executable = find_system_tool("defaults", allow_local=True)
     value: str | None = None
     if executable is not None:
         args = ([executable, "read", "-g", "AppleInterfaceStyle"] if key == "__appearance__"

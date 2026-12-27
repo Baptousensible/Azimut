@@ -19,8 +19,8 @@ from azimut.core.prefs import Preferences
 from azimut.ui import app as app_module
 from azimut.ui import theme as theme_module
 from azimut.ui.theme import (
-    MIN_POINT_SIZE, TOKEN_NAMES, ThemeManager, build_qss, calibrated_zoom, glass_style, palette,
-    point_size_floor, scaled, token,
+    MIN_POINT_SIZE, TOKEN_NAMES, ThemeManager, build_qss, calibrated_zoom, glass_style, hover_veil,
+    palette, point_size_floor, scaled, token,
 )
 
 
@@ -146,6 +146,8 @@ def test_light_primary_button_keeps_its_orange_with_a_light_label():
 def test_palette_unknown_theme():
     with pytest.raises(ValueError):
         palette("sepia")
+    with pytest.raises(ValueError):
+        hover_veil("sepia")
 
 
 def test_icon_theme_is_persisted_reloaded_and_normalized(manager, prefs):
@@ -158,6 +160,15 @@ def test_icon_theme_is_persisted_reloaded_and_normalized(manager, prefs):
     reloaded = Preferences(prefs.path)
     assert reloaded.get("icon_theme") == "animated"
     assert ThemeManager(reloaded).icon_theme() == "animated"
+
+    manager.set_icon_theme("solar")
+    assert manager.icon_theme() == "solar"
+    assert Preferences(prefs.path).get("icon_theme") == "solar"
+    manager.set_icon_theme("vadivam")
+    assert manager.icon_theme() == "vadivam"
+    assert ThemeManager(Preferences(prefs.path)).icon_theme() == "vadivam"
+    assert theme_module.normalize_icon_theme(" Solar ") == "solar"
+    assert theme_module.normalize_icon_theme("VADIVAM") == "vadivam"
 
     manager.set_icon_theme("lucide")                  # ancienne clé du thème remplacé
     assert manager.icon_theme() == "animated"
@@ -349,6 +360,66 @@ def test_selected_table_row_keeps_its_alternate_background(manager, qt_app, styl
     finally:
         manager.set_selection_style("bar")
         table.close()
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_hovered_table_cell_keeps_its_row_colour(manager, qt_app, theme):
+    """Le survol pose un voile translucide : la couleur verte, rouge ou ambre reste lisible."""
+    from azimut.ui.widgets import Column, DataTable
+
+    manager.set_theme(theme)
+    manager.apply(qt_app)
+    table = DataTable([Column("name", "Nom", width=420)])
+    table.data_model.set_rows([{"name": "a"}, {"name": "b"}, {"name": "c", "_tag": "err"}])
+    table.resize(520, 200)
+    table.show()
+    try:
+        veil = hover_veil(theme)
+        alpha = veil.alphaF()
+        for row, base in ((0, "surface"), (1, "surface_alt"), (2, "err_bg")):
+            rect = table.visualRect(table.model().index(row, 0))
+            x, y = 320, rect.center().y()
+            QTest.mouseMove(table.viewport(), QPoint(5, table.viewport().height() - 2))
+            qt_app.processEvents()
+            QTest.mouseMove(table.viewport(), QPoint(x, y))
+            qt_app.processEvents()
+            image = table.viewport().grab().toImage()
+            background = QColor(token(base))
+            expected = QColor(
+                round(veil.red() * alpha + background.red() * (1 - alpha)),
+                round(veil.green() * alpha + background.green() * (1 - alpha)),
+                round(veil.blue() * alpha + background.blue() * (1 - alpha)))
+            assert _same_pixel(image, x, y, expected.name()), (row, base)
+            assert not _same_pixel(image, x, y, token("secondary")), (row, base)
+    finally:
+        table.close()
+
+
+def test_item_hover_uses_a_translucent_veil():
+    """Le survol des tableaux et arbres est un voile, plus un aplat opaque qui blanchit la case."""
+    for theme in ("light", "dark"):
+        veil = hover_veil(theme)
+        hexa = f"#{veil.alpha():02x}{veil.red():02x}{veil.green():02x}{veil.blue():02x}"
+        assert ("QTableView::item:hover, QTreeView::item:hover, QListView::item:hover "
+                f"{{ background-color: {hexa}; }}") in build_qss(theme)
+
+
+def test_result_grid_headers_follow_the_dropdown_plate():
+    """Les en-têtes des grilles de résultats se fondent dans la plaque, sans séparateurs."""
+    for theme in ("light", "dark"):
+        qss = build_qss(theme)
+        rule = next(block for block in qss.split("}")
+                    if "QTableView#DataTable QHeaderView::section" in block)
+        for selector in ("QTableView#DataTable QHeaderView::section",
+                         "QTreeView#DedupTree QHeaderView::section",
+                         "QTreeView#ScopeTree QHeaderView::section"):
+            assert selector in rule
+        assert "background-color: transparent" in rule
+        assert f"color: {palette(theme)['muted']}" in rule
+        assert "border-right" not in rule
+        assert "border-bottom: 1px solid" in rule
+        # Le tableau peint sa propre pastille de survol sur la ligne.
+        assert "QTableView#DataTable::item:hover { background-color: transparent; }" in qss
 
 
 def test_tree_current_row_marker_handles_the_branch_column(manager, qt_app):

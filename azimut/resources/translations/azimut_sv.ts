@@ -4,8 +4,7 @@
 <context>
     <name>ActionMorphOverlay</name>
     <message>
-        <location filename="../../ui/action_morph.py" line="874"/>
-        <location filename="../../ui/action_morph.py" line="974"/>
+        <location filename="../../ui/action_morph.py" line="398"/>
         <source>Annulation demandée…</source>
         <translation>Avbokning begärd…</translation>
     </message>
@@ -27,7 +26,7 @@
 <context>
     <name>AppearancePreview</name>
     <message>
-        <location filename="../../ui/appearance_preview.py" line="43"/>
+        <location filename="../../ui/appearance_preview.py" line="46"/>
         <source>Aperçu en direct des réglages d&apos;apparence</source>
         <translation>Liveförhandsvisning av utseendeinställningar</translation>
     </message>
@@ -81,7 +80,7 @@
     </message>
     <message>
         <location filename="../../launcher/atlas_window.py" line="339"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1374"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1435"/>
         <source>Version {version}</source>
         <translation>Version {version}</translation>
     </message>
@@ -113,7 +112,7 @@
         <translation>Loggar och historik</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="1143"/>
+        <location filename="../../launcher/atlas_widgets.py" line="1450"/>
         <source>Ce module n&apos;a pas pu être chargé.</source>
         <translation>Denna modul kunde inte laddas.</translation>
     </message>
@@ -234,32 +233,32 @@
         <translation>Inga moduler tillgängliga.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="939"/>
+        <location filename="../../launcher/atlas_window.py" line="955"/>
         <source>Binaire(s) requis introuvable(s) : {list}. Indiquez leur chemin dans « Préférences… » ou déposez-les dans le dossier bin/.</source>
         <translation>Obligatorisk(a) binär(er) hittades inte: {list}. Ange deras sökväg i &quot;Inställningar...&quot; eller släpp dem i papperskorgen/mappen.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="986"/>
+        <location filename="../../launcher/atlas_window.py" line="1002"/>
         <source>Merci !</source>
         <translation>TACK!</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1175"/>
+        <location filename="../../launcher/atlas_window.py" line="1191"/>
         <source>Fermer les {count} onglets sélectionnés</source>
         <translation>Stäng valda {count} flikar</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1177"/>
+        <location filename="../../launcher/atlas_window.py" line="1193"/>
         <source>Fermer l&apos;onglet</source>
         <translation>Stäng fliken</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1187"/>
+        <location filename="../../launcher/atlas_window.py" line="1203"/>
         <source>{count} onglets sélectionnés — glissez pour les déplacer, Suppr pour les fermer.</source>
         <translation>{count} markerade flikar — dra för att flytta dem, Radera för att stänga dem.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1334"/>
+        <location filename="../../launcher/atlas_window.py" line="1350"/>
         <source>Impossible d&apos;ouvrir {name}.
 
 {message}</source>
@@ -268,54 +267,54 @@
 {message}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1369"/>
+        <location filename="../../launcher/atlas_window.py" line="1385"/>
         <source>Les fichiers n&apos;ont pas pu être transmis au module.</source>
         <translation>Filerna kunde inte överföras till modulen.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1490"/>
+        <location filename="../../launcher/atlas_window.py" line="1506"/>
         <source>Relance impossible</source>
         <translation>Omstart misslyckades</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1491"/>
+        <location filename="../../launcher/atlas_window.py" line="1507"/>
         <source>Azimut n&apos;a pas pu être relancé automatiquement. Fermez puis rouvrez l&apos;application.</source>
         <translation>Azimut kunde inte startas om automatiskt. Stäng och öppna programmet igen.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1511"/>
+        <location filename="../../launcher/atlas_window.py" line="1527"/>
         <source>Traitements en cours</source>
         <translation>Uppgifter pågående</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1512"/>
+        <location filename="../../launcher/atlas_window.py" line="1528"/>
         <source>Traitement en cours dans :
 {modules}</source>
         <translation>Kör i:
 {modules}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1515"/>
+        <location filename="../../launcher/atlas_window.py" line="1531"/>
         <source>Fermer ces onglets interrompra les traitements en cours.</source>
         <translation>Om du stänger dessa flikar avbryts den aktuella behandlingen.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1517"/>
+        <location filename="../../launcher/atlas_window.py" line="1533"/>
         <source>Fermer cet onglet interrompra le traitement en cours.</source>
         <translation>Att stänga denna flik kommer att stoppa den körande uppgiften.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1519"/>
+        <location filename="../../launcher/atlas_window.py" line="1535"/>
         <source>Fermer Azimut interrompra les traitements en cours.</source>
         <translation>Att stänga Azimut kommer att stoppa de pågående uppgifterna.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1521"/>
+        <location filename="../../launcher/atlas_window.py" line="1537"/>
         <source>Fermer quand même</source>
         <translation>Stäng ändå</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1522"/>
+        <location filename="../../launcher/atlas_window.py" line="1538"/>
         <source>Annuler</source>
         <translation>Avbryt</translation>
     </message>
@@ -787,239 +786,239 @@
 <context>
     <name>ConvertWindow</name>
     <message>
-        <location filename="../../modules/convert/window.py" line="50"/>
+        <location filename="../../modules/convert/window.py" line="51"/>
         <source>Fichier</source>
         <translation>Fil</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="51"/>
+        <location filename="../../modules/convert/window.py" line="52"/>
         <source>Type</source>
         <translation>Slag</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="55"/>
+        <location filename="../../modules/convert/window.py" line="56"/>
         <source>Format et qualité</source>
         <translation>Format och kvalitet</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="56"/>
+        <location filename="../../modules/convert/window.py" line="57"/>
         <source>État</source>
         <translation>Ange</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="57"/>
+        <location filename="../../modules/convert/window.py" line="58"/>
         <source>Progression</source>
         <translation>Framsteg</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="61"/>
+        <location filename="../../modules/convert/window.py" line="62"/>
         <source>Tous</source>
         <translation>Alla</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="62"/>
+        <location filename="../../modules/convert/window.py" line="63"/>
         <source>Images</source>
         <translation>Bilder</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="63"/>
+        <location filename="../../modules/convert/window.py" line="64"/>
         <source>Vidéos</source>
         <translation>Videor</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="64"/>
+        <location filename="../../modules/convert/window.py" line="65"/>
         <source>Audios</source>
         <translation>Ljud</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="65"/>
+        <location filename="../../modules/convert/window.py" line="66"/>
         <source>Fichiers volumineux</source>
         <translation>Stora filer</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="70"/>
+        <location filename="../../modules/convert/window.py" line="71"/>
         <source>gris</source>
         <translation>grå</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="71"/>
+        <location filename="../../modules/convert/window.py" line="72"/>
         <source>bleu</source>
         <translation>blå</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="72"/>
+        <location filename="../../modules/convert/window.py" line="73"/>
         <source>violet</source>
         <translation>purpur</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="73"/>
+        <location filename="../../modules/convert/window.py" line="74"/>
         <source>orange</source>
         <translation>orange</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="89"/>
+        <location filename="../../modules/convert/window.py" line="90"/>
         <source>Image</source>
         <translation>Bild</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="90"/>
+        <location filename="../../modules/convert/window.py" line="91"/>
         <source>Vidéo</source>
         <translation>Video</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="91"/>
+        <location filename="../../modules/convert/window.py" line="92"/>
         <source>Audio</source>
         <translation>Audio</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="92"/>
+        <location filename="../../modules/convert/window.py" line="93"/>
         <source>Autre</source>
         <translation>Andra</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="95"/>
+        <location filename="../../modules/convert/window.py" line="96"/>
         <source>En attente</source>
         <translation>På is</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="96"/>
+        <location filename="../../modules/convert/window.py" line="97"/>
         <source>En cours</source>
         <translation>Pågår</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="97"/>
+        <location filename="../../modules/convert/window.py" line="98"/>
         <source>Terminé</source>
         <translation>Färdig</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="98"/>
+        <location filename="../../modules/convert/window.py" line="99"/>
         <source>Déjà converti</source>
         <translation>Redan konverterad</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="99"/>
+        <location filename="../../modules/convert/window.py" line="100"/>
         <source>Encodeur manquant</source>
         <translation>Encoder saknas</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="100"/>
+        <location filename="../../modules/convert/window.py" line="101"/>
         <source>Non pris en charge</source>
         <translation>Stöds inte</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="101"/>
+        <location filename="../../modules/convert/window.py" line="102"/>
         <source>Erreur</source>
         <translation>Fel</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="102"/>
+        <location filename="../../modules/convert/window.py" line="103"/>
         <source>Annulé</source>
         <translation>Avbruten</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="103"/>
+        <location filename="../../modules/convert/window.py" line="104"/>
         <source>Source conservée</source>
         <translation>Källan bevarad</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="104"/>
+        <location filename="../../modules/convert/window.py" line="105"/>
         <source>Copié</source>
         <translation>Kopiera</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="105"/>
+        <location filename="../../modules/convert/window.py" line="106"/>
         <source>JSON non copié</source>
         <translation>JSON har inte kopierats</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="124"/>
+        <location filename="../../modules/convert/window.py" line="125"/>
         <source>Niveau</source>
         <translation>Nivå</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="125"/>
+        <location filename="../../modules/convert/window.py" line="126"/>
         <source>Effort</source>
         <translation>Insats</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="126"/>
+        <location filename="../../modules/convert/window.py" line="127"/>
         <source>Compression</source>
         <translation>Kompression</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="127"/>
+        <location filename="../../modules/convert/window.py" line="128"/>
         <source>Profil</source>
         <translation>Profil</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="128"/>
+        <location filename="../../modules/convert/window.py" line="129"/>
         <source>Preset</source>
         <translation>Förinställningar</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="129"/>
+        <location filename="../../modules/convert/window.py" line="130"/>
         <source>Distance</source>
         <translation>Avstånd</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="130"/>
+        <location filename="../../modules/convert/window.py" line="131"/>
         <source>Qualité</source>
         <translation>Kvalitet</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="131"/>
+        <location filename="../../modules/convert/window.py" line="132"/>
         <source>Threads</source>
         <translation>Trådar</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="302"/>
+        <location filename="../../modules/convert/window.py" line="303"/>
         <source>Démarrer la conversion</source>
         <translation>Starta konvertering</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="303"/>
+        <location filename="../../modules/convert/window.py" line="304"/>
         <source>Conversion en cours…</source>
         <translation>Konvertering pågår…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="325"/>
+        <location filename="../../modules/convert/window.py" line="326"/>
         <source>Glissez ici des fichiers ou des dossiers à convertir
 (ou cliquez pour parcourir)</source>
         <translation>Dra filer eller mappar för att konvertera hit
 (eller klicka för att bläddra)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="329"/>
+        <location filename="../../modules/convert/window.py" line="330"/>
         <source>Annuler l&apos;analyse du son</source>
         <translation>Avbryt ljudanalysen</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="330"/>
+        <location filename="../../modules/convert/window.py" line="331"/>
         <source>Annuler l&apos;analyse du son en cours</source>
         <translation>Avbryt den pågående ljudanalysen</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="338"/>
+        <location filename="../../modules/convert/window.py" line="339"/>
         <source>Afficher :</source>
         <translation>Display :</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="354"/>
+        <location filename="../../modules/convert/window.py" line="355"/>
         <source>Taille minimale des fichiers affichés</source>
         <translation>Minsta storlek på visade filer</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="363"/>
+        <location filename="../../modules/convert/window.py" line="364"/>
         <source>Taille personnalisée…</source>
         <translation>Anpassad storlek...</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="368"/>
+        <location filename="../../modules/convert/window.py" line="369"/>
         <source>Retirer la sélection</source>
         <translation>Ta bort markering</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="369"/>
+        <location filename="../../modules/convert/window.py" line="370"/>
         <source>Vider la liste</source>
         <translation>Rensa lista</translation>
     </message>
@@ -1305,7 +1304,7 @@ Fil(er):
         <translation>JSONs med datum och position skrivna till den konverterade filen kopieras inte till utdatamappen. Ingenting raderas: JSON finns kvar i källmappen. Den andra JSON-filen kopieras.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="184"/>
+        <location filename="../../modules/convert/window.py" line="185"/>
         <location filename="../../modules/convert/window.py" line="512"/>
         <location filename="../../modules/convert/window.py" line="628"/>
         <location filename="../../modules/convert/window.py" line="629"/>
@@ -1313,12 +1312,12 @@ Fil(er):
         <translation>Inställningar</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="53"/>
+        <location filename="../../modules/convert/window.py" line="54"/>
         <source>Taille avant</source>
         <translation>Framstorlek</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="54"/>
+        <location filename="../../modules/convert/window.py" line="55"/>
         <source>Taille après</source>
         <translation>Storlek efter</translation>
     </message>
@@ -1747,7 +1746,7 @@ Ta bort dem? De återskapas vid nästa konvertering; ingen annan fil påverkas o
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1788"/>
+        <location filename="../../ui/controls.py" line="1892"/>
         <source>Copié</source>
         <translation>Kopiera</translation>
     </message>
@@ -1755,12 +1754,12 @@ Ta bort dem? De återskapas vid nästa konvertering; ingen annan fil påverkas o
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2135"/>
+        <location filename="../../ui/controls.py" line="2274"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Klicka för att starta om 10 sekunder. Klicka igen eller håll knappen nedtryckt för att avbryta nedräkningen.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2310"/>
+        <location filename="../../ui/controls.py" line="2473"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Tid kvar: {seconds} s</translation>
     </message>
@@ -1892,17 +1891,17 @@ Ta bort dem? De återskapas vid nästa konvertering; ingen annan fil påverkas o
 <context>
     <name>DedupWindow</name>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1718"/>
+        <location filename="../../modules/dedup/window.py" line="1723"/>
         <source>Choisir le journal d&apos;une quarantaine</source>
         <translation>Att välja dagbok för en karantän</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1719"/>
+        <location filename="../../modules/dedup/window.py" line="1724"/>
         <source>Journal (journal.csv);;Fichiers CSV (*.csv)</source>
         <translation>Logg (journal.csv);;CSV-filer (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="723"/>
+        <location filename="../../modules/dedup/window.py" line="724"/>
         <source>Importer un dossier</source>
         <translation>Importera en mapp</translation>
     </message>
@@ -1958,13 +1957,13 @@ Ta bort dem? De återskapas vid nästa konvertering; ingen annan fil påverkas o
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="44"/>
-        <location filename="../../modules/dedup/window.py" line="182"/>
+        <location filename="../../modules/dedup/window.py" line="183"/>
         <source>Tous</source>
         <translation>Alla</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="45"/>
-        <location filename="../../modules/dedup/window.py" line="190"/>
+        <location filename="../../modules/dedup/window.py" line="191"/>
         <source>Doublons exacts</source>
         <translation>Exakta dubbletter</translation>
     </message>
@@ -1975,7 +1974,7 @@ Ta bort dem? De återskapas vid nästa konvertering; ingen annan fil påverkas o
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="47"/>
-        <location filename="../../modules/dedup/window.py" line="213"/>
+        <location filename="../../modules/dedup/window.py" line="214"/>
         <source>Live Photos</source>
         <translation>Livefoton</translation>
     </message>
@@ -2011,13 +2010,13 @@ Ta bort dem? De återskapas vid nästa konvertering; ingen annan fil påverkas o
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="59"/>
-        <location filename="../../modules/dedup/window.py" line="853"/>
+        <location filename="../../modules/dedup/window.py" line="858"/>
         <source>Garder</source>
         <translation>Hålla</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="60"/>
-        <location filename="../../modules/dedup/window.py" line="855"/>
+        <location filename="../../modules/dedup/window.py" line="860"/>
         <source>Supprimer</source>
         <translation>RADERA</translation>
     </message>
@@ -2098,7 +2097,7 @@ Ta bort dem? De återskapas vid nästa konvertering; ingen annan fil påverkas o
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="82"/>
-        <location filename="../../modules/dedup/window.py" line="1653"/>
+        <location filename="../../modules/dedup/window.py" line="1658"/>
         <source>Appliquer les modifications</source>
         <translation>Tillämpa ändringar</translation>
     </message>
@@ -2118,37 +2117,37 @@ Ta bort dem? De återskapas vid nästa konvertering; ingen annan fil påverkas o
         <translation>Ersätter karantänfiler från dess log.csv</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="90"/>
+        <location filename="../../modules/dedup/window.py" line="91"/>
         <source>Exporter le rapport…</source>
         <translation>Exportera rapporten...</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="91"/>
+        <location filename="../../modules/dedup/window.py" line="92"/>
         <source>Enregistre le rapport complet des groupes en CSV</source>
         <translation>Sparar hela grupprapporten som CSV</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="109"/>
+        <location filename="../../modules/dedup/window.py" line="110"/>
         <source>Dossiers</source>
         <translation>Mappar</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="110"/>
+        <location filename="../../modules/dedup/window.py" line="111"/>
         <source>Dossier A :</source>
         <translation>Mapp A:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="111"/>
+        <location filename="../../modules/dedup/window.py" line="112"/>
         <source>Dossier B (facultatif) :</source>
         <translation>Mapp B (valfritt):</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="113"/>
+        <location filename="../../modules/dedup/window.py" line="114"/>
         <source>Protéger A (référence)</source>
         <translation>Skydda A (referens)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="114"/>
+        <location filename="../../modules/dedup/window.py" line="115"/>
         <source>Protéger A (référence)
 Fermé, les fichiers de A ne sont jamais proposés à la suppression.
 Cliquez pour ouvrir ou fermer le cadenas.</source>
@@ -2157,12 +2156,12 @@ Stängt, A:s filer erbjuds aldrig för radering.
 Klicka för att öppna eller stänga hänglåset.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="117"/>
+        <location filename="../../modules/dedup/window.py" line="118"/>
         <source>Protéger B (comparaison)</source>
         <translation>Skydda B (jämförelse)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="118"/>
+        <location filename="../../modules/dedup/window.py" line="119"/>
         <source>Protéger B (comparaison)
 Fermé, les fichiers de B ne sont jamais proposés à la suppression.
 Cliquez pour ouvrir ou fermer le cadenas.</source>
@@ -2171,401 +2170,401 @@ Stängt, B:s filer erbjuds aldrig för radering.
 Klicka för att öppna eller stänga hänglåset.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="134"/>
+        <location filename="../../modules/dedup/window.py" line="135"/>
         <source>Échange les dossiers A et B</source>
         <translation>Byt ut mappar A och B</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="135"/>
+        <location filename="../../modules/dedup/window.py" line="136"/>
         <source>Inverser les dossiers A et B</source>
         <translation>Vänd om mappar A och B</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="157"/>
-        <location filename="../../modules/dedup/window.py" line="165"/>
+        <location filename="../../modules/dedup/window.py" line="158"/>
+        <location filename="../../modules/dedup/window.py" line="166"/>
         <source>Options</source>
         <translation>Alternativ</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="157"/>
+        <location filename="../../modules/dedup/window.py" line="158"/>
         <source>Résultats</source>
         <translation>Resultat</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="170"/>
+        <location filename="../../modules/dedup/window.py" line="171"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Inkludera undermappar</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="172"/>
+        <location filename="../../modules/dedup/window.py" line="173"/>
         <source>Photos, vidéos et audios uniquement</source>
         <translation>Endast foton, videor och ljud</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="173"/>
+        <location filename="../../modules/dedup/window.py" line="174"/>
         <source>Ignorer les fichiers cachés</source>
         <translation>Ignorera dolda filer</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="181"/>
+        <location filename="../../modules/dedup/window.py" line="182"/>
         <source> Ko</source>
         <translation> KB</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="184"/>
+        <location filename="../../modules/dedup/window.py" line="185"/>
         <source>Ignorer les fichiers plus petits que cette taille ; 0 analyse tout.</source>
         <translation>Ignorera filer som är mindre än denna storlek; 0 analyserar allt.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="186"/>
+        <location filename="../../modules/dedup/window.py" line="187"/>
         <source>Taille minimale :</source>
         <translation>Minsta storlek:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="187"/>
+        <location filename="../../modules/dedup/window.py" line="188"/>
         <source>Portée de l&apos;analyse</source>
         <translation>Analysens omfattning</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="192"/>
+        <location filename="../../modules/dedup/window.py" line="193"/>
         <source>Contenu identique, quel que soit le nom (empreinte BLAKE2b).</source>
         <translation>Identiskt innehåll, oavsett namn (BLAKE2b-förlag).</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="193"/>
+        <location filename="../../modules/dedup/window.py" line="194"/>
         <source>Fichiers modifiés</source>
         <translation>Ändrade filer</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="195"/>
+        <location filename="../../modules/dedup/window.py" line="196"/>
         <source>Même chemin relatif dans A et B, mais contenu différent. Jamais proposés à la suppression.</source>
         <translation>Samma relativa väg i A och B, men olika innehåll. Aldrig föreslagit för radering.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="197"/>
+        <location filename="../../modules/dedup/window.py" line="198"/>
         <source>Similaires</source>
         <translation>Liknande</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="198"/>
+        <location filename="../../modules/dedup/window.py" line="199"/>
         <source>Détecter les images visuellement proches (dHash) ; la tolérance règle l&apos;écart accepté.</source>
         <translation>Upptäck visuellt nära bilder (dHash); toleransen reglerar den accepterade avvikelsen.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="209"/>
+        <location filename="../../modules/dedup/window.py" line="210"/>
         <source>Tolérance :</source>
         <translation>Tolerans:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="214"/>
+        <location filename="../../modules/dedup/window.py" line="215"/>
         <source>Repère les paires IMG_1234.HEIC + IMG_1234.MOV (ou les noms convertis IMG_1234_heic.avif + IMG_1234_mov.webm). Elles sont seulement signalées, sauf si vous demandez d&apos;écarter la vidéo.</source>
         <translation>Hittar paren IMG_1234.HEIC + IMG_1234.MOV (eller de konverterade namnen IMG_1234_heic.avif + IMG_1234_mov.webm). De flaggas bara om du inte ber om att stänga videon.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="223"/>
+        <location filename="../../modules/dedup/window.py" line="224"/>
         <source>Écarter la vidéo</source>
         <translation>Släng video</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="225"/>
+        <location filename="../../modules/dedup/window.py" line="226"/>
         <source>Proposer la vidéo à la suppression ; la photo est conservée.</source>
         <translation>Föreslå videon för radering; fotot är bevarat.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="233"/>
+        <location filename="../../modules/dedup/window.py" line="234"/>
         <source>Durée max :</source>
         <translation>Maximal varaktighet:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="239"/>
+        <location filename="../../modules/dedup/window.py" line="240"/>
         <source>Détection</source>
         <translation>Upptäckt</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="247"/>
+        <location filename="../../modules/dedup/window.py" line="248"/>
         <source>Proposition automatique :</source>
         <translation>Automatiskt förslag:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="259"/>
+        <location filename="../../modules/dedup/window.py" line="260"/>
         <source>Mode de suppression :</source>
         <translation>Raderingsläge:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="260"/>
+        <location filename="../../modules/dedup/window.py" line="261"/>
         <source>Dossiers vides</source>
         <translation>Tomma mappar</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="261"/>
+        <location filename="../../modules/dedup/window.py" line="262"/>
         <source>Supprimer les dossiers devenus vides après les suppressions.</source>
         <translation>Ta bort mappar som har blivit tomma efter borttagningar.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="264"/>
+        <location filename="../../modules/dedup/window.py" line="265"/>
         <source>Dossier de quarantaine :</source>
         <translation>Karantänmapp:</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="267"/>
+        <location filename="../../modules/dedup/window.py" line="268"/>
         <source>Traitement</source>
         <translation>Behandling</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="291"/>
+        <location filename="../../modules/dedup/window.py" line="292"/>
         <source>Afficher :</source>
         <translation>Display :</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="297"/>
+        <location filename="../../modules/dedup/window.py" line="298"/>
         <source>Rechercher un nom ou un dossier…</source>
         <translation>Sök efter ett namn eller en mapp...</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="299"/>
+        <location filename="../../modules/dedup/window.py" line="300"/>
         <source>Filtrer les groupes par nom de fichier ou par dossier (Ctrl+F).</source>
         <translation>Filtrera grupper efter filnamn eller mapp (Ctrl+F).</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="323"/>
+        <location filename="../../modules/dedup/window.py" line="324"/>
         <source>Tout déplier</source>
         <translation>Utöka alla</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="328"/>
+        <location filename="../../modules/dedup/window.py" line="329"/>
         <source>Tout replier</source>
         <translation>kollapsa alla</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="333"/>
-        <location filename="../../modules/dedup/window.py" line="335"/>
-        <location filename="../../modules/dedup/window.py" line="487"/>
+        <location filename="../../modules/dedup/window.py" line="334"/>
+        <location filename="../../modules/dedup/window.py" line="336"/>
+        <location filename="../../modules/dedup/window.py" line="488"/>
         <source>Plein écran</source>
         <translation>Helskärm</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="337"/>
+        <location filename="../../modules/dedup/window.py" line="338"/>
         <source>Afficher les résultats en plein écran, ou revenir à la fenêtre normale (F11)</source>
         <translation>Visa resultat i helskärm eller återgå till normalt fönster (F11)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="486"/>
+        <location filename="../../modules/dedup/window.py" line="487"/>
         <source>Quitter le plein écran</source>
         <translation>Lämna helskärm</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="629"/>
+        <location filename="../../modules/dedup/window.py" line="630"/>
         <source>Corrections manuelles</source>
         <translation>Manuella korrigeringar</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="853"/>
+        <location filename="../../modules/dedup/window.py" line="858"/>
         <source>Garder la sélection</source>
         <translation>Behåll urvalet</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="855"/>
+        <location filename="../../modules/dedup/window.py" line="860"/>
         <source>Proposer la sélection à la suppression (Suppr)</source>
         <translation>Föreslå urval för radering (Ta bort)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="857"/>
+        <location filename="../../modules/dedup/window.py" line="862"/>
         <source>Tout supprimer</source>
         <translation>Ta bort alla</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="858"/>
+        <location filename="../../modules/dedup/window.py" line="863"/>
         <source>Proposer tous les fichiers du groupe sélectionné à la suppression (les fichiers protégés sont conservés)</source>
         <translation>Föreslå alla filer i den valda gruppen för radering (skyddade filer behålls)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="861"/>
+        <location filename="../../modules/dedup/window.py" line="866"/>
         <source>Garder uniquement celui-ci</source>
         <translation>Behåll bara den här</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="862"/>
+        <location filename="../../modules/dedup/window.py" line="867"/>
         <source>Garder ce fichier, proposer les autres du groupe</source>
         <translation>Behåll den här filen, föreslå de andra från gruppen</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="864"/>
+        <location filename="../../modules/dedup/window.py" line="869"/>
         <source>Proposition auto pour la sélection</source>
         <translation>Autoförslag för urval</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="865"/>
+        <location filename="../../modules/dedup/window.py" line="870"/>
         <source>Appliquer la stratégie choisie à la sélection</source>
         <translation>Tillämpa den valda strategin på urvalet</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1602"/>
+        <location filename="../../modules/dedup/window.py" line="1607"/>
         <source>Les options ou dossiers ont changé depuis l&apos;analyse : relancez l&apos;analyse pour des résultats à jour.</source>
         <translation>Alternativen eller mapparna har ändrats sedan skanningen: kör skanningen igen för uppdaterade resultat.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1765"/>
+        <location filename="../../modules/dedup/window.py" line="1770"/>
         <source>Export impossible : {error}</source>
         <translation>Export omöjlig: {error}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1767"/>
+        <location filename="../../modules/dedup/window.py" line="1772"/>
         <source>Rapport exporté ({rows} ligne(s)) : {path}</source>
         <translation>Exporterad rapport ({rows} rad(er): {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="642"/>
+        <location filename="../../modules/dedup/window.py" line="643"/>
         <source>Espace : bascule Garder / Supprimer · Suppr : Supprimer · Double-clic : lire (audio, vidéo) ou ouvrir le fichier</source>
         <translation>Mellanslag: Behåll / Radera växla · Ta bort: Ta bort · Dubbelklicka: spela upp (ljud, video) eller öppna fil</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="654"/>
+        <location filename="../../modules/dedup/window.py" line="655"/>
         <source>Aperçu et corrections</source>
         <translation>Översikt och korrigeringar</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1225"/>
+        <location filename="../../modules/dedup/window.py" line="1230"/>
         <source>Groupe {id} · {kind} · {count} fichiers · gain : {gain}</source>
         <translation>Gruppera {id} · {kind} · {count} filer · gain: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1102"/>
-        <location filename="../../modules/dedup/window.py" line="1234"/>
+        <location filename="../../modules/dedup/window.py" line="1107"/>
+        <location filename="../../modules/dedup/window.py" line="1239"/>
         <source> · protégé</source>
         <translation> · skyddad</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="919"/>
+        <location filename="../../modules/dedup/window.py" line="924"/>
         <source>Choisissez le dossier A.</source>
         <translation>Välj mapp A.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="923"/>
+        <location filename="../../modules/dedup/window.py" line="928"/>
         <source>Dossier A introuvable : {path}</source>
         <translation>Mapp A hittades inte: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="929"/>
+        <location filename="../../modules/dedup/window.py" line="934"/>
         <source>Dossier B introuvable : {path}</source>
         <translation>Mapp B hittades inte: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="932"/>
+        <location filename="../../modules/dedup/window.py" line="937"/>
         <source>A et B sont le même dossier : recherche dans A seulement.</source>
         <translation>A och B är samma mapp: sök endast i A.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="937"/>
+        <location filename="../../modules/dedup/window.py" line="942"/>
         <source>A est protégé et B est vide : aucun fichier ne sera proposé à la suppression.</source>
         <translation>A är skyddad och B är tom: ingen fil kommer att erbjudas för radering.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="939"/>
+        <location filename="../../modules/dedup/window.py" line="944"/>
         <source>A et B sont protégés : aucun fichier ne sera proposé à la suppression.</source>
         <translation>A och B är skyddade: ingen fil kommer att erbjudas för radering.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="945"/>
+        <location filename="../../modules/dedup/window.py" line="950"/>
         <source>Cochez au moins une détection : doublons exacts, images similaires, Live Photos ou fichiers modifiés (avec un dossier B).</source>
         <translation>Kontrollera minst en upptäckt: exakta dubbletter, liknande bilder, Live Photos eller modifierade filer (med en B-mapp).</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="975"/>
+        <location filename="../../modules/dedup/window.py" line="980"/>
         <source>Analyse en cours…</source>
         <translation>Analys pågår...</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="983"/>
+        <location filename="../../modules/dedup/window.py" line="988"/>
         <source>Échec de l&apos;analyse : {message}</source>
         <translation>Analysen misslyckades: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="984"/>
+        <location filename="../../modules/dedup/window.py" line="989"/>
         <source>Analyse annulée.</source>
         <translation>Analysen avbröts.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1005"/>
+        <location filename="../../modules/dedup/window.py" line="1010"/>
         <source>Aucun doublon trouvé.</source>
         <translation>Inga dubbletter hittades.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1258"/>
+        <location filename="../../modules/dedup/window.py" line="1263"/>
         <source>Aucune analyse effectuée.</source>
         <translation>Ingen analys utförd.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1261"/>
+        <location filename="../../modules/dedup/window.py" line="1266"/>
         <source>{scanned} fichier(s) analysé(s) · {count} groupe(s) · {files} fichier(s) concerné(s) · gain libérable : {gain}</source>
         <translation>{scanned} fil(er) skannade · {count} grupp(er) · {files} berörda fil(er) · släppbar förstärkning: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1265"/>
+        <location filename="../../modules/dedup/window.py" line="1270"/>
         <source> · {count} fichier(s) ignoré(s) (taille)</source>
         <translation> · {count} ignorerade fil(er) (storlek)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1268"/>
+        <location filename="../../modules/dedup/window.py" line="1273"/>
         <source> · résultats obsolètes : relancez l&apos;analyse</source>
         <translation> · föråldrade resultat: kör analysen igen</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1272"/>
+        <location filename="../../modules/dedup/window.py" line="1277"/>
         <source> · {visible} groupe(s) affiché(s)</source>
         <translation> · {visible} visade grupp(er)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1356"/>
+        <location filename="../../modules/dedup/window.py" line="1361"/>
         <source>Côté {side}</source>
         <translation>{side} sida</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1358"/>
+        <location filename="../../modules/dedup/window.py" line="1363"/>
         <source> (protégé)</source>
         <translation> (skyddad)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1360"/>
+        <location filename="../../modules/dedup/window.py" line="1365"/>
         <source>Taille : {size}</source>
         <translation>Storlek: {size}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1361"/>
+        <location filename="../../modules/dedup/window.py" line="1366"/>
         <source>Modifié : {date}</source>
         <translation>Ändrad: {date}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1363"/>
+        <location filename="../../modules/dedup/window.py" line="1368"/>
         <source>Dimensions : {dimensions}</source>
         <translation>Mått: {dimensions}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1365"/>
+        <location filename="../../modules/dedup/window.py" line="1370"/>
         <source>Durée : {seconds} s</source>
         <translation>Varaktighet: {seconds} s</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1367"/>
+        <location filename="../../modules/dedup/window.py" line="1372"/>
         <source>Empreinte : {digest}…</source>
         <translation>Fingeravtryck: {digest}...</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1368"/>
+        <location filename="../../modules/dedup/window.py" line="1373"/>
         <source>Action : {action}</source>
         <translation>Åtgärd: {action}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1371"/>
+        <location filename="../../modules/dedup/window.py" line="1376"/>
         <source>Groupe {id} ({kind})</source>
         <translation>Grupp {id} ({kind})</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1400"/>
+        <location filename="../../modules/dedup/window.py" line="1405"/>
         <source>Groupe {id}</source>
         <translation>Grupp {id}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1401"/>
+        <location filename="../../modules/dedup/window.py" line="1406"/>
         <source>{count} fichiers · {kind}
 Taille totale : {size}
 Gain libérable : {gain}</source>
@@ -2574,67 +2573,67 @@ Total storlek: {size}
 Frigörbar vinst: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1407"/>
+        <location filename="../../modules/dedup/window.py" line="1412"/>
         <source>Sélectionnez un fichier, ou deux fichiers du même groupe pour les comparer.</source>
         <translation>Välj en fil eller två filer från samma grupp för att jämföra dem.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1408"/>
+        <location filename="../../modules/dedup/window.py" line="1413"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>{count} valda fil(er)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1470"/>
+        <location filename="../../modules/dedup/window.py" line="1475"/>
         <source>Impossible d&apos;ouvrir : {path}</source>
         <translation>Det gick inte att öppna: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1510"/>
+        <location filename="../../modules/dedup/window.py" line="1515"/>
         <source>Sélectionnez un groupe (ou un fichier de ce groupe) pour tout y supprimer.</source>
         <translation>Välj en grupp (eller en fil i den gruppen) för att ta bort allt i den.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1515"/>
+        <location filename="../../modules/dedup/window.py" line="1520"/>
         <source>Aucun fichier à supprimer : les fichiers de ce groupe sont protégés.</source>
         <translation>Inga filer att radera: filer i den här gruppen är skyddade.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1523"/>
+        <location filename="../../modules/dedup/window.py" line="1528"/>
         <source>{count} fichier(s) proposé(s) à la suppression dans {groups} groupe(s).</source>
         <translation>{count} fil(er) föreslås för radering i {groups} grupp(er).</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1527"/>
+        <location filename="../../modules/dedup/window.py" line="1532"/>
         <source>{count} fichier(s) protégé(s) conservé(s).</source>
         <translation>{count} skyddad(a) fil(er) bevaras.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1549"/>
+        <location filename="../../modules/dedup/window.py" line="1554"/>
         <source>Sélectionnez un seul fichier pour « Garder uniquement celui-ci ».</source>
         <translation>Välj en enskild fil till &quot;Behåll endast den här&quot;.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1585"/>
+        <location filename="../../modules/dedup/window.py" line="1590"/>
         <source>Dossier de quarantaine invalide : {path} ({error})</source>
         <translation>Ogiltig karantänpost: {path} ({error})</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1591"/>
+        <location filename="../../modules/dedup/window.py" line="1596"/>
         <source>Le dossier de quarantaine n&apos;est pas un dossier : {path}</source>
         <translation>Karantänmappen är inte en mapp: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1593"/>
+        <location filename="../../modules/dedup/window.py" line="1598"/>
         <source>Le dossier de quarantaine n&apos;est pas accessible en écriture : {path}</source>
         <translation>Karantänmappen är inte skrivbar: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1606"/>
+        <location filename="../../modules/dedup/window.py" line="1611"/>
         <source>Aucun fichier proposé à la suppression.</source>
         <translation>Inga filer erbjuds för radering.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1614"/>
+        <location filename="../../modules/dedup/window.py" line="1619"/>
         <source>Aucun fichier ne sera conservé dans {groups} groupe(s) ({files} fichier(s)).
 Tous les fichiers de ces groupes seront supprimés.
 
@@ -2645,12 +2644,12 @@ Alla filer i dessa grupper kommer att raderas.
 </translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1624"/>
+        <location filename="../../modules/dedup/window.py" line="1629"/>
         <source>Choisissez le dossier de quarantaine.</source>
         <translation>Välj karantänmappen.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1632"/>
+        <location filename="../../modules/dedup/window.py" line="1637"/>
         <source>{count} fichier(s) ({size}) vont être déplacés dans un dossier « Quarantaine_… » créé dans :
 {folder}
 
@@ -2661,7 +2660,7 @@ L&apos;opération est réversible grâce au journal.csv.</source>
 Operationen är reversibel tack vare journal.csv.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1642"/>
+        <location filename="../../modules/dedup/window.py" line="1647"/>
         <source>
 
 Attention : la quarantaine sera créée à l&apos;intérieur du dossier analysé « {path} ».</source>
@@ -2670,79 +2669,79 @@ Attention : la quarantaine sera créée à l&apos;intérieur du dossier analysé
 Varning: karantänen kommer att skapas i den analyserade mappen &quot;{path}&quot;.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1647"/>
+        <location filename="../../modules/dedup/window.py" line="1652"/>
         <source>{count} fichier(s) ({size}) vont être envoyés à la corbeille du système.</source>
         <translation>{count}-fil(er) ({size}) kommer att skickas till systempapperskorgen.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1651"/>
+        <location filename="../../modules/dedup/window.py" line="1656"/>
         <source>{count} fichier(s) ({size}) vont être supprimés DÉFINITIVEMENT.
 Cette opération est irréversible.</source>
         <translation>{count}-fil(er) ({size}) kommer att raderas PERMANENT.
 Denna operation är oåterkallelig.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1653"/>
+        <location filename="../../modules/dedup/window.py" line="1658"/>
         <source>Aucun fichier conservé</source>
         <translation>Inga filer sparas</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1654"/>
+        <location filename="../../modules/dedup/window.py" line="1659"/>
         <source>Continuer ?</source>
         <translation>Fortsätt?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1658"/>
+        <location filename="../../modules/dedup/window.py" line="1663"/>
         <source>Dernière confirmation</source>
         <translation>Sista bekräftelsen</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1659"/>
+        <location filename="../../modules/dedup/window.py" line="1664"/>
         <source>Supprimer définitivement {count} fichier(s) sans passer par la corbeille ?</source>
         <translation>Vill du ta bort {count}-fil(er) permanent utan att gå till papperskorgen?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1672"/>
+        <location filename="../../modules/dedup/window.py" line="1677"/>
         <source>Échec de l&apos;application : {message}</source>
         <translation>Applikationen misslyckades: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1687"/>
+        <location filename="../../modules/dedup/window.py" line="1692"/>
         <source>Journal de quarantaine : {path}</source>
         <translation>Karantänlogg: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1689"/>
+        <location filename="../../modules/dedup/window.py" line="1694"/>
         <source>{count} dossier(s) vidé(s) supprimé(s).</source>
         <translation>{count} tömda mapp(ar) raderade.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1693"/>
+        <location filename="../../modules/dedup/window.py" line="1698"/>
         <source>{skipped} fichier(s) ignoré(s) par sécurité, {errors} erreur(s) : consultez le journal.</source>
         <translation>{skipped}-fil(er) ignoreras av säkerhetsskäl, {errors}-fel(er): konsultera loggen.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1697"/>
+        <location filename="../../modules/dedup/window.py" line="1702"/>
         <source>Libéré : {size}. Relancez une analyse pour actualiser les résultats.</source>
         <translation>Släppt: {size}. Kör en skanning igen för att uppdatera resultaten.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1701"/>
+        <location filename="../../modules/dedup/window.py" line="1706"/>
         <source>Envoyé à la corbeille : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>Skickat till papperskorgen: {size} (ej släppt ännu). Kör en skanning igen för att uppdatera resultaten.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1706"/>
+        <location filename="../../modules/dedup/window.py" line="1711"/>
         <source>Déplacé en quarantaine : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>Flyttad till karantän: {size} (ej släppt ännu). Kör en skanning igen för att uppdatera resultaten.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1729"/>
+        <location filename="../../modules/dedup/window.py" line="1734"/>
         <source>Journal non vérifiable</source>
         <translation>Ej verifierbar logg</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1730"/>
+        <location filename="../../modules/dedup/window.py" line="1735"/>
         <source>Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).
 
 La restauration déplacera des fichiers vers les emplacements qu&apos;il indique. Ne continuez que si vous faites entièrement confiance à ce journal.
@@ -2755,37 +2754,37 @@ Restaurer ?</source>
 Återställ?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1734"/>
+        <location filename="../../modules/dedup/window.py" line="1739"/>
         <source>Restauration annulée : journal non vérifiable.</source>
         <translation>Återställningen avbröts: loggen kan inte verifieras.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1742"/>
+        <location filename="../../modules/dedup/window.py" line="1747"/>
         <source>Restauration terminée. Relancez une analyse pour actualiser les résultats.</source>
         <translation>Restaurering avslutad. Kör en skanning igen för att uppdatera resultaten.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1744"/>
+        <location filename="../../modules/dedup/window.py" line="1749"/>
         <source>Échec de la restauration : {message}</source>
         <translation>Återställning misslyckades: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1745"/>
+        <location filename="../../modules/dedup/window.py" line="1750"/>
         <source>Restauration interrompue.</source>
         <translation>Återställningen avbröts.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1755"/>
+        <location filename="../../modules/dedup/window.py" line="1760"/>
         <source>Aucun résultat à exporter : lancez d&apos;abord une analyse.</source>
         <translation>Inga resultat att exportera: kör en analys först.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1758"/>
+        <location filename="../../modules/dedup/window.py" line="1763"/>
         <source>Exporter le rapport</source>
         <translation>Exportera rapport</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1759"/>
+        <location filename="../../modules/dedup/window.py" line="1764"/>
         <source>Fichiers CSV (*.csv)</source>
         <translation>CSV-filer (*.csv)</translation>
     </message>
@@ -2793,32 +2792,32 @@ Restaurer ?</source>
 <context>
     <name>DropZone</name>
     <message>
-        <location filename="../../ui/widgets.py" line="1587"/>
+        <location filename="../../ui/widgets.py" line="1608"/>
         <source>Choisir des fichiers…</source>
         <translation>Välj filer…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1588"/>
+        <location filename="../../ui/widgets.py" line="1609"/>
         <source>Choisir un dossier…</source>
         <translation>Välj en mapp…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1604"/>
+        <location filename="../../ui/widgets.py" line="1625"/>
         <source>Fichiers acceptés ({masks});;Tous les fichiers (*)</source>
         <translation>Accepterade filer ({masks});;Alla filer (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1606"/>
+        <location filename="../../ui/widgets.py" line="1627"/>
         <source>Tous les fichiers (*)</source>
         <translation>Alla filer (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1607"/>
+        <location filename="../../ui/widgets.py" line="1628"/>
         <source>Choisir des fichiers</source>
         <translation>Välj filer</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1615"/>
+        <location filename="../../ui/widgets.py" line="1636"/>
         <source>Choisir un dossier</source>
         <translation>Välj en mapp</translation>
     </message>
@@ -2881,7 +2880,7 @@ Restaurer ?</source>
         <translation>Media ({patterns});;Alla filer (*)</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1280"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1329"/>
         <location filename="../../ui/file_dialog.py" line="316"/>
         <source>Retour</source>
         <translation>Tillbaka</translation>
@@ -3061,7 +3060,7 @@ Restaurer ?</source>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1882"/>
+        <location filename="../../ui/controls.py" line="2001"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Tryck och håll ned knappen för att bekräfta.</translation>
     </message>
@@ -3077,7 +3076,7 @@ Restaurer ?</source>
 <context>
     <name>ImportProgress</name>
     <message>
-        <location filename="../../ui/widgets.py" line="898"/>
+        <location filename="../../ui/widgets.py" line="919"/>
         <source>Importation terminée !</source>
         <translation>Importen slutförd!</translation>
     </message>
@@ -3143,22 +3142,22 @@ Restaurer ?</source>
 <context>
     <name>ModuleCard</name>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="91"/>
+        <location filename="../../launcher/atlas_widgets.py" line="139"/>
         <source>Ouvrir</source>
         <translation>Öppen</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="130"/>
+        <location filename="../../launcher/atlas_widgets.py" line="213"/>
         <source>erreur inconnue</source>
         <translation>okänt fel</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="136"/>
+        <location filename="../../launcher/atlas_widgets.py" line="219"/>
         <source>✖ indisponible</source>
         <translation>✖ otillgänglig</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="157"/>
+        <location filename="../../launcher/atlas_widgets.py" line="240"/>
         <source>Introuvable : voir « Préférences… » ou le dossier bin/.</source>
         <translation>Hittades inte: se ”Inställningar…” eller mappen bin/.</translation>
     </message>
@@ -3166,80 +3165,80 @@ Restaurer ?</source>
 <context>
     <name>ModuleWindow</name>
     <message>
-        <location filename="../../ui/module_window.py" line="238"/>
-        <location filename="../../ui/module_window.py" line="563"/>
-        <location filename="../../ui/module_window.py" line="570"/>
+        <location filename="../../ui/module_window.py" line="239"/>
+        <location filename="../../ui/module_window.py" line="566"/>
+        <location filename="../../ui/module_window.py" line="573"/>
         <source>Journal</source>
         <translation>Logg</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="239"/>
+        <location filename="../../ui/module_window.py" line="240"/>
         <source>Afficher ou masquer le journal</source>
         <translation>Visa eller dölj loggen</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="69"/>
-        <location filename="../../ui/module_window.py" line="243"/>
-        <location filename="../../ui/module_window.py" line="461"/>
+        <location filename="../../ui/module_window.py" line="244"/>
+        <location filename="../../ui/module_window.py" line="462"/>
         <source>Aide</source>
         <translation>hjälp</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="66"/>
-        <location filename="../../ui/module_window.py" line="434"/>
+        <location filename="../../ui/module_window.py" line="435"/>
         <source>Afficher / masquer le journal</source>
         <translation>Visa/dölj logg</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="67"/>
-        <location filename="../../ui/module_window.py" line="436"/>
+        <location filename="../../ui/module_window.py" line="437"/>
         <source>Basculer entre thème sombre et clair</source>
         <translation>Växla mellan mörkt och ljust tema</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="244"/>
+        <location filename="../../ui/module_window.py" line="245"/>
         <source>Aide et raccourcis</source>
         <translation>Hjälp och genvägar</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="345"/>
-        <location filename="../../ui/module_window.py" line="448"/>
+        <location filename="../../ui/module_window.py" line="346"/>
+        <location filename="../../ui/module_window.py" line="449"/>
         <source>Démarrer</source>
         <translation>Start</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="64"/>
-        <location filename="../../ui/module_window.py" line="346"/>
+        <location filename="../../ui/module_window.py" line="347"/>
         <source>Démarrer le traitement</source>
         <translation>Börja bearbeta</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="350"/>
-        <location filename="../../ui/module_window.py" line="422"/>
-        <location filename="../../ui/module_window.py" line="450"/>
+        <location filename="../../ui/module_window.py" line="351"/>
+        <location filename="../../ui/module_window.py" line="423"/>
+        <location filename="../../ui/module_window.py" line="451"/>
         <source>Annuler</source>
         <translation>Avbryt</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="65"/>
-        <location filename="../../ui/module_window.py" line="351"/>
+        <location filename="../../ui/module_window.py" line="352"/>
         <source>Annuler le traitement en cours</source>
         <translation>Avbryt det aktuella jobbet</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="370"/>
+        <location filename="../../ui/module_window.py" line="371"/>
         <source>Principale</source>
         <translation>huvud</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="68"/>
-        <location filename="../../ui/module_window.py" line="381"/>
-        <location filename="../../ui/module_window.py" line="394"/>
+        <location filename="../../ui/module_window.py" line="382"/>
+        <location filename="../../ui/module_window.py" line="395"/>
         <source>Préférences…</source>
         <translation>Inställningar…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="52"/>
+        <location filename="../../modules/convert/window.py" line="53"/>
         <location filename="../../ui/module_window.py" line="76"/>
         <source>Date</source>
         <translation>Datum</translation>
@@ -3265,134 +3264,134 @@ Restaurer ?</source>
         <translation>Fel</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="171"/>
+        <location filename="../../ui/module_window.py" line="172"/>
         <source>Traitement en cours…</source>
         <translation>Bearbetning pågår…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="382"/>
+        <location filename="../../ui/module_window.py" line="383"/>
         <source>Langue, thème, taille du texte, outils externes</source>
         <translation>Språk, tema, textstorlek, externa verktyg</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="390"/>
+        <location filename="../../ui/module_window.py" line="391"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="391"/>
-        <location filename="../../ui/module_window.py" line="497"/>
+        <location filename="../../ui/module_window.py" line="392"/>
+        <location filename="../../ui/module_window.py" line="498"/>
         <source>À propos d&apos;Azimut</source>
         <translation>Om Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="397"/>
+        <location filename="../../ui/module_window.py" line="398"/>
         <source>Vérifier les mises à jour…</source>
         <translation>Sök efter uppdateringar...</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="400"/>
+        <location filename="../../ui/module_window.py" line="401"/>
         <source>Quitter</source>
         <translation>Att lämna</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="405"/>
+        <location filename="../../ui/module_window.py" line="406"/>
         <source>Fichier</source>
         <translation>Fil</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="406"/>
+        <location filename="../../ui/module_window.py" line="407"/>
         <source>Ajouter des fichiers…</source>
         <translation>Lägg till filer...</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="408"/>
+        <location filename="../../ui/module_window.py" line="409"/>
         <source>Ajouter un dossier…</source>
         <translation>Lägg till en mapp...</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="415"/>
+        <location filename="../../ui/module_window.py" line="416"/>
         <source>Édition</source>
         <translation>Utgåva</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="416"/>
-        <location filename="../../ui/module_window.py" line="481"/>
+        <location filename="../../ui/module_window.py" line="417"/>
+        <location filename="../../ui/module_window.py" line="482"/>
         <source>Annuler le dernier renommage</source>
         <translation>Ångra senaste namnbyte</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="423"/>
+        <location filename="../../ui/module_window.py" line="424"/>
         <source>Rétablir</source>
         <translation>Återställa</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="424"/>
+        <location filename="../../ui/module_window.py" line="425"/>
         <source>Couper</source>
         <translation>Skära</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="425"/>
+        <location filename="../../ui/module_window.py" line="426"/>
         <source>Copier</source>
         <translation>Kopiera</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="426"/>
+        <location filename="../../ui/module_window.py" line="427"/>
         <source>Coller</source>
         <translation>Stick</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="427"/>
+        <location filename="../../ui/module_window.py" line="428"/>
         <source>Tout sélectionner</source>
         <translation>Välj alla</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="433"/>
+        <location filename="../../ui/module_window.py" line="434"/>
         <source>Présentation</source>
         <translation>Presentation</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="440"/>
+        <location filename="../../ui/module_window.py" line="441"/>
         <source>Agrandir le texte</source>
         <translation>Förstora text</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="443"/>
+        <location filename="../../ui/module_window.py" line="444"/>
         <source>Réduire le texte</source>
         <translation>Minska text</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="447"/>
+        <location filename="../../ui/module_window.py" line="448"/>
         <source>Traitement</source>
         <translation>Behandling</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="453"/>
+        <location filename="../../ui/module_window.py" line="454"/>
         <source>Fenêtre</source>
         <translation>Fönster</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="454"/>
+        <location filename="../../ui/module_window.py" line="455"/>
         <source>Réduire</source>
         <translation>Minska</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="457"/>
+        <location filename="../../ui/module_window.py" line="458"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="462"/>
+        <location filename="../../ui/module_window.py" line="463"/>
         <source>Raccourcis clavier</source>
         <translation>Kortkommandon</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="490"/>
+        <location filename="../../ui/module_window.py" line="491"/>
         <source>Vider la liste</source>
         <translation>Rensa lista</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="491"/>
+        <location filename="../../ui/module_window.py" line="492"/>
         <source>Voulez-vous vraiment vider la liste ?
 
 Les fichiers ne seront pas modifiés.</source>
@@ -3401,103 +3400,103 @@ Les fichiers ne seront pas modifiés.</source>
 Filerna kommer inte att ändras.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="564"/>
+        <location filename="../../ui/module_window.py" line="567"/>
         <source>Historique</source>
         <translation>Historia</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="566"/>
+        <location filename="../../ui/module_window.py" line="569"/>
         <source>Effacer le journal</source>
         <translation>Rensa logg</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="757"/>
+        <location filename="../../ui/module_window.py" line="765"/>
         <source>{name} est introuvable.
 Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>{name} hittades inte. 
  Installera det eller ange dess sökväg i Inställningar.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="806"/>
+        <location filename="../../ui/module_window.py" line="814"/>
         <source>Un traitement est déjà en cours : nouvelle demande ignorée.</source>
         <translation>Ett jobb körs redan: ny förfrågan ignorerad.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="889"/>
+        <location filename="../../ui/module_window.py" line="897"/>
         <source>Annulation demandée…</source>
         <translation>Avbokning begärd…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="928"/>
-        <location filename="../../ui/module_window.py" line="1047"/>
+        <location filename="../../ui/module_window.py" line="936"/>
+        <location filename="../../ui/module_window.py" line="1055"/>
         <source>Traitement terminé.</source>
         <translation>Bearbetning slutförd.</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="45"/>
-        <location filename="../../ui/module_window.py" line="933"/>
+        <location filename="../../ui/module_window.py" line="941"/>
         <source>Traitement annulé.</source>
         <translation>Bearbetning avbruten.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="938"/>
+        <location filename="../../ui/module_window.py" line="946"/>
         <source>Échec du traitement : {message}</source>
         <translation>Bearbetning misslyckades: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1040"/>
+        <location filename="../../ui/module_window.py" line="1048"/>
         <source>Erreur interne : {error}</source>
         <translation>Intern fel: {error}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="46"/>
-        <location filename="../../ui/module_window.py" line="1051"/>
+        <location filename="../../ui/module_window.py" line="1059"/>
         <source>Échec : {reason}</source>
         <translation>Misslyckades: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1248"/>
+        <location filename="../../ui/module_window.py" line="1256"/>
         <source>Entrée</source>
         <translation>Ingång</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1249"/>
+        <location filename="../../ui/module_window.py" line="1257"/>
         <source>Échap</source>
         <translation>Fly</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1257"/>
+        <location filename="../../ui/module_window.py" line="1265"/>
         <source>Plein écran</source>
         <translation>Helskärm</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1262"/>
+        <location filename="../../ui/module_window.py" line="1270"/>
         <source>Aide — {name}</source>
         <translation>Hjälp — {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1283"/>
+        <location filename="../../ui/module_window.py" line="1291"/>
         <source>{app} · version {version}</source>
         <translation>{app} · version {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="411"/>
-        <location filename="../../ui/module_window.py" line="1293"/>
+        <location filename="../../ui/module_window.py" line="412"/>
+        <location filename="../../ui/module_window.py" line="1301"/>
         <source>Fermer</source>
         <translation>Stäng</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1298"/>
+        <location filename="../../ui/module_window.py" line="1306"/>
         <source>Ouvrir les conseils : {section}</source>
         <translation>Öppna tips: {section}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1389"/>
+        <location filename="../../ui/module_window.py" line="1397"/>
         <source>Un traitement est en cours : dépôt ignoré.</source>
         <translation>Ett jobb körs: borttagning ignorerad.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1421"/>
+        <location filename="../../ui/module_window.py" line="1429"/>
         <source>Fermeture reportée : le traitement doit s&apos;arrêter.</source>
         <translation>Stängning uppskjuten: behandlingen måste stoppas.</translation>
     </message>
@@ -3622,19 +3621,19 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PathDropZone</name>
     <message>
-        <location filename="../../ui/widgets.py" line="1642"/>
-        <location filename="../../ui/widgets.py" line="1857"/>
+        <location filename="../../ui/widgets.py" line="1663"/>
+        <location filename="../../ui/widgets.py" line="1878"/>
         <source>Glissez un dossier ici…</source>
         <translation>Dra en mapp hit...</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1656"/>
-        <location filename="../../ui/widgets.py" line="1657"/>
+        <location filename="../../ui/widgets.py" line="1677"/>
+        <location filename="../../ui/widgets.py" line="1678"/>
         <source>Effacer le dossier</source>
         <translation>Rensa mapp</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="1860"/>
+        <location filename="../../ui/widgets.py" line="1881"/>
         <source>Glissez un dossier ici ou cliquez pour parcourir</source>
         <translation>Dra en mapp hit eller klicka för att bläddra</translation>
     </message>
@@ -3642,37 +3641,37 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PathField</name>
     <message>
-        <location filename="../../ui/widgets.py" line="384"/>
+        <location filename="../../ui/widgets.py" line="385"/>
         <source>Glissez un dossier ici…</source>
         <translation>Dra en mapp hit...</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="384"/>
+        <location filename="../../ui/widgets.py" line="385"/>
         <source>Glissez un fichier ici…</source>
         <translation>Dra en fil hit...</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="386"/>
+        <location filename="../../ui/widgets.py" line="387"/>
         <source>Glissez un dossier ici ou cliquez sur « Parcourir… »</source>
         <translation>Dra en mapp hit eller klicka på &quot;Bläddra...&quot;</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="387"/>
+        <location filename="../../ui/widgets.py" line="388"/>
         <source>Glissez un fichier ici ou cliquez sur « Parcourir… »</source>
         <translation>Släpp en fil här eller klicka på “Bläddra…”</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="388"/>
+        <location filename="../../ui/widgets.py" line="389"/>
         <source>Parcourir…</source>
         <translation>Bläddra…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="415"/>
+        <location filename="../../ui/widgets.py" line="416"/>
         <source>Choisir : {label}</source>
         <translation>Välj: {label}</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="416"/>
+        <location filename="../../ui/widgets.py" line="417"/>
         <source>Tous les fichiers (*)</source>
         <translation>Alla filer (*)</translation>
     </message>
@@ -3680,12 +3679,12 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PersistentNotification</name>
     <message>
-        <location filename="../../ui/notification.py" line="639"/>
+        <location filename="../../ui/notification.py" line="640"/>
         <source>Fermer</source>
         <translation>Nära</translation>
     </message>
     <message>
-        <location filename="../../ui/notification.py" line="640"/>
+        <location filename="../../ui/notification.py" line="641"/>
         <source>Fermer la notification</source>
         <translation>Stäng avisering</translation>
     </message>
@@ -3693,57 +3692,57 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PreferencesDialog</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="51"/>
+        <location filename="../../ui/preferences_dialog.py" line="52"/>
         <source> — traduction à venir</source>
         <translation> — översättning kommer</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="57"/>
+        <location filename="../../ui/preferences_dialog.py" line="58"/>
         <source>embarqué</source>
         <translation>ombord</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="58"/>
+        <location filename="../../ui/preferences_dialog.py" line="59"/>
         <source>personnalisé</source>
         <translation>personliga</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="59"/>
+        <location filename="../../ui/preferences_dialog.py" line="60"/>
         <source>système</source>
         <translation>system</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="60"/>
+        <location filename="../../ui/preferences_dialog.py" line="61"/>
         <source>introuvable</source>
         <translation>hittades inte</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="82"/>
+        <location filename="../../ui/preferences_dialog.py" line="83"/>
         <source>✖ introuvable</source>
         <translation>✖ hittades inte</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="83"/>
+        <location filename="../../ui/preferences_dialog.py" line="84"/>
         <source>{name} est introuvable : indiquez son chemin ou installez-le.</source>
         <translation>{name} kan inte hittas: ange sökvägen eller installera den.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="87"/>
+        <location filename="../../ui/preferences_dialog.py" line="88"/>
         <source>⚠ {source} · {version}</source>
         <translation>⚠ {source} · {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="88"/>
+        <location filename="../../ui/preferences_dialog.py" line="89"/>
         <source>Version {version} antérieure au minimum recommandé ({minimum}) ; mettez-le à jour. Chemin : {path}</source>
         <translation>Version {version} tidigare än rekommenderat minimum ({minimum}); uppdatera den. Sökväg: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="93"/>
+        <location filename="../../ui/preferences_dialog.py" line="94"/>
         <source>✔ {source}</source>
         <translation>✔ {source}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1195"/>
+        <location filename="../../ui/preferences_dialog.py" line="1221"/>
         <source>Préférences</source>
         <translation>Inställningar</translation>
     </message>
@@ -3751,498 +3750,537 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PreferencesPage</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="680"/>
+        <location filename="../../ui/preferences_dialog.py" line="701"/>
         <source>… non vérifié</source>
         <translation>…inte verifierad</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="806"/>
+        <location filename="../../ui/preferences_dialog.py" line="827"/>
         <source>Détection en cours…</source>
         <translation>Upptäcker…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="133"/>
+        <location filename="../../ui/preferences_dialog.py" line="134"/>
         <source>Préférences</source>
         <translation>Inställningar</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="134"/>
+        <location filename="../../ui/preferences_dialog.py" line="135"/>
         <source>Apparence, langue et outils externes.</source>
         <translation>Utseende, språk och externa verktyg.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="156"/>
-        <location filename="../../ui/preferences_dialog.py" line="219"/>
+        <location filename="../../ui/preferences_dialog.py" line="157"/>
+        <location filename="../../ui/preferences_dialog.py" line="236"/>
         <source>Apparence</source>
         <translation>Utseende</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1318"/>
-        <location filename="../../ui/preferences_dialog.py" line="161"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1367"/>
+        <location filename="../../ui/preferences_dialog.py" line="162"/>
         <source>Système</source>
         <translation>System</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1319"/>
-        <location filename="../../ui/preferences_dialog.py" line="162"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1368"/>
+        <location filename="../../ui/preferences_dialog.py" line="163"/>
         <source>Sombre</source>
         <translation>Mörk</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1320"/>
-        <location filename="../../ui/preferences_dialog.py" line="163"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1369"/>
+        <location filename="../../ui/preferences_dialog.py" line="164"/>
         <source>Clair</source>
         <translation>Rensa</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1322"/>
-        <location filename="../../ui/preferences_dialog.py" line="179"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1371"/>
+        <location filename="../../ui/preferences_dialog.py" line="180"/>
         <source>Kit de couleurs</source>
         <translation>Färgsats</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="509"/>
+        <location filename="../../ui/theme.py" line="569"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="510"/>
+        <location filename="../../ui/theme.py" line="570"/>
         <source>Lagon</source>
         <translation>Lagon</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="511"/>
+        <location filename="../../ui/theme.py" line="571"/>
         <source>Aurore</source>
         <translation>Aurore</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="512"/>
+        <location filename="../../ui/theme.py" line="572"/>
         <source>Signal</source>
         <translation>Signal</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="513"/>
+        <location filename="../../ui/theme.py" line="573"/>
         <source>Absinthe</source>
         <translation>Absinthe</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1326"/>
-        <location filename="../../ui/preferences_dialog.py" line="178"/>
+        <location filename="../../ui/theme.py" line="584"/>
+        <source>Basic</source>
+        <translation>Basic</translation>
+    </message>
+    <message>
+        <location filename="../../ui/theme.py" line="585"/>
+        <source>Neuromorphism</source>
+        <translation>Neuromorphism</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1375"/>
+        <location filename="../../ui/preferences_dialog.py" line="179"/>
         <source>Kit de couleurs de l&apos;interface. Le mode clair ou sombre reste réglé par « Thème ».</source>
         <translation>Gränssnittsfärgsats. Ljus eller mörkt läge förblir inställt av &quot;Tema&quot;.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1330"/>
-        <location filename="../../ui/preferences_dialog.py" line="203"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1378"/>
+        <location filename="../../ui/preferences_dialog.py" line="192"/>
+        <source>Style</source>
+        <translation>Stil</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1382"/>
+        <location filename="../../ui/preferences_dialog.py" line="190"/>
+        <source>Style de l&apos;interface : Basic garde les surfaces actuelles ; Neuromorphism sculpte les contrôles dans des reliefs doux, à ombres claires et sombres.</source>
+        <translation>Gränssnittsstil: Basic behåller de nuvarande ytorna; Neuromorphism formar kontroller till mjuka reliefer med ljusa och mörka skuggor.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1387"/>
+        <location filename="../../ui/preferences_dialog.py" line="220"/>
         <source>Sélection de ligne</source>
         <translation>Radmarkering</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1333"/>
-        <location filename="../../ui/preferences_dialog.py" line="196"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1390"/>
+        <location filename="../../ui/preferences_dialog.py" line="213"/>
         <source>Barre</source>
         <translation>List</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1335"/>
-        <location filename="../../ui/preferences_dialog.py" line="197"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1392"/>
+        <location filename="../../ui/preferences_dialog.py" line="214"/>
         <source>Encadré</source>
         <translation>Ram</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1336"/>
-        <location filename="../../ui/preferences_dialog.py" line="201"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1393"/>
+        <location filename="../../ui/preferences_dialog.py" line="218"/>
         <source>Marque la ligne choisie dans les tableaux et les arbres : barre orange à gauche, ou fin encadrement orange.</source>
         <translation>Markerar den valda raden i tabellerna och träden: orange streck till vänster eller tunn orange ram.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="912"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1316"/>
-        <location filename="../../ui/preferences_dialog.py" line="171"/>
+        <location filename="../../launcher/welcome_dialog.py" line="943"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1365"/>
+        <location filename="../../ui/preferences_dialog.py" line="172"/>
         <source>Thème</source>
         <translation>Tema</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="184"/>
+        <location filename="../../ui/preferences_dialog.py" line="197"/>
         <source>Taille du texte</source>
         <translation>Textstorlek</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1348"/>
-        <location filename="../../ui/preferences_dialog.py" line="187"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1405"/>
+        <location filename="../../ui/preferences_dialog.py" line="200"/>
         <source>Papicons</source>
         <translation>Papicons</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1350"/>
-        <location filename="../../ui/preferences_dialog.py" line="188"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1407"/>
+        <location filename="../../ui/preferences_dialog.py" line="201"/>
+        <source>Solar</source>
+        <translation>Solar</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1409"/>
+        <location filename="../../ui/preferences_dialog.py" line="202"/>
+        <source>Vadivam</source>
+        <translation>Vadivam</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/welcome_dialog.py" line="1411"/>
+        <location filename="../../ui/preferences_dialog.py" line="203"/>
         <source>Lucide Animées</source>
         <translation>Lucide Animerade</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="191"/>
+        <location filename="../../ui/preferences_dialog.py" line="206"/>
         <source>Papicons : icônes pleines historiques. Lucide Animées : icônes au trait, animées au survol (sans animation si « Réduire les animations » est actif).</source>
         <translation>Papicons: klassiska fyllda ikoner. Lucide Animerade: linjeikoner, animerade vid hovring (ingen animering om animeringar är reducerade).</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="976"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1345"/>
-        <location filename="../../ui/preferences_dialog.py" line="193"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1019"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1402"/>
+        <location filename="../../ui/preferences_dialog.py" line="210"/>
         <source>Icônes</source>
         <translation>Ikoner</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="223"/>
-        <location filename="../../ui/preferences_dialog.py" line="252"/>
+        <location filename="../../ui/preferences_dialog.py" line="240"/>
+        <location filename="../../ui/preferences_dialog.py" line="269"/>
         <source>Accessibilité</source>
         <translation>Tillgänglighet</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1352"/>
-        <location filename="../../ui/preferences_dialog.py" line="226"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1413"/>
+        <location filename="../../ui/preferences_dialog.py" line="243"/>
         <source>Réduire les animations</source>
         <translation>Minska animationer</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1353"/>
-        <location filename="../../ui/preferences_dialog.py" line="228"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1414"/>
+        <location filename="../../ui/preferences_dialog.py" line="245"/>
         <source>Coupe les animations de capsule, d&apos;en-tête et les icônes d&apos;onglet animées.</source>
         <translation>Klipper kapselanimationer, rubrikanimationer och animerade flikikoner.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="229"/>
+        <location filename="../../ui/preferences_dialog.py" line="246"/>
         <source>Réduire la transparence</source>
         <translation>Minska transparensen</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="231"/>
+        <location filename="../../ui/preferences_dialog.py" line="248"/>
         <source>Rend opaques les surfaces en verre : barres, cartes et dialogues restent nets.</source>
         <translation>Gör glasytor ogenomskinliga: staplar, kort och dialoger förblir tydliga.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="232"/>
+        <location filename="../../ui/preferences_dialog.py" line="249"/>
         <source>Contraste élevé</source>
         <translation>Hög kontrast</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="234"/>
+        <location filename="../../ui/preferences_dialog.py" line="251"/>
         <source>Renforce les liserés et l&apos;anneau de focus pour les personnes à basse vision.</source>
         <translation>Förstärker gränserna och fokusringen för personer med nedsatt syn.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="243"/>
+        <location filename="../../ui/preferences_dialog.py" line="260"/>
         <source>Tant qu&apos;une option n&apos;est pas modifiée ici, elle suit le réglage d&apos;accessibilité du système lorsqu&apos;il est disponible.</source>
         <translation>Tills ett alternativ ändras här, följer det systemets tillgänglighetsinställning när det är tillgängligt.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="297"/>
+        <location filename="../../ui/preferences_dialog.py" line="314"/>
         <source>Retire Azimut de cet ordinateur (paquet, AppImage, archive, Windows, macOS ou Microsoft Store). Vos préférences, votre historique et vos fichiers ne sont pas supprimés.</source>
         <translation>Ta bort Azimut från den här datorn (paket, AppImage, arkiv, Windows, macOS eller Microsoft Store). Dina inställningar, historik och filer raderas inte.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="310"/>
-        <location filename="../../ui/preferences_dialog.py" line="331"/>
+        <location filename="../../ui/preferences_dialog.py" line="327"/>
+        <location filename="../../ui/preferences_dialog.py" line="348"/>
         <source>Langue</source>
         <translation>Språk</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1308"/>
-        <location filename="../../ui/preferences_dialog.py" line="316"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1357"/>
+        <location filename="../../ui/preferences_dialog.py" line="333"/>
         <source>Langue de l&apos;interface</source>
         <translation>Gränssnittsspråk</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="322"/>
+        <location filename="../../ui/preferences_dialog.py" line="339"/>
         <source>« Automatique » suit la langue du système. Les langues marquées « traduction à venir » n&apos;ont pas encore de catalogue : l&apos;anglais, puis le français, sont utilisés. Le changement prend effet au prochain démarrage d&apos;Azimut.</source>
         <translation>&quot;Automatisk&quot; följer systemspråket. Språk märkta &quot;framtida översättning&quot; har ännu ingen katalog: engelska, sedan franska, används. Ändringen träder i kraft nästa gång du startar Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="335"/>
-        <location filename="../../ui/preferences_dialog.py" line="390"/>
+        <location filename="../../ui/preferences_dialog.py" line="352"/>
+        <location filename="../../ui/preferences_dialog.py" line="407"/>
         <source>Outils externes</source>
         <translation>Externa verktyg</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="337"/>
+        <location filename="../../ui/preferences_dialog.py" line="354"/>
         <source>Un exemplaire embarqué est utilisé en priorité ; sinon le chemin saisi, puis le PATH du système. Les changements sont enregistrés avec « Enregistrer ».</source>
         <translation>En kopia ombord används som en prioritet; annars sökvägen in, sedan systemet PATH. Ändringar sparas med &quot;Spara&quot;.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="354"/>
+        <location filename="../../ui/preferences_dialog.py" line="371"/>
         <source>Tous les fichiers (*)</source>
         <translation>Alla filer (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="345"/>
-        <location filename="../../ui/preferences_dialog.py" line="808"/>
+        <location filename="../../ui/preferences_dialog.py" line="362"/>
+        <location filename="../../ui/preferences_dialog.py" line="829"/>
         <source>Détecter</source>
         <translation>Upptäcka</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="423"/>
-        <location filename="../../ui/preferences_dialog.py" line="1150"/>
+        <location filename="../../ui/preferences_dialog.py" line="440"/>
+        <location filename="../../ui/preferences_dialog.py" line="1175"/>
         <source>Préférences enregistrées.</source>
         <translation>Sparade inställningar.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="428"/>
+        <location filename="../../ui/preferences_dialog.py" line="445"/>
         <source>Annuler</source>
         <translation>Avboka</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="432"/>
-        <location filename="../../ui/preferences_dialog.py" line="621"/>
+        <location filename="../../ui/preferences_dialog.py" line="449"/>
+        <location filename="../../ui/preferences_dialog.py" line="642"/>
         <source>Enregistrer</source>
         <translation>Spara</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1389"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1418"/>
-        <location filename="../../ui/preferences_dialog.py" line="566"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1450"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1479"/>
+        <location filename="../../ui/preferences_dialog.py" line="585"/>
         <source>Automatique (système)</source>
         <translation>Automatisk (system)</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1421"/>
-        <location filename="../../ui/preferences_dialog.py" line="567"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1482"/>
+        <location filename="../../ui/preferences_dialog.py" line="586"/>
         <source>Suit la langue de l&apos;interface du système.</source>
         <translation>Följer systemets gränssnittsspråk.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="575"/>
+        <location filename="../../ui/preferences_dialog.py" line="594"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: katalog kommer, fall tillbaka på engelska och sedan franska.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="621"/>
+        <location filename="../../ui/preferences_dialog.py" line="642"/>
         <source>Enregistrer et relancer</source>
         <translation>Spara och starta om</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="211"/>
+        <location filename="../../ui/preferences_dialog.py" line="228"/>
         <source>Aperçu en direct</source>
         <translation>Liveförhandsvisning</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="141"/>
+        <location filename="../../ui/preferences_dialog.py" line="142"/>
         <source>Sections des préférences</source>
         <translation>Inställningar avsnitt</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="256"/>
-        <location filename="../../ui/preferences_dialog.py" line="266"/>
+        <location filename="../../ui/preferences_dialog.py" line="209"/>
+        <source>Solar : icônes pleines modernes (style Bold). Vadivam : icônes au trait.</source>
+        <translation>Solar: moderna fyllda ikoner (Bold-stil). Vadivam: linjeikoner.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="273"/>
+        <location filename="../../ui/preferences_dialog.py" line="283"/>
         <source>Notifications</source>
         <translation>Aviseringar</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="257"/>
+        <location filename="../../ui/preferences_dialog.py" line="274"/>
         <source>Son des notifications</source>
         <translation>Aviseringsljud</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="259"/>
+        <location filename="../../ui/preferences_dialog.py" line="276"/>
         <source>Joue un son court lorsqu&apos;un traitement se termine.</source>
         <translation>Spelar ett kort ljud när en behandling avslutas.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="270"/>
-        <location filename="../../ui/preferences_dialog.py" line="306"/>
-        <location filename="../../ui/preferences_dialog.py" line="951"/>
+        <location filename="../../ui/preferences_dialog.py" line="287"/>
+        <location filename="../../ui/preferences_dialog.py" line="323"/>
+        <location filename="../../ui/preferences_dialog.py" line="976"/>
         <source>Mises à jour</source>
         <translation>Uppdateringar</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="271"/>
+        <location filename="../../ui/preferences_dialog.py" line="288"/>
         <source>Rechercher les mises à jour automatiquement</source>
         <translation>Sök efter uppdateringar automatiskt</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="274"/>
+        <location filename="../../ui/preferences_dialog.py" line="291"/>
         <source>Azimut vérifie au plus une fois par jour, sans envoyer de données personnelles.</source>
         <translation>Azimut kontrollerar högst en gång om dagen, utan att skicka några personliga uppgifter.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="279"/>
+        <location filename="../../ui/preferences_dialog.py" line="296"/>
         <source>La vérification contacte GitHub et ne télécharge rien sans votre accord. Aucune donnée d&apos;utilisation n&apos;est envoyée.</source>
         <translation>Verifiering kontaktar GitHub och laddar inte upp något utan ditt medgivande. Ingen användningsdata skickas.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="284"/>
+        <location filename="../../ui/preferences_dialog.py" line="301"/>
         <source>Vérifier maintenant</source>
         <translation>Kolla nu</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="288"/>
+        <location filename="../../ui/preferences_dialog.py" line="305"/>
         <source>Choisir une ancienne version…</source>
         <translation>Välj en äldre version…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="292"/>
+        <location filename="../../ui/preferences_dialog.py" line="309"/>
         <source>Désinstaller Azimut…</source>
         <translation>Avinstallera Azimut…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="624"/>
+        <location filename="../../ui/preferences_dialog.py" line="645"/>
         <source>Enregistre les préférences et redémarre Azimut pour les appliquer.</source>
         <translation>Sparar inställningarna och startar om Azimut för att tillämpa dem.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="703"/>
+        <location filename="../../ui/preferences_dialog.py" line="724"/>
         <source>… vérification</source>
         <translation>… verifiering</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="704"/>
+        <location filename="../../ui/preferences_dialog.py" line="725"/>
         <source>Exécution du binaire saisi pour lire sa version.</source>
         <translation>Kör den angivna binära filen för att läsa dess version.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="753"/>
+        <location filename="../../ui/preferences_dialog.py" line="774"/>
         <source>✔ saisi</source>
         <translation>✔ gått in</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="754"/>
+        <location filename="../../ui/preferences_dialog.py" line="775"/>
         <source>Chemin saisi, pas encore enregistré.</source>
         <translation>Sökväg angiven, ännu inte sparad.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="756"/>
+        <location filename="../../ui/preferences_dialog.py" line="777"/>
         <source>✖ chemin saisi inutilisable</source>
         <translation>✖ angivna sökväg obrukbar</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="757"/>
+        <location filename="../../ui/preferences_dialog.py" line="778"/>
         <source>Le fichier saisi n&apos;a pas pu être exécuté.</source>
         <translation>Den angivna filen kunde inte köras.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="818"/>
+        <location filename="../../ui/preferences_dialog.py" line="839"/>
         <source>✖ détection impossible</source>
         <translation>✖ upptäckt omöjlig</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="819"/>
+        <location filename="../../ui/preferences_dialog.py" line="840"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>Detektering misslyckades (se logg).</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="952"/>
+        <location filename="../../ui/preferences_dialog.py" line="977"/>
         <source>Les anciennes versions ne sont pas proposées pour cette installation.</source>
         <translation>Äldre versioner erbjuds inte för den här installationen.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="972"/>
+        <location filename="../../ui/preferences_dialog.py" line="997"/>
         <source>Le gestionnaire de paquets requis ou l&apos;autorisation administrateur est indisponible. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>Den nödvändiga pakethanteraren eller administratörsbehörigheten är inte tillgänglig. Avinstallera Azimut med din pakethanterare.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="974"/>
+        <location filename="../../ui/preferences_dialog.py" line="999"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu désinstaller Azimut.</source>
         <translation>Pakethanteraren kunde inte avinstallera Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="977"/>
+        <location filename="../../ui/preferences_dialog.py" line="1002"/>
         <source>La désinstallation automatique n&apos;est pas disponible pour cette installation. Supprimez Azimut avec l&apos;outil prévu par votre système ou manuellement.</source>
         <translation>Automatisk avinstallation är inte tillgänglig för den här installationen. Ta bort Azimut med systemets verktyg eller manuellt.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="982"/>
+        <location filename="../../ui/preferences_dialog.py" line="1007"/>
         <source>Azimut se trouve dans un dossier non modifiable par votre compte. Supprimez-le avec les droits administrateur.</source>
         <translation>Azimut finns i en mapp som ditt konto inte kan ändra. Ta bort det med administratörsbehörighet.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="980"/>
+        <location filename="../../ui/preferences_dialog.py" line="1005"/>
         <source>L&apos;emplacement de l&apos;installation n&apos;a pas pu être vérifié. Supprimez Azimut manuellement.</source>
         <translation>Installationsplatsen kunde inte verifieras. Ta bort Azimut manuellt.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="985"/>
+        <location filename="../../ui/preferences_dialog.py" line="1010"/>
         <source>Le paquet système de cette installation n&apos;a pas pu être identifié. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>Systempaketet för den här installationen kunde inte identifieras. Avinstallera Azimut med din pakethanterare.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="990"/>
+        <location filename="../../ui/preferences_dialog.py" line="1015"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>Administratörsbehörigheten nekades eller avbröts.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="992"/>
+        <location filename="../../ui/preferences_dialog.py" line="1017"/>
         <source>La désinstallation a dépassé le délai imparti.</source>
         <translation>Avinstallationen överskred tidsgränsen.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="996"/>
+        <location filename="../../ui/preferences_dialog.py" line="1021"/>
         <source>Azimut est installé depuis le Microsoft Store : désinstallez-le dans Paramètres → Applications.</source>
         <translation>Azimut är installerat från Microsoft Store: avinstallera det i Inställningar → Appar.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1003"/>
+        <location filename="../../ui/preferences_dialog.py" line="1028"/>
         <source>La désinstallation a échoué.</source>
         <translation>Avinstallationen misslyckades.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1028"/>
-        <location filename="../../ui/preferences_dialog.py" line="1043"/>
-        <location filename="../../ui/preferences_dialog.py" line="1067"/>
-        <location filename="../../ui/preferences_dialog.py" line="1077"/>
-        <location filename="../../ui/preferences_dialog.py" line="1083"/>
-        <location filename="../../ui/preferences_dialog.py" line="1089"/>
+        <location filename="../../ui/preferences_dialog.py" line="1053"/>
+        <location filename="../../ui/preferences_dialog.py" line="1068"/>
+        <location filename="../../ui/preferences_dialog.py" line="1092"/>
+        <location filename="../../ui/preferences_dialog.py" line="1102"/>
+        <location filename="../../ui/preferences_dialog.py" line="1108"/>
+        <location filename="../../ui/preferences_dialog.py" line="1114"/>
         <source>Désinstaller Azimut</source>
         <translation>Avinstallera Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1029"/>
+        <location filename="../../ui/preferences_dialog.py" line="1054"/>
         <source>Un traitement est en cours. Terminez-le avant de désinstaller Azimut.</source>
         <translation>En uppgift pågår. Slutför den innan du avinstallerar Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1047"/>
+        <location filename="../../ui/preferences_dialog.py" line="1072"/>
         <source>Désinstaller le paquet « {package} » avec le gestionnaire de paquets de votre système ? Une autorisation administrateur sera demandée. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Avinstallera paketet « {package} » med systemets pakethanterare? Du kommer att tillfrågas om administratörsbehörighet. Dina inställningar och filer raderas inte.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1052"/>
+        <location filename="../../ui/preferences_dialog.py" line="1077"/>
         <source>Supprimer le fichier AppImage « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Radera AppImage-filen « {path} »? Dina inställningar och filer raderas inte.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1056"/>
+        <location filename="../../ui/preferences_dialog.py" line="1081"/>
         <source>Lancer le désinstalleur Windows d&apos;Azimut ? Azimut va se fermer. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Starta Windows-avinstallationsprogrammet för Azimut? Azimut stängs. Dina inställningar och filer raderas inte.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1060"/>
+        <location filename="../../ui/preferences_dialog.py" line="1085"/>
         <source>Déplacer « {path} » dans la Corbeille ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Flytta « {path} » till Papperskorgen? Dina inställningar och filer raderas inte.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1064"/>
+        <location filename="../../ui/preferences_dialog.py" line="1089"/>
         <source>Supprimer le dossier d&apos;installation « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Radera installationsmappen « {path} »? Dina inställningar och filer raderas inte.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1078"/>
+        <location filename="../../ui/preferences_dialog.py" line="1103"/>
         <source>La désinstallation a échoué : {message}</source>
         <translation>Avinstallationen misslyckades: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1084"/>
+        <location filename="../../ui/preferences_dialog.py" line="1109"/>
         <source>Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés.</source>
         <translation>Azimut har avinstallerats. Dina inställningar och filer behålls.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1090"/>
+        <location filename="../../ui/preferences_dialog.py" line="1115"/>
         <source>La suppression n&apos;a pas pu être lancée. Supprimez Azimut manuellement : {path}</source>
         <translation>Borttagningen kunde inte startas. Ta bort Azimut manuellt: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1128"/>
+        <location filename="../../ui/preferences_dialog.py" line="1153"/>
         <source>Enregistrement impossible : {reason}</source>
         <translation>Det gick inte att spara: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1129"/>
+        <location filename="../../ui/preferences_dialog.py" line="1154"/>
         <source>erreur d&apos;écriture</source>
         <translation>skrivfel</translation>
     </message>
@@ -4682,8 +4720,8 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="140"/>
-        <location filename="../../modules/rename/window.py" line="865"/>
-        <location filename="../../modules/rename/window.py" line="946"/>
+        <location filename="../../modules/rename/window.py" line="866"/>
+        <location filename="../../modules/rename/window.py" line="947"/>
         <source>Annuler le dernier renommage</source>
         <translation>Ångra senaste namnbyte</translation>
     </message>
@@ -4693,213 +4731,213 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>Returnera filer från det senaste namnet till deras gamla namn</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="143"/>
+        <location filename="../../modules/rename/window.py" line="144"/>
         <source>Exporter le plan (CSV)…</source>
         <translation>Exportera planen (CSV)...</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="165"/>
+        <location filename="../../modules/rename/window.py" line="166"/>
         <source>Afficher :</source>
         <translation>Display :</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="170"/>
+        <location filename="../../modules/rename/window.py" line="171"/>
         <source>Cocher la sélection</source>
         <translation>Markera urvalet</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="171"/>
+        <location filename="../../modules/rename/window.py" line="172"/>
         <source>Décocher la sélection</source>
         <translation>Avmarkera urvalet</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="175"/>
+        <location filename="../../modules/rename/window.py" line="176"/>
         <source>Vider la liste</source>
         <translation>Rensa lista</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="183"/>
+        <location filename="../../modules/rename/window.py" line="184"/>
         <source>Aucun fichier : ouvrez des photos, vidéos ou fichiers audio.</source>
         <translation>Inga filer: Öppna foton, videor eller ljudfiler.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="188"/>
-        <location filename="../../modules/rename/window.py" line="630"/>
+        <location filename="../../modules/rename/window.py" line="189"/>
+        <location filename="../../modules/rename/window.py" line="631"/>
         <source>Aucun dossier analysé.</source>
         <translation>Inga filer analyserade.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="198"/>
+        <location filename="../../modules/rename/window.py" line="199"/>
         <source>Nom proposé</source>
         <translation>Föreslaget namn</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="199"/>
+        <location filename="../../modules/rename/window.py" line="200"/>
         <source>Format de la date</source>
         <translation>Datumformat</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="202"/>
+        <location filename="../../modules/rename/window.py" line="203"/>
         <source>AAAA-MM-JJ_HH-MM-SS   (2008-06-15_14-30-00)</source>
         <translation>ÅÅÅÅ-MM-DD_HH-MM-SS (2008-06-15_14-30-00)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="203"/>
+        <location filename="../../modules/rename/window.py" line="204"/>
         <source>AAAAMMJJ_HHMMSS   (20080615_143000)</source>
         <translation>ÅÅÅÅMMDD_HHMMSS (20080615_143000)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="204"/>
+        <location filename="../../modules/rename/window.py" line="205"/>
         <source>AAAA-MM-JJ   (jour seul, 2008-06-15)</source>
         <translation>ÅÅÅÅ-MM-DD (endast dag, 2008-06-15)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="219"/>
+        <location filename="../../modules/rename/window.py" line="220"/>
         <source>Personnalisé (ex. 2008.06.15)</source>
         <translation>Anpassad (ex. 2008.06.15)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="221"/>
+        <location filename="../../modules/rename/window.py" line="222"/>
         <source>Format personnalisé : écrivez les jetons dans le champ ci-dessous.</source>
         <translation>Anpassat format: skriv tokens i fältet nedan.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="234"/>
+        <location filename="../../modules/rename/window.py" line="235"/>
         <source>Format personnalisé (jetons : %Y, %m, %d, %H, %M, %S)</source>
         <translation>Anpassat format (tokens: %Y, %m, %d, %H, %M, %S)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="238"/>
+        <location filename="../../modules/rename/window.py" line="239"/>
         <source>%d.%m.%Y</source>
         <translation>%d.%m.%Y</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="241"/>
+        <location filename="../../modules/rename/window.py" line="242"/>
         <source>Jetons : %Y année, %m mois, %d jour, %H heure, %M minute, %S seconde. Exemple : %d.%m.%Y. Les caractères interdits dans un nom de fichier deviennent « _ ».</source>
         <translation>Tokens: %Y år, %m månad, %d dag, %H timme, %M minut, %S sekund. Exempel: %d.%m.%Y. Förbjudna tecken i ett filnamn blir &quot;_&quot;.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="247"/>
+        <location filename="../../modules/rename/window.py" line="248"/>
         <source>Modèle personnalisé (facultatif)</source>
         <translation>Anpassad mall (valfritt)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="249"/>
+        <location filename="../../modules/rename/window.py" line="250"/>
         <source>{type}_{prefix}_{date}_{index}</source>
         <translation>{type}_{prefix}_{date}_{index}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="251"/>
+        <location filename="../../modules/rename/window.py" line="252"/>
         <source>Remplace le format de date. Jetons : {date}, {prefix}, {type}, {index}. L&apos;index est numéroté par dossier, dans l&apos;ordre des dates.</source>
         <translation>Åsidosätter datumformatet. Tokens: {date}, {prefix}, {type}, {index}. Indexet är numrerat per fil, i datumordning.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="262"/>
+        <location filename="../../modules/rename/window.py" line="263"/>
         <source>Conserver le préfixe personnalisé</source>
         <translation>Behåll anpassat prefix</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="263"/>
+        <location filename="../../modules/rename/window.py" line="264"/>
         <source>Ajouter IMG / VID / AUD au début</source>
         <translation>Lägg till IMG/VID/AUD i början</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="264"/>
+        <location filename="../../modules/rename/window.py" line="265"/>
         <source>Sans métadonnées : utiliser la date de modification</source>
         <translation>Utan metadata: använd ändringsdatum</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="265"/>
+        <location filename="../../modules/rename/window.py" line="266"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Inkludera undermappar</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="273"/>
+        <location filename="../../modules/rename/window.py" line="274"/>
         <source>Préfixe personnalisé</source>
         <translation>Anpassat prefix</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="275"/>
+        <location filename="../../modules/rename/window.py" line="276"/>
         <source>(aucun) — ex. Vacances Corse</source>
         <translation>(ingen) — t.ex. Korsika helgdagar</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="277"/>
+        <location filename="../../modules/rename/window.py" line="278"/>
         <source>Appliquer à la sélection</source>
         <translation>Ansök till urval</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="279"/>
+        <location filename="../../modules/rename/window.py" line="280"/>
         <source>Rétablir le préfixe automatique</source>
         <translation>Återställ automatiskt prefix</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="285"/>
+        <location filename="../../modules/rename/window.py" line="286"/>
         <source>Sélection</source>
         <translation>Urval</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="296"/>
+        <location filename="../../modules/rename/window.py" line="297"/>
         <source>Entrée ou double-clic : cocher / décocher la ligne. Le contenu, les métadonnées et la date de modification ne sont jamais touchés.</source>
         <translation>Ange eller dubbelklicka: markera/avmarkera raden. Innehåll, metadata och ändringsdatum berörs aldrig.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="306"/>
+        <location filename="../../modules/rename/window.py" line="307"/>
         <source>Réglages</source>
         <translation>Inställningar</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="332"/>
+        <location filename="../../modules/rename/window.py" line="333"/>
         <source>Non valide — repli sur le format complet : {example}</source>
         <translation>Ogiltig — reserv till fullformat: {example}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="386"/>
+        <location filename="../../modules/rename/window.py" line="387"/>
         <source>Facultatif : {type}_{prefix}_{date}_{index} ; sans modèle, le format choisi s&apos;applique.</source>
         <translation>Valfritt: {type}_{prefix}_{date}_{index}; utan mall gäller det valda formatet.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="392"/>
+        <location filename="../../modules/rename/window.py" line="393"/>
         <source>Exemple : {name}.jpg</source>
         <translation>Exempel: {name}.jpg</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="422"/>
+        <location filename="../../modules/rename/window.py" line="423"/>
         <source>Importer des fichiers</source>
         <translation>Importera filer</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="431"/>
+        <location filename="../../modules/rename/window.py" line="432"/>
         <source>Importer un dossier</source>
         <translation>Importera en mapp</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="629"/>
+        <location filename="../../modules/rename/window.py" line="630"/>
         <source>Aucun fichier à afficher.</source>
         <translation>Inga filer att visa.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="634"/>
+        <location filename="../../modules/rename/window.py" line="635"/>
         <source>{shown} affiché(s) / {total} fichiers · à renommer {rename} · conformes {ok} · décochés {skipped} · sans date {nodate}</source>
         <translation>{shown} visade / {total} filer · ska döpas om {rename} · kompatibel {ok} · omarkerad {skipped} · utan datum {nodate}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="640"/>
+        <location filename="../../modules/rename/window.py" line="641"/>
         <source> · noms invalides {invalid}</source>
         <translation> · ogiltiga namn {invalid}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="672"/>
+        <location filename="../../modules/rename/window.py" line="673"/>
         <source>{count} fichiers sélectionnés</source>
         <translation>{count} valda filer</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="676"/>
+        <location filename="../../modules/rename/window.py" line="677"/>
         <source>(inchangé)</source>
         <translation>(oförändrad)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="677"/>
+        <location filename="../../modules/rename/window.py" line="678"/>
         <source>Avant : {before}
 Après : {after}
 Date : {date}
@@ -4912,99 +4950,99 @@ Källa: {source}
 Status: {status}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="684"/>
+        <location filename="../../modules/rename/window.py" line="685"/>
         <source>Problème : {issue}</source>
         <translation>Problem: {issue}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="769"/>
+        <location filename="../../modules/rename/window.py" line="770"/>
         <source>Rien à renommer</source>
         <translation>Inget att byta namn på</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="770"/>
+        <location filename="../../modules/rename/window.py" line="771"/>
         <source>Aucun fichier coché à renommer.</source>
         <translation>Inga markerade filer att byta namn på.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="786"/>
+        <location filename="../../modules/rename/window.py" line="787"/>
         <source>Confirmer le renommage</source>
         <translation>Bekräfta byte av namn</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="791"/>
+        <location filename="../../modules/rename/window.py" line="792"/>
         <source>{count} fichier(s) vont être renommés ({prefixed} avec préfixe conservé).
 Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier renommage reste possible.</source>
         <translation>{count}-fil(er) kommer att döpas om ({prefixed} med bibehållet prefix).
 Inget innehåll eller metadata ändras; det är fortfarande möjligt att avbryta det senaste namnbytet.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="795"/>
+        <location filename="../../modules/rename/window.py" line="796"/>
         <source>Attention : {count} nom(s) basé(s) sur la date de modification (pas sur les métadonnées).</source>
         <translation>Varning: {count} namn baserat på ändringsdatum (inte på metadata).</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="815"/>
+        <location filename="../../modules/rename/window.py" line="816"/>
         <source>Annuler</source>
         <translation>Avbryt</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="818"/>
+        <location filename="../../modules/rename/window.py" line="819"/>
         <source>Renommer {count} fichier(s)</source>
         <translation>Byt namn på {count}-fil(er)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="934"/>
+        <location filename="../../modules/rename/window.py" line="935"/>
         <source>Aucun fichier à restaurer : les fichiers du dernier renommage sont introuvables.</source>
         <translation>Inga filer att återställa: filer från det senaste namnbytet kunde inte hittas.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="936"/>
+        <location filename="../../modules/rename/window.py" line="937"/>
         <source>Rien à annuler</source>
         <translation>Inget att avbryta</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="935"/>
+        <location filename="../../modules/rename/window.py" line="936"/>
         <source>Aucun renommage à annuler.</source>
         <translation>Inget namnbyte att ångra.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="157"/>
+        <location filename="../../modules/rename/window.py" line="158"/>
         <source>Glissez ici des fichiers ou un dossier de photos, vidéos ou fichiers audio à renommer</source>
         <translation>Dra filer eller en mapp med foton, videor eller ljudfiler hit för att byta namn</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="940"/>
+        <location filename="../../modules/rename/window.py" line="941"/>
         <source>Rendre leur ancien nom aux {count} fichier(s) renommés le {date} ?</source>
         <translation>Vill du returnera {count} fil(er) som bytte namn den {date} till sitt gamla namn?</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="943"/>
+        <location filename="../../modules/rename/window.py" line="944"/>
         <source>{count} fichier(s) introuvable(s) seront ignorés et conservés pour plus tard.</source>
         <translation>{count} fil(er) som inte hittas kommer att ignoreras och sparas för senare.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="977"/>
+        <location filename="../../modules/rename/window.py" line="978"/>
         <source>Rien à exporter</source>
         <translation>Inget att exportera</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="978"/>
+        <location filename="../../modules/rename/window.py" line="979"/>
         <source>Aucun résultat d&apos;analyse.</source>
         <translation>Inga analysresultat.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="981"/>
+        <location filename="../../modules/rename/window.py" line="982"/>
         <source>Exporter le plan</source>
         <translation>Exportera plan</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="981"/>
+        <location filename="../../modules/rename/window.py" line="982"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="989"/>
+        <location filename="../../modules/rename/window.py" line="990"/>
         <source>Erreur</source>
         <translation>Fel</translation>
     </message>
@@ -5089,58 +5127,58 @@ Inget innehåll eller metadata ändras; det är fortfarande möjligt att avbryta
         <translation>filer</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="446"/>
+        <location filename="../../modules/scope/tree_model.py" line="440"/>
         <source>Dossier</source>
         <translation>Mapp</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="447"/>
+        <location filename="../../modules/scope/tree_model.py" line="441"/>
         <source>Mère</source>
         <translation>Överordnad mapp</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="448"/>
+        <location filename="../../modules/scope/tree_model.py" line="442"/>
         <source>Fille</source>
         <translation>Underordnad mapp</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="449"/>
+        <location filename="../../modules/scope/tree_model.py" line="443"/>
         <source>Écart</source>
         <translation>Gap</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="450"/>
+        <location filename="../../modules/scope/tree_model.py" line="444"/>
         <source>État</source>
         <translation>Ange</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="504"/>
+        <location filename="../../modules/scope/tree_model.py" line="498"/>
         <source>Dossier et effectif du dossier lui-même (hors sous-dossiers).</source>
         <translation>Mapp och storlek på själva mappen (exklusive undermappar).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="505"/>
+        <location filename="../../modules/scope/tree_model.py" line="499"/>
         <source>Fichiers valides dans la mère, pour ce dossier.</source>
         <translation>Giltiga filer i den överordnade mappen för den här mappen.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="506"/>
+        <location filename="../../modules/scope/tree_model.py" line="500"/>
         <source>Fichiers valides dans la fille, pour ce dossier.</source>
         <translation>Giltiga filer i den underordnade mappen för den här mappen.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="507"/>
+        <location filename="../../modules/scope/tree_model.py" line="501"/>
         <source>Fille − mère : nombre de fichiers manquants (négatif) ou en plus (positif).</source>
         <translation>Underordnad mapp − överordnad mapp: antal saknade (negativt) eller extra filer (positivt).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="508"/>
+        <location filename="../../modules/scope/tree_model.py" line="502"/>
         <source>Identique, différent, ou présent d&apos;un seul côté.</source>
         <translation>Samma, olika eller bara på ena sidan.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="525"/>
-        <location filename="../../modules/scope/tree_model.py" line="630"/>
+        <location filename="../../modules/scope/tree_model.py" line="519"/>
+        <location filename="../../modules/scope/tree_model.py" line="624"/>
         <location filename="../../modules/scope/treeview.py" line="99"/>
         <source>Racine</source>
         <translation>Rot</translation>
@@ -5164,29 +5202,29 @@ Mappen saknas</translation>
     </message>
     <message>
         <location filename="../../modules/scope/tree_model.py" line="147"/>
-        <location filename="../../modules/scope/tree_model.py" line="588"/>
-        <location filename="../../modules/scope/tree_model.py" line="650"/>
-        <location filename="../../modules/scope/tree_model.py" line="692"/>
+        <location filename="../../modules/scope/tree_model.py" line="582"/>
+        <location filename="../../modules/scope/tree_model.py" line="644"/>
+        <location filename="../../modules/scope/tree_model.py" line="686"/>
         <source>MÈRE : {details}</source>
         <translation>ÖVERORDNAD MAPP: {details}</translation>
     </message>
     <message>
         <location filename="../../modules/scope/tree_model.py" line="148"/>
-        <location filename="../../modules/scope/tree_model.py" line="591"/>
-        <location filename="../../modules/scope/tree_model.py" line="651"/>
-        <location filename="../../modules/scope/tree_model.py" line="693"/>
+        <location filename="../../modules/scope/tree_model.py" line="585"/>
+        <location filename="../../modules/scope/tree_model.py" line="645"/>
+        <location filename="../../modules/scope/tree_model.py" line="687"/>
         <source>FILLE : {details}</source>
         <translation>UNDERORDNAD MAPP: {details}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="596"/>
+        <location filename="../../modules/scope/tree_model.py" line="590"/>
         <source>Écart (fille − mère) : {delta} fichier(s)
 {state}</source>
         <translation>Skillnad (underordnad mapp − överordnad mapp): {delta} fil(er)
 {state}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="604"/>
+        <location filename="../../modules/scope/tree_model.py" line="598"/>
         <source>MÈRE : {a}
 
 FILLE : {b}
@@ -5226,47 +5264,47 @@ Mapp otillgänglig ({error})</translation>
         <translation>Mapp otillgänglig</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="723"/>
-        <location filename="../../modules/scope/tree_model.py" line="724"/>
-        <location filename="../../modules/scope/tree_model.py" line="741"/>
-        <location filename="../../modules/scope/tree_model.py" line="743"/>
+        <location filename="../../modules/scope/tree_model.py" line="717"/>
+        <location filename="../../modules/scope/tree_model.py" line="718"/>
+        <location filename="../../modules/scope/tree_model.py" line="735"/>
+        <location filename="../../modules/scope/tree_model.py" line="737"/>
         <source>Absent</source>
         <translation>Frånvarande</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="725"/>
+        <location filename="../../modules/scope/tree_model.py" line="719"/>
         <source>MÈRE : {name}
 FILLE : {name2}</source>
         <translation>ÖVERORDNAD MAPP: {name}
 UNDERORDNAD MAPP: {name2}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="728"/>
+        <location filename="../../modules/scope/tree_model.py" line="722"/>
         <location filename="../../modules/scope/treeview.py" line="183"/>
         <source>Contenu non vérifié (fichier illisible).</source>
         <translation>Overifierat innehåll (oläsbar fil).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="735"/>
+        <location filename="../../modules/scope/tree_model.py" line="729"/>
         <location filename="../../modules/scope/treeview.py" line="191"/>
         <source>Empreinte perceptuelle identique (média réencodé).</source>
         <translation>Identiskt perceptuellt avtryck (omkodat media).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="738"/>
+        <location filename="../../modules/scope/tree_model.py" line="732"/>
         <location filename="../../modules/scope/treeview.py" line="194"/>
         <source>Contenu différent.</source>
         <translation>Olika innehåll.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="740"/>
-        <location filename="../../modules/scope/tree_model.py" line="742"/>
+        <location filename="../../modules/scope/tree_model.py" line="734"/>
+        <location filename="../../modules/scope/tree_model.py" line="736"/>
         <location filename="../../modules/scope/treeview.py" line="196"/>
         <source>Présent</source>
         <translation>Här</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="744"/>
+        <location filename="../../modules/scope/tree_model.py" line="738"/>
         <source>MÈRE : {state}
 FILLE : {state2}</source>
         <translation>ÖVERORDNAD MAPP: {state}
@@ -5494,13 +5532,13 @@ UNDERORDNAD MAPP: {details2}</translation>
         <translation>De skannade mapparna innehåller inga mappar.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="749"/>
+        <location filename="../../modules/scope/tree_model.py" line="743"/>
         <location filename="../../modules/scope/treeview.py" line="200"/>
         <source>Double-cliquez pour ouvrir le fichier ; un type non lançable affiche son dossier.</source>
         <translation>Dubbelklicka för att öppna filen; en filtyp som inte kan startas visar i stället sin mapp.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="747"/>
+        <location filename="../../modules/scope/tree_model.py" line="741"/>
         <location filename="../../modules/scope/treeview.py" line="198"/>
         <source>Contenu vidéo non vérifié : comparez les fichiers à la main.</source>
         <translation>Videoinnehåll kontrolleras inte: jämför filerna manuellt.</translation>
@@ -5538,7 +5576,7 @@ Ett negativt tal anger saknade objekt i den underordnade mappen.</translation>
         <translation>verifierade identiska innehåll</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="601"/>
+        <location filename="../../modules/scope/tree_model.py" line="595"/>
         <location filename="../../modules/scope/treeview.py" line="1609"/>
         <location filename="../../modules/scope/treeview.py" line="1617"/>
         <source>Les vidéos ne sont pas comparées.</source>
@@ -5931,7 +5969,7 @@ Antalen gäller båda mapparna. Videor kontrolleras inte; bilder räknas redan i
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="594"/>
+        <location filename="../../ui/controls.py" line="611"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>Förhandsgranska vald rad</translation>
     </message>
@@ -6147,245 +6185,245 @@ Antalen gäller båda mapparna. Videor kontrolleras inte; bilder räknas redan i
         <translation>Tillämpa ändringar</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="117"/>
-        <location filename="../../modules/tags/window.py" line="120"/>
-        <location filename="../../modules/tags/window.py" line="453"/>
-        <location filename="../../modules/tags/window.py" line="459"/>
+        <location filename="../../modules/tags/window.py" line="118"/>
+        <location filename="../../modules/tags/window.py" line="121"/>
+        <location filename="../../modules/tags/window.py" line="455"/>
+        <location filename="../../modules/tags/window.py" line="461"/>
         <source>Plein écran</source>
         <translation>Helskärm</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="118"/>
+        <location filename="../../modules/tags/window.py" line="119"/>
         <source>Afficher les fichiers et les métadonnées en plein écran, ou revenir à la fenêtre normale (F11)</source>
         <translation>Visa filer och metadata i helskärm eller återgå till normalt fönster (F11)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="127"/>
-        <location filename="../../modules/tags/window.py" line="1108"/>
+        <location filename="../../modules/tags/window.py" line="128"/>
+        <location filename="../../modules/tags/window.py" line="1110"/>
         <source>Annuler la dernière application</source>
         <translation>Ångra senaste app</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="128"/>
+        <location filename="../../modules/tags/window.py" line="129"/>
         <source>Rétablit les valeurs d&apos;avant la dernière application</source>
         <translation>Återställer värdena före den senaste applikationen</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="140"/>
+        <location filename="../../modules/tags/window.py" line="142"/>
         <source>Glissez des fichiers ou des dossiers ici (ou cliquez pour parcourir)</source>
         <translation>Dra filer eller mappar hit (eller klicka för att bläddra)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="149"/>
+        <location filename="../../modules/tags/window.py" line="151"/>
         <source>Fichiers</source>
         <translation>Filer</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="151"/>
+        <location filename="../../modules/tags/window.py" line="153"/>
         <source>Nom</source>
         <translation>Namn</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="151"/>
+        <location filename="../../modules/tags/window.py" line="153"/>
         <source>Type</source>
         <translation>Slag</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="152"/>
+        <location filename="../../modules/tags/window.py" line="154"/>
         <source>Taille</source>
         <translation>Storlek</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="152"/>
+        <location filename="../../modules/tags/window.py" line="154"/>
         <source>Tags</source>
         <translation>Taggar</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="153"/>
-        <location filename="../../modules/tags/window.py" line="184"/>
+        <location filename="../../modules/tags/window.py" line="155"/>
+        <location filename="../../modules/tags/window.py" line="186"/>
         <source>État</source>
         <translation>Ange</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="154"/>
+        <location filename="../../modules/tags/window.py" line="156"/>
         <source>Aucun fichier : ouvrez des fichiers pour lire leurs métadonnées.</source>
         <translation>Inga filer: Öppna filer för att läsa deras metadata.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="156"/>
-        <location filename="../../modules/tags/window.py" line="587"/>
+        <location filename="../../modules/tags/window.py" line="158"/>
+        <location filename="../../modules/tags/window.py" line="589"/>
         <source>Aucun fichier.</source>
         <translation>Inga filer.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="161"/>
+        <location filename="../../modules/tags/window.py" line="163"/>
         <source>Métadonnées</source>
         <translation>Metadata</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="168"/>
+        <location filename="../../modules/tags/window.py" line="170"/>
         <source>Filtrer les tags (groupe, nom ou valeur)…</source>
         <translation>Filtrera taggar (grupp, namn eller värde)...</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="182"/>
+        <location filename="../../modules/tags/window.py" line="184"/>
         <source>Groupe</source>
         <translation>Band</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="182"/>
-        <location filename="../../modules/tags/window.py" line="213"/>
+        <location filename="../../modules/tags/window.py" line="184"/>
+        <location filename="../../modules/tags/window.py" line="215"/>
         <source>Tag</source>
         <translation>Märka</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="183"/>
-        <location filename="../../modules/tags/window.py" line="214"/>
+        <location filename="../../modules/tags/window.py" line="185"/>
+        <location filename="../../modules/tags/window.py" line="216"/>
         <source>Valeur</source>
         <translation>Värde</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="189"/>
+        <location filename="../../modules/tags/window.py" line="191"/>
         <source>Modifier la valeur…</source>
         <translation>Ändra värdet...</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="190"/>
+        <location filename="../../modules/tags/window.py" line="192"/>
         <source>Supprimer le tag</source>
         <translation>Ta bort taggen</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="193"/>
+        <location filename="../../modules/tags/window.py" line="195"/>
         <source>Maintenez le bouton appuyé pour supprimer le tag sélectionné.</source>
         <translation>Håll ned knappen för att radera den valda taggen.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="211"/>
+        <location filename="../../modules/tags/window.py" line="213"/>
         <source>Modifications en attente (rien n&apos;est écrit avant « Appliquer les modifications »)</source>
         <translation>Väntande ändringar (ingenting skrivs före &quot;Tillämpa ändringar&quot;)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="213"/>
+        <location filename="../../modules/tags/window.py" line="215"/>
         <source>Opération</source>
         <translation>Drift</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="222"/>
+        <location filename="../../modules/tags/window.py" line="224"/>
         <source>Retirer la sélection</source>
         <translation>Ta bort markering</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="223"/>
+        <location filename="../../modules/tags/window.py" line="225"/>
         <source>Tout retirer</source>
         <translation>Ta bort alla</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="251"/>
+        <location filename="../../modules/tags/window.py" line="253"/>
         <source>Fichiers et métadonnées</source>
         <translation>Filer och metadata</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="251"/>
-        <location filename="../../modules/tags/window.py" line="716"/>
-        <location filename="../../modules/tags/window.py" line="901"/>
+        <location filename="../../modules/tags/window.py" line="253"/>
+        <location filename="../../modules/tags/window.py" line="718"/>
+        <location filename="../../modules/tags/window.py" line="903"/>
         <source>Modifications en attente</source>
         <translation>Väntande ändringar</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="254"/>
+        <location filename="../../modules/tags/window.py" line="256"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Inkludera undermappar</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="257"/>
-        <location filename="../../modules/tags/window.py" line="569"/>
+        <location filename="../../modules/tags/window.py" line="259"/>
+        <location filename="../../modules/tags/window.py" line="571"/>
         <source>Vider la liste</source>
         <translation>Rensa lista</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="277"/>
+        <location filename="../../modules/tags/window.py" line="279"/>
         <source>Préréglages</source>
         <translation>Förinställningar</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="279"/>
+        <location filename="../../modules/tags/window.py" line="281"/>
         <source>Supprimer le GPS</source>
         <translation>Ta bort GPS</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="280"/>
+        <location filename="../../modules/tags/window.py" line="282"/>
         <source>Supprimer toutes les métadonnées…</source>
         <translation>Ta bort all metadata...</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="281"/>
+        <location filename="../../modules/tags/window.py" line="283"/>
         <source>Définir la date de prise de vue…</source>
         <translation>Ställ in inspelningsdatum...</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="282"/>
+        <location filename="../../modules/tags/window.py" line="284"/>
         <source>Définir la position GPS…</source>
         <translation>Ställ in GPS-plats...</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="288"/>
+        <location filename="../../modules/tags/window.py" line="290"/>
         <source>Options</source>
         <translation>Alternativ</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="289"/>
+        <location filename="../../modules/tags/window.py" line="291"/>
         <source>Aligner la date de modification du fichier</source>
         <translation>Justera filändringsdatum</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="290"/>
+        <location filename="../../modules/tags/window.py" line="292"/>
         <source>Après écriture de la date de prise de vue, la date de modification du fichier est alignée dessus.</source>
         <translation>Efter att ha skrivit inspelningsdatumet, anpassas filändringsdatumet till det.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="294"/>
+        <location filename="../../modules/tags/window.py" line="296"/>
         <source>Conserver une copie de l&apos;original</source>
         <translation>Behåll en kopia av originalet</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="296"/>
+        <location filename="../../modules/tags/window.py" line="298"/>
         <source>ExifTool laisse une copie « fichier.ext_original » à côté de chaque fichier modifié. Elle double temporairement l&apos;espace occupé et n&apos;est pas supprimée automatiquement.</source>
         <translation>ExifTool lämnar en kopia &quot;Fil.ext_original&quot; bredvid varje modifierad fil. Den fördubblar tillfälligt det upptagna utrymmet och raderas inte automatiskt.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="312"/>
+        <location filename="../../modules/tags/window.py" line="314"/>
         <source>Aperçu et préréglages</source>
         <translation>Förhandsgranskning och förinställningar</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="452"/>
+        <location filename="../../modules/tags/window.py" line="454"/>
         <source>Quitter le plein écran</source>
         <translation>Lämna helskärm</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="539"/>
-        <location filename="../../modules/tags/window.py" line="990"/>
-        <location filename="../../modules/tags/window.py" line="1096"/>
+        <location filename="../../modules/tags/window.py" line="541"/>
+        <location filename="../../modules/tags/window.py" line="992"/>
+        <location filename="../../modules/tags/window.py" line="1098"/>
         <source>ExifTool introuvable</source>
         <translation>ExifTool hittades inte</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="540"/>
+        <location filename="../../modules/tags/window.py" line="542"/>
         <source>ExifTool est nécessaire pour lire les métadonnées. Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>ExifTool krävs för att läsa metadata. Installera den eller ange sökvägen i Inställningar.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="551"/>
+        <location filename="../../modules/tags/window.py" line="553"/>
         <source>Importer des fichiers</source>
         <translation>Importera filer</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="558"/>
+        <location filename="../../modules/tags/window.py" line="560"/>
         <source>Importer un dossier</source>
         <translation>Importera en mapp</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="570"/>
+        <location filename="../../modules/tags/window.py" line="572"/>
         <source>Voulez-vous vraiment vider la liste ?
 
 Les fichiers ne seront pas modifiés. {count} modification(s) en attente seront également abandonnées.</source>
@@ -6394,106 +6432,106 @@ Les fichiers ne seront pas modifiés. {count} modification(s) en attente seront 
 Filerna kommer inte att ändras. {count} väntande förändring(ar) kommer också att ignoreras.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="597"/>
+        <location filename="../../modules/tags/window.py" line="599"/>
         <source>Non modifiable ici</source>
         <translation>Ej redigerbar här</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="629"/>
+        <location filename="../../modules/tags/window.py" line="631"/>
         <source>{count} fichier(s) dans la liste, aucun sélectionné.</source>
         <translation>{count} fil(er) i listan, ingen markerad.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="638"/>
+        <location filename="../../modules/tags/window.py" line="640"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>{count} valda fil(er)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="639"/>
+        <location filename="../../modules/tags/window.py" line="641"/>
         <source> : édition par lot.</source>
         <translation> : batchredigering.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="175"/>
-        <location filename="../../modules/tags/window.py" line="671"/>
+        <location filename="../../modules/tags/window.py" line="177"/>
+        <location filename="../../modules/tags/window.py" line="673"/>
         <source>En attente</source>
         <translation>På is</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="671"/>
+        <location filename="../../modules/tags/window.py" line="673"/>
         <source>Lecture seule</source>
         <translation>Endast läs</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="679"/>
+        <location filename="../../modules/tags/window.py" line="681"/>
         <source>{name} — {count} tag(s)</source>
         <translation>{name} – {count} tagg(ar)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="713"/>
+        <location filename="../../modules/tags/window.py" line="715"/>
         <source>Des modifications sont en attente pour {count} fichier(s) cible(s). Appliquez-les ou retirez-les avant de modifier une autre sélection.</source>
         <translation>Ändringar väntar för {count} målfil(er). Använd eller ta bort dem innan du redigerar ett annat urval.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="778"/>
+        <location filename="../../modules/tags/window.py" line="780"/>
         <source>Aucun fichier sélectionné.</source>
         <translation>Inga filer har valts.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="804"/>
+        <location filename="../../modules/tags/window.py" line="806"/>
         <source>Modification refusée</source>
         <translation>Ändring vägrades</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="816"/>
+        <location filename="../../modules/tags/window.py" line="818"/>
         <source>Modifier la valeur</source>
         <translation>Ändra värde</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="842"/>
-        <location filename="../../modules/tags/window.py" line="857"/>
+        <location filename="../../modules/tags/window.py" line="844"/>
+        <location filename="../../modules/tags/window.py" line="859"/>
         <source>Suppression refusée</source>
         <translation>Radering nekades</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="858"/>
+        <location filename="../../modules/tags/window.py" line="860"/>
         <source>{count} tag(s) en lecture seule ou binaires n&apos;ont pas été retenus : seuls les tags EXIF, IPTC et XMP sont modifiables.</source>
         <translation>{count} skrivskyddade eller binära taggar har inte behållits: endast EXIF-, IPTC- och XMP-taggarna kan modifieras.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="872"/>
-        <location filename="../../modules/tags/window.py" line="1009"/>
+        <location filename="../../modules/tags/window.py" line="874"/>
+        <location filename="../../modules/tags/window.py" line="1011"/>
         <source>Aucun fichier modifiable sélectionné pour ces modifications.</source>
         <translation>Inga redigerbara filer har valts för dessa redigeringar.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="873"/>
+        <location filename="../../modules/tags/window.py" line="875"/>
         <source>Aucun fichier cible</source>
         <translation>Ingen målfil</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="891"/>
-        <location filename="../../modules/tags/window.py" line="1017"/>
+        <location filename="../../modules/tags/window.py" line="893"/>
+        <location filename="../../modules/tags/window.py" line="1019"/>
         <source>… et {count} autre(s)</source>
         <translation>…och {count} andra</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="893"/>
+        <location filename="../../modules/tags/window.py" line="895"/>
         <source>Fichiers cibles ({count}) : {names}</source>
         <translation>Målfiler ({count}): {names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="900"/>
+        <location filename="../../modules/tags/window.py" line="902"/>
         <source>Modifications en attente ({count})</source>
         <translation>Väntande ändringar ({count})</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="930"/>
+        <location filename="../../modules/tags/window.py" line="932"/>
         <source>Supprimer toutes les métadonnées</source>
         <translation>Ta bort all metadata</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="931"/>
+        <location filename="../../modules/tags/window.py" line="933"/>
         <source>Cette modification supprimera TOUTES les métadonnées modifiables (EXIF, IPTC, XMP) des fichiers sélectionnés au moment de « Appliquer les modifications ».
 
 Elle reste annulable avec « Annuler la dernière application » (hors valeurs binaires).
@@ -6506,119 +6544,119 @@ Det kan fortfarande avbrytas med &quot;Avbryt senaste applikation&quot; (exklusi
 Vill du lägga till denna väntande ändring?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="942"/>
+        <location filename="../../modules/tags/window.py" line="944"/>
         <source>Définir la date de prise de vue</source>
         <translation>Ställ in inspelningsdatum</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="942"/>
+        <location filename="../../modules/tags/window.py" line="944"/>
         <source>Date (AAAA-MM-JJ HH:MM:SS) :</source>
         <translation>Datum (ÅÅÅÅ-MM-DD TT:MM:SS):</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="949"/>
+        <location filename="../../modules/tags/window.py" line="951"/>
         <source>Date invalide</source>
         <translation>Ogiltigt datum</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="990"/>
+        <location filename="../../modules/tags/window.py" line="992"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>Kan inte ansöka utan ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="993"/>
+        <location filename="../../modules/tags/window.py" line="995"/>
         <source>Rien à appliquer</source>
         <translation>Inget att tillämpa</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="993"/>
+        <location filename="../../modules/tags/window.py" line="995"/>
         <source>Aucune modification en attente.</source>
         <translation>Inga väntande ändringar.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1011"/>
+        <location filename="../../modules/tags/window.py" line="1013"/>
         <source>Sélectionnez au moins un fichier modifiable dans la liste.</source>
         <translation>Välj minst en redigerbar fil från listan.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1012"/>
+        <location filename="../../modules/tags/window.py" line="1014"/>
         <source>Aucun fichier</source>
         <translation>Inga filer</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1018"/>
+        <location filename="../../modules/tags/window.py" line="1020"/>
         <source>{changes} modification(s) vont être écrites dans {files} fichier(s) :
 {names}</source>
         <translation>{changes} modifikation(er) kommer att skrivas till {files} fil(er):
 {names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1021"/>
+        <location filename="../../modules/tags/window.py" line="1023"/>
         <source>Attention : TOUTES les métadonnées modifiables seront supprimées.</source>
         <translation>Varning: ALLA redigerbara metadata kommer att raderas.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1023"/>
+        <location filename="../../modules/tags/window.py" line="1025"/>
         <source>{count} fichier(s) non modifiable(s) seront ignorés.</source>
         <translation>{count} icke-redigerbara fil(er) kommer att ignoreras.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1024"/>
+        <location filename="../../modules/tags/window.py" line="1026"/>
         <source>L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
         <translation>Det tidigare tillståndet sparas för att tillåta ångra.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1026"/>
+        <location filename="../../modules/tags/window.py" line="1028"/>
         <source>Une copie « _original » de chaque fichier sera conservée.</source>
         <translation>En &quot;_original&quot; kopia av varje fil kommer att behållas.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1027"/>
+        <location filename="../../modules/tags/window.py" line="1029"/>
         <source>Continuer ?</source>
         <translation>Fortsätt?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1124"/>
+        <location filename="../../modules/tags/window.py" line="1126"/>
         <source>{count} fichier(s) non restauré(s) : voir le journal.</source>
         <translation>{count} oåterställd(a) fil(er): se logg.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="997"/>
+        <location filename="../../modules/tags/window.py" line="999"/>
         <source>Modifications refusées</source>
         <translation>Ändringar vägrade</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1028"/>
+        <location filename="../../modules/tags/window.py" line="1030"/>
         <source>Confirmer l&apos;application</source>
         <translation>Bekräfta ansökan</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1059"/>
+        <location filename="../../modules/tags/window.py" line="1061"/>
         <source>Lot partiel : {done} / {total} fichier(s) modifié(s). Les modifications en attente restent liées aux {left} fichier(s) restant(s).</source>
         <translation>Partiell batch: {done} / {total} modifierade fil(er). Väntande ändringar förblir länkade till de återstående {left}-filerna.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1096"/>
+        <location filename="../../modules/tags/window.py" line="1098"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>Kan inte ångra utan ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1101"/>
+        <location filename="../../modules/tags/window.py" line="1103"/>
         <source>Rien à annuler</source>
         <translation>Inget att avbryta</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1101"/>
+        <location filename="../../modules/tags/window.py" line="1103"/>
         <source>Aucune application à annuler.</source>
         <translation>Inga appar att avbryta.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1109"/>
+        <location filename="../../modules/tags/window.py" line="1111"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>Återställa tillståndet innan {date} appliceras på {count}-fil(er)?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="815"/>
+        <location filename="../../modules/tags/window.py" line="817"/>
         <source>Un élément par ligne (les virgules sont conservées).</source>
         <translation>Ett objekt per rad (kommatecken behålls).</translation>
     </message>
@@ -6684,33 +6722,33 @@ Vill du lägga till denna väntande ändring?</translation>
 <context>
     <name>TakeoutWindow</name>
     <message>
-        <location filename="../../modules/takeout/window.py" line="203"/>
+        <location filename="../../modules/takeout/window.py" line="204"/>
         <source>Fichier</source>
         <translation>Fil</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="204"/>
+        <location filename="../../modules/takeout/window.py" line="205"/>
         <source>JSON</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="131"/>
-        <location filename="../../modules/takeout/window.py" line="205"/>
+        <location filename="../../modules/takeout/window.py" line="132"/>
+        <location filename="../../modules/takeout/window.py" line="206"/>
         <source>Date de prise de vue</source>
         <translation>Fotograferingsdatum</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="206"/>
+        <location filename="../../modules/takeout/window.py" line="207"/>
         <source>Position</source>
         <translation>Placera</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="207"/>
+        <location filename="../../modules/takeout/window.py" line="208"/>
         <source>État</source>
         <translation>Ange</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="208"/>
+        <location filename="../../modules/takeout/window.py" line="209"/>
         <source>Détail</source>
         <translation>Detalj</translation>
     </message>
@@ -6756,7 +6794,7 @@ Vill du lägga till denna väntande ändring?</translation>
     </message>
     <message>
         <location filename="../../modules/takeout/window.py" line="72"/>
-        <location filename="../../modules/takeout/window.py" line="631"/>
+        <location filename="../../modules/takeout/window.py" line="632"/>
         <source>Annuler la dernière application</source>
         <translation>Ångra senaste app</translation>
     </message>
@@ -6766,242 +6804,242 @@ Vill du lägga till denna väntande ändring?</translation>
         <translation>Återställer värdena före den senaste appliceringen av Takeout</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="87"/>
+        <location filename="../../modules/takeout/window.py" line="88"/>
         <source>Glissez ici le dossier de l&apos;export Google Photos
 (les médias et leurs fichiers .json)</source>
         <translation>Dra Google Fotos exportmapp hit
 (mediet och deras .json-filer)</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="93"/>
+        <location filename="../../modules/takeout/window.py" line="94"/>
         <source>Afficher :</source>
         <translation>Display :</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="95"/>
+        <location filename="../../modules/takeout/window.py" line="96"/>
         <source>Tout</source>
         <translation>Alla</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="96"/>
+        <location filename="../../modules/takeout/window.py" line="97"/>
         <source>Fichiers prêts</source>
         <translation>Klara filer</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="97"/>
+        <location filename="../../modules/takeout/window.py" line="98"/>
         <source>Fichiers sans JSON</source>
         <translation>Filer utan JSON</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="98"/>
+        <location filename="../../modules/takeout/window.py" line="99"/>
         <source>Fichiers en erreur</source>
         <translation>Felfiler</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="99"/>
+        <location filename="../../modules/takeout/window.py" line="100"/>
         <source>Fichiers retirés</source>
         <translation>Filer har tagits bort</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="103"/>
+        <location filename="../../modules/takeout/window.py" line="104"/>
         <source>Retirer la sélection</source>
         <translation>Ta bort markering</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="104"/>
+        <location filename="../../modules/takeout/window.py" line="105"/>
         <source>Retire les lignes sélectionnées de la liste, sans modifier les fichiers.</source>
         <translation>Tar bort markerade rader från listan utan att ändra filerna.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="108"/>
+        <location filename="../../modules/takeout/window.py" line="109"/>
         <source>Vider la liste</source>
         <translation>Rensa lista</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="109"/>
+        <location filename="../../modules/takeout/window.py" line="110"/>
         <source>Vide la liste et les dossiers analysés, sans modifier les fichiers.</source>
         <translation>Töm listan och skannade mappar utan att ändra filerna.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="115"/>
-        <location filename="../../modules/takeout/window.py" line="453"/>
+        <location filename="../../modules/takeout/window.py" line="116"/>
+        <location filename="../../modules/takeout/window.py" line="454"/>
         <source>Aucun fichier : déposez un export Google Photos.</source>
         <translation>Inga filer: släpp en Google Foto-export.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="119"/>
-        <location filename="../../modules/takeout/window.py" line="459"/>
+        <location filename="../../modules/takeout/window.py" line="120"/>
+        <location filename="../../modules/takeout/window.py" line="460"/>
         <source>Aucun dossier analysé.</source>
         <translation>Inga filer analyserade.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="128"/>
+        <location filename="../../modules/takeout/window.py" line="129"/>
         <source>Réglages</source>
         <translation>Inställningar</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="129"/>
+        <location filename="../../modules/takeout/window.py" line="130"/>
         <source>Écrire dans les fichiers</source>
         <translation>Skriv till filer</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="132"/>
+        <location filename="../../modules/takeout/window.py" line="133"/>
         <source>Position GPS</source>
         <translation>GPS-plats</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="133"/>
+        <location filename="../../modules/takeout/window.py" line="134"/>
         <source>Écraser les valeurs déjà présentes</source>
         <translation>Skriv över värden som redan finns</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="134"/>
+        <location filename="../../modules/takeout/window.py" line="135"/>
         <source>Décoché : un fichier qui a déjà une date (ou une position) la garde.</source>
         <translation>Avmarkerad: en fil som redan har ett datum (eller position) behåller det.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="135"/>
+        <location filename="../../modules/takeout/window.py" line="136"/>
         <source>Aligner la date de modification du fichier</source>
         <translation>Justera filändringsdatum</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="136"/>
+        <location filename="../../modules/takeout/window.py" line="137"/>
         <source>Conserver une copie binaire de l&apos;original</source>
         <translation>Behåll en binär kopia av originalet</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="137"/>
+        <location filename="../../modules/takeout/window.py" line="138"/>
         <source>ExifTool conserve le fichier tel quel sous « nom.ext_original » avant modification. Une copie déjà présente n&apos;est pas remplacée. Cette copie n&apos;est pas supprimée par l&apos;annulation.</source>
         <translation>ExifTool behåller filen som den är under &quot;Namn.ext_original&quot; före modifiering. Ett exemplar som redan finns ersätts inte. Denna kopia raderas inte vid avbokning.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="273"/>
+        <location filename="../../modules/takeout/window.py" line="274"/>
         <source>ExifTool est introuvable : « Démarrer » est désactivé. Indiquez son chemin dans les Préférences.</source>
         <translation>ExifTool hittades inte: &quot;Start&quot; är inaktiverat. Ange dess sökväg i Inställningar.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="463"/>
+        <location filename="../../modules/takeout/window.py" line="464"/>
         <source>{total} média(s) · {ready} prêt(s) · {done} mis à jour · {unchanged} déjà renseigné(s) · {mtime} date du fichier seule · {nodata} sans date ni position · {nojson} sans JSON · {illisible} JSON illisible · {errors} erreur(s) · {orphans} JSON sans média.</source>
         <translation>{total} media(s) · {ready} redo(s) · {done} uppdaterad · {unchanged} redan inmatad · {mtime} fildatum endast · {nodata} utan datum eller position · {nojson} utan JSON · {illisible} JSON oläsbar · {errors} fel · {orphans} JSON utan media.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="140"/>
+        <location filename="../../modules/takeout/window.py" line="141"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Inkludera undermappar</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="147"/>
+        <location filename="../../modules/takeout/window.py" line="148"/>
         <source>Fuseau des dates des images</source>
         <translation>Bildens datumzon</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="149"/>
+        <location filename="../../modules/takeout/window.py" line="150"/>
         <source>UTC (recommandé, identique à Google)</source>
         <translation>UTC (rekommenderas, samma som Google)</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="150"/>
+        <location filename="../../modules/takeout/window.py" line="151"/>
         <source>Heure locale de cet ordinateur</source>
         <translation>Lokal tid för den här datorn</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="151"/>
+        <location filename="../../modules/takeout/window.py" line="152"/>
         <source>Google enregistre l&apos;heure en UTC. Le fuseau est aussi écrit dans le fichier (OffsetTime), donc la date reste exacte pour les logiciels qui le lisent. Les vidéos QuickTime sont toujours écrites en UTC.</source>
         <translation>Google registrerar tid i UTC. Tidszonen är också skriven i filen (OffsetTime), så datumet förblir korrekt för programvaran som läser den. QuickTime-videor skrivs alltid i UTC.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="283"/>
+        <location filename="../../modules/takeout/window.py" line="284"/>
         <source>Importer des fichiers</source>
         <translation>Importera filer</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="291"/>
+        <location filename="../../modules/takeout/window.py" line="292"/>
         <source>Importer le dossier de l&apos;export Google Photos</source>
         <translation>Importera mapp från Google Foto-export</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="315"/>
+        <location filename="../../modules/takeout/window.py" line="316"/>
         <source>Un traitement est en cours : réessayez dans un instant.</source>
         <translation>Bearbetning pågår: försök igen om ett ögonblick.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="330"/>
+        <location filename="../../modules/takeout/window.py" line="331"/>
         <source>Fichier ignoré (format non pris en charge) : {name}</source>
         <translation>Fil ignorerad (format som inte stöds): {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="445"/>
+        <location filename="../../modules/takeout/window.py" line="446"/>
         <source>Aucun fichier retiré.</source>
         <translation>Inga filer har tagits bort.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="447"/>
+        <location filename="../../modules/takeout/window.py" line="448"/>
         <source>Aucun fichier sans JSON.</source>
         <translation>Inga filer utan JSON.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="449"/>
+        <location filename="../../modules/takeout/window.py" line="450"/>
         <source>Aucun fichier prêt.</source>
         <translation>Inga filer är klara.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="451"/>
+        <location filename="../../modules/takeout/window.py" line="452"/>
         <source>Aucun fichier en erreur.</source>
         <translation>Ingen fil är fel.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="457"/>
+        <location filename="../../modules/takeout/window.py" line="458"/>
         <source>{n} fichier(s) retiré(s) de la liste.</source>
         <translation>{n} fil(er) har tagits bort från listan.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="476"/>
+        <location filename="../../modules/takeout/window.py" line="477"/>
         <source>Aucun JSON compagnon trouvé.</source>
         <translation>Ingen medföljande JSON hittades.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="478"/>
+        <location filename="../../modules/takeout/window.py" line="479"/>
         <source>Le JSON ne contient ni date ni position.</source>
         <translation>JSON innehåller inget datum eller position.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="481"/>
+        <location filename="../../modules/takeout/window.py" line="482"/>
         <source>JSON illisible : {name}</source>
         <translation>JSON oläsbar: {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="559"/>
-        <location filename="../../modules/takeout/window.py" line="618"/>
+        <location filename="../../modules/takeout/window.py" line="560"/>
+        <location filename="../../modules/takeout/window.py" line="619"/>
         <source>ExifTool introuvable</source>
         <translation>ExifTool hittades inte</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="560"/>
+        <location filename="../../modules/takeout/window.py" line="561"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>Kan inte ansöka utan ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="564"/>
+        <location filename="../../modules/takeout/window.py" line="565"/>
         <source>Rien à écrire</source>
         <translation>Inget att skriva</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="565"/>
+        <location filename="../../modules/takeout/window.py" line="566"/>
         <source>Cochez au moins une option d&apos;écriture.</source>
         <translation>Markera minst ett skrivalternativ.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="569"/>
+        <location filename="../../modules/takeout/window.py" line="570"/>
         <source>Rien à appliquer</source>
         <translation>Inget att tillämpa</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="570"/>
+        <location filename="../../modules/takeout/window.py" line="571"/>
         <source>Aucun média prêt : ajoutez un dossier d&apos;export.</source>
         <translation>Ingen media redo: lägg till en exportmapp.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="573"/>
+        <location filename="../../modules/takeout/window.py" line="574"/>
         <source>Les dates et positions de {count} fichier(s) vont être écrites dans les fichiers eux-mêmes.
 
 L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
@@ -7010,42 +7048,42 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 Det tidigare tillståndet sparas för att tillåta ångra.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="577"/>
+        <location filename="../../modules/takeout/window.py" line="578"/>
         <source>Une copie binaire de chaque original sera conservée à côté du fichier.</source>
         <translation>En binär kopia av varje original kommer att bevaras bredvid filen.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="581"/>
+        <location filename="../../modules/takeout/window.py" line="582"/>
         <source>Attention : {count} fichier(s) RAW seront modifiés sur place sans copie binaire. Cochez « Conserver une copie binaire de l&apos;original » pour garder l&apos;original.</source>
         <translation>Varning: {count} RAW-fil(er) kommer att ändras på plats utan binär kopia. Markera &quot;Behåll en binär kopia av originalet&quot; för att behålla originalet.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="584"/>
+        <location filename="../../modules/takeout/window.py" line="585"/>
         <source>Continuer ?</source>
         <translation>Fortsätt?</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="585"/>
+        <location filename="../../modules/takeout/window.py" line="586"/>
         <source>Confirmer l&apos;application</source>
         <translation>Bekräfta ansökan</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="619"/>
+        <location filename="../../modules/takeout/window.py" line="620"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>Kan inte ångra utan ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="624"/>
+        <location filename="../../modules/takeout/window.py" line="625"/>
         <source>Rien à annuler</source>
         <translation>Inget att avbryta</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="625"/>
+        <location filename="../../modules/takeout/window.py" line="626"/>
         <source>Aucune application à annuler.</source>
         <translation>Inga appar att avbryta.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="632"/>
+        <location filename="../../modules/takeout/window.py" line="633"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>Återställa tillståndet innan {date} appliceras på {count}-fil(er)?</translation>
     </message>
@@ -8293,121 +8331,121 @@ Det tidigare tillståndet sparas för att tillåta ångra.</translation>
 <context>
     <name>WelcomeDialog</name>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="736"/>
-        <location filename="../../launcher/welcome_dialog.py" line="765"/>
-        <location filename="../../launcher/welcome_dialog.py" line="886"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1293"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1294"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1311"/>
+        <location filename="../../launcher/welcome_dialog.py" line="767"/>
+        <location filename="../../launcher/welcome_dialog.py" line="796"/>
+        <location filename="../../launcher/welcome_dialog.py" line="917"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1342"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1343"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1360"/>
         <source>Bienvenue dans Azimut</source>
         <translation>Välkommen till Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="766"/>
-        <location filename="../../launcher/welcome_dialog.py" line="888"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1296"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1312"/>
+        <location filename="../../launcher/welcome_dialog.py" line="797"/>
+        <location filename="../../launcher/welcome_dialog.py" line="919"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1345"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1361"/>
         <source>Quelques réglages, puis vous êtes prêt.</source>
         <translation>Några inställningar, sedan är du klar.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1042"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1300"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1363"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1087"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1349"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1424"/>
         <source>Vos outils</source>
         <translation>Dina verktyg</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1043"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1305"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1365"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1088"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1354"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1426"/>
         <source>Six modules pour préparer, convertir, vérifier et ranger vos médias.</source>
         <translation>Sex moduler för att förbereda, konvertera, kontrollera och ordna dina medier.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="883"/>
-        <location filename="../../launcher/welcome_dialog.py" line="956"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1009"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1310"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1341"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1357"/>
+        <location filename="../../launcher/welcome_dialog.py" line="914"/>
+        <location filename="../../launcher/welcome_dialog.py" line="999"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1054"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1359"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1398"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1418"/>
         <source>Aperçu en direct</source>
         <translation>Liveförhandsvisning</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="857"/>
-        <location filename="../../launcher/welcome_dialog.py" line="892"/>
-        <location filename="../../launcher/welcome_dialog.py" line="909"/>
-        <location filename="../../launcher/welcome_dialog.py" line="973"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1301"/>
+        <location filename="../../launcher/welcome_dialog.py" line="888"/>
+        <location filename="../../launcher/welcome_dialog.py" line="923"/>
+        <location filename="../../launcher/welcome_dialog.py" line="940"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1016"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1350"/>
         <source>Chaque choix s&apos;applique immédiatement ; l&apos;aperçu en tient compte.</source>
         <translation>Varje val tillämpas direkt; förhandsvisningen följer det.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1376"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1437"/>
         <source>Ignorer</source>
         <translation>Hoppa över</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1378"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1439"/>
         <source>Fermer l&apos;accueil ; les réglages choisis sont conservés.</source>
         <translation>Stäng välkomstskärmen; de valda inställningarna behålls.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1275"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1324"/>
         <source>Commencer</source>
         <translation>Kom igång</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="908"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1298"/>
+        <location filename="../../launcher/welcome_dialog.py" line="939"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1347"/>
         <source>Apparence</source>
         <translation>Utseende</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="972"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1299"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1015"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1348"/>
         <source>Icônes</source>
         <translation>Ikoner</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1277"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1326"/>
         <source>Ouvrir Azimut avec ces réglages. Vous pourrez les modifier dans Préférences.</source>
         <translation>Öppna Azimut med dessa inställningar. Du kan ändra dem senare i Inställningar.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1340"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1397"/>
         <source>Aperçu de la sélection de ligne</source>
         <translation>Förhandsvisning av radmarkering</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1399"/>
-        <source>Les icônes Papicons restent fixes ; choisissez Lucide Animées pour les voir s&apos;animer.</source>
-        <translation>Papicons-ikonerna står stilla; välj Lucide Animerade för att se dem röra sig.</translation>
+        <location filename="../../launcher/welcome_dialog.py" line="1460"/>
+        <source>Les icônes de ce pack restent fixes ; choisissez Lucide Animées pour les voir s&apos;animer.</source>
+        <translation>Ikonerna i det här paketet står stilla; välj Lucide Animerade för att se dem röra sig.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1403"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1464"/>
         <source>Les animations sont réduites : l&apos;icône reste fixe. Désactivez « Réduire les animations » pour la voir bouger.</source>
         <translation>Animeringarna är reducerade: ikonen står stilla. Stäng av ”Minska animationer” för att se den röra sig.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1407"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1468"/>
         <source>Survolez l&apos;icône : elle s&apos;anime lorsque les animations sont actives.</source>
         <translation>Håll muspekaren över ikonen: den animeras när animeringar är på.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1431"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1492"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: katalogen kommer snart, med återgång till engelska och sedan franska.</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="856"/>
-        <location filename="../../launcher/welcome_dialog.py" line="1297"/>
+        <location filename="../../launcher/welcome_dialog.py" line="887"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1346"/>
         <source>Choisissez votre langue</source>
         <translation>Välj språk</translation>
     </message>
     <message>
-        <location filename="../../launcher/welcome_dialog.py" line="1275"/>
+        <location filename="../../launcher/welcome_dialog.py" line="1324"/>
         <source>Suivant</source>
         <translation>Nästa</translation>
     </message>
@@ -8420,32 +8458,32 @@ Det tidigare tillståndet sparas för att tillåta ångra.</translation>
         <translation>Förhandsgranskning inte tillgänglig</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="304"/>
+        <location filename="../../ui/widgets.py" line="305"/>
         <source>disponible</source>
         <translation>tillgänglig</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="304"/>
+        <location filename="../../ui/widgets.py" line="305"/>
         <source>facultatif ou incomplet</source>
         <translation>valfritt eller ofullständigt</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="305"/>
+        <location filename="../../ui/widgets.py" line="306"/>
         <source>introuvable ou en erreur</source>
         <translation>inte hittat eller felaktigt</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="305"/>
+        <location filename="../../ui/widgets.py" line="306"/>
         <source>information</source>
         <translation>information</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets.py" line="306"/>
+        <location filename="../../ui/widgets.py" line="307"/>
         <source>état inconnu</source>
         <translation>okänt tillstånd</translation>
     </message>
     <message>
-        <location filename="../../ui/table_widgets.py" line="238"/>
+        <location filename="../../ui/table_widgets.py" line="262"/>
         <source>Aucun élément</source>
         <translation>Inga föremål</translation>
     </message>
@@ -8592,7 +8630,7 @@ Det tidigare tillståndet sparas för att tillåta ångra.</translation>
 <context>
     <name>_TabCloseButton</name>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="1114"/>
+        <location filename="../../launcher/atlas_widgets.py" line="1421"/>
         <source>Fermer l&apos;onglet</source>
         <translation>Stäng fliken</translation>
     </message>

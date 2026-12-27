@@ -72,6 +72,7 @@ from azimut.core.workers import LEVELS
 from azimut.ui import icons
 from azimut.ui.file_dialog import choose_directory, choose_file, choose_files, choose_save_file
 from azimut.ui.fonts import fixed_font
+from azimut.ui import neumorphism as neu
 from azimut.ui.glass import GlassFrame
 from azimut.ui.icon_motion import DemoLoop, HoverPixmap
 from azimut.ui.table_widgets import (  # noqa: F401 - API historique
@@ -601,7 +602,11 @@ class LiquidProgressBar(QProgressBar):
         track = QPainterPath()
         track.addRoundedRect(rect, radius, radius)
         self._paint_track(painter, track, rect)
-        painter.setPen(QPen(QColor(token("border")), 1.0))
+        if neu.is_active():
+            tok = neu.tokens()
+            painter.setPen(neu.edge_pen(tok, rect.topLeft(), rect.bottomRight(), 1.0, reverse=True))
+        else:
+            painter.setPen(QPen(QColor(token("border")), 1.0))
         painter.drawPath(track)
         painter.save()
         painter.setClipPath(track)
@@ -618,7 +623,16 @@ class LiquidProgressBar(QProgressBar):
 
     def _paint_track(self, painter: QPainter, track: QPainterPath, rect: QRectF) -> None:
         # Gouttière creusée : elle doit se voir sur la carte dans les deux thèmes.
-        painter.fillPath(track, QColor(token("surface_sunken")))
+        neu_on = neu.is_active()
+        tok = neu.tokens() if neu_on else None
+        if neu_on:
+            fill = QLinearGradient(rect.topLeft(), rect.bottomRight())
+            fill.setColorAt(0.0, QColor(tok["neu_inset_top"]))
+            fill.setColorAt(0.55, QColor(tok["neu_inset"]))
+            fill.setColorAt(1.0, QColor(tok["neu_inset_bottom"]))
+            painter.fillPath(track, QBrush(fill))
+        else:
+            painter.fillPath(track, QColor(token("surface_sunken")))
         if not self._segments:
             return
         painter.save()
@@ -627,7 +641,7 @@ class LiquidProgressBar(QProgressBar):
             tint = QColor(token(color))
             tint.setAlpha(52)                           # repère la famille sans concurrencer le remplissage
             painter.fillRect(piece, tint)
-        painter.setPen(QPen(QColor(token("border")), 1.0))
+        painter.setPen(QPen(QColor(tok["neu_edge_dark"] if neu_on else token("border")), 1.0))
         edge = rect.left()
         for fraction, _color in self._segments[:-1]:
             edge += rect.width() * fraction
@@ -667,6 +681,13 @@ class LiquidProgressBar(QProgressBar):
         box = self._percentage_box(rect, font, text)
         radius = box.height() / 2.0
         dark = ThemeManager.instance().theme() == "dark"
+        if neu.is_active():
+            neu.paint_raised(painter, box, radius, band=0.0, shadows=False)
+            painter.setFont(font)
+            painter.setPen(QColor(token("text")))
+            painter.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
+            painter.restore()
+            return
         # Ombre discrète, remplissage teinté par l'accent du kit, liseré d'accent et
         # reflet intérieur : la capsule se détache de la piste comme du remplissage.
         shadow = box.translated(0.0, 1.0)

@@ -68,6 +68,8 @@ def test_user_dirs_created_and_nested():
     assert data.is_dir() and paths.user_config_dir().is_dir()
     assert paths.user_log_dir() == data / "logs" and paths.user_log_dir().is_dir()
     assert paths.user_cache_dir() == data / "cache" and paths.user_cache_dir().is_dir()
+    if os.name == "posix":
+        assert (paths.user_cache_dir().stat().st_mode & 0o777) == 0o700
 
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Spécifique à Linux (XDG)")

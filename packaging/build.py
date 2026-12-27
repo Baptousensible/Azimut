@@ -32,6 +32,15 @@ REQUIRED_BINARIES = ("ffmpeg", "ffprobe", "exiftool")
 FETCH_BINARIES = Path("packaging") / "fetch_binaries.py"
 ANIMATED_SOURCE = ROOT / "azimut" / "resources" / "icons_animated"
 ANIMATED_LICENSE = "LICENSE-lucide-animated.txt"
+SOLAR_SOURCE = ROOT / "azimut" / "resources" / "icons_solar"
+SOLAR_LICENSE = "LICENSE-CC-BY-4.0.txt"
+VADIVAM_SOURCE = ROOT / "azimut" / "resources" / "icons_vadivam"
+VADIVAM_LICENSE = "LICENSE-Vadivam.txt"
+ICON_PACKS = (
+    ("Icônes animées", ANIMATED_SOURCE, ANIMATED_LICENSE),
+    ("Icônes Solar", SOLAR_SOURCE, SOLAR_LICENSE),
+    ("Icônes Vadivam", VADIVAM_SOURCE, VADIVAM_LICENSE),
+)
 FONTS_SOURCE = ROOT / "azimut" / "resources" / "fonts"
 THIRD_PARTY_NOTICES = "THIRD_PARTY_NOTICES.md"
 LICENSE = "LICENSE"
@@ -198,16 +207,19 @@ def publish_notice(output: Path) -> bool:
 
 
 def check_packaged_assets(output: Path) -> bool:
-    """Vérifie que les icônes animées, les polices, leurs licences et les mentions sont dans le produit.
+    """Vérifie que les packs d'icônes, les polices, leurs licences et les mentions sont dans le produit.
 
     PyInstaller embarque tout `azimut/resources`, mais ce contrôle empêche qu'un build
     silencieusement incomplet (dossier déplacé, fichier oublié) parte en distribution.
     En mode fichier unique, le contenu est dans l'archive : on vérifie la source.
     """
-    expected = {path.name for path in ANIMATED_SOURCE.glob("*.svg")}
-    if not expected or not (ANIMATED_SOURCE / ANIMATED_LICENSE).is_file():
-        print(f"ERREUR : icônes animées ou licence MIT absentes de {ANIMATED_SOURCE}.")
-        return False
+    expected_packs: list[tuple[str, str, set[str], str]] = []
+    for label, source, license_name in ICON_PACKS:
+        names = {path.name for path in source.glob("*.svg")}
+        if not names or not (source / license_name).is_file():
+            print(f"ERREUR : {label.lower()} ou leur licence absentes de {source}.")
+            return False
+        expected_packs.append((label, source.name, names, license_name))
     font_errors = validate_fonts(FONTS_SOURCE)
     if font_errors:
         print("ERREUR : polices embarquées sources incomplètes ou invalides :")
@@ -218,22 +230,26 @@ def check_packaged_assets(output: Path) -> bool:
         if not (ROOT / LICENSE).is_file():
             print(f"ERREUR : {LICENSE} est absent du dépôt.")
             return False
-        print(f"Icônes animées : {len(expected)} SVG et licence dans l'archive fichier unique.")
+        for label, _folder, names, _license in expected_packs:
+            print(f"{label} : {len(names)} SVG et licence dans l'archive fichier unique.")
         print(f"Polices embarquées : {len(FONT_LICENSES)} TTF et licences OFL dans l'archive fichier unique.")
         return True
 
-    candidates = [folder for folder in output.rglob("icons_animated") if folder.is_dir()]
-    complete = next(
-        (folder for folder in candidates
-         if expected <= {path.name for path in folder.glob("*.svg")}
-         and (folder / ANIMATED_LICENSE).is_file()),
-        None,
-    )
-    if complete is None:
-        found = ", ".join(str(folder.relative_to(output)) for folder in candidates) or "aucun dossier"
-        print("ERREUR : les SVG animés ou leur licence MIT ne sont pas dans le produit "
-              f"({found}).")
-        return False
+    summaries: list[str] = []
+    for label, folder_name, expected, license_name in expected_packs:
+        candidates = [folder for folder in output.rglob(folder_name) if folder.is_dir()]
+        complete = next(
+            (folder for folder in candidates
+             if expected <= {path.name for path in folder.glob("*.svg")}
+             and (folder / license_name).is_file()),
+            None,
+        )
+        if complete is None:
+            found = ", ".join(str(folder.relative_to(output)) for folder in candidates) or "aucun dossier"
+            print(f"ERREUR : {label.lower()} ou leur licence ne sont pas dans le produit ({found}).")
+            return False
+        summaries.append(f"{label} : {len(expected)} SVG + licence dans "
+                         f"{complete.relative_to(output).as_posix()}/.")
     for name in (THIRD_PARTY_NOTICES, LICENSE):
         if not any(path.name == name for path in output.rglob(name)):
             print(f"ERREUR : {name} n'est pas livré dans le produit.")
@@ -248,8 +264,8 @@ def check_packaged_assets(output: Path) -> bool:
         print("ERREUR : les polices embarquées ou leurs licences OFL ne sont pas dans le produit "
               f"({found}).")
         return False
-    print(f"Icônes animées : {len(expected)} SVG + licence MIT dans "
-          f"{complete.relative_to(output).as_posix()}/.")
+    for summary in summaries:
+        print(summary)
     print(f"Polices embarquées : {len(FONT_LICENSES)} TTF + licences OFL dans "
           f"{fonts_complete.relative_to(output).as_posix()}/.")
     return True

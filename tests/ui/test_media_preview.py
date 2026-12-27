@@ -322,6 +322,37 @@ def _huge_png(path: Path, width: int = 20000, height: int = 20000) -> Path:
     return path
 
 
+def test_open_button_fits_its_label_at_every_zoom(qt_app, tmp_path):
+    """Le bouton d'ouverture suit la largeur de son libellé, sans plafond qui le coupe."""
+    manager = ThemeManager.instance()
+    previous_zoom = manager.zoom()
+    try:
+        manager.set_zoom(1.5)
+        qt_app.processEvents()
+        preview = MediaPreview(size=190, volume_controls=True)
+        preview.show()
+        qt_app.processEvents()
+        button = preview.open_btn
+        assert button.text() == "Ouvrir dans une application"
+        assert button.width() >= button.sizeHint().width()
+        assert button.width() - 16 >= button.fontMetrics().horizontalAdvance(button.text())
+
+        button.set_path(tmp_path / "notes.bin")
+        qt_app.processEvents()
+        assert button.text() == "Afficher le dossier"
+        assert button.width() >= button.sizeHint().width()
+        hinted = button.sizeHint().width()
+
+        button.setText("Ouvrir dans une application associée")
+        qt_app.processEvents()
+        assert button.width() == button.sizeHint().width() > hinted
+        assert button.width() - 16 >= button.fontMetrics().horizontalAdvance(button.text())
+        preview.close()
+    finally:
+        manager.set_zoom(previous_zoom)
+        qt_app.processEvents()
+
+
 def test_huge_image_is_refused_before_any_decode(qt_app, tmp_path, monkeypatch):
     import warnings
     path = _huge_png(tmp_path / "piege.png")             # 400 Mpx : > 2 × MAX_IMAGE_PIXELS

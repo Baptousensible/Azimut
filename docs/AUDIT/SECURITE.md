@@ -4,7 +4,8 @@
 **Périmètre :** arborescence complète — `azimut/`, `packaging/`, `.github/workflows/`, `tests/`, `docs/AUDIT/`
 **Version auditée :** arborescence de travail, sans dépôt Git (pas d'empreinte de commit disponible)
 **Résultat :** 15 constats corrigés (dont 1 élevé, 5 moyens ; 2 non exécutés ici : CI et Windows),
-2 partiellement corrigés, 11 risques résiduels (R-04, R-07 et R-11 traités depuis l'audit initial)
+2 partiellement corrigés, 11 risques résiduels (R-01 et R-05 corrigés depuis, R-04, R-07 et R-11
+traités depuis l'audit initial ; voir la mise à jour du 26/12/2026 au §9)
 
 > **Méthode de revue.** Revue complète par l'agent principal, puis deux relectures en lecture seule
 > (surfaces UI/launcher, puis chaîne de release et cohérence du rapport). Trois passes d'audit
@@ -409,17 +410,17 @@ ferment ce cas.
 
 | ID | Risque | Recommandation |
 |---|---|---|
-| R-01 | Le job de build installe les dépendances PyPI sans empreintes avant de signer les artefacts. Un paquet PyPI compromis entrerait dans le binaire signé. | Ajouter les empreintes (`--require-hashes`) à `requirements-build.txt`, comme pour la signature. |
+| R-01 | Le job de build installe les dépendances PyPI sans empreintes avant de signer les artefacts. Un paquet PyPI compromis entrerait dans le binaire signé. | **Corrigé** : le job de build installe `requirements-build.lock.txt` avec `--require-hashes` (et `--only-binary=:all:` hors macOS Intel) ; `requirements-build.txt` sert à `pip-audit`. |
 | R-02 | Pillow 13.0.0 : CVE-2026-137940 sans version corrigée au 23/12/2026 ; `ImageMath` n'est pas utilisé, mais le décodeur d'images reste exposé aux bombes de décompression (mémoire). La CI ignore cet avis avec `--ignore-vuln CVE-2026-137940`. | Relever le plancher dès la sortie du correctif et retirer l'exception CI ; garder la limite de pixels. |
 | R-03 | L'archive de diagnostic expurge les préférences (chemins remplacés), mais contient les journaux bruts et le chemin des binaires. | Prévenir l'utilisateur avant partage ; proposer une anonymisation des journaux. |
 | R-04 | `AZIMUT_RELEASE_GATE` est une simple variable : elle ne prouve pas une approbation. La barrière réelle est la règle de reviewers de l'environnement GitHub, non auditable depuis le code. De même, un tag `v*` peut modifier le workflow qu'il exécute : le contrôle d'ascendance ne protège que le workflow du dépôt. | **Fait (11/12/2026)** : la protection des tags `v*` est active (ruleset « Tags de version (v*) », création, déplacement et suppression réservés à l'administration du dépôt) et la règle de reviewers est en place sur l'environnement `release` ; les deux sont documentées dans RELEASING.md. |
-| R-05 | Scope lit un fichier atteint par un lien symbolique placé dans un dossier analysé (lecture seule, empreinte). | Refuser les liens symboliques à l'analyse de contenu. |
+| R-05 | Scope lit un fichier atteint par un lien symbolique placé dans un dossier analysé (lecture seule, empreinte). | **Corrigé** : `open_regular()` (`O_NOFOLLOW`, fichier régulier) est utilisé par `full_digest` et `image_signature` de Scope ; test `tests/scope/test_scope_robustesse.py::test_symlinks_are_refused_by_exact_and_visual_fingerprints`. |
 | R-06 | Le verrou de dossier reste optionnel : un traitement sans verrou peut entrer en concurrence avec un autre. | Verrouiller par défaut dans tous les modules. |
 | R-07 | Aucune révocation de clé : une clé compromise reste valide jusqu'à une rotation publiée. L'ordre de rotation est piégeux : signer avec la nouvelle clé avant qu'une version contenant sa clé publique soit installée fait refuser les mises à jour par les anciens clients. | **Partiellement fait (16/12/2026)** : rotation en deux temps outillée (détail en SEC-116) ; révocation par retrait de la clé de `keys.py`, effective seulement pour les nouvelles versions. |
 | R-08 | FFmpeg peut suivre des références locales d'une playlist fabriquée (`concat`, HLS) : `-protocol_whitelist file` autorise le protocole `file`, donc un média peut intégrer un autre fichier local au résultat. Aucun envoi réseau, aucun canal d'exfiltration automatique. | Rejeter les formats détectés `concat`/`hls` avant conversion, ou tester ce cas et le documenter. |
 | R-09 | Les fichiers de préférences et d'historique sont des JSON modifiables par l'utilisateur. | Hors périmètre : un attaquant avec les droits du compte peut aussi modifier le code. |
 | R-10 | Un journal de quarantaine antérieur à la version 2 (sans signature) demande une confirmation, mais rien ne distingue visuellement un journal forgé d'un journal ancien. La signature couvre la liste des racines, pas les lignes du journal : un `journal.meta.json` authentique copié depuis une autre quarantaine de la même machine confine un journal forgé à ces racines. | Migration assistée : signer les journaux existants au premier lancement. Étudier une signature du contenu du journal, pas seulement des racines. |
-| R-11 | Rejeu : sur un profil neuf, la préférence `updates.highest_seen` n'existe pas et `published_at` n'est pas comparé. Une compromission du canal GitHub (sans la clé) peut rejouer une ancienne release signée, plus récente que la version installée. `--min-client` n'est jamais passé par le workflow : `ManualUpdateRequired` est inopérant en production. | **Partiellement fait (16/12/2026)** : `--min-client` câblé via `AZIMUT_MIN_CLIENT` (variable vide par défaut) et `published_at` obligatoire comparé à `updates.highest_published_at` ; une date antérieure est ignorée, et version/date sont enregistrées dès le premier contrôle valide, même si la version est ignorée ou déjà installée (détail en SEC-117). Limite : le tout premier manifeste signé d'un profil vierge n'a pas de référence locale (confiance au premier contact), et `AZIMUT_MIN_CLIENT` ne couvre pas un ancien manifeste rejoué qui porte son propre `min_client`. |
+| R-11 | Rejeu : sur un profil neuf, la préférence `updates.highest_seen` n'existe pas et `published_at` n'est pas comparé. Une compromission du canal GitHub (sans la clé) peut rejouer une ancienne release signée, plus récente que la version installée. `--min-client` n'est jamais passé par le workflow : `ManualUpdateRequired` est inopérant en production. | **Partiellement fait (16/12/2026, renforcé le 26/12/2026)** : `--min-client` câblé via `AZIMUT_MIN_CLIENT` (variable vide par défaut) et `published_at` obligatoire comparé à `updates.highest_published_at` ; une date antérieure est ignorée, et version/date sont enregistrées dès le premier contrôle valide, même si la version est ignorée ou déjà installée (détail en SEC-117). Depuis le 26/12/2026, en mode automatique, un catalogue absent, périmé ou futur n'accepte le manifeste que si sa version n'est pas antérieure à la dernière release stable lue sur le flux Atom GitHub ; les erreurs du flux ne sont plus masquées. Limites : le contrôle ne s'applique pas quand le catalogue par défaut est encore frais (fenêtre de 24 h), le flux Atom n'est pas signé (confiance TLS GitHub), et `AZIMUT_MIN_CLIENT` ne couvre pas un ancien manifeste rejoué qui porte son propre `min_client`. |
 
 ---
 
@@ -495,3 +496,52 @@ ferment ce cas.
 
 Aucun fichier utilisateur, aucune préférence et aucune donnée de traitement n'ont été modifiés pendant
 l'audit. Les tests travaillent dans des dossiers temporaires.
+
+---
+
+## 9. Mise à jour du 26 décembre 2026
+
+Correctifs complémentaires de la revue du 26/12/2026 :
+
+- **Outils système hors PATH.** Nouveau module `azimut/core/system_tools.py` (`find_system_tool`) :
+  recherche uniquement dans `/usr/bin`, `/bin`, `/usr/sbin`, `/sbin` (et `System32` sous Windows),
+  dans des dossiers réels non inscriptibles par le groupe ou un tiers. `/usr/local/bin` et
+  `/opt/homebrew/bin` ne sont acceptés que pour les outils sans privilège (`allow_local=True`),
+  jamais pour `pkexec`, les gestionnaires de paquets, la vérification de signature ou la mise en
+  veille. Utilisé par `package_install.py`, `updates/install.py`, `updates/apply.py`, `power.py`,
+  `system_accessibility.py`, `media_preview.py` et `dedup/actions.py`.
+  **Tests :** `tests/core/test_system_tools.py`,
+  `tests/core/test_updates_install_package.py::test_find_tool_ignores_a_hijacked_path`.
+- **Installation `.deb`/`.rpm` sans fenêtre TOCTOU.** `package_install_command()` ne construit plus
+  qu'une commande vérifiée : le processus élevé copie le paquet dans `/tmp/azimut-update.XXXXXX`
+  (dossier 0700, fichier 0600), revérifie le SHA-256 et la taille de la copie, puis seulement lance
+  le gestionnaire sur cette copie. Un paquet remplacé avant ou pendant `pkexec` est refusé (codes
+  internes 123 → `apply_source_invalid`, 125 → `apply_package_failed`).
+  **Tests :** `test_verified_wrapper_copies_and_checks_before_running_manager`,
+  `test_install_system_package_verifies_hash_and_maps_exit_codes`.
+- **Catalogue de fraîcheur et anti-rejeu (R-11).** En mode automatique, un catalogue absent, périmé
+  ou daté du futur reste accepté après vérification de signature et de liaison, mais le manifeste
+  n'est retenu que si sa version n'est pas antérieure à la dernière release stable lue sur le flux
+  Atom GitHub
+  (`_verify_manifest_is_latest`). Une erreur du flux est remontée telle quelle
+  (`releases_feed_invalid`, erreurs réseau) au lieu d'être déguisée en erreur de catalogue. Le mode
+  strict est inchangé.
+  **Tests :** `tests/core/test_updates_hardening.py`
+  (`test_service_rejects_a_stale_manifest_when_default_catalog_is_stale`,
+  `test_service_rejects_an_old_manifest_when_default_catalog_is_missing`,
+  `test_service_reports_an_unreadable_release_feed_without_hiding_it`, etc.).
+- **Cache privé.** `user_cache_dir()` passe en 0700 via `_ensure_private` (qui refuse un lien
+  symbolique ou un fichier), ce qui protège aussi les aperçus temporaires écrits par les outils PDF.
+- **Parseur GIF et annulation des sondes.** `native/azimut_core/src/probe.rs` lit les GIF via
+  `BufReader`, consomme les tables de couleurs globales/locales, borne les blocs et sous-blocs
+  (`MAX_GIF_BLOCKS = 1_000_000`) ; tests Rust avec tables de couleurs et test Python sur un GIF
+  Pillow. `native._batch_call()` découpe les lots d'images en paquets de 32 et transmet la demande
+  d'annulation (`image_probe_many`, `native_dimensions_many`, Dedup).
+- **Documentation.** `README.md`, `MANUEL.md` et la docstring de `packaging/make_update_catalog.py`
+  décrivent le contrôle de la dernière release et la copie vérifiée avant installation.
+
+Vérifications du 26/12/2026 : `python native/build.py` OK ; `cargo test --lib probe` : 4 passed ;
+`ruff check` sur les fichiers modifiés : OK ; `git diff --check` : OK ; `pytest` ciblé (outils
+système, mises à jour, paquets, power, natif, chemins, CLI, désinstallation, widgets) : 454 passed,
+1 skipped. Aucune installation réelle via `pkexec`, aucun appel réseau réel à GitHub et aucune
+session d'interface n'ont été exécutés.

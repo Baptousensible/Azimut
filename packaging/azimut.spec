@@ -45,19 +45,29 @@ def _platform_tag() -> str:
 TAG = _platform_tag()
 VERSION = _version()
 
-# Les deux thèmes d'icônes sont des données d'exécution : un build incomplet ne doit pas partir.
+# Les packs d'icônes sont des données d'exécution : un build incomplet ne doit pas partir.
 ANIMATED_DIR = ROOT / "azimut" / "resources" / "icons_animated"
 ANIMATED_SVGS = sorted(ANIMATED_DIR.glob("*.svg"))
 ANIMATED_LICENSE = ANIMATED_DIR / "LICENSE-lucide-animated.txt"
+SOLAR_DIR = ROOT / "azimut" / "resources" / "icons_solar"
+SOLAR_SVGS = sorted(SOLAR_DIR.glob("*.svg"))
+SOLAR_LICENSE = SOLAR_DIR / "LICENSE-CC-BY-4.0.txt"
+VADIVAM_DIR = ROOT / "azimut" / "resources" / "icons_vadivam"
+VADIVAM_SVGS = sorted(VADIVAM_DIR.glob("*.svg"))
+VADIVAM_LICENSE = VADIVAM_DIR / "LICENSE-Vadivam.txt"
 THIRD_PARTY_NOTICE = ROOT / "THIRD_PARTY_NOTICES.md"
 LICENSE_FILE = ROOT / "LICENSE"
-if (not ANIMATED_SVGS or not ANIMATED_LICENSE.is_file() or not THIRD_PARTY_NOTICE.is_file()
-        or not LICENSE_FILE.is_file()):
+if (not ANIMATED_SVGS or not ANIMATED_LICENSE.is_file()
+        or not SOLAR_SVGS or not SOLAR_LICENSE.is_file()
+        or not VADIVAM_SVGS or not VADIVAM_LICENSE.is_file()
+        or not THIRD_PARTY_NOTICE.is_file() or not LICENSE_FILE.is_file()):
     raise SystemExit(
-        "[azimut.spec] ERREUR : icônes animées, licence MIT, THIRD_PARTY_NOTICES.md ou LICENSE manquants. "
-        "Vérifiez azimut/resources/icons_animated/ et la racine du dépôt avant de construire le paquet."
+        "[azimut.spec] ERREUR : packs d'icônes, licences, THIRD_PARTY_NOTICES.md ou LICENSE manquants. "
+        "Vérifiez azimut/resources/ (icons_animated, icons_solar, icons_vadivam) et la racine du "
+        "dépôt avant de construire le paquet."
     )
-print(f"[azimut.spec] {len(ANIMATED_SVGS)} icônes animées et leur licence MIT embarquées.")
+print(f"[azimut.spec] {len(ANIMATED_SVGS)} icônes animées, {len(SOLAR_SVGS)} icônes Solar et "
+      f"{len(VADIVAM_SVGS)} icônes Vadivam embarquées avec leurs licences.")
 
 # Les polices sont des données d'exécution : l'interface, la marque et la chasse fixe ne
 # dépendent plus des polices du système. Le manifeste partagé (azimut/core/font_manifest.py)
@@ -162,8 +172,8 @@ for _pkg in ("pillow_heif", "send2trash", "rawpy", "psutil"):
     EXTRA_BINARIES += _b
     HIDDEN_IMPORTS += _h
 
-# `resources` couvre Papicons, icons_animated (33 SVG + licence MIT) et les polices
-# embarquées avec leurs licences OFL, toutes vérifiées plus haut.
+# `resources` couvre Papicons, icons_animated, icons_solar et icons_vadivam avec leurs
+# licences, ainsi que les polices embarquées avec leurs licences OFL, toutes vérifiées plus haut.
 DATAS = [
     (str(ROOT / "azimut" / "resources"), "azimut/resources"),
     # Visibles dans toutes les distributions PyInstaller (Windows, macOS, AppImage…).

@@ -27,11 +27,12 @@ from PySide6.QtWidgets import (
 from azimut.core import binaries, i18n
 from azimut.core.binaries import BinaryInfo
 from azimut.core.logs import get_logger
-from azimut.core.prefs import KITS, Preferences
+from azimut.core.prefs import KITS, STYLES, Preferences
 from azimut.ui.appearance_preview import AppearancePreview
 from azimut.ui.controls import NoWheelComboBox, SegmentedControl, SwitchRow
 from azimut.ui.glass import GlassDialog, GlassTabBar
-from azimut.ui.theme import ZOOM_STEPS, ThemeManager, connect_weak, kit_display_name, repolish, scaled
+from azimut.ui.theme import (ZOOM_STEPS, ThemeManager, connect_weak, kit_display_name, repolish, scaled,
+                             style_display_name)
 from azimut.ui.widgets import Card, DialogHeader, PathField, StatusChip, plain_tooltip
 
 log = get_logger(__name__)
@@ -181,17 +182,33 @@ class PreferencesPage(QWidget):
         self.kit_combo.setAccessibleName(kit_label.text())
         appearance.addWidget(kit_label, 1, 0, 1, 3)
         appearance.addWidget(self.kit_combo, 2, 0, 1, 3)
-        appearance.addWidget(QLabel(self.tr("Taille du texte")), 3, 0)
-        appearance.addWidget(self.zoom_combo, 3, 1, Qt.AlignmentFlag.AlignLeft)
-        self.icon_combo = SegmentedControl()
+        self.style_combo = SegmentedControl(fit_width=True)
+        for style in STYLES:
+            self.style_combo.addItem(style_display_name(style), style)
+        self.style_combo.setCurrentIndex(max(0, self.style_combo.findData(self._theme.style())))
+        self.style_combo.setToolTip(self.tr(
+            "Style de l'interface : Basic garde les surfaces actuelles ; Neuromorphism sculpte les "
+            "contrôles dans des reliefs doux, à ombres claires et sombres."))
+        style_label = QLabel(self.tr("Style"))
+        style_label.setBuddy(self.style_combo)
+        self.style_combo.setAccessibleName(style_label.text())
+        appearance.addWidget(style_label, 3, 0, 1, 3)
+        appearance.addWidget(self.style_combo, 4, 0, 1, 3)
+        appearance.addWidget(QLabel(self.tr("Taille du texte")), 5, 0)
+        appearance.addWidget(self.zoom_combo, 5, 1, Qt.AlignmentFlag.AlignLeft)
+        self.icon_combo = NoWheelComboBox()
         self.icon_combo.addItem(self.tr("Papicons"), "papicons")
+        self.icon_combo.addItem(self.tr("Solar"), "solar")
+        self.icon_combo.addItem(self.tr("Vadivam"), "vadivam")
         self.icon_combo.addItem(self.tr("Lucide Animées"), "animated")
         self.icon_combo.setCurrentIndex(max(0, self.icon_combo.findData(self._theme.icon_theme())))
         self.icon_combo.setToolTip(self.tr(
             "Papicons : icônes pleines historiques. Lucide Animées : icônes au trait, animées au "
-            "survol (sans animation si « Réduire les animations » est actif)."))
-        appearance.addWidget(QLabel(self.tr("Icônes")), 4, 0)
-        appearance.addWidget(self.icon_combo, 4, 1)
+            "survol (sans animation si « Réduire les animations » est actif).")
+            + " " + self.tr(
+                "Solar : icônes pleines modernes (style Bold). Vadivam : icônes au trait."))
+        appearance.addWidget(QLabel(self.tr("Icônes")), 6, 0)
+        appearance.addWidget(self.icon_combo, 6, 1)
         self.selection_combo = SegmentedControl()
         self.selection_combo.addItem(self.tr("Barre"), "bar")
         self.selection_combo.addItem(self.tr("Encadré"), "outline")
@@ -200,8 +217,8 @@ class PreferencesPage(QWidget):
         self.selection_combo.setToolTip(self.tr(
             "Marque la ligne choisie dans les tableaux et les arbres : barre orange à gauche, "
             "ou fin encadrement orange."))
-        appearance.addWidget(QLabel(self.tr("Sélection de ligne")), 5, 0)
-        appearance.addWidget(self.selection_combo, 5, 1)
+        appearance.addWidget(QLabel(self.tr("Sélection de ligne")), 7, 0)
+        appearance.addWidget(self.selection_combo, 7, 1)
         # La troisième colonne absorbe la largeur restante : les contrôles restent
         # collés à leur libellé au lieu de flotter au milieu de la carte.
         appearance.setColumnStretch(2, 1)
@@ -438,6 +455,7 @@ class PreferencesPage(QWidget):
 
         self._initial_theme = str(self.theme_combo.currentData())
         self._initial_kit = str(self.kit_combo.currentData())
+        self._initial_style = str(self.style_combo.currentData())
         self._initial_zoom = float(self.zoom_combo.currentData())
         self._initial_icon_theme = str(self.icon_combo.currentData())
         self._initial_selection_style = str(self.selection_combo.currentData())
@@ -445,11 +463,12 @@ class PreferencesPage(QWidget):
         # Tout réglage modifié active « Enregistrer » ; revenir à l'état enregistré le désactive.
         self.theme_combo.currentIndexChanged.connect(lambda _index=0: self._update_save_button())
         self.kit_combo.currentIndexChanged.connect(lambda _index=0: self._update_save_button())
+        self.style_combo.currentIndexChanged.connect(lambda _index=0: self._update_save_button())
         self.zoom_combo.currentIndexChanged.connect(lambda _index=0: self._update_save_button())
         self.icon_combo.currentIndexChanged.connect(lambda _index=0: self._update_save_button())
         self.selection_combo.currentIndexChanged.connect(lambda _index=0: self._update_save_button())
-        for combo in (self.theme_combo, self.kit_combo, self.zoom_combo, self.icon_combo,
-                      self.selection_combo):
+        for combo in (self.theme_combo, self.kit_combo, self.style_combo, self.zoom_combo,
+                      self.icon_combo, self.selection_combo):
             combo.currentIndexChanged.connect(
                 lambda _index=0: self._refresh_appearance_preview())
         self.high_contrast.toggled.connect(
@@ -593,6 +612,8 @@ class PreferencesPage(QWidget):
         if str(self.theme_combo.currentData()) != self._initial_theme:
             return True
         if str(self.kit_combo.currentData()) != self._initial_kit:
+            return True
+        if str(self.style_combo.currentData()) != self._initial_style:
             return True
         if abs(float(self.zoom_combo.currentData()) - self._initial_zoom) > 1e-9:
             return True
@@ -831,6 +852,7 @@ class PreferencesPage(QWidget):
         theme = self.theme_combo.findData(self._initial_theme)
         self.theme_combo.setCurrentIndex(max(0, theme))
         self.kit_combo.setCurrentIndex(max(0, self.kit_combo.findData(self._initial_kit)))
+        self.style_combo.setCurrentIndex(max(0, self.style_combo.findData(self._initial_style)))
         self.zoom_combo.setCurrentIndex(
             min(range(self.zoom_combo.count()),
                 key=lambda i: abs(float(self.zoom_combo.itemData(i)) - self._initial_zoom)))
@@ -874,6 +896,7 @@ class PreferencesPage(QWidget):
         self.theme_combo.setCurrentIndex(
             max(0, self.theme_combo.findData(self._theme.appearance())))
         self.kit_combo.setCurrentIndex(max(0, self.kit_combo.findData(self._theme.kit())))
+        self.style_combo.setCurrentIndex(max(0, self.style_combo.findData(self._theme.style())))
         zoom = float(self._theme.zoom())
         self.zoom_combo.setCurrentIndex(
             min(range(self.zoom_combo.count()),
@@ -900,12 +923,14 @@ class PreferencesPage(QWidget):
             str(self.icon_combo.currentData()),
             str(self.selection_combo.currentData()),
             self.high_contrast.isChecked(),
-            str(self.kit_combo.currentData()))
+            str(self.kit_combo.currentData()),
+            str(self.style_combo.currentData()))
 
     def _remember_current(self) -> None:
         """Fige les valeurs enregistrées : une annulation ultérieure revient à cet état."""
         self._initial_theme = str(self.theme_combo.currentData())
         self._initial_kit = str(self.kit_combo.currentData())
+        self._initial_style = str(self.style_combo.currentData())
         self._initial_zoom = float(self.zoom_combo.currentData())
         self._initial_icon_theme = str(self.icon_combo.currentData())
         self._initial_selection_style = str(self.selection_combo.currentData())
@@ -1153,6 +1178,7 @@ class PreferencesPage(QWidget):
         self.saved.emit()
 
     def _save(self) -> None:
+        self._theme.set_style(str(self.style_combo.currentData()))
         self._theme.set_kit(str(self.kit_combo.currentData()))
         self._theme.set_theme(str(self.theme_combo.currentData()))
         self._theme.set_zoom(float(self.zoom_combo.currentData()))
@@ -1205,8 +1231,8 @@ class PreferencesDialog(GlassDialog):
         self.page.accepted.connect(self._on_page_accepted)
         self.page.cancelled.connect(self.reject)
         # Attributs historiques utilisés par les tests et les appelants existants.
-        for name in ("theme_combo", "kit_combo", "zoom_combo", "icon_combo", "selection_combo",
-                     "appearance_preview", "language_combo", "save_button",
+        for name in ("theme_combo", "kit_combo", "style_combo", "zoom_combo", "icon_combo",
+                     "selection_combo", "appearance_preview", "language_combo", "save_button",
                      "fields", "chips", "detect_button", "reduce_motion",
                      "reduce_transparency", "high_contrast", "notification_sound",
                      "updates_check", "check_updates_button", "old_version_button",

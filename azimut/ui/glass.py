@@ -52,9 +52,10 @@ from PySide6.QtWidgets import (
 
 from azimut.core.logs import get_logger
 from azimut.core.screenfit import fit_to_screen
+from azimut.ui import neumorphism as neu
 from azimut.ui.capsule import lerp_rect, stretch_capsule
 from azimut.ui.icon_motion import HoverIcon, HoverTabIcons
-from azimut.ui.theme import ThemeManager, aurora_layers, connect_theme, glass_style, repolish, scaled, token
+from azimut.ui.theme import ThemeManager, aurora_layers, connect_theme, glass_style, repolish, scaled, token, use_neumorphism
 
 log = get_logger(__name__)
 
@@ -62,6 +63,10 @@ BACKDROP_SCALE = 3          # l'arrière-plan est capturé à 1/3 : flou bon mar
 BLUR_RADIUS = 6.0           # en pixels de l'image réduite (≈ 18 px à l'échelle réelle)
 _CACHE_ATTR = "_azimut_backdrop"
 _CAPTURE_DEPTH = 0          # > 0 : une capture est en cours, on ne capture pas à nouveau
+# Zone de dépôt en Neuromorphism : creux léger (grande surface à fleur de carte, gabarit
+# et finesse de Basic) et contour en tirets, que la feuille QSS ne peint pas ici.
+_ZONE_INSET_DEPTH = 0.35
+_ZONE_DASH = (4.0, 3.0)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -73,6 +78,10 @@ def _theme() -> str:
 
 def _kit() -> str:
     return ThemeManager.instance().kit()
+
+
+def _style_name() -> str:
+    return ThemeManager.instance().style()
 
 
 @lru_cache(maxsize=32)
@@ -108,6 +117,10 @@ def paint_glass_indicator(painter: QPainter, rect: QRectF, radius: float, *,
     nue : aucun trait de couleur ne marque l'onglet, seul le texte le distingue.
     """
     if rect.width() <= 4.0 or rect.height() <= 4.0:
+        return
+    if use_neumorphism():
+        # Capsule de sélection en relief doux : la même glisse, sans verre.
+        neu.paint_raised(painter, rect, radius, band=min(2.6, rect.height() * 0.22))
         return
     style = _style()
     dark = _theme() == "dark"
@@ -205,7 +218,7 @@ class _BackdropCache:
         width, height = self.window.width(), self.window.height()
         if width < 16 or height < 16:
             return None
-        key = (_theme(), _kit(), width, height)
+        key = (_theme(), _kit(), _style_name(), width, height)
         if self._surface is not None and self._surface_key == key:
             return self._surface
         surface = QPixmap(width, height)
@@ -220,7 +233,7 @@ class _BackdropCache:
         return surface
 
     def image(self) -> tuple[QImage, float] | None:
-        key = (_theme(), _kit(), self.window.width(), self.window.height())
+        key = (_theme(), _kit(), _style_name(), self.window.width(), self.window.height())
         if self._image is None or self._image_key != key:
             image = _environment_image(self.window)
             if image is None:
@@ -345,6 +358,16 @@ def _paint_environment_raw(widget: QWidget, target: QPainter) -> None:
     target.save()
     target.setClipRect(widget.rect())
     target.translate(-origin.x(), -origin.y())
+    if use_neumorphism():
+        # Fond plat légèrement modelé : ni aurore ni verre, la matière reste la surface.
+        base = QColor(neu.tokens()["neu_base"])
+        gradient = QLinearGradient(QPointF(0.0, 0.0), QPointF(width * 0.25, float(height)))
+        gradient.setColorAt(0.0, base.lighter(104))
+        gradient.setColorAt(0.5, base)
+        gradient.setColorAt(1.0, base.darker(105))
+        target.fillRect(QRectF(0.0, 0.0, float(width), float(height)), QBrush(gradient))
+        target.restore()
+        return
     gradient = QLinearGradient(QPointF(0.0, 0.0), QPointF(width * 0.35, float(height)))
     gradient.setColorAt(0.0, QColor(style["bg_top"]))
     gradient.setColorAt(0.55, QColor(style["bg"]))
@@ -361,7 +384,7 @@ def paint_aurora(widget: QWidget, painter: QPainter | None = None) -> None:
     une barre et une carte voient donc le même halo se prolonger, sans couture.
     Avec « Réduire la transparence », le fond reste un dégradé opaque, sans halo.
     """
-    if ThemeManager.instance().reduce_transparency():
+    if ThemeManager.instance().reduce_transparency() or use_neumorphism():
         return
     target = painter
     owned = target is None
@@ -717,6 +740,21 @@ class GlassFrame(QFrame):
     # ── Peinture ────────────────────────────────────────────────────────────
     def paintEvent(self, event) -> None:  # noqa: N802
         # En Azimut, l'en-tête de module se fond volontairement dans la surface.
+        if use_neumorphism():
+            embedded = self.property("embedded") is True
+            flat = self.property("flat") is True
+            # Les cartes ordinaires (flat + ContentCard) sont peintes en relief doux ;
+            # les autres cadres plats restent à la feuille de style (barre d'actions…).
+            if not embedded and not (flat and self.objectName() != "ContentCard"):
+                if not _CAPTURE_DEPTH:
+                    painter = QPainter(self)
+                    try:
+                        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+                        self._paint_neumorphic(painter)
+                    finally:
+                        painter.end()
+            super().paintEvent(event)
+            return
         if self.property("embedded") is True or self.property("flat") is True:
             super().paintEvent(event)
             return
@@ -748,6 +786,75 @@ class GlassFrame(QFrame):
             finally:
                 painter.end()
         super().paintEvent(event)          # bordures QSS (tirets, focus) par-dessus
+
+    def _paint_neumorphic(self, painter: QPainter) -> None:
+        """Relief doux : face modelée, double ombre, survol et dépôt animés.
+
+        Les cartes peintes ici sont celles de la feuille Neuromorphism : GlassFrame peint
+        aussi les cartes ordinaires (``flat`` mais nommées ContentCard), dont le QSS est
+        devenu transparent ; les zones de dépôt sont creusées.
+        """
+        tok = neu.tokens()
+        rect = QRectF(self.rect())
+        zone = self.objectName() == "DropZone"
+        if zone:
+            # Creux léger : la zone de dépôt garde le gabarit et la finesse de Basic ;
+            # un creux complet sur toute sa surface la faisait paraître plus grande.
+            face = neu.paint_inset(painter, rect.adjusted(1.0, 1.0, -1.0, -1.0),
+                                   self._glass_radius, t=tok, depth=_ZONE_INSET_DEPTH)
+        else:
+            radius = self._glass_radius
+            band = min(5.0, min(rect.width(), rect.height()) * 0.16)
+            face = neu.paint_raised(painter, rect, radius, t=tok, band=band)
+        face_radius = max(0.0, min(self._glass_radius, min(face.width(), face.height()) / 2.0))
+        path = rounded_path(face, face_radius)
+
+        if self._hover.value > 0.0 and (self._glass_interactive or self._glass_hover_glow):
+            if self._glass_interactive:
+                centre = self._glass_pointer if self._glass_pointer_set else face.center()
+                tint = _hover_tint()
+                peak = int((34 if neu.is_dark(tok) else 26) * self._hover.value)
+                glow = QRadialGradient(centre, max(face.width(), face.height()) * 0.95)
+                glow.setColorAt(0.0, QColor(tint.red(), tint.green(), tint.blue(), peak))
+                glow.setColorAt(0.5, QColor(tint.red(), tint.green(), tint.blue(), max(1, peak // 4)))
+                glow.setColorAt(1.0, QColor(tint.red(), tint.green(), tint.blue(), 0))
+                painter.save()
+                painter.setClipPath(path)
+                painter.fillPath(path, QBrush(glow))
+                painter.restore()
+            else:
+                _paint_hover_sheen(painter, face, face_radius, self._hover.value)
+
+        self._paint_drop_pulse(painter, path, face, face_radius)
+
+        if zone:
+            # Contour en tirets : la feuille QSS ne dessine pas ses tirets sur
+            # GlassFrame. Sans ce liseré, la zone allégée n'était plus qu'un aplat
+            # sans cible lisible. L'accent remplace le trait neutre quand le dépôt est prêt.
+            if self._drop_ready:
+                edge = QColor(token("focus"))
+            elif neu.is_dark(tok):
+                edge = QColor(tok["neu_edge_light"])
+            else:
+                edge = QColor(tok["neu_edge_dark"])
+            pen = QPen(edge, 1.0, Qt.PenStyle.DashLine)
+            pen.setDashPattern(list(_ZONE_DASH))
+            pen.setCapStyle(Qt.PenCapStyle.FlatCap)
+            painter.save()
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(pen)
+            painter.drawPath(rounded_path(rect.adjusted(0.5, 0.5, -0.5, -0.5),
+                                          max(0.0, self._glass_radius - 0.5)))
+            painter.restore()
+
+        if self.property("keyboardFocus") is True:
+            painter.save()
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(QColor(token("focus")), 2.0))
+            painter.drawPath(rounded_path(face.adjusted(1.0, 1.0, -1.0, -1.0),
+                                          max(0.0, face_radius - 1.0)))
+            painter.restore()
 
     def _paint_glass(self, painter: QPainter) -> None:
         style = _style()
@@ -892,6 +999,14 @@ class GlassDialog(QDialog):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         rect = QRectF(self.rect())
+        if use_neumorphism():
+            tok = neu.tokens()
+            painter.fillRect(rect, QColor(tok["neu_base"]))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(QColor(tok["neu_border"]), 1.0))
+            painter.drawRect(rect.adjusted(0.5, 0.5, -0.5, -0.5))
+            painter.end()
+            return
         painter.fillRect(rect, QColor(token("bg")))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(QPen(QColor(token("border")), 1.0))
@@ -1076,6 +1191,11 @@ class GlassSegmentedBar(QWidget):
         if self._animating:
             rect = stretch_capsule(rect, self._progress, max_stretch=9.0)
         # Onglets segmentés : le pouce ressorti passe derrière le libellé actif.
+        if use_neumorphism():
+            neu.paint_raised(painter, rect, 6.0,
+                             band=min(1.9, min(rect.width(), rect.height()) * 0.2))
+            painter.end()
+            return
         dark = ThemeManager.instance().theme() == "dark"
         painter.setPen(QPen(QColor(token("border")), 1.0))
         painter.setBrush(QColor(token("secondary") if dark else token("surface")))

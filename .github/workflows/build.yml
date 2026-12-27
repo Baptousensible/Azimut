@@ -611,37 +611,64 @@ jobs:
         run: |
           set -euo pipefail
           cat > notes.md <<'EOF'
-          ## Nouveautés de la 0.6.3
+          ## Nouveautés de la 0.7.0
 
           ### Interface et apparence
 
-          - **Bouton de lancement animé** : au clic sur « Démarrer », le bouton et « Annuler »
-            fusionnent en une capsule le temps du compte à rebours ; elle affiche le cercle du
-            minuteur et annule le lancement d'un clic. Au départ du traitement, elle se sépare en
-            « Conversion en cours… » (ou « Traitement en cours… » selon le module) et « Annuler ».
-            « Annuler » reste masqué au repos : la barre d'actions garde sa place et les actions
-            suivantes glissent à droite quand il apparaît. L'effet suit « Réduire les animations ».
-          - **Bouton Pause (Convert)** : « Pause » prend une couleur ambre propre à chaque kit,
-            entre le bouton de traitement et « Annuler » ; son icône devient « lecture » quand la
-            conversion est en pause, avec le libellé « Reprendre ».
-          - **Annulation de l'analyse du son (Convert)** : pendant « Passer en mono », un bouton
-            rouge « Annuler l'analyse du son » se déploie à droite de la barre de progression ;
-            Échap annule aussi l'analyse en cours. L'analyse des fichiers ajoutés garde le bouton
-            « Annuler » standard dans la barre d'actions.
-          - **Dossier de sortie (Convert)** : choisir un dossier ou « `<source>_Converted` » dans
-            la zone proposée arme le compte à rebours au lieu de lancer la conversion tout de
-            suite ; le décompte peut être annulé pour changer de dossier.
-          - **Boutons pleins** : les icônes des boutons colorés (Pause, Annuler, actions) sont
-            teintées selon la couleur de leur aplat pour rester lisibles dans chaque thème.
+          - **Style « Neuromorphism »** : en plus du style « Basic » (défaut), Préférences →
+            Apparence → Style (et l'accueil) propose « Neuromorphism ». Les cartes, sélecteurs,
+            interrupteurs, notifications, boutons et zones de dépôt prennent un relief doux :
+            lumière en haut à gauche, ombre en bas à droite, biseau sur le contour. Il suit le
+            thème clair ou sombre, le kit de couleurs et le contraste élevé ; l'aperçu en direct
+            le montre avant « Enregistrer ». « Basic » garde le rendu actuel.
+          - **Nouveaux packs d'icônes Solar et Vadivam** : Préférences → Apparence → Icônes (et
+            l'accueil) propose Papicons (défaut), Solar (icônes pleines, style Bold, licence
+            CC BY 4.0, attribution obligatoire à 480 Design) et Vadivam (icônes au trait, licence
+            MIT), en plus de Lucide Animées. Chaque nouveau pack livre 106 icônes et retombe sur
+            Papicons si une icône manque ; Solar et Vadivam sont crédités dans README.md et
+            THIRD_PARTY_NOTICES.md.
+          - **Cartes d'accueil** : le pictogramme est posé dans une tuile arrondie, la taille du
+            contenu suit la largeur de la carte, et le pied de carte place les binaires requis à
+            gauche et « Ouvrir » à droite ; sur une carte étroite, « Ouvrir » passe sous les
+            pastilles au lieu de les écraser. La flèche de « Ouvrir » suit le sens de lecture.
+          - **Tableaux** : le fond coloré d'une ligne (vert, rouge, ambre) reste visible quand
+            elle est survolée ou sélectionnée, et la pastille de survol reprend le retrait et
+            l'arrondi des menus déroulants.
+          - **Infobulles** : coins arrondis translucides, sans ombre rectangulaire.
+          - **Capsule de traitement** : la largeur s'ajuste au libellé complet dans chaque
+            langue (traitement et « Annulation demandée… »), l'icône du bouton de lancement est
+            conservée pendant le décompte et le traitement, et un module peut choisir cette
+            icône (le module Tags affiche une coche).
 
-          ### Préférences
+          ### Mises à jour et sécurité
 
-          - **Un seul bouton « Détecter »** pour les trois binaires, en tête de la carte
-            « Outils externes » ; il reste actif pendant la détection et garde le focus.
-          - **Chemins saisis** : chaque champ est vérifié séparément dès sa validation ; la
-            pastille ne décrit plus l'ancien chemin pendant la saisie, une vérification trop
-            longue expire au bout de 15 s, et l'enregistrement des chemins remet les pastilles
-            sur l'état détecté.
+          - **Outils système de confiance** : les outils lancés par Azimut (gestionnaire de
+            paquets, `pkexec`, `codesign`, `ditto`, `hdiutil`, `xattr`, veille,
+            accessibilité, aperçu PDF, permissions Windows) ne sont plus cherchés dans le
+            `PATH` ; seuls des dossiers système non modifiables par d'autres comptes sont
+            acceptés.
+          - **Installation `.deb` / `.rpm` vérifiée** : le processus administrateur copie d'abord
+            le paquet dans un dossier privé (0700, fichier 0600), revérifie sa taille et son
+            SHA-256, puis lance le gestionnaire sur cette copie. Un paquet remplacé avant ou
+            pendant la demande de mot de passe est refusé.
+          - **Anti-rejeu renforcé** : en mode automatique, un catalogue de fraîcheur absent,
+            périmé ou daté du futur n'accepte plus un manifeste signé que si sa version n'est pas
+            antérieure à la dernière release stable publiée (lue sur le flux GitHub) ; une
+            erreur du flux est signalée telle quelle. Le mode strict ne change pas.
+          - **Cache privé** : le dossier de cache utilisateur est réservé à son propriétaire
+            (0700), ce qui protège aussi les aperçus temporaires.
+
+          ### Fiabilité
+
+          - **Annulation des analyses d'images** : la sonde native découpe les lots en paquets de
+            32 fichiers et vérifie la demande d'annulation entre chaque paquet (Dedup, Scope) ;
+            l'interface et l'arrêt ne restent plus bloqués pendant toute une longue liste.
+          - **Lecture GIF bornée** : la sonde native consomme les tables de couleurs et borne les
+            blocs et sous-blocs d'un GIF (1 000 000 de blocs) pour résister à un fichier
+            malformé.
+          - **Documentation** : README.md et MANUEL.md décrivent le contrôle de la dernière release
+            et la copie vérifiée avant installation ; l'audit de sécurité (docs/AUDIT/SECURITE.md)
+            note les risques R-01 et R-05 corrigés.
 
           ## Téléchargements
 

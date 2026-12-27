@@ -52,7 +52,7 @@ def test_guard_is_released_when_a_worker_raises(monkeypatch):
 
 def test_macos_uses_caffeinate(monkeypatch):
     monkeypatch.setattr(power.sys, "platform", "darwin")
-    monkeypatch.setattr(power.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(power, "find_system_tool", lambda name, **_kw: f"/usr/bin/{name}")
     commands: list[list[str]] = []
     monkeypatch.setattr(power, "_ProcessBackend", lambda command: commands.append(command) or FakeBackend())
     assert power._start_backend() is not None
@@ -61,7 +61,7 @@ def test_macos_uses_caffeinate(monkeypatch):
 
 def test_linux_uses_systemd_inhibit(monkeypatch):
     monkeypatch.setattr(power.sys, "platform", "linux")
-    monkeypatch.setattr(power.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(power, "find_system_tool", lambda name, **_kw: f"/usr/bin/{name}")
     commands: list[list[str]] = []
     monkeypatch.setattr(power, "_ProcessBackend", lambda command: commands.append(command) or FakeBackend())
     assert power._start_backend() is not None
@@ -152,8 +152,8 @@ def _run_simple_worker() -> str:
 def test_missing_platform_tool_does_not_block_worker(qapp, monkeypatch, platform, missing):
     """Un outil système absent ne doit ni empêcher le worker ni laisser le compteur à 1."""
     monkeypatch.setattr(power.sys, "platform", platform)
-    monkeypatch.setattr(power.shutil, "which",
-                        lambda name: None if name == missing else f"/usr/bin/{name}")
+    monkeypatch.setattr(power, "find_system_tool",
+                        lambda name, **_kw: None if name == missing else f"/usr/bin/{name}")
     guard = power._SleepGuard(factory=power._start_backend)
     monkeypatch.setattr(power, "_guard", guard)
 

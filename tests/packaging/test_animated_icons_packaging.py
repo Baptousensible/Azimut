@@ -1,7 +1,7 @@
-"""Livraison des icônes animées et de leur licence dans les paquets.
+"""Livraison des packs d'icônes et de leurs licences dans les paquets.
 
 Les chemins sont vérifiés dans la configuration setuptools et dans le script PyInstaller :
-un SVG ajouté au thème doit partir dans le wheel, la sdist et les distributions de bureau.
+un SVG ajouté à un pack doit partir dans le wheel, la sdist et les distributions de bureau.
 """
 from __future__ import annotations
 
@@ -11,8 +11,12 @@ import sys
 import tomllib
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 ANIMATED = ROOT / "azimut" / "resources" / "icons_animated"
+SOLAR = ROOT / "azimut" / "resources" / "icons_solar"
+VADIVAM = ROOT / "azimut" / "resources" / "icons_vadivam"
 
 
 def load_build_module():
@@ -34,9 +38,10 @@ def test_animated_assets_are_declared_in_package_data():
     patterns = setuptools["package-data"]["azimut"]
 
     assert setuptools["include-package-data"] is True
-    assert "resources/icons_animated/*.svg" in patterns
-    assert "resources/icons_animated/*.txt" in patterns
-    assert "resources/icons_animated/*.md" in patterns
+    for folder in ("icons_animated", "icons_solar", "icons_vadivam"):
+        assert f"resources/{folder}/*.svg" in patterns
+        assert f"resources/{folder}/*.txt" in patterns
+        assert f"resources/{folder}/*.md" in patterns
     assert setuptools["data-files"]["share/doc/azimut"] == [
         "README.md",
         "THIRD_PARTY_NOTICES.md",
@@ -86,10 +91,31 @@ def test_animated_sources_and_mit_license_are_present():
     assert "Permission is hereby granted" in license_text
 
 
+def test_solar_and_vadivam_sources_and_licenses_are_present():
+    papicons = {path.name for path in (ROOT / "azimut" / "resources" / "icons").glob("*.svg")}
+    assert len(papicons) == 106
+    assert {path.name for path in SOLAR.glob("*.svg")} == papicons
+    assert {path.name for path in VADIVAM.glob("*.svg")} == papicons
+
+    solar_readme = (SOLAR / "README.md").read_text(encoding="utf-8")
+    assert "icons-d2" in solar_readme and "CC BY 4.0" in solar_readme and "Bold" in solar_readme
+    solar_license = (SOLAR / "LICENSE-CC-BY-4.0.txt").read_text(encoding="utf-8")
+    assert "Attribution 4.0 International" in solar_license
+
+    vadivam_readme = (VADIVAM / "README.md").read_text(encoding="utf-8")
+    assert "icons-d2" in vadivam_readme and "MIT" in vadivam_readme
+    vadivam_license = (VADIVAM / "LICENSE-Vadivam.txt").read_text(encoding="utf-8")
+    assert vadivam_license.startswith("MIT License")
+    assert "Praveen Juge" in vadivam_license
+    assert "Permission is hereby granted" in vadivam_license
+
+
 def test_pyinstaller_spec_declares_animated_guard_and_notice():
     spec = (ROOT / "packaging" / "azimut.spec").read_text(encoding="utf-8")
     assert "ANIMATED_SVGS" in spec
     assert "LICENSE-lucide-animated.txt" in spec
+    assert "SOLAR_SVGS" in spec and "LICENSE-CC-BY-4.0.txt" in spec
+    assert "VADIVAM_SVGS" in spec and "LICENSE-Vadivam.txt" in spec
     assert "THIRD_PARTY_NOTICES.md" in spec
     assert "LICENSE_FILE" in spec
 
@@ -138,6 +164,8 @@ def test_windows_and_linux_packages_declare_the_license_file():
 def _complete_distribution(module, tmp_path: Path) -> Path:
     output = tmp_path / "dist"
     shutil.copytree(module.ANIMATED_SOURCE, output / "azimut" / "resources" / "icons_animated")
+    shutil.copytree(module.SOLAR_SOURCE, output / "azimut" / "resources" / "icons_solar")
+    shutil.copytree(module.VADIVAM_SOURCE, output / "azimut" / "resources" / "icons_vadivam")
     shutil.copytree(module.FONTS_SOURCE, output / "azimut" / "resources" / "fonts")
     (output / module.THIRD_PARTY_NOTICES).write_text("notices", encoding="utf-8")
     (output / module.LICENSE).write_text("licence", encoding="utf-8")
@@ -165,6 +193,34 @@ def test_build_checker_rejects_a_distribution_without_license(tmp_path):
     module = load_build_module()
     output = _complete_distribution(module, tmp_path)
     (output / module.LICENSE).unlink()
+
+    assert not module.check_packaged_assets(output)
+
+
+@pytest.mark.parametrize(("folder", "license_name"), [
+    ("icons_solar", "LICENSE-CC-BY-4.0.txt"),
+    ("icons_vadivam", "LICENSE-Vadivam.txt"),
+])
+def test_build_checker_rejects_a_new_icon_pack_without_license(tmp_path, folder, license_name):
+    module = load_build_module()
+    output = _complete_distribution(module, tmp_path)
+    (output / "azimut" / "resources" / folder / license_name).unlink()
+
+    assert not module.check_packaged_assets(output)
+
+
+def test_build_checker_rejects_a_distribution_without_solar_icons(tmp_path):
+    module = load_build_module()
+    output = _complete_distribution(module, tmp_path)
+    shutil.rmtree(output / "azimut" / "resources" / "icons_solar")
+
+    assert not module.check_packaged_assets(output)
+
+
+def test_build_checker_rejects_an_incomplete_vadivam_pack(tmp_path):
+    module = load_build_module()
+    output = _complete_distribution(module, tmp_path)
+    next((output / "azimut" / "resources" / "icons_vadivam").glob("*.svg")).unlink()
 
     assert not module.check_packaged_assets(output)
 

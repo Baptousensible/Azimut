@@ -60,6 +60,7 @@ from PySide6.QtWidgets import (
 from shiboken6 import isValid
 
 from azimut.ui import icons
+from azimut.ui import neumorphism as neu
 from azimut.ui.capsule import lerp_rect
 from azimut.ui.glass import LiquidButton
 from azimut.ui.motion import (
@@ -108,7 +109,12 @@ class _ComboPopupDelegate(QStyledItemDelegate):
         hovered = bool(option.state & QStyle.StateFlag.State_MouseOver)
         enabled = bool(option.state & QStyle.StateFlag.State_Enabled)
         if selected or hovered:
-            fill = action_color() if selected else token("secondary")
+            if selected:
+                fill = action_color()
+            elif neu.is_active():
+                fill = neu.tokens()["neu_top"]
+            else:
+                fill = token("secondary")
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(QColor(fill))
             painter.drawRoundedRect(rect, scaled(6), scaled(6))
@@ -161,6 +167,17 @@ class NoWheelComboBox(QComboBox):
         popup.setObjectName(self._POPUP_NAME)
         popup.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         popup.setAutoFillBackground(False)
+        if manager.style() == "neumorphism":
+            tok = neu.tokens()
+            popup.setStyleSheet(
+                f"QFrame#{self._POPUP_NAME} {{ background-color: {tok['neu_base']}; "
+                f"border-top: 1px solid {tok['neu_edge_light']}; "
+                f"border-left: 1px solid {tok['neu_edge_light']}; "
+                f"border-right: 1px solid {tok['neu_edge_dark']}; "
+                f"border-bottom: 1px solid {tok['neu_edge_dark']}; "
+                f"border-radius: {scaled(10)}px; }}\n"
+                f"QFrame#{self._POPUP_NAME} QWidget {{ background: transparent; border: none; }}")
+            return
         popup.setStyleSheet(
             f"QFrame#{self._POPUP_NAME} {{ background-color: {glass['glass_menu']}; "
             f"border: 1px solid {token('border')}; border-radius: {scaled(10)}px; }}\n"
@@ -621,9 +638,15 @@ class SelectionPreview(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         frame = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        painter.setPen(QPen(QColor(token("border")), 1))
-        painter.setBrush(QColor(token("surface")))
-        painter.drawRoundedRect(frame, scaled(8), scaled(8))
+        neu_on = neu.is_active()
+        tok = neu.tokens() if neu_on else None
+        if neu_on:
+            frame = QRectF(self.rect()).adjusted(1.0, 1.0, -1.0, -1.0)
+            neu.paint_inset(painter, frame, scaled(8), t=tok)
+        else:
+            painter.setPen(QPen(QColor(token("border")), 1))
+            painter.setBrush(QColor(token("surface")))
+            painter.drawRoundedRect(frame, scaled(8), scaled(8))
 
         inset_x, inset_y = scaled(9), scaled(8)
         gap = scaled(4)
@@ -635,9 +658,15 @@ class SelectionPreview(QWidget):
         rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
         for index, row in enumerate(rows):
             if index == selected:
-                painter.setPen(Qt.PenStyle.NoPen)
-                painter.setBrush(QColor(token("ok_bg")))
-                painter.drawRoundedRect(row, scaled(3), scaled(3))
+                if neu_on:
+                    ok = token("ok_bg")
+                    neu.paint_raised(painter, row, scaled(3), t=tok,
+                                     band=min(2.0, row.height() * 0.22),
+                                     colors=(mix(ok, "#ffffff", 0.24), ok, mix(ok, "#000000", 0.06)))
+                else:
+                    painter.setPen(Qt.PenStyle.NoPen)
+                    painter.setBrush(QColor(token("ok_bg")))
+                    painter.drawRoundedRect(row, scaled(3), scaled(3))
             line = QColor(token("text" if index == selected else "muted"))
             line.setAlpha(110)
             painter.setPen(Qt.PenStyle.NoPen)
@@ -822,10 +851,16 @@ class Switch(QAbstractButton):
         painter.setClipPath(_radius(track, radius - 0.5))
 
         dark = ThemeManager.instance().theme() == "dark"
+        neu_on = neu.is_active()
+        tok = neu.tokens() if neu_on else None
         # Deux dégradés distincts : le rail éteint garde une matière sombre,
         # le rail allumé prend une teinte orange plus lumineuse en haut.
-        off_top = mix(token("surface_alt"), "#ffffff", 0.10 if dark else 0.30)
-        off_bottom = mix(token("surface_alt"), "#000000", 0.24 if dark else 0.04)
+        if neu_on:
+            off_top = color(tok["neu_inset_top"])
+            off_bottom = color(tok["neu_inset_bottom"])
+        else:
+            off_top = mix(token("surface_alt"), "#ffffff", 0.10 if dark else 0.30)
+            off_bottom = mix(token("surface_alt"), "#000000", 0.24 if dark else 0.04)
         on_top = QColor(token("accent_hover" if dark else "accent"))
         on_bottom = QColor(token("accent" if dark else "accent_hover"))
         track_gradient = QLinearGradient(0.0, 0.0, 0.0, height)
@@ -836,16 +871,27 @@ class Switch(QAbstractButton):
         painter.drawRoundedRect(track, radius, radius)
         # Reflet vertical : donne du relief au rail même lorsqu'il est éteint.
         sheen = QLinearGradient(0.0, 0.0, 0.0, height)
-        sheen.setColorAt(0.0, QColor(255, 255, 255, 30 if dark else 24))
-        sheen.setColorAt(0.45, QColor(255, 255, 255, 0))
-        sheen.setColorAt(1.0, QColor(0, 0, 0, 42 if dark else 16))
+        if neu_on:
+            shade = int(84 * (1.0 - 0.55 * q))
+            bounce = int(48 * (1.0 - 0.55 * q))
+            sheen.setColorAt(0.0, QColor(0, 0, 0, shade))
+            sheen.setColorAt(0.45, QColor(0, 0, 0, 0))
+            sheen.setColorAt(0.62, QColor(255, 255, 255, 0))
+            sheen.setColorAt(1.0, QColor(255, 255, 255, bounce))
+        else:
+            sheen.setColorAt(0.0, QColor(255, 255, 255, 30 if dark else 24))
+            sheen.setColorAt(0.45, QColor(255, 255, 255, 0))
+            sheen.setColorAt(1.0, QColor(0, 0, 0, 42 if dark else 16))
         painter.setBrush(QBrush(sheen))
         painter.drawRoundedRect(track, radius, radius)
 
         self._paint_knob(painter, q, centre_y)
         painter.setClipping(False)
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.setPen(QPen(self._theme_color("border", 0.85 if dark else 0.55), 1.0))
+        if neu_on:
+            painter.setPen(neu.edge_pen(tok, track.topLeft(), track.bottomRight(), 1.0))
+        else:
+            painter.setPen(QPen(self._theme_color("border", 0.85 if dark else 0.55), 1.0))
         painter.drawRoundedRect(track.adjusted(0.5, 0.5, -0.5, -0.5), radius - 1.0, radius - 1.0)
         if self.hasFocus() and self.property("keyboardFocus") is True:
             painter.setPen(QPen(self._theme_color("focus"), 2.0))
@@ -870,8 +916,20 @@ class Switch(QAbstractButton):
         stretch = min(speed * 0.004, 0.42)
         scale_x = max(0.04, squash_x * (1.0 + stretch))
         scale_y = max(0.04, squash_y / math.sqrt(1.0 + stretch))
-        soft_ellipse(painter, centre_x, centre_y + 1.5, radius * scale_x, radius * scale_y,
-                     QColor(0, 0, 0, 70), 5.0, layers=6)
+        if neu.is_active():
+            tok = neu.tokens()
+            dark = neu.is_dark(tok)
+            light = QColor(tok["neu_light"])
+            light.setAlpha(60 if dark else 220)
+            soft_ellipse(painter, centre_x - 1.4, centre_y - 1.2,
+                         radius * scale_x, radius * scale_y, light, 5.0, layers=5)
+            shadow = QColor(tok["neu_shadow"])
+            shadow.setAlpha(215 if dark else 125)
+            soft_ellipse(painter, centre_x + 0.8, centre_y + 1.5,
+                         radius * scale_x, radius * scale_y, shadow, 5.0, layers=6)
+        else:
+            soft_ellipse(painter, centre_x, centre_y + 1.5, radius * scale_x, radius * scale_y,
+                         QColor(0, 0, 0, 70), 5.0, layers=6)
         self._paint_goo(painter, centre_x, centre_y, scale_x, scale_y)
 
     def _paint_goo(self, painter: QPainter, cx: float, cy: float, sx: float, sy: float) -> None:
@@ -1092,9 +1150,18 @@ class CheckBox(QCheckBox):
         path = rounded_path(inset, self._radius)
 
         # Goutte d'accent : un disque gonfle depuis le centre et remplit le cadre.
+        neu_on = neu.is_active()
+        tok = neu.tokens() if neu_on else None
         painter.save()
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(color(token("surface")))
+        if neu_on:
+            fill = QLinearGradient(inset.topLeft(), inset.bottomRight())
+            fill.setColorAt(0.0, color(tok["neu_inset_top"]))
+            fill.setColorAt(0.55, color(tok["neu_inset"]))
+            fill.setColorAt(1.0, color(tok["neu_inset_bottom"]))
+            painter.setBrush(QBrush(fill))
+        else:
+            painter.setBrush(color(token("surface")))
         painter.drawPath(path)
         growth = clamp01(self._p * 1.15)
         if growth > 0.02:
@@ -1120,9 +1187,23 @@ class CheckBox(QCheckBox):
             painter.scale(1.0 - 0.16 * overshoot, 1.0 + 0.12 * overshoot)
             painter.translate(-centre.x(), -centre.y())
 
-        rest = token("border") if not enabled else (token("accent") if hovered else token("muted"))
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.setPen(QPen(mix(rest, accent, clamp01(self._p)), self._border))
+        if neu_on:
+            if clamp01(self._p) > 0.4:
+                edge = QLinearGradient(box.topLeft(), box.bottomRight())
+                edge.setColorAt(0.0, mix(accent, "#ffffff", 0.34))
+                edge.setColorAt(0.5, color(accent))
+                edge.setColorAt(1.0, mix(accent, "#000000", 0.24))
+                painter.setPen(QPen(QBrush(edge), self._border))
+            elif hovered:
+                painter.setPen(QPen(color(accent), self._border))
+            else:
+                reverse = False
+                painter.setPen(neu.edge_pen(tok, inset.topLeft(), inset.bottomRight(),
+                                            self._border, reverse=reverse))
+        else:
+            rest = token("border") if not enabled else (token("accent") if hovered else token("muted"))
+            painter.setPen(QPen(mix(rest, accent, clamp01(self._p)), self._border))
         painter.drawPath(path)
 
         if clamp01(self._p) > 0.02:
@@ -1426,11 +1507,16 @@ class SegmentedControl(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+        neu_on = neu.is_active()
+        tok = neu.tokens() if neu_on else None
         track = QRectF(0.5, 0.5, self.width() - 1.0, self.height() - 1.0)
         radius = self.height() / 2.0 - 0.5
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(color(token("surface_sunken")))
-        painter.drawRoundedRect(track, radius, radius)
+        if neu_on:
+            neu.paint_well(painter, track, radius, t=tok)
+        else:
+            painter.setBrush(color(token("surface_sunken")))
+            painter.drawRoundedRect(track, radius, radius)
 
         # Pouce : écrêté dans la piste, liseré clair et ombre courte.
         segment = self._slot_width()
@@ -1438,16 +1524,19 @@ class SegmentedControl(QWidget):
         visual_position = self._visual_position(position)
         thumb = QRectF(segment * visual_position + 3.0, 3.5,
                        segment - 6.0, self.height() - 7.0)
-        soft_ellipse(painter, thumb.center().x(), thumb.center().y() + 2.0,
-                     thumb.width() / 2.0, thumb.height() / 3.0, QColor(0, 0, 0, 60),
-                     6.0, layers=6)
-        base = mix(token("surface_alt"), token("text"), 0.12 if dark else 0.04)
-        painter.setBrush(mix(base, "#FFFFFF", 0.16 if dark else 0.72))
-        painter.drawRoundedRect(thumb, thumb.height() / 2.0, thumb.height() / 2.0)
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.setPen(QPen(color(token("border"), 0.45), 1.0))
-        painter.drawRoundedRect(thumb.adjusted(0.5, 0.5, -0.5, -0.5),
-                                thumb.height() / 2.0, thumb.height() / 2.0)
+        if neu_on:
+            neu.paint_pill(painter, thumb, thumb.height() / 2.0, t=tok, band=2.0)
+        else:
+            soft_ellipse(painter, thumb.center().x(), thumb.center().y() + 2.0,
+                         thumb.width() / 2.0, thumb.height() / 3.0, QColor(0, 0, 0, 60),
+                         6.0, layers=6)
+            base = mix(token("surface_alt"), token("text"), 0.12 if dark else 0.04)
+            painter.setBrush(mix(base, "#FFFFFF", 0.16 if dark else 0.72))
+            painter.drawRoundedRect(thumb, thumb.height() / 2.0, thumb.height() / 2.0)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(color(token("border"), 0.45), 1.0))
+            painter.drawRoundedRect(thumb.adjusted(0.5, 0.5, -0.5, -0.5),
+                                    thumb.height() / 2.0, thumb.height() / 2.0)
 
         # Reflet de survol : le même halo que les boutons Liquide, limité au segment.
         hover_index = self._hover_paint_index
@@ -1657,6 +1746,11 @@ class AnimatedButtonStrip(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         painter.setClipRect(self.rect())
+        if neu.is_active():
+            neu.paint_raised(painter, rect, radius,
+                             band=min(2.2, min(rect.width(), rect.height()) * 0.22))
+            painter.end()
+            return
         shadow = rect.translated(0.0, 1.2).adjusted(0.2, 0.2, -0.2, 0.0)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(0, 0, 0, 20 if dark else 12))
@@ -1707,6 +1801,16 @@ class ValueBubble(QLabel):
     def _apply_theme(self, *_args: object) -> None:
         """Restaure la feuille de la bulle : l'encre suit le contraste de l'accent du kit."""
         accent = token("accent")
+        if neu.is_active():
+            edge_light = mix(accent, "#ffffff", 0.34)
+            edge_dark = mix(accent, "#000000", 0.26)
+            self.setStyleSheet(
+                f"QLabel#ValueBubble {{ background-color: {accent};"
+                f" color: {ink_on(accent)}; border-radius: {scaled(9)}px;"
+                f" border-top: 1px solid {edge_light}; border-left: 1px solid {edge_light};"
+                f" border-right: 1px solid {edge_dark}; border-bottom: 1px solid {edge_dark};"
+                f" padding: {scaled(2)}px {scaled(8)}px; font-weight: 700; }}")
+            return
         self.setStyleSheet(
             f"QLabel#ValueBubble {{ background-color: {accent};"
             f" color: {ink_on(accent)}; border-radius: {scaled(9)}px;"
@@ -1851,6 +1955,16 @@ class CopyFeedbackButton(LiquidButton):
         painter.end()
 
 
+def _button_icon_ink(kind: str) -> QColor:
+    """Encre d'une icône de bouton : sur son fond plein, sinon couleur du texte."""
+    if kind in FILLED_BUTTON_KINDS:
+        if kind == "primary":
+            manager = ThemeManager.instance()
+            return QColor(ink_on(glass_style(manager.theme(), kit=manager.kit())["action"]))
+        return QColor(ink_on(token(kind)))
+    return QColor(token("text"))
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Bouton à maintien : un appui long confirme l'action, un clic bref l'annule
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1867,6 +1981,8 @@ class HoldConfirmButton(LiquidButton):
     """
 
     HOLD_MS = 1000
+    ICON_SIZE = 18
+    _MIRRORED_ICONS = {"arrow-left": "arrow-right", "arrow-right": "arrow-left"}
 
     def __init__(self, *args: object, hold_ms: int | None = None,
                  **kwargs: object) -> None:
@@ -1879,9 +1995,29 @@ class HoldConfirmButton(LiquidButton):
         self._hold_timer = QTimer(self)
         self._hold_timer.setInterval(FRAME_MS)
         self._hold_timer.timeout.connect(self._tick_hold)
+        self._action_icon = ""
+        connect_theme(self, self._refresh_action_icon)
+        connect_theme(self, self._refresh_action_icon, "accessibility_changed")
         hint = self.tr("Maintenez le bouton appuyé pour confirmer.")
         self.setToolTip(hint)
         self.setAccessibleDescription(hint)
+
+    # ── Icône ──────────────────────────────────────────────────────────────
+    def set_action_icon(self, name: str) -> None:
+        """Pose une icône SVG assortie au bouton, reconvertie à chaque changement de thème."""
+        self._action_icon = name
+        self._refresh_action_icon()
+
+    def _refresh_action_icon(self, *_args: object) -> None:
+        if not self._action_icon:
+            return
+        name = self._action_icon
+        if self.layoutDirection() == Qt.LayoutDirection.RightToLeft:
+            name = self._MIRRORED_ICONS.get(name, name)
+        side = scaled(self.ICON_SIZE)
+        self.setIconSize(QSize(side, side))
+        kind = str(self.property("kind") or "secondary")
+        self.setIcon(icons.icon(name, _button_icon_ink(kind), side))
 
     # ── Maintien ────────────────────────────────────────────────────────────
     def _start_hold(self, origin: str) -> None:
@@ -1997,6 +2133,8 @@ class HoldConfirmButton(LiquidButton):
     def changeEvent(self, event) -> None:  # noqa: N802
         if event.type() == QEvent.Type.EnabledChange and not self.isEnabled():
             self._cancel_hold()
+        elif event.type() == QEvent.Type.LayoutDirectionChange and self._action_icon:
+            self._refresh_action_icon()
         super().changeEvent(event)
 
     # ── Peinture ────────────────────────────────────────────────────────────
@@ -2125,6 +2263,7 @@ class CountdownButton(LiquidButton):
         self._before_countdown: Callable[[], bool] | None = None
         self._base_icon = QIcon()
         self._action_icon = ""
+        self._fit_width: int | None = None
         self._idle_description = ""
         self._announced_seconds = -1
         self._swallow_mouse_release = False
@@ -2184,6 +2323,36 @@ class CountdownButton(LiquidButton):
         """Pose une icône SVG assortie au bouton, reconvertie à chaque changement de thème."""
         self._action_icon = name
         self.setIcon(icons.icon(name, self._icon_ink(), scaled(self.ICON_SIZE)))
+
+    def action_icon_name(self) -> str:
+        """Nom Azimut de l'icône d'action (vide si le bouton n'en a pas)."""
+        return self._action_icon
+
+    def set_fit_width(self, width: int | None) -> None:
+        """Élargit temporairement le bouton (capsule de traitement), ou ``None`` pour sa taille naturelle.
+
+        La largeur demandée ne réduit jamais le bouton sous sa largeur de repos : elle
+        sert uniquement à lui faire de la place pour un libellé plus long que le sien.
+        """
+        value = None if width is None else max(0, int(width))
+        if value == self._fit_width:
+            return
+        self._fit_width = value
+        self.updateGeometry()
+
+    def fit_width(self) -> int | None:
+        """Largeur imposée par ``set_fit_width`` (``None`` si le bouton suit son libellé)."""
+        return self._fit_width
+
+    def idle_width(self) -> int:
+        """Largeur naturelle du bouton, hors élargissement temporaire."""
+        return super().sizeHint().width()
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - API Qt
+        hint = super().sizeHint()
+        if self._fit_width is not None and self._fit_width > hint.width():
+            hint.setWidth(self._fit_width)
+        return hint
 
     def _theme_action_icon(self) -> QIcon | None:
         if not self._action_icon:
@@ -2253,13 +2422,7 @@ class CountdownButton(LiquidButton):
 
     # ── Icône circulaire : anneau restant + chiffre ─────────────────────────
     def _icon_ink(self) -> QColor:
-        kind = str(self.property("kind") or "secondary")
-        if kind in FILLED_BUTTON_KINDS:
-            if kind == "primary":
-                manager = ThemeManager.instance()
-                return QColor(ink_on(glass_style(manager.theme(), kit=manager.kit())["action"]))
-            return QColor(ink_on(token(kind)))
-        return QColor(token("text"))
+        return _button_icon_ink(str(self.property("kind") or "secondary"))
 
     def _timer_icon(self, fraction: float, seconds: int) -> QIcon:
         side = max(16, scaled(self.ICON_SIZE))

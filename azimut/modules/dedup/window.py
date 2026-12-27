@@ -81,11 +81,12 @@ class DedupWindow(ModuleWindow):
         self.btn_apply = self.add_action_button(
             self.tr("Appliquer les modifications"), self._on_apply, kind="success", button_class=CountdownButton,
             tooltip=self.tr("Retire les fichiers marqués « Supprimer » selon le mode choisi"))
-        self.btn_apply.set_action_icon("trash")
+        self._update_mode_widgets()
         self.btn_undo = self.add_action_button(
             self.tr("Annuler une application…"), self._on_undo, kind="secondary",
             tooltip=self.tr("Remet en place les fichiers d'une quarantaine à partir de son journal.csv"),
             button_class=HoldConfirmButton)
+        self.btn_undo.set_action_icon("arrow-left")
         self.btn_export = self.add_action_button(
             self.tr("Exporter le rapport…"), self._on_export, kind="secondary",
             tooltip=self.tr("Enregistre le rapport complet des groupes en CSV"))
@@ -820,7 +821,11 @@ class DedupWindow(ModuleWindow):
         self.lbl_hint.setText(_translate_label(HINT_DOUBLE) if two else "")
 
     def _update_mode_widgets(self) -> None:
-        self.field_quarantine.setVisible(self.cmb_mode.currentData() == MODE_QUARANTINE)
+        mode = self.cmb_mode.currentData()
+        self.field_quarantine.setVisible(mode == MODE_QUARANTINE)
+        if hasattr(self, "btn_apply"):
+            # L'icône annonce ce que fait le bouton : ranger en quarantaine ou jeter.
+            self.btn_apply.set_action_icon("archive" if mode == MODE_QUARANTINE else "trash")
 
     def _scroll_to_top(self) -> None:
         """Garde la page au début quand une analyse démarre."""

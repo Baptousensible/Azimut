@@ -49,7 +49,7 @@ from azimut.ui.notification import notify_window
 from azimut.ui.preferences_dialog import PreferencesDialog, source_labels
 from azimut.ui.updates_ui import UpdateController, ensure_update_controller
 from azimut.ui.theme import (
-    FILLED_BUTTON_KINDS, ThemeManager, connect_theme, glass_style, ink_on, repolish, scaled, token,
+    FILLED_BUTTON_KINDS, ThemeManager, connect_theme, ink_on, repolish, scaled, token,
 )
 from azimut.ui.widgets import Column, DataTable, ImportProgress, LiquidProgressBar, LogPanel, StatusChip, plain_tooltip
 
@@ -168,6 +168,7 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         self._progress_fill_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._progress_fill_anim.valueChanged.connect(self._on_progress_frame)
         self._run_enabled = True
+        self._run_icon = "play"
         self._run_running_text = self.tr("Traitement en cours…")
         self._binary_names: tuple[str, ...] = ()
         self.binary_chips: list[StatusChip] = []
@@ -544,17 +545,19 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         """(Re)pose les icônes SVG des boutons de la barre d'outils ; à rappeler quand le thème change."""
         for attr, name, color in self._BUTTON_ICONS:
             btn = getattr(self, attr, None)
-            if btn is not None:
-                manager = ThemeManager.instance()
-                kind = str(btn.property("kind") or "secondary")
-                if attr == "run_button":
-                    tint = ink_on(glass_style(manager.theme(), kit=manager.kit())["action"])
-                elif kind in FILLED_BUTTON_KINDS:
-                    tint = ink_on(token(kind))
-                else:
-                    tint = color or token("text")
-                size = getattr(type(btn), "ICON_SIZE", 18)
-                btn.setIcon(icons.icon(name, tint, scaled(size)))
+            if btn is None:
+                continue
+            if attr == "run_button":
+                # Le bouton de lancement retient son icône : elle survit au décompte et au thème.
+                btn.set_action_icon(self._run_icon)
+                continue
+            kind = str(btn.property("kind") or "secondary")
+            if kind in FILLED_BUTTON_KINDS:
+                tint = ink_on(token(kind))
+            else:
+                tint = color or token("text")
+            size = getattr(type(btn), "ICON_SIZE", 18)
+            btn.setIcon(icons.icon(name, tint, scaled(size)))
 
     def _build_bottom(self) -> None:
         self.log_panel = LogPanel()
@@ -715,6 +718,11 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
 
     def set_run_label(self, text: str) -> None:
         self._set_text_keep_shortcut(self.run_button, text)
+
+    def set_run_icon(self, name: str) -> None:
+        """Choisit le pictogramme du bouton de lancement (par défaut « play »)."""
+        self._run_icon = name
+        self._refresh_button_icons()
 
     def set_run_enabled(self, enabled: bool) -> None:
         self._run_enabled = bool(enabled)

@@ -42,6 +42,7 @@ from azimut.modules.convert.workers import (
 from azimut.ui import icons
 from azimut.ui.controls import ContextCancelButton, NoWheelComboBox, SwitchRow, set_action_available
 from azimut.ui.file_dialog import choose_directory, choose_files, media_filter
+from azimut.ui.flow_layout import FlowLayout
 from azimut.ui.module_window import ModuleWindow
 from azimut.ui.theme import connect_theme, ink_on, scaled, token
 from azimut.ui.widgets import Card, Column, DataTable, DropZone, SegmentLegend, plain_message, plain_tooltip
@@ -332,9 +333,9 @@ class ConvertWindow(ModuleWindow):
         self._progress_layout.addWidget(self._mono_cancel_button, 0)
         self._refresh_button_icons()
 
-        # Même barre que Rename : filtre d'affichage, seuil des fichiers volumineux,
-        # puis les deux actions qui agissent sur la liste.
-        bar = QHBoxLayout()
+        # En flux comme Rename/Takeout : filtre d'affichage, seuil des fichiers volumineux,
+        # actions sur la liste et plein écran passent à la ligne plutôt que d'être rognés.
+        bar = FlowLayout(h_spacing=8, v_spacing=6)
         bar.addWidget(QLabel(self.tr("Afficher :")))
         self.cmb_filter = NoWheelComboBox()
         self.cmb_filter.addItems([_translate_in("ConvertWindow", label) for label in FILTERS])
@@ -371,7 +372,6 @@ class ConvertWindow(ModuleWindow):
         self.btn_clear.clicked.connect(self._on_clear)
         bar.addWidget(self.btn_remove)
         bar.addWidget(self.btn_clear)
-        bar.addStretch(1)
         self.btn_focus = QPushButton(self.tr("Plein écran"))
         self.btn_focus.setProperty("kind", "secondary")
         self.btn_focus.setAccessibleName(self.tr("Plein écran"))

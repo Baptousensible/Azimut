@@ -596,10 +596,11 @@ class UpdateService:
         self.releases_api_url = releases_api_url
         # Catalogue signé de fraîcheur : interrogé par défaut sur la release courante. Une
         # release ancienne peut ne pas en avoir ou son catalogue peut avoir expiré (24 h) :
-        # en mode automatique, l'absence ou l'âge n'empêchent pas la vérification du
-        # manifeste, mais la signature et la liaison au manifeste restent toujours exigées.
-        # Une URL explicite (paramètre ou AZIMUT_UPDATE_CATALOG_URL) reste stricte
-        # (fail-closed) ; une chaîne vide désactive le catalogue.
+        # en mode automatique, la signature et la liaison au manifeste restent exigées, et si
+        # le catalogue n'est pas frais, le manifeste ne doit pas non plus être antérieur à la
+        # dernière release publiée lue sur le flux GitHub (contrôle anti-rejeu). Une URL explicite
+        # (paramètre ou AZIMUT_UPDATE_CATALOG_URL) reste stricte (fail-closed) ; une chaîne
+        # vide désactive le catalogue.
         self.catalog_url: str | None
         self._catalog_required = False
         if catalog_url is None:
@@ -797,18 +798,19 @@ class UpdateService:
             raise NetworkError("Redirection de mise à jour refusée.", code="net_redirect_refused")
         return response
 
-    def _fetch_catalog(self) -> Catalog | None:
-        """Récupère le catalogue signé, ou None s'il est désactivé ou absent en mode automatique.
+    def _fetch_catalog(self) -> tuple[Catalog | None, UpdateError | None]:
+        """Récupère le catalogue signé et, en mode automatique, l'erreur de fraîcheur tolérée.
 
         En mode explicite (URL fournie), un catalogue ou une signature absents (404) lèvent
         ``catalog_missing``. En mode automatique, ces absences (ancienne release sans catalogue)
-        font poursuivre avec le manifeste seul, avec un avertissement. Un catalogue périmé ou
-        daté du futur reste vérifié (signature, champs, liaison SHA-256/version/tag) sans
-        exiger sa fraîcheur ; une signature ou une liaison invalide échoue dans tous les modes.
+        ainsi qu'un catalogue périmé ou daté du futur restent tolérés après vérification de la
+        signature et de la liaison SHA-256/version/tag, mais le manifeste devra alors ne pas
+        être antérieur à la dernière release publiée (voir ``_verify_manifest_is_latest``).
+        Une signature ou une liaison invalide échoue dans tous les modes.
         """
         catalog_url = self.catalog_url
         if not catalog_url:
-            return None
+            return None, None
         signature_url = catalog_url + ".sig"
         last_error: SignatureError | None = None
         for attempt in range(2):
@@ -818,8 +820,11 @@ class UpdateService:
                 if exc.code == "net_http_not_found":
                     if not self._catalog_required:
                         log.warning("Catalogue de mise à jour introuvable (%s) : vérification du "
-                                    "manifeste seul (mode automatique).", catalog_url)
-                        return None
+                                    "manifeste et de la dernière release (mode automatique).",
+                                    catalog_url)
+                        return None, UpdateError(
+                            "Le catalogue de mise à jour est introuvable sur la release.",
+                            code="catalog_missing")
                     raise UpdateError(
                         "Le catalogue de mise à jour est introuvable sur la release.",
                         code="catalog_missing") from exc
@@ -830,16 +835,20 @@ class UpdateService:
                 if exc.code == "net_http_not_found":
                     if not self._catalog_required:
                         log.warning("Signature du catalogue introuvable (%s) : vérification du "
-                                    "manifeste seul (mode automatique).", signature_url)
-                        return None
+                                    "manifeste et de la dernière release (mode automatique).",
+                                    signature_url)
+                        return None, UpdateError(
+                            "Le catalogue de mise à jour est introuvable sur la release.",
+                            code="catalog_missing")
                     raise UpdateError(
                         "Le catalogue de mise à jour est introuvable sur la release.",
                         code="catalog_missing") from exc
                 raise
             try:
-                return parse_catalog(catalog_bytes, signature_bytes,
-                                     now=self._now_utc(),
-                                     expected_manifest_url=self.manifest_url)
+                catalog = parse_catalog(catalog_bytes, signature_bytes,
+                                        now=self._now_utc(),
+                                        expected_manifest_url=self.manifest_url)
+                return catalog, None
             except SignatureError as exc:
                 last_error = exc
                 if attempt:
@@ -851,11 +860,70 @@ class UpdateService:
                                         now=self._now_utc(),
                                         expected_manifest_url=self.manifest_url,
                                         require_fresh=False)
-                log.warning("Catalogue de mise à jour %s : liaison signée vérifiée sans exiger "
-                            "la fraîcheur (mode automatique).",
+                log.warning("Catalogue de mise à jour %s : liaison signée vérifiée ; le manifeste "
+                            "devra ne pas être antérieur à la dernière release publiée (mode automatique).",
                             "périmé" if exc.code == "catalog_stale" else "daté dans le futur")
-                return catalog
+                return catalog, exc
         raise last_error or SignatureError("Signature de mise à jour invalide.")
+
+    @staticmethod
+    def _feed_tags(payload: bytes, message: str) -> list[tuple[str, str]]:
+        """Extrait les couples (tag, date) des entrées valides du flux Atom public."""
+        try:
+            root = ElementTree.fromstring(payload)
+        except (ElementTree.ParseError, ValueError) as exc:
+            raise UpdateError(message, code="releases_feed_invalid") from exc
+        atom = "{http://www.w3.org/2005/Atom}"
+        if root.tag not in (f"{atom}feed", "feed"):
+            raise UpdateError(message, code="releases_feed_invalid")
+        entries = root.findall(f"{atom}entry") or root.findall("entry")
+        tags: list[tuple[str, str]] = []
+        for entry in entries:
+            published = (entry.findtext(f"{atom}updated")
+                         or entry.findtext(f"{atom}published")
+                         or entry.findtext("updated") or entry.findtext("published") or "").strip()
+            links = entry.findall(f"{atom}link") or entry.findall("link")
+            for link in links:
+                href = str(link.get("href") or "")
+                if not href.startswith(_RELEASES_TAG_PREFIX):
+                    continue
+                tag = href[len(_RELEASES_TAG_PREFIX):]
+                if is_valid_tag(tag):
+                    tags.append((tag, published))
+                    break
+        return tags
+
+    def _parse_latest_release_tag(self, payload: bytes) -> str | None:
+        """Tag de la release stable la plus récente du flux Atom public, ou None."""
+        for tag, _published in self._feed_tags(
+                payload, "La liste des versions publiées est illisible."):
+            try:
+                if Version(tag[1:]).is_prerelease:
+                    continue                       # /releases/latest ignore les préversions
+            except InvalidVersion:
+                continue
+            return tag
+        return None
+
+    def _verify_manifest_is_latest(self, manifest: Manifest, fallback: UpdateError) -> None:
+        """Sans catalogue frais, refuse un manifeste antérieur à la dernière release publiée.
+
+        Le flux Atom est servi par GitHub en HTTPS. Ce contrôle empêche de rejouer un ancien
+        manifeste signé (et son ancien catalogue) sur un profil vierge lorsque le catalogue
+        par défaut a expiré. Une signature ou une liaison invalide a déjà été refusée avant.
+        """
+        payload = self._fetch(self.releases_feed_url, MAX_FEED_BYTES)
+        latest_tag = self._parse_latest_release_tag(payload)
+        if latest_tag is None:
+            raise UpdateError("Aucune release publiée n'a été trouvée pour vérifier la fraîcheur.",
+                              code="releases_feed_invalid")
+        latest_version = Version(latest_tag[1:])
+        if manifest.version < latest_version:
+            log.warning("Mise à jour ignorée : manifeste %s antérieur à la dernière release %s.",
+                        manifest.version_text, latest_tag)
+            raise UpdateError(
+                "Le manifeste de mise à jour est antérieur à la dernière release publiée.",
+                code=fallback.code)
 
     def _fetch_manifest_at(self, url: str, *, catalog: Catalog | None = None) -> Manifest:
         """Récupère un manifeste signé à une URL donnée ; retente une signature invalide."""
@@ -881,8 +949,11 @@ class UpdateService:
 
     def _fetch_manifest(self) -> Manifest:
         """Récupère catalogue éventuel, manifeste et signature ; retente une signature invalide."""
-        catalog = self._fetch_catalog()
-        return self._fetch_manifest_at(self.manifest_url, catalog=catalog)
+        catalog, fallback = self._fetch_catalog()
+        manifest = self._fetch_manifest_at(self.manifest_url, catalog=catalog)
+        if fallback is not None:
+            self._verify_manifest_is_latest(manifest, fallback)
+        return manifest
 
     def _remember_older_version(self, found: dict[Version, AvailableVersion],
                                 tag: object, published: object) -> None:
@@ -907,30 +978,10 @@ class UpdateService:
         """Liste les releases plus anciennes que la version installée, de la plus récente
         à la plus ancienne. Seuls les liens GitHub officiels et les tags valides comptent.
         """
-        try:
-            root = ElementTree.fromstring(payload)
-        except (ElementTree.ParseError, ValueError) as exc:
-            raise UpdateError("La liste des anciennes versions est illisible.",
-                              code="releases_feed_invalid") from exc
-        atom = "{http://www.w3.org/2005/Atom}"
-        if root.tag not in (f"{atom}feed", "feed"):
-            raise UpdateError("La liste des anciennes versions est illisible.",
-                              code="releases_feed_invalid")
-        entries = root.findall(f"{atom}entry") or root.findall("entry")
         found: dict[Version, AvailableVersion] = {}
-        for entry in entries:
-            published = (entry.findtext(f"{atom}updated")
-                         or entry.findtext(f"{atom}published")
-                         or entry.findtext("updated") or entry.findtext("published") or "").strip()
-            links = entry.findall(f"{atom}link") or entry.findall("link")
-            for link in links:
-                href = str(link.get("href") or "")
-                if not href.startswith(_RELEASES_TAG_PREFIX):
-                    continue
-                tag = href[len(_RELEASES_TAG_PREFIX):]
-                if is_valid_tag(tag):
-                    self._remember_older_version(found, tag, published)
-                    break
+        for tag, published in self._feed_tags(
+                payload, "La liste des anciennes versions est illisible."):
+            self._remember_older_version(found, tag, published)
         return sorted(found.values(), key=lambda item: item.version, reverse=True)[:MAX_OLDER_VERSIONS]
 
     def _parse_releases_api(self, payload: bytes) -> list[tuple[str, str]]:

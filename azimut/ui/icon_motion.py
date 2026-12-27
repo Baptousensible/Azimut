@@ -238,8 +238,8 @@ class DemoLoop(QObject):
     toutes les ``interval_ms``. Toutes les boucles partagent la même horloge : les
     icônes d'une page s'animent ensemble, au même rythme, sans décalage.
 
-    « Réduire les animations » et le thème Papicons figent immédiatement le dessin ;
-    ``reload`` redessine le pixmap de repos quand le thème change.
+    « Réduire les animations » et un pack d'icônes fixe (Papicons, Solar, Vadivam) figent
+    immédiatement le dessin ; ``reload`` redessine le pixmap de repos quand le thème change.
     """
 
     INTERVAL_MS = 2600

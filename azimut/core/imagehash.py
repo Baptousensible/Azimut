@@ -55,14 +55,16 @@ def read_dimensions(path: Path | str) -> tuple[int, int]:
 
 
 def native_dimensions_many(paths: Sequence[Path | str], *,
-                           workers: int = 0) -> list[tuple[int, int] | None] | None:
+                           workers: int = 0, cancel: Any = None
+                           ) -> list[tuple[int, int] | None] | None:
     """Dimensions d'un lot d'images par la sonde Rust ; None si le lot natif manque.
 
     Chaque case vaut ``(largeur, hauteur)`` avec l'orientation EXIF appliquée, ou None
     pour laisser ``read_dimensions`` (Pillow) trancher fichier par fichier. Une image
     au-dessus de la limite de pixels reste aussi au repli, comme pour la sonde unitaire.
+    ``cancel`` interrompt le lot entre deux paquets de fichiers.
     """
-    probes = native.image_probe_many(paths, workers=workers)
+    probes = native.image_probe_many(paths, workers=workers, cancel=cancel)
     if probes is None:
         return None
     dimensions: list[tuple[int, int] | None] = []

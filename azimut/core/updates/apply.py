@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Callable
 
 from azimut.core.logs import get_logger
+from azimut.core.system_tools import find_system_tool
 from azimut.core.updates.launchers import ensure_appimage_alias, rewrite_appimage_shortcuts
 from azimut.core.updates.manifest import UpdateError
 from azimut.core.updates.service import replace_with_retry as _replace_with_retry, verify_file
@@ -807,7 +808,7 @@ def verify_macos_bundle(bundle: Path, *, expected_version: str,
     if not isinstance(version, str) or version != expected_version:
         raise UpdateApplyError("La version du bundle macOS ne correspond pas.",
                                code="apply_version_mismatch")
-    codesign = shutil.which("codesign")
+    codesign = find_system_tool("codesign")
     if codesign is None:
         raise UpdateApplyError("L'outil codesign est introuvable.",
                                code="apply_tool_missing")
@@ -835,7 +836,7 @@ def verify_macos_bundle(bundle: Path, *, expected_version: str,
 
 
 def _copy_bundle(source: Path, destination: Path) -> None:
-    ditto = shutil.which("ditto")
+    ditto = find_system_tool("ditto")
     if ditto is not None:
         try:
             result = subprocess.run([ditto, str(source), str(destination)],
@@ -873,7 +874,7 @@ def apply_macos_dmg_update(downloaded: Path, target_executable: Path, install_ro
     except ValueError as exc:
         raise UpdateApplyError("L'exécutable est hors du bundle macOS.",
                                code="apply_target_invalid") from exc
-    hdiutil = shutil.which("hdiutil")
+    hdiutil = find_system_tool("hdiutil")
     if hdiutil is None:
         raise UpdateApplyError("L'outil hdiutil est introuvable.",
                                code="apply_tool_missing")

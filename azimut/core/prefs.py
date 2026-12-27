@@ -22,6 +22,9 @@ _APPEARANCES = ("system", "dark", "light")
 # couleur pour relire les préférences ; les noms affichés suivent la couleur d'accent
 # (voir kit_display_name dans theme.py). Toute valeur inconnue retombe sur « azimut ».
 KITS: tuple[str, ...] = ("azimut", "dune", "boreale", "graphite", "amethyste")
+# Styles d'interface : « basic » est le rendu historique ; « neumorphism » sculpte les
+# surfaces en relief doux (ombres claires et sombres). Toute valeur inconnue revient à « basic ».
+STYLES: tuple[str, ...] = ("basic", "neumorphism")
 _BOOL_KEYS = ("reduce_motion", "reduce_transparency", "high_contrast", "notification_sound",
               "welcome_seen", "updates.check")
 _STR_KEYS = ("binaries.ffmpeg", "binaries.ffprobe", "binaries.exiftool", "last_dir",
@@ -32,6 +35,8 @@ DEFAULTS: dict[str, Any] = {
     "theme": "system",
     # Kit de couleurs, indépendant du mode clair/sombre ; « azimut » est l'original.
     "kit": "azimut",
+    # Style des surfaces, indépendant du thème et du kit ; « basic » est le rendu historique.
+    "style": "basic",
     "zoom": 1.0,
     "reduce_motion": False,
     "reduce_transparency": False,
@@ -44,8 +49,8 @@ DEFAULTS: dict[str, Any] = {
     "updates.skipped_version": "",
     "updates.highest_seen": "",
     "updates.highest_published_at": "",
-    # Papicons reste le thème d'icônes par défaut ; « animated » n'est appliqué que
-    # lorsqu'il a été choisi explicitement dans les Préférences.
+    # Papicons reste le thème d'icônes par défaut ; Solar, Vadivam et « animated » ne sont
+    # appliqués que lorsqu'ils ont été choisis explicitement dans les Préférences.
     "icon_theme": "papicons",
     # Marquage de la ligne sélectionnée dans toute l'application (barre ou encadrement).
     "selection_style": "bar",
@@ -63,6 +68,12 @@ def normalize_kit(value: Any) -> str:
     return name if name in KITS else "azimut"
 
 
+def normalize_style(value: Any) -> str:
+    """Style d'interface valide ; toute valeur absente ou inconnue revient à « basic »."""
+    name = str(value or "").strip().lower()
+    return name if name in STYLES else "basic"
+
+
 def _normalize(key: str, value: Any) -> Any:
     """Valide les clés standard à la lecture ; les autres clés sont renvoyées telles quelles."""
     if key in _BOOL_KEYS:
@@ -74,6 +85,8 @@ def _normalize(key: str, value: Any) -> Any:
         return name if name in _APPEARANCES else DEFAULTS["theme"]
     if key == "kit":
         return normalize_kit(value)
+    if key == "style":
+        return normalize_style(value)
     if key == "zoom":
         try:
             z = float(value)

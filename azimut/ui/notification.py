@@ -44,6 +44,7 @@ from PySide6.QtWidgets import (
 )
 
 from azimut.ui import icons
+from azimut.ui import neumorphism as neu
 from azimut.ui.motion import (
     bump,
     clamp01,
@@ -759,37 +760,57 @@ class PersistentNotification(QWidget):
         z = ThemeManager.instance().zoom()
         self._pad = max(10, round(self.PAD * z))
 
-        ink = accent_ink()
-        ink_color = QColor(ink)
-        rgb = f"{ink_color.red()}, {ink_color.green()}, {ink_color.blue()}"
         icon_side = max(20, round(28 * z))
         self._icon.setFixedSize(icon_side, icon_side)
-        self._icon.setStyleSheet(
-            f"background-color: rgba({rgb}, 38); border-radius: {icon_side // 2}px;")
-        self._icon.setPixmap(icons.pixmap("info", max(12, round(15 * z)), ink))
+        close_side = max(20, round(26 * z))
+        icon_size = max(9, round(12 * z))
+        self.close_button.setFixedSize(close_side, close_side)
+        self.close_button.setIconSize(QSize(icon_size, icon_size))
+        if neu.is_active():
+            # Carte neutre en relief doux : le texte reste lisible, l'icône garde l'accent.
+            tok = neu.tokens()
+            ink = token("text")
+            self._icon.setStyleSheet(
+                f"background-color: {token('accent_bg')}; border: 1px solid {tok['neu_edge_dark']};"
+                f" border-radius: {icon_side // 2}px;")
+            self._icon.setPixmap(icons.pixmap("info", max(12, round(15 * z)), ink))
+            self._title_label.setStyleSheet(f"color: {ink}; background: transparent;")
+            self._body_label.setStyleSheet(
+                f"color: {token('muted')}; background: transparent;")
+            self.close_button.setIcon(icons.icon("cross", ink, icon_size))
+            self.close_button.setStyleSheet(
+                f"QToolButton#NotificationClose {{ background-color: {tok['neu_top']};"
+                f" border-top: 1px solid {tok['neu_edge_light']};"
+                f" border-left: 1px solid {tok['neu_edge_light']};"
+                f" border-right: 1px solid {tok['neu_edge_dark']};"
+                f" border-bottom: 1px solid {tok['neu_edge_dark']};"
+                f" border-radius: {close_side // 2}px; }}"
+                f"QToolButton#NotificationClose:hover {{ background-color: {tok['neu_base']}; }}")
+        else:
+            ink = accent_ink()
+            ink_color = QColor(ink)
+            rgb = f"{ink_color.red()}, {ink_color.green()}, {ink_color.blue()}"
+            self._icon.setStyleSheet(
+                f"background-color: rgba({rgb}, 38); border-radius: {icon_side // 2}px;")
+            self._icon.setPixmap(icons.pixmap("info", max(12, round(15 * z)), ink))
+            self._title_label.setStyleSheet(f"color: {ink}; background: transparent;")
+            self._body_label.setStyleSheet(
+                f"color: rgba({rgb}, 235); background: transparent;")
+            self.close_button.setIcon(icons.icon("cross", ink, icon_size))
+            self.close_button.setStyleSheet(
+                f"QToolButton#NotificationClose {{ background-color: rgba({rgb}, 34);"
+                f" border: 1px solid rgba({rgb}, 90);"
+                f" border-radius: {close_side // 2}px; }}"
+                f"QToolButton#NotificationClose:hover {{ background-color: rgba({rgb}, 72); }}")
 
         title_font = QFont(self.font())
         title_font.setPixelSize(max(11, round(14.0 * z)))
         title_font.setWeight(QFont.Weight.DemiBold)
         self._title_label.setFont(title_font)
-        self._title_label.setStyleSheet(f"color: {ink}; background: transparent;")
 
         body_font = QFont(self.font())
         body_font.setPixelSize(max(10, round(12.5 * z)))
         self._body_label.setFont(body_font)
-        self._body_label.setStyleSheet(
-            f"color: rgba({rgb}, 235); background: transparent;")
-
-        close_side = max(20, round(26 * z))
-        icon_size = max(9, round(12 * z))
-        self.close_button.setFixedSize(close_side, close_side)
-        self.close_button.setIcon(icons.icon("cross", ink, icon_size))
-        self.close_button.setIconSize(QSize(icon_size, icon_size))
-        self.close_button.setStyleSheet(
-            f"QToolButton#NotificationClose {{ background-color: rgba({rgb}, 34);"
-            f" border: 1px solid rgba({rgb}, 90);"
-            f" border-radius: {close_side // 2}px; }}"
-            f"QToolButton#NotificationClose:hover {{ background-color: rgba({rgb}, 72); }}")
 
         layout = self._content.layout()
         if layout is not None:
@@ -929,9 +950,15 @@ class PersistentNotification(QWidget):
         # Goutte ronde au départ, coins de carte à l'arrivée : le rayon suit la croissance.
         shrink = max(0.0, min(1.0, rect.height() / full.height())) if full.height() > 0 else 1.0
         radius = full_radius + (min(rect.width(), rect.height()) / 2.0 - full_radius) * (1.0 - shrink)
-        start, end = QColor(token("accent")), QColor(token("accent_hover"))
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if neu.is_active():
+            # Carte neutre sculptée : double ombre douce, dégradé et biseau.
+            band = min(9.0 * z, min(rect.width(), rect.height()) * 0.16)
+            neu.paint_raised(painter, rect, radius, band=band)
+            painter.end()
+            return
+        start, end = QColor(token("accent")), QColor(token("accent_hover"))
         halo = None if ThemeManager.instance().reduce_transparency() else (0.34, 16.0 * z)
         paint_pill(painter, rect, radius, start, end, shine_alpha=52, halo=halo,
                    shadow=(72, 10.0 * z, 4.0 * z))

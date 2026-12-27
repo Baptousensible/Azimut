@@ -17,15 +17,15 @@ from __future__ import annotations
 
 import os
 import re
-import shutil
+import shlex
 import signal
-import stat
 import subprocess
 import sys
 from pathlib import Path
 from typing import Callable, Sequence
 
 from azimut.core.logs import get_logger
+from azimut.core.system_tools import find_system_tool
 from azimut.core.updates.apply import UpdateApplyError
 from azimut.core.updates.install import InstallKind, system_tool_env
 from azimut.core.updates.service import verify_file
@@ -33,30 +33,17 @@ from azimut.core.updates.service import verify_file
 log = get_logger(__name__)
 
 PACKAGE_INSTALL_TIMEOUT = 600.0
-SYSTEM_BIN_DIRS = ("/usr/bin", "/bin", "/usr/sbin", "/sbin", "/usr/local/bin")
 _OSTREE_MARKERS = (Path("/run/ostree-booted"), Path("/usr/lib/ostree-booted"))
 _APT_LOCK_TIMEOUT = "DPkg::Lock::Timeout=60"
 _PACKAGE_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9+.-]*\Z")
+_SHA256_RE = re.compile(r"[0-9a-f]{64}\Z")
+_VERIFY_FAILED = 123          # le paquet copié ne correspond plus à l'empreinte attendue
+_SETUP_FAILED = 125           # copie ou vérification impossible
 
 
 def _find_tool(name: str) -> str | None:
-    """Cherche un outil système dans PATH puis dans les dossiers système habituels.
-
-    Un lancement depuis le menu peut hériter d'un PATH réduit : l'absence dans PATH ne
-    signifie pas que l'outil n'est pas installé.
-    """
-    found = shutil.which(name)
-    if found:
-        return found
-    for directory in SYSTEM_BIN_DIRS:
-        candidate = Path(directory) / name
-        try:
-            info = candidate.stat()
-        except OSError:
-            continue
-        if stat.S_ISREG(info.st_mode) and os.access(candidate, os.X_OK):
-            return str(candidate)
-    return None
+    """Outil système cherché uniquement dans les dossiers de confiance, jamais dans PATH."""
+    return find_system_tool(name)
 
 
 def _immutable_ostree() -> bool:
@@ -121,9 +108,53 @@ def can_install_package(kind: InstallKind) -> bool:
     return _package_manager_argv(kind) is not None
 
 
+def _verified_install_script(tools: dict[str, str]) -> str:
+    """Script racine qui copie le paquet dans un dossier privé et vérifie la copie.
+
+    Le gestionnaire de paquets ne lit jamais le fichier du cache utilisateur : il reçoit
+    une copie 0600 dans un dossier 0700 créé par ``mktemp``. La copie est vérifiée par
+    son SHA-256 et sa taille après copie, puis le gestionnaire l'installe. Un fichier
+    remplacé pendant la demande de mot de passe ou entre deux lectures est ainsi refusé.
+    Les chemins d'outils sont absolus et proviennent des dossiers système de confiance.
+    """
+    mktemp = shlex.quote(tools["mktemp"])
+    cp = shlex.quote(tools["cp"])
+    wc = shlex.quote(tools["wc"])
+    sha256sum = shlex.quote(tools["sha256sum"])
+    rm = shlex.quote(tools["rm"])
+    return (
+        "umask 077\n"
+        f"work=$({mktemp} -d /tmp/azimut-update.XXXXXX) || exit {_SETUP_FAILED}\n"
+        "cleanup() {\n"
+        f"    if [ -n \"${{work:-}}\" ]; then {rm} -rf -- \"$work\"; fi\n"
+        "}\n"
+        "trap cleanup EXIT\n"
+        "kind=$1\n"
+        "source=$2\n"
+        "expected_size=$3\n"
+        "expected_sha=$4\n"
+        "shift 4\n"
+        "target=\"$work/azimut.$kind\"\n"
+        f"{cp} -- \"$source\" \"$target\" || exit {_SETUP_FAILED}\n"
+        f"actual_sha=$({sha256sum} \"$target\") || exit {_SETUP_FAILED}\n"
+        "actual_sha=${actual_sha%% *}\n"
+        f"if [ \"$actual_sha\" != \"$expected_sha\" ]; then exit {_VERIFY_FAILED}; fi\n"
+        f"actual_size=$({wc} -c < \"$target\") || exit {_SETUP_FAILED}\n"
+        f"if [ \"$actual_size\" -ne \"$expected_size\" ]; then exit {_VERIFY_FAILED}; fi\n"
+        "\"$@\" \"$target\"\n"
+        "status=$?\n"
+        "exit \"$status\"\n"
+    )
+
+
 def package_install_command(kind: InstallKind, package_path: Path, *,
+                            expected_size: int, expected_sha256: str,
                             downgrade: bool = False) -> list[str]:
     """Commande complète pour installer le paquet (élévation comprise).
+
+    Le paquet est copié par le processus élevé dans un dossier privé 0700, revérifié par
+    sa taille et son SHA-256, puis seulement confié au gestionnaire : le fichier du cache
+    ne peut pas être remplacé entre la vérification et l'installation.
 
     ``downgrade`` choisit la commande explicite de retour arrière du gestionnaire
     (``dnf downgrade``, ``zypper --oldpackage``, ``rpm --oldpackage`` ; ``apt-get``
@@ -138,6 +169,11 @@ def package_install_command(kind: InstallKind, package_path: Path, *,
     if not path.name.lower().endswith(suffix) or not path.is_absolute():
         raise UpdateApplyError("Le paquet de mise à jour ne correspond pas à cette installation.",
                                code="apply_source_invalid")
+    digest = expected_sha256.lower() if isinstance(expected_sha256, str) else ""
+    if (isinstance(expected_size, bool) or not isinstance(expected_size, int)
+            or expected_size <= 0 or not _SHA256_RE.fullmatch(digest)):
+        raise UpdateApplyError("Le paquet de mise à jour est invalide ou a changé.",
+                               code="apply_source_invalid")
     if _immutable_ostree():
         raise UpdateApplyError("Le gestionnaire de paquets requis est introuvable.",
                                code="apply_package_tool_missing")
@@ -150,7 +186,16 @@ def package_install_command(kind: InstallKind, package_path: Path, *,
         raise UpdateApplyError(
             "La demande d'autorisation administrateur n'a pas pu s'afficher.",
             code="apply_package_auth_unavailable")
-    return [*prefix, *manager, str(path)]
+    tools: dict[str, str] = {}
+    for name in ("mktemp", "cp", "wc", "sha256sum", "rm"):
+        found = _find_tool(name)
+        if found is None:
+            raise UpdateApplyError("Le gestionnaire de paquets requis est introuvable.",
+                                   code="apply_package_tool_missing")
+        tools[name] = found
+    script = _verified_install_script(tools)
+    return [*prefix, "/bin/sh", "-c", script, "azimut-update", kind.value, str(path),
+            str(expected_size), digest, *manager]
 
 
 def _package_remove_manager_argv(kind: InstallKind) -> list[str] | None:
@@ -266,7 +311,9 @@ def install_system_package(downloaded: Path, kind: InstallKind, *,
     if not verify_file(package, expected_size, expected_sha256):
         raise UpdateApplyError("Le paquet de mise à jour est invalide ou a changé.",
                                code="apply_source_invalid")
-    command = package_install_command(kind, package, downgrade=downgrade)
+    command = package_install_command(kind, package, downgrade=downgrade,
+                                      expected_size=expected_size,
+                                      expected_sha256=expected_sha256)
     try:
         result = _run_system_command(command, timeout=timeout, runner=runner)
     except subprocess.TimeoutExpired as exc:
@@ -282,6 +329,12 @@ def install_system_package(downloaded: Path, kind: InstallKind, *,
     stdout = str(getattr(result, "stdout", "") or "")
     log.warning("Installation du paquet %s : code %s, sortie : %s",
                 package.name, returncode, (stderr or stdout).strip()[-500:])
+    if returncode == _VERIFY_FAILED:
+        raise UpdateApplyError("Le paquet de mise à jour a changé avant l'installation.",
+                               code="apply_source_invalid")
+    if returncode == _SETUP_FAILED:
+        raise UpdateApplyError("Le gestionnaire de paquets n'a pas pu installer la mise à jour.",
+                               code="apply_package_failed")
     if Path(command[0]).name == "pkexec" and returncode in (126, 127):
         raise UpdateApplyError("L'autorisation administrateur a été refusée ou annulée.",
                                code="apply_package_auth_cancelled")

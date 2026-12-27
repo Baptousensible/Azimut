@@ -18,6 +18,7 @@ from azimut.core.csvutil import csv_safe, csv_unescape
 from azimut.core.fsutil import atomic_write_text, move_no_replace, open_regular_fd, unique_path
 from azimut.core.logs import get_logger
 from azimut.core.paths import user_data_dir
+from azimut.core.system_tools import find_system_tool
 from azimut.modules.dedup.engine import MAX_TOLERANCE, Hooks, full_digest
 from azimut.modules.dedup.model import (
     ACTION_DELETE,
@@ -123,9 +124,13 @@ def _restrict_windows_acl(qdir: Path) -> None:
     if not user:
         _log.debug("ACL de quarantaine non restreinte : utilisateur courant inconnu (%s)", qdir)
         return
+    icacls = find_system_tool("icacls")
+    if icacls is None:
+        _log.debug("ACL de quarantaine non restreinte : icacls introuvable (%s)", qdir)
+        return
     try:
         result = subprocess.run(
-            ["icacls", str(qdir), "/inheritance:r", "/grant:r", f"{user}:(OI)(CI)F", "/Q"],
+            [icacls, str(qdir), "/inheritance:r", "/grant:r", f"{user}:(OI)(CI)F", "/Q"],
             check=False, capture_output=True, timeout=15,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if result.returncode != 0:

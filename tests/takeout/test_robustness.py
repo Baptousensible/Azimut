@@ -431,6 +431,7 @@ def test_undo_guards_refuse_symlink_read_only_and_small_disk(tmp_path, monkeypat
 # ── Fenêtre ──────────────────────────────────────────────────────────────────
 def test_window_shows_relative_paths_detail_tooltips_and_filters(tmp_path, qapp):
     from azimut.modules.takeout.window import TakeoutWindow
+    from azimut.ui import icons
     from azimut.ui.controls import HoldConfirmButton
     sub = tmp_path / "Album"
     sub.mkdir()
@@ -443,6 +444,7 @@ def test_window_shows_relative_paths_detail_tooltips_and_filters(tmp_path, qapp)
     try:
         assert isinstance(w._undo_btn, HoldConfirmButton)
         assert "Maintenez" in w._undo_btn.toolTip()
+        assert icons.icon_name(w._undo_btn.icon()) == "arrow-left"
         w._roots = [tmp_path]
         w._items = eng.analyze(tmp_path).items
         w._render()

@@ -16,17 +16,20 @@ from shiboken6 import isValid
 
 from azimut.core import system_accessibility
 from azimut.core.logs import get_logger
-from azimut.core.prefs import KITS, Preferences, normalize_kit
+from azimut.core.prefs import KITS, Preferences, normalize_kit, normalize_style
+from azimut.core.prefs import STYLES as STYLES
 from azimut.ui.fonts import ui_base_font
 from azimut.ui.indicators import build_images
+from azimut.ui.theme_qss import NEU_QSS as _NEU_QSS
 from azimut.ui.theme_qss import QSS as _QSS
 
 log = get_logger(__name__)
 
 THEMES: tuple[str, ...] = ("dark", "light")
 APPEARANCES: tuple[str, ...] = ("system", "dark", "light")
-# Thèmes d'icônes : Papicons (historique) et Lucide Animées (lucide-animated, animé au survol).
-ICON_THEMES: tuple[str, ...] = ("papicons", "animated")
+# Thèmes d'icônes : Papicons (historique), Solar (Bold), Vadivam (trait) et Lucide Animées
+# (lucide-animated, animé au survol).
+ICON_THEMES: tuple[str, ...] = ("papicons", "solar", "vadivam", "animated")
 # Marquage de la ligne choisie, dans tous les tableaux et arbres : barre ou encadrement.
 SELECTION_STYLES: tuple[str, ...] = ("bar", "outline")
 ZOOM_MIN, ZOOM_MAX = 0.8, 1.6
@@ -475,6 +478,63 @@ def glass_style(theme: str, reduce_transparency: bool = False, kit: str = "azimu
     return dict(_glass_style_cached(theme, bool(reduce_transparency), kit))
 
 
+@lru_cache(maxsize=64)
+def _neu_style_cached(theme: str, high_contrast: bool, kit: str) -> dict[str, str]:
+    """Jetons du style Neuromorphism, dérivés de la palette (compatibles tous kits)."""
+    if theme not in THEMES:
+        raise ValueError(f"Thème inconnu : {theme!r}")
+    if kit not in KITS:
+        raise ValueError(f"Kit inconnu : {kit!r}")
+    p = _palette_cached(theme, high_contrast, kit)
+    if theme == "dark":
+        base = _mix_hex(p["bg"], p["surface"], 0.46)
+        top = _mix_hex(base, "#ffffff", 0.10)
+        bottom = _mix_hex(base, "#000000", 0.26)
+        inset = _mix_hex(base, "#000000", 0.22)
+        inset_top = _mix_hex(inset, "#000000", 0.34)
+        inset_bottom = _mix_hex(inset, "#ffffff", 0.10)
+        edge_light = _mix_hex(base, "#ffffff", 0.28)
+        edge_dark = _mix_hex(base, "#000000", 0.58)
+        shadow_col = _mix_hex(base, "#000000", 0.72)
+        light_col = _mix_hex(base, "#ffffff", 0.62)
+        top_hover = _mix_hex(top, "#ffffff", 0.16)
+        bottom_hover = _mix_hex(bottom, "#ffffff", 0.06)
+        hover = "#16" + _mix_hex(base, "#ffffff", 0.55)[1:]
+        border = _mix_hex(base, p["border"], 0.70)
+    else:
+        base = _mix_hex(p["bg"], p["surface"], 0.34)
+        top = _mix_hex(base, "#ffffff", 0.30)
+        bottom = _mix_hex(base, "#000000", 0.05)
+        inset = _mix_hex(base, p["border"], 0.10 if high_contrast else 0.22)
+        inset_top = _mix_hex(inset, "#000000", 0.09)
+        inset_bottom = _mix_hex(inset, "#ffffff", 0.32)
+        edge_light = _mix_hex(base, "#ffffff", 0.68)
+        edge_dark = _mix_hex(base, "#000000", 0.22)
+        shadow_col = _mix_hex(base, "#000000", 0.42)
+        light_col = _mix_hex(base, "#ffffff", 0.80)
+        top_hover = _mix_hex(top, "#ffffff", 0.24)
+        bottom_hover = _mix_hex(bottom, "#ffffff", 0.14)
+        hover = "#14" + p["text"][1:]
+        border = _mix_hex(base, p["border"], 0.62)
+    if high_contrast:
+        edge_dark = _mix_hex(edge_dark, "#000000", 0.30 if theme == "dark" else 0.24)
+        edge_light = _mix_hex(edge_light, "#ffffff", 0.22)
+        border = _mix_hex(border, p["border"], 0.55)
+    return {
+        "neu_base": base, "neu_top": top, "neu_bottom": bottom,
+        "neu_top_hover": top_hover, "neu_bottom_hover": bottom_hover,
+        "neu_inset": inset, "neu_inset_top": inset_top, "neu_inset_bottom": inset_bottom,
+        "neu_edge_light": edge_light, "neu_edge_dark": edge_dark,
+        "neu_border": border, "neu_hover": hover,
+        "neu_shadow": shadow_col, "neu_light": light_col,
+    }
+
+
+def neu_style(theme: str, high_contrast: bool = False, kit: str = "azimut") -> dict[str, str]:
+    """Jetons neumorphes (hexadécimaux) pour un thème, un contraste et un kit donnés."""
+    return dict(_neu_style_cached(theme, bool(high_contrast), kit))
+
+
 def aurora_layers(theme: str, kit: str = "azimut") -> tuple[tuple[float, float, float, str, int], ...]:
     """Halos colorés de l'arrière-plan : position et rayon relatifs, couleur, opacité."""
     if theme not in THEMES:
@@ -517,6 +577,18 @@ _KIT_LABELS: dict[str, str] = {
 def kit_display_name(kit: str) -> str:
     """Nom traduit d'un kit de couleurs ; un identifiant inconnu retombe sur Azimut."""
     return QCoreApplication.translate("PreferencesPage", _KIT_LABELS[normalize_kit(kit)])
+
+
+# Noms affichés des styles d'interface, dans l'ordre de STYLES.
+_STYLE_LABELS: dict[str, str] = {
+    "basic": QT_TRANSLATE_NOOP("PreferencesPage", "Basic"),
+    "neumorphism": QT_TRANSLATE_NOOP("PreferencesPage", "Neuromorphism"),
+}
+
+
+def style_display_name(style: str) -> str:
+    """Nom traduit d'un style d'interface ; un identifiant inconnu retombe sur Basic."""
+    return QCoreApplication.translate("PreferencesPage", _STYLE_LABELS[normalize_style(style)])
 
 
 def point_size_floor(base_point_size: float) -> float:
@@ -659,13 +731,52 @@ class _FocusRingFilter(QObject):
         return False
 
 
+def _install_app_filter(app: QApplication, attr: str, filter_type: type[QObject]) -> None:
+    """Pose un filtre global sur l'application une seule fois (attribut marqueur)."""
+    if getattr(app, attr, None) is not None:
+        return
+    flt = filter_type(app)
+    app.installEventFilter(flt)
+    setattr(app, attr, flt)
+
+
 def install_focus_ring_filter(app: QApplication) -> None:
     """Installe le filtre d'anneau de focus une seule fois par application."""
-    if getattr(app, "_azimut_focus_filter", None) is not None:
-        return
-    flt = _FocusRingFilter(app)
-    app.installEventFilter(flt)
-    app._azimut_focus_filter = flt
+    _install_app_filter(app, "_azimut_focus_filter", _FocusRingFilter)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Infobulles arrondies
+# ─────────────────────────────────────────────────────────────────────────────
+class _TooltipFilter(QObject):
+    """Rend translucide la fenêtre des infobulles Qt (QTipLabel).
+
+    QToolTip est une fenêtre de premier niveau opaque : le rayon du QSS ne coupe que le
+    tracé, tandis que les coins restent remplis par la couleur du fond, d'où un haut
+    carré. Le filtre s'applique à l'événement Polish de chaque QTipLabel, avant la
+    création de la fenêtre native, pour que les coins hors du rayon soient transparents.
+    """
+
+    def eventFilter(self, watched: object, event: QEvent) -> bool:  # noqa: N802
+        # Filtre installé sur toute l'application : pendant la destruction d'un widget,
+        # Qt peut encore l'appeler avec un objet ou un événement déjà détruit.
+        if not isValid(event) or not isValid(watched):
+            return False
+        if not (event.type() == QEvent.Type.Polish
+                and isinstance(watched, QWidget)
+                and watched.inherits("QTipLabel")):
+            return False
+        watched.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        # Fenêtre sans cadre (translucidité documentée) et sans ombre native rectangulaire.
+        watched.setWindowFlags(watched.windowFlags()
+                               | Qt.WindowType.FramelessWindowHint
+                               | Qt.WindowType.NoDropShadowWindowHint)
+        return False
+
+
+def install_tooltip_filter(app: QApplication) -> None:
+    """Installe le filtre des infobulles arrondies une seule fois par application."""
+    _install_app_filter(app, "_azimut_tooltip_filter", _TooltipFilter)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -780,9 +891,62 @@ def _kind_rules(p: dict[str, str], g: dict[str, str], *, legacy_ink: bool = Fals
     return "\n".join(out)
 
 
+def _neu_kind_rules(p: dict[str, str], g: dict[str, str], neu: dict[str, str], *,
+                    pad_v: int = 5, pad_h: int = 11) -> str:
+    """Variantes de boutons pleins et secondaires en style Neuromorphism."""
+    out: list[str] = []
+    colors = {**p, **g}
+    dark = QColor(neu["neu_base"]).lightnessF() < 0.5
+    for kind, base, hover in _FILLED_KINDS:
+        base_color, hover_color = colors[base], colors[hover]
+        ink = ink_on(base_color)
+        hover_ink = ink_on(hover_color)
+        pressed = QColor(base_color).darker(112).name()
+        edge_light = _mix_hex(base_color, "#ffffff", 0.34)
+        edge_dark = _mix_hex(base_color, "#000000", 0.26)
+        hover_light = _mix_hex(hover_color, "#ffffff", 0.34)
+        hover_dark = _mix_hex(hover_color, "#000000", 0.26)
+        # Aplat uni (contraste d'encre garanti) + biseau clair/foncé : le relief vient
+        # des liserés, pas d'un dégradé qui ferait tomber l'encre sous 4,5:1.
+        out.append(
+            f'QPushButton[kind="{kind}"] {{ background-color: {base_color}; color: {ink}; '
+            f'border-top: 1px solid {edge_light}; border-left: 1px solid {edge_light}; '
+            f'border-right: 1px solid {edge_dark}; border-bottom: 1px solid {edge_dark}; }}')
+        hover_rule = (
+            f'QPushButton[kind="{kind}"]:hover {{ background-color: {hover_color}; '
+            f'border-top: 1px solid {hover_light}; border-left: 1px solid {hover_light}; '
+            f'border-right: 1px solid {hover_dark}; border-bottom: 1px solid {hover_dark};')
+        if hover_ink != ink:
+            hover_rule += f' color: {hover_ink};'
+        out.append(hover_rule + ' }')
+        out.append(
+            f'QPushButton[kind="{kind}"]:pressed {{ background-color: {pressed}; '
+            f'border-top: 1px solid {edge_dark}; border-left: 1px solid {edge_dark}; '
+            f'border-right: 1px solid {edge_light}; border-bottom: 1px solid {edge_light}; }}')
+        out.append(f'QPushButton[kind="{kind}"]:focus[keyboardFocus="true"] {{ '
+                   f'border: 2px solid {ink}; padding: {pad_v}px {pad_h}px; }}')
+    top_hover = _mix_hex(neu["neu_top"], "#ffffff", 0.16 if dark else 0.22)
+    bottom_hover = _mix_hex(neu["neu_bottom"], "#ffffff", 0.06 if dark else 0.14)
+    raised = (f'background-color: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {neu["neu_top"]}, '
+              f'stop:0.5 {neu["neu_base"]}, stop:1 {neu["neu_bottom"]})')
+    raised_hover = (f'background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {top_hover}, '
+                    f'stop:0.5 {neu["neu_base"]}, stop:1 {bottom_hover})')
+    bevel = (f'border-top: 1px solid {neu["neu_edge_light"]}; border-left: 1px solid {neu["neu_edge_light"]}; '
+             f'border-right: 1px solid {neu["neu_edge_dark"]}; border-bottom: 1px solid {neu["neu_edge_dark"]};')
+    out.append(f'QPushButton[kind="secondary"] {{ {raised}; color: {p["text"]}; {bevel} }}')
+    out.append(f'QPushButton[kind="secondary"]:hover {{ {raised_hover}; {bevel} }}')
+    out.append(f'QPushButton[kind="ghost"] {{ background: transparent; color: {p["muted"]}; border-color: transparent; }}')
+    out.append(f'QPushButton[kind="ghost"]:hover {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:1, '
+               f'stop:0 {top_hover}, stop:1 {bottom_hover}); color: {p["text"]}; border-color: transparent; }}')
+    out.append(f'QPushButton[kind="ghost"]:checked {{ {raised}; color: {p["text"]}; {bevel} }}')
+    out.append(f'QPushButton[kind="ghost"]:checked:hover {{ {raised_hover}; color: {p["text"]}; {bevel} }}')
+    return "\n".join(out)
+
+
 def build_qss(theme: str, zoom: float = 1.0, *,
               high_contrast: bool = False, reduce_transparency: bool = False,
-              base_point_size: float = BASE_POINT_SIZE, kit: str = "azimut") -> str:
+              base_point_size: float = BASE_POINT_SIZE, kit: str = "azimut",
+              style: str = "basic") -> str:
     """Feuille de style complète pour un thème, un kit, un zoom et l'accessibilité.
 
     ``base_point_size`` est la taille de corps du système : 100 % la restitue telle
@@ -798,6 +962,9 @@ def build_qss(theme: str, zoom: float = 1.0, *,
     # Encre des textes sélectionnés (menus, listes, champs) : blanche sur le kit
     # d'origine ; pour les autres kits, calculée sur l'aplat d'action réel.
     mapping["selection_ink"] = "#ffffff" if kit == "azimut" else ink_on(g["action"])
+    # Voile de survol des cellules : translucide pour laisser lire la couleur de ligne.
+    veil = hover_veil(theme)
+    mapping["hover_veil"] = f"#{veil.alpha():02x}{veil.red():02x}{veil.green():02x}{veil.blue():02x}"
     # Encre des CTA des cartes en verre : accent lisible sur la carte et au survol.
     mapping["card_cta"] = _readable_on_surfaces(p["focus"], p["surface"], p["secondary"])
     scale = {n: max(1, round(n * z)) for n in (2, 4, 6, 8, 10, 12, 14, 16, 24, 32)}
@@ -820,9 +987,10 @@ def build_qss(theme: str, zoom: float = 1.0, *,
     images = build_images(theme, p, kit=kit, check_color=check_ink)
     for name in ("check", "radio", "chevron_right", "chevron_down", "chevron_up"):
         mapping[f"img_{name}"] = f'url("{images[name]}")' if name in images else "none"
+    pad_v, pad_h = max(1, scale[6] - 1), max(1, scale[12] - 1)
     qss = _QSS.substitute(mapping)
     qss = qss.replace("__KINDS__", _kind_rules(p, g, legacy_ink=(kit == "azimut"),
-                                               pad_v=max(1, scale[6] - 1), pad_h=max(1, scale[12] - 1)))
+                                               pad_v=pad_v, pad_h=pad_h))
     if theme == "light":
         # Accent ciblé du thème clair : l'onglet actif porte la couleur de la marque
         # au lieu de se fondre dans le bleu. Le sombre garde son onglet neutre.
@@ -830,11 +998,20 @@ def build_qss(theme: str, zoom: float = 1.0, *,
 QPushButton#AtlasPageButton:checked:enabled { color: $focus; }
 QPushButton#AtlasPageButton:checked:enabled:hover { color: $focus; }
 """.replace("$focus", p["focus"])
+    if normalize_style(style) == "neumorphism":
+        # Le style Basic reste strictement le gabarit historique ; le relief doux
+        # s'ajoute par-dessus, avec ses propres jetons dérivés de la palette.
+        neu = neu_style(theme, high_contrast, kit)
+        mapping.update(neu)
+        neu_qss = _NEU_QSS.substitute(mapping)
+        neu_qss += "\n" + _neu_kind_rules(p, g, neu, pad_v=pad_v, pad_h=pad_h)
+        qss += neu_qss
     return qss
 
 
 def _build_palette(theme: str, high_contrast: bool = False,
-                   reduce_transparency: bool = False, kit: str = "azimut") -> QPalette:
+                   reduce_transparency: bool = False, kit: str = "azimut",
+                   style: str = "basic") -> QPalette:
     """Palette Qt cohérente (pour les widgets non couverts par le QSS)."""
     p = palette(theme, high_contrast, kit=kit)
     pal = QPalette()
@@ -857,6 +1034,14 @@ def _build_palette(theme: str, high_contrast: bool = False,
         pal.setColor(role, QColor(merged[name]))
     highlight_ink = "#ffffff" if kit == "azimut" else ink_on(merged["action"])
     pal.setColor(QPalette.ColorRole.HighlightedText, QColor(highlight_ink))
+    if normalize_style(style) == "neumorphism":
+        neu = neu_style(theme, high_contrast, kit)
+        for role, name in ((QPalette.ColorRole.Window, "neu_base"),
+                           (QPalette.ColorRole.Base, "neu_inset"),
+                           (QPalette.ColorRole.AlternateBase, "neu_base"),
+                           (QPalette.ColorRole.Button, "neu_base"),
+                           (QPalette.ColorRole.ToolTipBase, "neu_top")):
+            pal.setColor(role, QColor(neu[name]))
     for role in (QPalette.ColorRole.WindowText, QPalette.ColorRole.Text, QPalette.ColorRole.ButtonText):
         pal.setColor(QPalette.ColorGroup.Disabled, role, QColor(p["muted"]))
     return pal
@@ -884,6 +1069,7 @@ class ThemeManager(QObject):
         self._appearance: str = self._stored_appearance()
         self._theme: str = self._resolve(self._appearance)
         self._kit: str = normalize_kit(self._prefs.get("kit", "azimut"))
+        self._style: str = normalize_style(self._prefs.get("style", "basic"))
         self._icon_theme: str = normalize_icon_theme(self._prefs.get("icon_theme", "papicons"))
         stored_selection = self._prefs.get("selection_style", "bar")
         if not self._prefs.contains("selection_style"):
@@ -922,6 +1108,10 @@ class ThemeManager(QObject):
     def kit(self) -> str:
         """Kit de couleurs courant : « azimut », « dune », « boreale », « graphite » ou « amethyste »."""
         return self._kit
+
+    def style(self) -> str:
+        """Style d'interface courant : « basic » (historique) ou « neumorphism »."""
+        return self._style
 
     def resolved_theme(self, appearance: str | None = None) -> str:
         """Thème effectif d'un choix, sans l'appliquer : sert aux aperçus en direct."""
@@ -1043,7 +1233,7 @@ class ThemeManager(QObject):
         return self._appearance
 
     def icon_theme(self) -> str:
-        """Thème d'icônes persisté : « papicons » ou « animated »."""
+        """Thème d'icônes persisté : « papicons », « solar », « vadivam » ou « animated »."""
         return self._icon_theme
 
     def selection_style(self) -> str:
@@ -1099,6 +1289,23 @@ class ThemeManager(QObject):
         self._reapply()
         self.changed.emit(self._theme)
         log.debug("Kit de couleurs : %s", kit)
+
+    def set_style(self, name: str) -> None:
+        """Choisit le style d'interface, le mémorise et rafraîchit toute l'interface.
+
+        Une valeur inconnue retombe sur « basic » : une préférence abîmée ne doit jamais
+        empêcher l'application de démarrer. Thème, kit et zoom restent indépendants.
+        """
+        style = normalize_style(name)
+        changed = style != self._style
+        self._style = style
+        if self._prefs.get("style", "basic") != style:
+            self._prefs.set("style", style)
+        if not changed:
+            return
+        self._reapply()
+        self.changed.emit(self._theme)
+        log.debug("Style d'interface : %s", style)
 
     def set_reduce_motion(self, enabled: bool) -> None:
         self._explicit["reduce_motion"] = True
@@ -1160,8 +1367,10 @@ class ThemeManager(QObject):
         font.setPointSizeF(max(point_size_floor(base), base * self._zoom))
         high_contrast = self.high_contrast()
         reduce_transparency = self.reduce_transparency()
-        app.setPalette(_build_palette(self._theme, high_contrast, reduce_transparency, kit=self._kit))
+        app.setPalette(_build_palette(self._theme, high_contrast, reduce_transparency, kit=self._kit,
+                                      style=self._style))
         install_focus_ring_filter(app)
+        install_tooltip_filter(app)
         # La police vient *avant* la feuille de style : le moteur de style de Qt fige la
         # police des widgets qu'il re-polit. Appliquée après, la nouvelle taille n'était
         # reprise que par une partie des textes ; les autres gardaient le zoom précédent
@@ -1169,7 +1378,7 @@ class ThemeManager(QObject):
         app.setFont(font)
         app.setStyleSheet(build_qss(self._theme, self._zoom, high_contrast=high_contrast,
                                     reduce_transparency=reduce_transparency,
-                                    base_point_size=base, kit=self._kit))
+                                    base_point_size=base, kit=self._kit, style=self._style))
         # La feuille de style fait repartir de la police *par défaut* les widgets créés
         # après elle (13 pt sous macOS, quel que soit le zoom). La police doit donc être
         # la dernière chose posée : sans ce rappel, une fenêtre construite au lancement —
@@ -1180,8 +1389,8 @@ class ThemeManager(QObject):
         if self._state_app is not app:
             app.applicationStateChanged.connect(self._on_app_state)
             self._state_app = app
-        log.debug("Thème appliqué : %s (choix : %s), kit %s, zoom %.2f",
-                  self._theme, self._appearance, self._kit, self._zoom)
+        log.debug("Thème appliqué : %s (choix : %s), kit %s, style %s, zoom %.2f",
+                  self._theme, self._appearance, self._kit, self._style, self._zoom)
 
     # ── Interne ─────────────────────────────────────────────────────────────
     def _initial_flag(self, key: str, detector: Callable[[], bool | None]) -> bool:
@@ -1274,6 +1483,8 @@ class ThemeManager(QObject):
             self.set_theme(str(value or "system"))
         elif key == "kit":
             self.set_kit(str(value or "azimut"))
+        elif key == "style":
+            self.set_style(str(value or "basic"))
         elif key == "zoom":
             z = clamp_zoom(value)
             if abs(z - self._zoom) >= 1e-9:
@@ -1364,6 +1575,21 @@ def connect_theme(receiver: QObject, slot: Callable, signal: str = "changed") ->
     connect_weak(getattr(ThemeManager.instance(), signal), receiver, slot)
 
 
+#: Voile de survol des cellules, par thème : (rouge, vert, bleu, alpha).
+_HOVER_VEIL: dict[str, tuple[int, int, int, int]] = {
+    "dark": (255, 255, 255, 18),          # éclaircit une surface sombre
+    "light": (0, 0, 0, 10),               # assombrit une surface claire
+}
+
+
+def hover_veil(theme: str | None = None) -> QColor:
+    """Voile de survol neutre et translucide, qui ne remplace pas la couleur d'une ligne."""
+    name = theme if theme is not None else ThemeManager.instance().theme()
+    if name not in _HOVER_VEIL:
+        raise ValueError(f"Thème inconnu : {name!r}")
+    return QColor(*_HOVER_VEIL[name])
+
+
 def selection_color(background: str | QColor | None = None) -> str:
     """Orange de sélection lisible (≥ 3:1) sur le fond de la ligne.
 
@@ -1391,6 +1617,11 @@ def token(name: str) -> str:
     """Couleur hexadécimale du token pour le thème courant (KeyError si le nom est inconnu)."""
     manager = ThemeManager.instance()
     return _palette_cached(manager.theme(), bool(manager.high_contrast()), manager.kit())[name]
+
+
+def use_neumorphism() -> bool:
+    """Vrai quand le style d'interface appliqué est Neuromorphism (sinon Basic)."""
+    return ThemeManager.instance().style() == "neumorphism"
 
 
 def caption_point_size() -> float:

@@ -55,7 +55,7 @@ version = { attr = "azimut.__version__" }
 
 [tool.setuptools]
 # Les données de `resources/` partent aussi dans les archives source (sdist), pas seulement
-# dans les wheels : les icônes animées et leur licence doivent accompagner chaque distribution.
+# dans les wheels : les packs d'icônes et leurs licences doivent accompagner chaque distribution.
 include-package-data = true
 
 [tool.setuptools.packages.find]
@@ -64,6 +64,8 @@ include = ["azimut*"]
 [tool.setuptools.package-data]
 azimut = [
     "resources/icons/*.svg", "resources/icons/*.txt",
+    "resources/icons_solar/*.svg", "resources/icons_solar/*.txt", "resources/icons_solar/*.md",
+    "resources/icons_vadivam/*.svg", "resources/icons_vadivam/*.txt", "resources/icons_vadivam/*.md",
     "resources/icons_animated/*.svg", "resources/icons_animated/*.txt",
     "resources/icons_animated/*.md",
     "resources/*.png",

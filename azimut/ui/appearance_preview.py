@@ -12,8 +12,10 @@ from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from azimut.core.logs import get_logger
 from azimut.ui import icons
-from azimut.ui.theme import (ThemeManager, connect_weak, normalize_kit, palette,
-                             point_size_floor, scaled)
+from azimut.ui import neumorphism as neu
+from azimut.ui.motion import mix_hex
+from azimut.ui.theme import (ThemeManager, connect_weak, normalize_kit, normalize_style,
+                             palette, point_size_floor, scaled)
 
 log = get_logger(__name__)
 
@@ -32,6 +34,7 @@ class AppearancePreview(QWidget):
         self._selection_style = manager.selection_style()
         self._high_contrast = manager.high_contrast()
         self._kit = normalize_kit(manager.kit())
+        self._style = normalize_style(manager.style())
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._refresh_metrics()
         connect_weak(manager.changed, self, self._on_manager_changed)
@@ -52,22 +55,28 @@ class AppearancePreview(QWidget):
         """Kit de couleurs montré par l'aperçu (séparé de ``state`` pour compatibilité)."""
         return self._kit
 
+    def style(self) -> str:
+        """Style d'interface montré par l'aperçu (« basic » ou « neumorphism »)."""
+        return self._style
+
     def set_state(self, appearance: str, zoom: float, icon_theme: str,
                   selection_style: str, high_contrast: bool = False,
-                  kit: str | None = None) -> None:
+                  kit: str | None = None, style: str | None = None) -> None:
         """Montre ces choix sans les appliquer à l'application.
 
-        ``kit`` vaut le kit courant quand il est omis : les appelants historiques à
-        quatre ou cinq arguments continuent de fonctionner sans changement.
+        ``kit`` et ``style`` valent le choix courant quand ils sont omis : les appelants
+        historiques à quatre, cinq ou six arguments continuent de fonctionner sans changement.
         """
         resolved_kit = self._kit if kit is None else normalize_kit(kit)
+        resolved_style = self._style if style is None else normalize_style(style)
         state = (str(appearance), float(zoom), str(icon_theme),
                  str(selection_style), bool(high_contrast))
-        if state == self.state() and resolved_kit == self._kit:
+        if state == self.state() and resolved_kit == self._kit and resolved_style == self._style:
             return
         (self._appearance, self._zoom, self._icon_theme,
          self._selection_style, self._high_contrast) = state
         self._kit = resolved_kit
+        self._style = resolved_style
         self._refresh_metrics()
 
     # ── Mesures et peinture ──────────────────────────────────────────────────
@@ -114,10 +123,20 @@ class AppearancePreview(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
 
+        pending_neu = self._style == "neumorphism"
+        tok = neu.tokens_for(theme, self._kit, self._high_contrast) if pending_neu else None
         frame = QRectF(self.rect()).adjusted(u(0.5), u(0.5), -u(0.5), -u(0.5))
-        painter.setBrush(QColor(colors["bg"]))
-        painter.setPen(QPen(QColor(colors["border"]), max(1.0, u(1))))
-        painter.drawRoundedRect(frame, u(10), u(10))
+        if pending_neu:
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(tok["neu_base"]))
+            painter.drawRoundedRect(frame, u(10), u(10))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(neu.edge_pen(tok, frame.topLeft(), frame.bottomRight(), max(1.0, u(1))))
+            painter.drawRoundedRect(frame, u(10), u(10))
+        else:
+            painter.setBrush(QColor(colors["bg"]))
+            painter.setPen(QPen(QColor(colors["border"]), max(1.0, u(1))))
+            painter.drawRoundedRect(frame, u(10), u(10))
 
         rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
         total_width = float(self.width())
@@ -129,8 +148,11 @@ class AppearancePreview(QWidget):
         bar = QRectF(frame.left() + margin, frame.top() + margin,
                      frame.width() - 2 * margin, u(28))
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(colors["surface_sunken"]))
-        painter.drawRoundedRect(bar, u(5), u(5))
+        if pending_neu:
+            neu.paint_raised(painter, bar, u(5), t=tok, band=min(u(2.4), bar.height() * 0.22))
+        else:
+            painter.setBrush(QColor(colors["surface_sunken"]))
+            painter.drawRoundedRect(bar, u(5), u(5))
         for index, color_name in enumerate(("primary", "success", "border")):
             dot = u(5)
             painter.setBrush(QColor(colors[color_name]))
@@ -155,9 +177,12 @@ class AppearancePreview(QWidget):
 
         body = QRectF(frame.left() + margin, bar.bottom() + u(8),
                       frame.width() - 2 * margin, frame.bottom() - bar.bottom() - u(20))
-        painter.setPen(QPen(QColor(colors["border"]), max(1.0, u(1))))
-        painter.setBrush(QColor(colors["surface"]))
-        painter.drawRoundedRect(body, u(6), u(6))
+        if pending_neu:
+            neu.paint_raised(painter, body, u(6), t=tok, band=min(u(3.0), body.height() * 0.10))
+        else:
+            painter.setPen(QPen(QColor(colors["border"]), max(1.0, u(1))))
+            painter.setBrush(QColor(colors["surface"]))
+            painter.drawRoundedRect(body, u(6), u(6))
 
         # Colonne des icônes : le jeu choisi est rendu sans changer l'application.
         icon_side = max(12, round(u(18)))
@@ -188,10 +213,18 @@ class AppearancePreview(QWidget):
             row = QRectF(list_rect.left(), list_rect.top() + index * row_height,
                          list_rect.width(), row_height)
             if index == 1:
-                painter.setPen(Qt.PenStyle.NoPen)
-                painter.setBrush(QColor(colors["surface_alt"]))
-                painter.drawRoundedRect(row.adjusted(u(1), u(2), -u(1), -u(2)),
-                                        u(3), u(3))
+                if pending_neu:
+                    neu.paint_raised(
+                        painter, row.adjusted(u(1), u(2), -u(1), -u(2)), u(3), t=tok,
+                        band=min(u(2.0), row.height() * 0.16),
+                        colors=(mix_hex(tok["neu_top"], colors["focus"], 0.06),
+                                tok["neu_base"],
+                                mix_hex(tok["neu_bottom"], colors["focus"], 0.14)))
+                else:
+                    painter.setPen(Qt.PenStyle.NoPen)
+                    painter.setBrush(QColor(colors["surface_alt"]))
+                    painter.drawRoundedRect(row.adjusted(u(1), u(2), -u(1), -u(2)),
+                                            u(3), u(3))
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(QColor(colors["text"] if index == 1 else colors["muted"]))
             line_width = row.width() * 0.42

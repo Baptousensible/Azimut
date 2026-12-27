@@ -194,7 +194,12 @@ QTableView, QTreeView, QListView { background-color: $surface; alternate-backgro
                                    gridline-color: $border; outline: 0;
                                    selection-background-color: transparent; selection-color: $text; }
 QTableView::item, QTreeView::item { padding: $p2 $p4; }
-QTableView::item:hover, QTreeView::item:hover, QListView::item:hover { background-color: $secondary; }
+/* Survol : voile translucide, qui laisse lire la couleur de ligne (erreur, succès…),
+   au lieu d'un aplat opaque qui la recouvrait et blanchissait la case. */
+QTableView::item:hover, QTreeView::item:hover, QListView::item:hover { background-color: $hover_veil; }
+/* Le tableau de résultats peint sa pastille de survol sur toute la ligne : sa règle
+   de cellule reste transparente pour ne pas superposer deux voiles. */
+QTableView#DataTable::item:hover { background-color: transparent; }
 QTableView:disabled, QTreeView:disabled, QListView:disabled { color: $muted; }
 /* La ligne choisie n'a plus de fond orange : la vue peint une barre ou un cadre
    orange par-dessus (voir azimut.ui.selection). Le texte garde sa couleur lisible :
@@ -234,8 +239,6 @@ QTreeView#ScopeKindTree::branch, QTreeView#ScopeKindTree::branch:selected { back
 QTreeView#ScopeKindTree::branch:has-children:closed, QTreeView#ScopeKindTree::branch:has-children:open { image: none; }
 QTreeView#ScopeTree::branch:has-children:closed { image: none; }
 QTreeView#ScopeTree::branch:has-children:open { image: none; }
-QTreeView#ScopeTree QHeaderView::section { background-color: $secondary; color: $text; padding: $p6 $p8;
-                                           border: none; border-bottom: 1px solid $border; font-weight: 500; }
 QFrame#ScopeSources { background-color: $surface; border: 1px solid $border; border-radius: 8px; }
 QFrame#ScopeSources QLabel { background: transparent; }
 QLabel#SourceTitle { color: $muted; font-size: $caption_size; font-weight: 500; }
@@ -245,6 +248,13 @@ QFrame#ScopeEmpty QLabel { background: transparent; }
 QHeaderView::section { background-color: $secondary; color: $text; padding: $p6 $p8; border: none;
                        border-right: 1px solid $border; border-bottom: 1px solid $border;
                        font-weight: 500; }
+/* Tableaux de résultats (outils, Journaux et historique) : l'en-tête se fond dans la
+   plaque du tableau, sans séparateurs verticaux, comme la liste d'un menu déroulant. */
+QTableView#DataTable QHeaderView::section,
+QTreeView#DedupTree QHeaderView::section,
+QTreeView#ScopeTree QHeaderView::section { background-color: transparent; color: $muted;
+                                           padding: $p6 $p8; border: none;
+                                           border-bottom: 1px solid $border; font-weight: 500; }
 QTableCornerButton::section { background-color: $secondary; border: none; }
 
 QPlainTextEdit, QTextEdit { background-color: $surface; color: $text; border: 1px solid $border;
@@ -385,4 +395,197 @@ QMenu::separator { height: 1px; background-color: $glass_stroke_soft; margin: $p
 """)
 
 
-__all__ = ["QSS"]
+# ─────────────────────────────────────────────────────────────────────────────
+# Style Neuromorphism : surcharges ajoutées APRÈS la feuille Basic (jamais pour Basic).
+# Les surfaces peintes par GlassFrame (cartes, notifications, contrôles animés) portent
+# les vraies doubles ombres ; le QSS donne le relief aux contrôles natifs avec les
+# mêmes jetons (dégradés doux et biseaux clair/foncé), sans changer tailles ni marges.
+# ─────────────────────────────────────────────────────────────────────────────
+NEU_QSS = Template(r"""
+/* ══════════════════ Neuromorphism ══════════════════ */
+QMainWindow, QDialog { background-color: $neu_base; }
+QMainWindow[embedded="true"] { background: transparent; }
+QToolTip { background-color: $neu_top; border: 1px solid $neu_edge_dark; border-radius: 8px; }
+QLabel#DialogIcon { background-color: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $neu_top, stop:0.5 $neu_base, stop:1 $neu_bottom);
+    border-top: 1px solid $neu_edge_light; border-left: 1px solid $neu_edge_light;
+    border-right: 1px solid $neu_edge_dark; border-bottom: 1px solid $neu_edge_dark; }
+QLabel#TipsBadge { background-color: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $neu_top, stop:1 $neu_bottom);
+    border: 1px solid $neu_border; }
+QLabel#TipsMarker { background-color: $neu_inset; border: 1px solid $neu_edge_dark; }
+QFrame#TipsDivider { background-color: $neu_edge_dark; }
+QFrame#ActionBar, QFrame#ScopeSources, QFrame#ScopeEmpty, QWidget#ProgressStrip {
+    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $neu_top, stop:0.5 $neu_base, stop:1 $neu_bottom);
+    border-top: 1px solid $neu_edge_light; border-left: 1px solid $neu_edge_light;
+    border-right: 1px solid $neu_edge_dark; border-bottom: 1px solid $neu_edge_dark; }
+QGroupBox, QFrame#OptionGroup {
+    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $neu_top, stop:0.5 $neu_base, stop:1 $neu_bottom);
+    border-top: 1px solid $neu_edge_light; border-left: 1px solid $neu_edge_light;
+    border-right: 1px solid $neu_edge_dark; border-bottom: 1px solid $neu_edge_dark; }
+QGroupBox:disabled { border: 1px solid $neu_border; }
+QFrame#OutputPrompt { background-color: $neu_base; border: 1px solid $action; }
+QToolButton#OutputPromptClose:hover { background-color: $neu_top; }
+/* Cartes : GlassFrame peint la face et ses ombres ; le QSS ne pose plus de plaque.
+   Le liseré transparent garde exactement la taille et les marges du style Basic. */
+QFrame#ContentCard, QFrame#ContentCard[interactive="true"]:hover,
+QFrame#ContentCard:focus[keyboardFocus="true"] { background: transparent; border: 1px solid transparent; }
+QFrame#ContentCard[glass="true"], QFrame#ContentCard[glass="true"]:hover,
+QFrame#ContentCard[glass="true"]:focus[keyboardFocus="true"] { background: transparent; border: none; }
+QFrame#DropZone { background: transparent; border: 1px dashed $neu_border; }
+QFrame#DropZone[dragOver="true"] { background: transparent; border-color: $focus; }
+QLabel#StatusChip { background-color: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $neu_top, stop:1 $neu_base);
+    border-top: 1px solid $neu_edge_light; border-left: 1px solid $neu_edge_light;
+    border-right: 1px solid $neu_edge_dark; border-bottom: 1px solid $neu_edge_dark; }
+QLabel#StatusChip[quiet="true"] { background: transparent; border-color: transparent; }
+
+/* ── Boutons : relief doux, biseau clair en haut à gauche, ombre en bas à droite ── */
+QPushButton { background-color: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $neu_top, stop:0.5 $neu_base, stop:1 $neu_bottom);
+              color: $text; border-top: 1px solid $neu_edge_light; border-left: 1px solid $neu_edge_light;
+              border-right: 1px solid $neu_edge_dark; border-bottom: 1px solid $neu_edge_dark; }
+QPushButton:hover { background-color: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $neu_top_hover, stop:0.5 $neu_base, stop:1 $neu_bottom_hover);
+                    border-top: 1px solid $neu_edge_light; border-left: 1px solid $neu_edge_light;
+                    border-right: 1px solid $neu_edge_dark; border-bottom: 1px solid $neu_edge_dark; }
+QPushButton:pressed { background-color: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $neu_inset_top, stop:0.55 $neu_inset, stop:1 $neu_inset_bottom);
+                      border-top: 1px solid $neu_edge_dark; border-left: 1px solid $neu_edge_dark;
+                      border-right: 1px solid $neu_edge_light; border-bottom: 1px solid $neu_edge_light; }
+QPushButton:focus[keyboardFocus="true"] { border-color: $focus; }
+/* La navigation d'Atlas garde son fond transparent : la capsule peinte glisse derrière. */
+QPushButton#AtlasPageButton:hover { background-color: $neu_hover; }
+QPushButton#AtlasPageButton:checked:hover { background: transparent; }
+QPushButton:disabled, QPushButton[kind]:disabled { background: $neu_inset; color: $muted;
+                                                   border: 1px solid $neu_border; }
+QPushButton[kind="ghost"]:disabled { background: transparent; border-color: transparent; }
+QFrame#ContentCard[glass="true"] QPushButton:enabled { color: $card_cta; }
+QFrame#ContentCard[glass="true"] QPushButton:enabled:hover { color: $card_cta; }
+
+/* ── Champs : creusés dans la surface ──
+   Le sélecteur numérique garde un aplat : un dégradé sur QSpinBox ferait perdre
+   à Qt la largeur du bouton haut/bas dans sizeHint (forme et taille Basic à préserver). */
+QLineEdit, QComboBox {
+    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $neu_inset_top, stop:0.55 $neu_inset, stop:1 $neu_inset_bottom);
+    color: $text;
+    border-top: 1px solid $neu_edge_dark; border-left: 1px solid $neu_edge_dark;
+    border-right: 1px solid $neu_edge_light; border-bottom: 1px solid $neu_edge_light; }
+QSpinBox, QDoubleSpinBox {
+    background-color: $neu_inset;
+    color: $text;
+    border-top: 1px solid $neu_edge_dark; border-left: 1px solid $neu_edge_dark;
+    border-right: 1px solid $neu_edge_light; border-bottom: 1px solid $neu_edge_light; }
+QLineEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover, QComboBox:hover {
+    border-top: 1px solid $muted; border-left: 1px solid $muted;
+    border-right: 1px solid $muted; border-bottom: 1px solid $muted; }
+QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {
+    border-top: 1px solid $focus; border-left: 1px solid $focus;
+    border-right: 1px solid $focus; border-bottom: 1px solid $focus; }
+QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QComboBox:disabled {
+    color: $muted; background: $neu_inset; border: 1px solid $neu_border; }
+QSpinBox::up-button, QDoubleSpinBox::up-button {
+    subcontrol-origin: border; subcontrol-position: top right; width: $p24;
+    border: none; border-left: 1px solid $neu_edge_dark;
+    border-top-right-radius: 6px; background: $neu_base; }
+QSpinBox::down-button, QDoubleSpinBox::down-button {
+    subcontrol-origin: border; subcontrol-position: bottom right; width: $p24;
+    border: none; border-left: 1px solid $neu_edge_dark;
+    border-bottom-right-radius: 6px; background: $neu_base; }
+QSpinBox::up-button:hover, QSpinBox::down-button:hover,
+QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover { background: $neu_top; }
+QSpinBox::up-button:disabled, QSpinBox::down-button:disabled,
+QDoubleSpinBox::up-button:disabled, QDoubleSpinBox::down-button:disabled { background: $neu_inset; }
+QComboBox QAbstractItemView { background-color: $neu_base; border: 1px solid $neu_edge_dark;
+    selection-background-color: $action; selection-color: $selection_ink; }
+QComboBox QAbstractItemView#ComboPopupView { background: transparent; border: none; }
+
+QCheckBox::indicator { background: $neu_inset;
+    border-top: 2px solid $neu_edge_dark; border-left: 2px solid $neu_edge_dark;
+    border-right: 2px solid $neu_edge_light; border-bottom: 2px solid $neu_edge_light; }
+QCheckBox::indicator:hover { border: 2px solid $action; }
+QCheckBox::indicator:checked { background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $action_hover, stop:1 $action);
+    border: 2px solid $action; image: $img_check; }
+QCheckBox::indicator:checked:hover { background: $action_hover; border-color: $action_hover; }
+QCheckBox::indicator:disabled { border: 2px solid $neu_border; background: $neu_inset; }
+QCheckBox::indicator:checked:disabled { background: $neu_border; border-color: $neu_border; image: $img_check; }
+QRadioButton::indicator { background: $neu_inset;
+    border-top: 2px solid $neu_edge_dark; border-left: 2px solid $neu_edge_dark;
+    border-right: 2px solid $neu_edge_light; border-bottom: 2px solid $neu_edge_light; }
+QRadioButton::indicator:hover { border: 2px solid $action; }
+QRadioButton::indicator:checked { border: 2px solid $action; image: $img_radio; }
+QRadioButton::indicator:disabled { border: 2px solid $neu_border; background: $neu_inset; }
+
+/* Curseur : piste creusée, poignée en relief, tailles et marges inchangées. */
+QSlider::groove:horizontal { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 $neu_inset_top, stop:1 $neu_inset_bottom); }
+QSlider::sub-page:horizontal { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 $action_hover, stop:1 $action); }
+QSlider::handle:horizontal { background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $neu_top, stop:1 $neu_base);
+    border-top: 2px solid $neu_edge_light; border-left: 2px solid $neu_edge_light;
+    border-right: 2px solid $neu_edge_dark; border-bottom: 2px solid $neu_edge_dark; }
+QSlider::handle:horizontal:hover { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 $accent_hover, stop:1 $action);
+    border: 2px solid $action; }
+QSlider::groove:horizontal:disabled { background: $neu_inset; }
+QSlider::sub-page:horizontal:disabled { background: $muted; }
+QSlider::handle:horizontal:disabled { border: 2px solid $muted; background: $neu_inset; }
+QSlider[rtlFill="true"]::sub-page:horizontal, QSlider[rtlFill="true"]::sub-page:horizontal:disabled { background: transparent; }
+QSlider[rtlFill="true"]::add-page:horizontal { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 $action_hover, stop:1 $action); }
+QSlider[rtlFill="true"]::add-page:horizontal:disabled { background: $muted; }
+QSlider::groove:vertical { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 $neu_inset_top, stop:1 $neu_inset_bottom); }
+QSlider::add-page:vertical { background: qlineargradient(x1:0, y1:1, x2:0, y2:0, stop:0 $action_hover, stop:1 $action); }
+QSlider::handle:vertical { background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $neu_top, stop:1 $neu_base);
+    border-top: 2px solid $neu_edge_light; border-left: 2px solid $neu_edge_light;
+    border-right: 2px solid $neu_edge_dark; border-bottom: 2px solid $neu_edge_dark; }
+QSlider::handle:vertical:hover { background: qlineargradient(x1:1, y1:0, x2:0, y2:0, stop:0 $accent_hover, stop:1 $action);
+    border: 2px solid $action; }
+QSlider::groove:vertical:disabled { background: $neu_inset; }
+QSlider::add-page:vertical:disabled { background: $muted; }
+QSlider::handle:vertical:disabled { border: 2px solid $muted; background: $neu_inset; }
+
+QProgressBar { background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $neu_inset_top, stop:0.55 $neu_inset, stop:1 $neu_inset_bottom);
+    border-top: 1px solid $neu_edge_dark; border-left: 1px solid $neu_edge_dark;
+    border-right: 1px solid $neu_edge_light; border-bottom: 1px solid $neu_edge_light; }
+QProgressBar::chunk { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 $primary, stop:1 $primary_hover);
+    border-radius: 6px; }
+
+QTableView, QTreeView, QListView { background-color: $neu_inset; alternate-background-color: $neu_base;
+    border-top: 1px solid $neu_edge_dark; border-left: 1px solid $neu_edge_dark;
+    border-right: 1px solid $neu_edge_light; border-bottom: 1px solid $neu_edge_light;
+    gridline-color: $neu_edge_light; }
+QTreeView#ScopeTree { background-color: $neu_inset;
+    border-top: 1px solid $neu_edge_dark; border-left: 1px solid $neu_edge_dark;
+    border-right: 1px solid $neu_edge_light; border-bottom: 1px solid $neu_edge_light; }
+QTreeView#CodecTree { background-color: transparent; border: none; }
+QHeaderView::section { background-color: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $neu_top, stop:0.5 $neu_base, stop:1 $neu_bottom);
+    border: none; border-right: 1px solid $neu_edge_dark; border-bottom: 1px solid $neu_edge_dark; }
+QTableCornerButton::section { background-color: $neu_top; border: none; }
+QPlainTextEdit, QTextEdit { background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $neu_inset_top, stop:0.55 $neu_inset, stop:1 $neu_inset_bottom);
+    border-top: 1px solid $neu_edge_dark; border-left: 1px solid $neu_edge_dark;
+    border-right: 1px solid $neu_edge_light; border-bottom: 1px solid $neu_edge_light; }
+
+QScrollBar::handle:vertical { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 $neu_top, stop:1 $neu_edge_dark); }
+QScrollBar::handle:vertical:hover { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 $neu_edge_light, stop:1 $muted); }
+QScrollBar::handle:horizontal { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 $neu_top, stop:1 $neu_edge_dark); }
+QScrollBar::handle:horizontal:hover { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 $neu_edge_light, stop:1 $muted); }
+
+QToolBar { background-color: $neu_base; border: none; border-bottom: 1px solid $neu_edge_dark; }
+QMenuBar { background-color: $neu_base; color: $text; border-bottom: 1px solid $neu_edge_dark; }
+QMenuBar::item:selected { background-color: $neu_top; border-radius: 6px; }
+QToolBar::separator { background-color: $neu_edge_dark; }
+QToolButton:hover { background-color: $neu_top; }
+QToolButton#TabCloseButton:hover { background-color: $neu_top; }
+QStatusBar { background-color: $neu_base; border-top: 1px solid $neu_edge_dark; }
+QDockWidget::title { background-color: $neu_top; border-bottom: 1px solid $neu_edge_dark; }
+QLabel#SideDockTitle { background-color: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $neu_top, stop:0.5 $neu_base, stop:1 $neu_bottom);
+    border-top: 1px solid $neu_edge_light; border-left: 1px solid $neu_edge_light;
+    border-right: 1px solid $neu_edge_dark; border-bottom: 1px solid $neu_edge_dark; }
+
+QTabBar::tab:selected { background-color: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $neu_top, stop:0.5 $neu_base, stop:1 $neu_bottom);
+    color: $text;
+    border-top: 1px solid $neu_edge_light; border-left: 1px solid $neu_edge_light;
+    border-right: 1px solid $neu_edge_dark; border-bottom: 1px solid $neu_edge_dark; }
+QTabBar::tab:hover:!selected { background-color: $neu_top; color: $text;
+    border-top: 1px solid $neu_edge_light; border-left: 1px solid $neu_edge_light;
+    border-right: 1px solid $neu_edge_dark; border-bottom: 1px solid $neu_edge_dark; }
+
+QMenu { background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 $neu_top, stop:0.45 $neu_base, stop:1 $neu_bottom);
+    border-top: 1px solid $neu_edge_light; border-left: 1px solid $neu_edge_light;
+    border-right: 1px solid $neu_edge_dark; border-bottom: 1px solid $neu_edge_dark; }
+QMenu::separator { background-color: $neu_edge_dark; }
+""")
+
+
+__all__ = ["QSS", "NEU_QSS"]

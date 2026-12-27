@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import os  # noqa: F401 - les tests peuvent remplacer media_preview.os
-import shutil
 import subprocess
 import sys
 import time
@@ -18,6 +17,7 @@ from azimut.core.ffmpeg_args import SAFE_INPUT_FLAGS, drop_neutral_input, input_
 from azimut.core.image_limits import pixels_exceed
 from azimut.core.logs import get_logger
 from azimut.core.paths import user_cache_dir
+from azimut.core.system_tools import find_system_tool
 from azimut.ui import icons
 from azimut.ui.controls import MirroredSlider, NoWheelSlider
 from azimut.ui.fonts import fixed_font, ui_font
@@ -312,7 +312,7 @@ def _render_pdf_external(path: Path, size: int,
         for name, args in commands:
             if not is_current():
                 return None
-            exe = shutil.which(name)
+            exe = find_system_tool(name, allow_local=True)
             if exe is None:
                 continue
             if not _run_preview([exe, *args], is_current=is_current):
@@ -1107,8 +1107,8 @@ class MediaPreview(QWidget):
 
     Le lecteur est celui de Tags, partagé par tous les outils : images et documents passent par
     la vignette, l'audio et la vidéo par la timeline. Le bouton « Ouvrir dans une application »
-    est volontairement petit et posé juste sous la timeline, dans la zone de l'aperçu. Sans
-    QtMultimedia (PySide6-Essentials seul), tout passe par la vignette.
+    reste discret (petite police, marge réduite), posé juste sous la timeline, et s'ajuste à la
+    largeur de son libellé. Sans QtMultimedia (PySide6-Essentials seul), tout passe par la vignette.
 
     Demander le même fichier deux fois de suite ne relance pas le lecteur : Dedup rafraîchit son
     aperçu à chaque changement d'action (Garder / Supprimer) et la lecture en cours ne doit pas être
@@ -1135,7 +1135,6 @@ class MediaPreview(QWidget):
         lay.addWidget(self._stack)
         self.video.playbackStarted.connect(self.playbackStarted)
         self.open_btn = OpenFileButton(self)
-        self.open_btn.setMaximumWidth(200)             # petit : sous la timeline, pas un bouton d'action
         self.open_btn.setStyleSheet(
             f"QPushButton {{ font-size: {caption_point_size():g}pt; padding: 2px 8px; }}")
         row = QHBoxLayout()

@@ -1,4 +1,4 @@
-"""Icônes SVG (Papicons) : présence, recoloration, repli et intégration aux composants."""
+"""Icônes SVG (Papicons, Solar, Vadivam, Lucide Animées) : présence, recoloration, repli et intégration."""
 from __future__ import annotations
 
 import os
@@ -215,6 +215,81 @@ def test_available_and_pixmap_follow_the_icon_theme(manager):
     assert not papicons_pixmap.isNull() and not animated_pixmap.isNull()
     assert (bytes(papicons_pixmap.toImage().constBits())
             != bytes(animated_pixmap.toImage().constBits()))
+
+
+@pytest.mark.parametrize(("theme", "folder"), [("solar", "icons_solar"), ("vadivam", "icons_vadivam")])
+def test_new_icon_packs_have_their_own_sources_and_recolor(manager, theme, folder):
+    """Chaque nouveau pack lit ses propres SVG, sans repli Papicons, et se recolore."""
+    from azimut.core.paths import resource_path
+
+    papicons_path = resource_path("icons", "check.svg")
+    manager.set_icon_theme(theme)
+    path = icons._source_path("check")
+    assert path is not None and path.parent.name == folder
+    assert path.resolve() != papicons_path.resolve()
+    assert icons.available("check") and icons.available("camera")
+    assert _dominant_rgb(icons.pixmap("check", 32, "#ff0000")) == (255, 0, 0)
+    assert _opaque_pixels(icons.pixmap("check", 32, "#ffffff")) > 0
+    assert icons._draw_scale("chevron-right", 1.0) == 1.0        # pas de calibrage animé
+    manager.set_reduce_motion(False)
+    assert not icons.motion_enabled()
+
+
+@pytest.mark.parametrize(("theme", "folder"), [("solar", "icons_solar"), ("vadivam", "icons_vadivam")])
+def test_new_icon_packs_cover_every_papicons_icon(manager, theme, folder):
+    """Chaque pack fournit les 106 noms Azimut : aucune icône ne retombe sur Papicons."""
+    from azimut.core.paths import resource_path
+
+    names = sorted(path.stem for path in resource_path("icons").glob("*.svg"))
+    assert len(names) == 106
+    assert sorted(path.stem for path in resource_path(folder).glob("*.svg")) == names
+    manager.set_icon_theme(theme)
+    for name in names:
+        assert icons.available(name), name
+        assert icons._source_path(name).parent.name == folder, name
+        assert not icons.pixmap(name, 24, "#ffffff").isNull(), name
+
+
+@pytest.mark.parametrize("theme", ["solar", "vadivam"])
+def test_new_icon_theme_preview_uses_the_chosen_pack(manager, theme):
+    """L'aperçu des préférences rend le pack demandé sans changer le thème actif."""
+    manager.set_icon_theme("papicons")
+    preview = icons.preview_pixmap("check", 24, "#ff0000", theme)
+    direct = icons.pixmap("check", 24, "#ff0000")
+    assert not preview.isNull() and _dominant_rgb(preview) == (255, 0, 0)
+    assert bytes(preview.toImage().constBits()) != bytes(direct.toImage().constBits())
+    assert icons.preview_pixmap("n'existe-pas", 24, "#ffffff", theme).isNull()
+    assert manager.icon_theme() == "papicons"                 # le thème actif n'a pas bougé
+
+
+@pytest.mark.parametrize("theme", ["solar", "vadivam"])
+def test_new_icon_packs_fall_back_to_papicons_for_a_missing_icon(
+        manager, monkeypatch, tmp_path, theme):
+    """Une icône absente d'un pack Solar ou Vadivam garde son rendu Papicons."""
+    from azimut.core import paths
+
+    papicons_source = paths.resource_path("icons", "camera.svg")
+    real = paths.resource_path
+
+    def fake(folder: str, name: str = ""):
+        if folder in ("icons_solar", "icons_vadivam") and name == "camera.svg":
+            return tmp_path / "absent.svg"
+        return real(folder, name)
+
+    monkeypatch.setattr(icons, "resource_path", fake)
+    manager.set_icon_theme("papicons")
+    papicons_pixmap = icons.pixmap("camera", 32, "#ffffff")
+
+    manager.set_icon_theme(theme)
+    fallback = icons._source_path("camera")
+    assert fallback is not None and fallback.resolve() == papicons_source.resolve()
+    assert icons.available("camera")
+    pixmap = icons.pixmap("camera", 32, "#ffffff")
+    assert not pixmap.isNull()
+    assert bytes(papicons_pixmap.toImage().constBits()) == bytes(pixmap.toImage().constBits())
+    preview = icons.preview_pixmap("camera", 32, "#ffffff", theme)
+    assert not preview.isNull()
+    assert bytes(papicons_pixmap.toImage().constBits()) == bytes(preview.toImage().constBits())
 
 
 def test_animated_theme_falls_back_to_papicons_for_an_icon_it_lacks(manager):

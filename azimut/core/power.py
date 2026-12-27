@@ -18,7 +18,6 @@ empêcher un traitement de se dérouler.
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
 import sys
 import threading
@@ -26,6 +25,7 @@ from contextlib import contextmanager
 from typing import Callable, Protocol
 
 from azimut.core.logs import get_logger
+from azimut.core.system_tools import find_system_tool
 
 _log = get_logger("power")
 
@@ -124,14 +124,14 @@ class _WindowsExecutionState:
 def _start_backend() -> _Backend | None:
     """Crée l'assertion adaptée à la plateforme, ou None si elle est indisponible."""
     if sys.platform == "darwin":
-        exe = shutil.which("caffeinate")
+        exe = find_system_tool("caffeinate")
         if exe is None:
             return None
         # -i : empêche la veille automatique ; -w : s'arrête avec Azimut (même tué).
         return _ProcessBackend([exe, "-i", "-w", str(os.getpid())])
     if sys.platform.startswith("linux"):
-        exe = shutil.which("systemd-inhibit")
-        cat = shutil.which("cat")
+        exe = find_system_tool("systemd-inhibit")
+        cat = find_system_tool("cat")
         if exe is None or cat is None:
             return None
         # « cat » attend stdin : fermer le tuyau libère l'inhibiteur proprement.

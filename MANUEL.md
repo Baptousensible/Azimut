@@ -52,7 +52,8 @@ limite au manifeste public `update.json`, à la liste des releases et au catalog
 fraîcheur `update-catalog.json` de la dernière release. Le catalogue est interrogé par
 défaut et, lorsqu'il est frais, il lie le manifeste à son empreinte exacte et borne son âge à
 24 h ; une release sans catalogue ou un catalogue périmé laisse vérifier le manifeste signé
-seul, tandis qu'une signature ou une liaison invalide est toujours refusée. Définir
+seulement si sa version n'est pas antérieure à la dernière release publiée, lue sur le flux GitHub,
+tandis qu'une signature ou une liaison invalide est toujours refusée. Définir
 `AZIMUT_UPDATE_CATALOG_URL` impose une URL précise en mode strict (catalogue et signature
 obligatoires, fraîcheur exigée) ; une valeur vide désactive le catalogue. Le paquet
 proposé est toujours celui du type d'installation détecté : un paquet RPM pour une
@@ -61,7 +62,8 @@ installation RPM, un `.deb` pour Debian/Ubuntu, l'AppImage pour une AppImage, et
 Lorsqu'une version est disponible, une boîte indique la version, la taille et la date, avec un
 lien vers les notes. « Télécharger la mise à jour » affiche la progression ; le fichier est
 vérifié (taille et SHA-256) avant d'être proposé, puis retiré du cache après une installation
-réussie. « Plus tard » ferme la boîte ; « Ignorer cette
+réussie. Pour un paquet Linux (`.rpm` ou `.deb`), le processus administrateur copie le paquet
+dans un dossier privé et le revérifie avant de lancer le gestionnaire. « Plus tard » ferme la boîte ; « Ignorer cette
 version » évite qu'elle soit reproposée automatiquement (le bouton « Vérifier maintenant » la
 montre toujours). Un téléchargement interrompu reprend à l'endroit atteint ; si le fichier
 partiel est corrompu, il est effacé et retéléchargé depuis le début. Le bouton « Annuler »
@@ -96,7 +98,7 @@ L'installation se lance après votre confirmation et remplace l'ancienne version
 - **Linux — AppImage / `.tar.gz`** : si le dossier est accessible en écriture, Azimut remplace
   l'ancien fichier ou dossier (avec sauvegarde et retour arrière en cas d'échec) puis redémarre.
   L'AppImage prend le nom de la nouvelle version (par exemple
-  `Azimut-0.6.3-linux-x86_64.AppImage`). Quand ce nom est libre, un lien fixe
+  `Azimut-0.7.0-linux-x86_64.AppImage`). Quand ce nom est libre, un lien fixe
   `Azimut.AppImage`, dans le même dossier, pointe vers la version installée ; les raccourcis
   `.desktop` de votre compte qui visaient l'ancien fichier sont redirigés vers ce lien (ou vers
   le nouveau fichier s'il est déjà occupé par autre chose, ce qui n'est jamais écrasé). Pour

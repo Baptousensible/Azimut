@@ -38,6 +38,8 @@ def test_render_preserves_selection_preview_and_scroll(tmp_path, qapp, monkeypat
     try:
         assert isinstance(w._undo_btn, HoldConfirmButton)
         assert "Maintenez" in w._undo_btn.toolTip()
+        from azimut.ui import icons
+        assert icons.icon_name(w._undo_btn.icon()) == "arrow-left"
         hits: list[bool] = []
         w._undo_btn.setEnabled(True)
         w._undo_btn.clicked.connect(lambda _checked=False: hits.append(True))

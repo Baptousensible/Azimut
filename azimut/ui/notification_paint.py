@@ -4,6 +4,7 @@ from __future__ import annotations
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPainterPath, QPen
 
+from azimut.ui import neumorphism as neu
 from azimut.ui.motion import gradient_glow, rounded_path, soft_rrect
 from azimut.ui.theme import accent_ink
 
@@ -32,12 +33,18 @@ def paint_pill(painter: QPainter, rect: QRectF, radius: float, start: QColor, en
         gradient = QLinearGradient(rect.topLeft(), rect.bottomRight())
         gradient.setColorAt(0.0, start)
         gradient.setColorAt(1.0, end)
-    if halo is not None:
-        gradient_glow(painter, rect.x(), rect.y(), rect.width(), rect.height(), radius,
-                      start.name(), end.name(), halo[0], halo[1])
-    if shadow is not None:
-        soft_rrect(painter, rect.x(), rect.y(), rect.width(), rect.height(), radius,
-                   QColor(0, 0, 0, shadow[0]), shadow[1], dy=shadow[2])
+    if halo is not None or shadow is not None:
+        if neu.is_active():
+            # Neuromorphism : double ombre douce (ombre bas-droite, lumière haut-gauche).
+            neu.paint_shadows(painter, rect, radius,
+                              strength=0.95 if halo is not None else 0.65)
+        else:
+            if halo is not None:
+                gradient_glow(painter, rect.x(), rect.y(), rect.width(), rect.height(), radius,
+                              start.name(), end.name(), halo[0], halo[1])
+            if shadow is not None:
+                soft_rrect(painter, rect.x(), rect.y(), rect.width(), rect.height(), radius,
+                           QColor(0, 0, 0, shadow[0]), shadow[1], dy=shadow[2])
     pill = rounded_path(rect, radius)
     painter.fillPath(pill, QBrush(gradient))
     painter.save()

@@ -13,7 +13,7 @@ from azimut.modules.scope import engine as eng
 from azimut.ui import icons
 from azimut.ui.fonts import ui_font
 from azimut.ui.selection import attach_row_marker, paint_row_markers
-from azimut.ui.theme import ThemeManager, connect_theme, scaled, token
+from azimut.ui.theme import connect_theme, hover_veil, scaled, token
 from azimut.ui.widgets import plain_tooltip
 
 def _signed(value: int) -> str:
@@ -249,14 +249,8 @@ def _placeholder_item() -> QStandardItem:
 
 
 def _hover_veil() -> QColor:
-    """Voile de survol neutre et translucide, qui ne remplace pas la couleur d'état.
-
-    En sombre, un blanc très peu opaque éclaircit la ligne ; en clair, un noir très
-    peu opaque l'assombrit. L'orange et le rouge restent donc lisibles au survol.
-    """
-    if ThemeManager.instance().theme() == "dark":
-        return QColor(255, 255, 255, 18)
-    return QColor(0, 0, 0, 10)
+    """Voile de survol neutre et translucide, qui ne remplace pas la couleur d'état."""
+    return hover_veil()
 
 
 # ─────────────────────────────────────────────────────────────────────────────

@@ -71,6 +71,7 @@ NOW = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
 BODY = b"azimut-package-payload-" * 128
 ASSET_NAME = "Azimut-0.3.0-linux-x86_64.AppImage"
 CATALOG_URL = "https://github.com/Baptousensible/Azimut/releases/latest/download/update-catalog.json"
+FEED_URL = service_mod.RELEASES_FEED_URL
 
 
 class Prefs:
@@ -276,6 +277,16 @@ def _signed_catalog(key: Ed25519PrivateKey, manifest_bytes: bytes, **kwargs) -> 
     return raw, _signature(key, raw)
 
 
+def _feed_bytes(*tags: str) -> bytes:
+    entries = "".join(
+        "<entry><updated>2026-12-06T12:00:00Z</updated>"
+        f'<link rel="alternate" type="text/html" '
+        f'href="https://github.com/{REPOSITORY}/releases/tag/{tag}" /></entry>'
+        for tag in tags)
+    return ('<?xml version="1.0" encoding="UTF-8"?>'
+            '<feed xmlns="http://www.w3.org/2005/Atom">' + entries + '</feed>').encode("utf-8")
+
+
 def test_catalog_parses_a_valid_signed_fresh_catalog(signing_key):
     manifest_bytes, _ = _signed_manifest(signing_key)
     raw, signature = _signed_catalog(signing_key, manifest_bytes)
@@ -418,13 +429,14 @@ def test_service_accepts_stale_default_catalog_after_binding_check(tmp_path, sig
         LATEST_MANIFEST_URL + ".sig": signature,
         LATEST_CATALOG_URL: stale_raw,
         LATEST_CATALOG_URL + ".sig": stale_sig,
+        FEED_URL: _feed_bytes("v0.3.0"),
     })
     service = _service(tmp_path, routes, catalog_url=None)
     result = service.check(manual=True)
     assert result is not None and result.manifest.version_text == "0.3.0"
     assert [url for url, _headers in routes.requests] == [
         LATEST_CATALOG_URL, LATEST_CATALOG_URL + ".sig",
-        LATEST_MANIFEST_URL, LATEST_MANIFEST_URL + ".sig"]
+        LATEST_MANIFEST_URL, LATEST_MANIFEST_URL + ".sig", FEED_URL]
 
 
 def test_service_accepts_future_default_catalog_after_binding_check(tmp_path, signing_key,
@@ -438,6 +450,7 @@ def test_service_accepts_future_default_catalog_after_binding_check(tmp_path, si
         LATEST_MANIFEST_URL + ".sig": signature,
         LATEST_CATALOG_URL: future_raw,
         LATEST_CATALOG_URL + ".sig": future_sig,
+        FEED_URL: _feed_bytes("v0.3.0"),
     })
     service = _service(tmp_path, routes, catalog_url=None)
     assert service.check(manual=True) is not None
@@ -451,6 +464,7 @@ def test_service_falls_back_to_signed_manifest_when_default_catalog_is_missing(
     routes = Routes({
         LATEST_MANIFEST_URL: manifest_bytes,
         LATEST_MANIFEST_URL + ".sig": signature,
+        FEED_URL: _feed_bytes("v0.3.0"),
     })
     if missing == "signature":
         raw, _sig = _signed_catalog(signing_key, manifest_bytes)
@@ -462,7 +476,68 @@ def test_service_falls_back_to_signed_manifest_when_default_catalog_is_missing(
     expected_prefix = [LATEST_CATALOG_URL]
     if missing == "signature":
         expected_prefix.append(LATEST_CATALOG_URL + ".sig")
-    assert requested == expected_prefix + [LATEST_MANIFEST_URL, LATEST_MANIFEST_URL + ".sig"]
+    assert requested == expected_prefix + [
+        LATEST_MANIFEST_URL, LATEST_MANIFEST_URL + ".sig", FEED_URL]
+
+
+def test_service_rejects_an_old_manifest_when_default_catalog_is_missing(
+        tmp_path, signing_key, monkeypatch):
+    monkeypatch.delenv(service_mod.CATALOG_URL_ENV, raising=False)
+    manifest_bytes, signature = _signed_manifest(signing_key)
+    routes = Routes({
+        LATEST_MANIFEST_URL: manifest_bytes,
+        LATEST_MANIFEST_URL + ".sig": signature,
+        FEED_URL: _feed_bytes("v0.4.0", "v0.3.0"),
+    })
+    prefs = Prefs()
+    service = _service(tmp_path, routes, catalog_url=None, prefs=prefs)
+    with pytest.raises(UpdateError) as error:
+        service.check(manual=True)
+    assert error.value.code == "catalog_missing"
+    assert "updates.highest_seen" not in prefs.values
+    assert "updates.highest_published_at" not in prefs.values
+
+
+def test_service_reports_an_unreadable_release_feed_without_hiding_it(
+        tmp_path, signing_key, monkeypatch):
+    monkeypatch.delenv(service_mod.CATALOG_URL_ENV, raising=False)
+    manifest_bytes, signature = _signed_manifest(signing_key)
+    stale_raw, stale_sig = _signed_catalog(
+        signing_key, manifest_bytes, generated_at="2026-12-04T12:00:00Z")
+    routes = Routes({
+        LATEST_MANIFEST_URL: manifest_bytes,
+        LATEST_MANIFEST_URL + ".sig": signature,
+        LATEST_CATALOG_URL: stale_raw,
+        LATEST_CATALOG_URL + ".sig": stale_sig,
+        FEED_URL: b"<html>pas un flux</html>",
+    })
+    service = _service(tmp_path, routes, catalog_url=None)
+    with pytest.raises(UpdateError) as error:
+        service.check(manual=True)
+    assert error.value.code == "releases_feed_invalid"
+
+
+def test_service_rejects_a_stale_manifest_when_default_catalog_is_stale(
+        tmp_path, signing_key, monkeypatch):
+    """Profil vierge : un ancien couple catalogue + manifeste rejoué est refusé."""
+    monkeypatch.delenv(service_mod.CATALOG_URL_ENV, raising=False)
+    manifest_bytes, signature = _signed_manifest(signing_key)
+    stale_raw, stale_sig = _signed_catalog(
+        signing_key, manifest_bytes, generated_at="2026-12-04T12:00:00Z")
+    routes = Routes({
+        LATEST_MANIFEST_URL: manifest_bytes,
+        LATEST_MANIFEST_URL + ".sig": signature,
+        LATEST_CATALOG_URL: stale_raw,
+        LATEST_CATALOG_URL + ".sig": stale_sig,
+        FEED_URL: _feed_bytes("v0.4.0", "v0.3.0"),
+    })
+    prefs = Prefs()
+    service = _service(tmp_path, routes, catalog_url=None, prefs=prefs)
+    with pytest.raises(UpdateError) as error:
+        service.check(manual=True)
+    assert error.value.code == "catalog_stale"
+    assert "updates.highest_seen" not in prefs.values
+    assert "updates.highest_published_at" not in prefs.values
 
 
 def test_service_auto_catalog_still_rejects_invalid_signature(tmp_path, signing_key, monkeypatch):
@@ -1435,7 +1510,7 @@ def test_macos_bundle_checks_plist_and_codesign(tmp_path, monkeypatch):
     import plistlib
     with open(contents / "Info.plist", "wb") as handle:
         plistlib.dump({"CFBundleShortVersionString": "0.3.0"}, handle)
-    monkeypatch.setattr("shutil.which", lambda _name: None)
+    monkeypatch.setattr(apply_mod, "find_system_tool", lambda _name, **_kwargs: None)
     with pytest.raises(UpdateApplyError) as error:
         verify_macos_bundle(bundle, expected_version="0.3.0")
     assert error.value.code == "apply_tool_missing"

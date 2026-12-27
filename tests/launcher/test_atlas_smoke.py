@@ -809,9 +809,166 @@ def test_a_card_grows_to_its_content_instead_of_clipping(make_atlas):
     """Une hauteur trop courte est relevée jusqu'au contenu, jamais rognée."""
     win = make_atlas([_spec("fa")])
     card = next(iter(win.cards.values()))
-    needed = card.layout().totalHeightForWidth(360)
+    needed = card.content_height(360)
     card.set_card_geometry(360, needed - 40)
     assert card.height() == needed
+
+
+def test_big_tool_cards_give_more_room_to_their_text(make_atlas):
+    """Sur grand écran, la carte ne laisse plus son texte tassé dans un coin."""
+    long_tagline = "Convertir audio, vidéo et images en lots, format et qualité réglables"
+    specs = [ModuleSpec(id=f"m{i}", name=f"Outil {i}", tagline=long_tagline,
+                        icon="gallery", entry=f"x:y{i}", order=i) for i in range(6)]
+    win = make_atlas(specs)
+    win.resize(1250, 900)
+    win.show()
+    QTest.qWait(150)
+    card = next(iter(win.cards.values()))
+    small = (card._tile_side, card.name_label.font().pointSizeF(),
+             card.tagline_label.font().pointSizeF(), card.tagline_label.maximumWidth())
+
+    win.resize(1800, 900)
+    QTest.qWait(200)
+    big = (card._tile_side, card.name_label.font().pointSizeF(),
+           card.tagline_label.font().pointSizeF(), card.tagline_label.maximumWidth())
+    assert big[0] > small[0]
+    assert big[1] > small[1]
+    assert big[2] > small[2]
+    # La mesure de lecture reste bornée : la tagline ne traverse pas toute la carte.
+    assert big[3] > small[3]
+    assert big[3] < card.width() - 2 * card.layout().contentsMargins().left()
+    assert card.height() >= card.content_height(card.width())
+
+
+def test_tool_card_footer_wraps_on_a_narrow_card_without_clipping(make_atlas, themed_app):
+    """À 80 %, les deux binaires et l'action ne tiennent plus sur une ligne."""
+    themed_app.set_zoom(0.8)
+    specs = [ModuleSpec(id="convert", name="Convert",
+                        tagline="Convertir audio, vidéo et images en lots, format et qualité réglables",
+                        icon="gallery", entry="x:y", requires=("ffmpeg", "ffprobe"))]
+    specs += [ModuleSpec(id=f"m{i}", name=f"Outil {i}", tagline="Module factice.",
+                         icon="info", entry=f"x:y{i}", order=i + 1) for i in range(5)]
+    win = make_atlas(specs)
+    win.resize(1250, 900)
+    win.show()
+    QTest.qWait(250)
+    card = win.cards["convert"]
+    assert card._footer_wrapped is True
+    assert card.height() >= card.content_height(card.width())
+    assert card.tagline_label.height() >= card.tagline_label.heightForWidth(
+        card.tagline_label.width())
+    assert card.open_button.geometry().bottom() <= card.height()
+    for chip in card.chips.values():
+        assert chip.geometry().right() <= card.width()
+        assert chip.geometry().bottom() <= card.height()
+
+    themed_app.set_zoom(1.0)
+    win.resize(1250, 900)
+    QTest.qWait(250)
+    assert card._footer_wrapped is False
+    assert card.height() >= card.content_height(card.width())
+
+
+def test_real_tool_cards_stay_in_three_columns_at_125_percent(make_atlas, themed_app):
+    """À 125 % sur 1250×900, les vrais outils gardent trois colonnes sans rien rogner."""
+    from azimut.launcher.registry import discover_with_errors
+
+    themed_app.set_zoom(1.25)
+    specs, errors = discover_with_errors()
+    win = make_atlas(specs, errors)
+    win.resize(1250, 900)
+    win.show()
+    QTest.qWait(300)
+    assert win._card_columns == 3
+    assert win.tools_home.verticalScrollBar().maximum() == 0
+    for card in win.cards.values():
+        assert card.height() >= card.content_height(card.width())
+        assert 1.2 <= card.width() / card.height() <= 1.7
+        assert card.open_button.geometry().bottom() <= card.height()
+        for chip in card.chips.values():
+            assert chip.geometry().right() <= card.width()
+            assert chip.geometry().bottom() <= card.height()
+
+
+def test_card_footer_and_height_depend_only_on_current_size(make_atlas, themed_app):
+    """Le repli du pied suit la largeur courante, sans mémoire des tailles précédentes."""
+    specs = [ModuleSpec(id="convert", name="Convert", tagline="Module factice.",
+                        icon="info", entry="x:y", requires=("ffmpeg", "ffprobe"))]
+    specs += [ModuleSpec(id=f"m{i}", name=f"OUTIL {i}", tagline="Module factice.",
+                         icon="info", entry=f"x:y{i}", order=i + 1) for i in range(5)]
+    win = make_atlas(specs)
+    win.show()
+    QTest.qWait(120)
+    card = win.cards["convert"]
+    themed_app.set_zoom(1.1)
+    card.restyle()
+
+    card.set_card_geometry(254, 5000)
+    assert card._footer_wrapped is True
+    card.set_card_geometry(282, 5000)
+    assert card._footer_wrapped is False
+    card.set_card_geometry(254, 5000)
+    assert card._footer_wrapped is True
+
+    # Mesurer une taille candidate ne doit pas modifier la carte affichée.
+    before = (card._metrics, card._footer_wrapped, card.width(), card.height())
+    card.content_height(220)
+    card.content_height(400)
+    assert (card._metrics, card._footer_wrapped, card.width(), card.height()) == before
+
+
+def test_tool_cards_are_identical_whatever_the_previous_window_size(make_atlas):
+    """Deux fenêtres arrivées à 1250×900 par des tailles différentes sont identiques."""
+    specs = [ModuleSpec(id="convert", name="Convert",
+                        tagline="Convertir audio, vidéo et images en lots, format et qualité réglables",
+                        icon="gallery", entry="x:y", requires=("ffmpeg", "ffprobe"))]
+    specs += [ModuleSpec(id=f"m{i}", name=f"Outil {i}", tagline="Module factice.",
+                         icon="info", entry=f"x:y{i}", order=i + 1) for i in range(5)]
+
+    win_a = make_atlas(specs)
+    win_a.resize(700, 900)
+    win_a.show()
+    QTest.qWait(200)
+    win_a.resize(1250, 900)
+    QTest.qWait(250)
+
+    win_b = make_atlas(specs)
+    win_b.resize(1600, 1000)
+    win_b.show()
+    QTest.qWait(200)
+    win_b.resize(1250, 900)
+    QTest.qWait(250)
+
+    def snapshot(window):
+        return (window._card_columns, [
+            (card.spec.id, card.width(), card.height(), card._footer_wrapped,
+             card.layout().contentsMargins().left(), card.layout().contentsMargins().top(),
+             card.name_label.font().pointSizeF())
+            for card in window._card_order if card._card_size is not None])
+
+    assert snapshot(win_a) == snapshot(win_b)
+
+
+def test_hovered_icon_keeps_animating_when_the_window_is_resized(make_atlas, monkeypatch):
+    """Le redimensionnement change la taille de l'icône sans couper son animation."""
+    monkeypatch.setattr("azimut.ui.icons.motion_enabled", lambda: True)
+    specs = [ModuleSpec(id="fa", name="FA", tagline="Module factice.",
+                        icon="search", entry="x:y")]
+    specs += [_spec(f"m{i}", i + 1) for i in range(5)]
+    win = make_atlas(specs)
+    win.resize(1250, 900)
+    win.show()
+    QTest.qWait(180)
+    card = win.cards["fa"]
+    card._start_icon_loop()
+    QTest.qWait(60)
+    assert card._icon_anim.state() == QAbstractAnimation.State.Running
+    before_px = card._icon_px
+
+    win.resize(1600, 1000)
+    QTest.qWait(250)
+    assert card._icon_px != before_px
+    assert card._icon_anim.state() == QAbstractAnimation.State.Running
 
 
 def test_a_stretched_hint_does_not_shrink_the_cards(make_atlas):
@@ -2155,12 +2312,15 @@ def test_module_card_title_follows_the_reading_direction(qapp):
     qapp.processEvents()
     left = card.name_label.alignment()
     assert left & Qt.AlignmentFlag.AlignLeft and left & Qt.AlignmentFlag.AlignAbsolute
+    ltr_arrow = card.open_button.icon().pixmap(16).toImage()
     card.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
     qapp.processEvents()
     right = card.name_label.alignment()
     assert right & Qt.AlignmentFlag.AlignRight and right & Qt.AlignmentFlag.AlignAbsolute
     tagline = card.tagline_label.alignment()
     assert tagline & Qt.AlignmentFlag.AlignRight and tagline & Qt.AlignmentFlag.AlignAbsolute
+    # La flèche d'action suit le sens de lecture.
+    assert card.open_button.icon().pixmap(16).toImage() != ltr_arrow
     card.close()
 
 

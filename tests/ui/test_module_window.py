@@ -12,8 +12,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QMimeData, QPoint, QPointF, QUrl, Qt, qInstallMessageHandler
-from PySide6.QtGui import QAction, QCloseEvent, QColor, QKeySequence, QPainter, QPixmap, QWheelEvent
+from PySide6.QtCore import QMimeData, QPoint, QPointF, QRectF, QUrl, Qt, qInstallMessageHandler
+from PySide6.QtGui import QAction, QCloseEvent, QColor, QFontMetricsF, QKeySequence, QPainter, QPixmap, QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication, QGraphicsOpacityEffect, QLabel, QMainWindow, QPushButton, QScrollArea,
@@ -496,6 +496,21 @@ def test_run_button_icon_takes_the_ink_of_its_filled_label(make_window, env):
     assert "#ffffff" in inks()
     env.theme.set_theme("dark")
     assert "#10171a" in inks()
+
+
+def test_run_icon_can_be_chosen_and_keeps_after_theme_and_zoom(make_window, env):
+    """Un module peut choisir l'icône de son bouton de lancement ; thème et zoom la gardent."""
+    from azimut.ui import icons
+
+    win = make_window()
+    assert icons.icon_name(win.run_button.icon()) == "play"
+    win.set_run_icon("check")
+    assert icons.icon_name(win.run_button.icon()) == "check"
+    assert win._action_morph._run_icon_name() == "check"
+    env.theme.set_theme("light")
+    env.theme.set_zoom(1.5)
+    assert icons.icon_name(win.run_button.icon()) == "check"
+    assert win.run_button.iconSize().width() == scaled(CountdownButton.ICON_SIZE)
 
 
 def test_add_action_button(make_window):
@@ -1252,6 +1267,168 @@ def test_action_morph_splits_into_running_and_animates_cancellation(make_window,
             worker.wait(3000)
 
 
+def test_action_morph_widens_run_button_to_fit_the_running_label(make_window, qt_app):
+    """Le bouton s'élargit pendant la séparation pour montrer tout « Traitement en cours… »."""
+    win = make_window(MorphActionsWindow)
+    _speed_up_morph(win)
+    win._action_morph.DURATION_SPLIT = 800
+    win.resize(1200, 700)
+    win.show()
+    qt_app.processEvents()
+    morph = win._action_morph
+    run, cancel, extra = win.run_button, win.cancel_button, win.extra_button
+    idle_width = run.width()
+    idle_extra_x = extra.geometry().x()
+    worker = None
+    try:
+        assert run.text() == "Démarrer" and morph._running_text == "Traitement en cours…"
+        run._countdown_ms = 30
+        run.click()
+        assert wait_until(qt_app, lambda: morph.state() == "split")
+        worker = win.worker
+        assert worker is not None
+        morph._anim.stop()
+        morph._done_cb = None
+        morph._progress = 0.0
+        morph._on_anim(0.0)
+        qt_app.processEvents()
+        assert run.width() == idle_width and run.fit_width() is None
+
+        morph._progress = 0.13
+        morph._on_anim(0.13)
+        qt_app.processEvents()
+        growing = run.width()
+        assert idle_width < growing
+
+        # À mi-parcours, le libellé est déjà peint et la largeur cible est installée.
+        morph._progress = 0.5
+        morph._on_anim(0.5)
+        qt_app.processEvents()
+        half_width = run.width()
+        assert half_width > growing
+        _icon_x, _text_x, label, _tw = morph._running_layout(
+            QRectF(0, 0, run.width(), run.height()))
+        assert label == "Traitement en cours…"
+
+        morph._finish_split()
+        qt_app.processEvents()
+        assert morph.state() == "running"
+        running_width = run.width()
+        assert half_width == running_width
+        assert run.fit_width() == running_width
+        assert morph.geometry().width() == run.width()
+        assert cancel.geometry().left() > run.geometry().right()
+        assert extra.geometry().x() > idle_extra_x
+
+        # Pendant la disparition, le libellé reste entier tant qu'il est peint.
+        morph._anim.stop()
+        morph._done_cb = None
+        morph._start_fade()
+        morph._anim.stop()
+        morph._done_cb = None
+        morph._progress = 0.15
+        morph._on_anim(0.15)
+        qt_app.processEvents()
+        assert run.width() == running_width
+        _icon_x, _text_x, label, _tw = morph._running_layout(
+            QRectF(0, 0, run.width(), run.height()))
+        assert label == "Traitement en cours…"
+        morph._progress = 1.0
+        morph._on_anim(1.0)
+        morph._reset_to_idle()
+        qt_app.processEvents()
+        assert run.width() == idle_width
+        assert run.fit_width() is None
+        assert extra.geometry().x() == idle_extra_x
+
+        worker.release.set()
+        assert wait_until(qt_app, lambda: not win.is_busy(), timeout=3)
+        assert morph.state() == "idle"
+        assert run.width() == idle_width and run.fit_width() is None
+        assert extra.geometry().x() == idle_extra_x
+    finally:
+        if worker is not None and worker.isRunning():
+            worker.release.set()
+            worker.wait(3000)
+
+
+def test_action_morph_widens_capsule_to_fit_the_cancelling_label(
+        make_window, qt_app, monkeypatch):
+    """Un libellé d'annulation long élargit la capsule avant de s'afficher, puis elle se replie."""
+    win = make_window(MorphActionsWindow)
+    _speed_up_morph(win)
+    win.resize(1200, 700)
+    win.show()
+    qt_app.processEvents()
+    morph = win._action_morph
+    run = win.run_button
+    idle_width = run.width()
+    worker = None
+    try:
+        run._countdown_ms = 30
+        run.click()
+        assert wait_until(qt_app, lambda: morph.state() == "split")
+        worker = win.worker
+        assert worker is not None
+        morph._anim.stop()
+        morph._done_cb = None
+        morph._progress = 0.5
+        morph._on_anim(0.5)
+        morph._finish_split()
+        qt_app.processEvents()
+        running_width = run.width()
+        long_label = "Annulation demandée par l'utilisateur, merci de patienter…"
+        monkeypatch.setattr(morph, "_cancelling_text", lambda: long_label)
+        morph.on_cancel_requested()
+        morph._anim.stop()
+        morph._done_cb = None
+        assert morph.state() == "cancel_merge"
+        target = morph._run_cancel_width
+        assert target > running_width
+
+        # La largeur finale est atteinte avant l'apparition du groupe d'annulation.
+        morph._progress = 0.0
+        morph._on_anim(0.0)
+        assert run.width() == running_width
+        morph._progress = morph.CANCEL_GROW_END * 0.5
+        morph._on_anim(morph._progress)
+        qt_app.processEvents()
+        assert running_width < run.width() < target
+        morph._progress = 1.0
+        morph._on_anim(1.0)
+        morph._finish_cancel_merge()
+        qt_app.processEvents()
+        assert morph.state() == "cancelling"
+        assert run.width() == target
+        _run, _cancel, combined = morph._local_rects()
+        _spinner_x, text_x = morph._cancel_group_layout(combined)
+        advance = QFontMetricsF(morph._font()).horizontalAdvance(long_label)
+        assert text_x + advance <= combined.left() + combined.width() - 2
+        assert morph._cancel_group_width(run.height()) <= combined.width()
+
+        # La capsule garde sa largeur tant que le libellé d'annulation est peint.
+        morph._start_cancel_exit()
+        morph._anim.stop()
+        morph._done_cb = None
+        assert morph.state() == "cancel_exit"
+        morph._progress = morph.CANCEL_FADE_END * 0.5
+        morph._on_anim(morph._progress)
+        qt_app.processEvents()
+        assert run.width() == target
+        morph._progress = 1.0
+        morph._on_anim(1.0)
+        morph._reset_to_idle()
+        qt_app.processEvents()
+        assert morph.state() == "idle"
+        assert run.width() == idle_width and run.fit_width() is None
+        worker.release.set()
+        assert wait_until(qt_app, lambda: not win.is_busy(), timeout=3)
+    finally:
+        if worker is not None and worker.isRunning():
+            worker.release.set()
+            worker.wait(3000)
+
+
 def test_action_morph_paints_every_state_without_painter_warning(make_window, qt_app):
     """Chaque état peint sans laisser de sauvegarde QPainter ouverte (avertissement Qt)."""
     win = make_window(MorphWorkerWindow)
@@ -1579,7 +1756,9 @@ def test_action_morph_reduced_motion_with_following_actions(make_window, qt_app,
         assert wait_until(qt_app, lambda: morph.state() == "running")
         worker = win.worker
         assert worker is not None and worker.started.wait(5)
-        assert extra.geometry().x() == idle.x() + cancel.width() + 8
+        grow = run.width() - run.idle_width()          # bouton élargi pour le libellé de traitement
+        assert grow > 0
+        assert extra.geometry().x() == idle.x() + cancel.width() + 8 + grow
         assert cancel.isVisible()
         worker.release.set()
         assert wait_until(qt_app, lambda: not win.is_busy() and morph.state() == "idle")
@@ -1643,7 +1822,9 @@ def test_action_morph_returns_actions_and_hides_cancel_after_work(make_window, q
         worker = win.worker
         assert worker is not None and worker.started.wait(5)
         assert cancel.isVisible() and not _hidden_by_morph(cancel)
-        assert extra.geometry().x() == idle.x() + cancel.width() + 8
+        grow = run.width() - run.idle_width()          # bouton élargi pour le libellé de traitement
+        assert grow > 0
+        assert extra.geometry().x() == idle.x() + cancel.width() + 8 + grow
         worker.release.set()
         assert wait_until(qt_app, lambda: not win.is_busy() and morph.state() == "idle")
         assert extra.geometry().x() == idle.x()
@@ -1793,6 +1974,8 @@ def test_preferences_dialog_initial_state(env):
     # Le sélecteur doit proposer les deux crans sous 90 %, seuls à atteindre le plancher du moteur.
     assert [dlg.zoom_combo.itemData(i) for i in range(dlg.zoom_combo.count())][:3] == [0.8, 0.85, 0.9]
     assert dlg.icon_combo.currentData() == "papicons"
+    assert [dlg.icon_combo.itemData(i) for i in range(dlg.icon_combo.count())] == [
+        "papicons", "solar", "vadivam", "animated"]
     assert dlg.selection_combo.currentData() == "bar"
     assert any(label.text() == "Sélection de ligne" for label in dlg.findChildren(QLabel))
     assert "tableaux et les arbres" in dlg.selection_combo.toolTip()
@@ -1805,7 +1988,7 @@ def test_preferences_dialog_initial_state(env):
 def test_preferences_combos_ignore_wheel_events(env, qt_app):
     dlg = PreferencesDialog()
     try:
-        for combo in (dlg.zoom_combo, dlg.language_combo):
+        for combo in (dlg.zoom_combo, dlg.language_combo, dlg.icon_combo):
             before = combo.currentIndex()
             event = QWheelEvent(QPointF(10, 10), QPointF(10, 10), QPoint(0, 0), QPoint(0, 120),
                                 Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
@@ -2016,6 +2199,21 @@ def test_preferences_appearance_preview_follows_each_display_choice(env):
     assert env.theme.icon_theme() == "animated"
     assert env.theme.selection_style() == "outline"
     assert env.prefs.get("selection_style") == "outline"
+
+
+def test_preferences_offer_solar_and_vadivam_icon_packs(env):
+    """Le sélecteur d'icônes propose Solar et Vadivam, avec leur aperçu avant validation."""
+    dlg = PreferencesDialog()
+    assert [dlg.icon_combo.itemText(i) for i in range(dlg.icon_combo.count())] == [
+        "Papicons", "Solar", "Vadivam", "Lucide Animées"]
+    assert "Solar :" in dlg.icon_combo.toolTip() and "Vadivam :" in dlg.icon_combo.toolTip()
+    dlg.icon_combo.setCurrentIndex(dlg.icon_combo.findData("solar"))
+    assert dlg.appearance_preview.state()[2] == "solar"
+    assert env.theme.icon_theme() == "papicons"             # rien n'est appliqué avant la validation
+    dlg.accept()
+    assert env.theme.icon_theme() == "solar"
+    assert env.prefs.get("icon_theme") == "solar"
+    assert dlg.appearance_preview.state()[2] == "solar"
 
 
 def test_preferences_appearance_preview_grows_with_the_chosen_text_size(env):

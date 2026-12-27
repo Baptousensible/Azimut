@@ -1,6 +1,10 @@
-"""Icônes d'Azimut : deux thèmes SVG embarqués, recolorés à la volée selon le thème.
+"""Icônes d'Azimut : quatre thèmes SVG embarqués, recolorés à la volée selon le thème.
 
 - « Papicons » (MIT) : le thème historique, dans ``azimut/resources/icons`` ;
+- « Solar » (CC BY 4.0) : le style Bold de Solar (icons-d2 / 480 Design), dans
+  ``azimut/resources/icons_solar`` ;
+- « Vadivam » (MIT) : les icônes de Vadivam (Praveen Juge, via icons-d2), dans
+  ``azimut/resources/icons_vadivam`` ;
 - « Lucide Animées » (MIT) : les icônes de lucide-animated (https://github.com/pqoqubbw/icons), dans
   ``azimut/resources/icons_animated``, dont les widgets animent le survol
   (voir ``motion_enabled``).
@@ -9,9 +13,9 @@ Pourquoi pas des emojis ? Ils dépendent d'une police d'emojis installée sur le
 Linux Mint, souvent absente d'une session Fedora/KDE (les cartes s'affichent alors vides ou en
 « tofu »). Les SVG sont embarqués et rendus par Qt : le résultat est identique partout.
 
-Les deux familles sont monochromes : Papicons remplit les formes en noir, les icônes animées
-dessinent des traits avec ``currentColor``. `color` accepte un code hexadécimal (« #aabbcc ») ou le
-nom d'un token du thème (« muted », « ok_txt »…).
+Les quatre familles sont monochromes : Papicons remplit les formes en noir, Solar, Vadivam et les
+icônes animées dessinent avec ``currentColor``. `color` accepte un code hexadécimal (« #aabbcc ») ou
+le nom d'un token du thème (« muted », « ok_txt »…).
 """
 from __future__ import annotations
 
@@ -129,8 +133,17 @@ def hover_duration(name: str, default: int = 260) -> int:
     return animation.duration_ms if animation is not None else default
 
 
+# Dossier de chaque thème d'icônes ; Papicons sert de repli pour un nom absent d'un autre thème.
+_THEME_FOLDERS: dict[str, str] = {
+    "papicons": "icons",
+    "solar": "icons_solar",
+    "vadivam": "icons_vadivam",
+    "animated": "icons_animated",
+}
+
+
 def _current_theme() -> str:
-    """Thème d'icônes choisi (« papicons » ou « animated »), sans cycle d'import."""
+    """Thème d'icônes choisi (« papicons », « solar », « vadivam » ou « animated »), sans cycle d'import."""
     try:
         from azimut.ui.theme import ThemeManager
         return ThemeManager.instance().icon_theme()
@@ -140,10 +153,11 @@ def _current_theme() -> str:
 
 def _source_path_for(name: str, theme: str):
     """Fichier SVG du thème demandé, ou repli Papicons s'il ne couvre pas ce nom."""
-    if theme == "animated":
-        animated = resource_path("icons_animated", f"{name}.svg")
-        if animated.is_file():
-            return animated
+    folder = _THEME_FOLDERS.get(theme)
+    if folder and folder != "icons":
+        themed = resource_path(folder, f"{name}.svg")
+        if themed.is_file():
+            return themed
     papicons = resource_path("icons", f"{name}.svg")
     return papicons if papicons.is_file() else None
 
@@ -208,7 +222,7 @@ def _svg_source(name: str) -> str:
 
 
 def _colored_svg(name: str, color_hex: str) -> str:
-    """SVG prêt à rendre : Papicons remplit en noir, les icônes animées dessinent avec currentColor."""
+    """SVG prêt à rendre : Papicons remplit en noir, les autres thèmes dessinent avec currentColor."""
     svg = _svg_source(name)
     if "currentColor" in svg:
         return svg.replace("currentColor", color_hex)

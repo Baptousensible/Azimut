@@ -122,7 +122,8 @@ interrogé par défaut ; quand il est frais, il lie le manifeste à son SHA-256 
 version et à son tag, et borne son âge à 24 h. Une release ancienne sans catalogue, une
 signature de catalogue absente ou un catalogue périmé (le catalogue publié avec une release
 expire au bout de 24 h) ne bloquent pas la vérification : le manifeste signé est alors
-utilisé seul, avec une trace dans le journal ; une signature ou une liaison invalide reste
+accepté seulement si sa version n'est pas antérieure à la dernière release publiée, lue sur le flux
+GitHub, avec une trace dans le journal ; une signature ou une liaison invalide reste
 refusée. Définir `AZIMUT_UPDATE_CATALOG_URL` (ou `catalog_url` en Python) impose une URL
 précise en mode strict : catalogue ou signature absents, périmé ou futur font échouer la
 vérification. Une valeur vide désactive le catalogue. Aucune télémétrie, aucune donnée
@@ -148,8 +149,10 @@ AppImage pour une AppImage, installeur Windows, DMG macOS, archive portable). Le
 
 - **Linux — `.rpm` / `.deb`** : le paquet vérifié est confié au gestionnaire de la distribution
   (`dnf`, `zypper` ou `rpm` ; `apt-get`), avec la fenêtre d'autorisation administrateur de
-  polkit (`pkexec`). Azimut se ferme d'abord, puis le gestionnaire met à niveau le paquet
-  installé et Azimut redémarre dans sa nouvelle version. Si `pkexec` ou le gestionnaire manque
+  polkit (`pkexec`). Le processus élevé copie d'abord le paquet dans un dossier privé et
+  revérifie sa taille et son SHA-256 avant de lancer le gestionnaire. Azimut se ferme
+  d'abord, puis le gestionnaire met à niveau le paquet installé et Azimut redémarre dans sa
+  nouvelle version. Si `pkexec` ou le gestionnaire manque
   (ou sur un système immuable rpm-ostree), le centre de logiciels ou le dossier reste proposé.
 - **Linux — AppImage / `.tar.gz`** : remplacement transactionnel du fichier ou du dossier
   (sauvegarde et retour arrière en cas d'échec) quand le dossier est accessible en écriture ;
@@ -237,8 +240,12 @@ Voir [BUILD.md](BUILD.md) (PyInstaller, tailles, licences).
 ## Crédits
 
 Les icônes de l'interface viennent de [Papicons](https://github.com/PapillonApp/Papicons)
-(Association Papillon, licence MIT) et de [lucide-animated](https://github.com/pqoqubbw/icons)
-(licence MIT) ; voir `azimut/resources/icons/` et `azimut/resources/icons_animated/`.
+(Association Papillon, licence MIT), de [lucide-animated](https://github.com/pqoqubbw/icons)
+(licence MIT), de [Solar](https://www.figma.com/community/file/1166831539721848736) par 480 Design
+(style Bold, via [icons-d2](https://github.com/godwin159/icons-d2), licence CC BY 4.0, attribution
+obligatoire) et de [Vadivam](https://github.com/praveenjuge/vadivam) par Praveen Juge (via icons-d2,
+licence MIT) ; voir `azimut/resources/icons/`, `azimut/resources/icons_animated/`,
+`azimut/resources/icons_solar/` et `azimut/resources/icons_vadivam/`.
 
 ## Licence
 

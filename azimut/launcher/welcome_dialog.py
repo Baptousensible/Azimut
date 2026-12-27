@@ -50,14 +50,17 @@ from PySide6.QtWidgets import (
 from azimut import __version__
 from azimut.core import i18n
 from azimut.core.module_spec import ModuleSpec
-from azimut.core.prefs import KITS, Preferences
+from azimut.core.prefs import KITS, STYLES, Preferences
 from azimut.launcher.registry import discover
 from azimut.ui import icons
+from azimut.ui import neumorphism as neu
 from azimut.ui.controls import NoWheelComboBox, SegmentedControl, SelectionPreview, SwitchRow
 from azimut.ui.glass import GlassDialog
 from azimut.ui.icon_motion import DemoLoop
+from azimut.ui.motion import mix_hex
 from azimut.ui.preferences_dialog import pending_suffix
-from azimut.ui.theme import ThemeManager, connect_weak, kit_display_name, scaled, token
+from azimut.ui.theme import (ThemeManager, connect_weak, kit_display_name, scaled,
+                             style_display_name, token)
 from azimut.ui.widgets import Card, DialogHeader
 
 # Clé de préférence : l'accueil n'est proposé qu'une fois, même s'il est fermé sans
@@ -99,8 +102,8 @@ class _AnimatedPreviewIcon(QLabel):
     """Pictogramme de l'aperçu, animé par boucles pour montrer le thème d'icônes.
 
     L'utilisateur n'a pas à deviner qu'il faut survoler l'icône : une courte boucle part
-    toutes les quelques secondes. « Réduire les animations » ou le thème Papicons fige
-    immédiatement le dessin.
+    toutes les quelques secondes. « Réduire les animations » ou un pack d'icônes fixe
+    (Papicons, Solar, Vadivam) fige immédiatement le dessin.
     """
 
     SIDE = 52
@@ -624,9 +627,19 @@ class _ThemePreview(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         radius = scaled(11)
-        painter.setPen(QPen(QColor(token("border")), 1))
-        painter.setBrush(QColor(token("bg")))
-        painter.drawRoundedRect(rect, radius, radius)
+        neu_on = neu.is_active()
+        tok = neu.tokens() if neu_on else None
+        if neu_on:
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(tok["neu_base"]))
+            painter.drawRoundedRect(rect, radius, radius)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(neu.edge_pen(tok, rect.topLeft(), rect.bottomRight(), 1.0))
+            painter.drawRoundedRect(rect, radius, radius)
+        else:
+            painter.setPen(QPen(QColor(token("border")), 1))
+            painter.setBrush(QColor(token("bg")))
+            painter.drawRoundedRect(rect, radius, radius)
 
         rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
         total_width = float(self.width())
@@ -639,8 +652,12 @@ class _ThemePreview(QWidget):
         bar_height = scaled(20)
         bar = QRectF(inner.left(), inner.top(), inner.width(), bar_height)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(token("surface_sunken")))
-        painter.drawRoundedRect(bar, scaled(5), scaled(5))
+        if neu_on:
+            neu.paint_raised(painter, bar, scaled(5), t=tok,
+                             band=min(scaled(2.0), bar.height() * 0.22))
+        else:
+            painter.setBrush(QColor(token("surface_sunken")))
+            painter.drawRoundedRect(bar, scaled(5), scaled(5))
 
         dot = scaled(5)
         dot_y = bar.center().y()
@@ -659,16 +676,24 @@ class _ThemePreview(QWidget):
         if rtl:
             side = mirror_rect(side)
             main = mirror_rect(main)
-        painter.setBrush(QColor(token("surface")))
-        painter.drawRoundedRect(side, scaled(6), scaled(6))
+        if neu_on:
+            neu.paint_raised(painter, side, scaled(6), t=tok,
+                             band=min(scaled(2.6), min(side.width(), side.height()) * 0.12))
+        else:
+            painter.setBrush(QColor(token("surface")))
+            painter.drawRoundedRect(side, scaled(6), scaled(6))
         painter.setBrush(QColor(token("muted")))
         for line in range(3):
             painter.drawRoundedRect(
                 QRectF(side.left() + scaled(8), side.top() + scaled(9) + line * scaled(11),
                        side.width() - scaled(16), scaled(4)), scaled(2), scaled(2))
 
-        painter.setBrush(QColor(token("surface")))
-        painter.drawRoundedRect(main, scaled(6), scaled(6))
+        if neu_on:
+            neu.paint_raised(painter, main, scaled(6), t=tok,
+                             band=min(scaled(2.6), min(main.width(), main.height()) * 0.10))
+        else:
+            painter.setBrush(QColor(token("surface")))
+            painter.drawRoundedRect(main, scaled(6), scaled(6))
 
         painter.setBrush(QColor(token("accent")))
         accent_square = QRectF(main.left() + scaled(9), main.top() + scaled(9),
@@ -695,8 +720,14 @@ class _ThemePreview(QWidget):
                         scaled(14))
         if rtl:
             button = mirror_rect(button)
-        painter.setBrush(QColor(token("focus")))
-        painter.drawRoundedRect(button, scaled(4), scaled(4))
+        if neu_on:
+            accent = token("focus")
+            neu.paint_raised(painter, button, scaled(4), t=tok, band=0.0, shadows=False,
+                             colors=(mix_hex(accent, "#ffffff", 0.12), accent,
+                                     mix_hex(accent, "#000000", 0.10)))
+        else:
+            painter.setBrush(QColor(token("focus")))
+            painter.drawRoundedRect(button, scaled(4), scaled(4))
         painter.setBrush(QColor(token("surface")))
         painter.drawRoundedRect(
             QRectF(button.left() + scaled(8), button.center().y() - scaled(2),
@@ -933,6 +964,18 @@ class WelcomeDialog(GlassDialog):
         body.addSpacing(4)
         body.addWidget(self.kit_label)
         body.addWidget(self.kit_combo)
+        self.style_label = QLabel("")
+        self.style_label.setProperty("role", "muted")
+        self.style_combo = SegmentedControl(fit_width=True)
+        for style in STYLES:
+            self.style_combo.addItem("", style)
+        self.style_combo.setCurrentIndex(
+            max(0, self.style_combo.findData(self._theme.style())), animate=False)
+        self.style_combo.currentIndexChanged.connect(self._on_style_changed)
+        self.style_label.setBuddy(self.style_combo)
+        body.addSpacing(4)
+        body.addWidget(self.style_label)
+        body.addWidget(self.style_combo)
         body.addSpacing(4)
         self.theme_swatches = _ThemeSwatches()
         body.addSpacing(6)
@@ -977,11 +1020,13 @@ class WelcomeDialog(GlassDialog):
                                glass=True)
         body = self.icons_card.body_layout
         body.setSpacing(8)
-        self.icons_control = SegmentedControl()
+        self.icons_control = NoWheelComboBox()
         self.icons_control.addItem("", "papicons")
+        self.icons_control.addItem("", "solar")
+        self.icons_control.addItem("", "vadivam")
         self.icons_control.addItem("", "animated")
         self.icons_control.setCurrentIndex(
-            max(0, self.icons_control.findData(self._theme.icon_theme())), animate=False)
+            max(0, self.icons_control.findData(self._theme.icon_theme())))
         self.icons_control.currentIndexChanged.connect(self._on_icons_changed)
         body.addWidget(self.icons_control)
         # L'interrupteur montre toujours son propre glissement, même quand c'est lui
@@ -1215,6 +1260,10 @@ class WelcomeDialog(GlassDialog):
     def _on_kit_changed(self, _index: int = 0) -> None:
         self._theme.set_kit(str(self.kit_combo.currentData()))
 
+    def _on_style_changed(self, _index: int = 0) -> None:
+        """Le style s'applique à chaud, comme le thème et le kit."""
+        self._theme.set_style(str(self.style_combo.currentData()))
+
     def _on_selection_style_changed(self, _index: int = 0) -> None:
         """Le marquage de ligne s'applique à chaud, comme le thème."""
         style = str(self.selection_control.currentData())
@@ -1326,6 +1375,14 @@ class WelcomeDialog(GlassDialog):
         self.kit_combo.setToolTip(QCoreApplication.translate(
             "PreferencesPage",
             "Kit de couleurs de l'interface. Le mode clair ou sombre reste réglé par « Thème »."))
+        self.style_label.setText(QCoreApplication.translate("PreferencesPage", "Style"))
+        self.style_combo.setAccessibleName(self.style_label.text())
+        for index, style in enumerate(STYLES):
+            self.style_combo.setItemText(index, style_display_name(style))
+        self.style_combo.setToolTip(QCoreApplication.translate(
+            "PreferencesPage",
+            "Style de l'interface : Basic garde les surfaces actuelles ; Neuromorphism sculpte les "
+            "contrôles dans des reliefs doux, à ombres claires et sombres."))
         self.selection_label.setText(
             QCoreApplication.translate("PreferencesPage", "Sélection de ligne"))
         self.selection_control.setAccessibleName(self.selection_label.text())
@@ -1347,7 +1404,11 @@ class WelcomeDialog(GlassDialog):
         self.icons_control.setItemText(
             0, QCoreApplication.translate("PreferencesPage", "Papicons"))
         self.icons_control.setItemText(
-            1, QCoreApplication.translate("PreferencesPage", "Lucide Animées"))
+            1, QCoreApplication.translate("PreferencesPage", "Solar"))
+        self.icons_control.setItemText(
+            2, QCoreApplication.translate("PreferencesPage", "Vadivam"))
+        self.icons_control.setItemText(
+            3, QCoreApplication.translate("PreferencesPage", "Lucide Animées"))
         self.reduce_motion.setText(
             QCoreApplication.translate("PreferencesPage", "Réduire les animations"))
         self.reduce_motion.setToolTip(QCoreApplication.translate(
@@ -1396,7 +1457,7 @@ class WelcomeDialog(GlassDialog):
         """Explique ce que l'aperçu montre selon le jeu d'icônes et l'accessibilité."""
         if self._theme.icon_theme() != "animated":
             text = self.tr(
-                "Les icônes Papicons restent fixes ; choisissez Lucide Animées pour les "
+                "Les icônes de ce pack restent fixes ; choisissez Lucide Animées pour les "
                 "voir s'animer.")
         elif self._theme.reduce_motion():
             text = self.tr(
