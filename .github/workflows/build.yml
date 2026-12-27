@@ -661,8 +661,9 @@ jobs:
           ### Fiabilité
 
           - **Annulation des analyses d'images** : la sonde native découpe les lots en paquets de
-            32 fichiers et vérifie la demande d'annulation entre chaque paquet (Dedup, Scope) ;
-            l'interface et l'arrêt ne restent plus bloqués pendant toute une longue liste.
+            32 fichiers et vérifie la demande d'annulation entre chaque paquet ; l'analyse des
+            images de Dedup (lecture par lot des dimensions) ne bloque plus l'interface ni
+            l'arrêt pendant toute une longue liste.
           - **Lecture GIF bornée** : la sonde native consomme les tables de couleurs et borne les
             blocs et sous-blocs d'un GIF (1 000 000 de blocs) pour résister à un fichier
             malformé.

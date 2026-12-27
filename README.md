@@ -28,6 +28,8 @@ des binaires.
 
 Dans les barres d'actions, « Démarrer » et « Annuler » forment une capsule animée pendant le compte à rebours, puis la capsule se sépare en traitement (« Conversion en cours… » dans Convert, avec « Pause » entre le traitement et « Annuler ») ; « Annuler » reste masqué au repos. Dans Convert, l'analyse du son affiche « Annuler l'analyse du son » près de la barre de progression. Dans *Préférences → Outils externes*, un seul bouton « Détecter » vérifie les trois binaires.
 
+Dans *Préférences → Apparence* (et dans l'accueil), le thème, le kit de couleurs, le style des surfaces (**Basic** ou **Neuromorphism**, reliefs doux à ombres claires et sombres), la taille du texte, le pack d'icônes (**Papicons**, **Solar** plein style Bold sous licence CC BY 4.0, **Vadivam** au trait sous licence MIT, ou **Lucide Animées** animées au survol) et la sélection de ligne se règlent avec un aperçu en direct ; « Réduire les animations », « Réduire la transparence » et « Contraste élevé » complètent ces réglages.
+
 L'interface est livrée en 27 langues (catalogues Qt, français = langue source ; voir `tools/update_translations.py`). Le catalogue anglais est complet et sert de repli ; la liste par langue et les chaînes restant à traduire sont dans `docs/traductions/`.
 
 Chaque module fonctionne seul (`python -m azimut.modules.<id>`) ou depuis Azimut.
@@ -122,7 +124,7 @@ interrogé par défaut ; quand il est frais, il lie le manifeste à son SHA-256 
 version et à son tag, et borne son âge à 24 h. Une release ancienne sans catalogue, une
 signature de catalogue absente ou un catalogue périmé (le catalogue publié avec une release
 expire au bout de 24 h) ne bloquent pas la vérification : le manifeste signé est alors
-accepté seulement si sa version n'est pas antérieure à la dernière release publiée, lue sur le flux
+accepté seulement si sa version n'est pas antérieure à la dernière release stable publiée, lue sur le flux
 GitHub, avec une trace dans le journal ; une signature ou une liaison invalide reste
 refusée. Définir `AZIMUT_UPDATE_CATALOG_URL` (ou `catalog_url` en Python) impose une URL
 précise en mode strict : catalogue ou signature absents, périmé ou futur font échouer la
