@@ -39,6 +39,15 @@ struct Meta {
     ino: u64,
 }
 
+/// Identité (périphérique, inode) d'un dossier, relevée avant de le parcourir.
+type DirIdentity = (u64, u64);
+
+/// Dossier en attente de parcours : chemin, chemin relatif et identité attendue.
+type DirWork = (std::path::PathBuf, String, Option<DirIdentity>);
+
+/// Entrée d'un lot de métadonnées : nom, type annoncé, métadonnées et identité du dossier.
+type BatchEntry = (String, Kind, Option<Meta>, Option<DirIdentity>);
+
 type InventoryTuple = (
     Vec<(usize, String, u64, f64)>,
     (u64, u64, u64, u64, u64, u64),
@@ -194,8 +203,7 @@ fn inventory_unix(
             break;
         }
         let root_path = PathBuf::from(root_text);
-        let mut stack: Vec<(PathBuf, String, Option<(u64, u64)>)> =
-            vec![(root_path, String::new(), None)];
+        let mut stack: Vec<DirWork> = vec![(root_path, String::new(), None)];
         while let Some((dir_path, rel_dir, expected)) = stack.pop() {
             if is_cancelled(&cancel)? {
                 was_cancelled = true;
@@ -209,7 +217,7 @@ fn inventory_unix(
                     continue;
                 }
             };
-            let mut subdirs: Vec<(PathBuf, String, Option<(u64, u64)>)> = Vec::new();
+            let mut subdirs: Vec<DirWork> = Vec::new();
             let mut cursor = 0usize;
             while cursor < entries.len() {
                 if is_cancelled(&cancel)? {
@@ -219,22 +227,21 @@ fn inventory_unix(
                 let end = (cursor + 128).min(entries.len());
                 // Les métadonnées sont lues par petits lots hors du GIL : l'annulation reste
                 // réactive et la mémoire ne stocke pas un statut par fichier de tout un dossier.
-                let batch: Vec<(String, Kind, Option<Meta>, Option<(u64, u64)>)> =
-                    py.detach(|| {
-                        entries[cursor..end]
-                            .iter()
-                            .map(|raw| {
-                                let meta = match raw.kind {
-                                    Kind::File => raw.entry.metadata().ok().map(meta_from),
-                                    Kind::Unknown => {
-                                        fs::symlink_metadata(raw.entry.path()).ok().map(meta_from)
-                                    }
-                                    Kind::Dir | Kind::Symlink | Kind::Other => None,
-                                };
-                                (raw.name.clone(), raw.kind, meta, raw.dir_id)
-                            })
-                            .collect()
-                    });
+                let batch: Vec<BatchEntry> = py.detach(|| {
+                    entries[cursor..end]
+                        .iter()
+                        .map(|raw| {
+                            let meta = match raw.kind {
+                                Kind::File => raw.entry.metadata().ok().map(meta_from),
+                                Kind::Unknown => {
+                                    fs::symlink_metadata(raw.entry.path()).ok().map(meta_from)
+                                }
+                                Kind::Dir | Kind::Symlink | Kind::Other => None,
+                            };
+                            (raw.name.clone(), raw.kind, meta, raw.dir_id)
+                        })
+                        .collect()
+                });
                 for (name, announced, meta, dir_id) in batch {
                     if skip_hidden && name.starts_with('.') {
                         continue;

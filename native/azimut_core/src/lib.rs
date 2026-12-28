@@ -561,6 +561,7 @@ fn similar_groups(
 }
 
 /// Vrai si deux signatures peuvent être rapprochées (mêmes règles que `visual_similar`).
+#[allow(clippy::too_many_arguments)] // mêmes paramètres que le repli Python
 fn visual_similar(
     dhash_a: u64,
     aspect_a: f64,
