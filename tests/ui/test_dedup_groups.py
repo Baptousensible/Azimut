@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, QItemSelectionModel, QModelIndex, QObject, QPoint, QPointF, QRect, Qt, Signal
-from PySide6.QtGui import QColor, QKeyEvent, QWheelEvent
+from PySide6.QtGui import QColor, QKeyEvent, QPalette, QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
@@ -724,6 +724,11 @@ def test_outline_style_frames_the_selected_row_and_updates_live(qapp, tmp_path):
     manager = ThemeManager.instance()
     manager.set_selection_style("outline")
     win = _colour_window(qapp, tmp_path)
+    # Sans feuille de style, la marge d'indentation prend la couleur de surbrillance de la palette ;
+    # un thème laissé par un test précédent peut la rendre orange comme le marqueur.
+    palette = win.tree.palette()
+    palette.setColor(QPalette.ColorRole.Highlight, QColor("#123456"))
+    win.tree.setPalette(palette)
     try:
         drop = win._tree_model.index(1, 0, win._tree_model.index(0, 0))
         win.tree.setCurrentIndex(drop)
