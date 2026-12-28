@@ -380,183 +380,183 @@ fn similar_groups(
         return Ok((Vec::new(), Vec::new(), 0));
     }
     py.detach(move || -> PyResult<(Vec<Vec<usize>>, Vec<usize>, usize)> {
-
-    // Rang de chaque indice dans le classement des ancres (0 = meilleur).
-    let mut priority = vec![0usize; n];
-    for (rank, &idx) in order.iter().enumerate() {
-        priority[idx] = rank;
-    }
-
-    // Un seul représentant par empreinte identique (le premier indice rencontré).
-    let mut rep_of: Vec<usize> = vec![0; n];
-    let mut rep_position: HashMap<u64, usize> = HashMap::new();
-    let mut rep_hashes: Vec<u64> = Vec::new();
-    for (idx, &hash) in hashes.iter().enumerate() {
-        let position = match rep_position.get(&hash) {
-            Some(&position) => position,
-            None => {
-                let position = rep_hashes.len();
-                rep_position.insert(hash, position);
-                rep_hashes.push(hash);
-                position
-            }
-        };
-        rep_of[idx] = position;
-    }
-    let m = rep_hashes.len();
-    let mut parent: Vec<usize> = (0..m).collect();
-    let chunks = chunk_layout(tolerance);
-    let mut largest_bucket = 0usize;
-
-    if !chunks.is_empty() {
-        // Tableau plat (m × parties) : une allocation au lieu d'une Vec par empreinte.
-        let parts = chunks.len();
-        let mut chunk_values = Vec::with_capacity(m * parts);
-        for &hash in &rep_hashes {
-            for &(shift, mask) in &chunks {
-                chunk_values.push((hash >> shift) & mask);
-            }
+        // Rang de chaque indice dans le classement des ancres (0 = meilleur).
+        let mut priority = vec![0usize; n];
+        for (rank, &idx) in order.iter().enumerate() {
+            priority[idx] = rank;
         }
-        let mut buckets: HashMap<(usize, u64), Vec<usize>> = HashMap::new();
-        for position in 0..m {
-            let base = position * parts;
-            for chunk in 0..parts {
-                buckets
-                    .entry((chunk, chunk_values[base + chunk]))
-                    .or_default()
-                    .push(position);
-            }
-        }
-        let mut keys: Vec<(usize, u64)> = buckets.keys().copied().collect();
-        keys.sort_unstable();
-        for key in keys {
-            let members = &buckets[&key];
-            if members.len() > largest_bucket {
-                largest_bucket = members.len();
-            }
-            if members.len() < 2 {
-                continue;
-            }
-            checkpoint(&check_obj)?;
-            let chunk = key.0;
-            if members.len() > BK_TREE_THRESHOLD {
-                // Gros paquet : l'arbre BK ne visite que les empreintes à distance <= tolérance.
-                let mut tree = BkTree::new();
-                for (pos, &position) in members.iter().enumerate() {
-                    if pos.is_multiple_of(128) {
-                        checkpoint(&check_obj)?;
-                    }
-                    let hash = rep_hashes[position];
-                    for other in tree.query(hash, tolerance) {
-                        union(&mut parent, position, other);
-                    }
-                    tree.add(hash, position);
+
+        // Un seul représentant par empreinte identique (le premier indice rencontré).
+        let mut rep_of: Vec<usize> = vec![0; n];
+        let mut rep_position: HashMap<u64, usize> = HashMap::new();
+        let mut rep_hashes: Vec<u64> = Vec::new();
+        for (idx, &hash) in hashes.iter().enumerate() {
+            let position = match rep_position.get(&hash) {
+                Some(&position) => position,
+                None => {
+                    let position = rep_hashes.len();
+                    rep_position.insert(hash, position);
+                    rep_hashes.push(hash);
+                    position
                 }
-            } else {
-                for a in 0..members.len() - 1 {
-                    let ia = members[a];
-                    let ha = rep_hashes[ia];
-                    let base_a = ia * parts;
-                    if a.is_multiple_of(128) {
-                        checkpoint(&check_obj)?;
-                    }
-                    for &ib in &members[a + 1..] {
-                        if (ha ^ rep_hashes[ib]).count_ones() > tolerance {
-                            continue;
+            };
+            rep_of[idx] = position;
+        }
+        let m = rep_hashes.len();
+        let mut parent: Vec<usize> = (0..m).collect();
+        let chunks = chunk_layout(tolerance);
+        let mut largest_bucket = 0usize;
+
+        if !chunks.is_empty() {
+            // Tableau plat (m × parties) : une allocation au lieu d'une Vec par empreinte.
+            let parts = chunks.len();
+            let mut chunk_values = Vec::with_capacity(m * parts);
+            for &hash in &rep_hashes {
+                for &(shift, mask) in &chunks {
+                    chunk_values.push((hash >> shift) & mask);
+                }
+            }
+            let mut buckets: HashMap<(usize, u64), Vec<usize>> = HashMap::new();
+            for position in 0..m {
+                let base = position * parts;
+                for chunk in 0..parts {
+                    buckets
+                        .entry((chunk, chunk_values[base + chunk]))
+                        .or_default()
+                        .push(position);
+                }
+            }
+            let mut keys: Vec<(usize, u64)> = buckets.keys().copied().collect();
+            keys.sort_unstable();
+            for key in keys {
+                let members = &buckets[&key];
+                if members.len() > largest_bucket {
+                    largest_bucket = members.len();
+                }
+                if members.len() < 2 {
+                    continue;
+                }
+                checkpoint(&check_obj)?;
+                let chunk = key.0;
+                if members.len() > BK_TREE_THRESHOLD {
+                    // Gros paquet : l'arbre BK ne visite que les empreintes à distance <= tolérance.
+                    let mut tree = BkTree::new();
+                    for (pos, &position) in members.iter().enumerate() {
+                        if pos.is_multiple_of(128) {
+                            checkpoint(&check_obj)?;
                         }
-                        if chunk > 0 {
-                            let base_b = ib * parts;
-                            if (0..chunk).any(|earlier| {
-                                chunk_values[base_a + earlier] == chunk_values[base_b + earlier]
-                            }) {
+                        let hash = rep_hashes[position];
+                        for other in tree.query(hash, tolerance) {
+                            union(&mut parent, position, other);
+                        }
+                        tree.add(hash, position);
+                    }
+                } else {
+                    for a in 0..members.len() - 1 {
+                        let ia = members[a];
+                        let ha = rep_hashes[ia];
+                        let base_a = ia * parts;
+                        if a.is_multiple_of(128) {
+                            checkpoint(&check_obj)?;
+                        }
+                        for &ib in &members[a + 1..] {
+                            if (ha ^ rep_hashes[ib]).count_ones() > tolerance {
                                 continue;
                             }
+                            if chunk > 0 {
+                                let base_b = ib * parts;
+                                if (0..chunk).any(|earlier| {
+                                    chunk_values[base_a + earlier] == chunk_values[base_b + earlier]
+                                }) {
+                                    continue;
+                                }
+                            }
+                            union(&mut parent, ia, ib);
                         }
-                        union(&mut parent, ia, ib);
                     }
                 }
             }
         }
-    }
 
-    // Composantes : chaque représentant rejoint sa racine, puis les indices d'origine sont
-    // regroupés dans l'ordre croissant (même ordre que le dictionnaire `comps` du repli Python).
-    let mut rep_to_component = vec![usize::MAX; m];
-    let mut component_of = vec![usize::MAX; m];
-    let mut components: Vec<Vec<usize>> = Vec::new();
-    for (position, slot) in component_of.iter_mut().enumerate() {
-        let root = find(&mut parent, position);
-        let component = if rep_to_component[root] == usize::MAX {
-            let id = components.len();
-            rep_to_component[root] = id;
-            components.push(Vec::new());
-            id
-        } else {
-            rep_to_component[root]
-        };
-        *slot = component;
-    }
-    for (idx, &position) in rep_of.iter().enumerate() {
-        let component = component_of[position];
-        components[component].push(idx);
-    }
+        // Composantes : chaque représentant rejoint sa racine, puis les indices d'origine sont
+        // regroupés dans l'ordre croissant (même ordre que le dictionnaire `comps` du repli Python).
+        let mut rep_to_component = vec![usize::MAX; m];
+        let mut component_of = vec![usize::MAX; m];
+        let mut components: Vec<Vec<usize>> = Vec::new();
+        for (position, slot) in component_of.iter_mut().enumerate() {
+            let root = find(&mut parent, position);
+            let component = if rep_to_component[root] == usize::MAX {
+                let id = components.len();
+                rep_to_component[root] = id;
+                components.push(Vec::new());
+                id
+            } else {
+                rep_to_component[root]
+            };
+            *slot = component;
+        }
+        for (idx, &position) in rep_of.iter().enumerate() {
+            let component = component_of[position];
+            components[component].push(idx);
+        }
 
-    // Grappes en étoile : chaque ancre libre prend les membres libres à sa distance <= tolérance.
-    let mut clusters: Vec<Vec<usize>> = Vec::new();
-    let mut singles: Vec<usize> = Vec::new();
-    for component in &components {
-        let size = component.len();
-        let mut pending = vec![true; size];
-        let mut local_order: Vec<usize> = (0..size).collect();
-        local_order.sort_by_key(|&local| priority[component[local]]);
-        let tree = if size > BK_TREE_THRESHOLD {
-            let mut built = BkTree::new();
-            for (local, &global) in component.iter().enumerate() {
-                built.add(hashes[global], local);
-            }
-            Some(built)
-        } else {
-            None
-        };
-        for &anchor in &local_order {
-            if !pending[anchor] {
-                continue;
-            }
-            checkpoint(&check_obj)?;
-            let anchor_hash = hashes[component[anchor]];
-            let mut cluster: Vec<usize> = Vec::new();
-            match &tree {
-                Some(tree) => {
-                    for local in tree.query(anchor_hash, tolerance) {
-                        if pending[local] {
-                            cluster.push(local);
+        // Grappes en étoile : chaque ancre libre prend les membres libres à sa distance <= tolérance.
+        let mut clusters: Vec<Vec<usize>> = Vec::new();
+        let mut singles: Vec<usize> = Vec::new();
+        for component in &components {
+            let size = component.len();
+            let mut pending = vec![true; size];
+            let mut local_order: Vec<usize> = (0..size).collect();
+            local_order.sort_by_key(|&local| priority[component[local]]);
+            let tree = if size > BK_TREE_THRESHOLD {
+                let mut built = BkTree::new();
+                for (local, &global) in component.iter().enumerate() {
+                    built.add(hashes[global], local);
+                }
+                Some(built)
+            } else {
+                None
+            };
+            for &anchor in &local_order {
+                if !pending[anchor] {
+                    continue;
+                }
+                checkpoint(&check_obj)?;
+                let anchor_hash = hashes[component[anchor]];
+                let mut cluster: Vec<usize> = Vec::new();
+                match &tree {
+                    Some(tree) => {
+                        for local in tree.query(anchor_hash, tolerance) {
+                            if pending[local] {
+                                cluster.push(local);
+                            }
+                        }
+                    }
+                    None => {
+                        for local in 0..size {
+                            if pending[local]
+                                && (hashes[component[local]] ^ anchor_hash).count_ones()
+                                    <= tolerance
+                            {
+                                cluster.push(local);
+                            }
                         }
                     }
                 }
-                None => {
-                    for local in 0..size {
-                        if pending[local]
-                            && (hashes[component[local]] ^ anchor_hash).count_ones() <= tolerance
-                        {
-                            cluster.push(local);
-                        }
-                    }
+                if cluster.len() >= 2 {
+                    let mut globals: Vec<usize> =
+                        cluster.iter().map(|&local| component[local]).collect();
+                    globals.sort_unstable();
+                    clusters.push(globals);
+                } else if let Some(&local) = cluster.first() {
+                    singles.push(component[local]);
                 }
-            }
-            if cluster.len() >= 2 {
-                let mut globals: Vec<usize> =
-                    cluster.iter().map(|&local| component[local]).collect();
-                globals.sort_unstable();
-                clusters.push(globals);
-            } else if let Some(&local) = cluster.first() {
-                singles.push(component[local]);
-            }
-            for local in cluster {
-                pending[local] = false;
+                for local in cluster {
+                    pending[local] = false;
+                }
             }
         }
-    }
-    Ok((clusters, singles, largest_bucket))
+        Ok((clusters, singles, largest_bucket))
     })
 }
 
@@ -648,207 +648,206 @@ fn pair_visual_images(
         return Ok(Vec::new());
     }
     py.detach(move || -> PyResult<Vec<(usize, usize)>> {
-
-    let aspects_a: Vec<f64> = (0..n_a)
-        .map(|i| {
-            if heights_a[i] == 0 {
-                0.0
-            } else {
-                widths_a[i] as f64 / heights_a[i] as f64
-            }
-        })
-        .collect();
-    let aspects_b: Vec<f64> = (0..n_b)
-        .map(|i| {
-            if heights_b[i] == 0 {
-                0.0
-            } else {
-                widths_b[i] as f64 / heights_b[i] as f64
-            }
-        })
-        .collect();
-    let valid_a: Vec<bool> = (0..n_a)
-        .map(|i| heights_a[i] != 0 && dhashes_a[i] != 0 && dhashes_a[i] != u64::MAX)
-        .collect();
-    let valid_b: Vec<bool> = (0..n_b)
-        .map(|i| heights_b[i] != 0 && dhashes_b[i] != 0 && dhashes_b[i] != u64::MAX)
-        .collect();
-    let mut rank_b = vec![0usize; n_b];
-    for (rank, &idx) in order_b.iter().enumerate() {
-        rank_b[idx] = rank;
-    }
-
-    // Index des B par octet de dHash, dans l'ordre de `order_b` (départage déterministe).
-    let mut buckets: Vec<Vec<usize>> = vec![Vec::new(); 8 * 256];
-    for &idx in &order_b {
-        if !valid_b[idx] {
-            continue;
-        }
-        let hash = dhashes_b[idx];
-        for chunk in 0..8 {
-            let value = ((hash >> (8 * chunk)) & 0xFF) as usize;
-            buckets[chunk * 256 + value].push(idx);
-        }
-    }
-
-    let mut adjacency: Vec<Vec<usize>> = vec![Vec::new(); n_a];
-    let mut seen_b = vec![usize::MAX; n_b];
-    let mut step = 0usize;
-    let mut total_edges = 0usize;
-    for &idx_a in &order_a {
-        if !valid_a[idx_a] {
-            continue;
-        }
-        if step.is_multiple_of(128) {
-            checkpoint(&check_obj)?;
-        }
-        step += 1;
-        let hash_a = dhashes_a[idx_a];
-        let mut edges: Vec<(u32, f64, usize, usize)> = Vec::new();
-        let mark = idx_a;
-        for chunk in 0..8 {
-            let value = ((hash_a >> (8 * chunk)) & 0xFF) as usize;
-            for &idx_b in &buckets[chunk * 256 + value] {
-                if seen_b[idx_b] == mark {
-                    continue;
+        let aspects_a: Vec<f64> = (0..n_a)
+            .map(|i| {
+                if heights_a[i] == 0 {
+                    0.0
+                } else {
+                    widths_a[i] as f64 / heights_a[i] as f64
                 }
-                seen_b[idx_b] = mark;
-                if !valid_b[idx_b] {
-                    continue;
+            })
+            .collect();
+        let aspects_b: Vec<f64> = (0..n_b)
+            .map(|i| {
+                if heights_b[i] == 0 {
+                    0.0
+                } else {
+                    widths_b[i] as f64 / heights_b[i] as f64
                 }
-                let pixels_a = widths_a[idx_a] as f64 * heights_a[idx_a] as f64;
-                let pixels_b = widths_b[idx_b] as f64 * heights_b[idx_b] as f64;
-                if !visual_similar(
-                    hash_a,
-                    aspects_a[idx_a],
-                    pixels_a,
-                    dhashes_b[idx_b],
-                    aspects_b[idx_b],
-                    pixels_b,
-                    tolerance,
-                    aspect_tolerance,
-                    pixel_tolerance,
-                ) {
-                    continue;
-                }
-                let distance = (hash_a ^ dhashes_b[idx_b]).count_ones();
-                let aspect_diff = (aspects_a[idx_a] - aspects_b[idx_b]).abs();
-                if edges.len() >= MAX_VISUAL_EDGES.saturating_sub(total_edges) {
-                    return Err(PyValueError::new_err(format!(
-                        "trop de paires visuelles candidates (plafond {MAX_VISUAL_EDGES})"
-                    )));
-                }
-                edges.push((distance, aspect_diff, rank_b[idx_b], idx_b));
-            }
+            })
+            .collect();
+        let valid_a: Vec<bool> = (0..n_a)
+            .map(|i| heights_a[i] != 0 && dhashes_a[i] != 0 && dhashes_a[i] != u64::MAX)
+            .collect();
+        let valid_b: Vec<bool> = (0..n_b)
+            .map(|i| heights_b[i] != 0 && dhashes_b[i] != 0 && dhashes_b[i] != u64::MAX)
+            .collect();
+        let mut rank_b = vec![0usize; n_b];
+        for (rank, &idx) in order_b.iter().enumerate() {
+            rank_b[idx] = rank;
         }
-        if edges.is_empty() {
-            continue;
-        }
-        edges.sort_by(|left, right| {
-            left.0
-                .cmp(&right.0)
-                .then_with(|| left.1.total_cmp(&right.1))
-                .then_with(|| left.2.cmp(&right.2))
-        });
-        total_edges += edges.len();
-        adjacency[idx_a] = edges.iter().map(|edge| edge.3).collect();
-    }
 
-    // Recherche de chemins augmentants : algorithme identique à `_maximum_visual_pairs`.
-    let mut pair_a: Vec<Option<usize>> = vec![None; n_a];
-    let mut pair_b: Vec<Option<usize>> = vec![None; n_b];
-    let mut insertion: Vec<usize> = Vec::new();
-    // Tableaux réutilisés d'une recherche de chemin à l'autre : un numéro de génération
-    // remplace la remise à zéro complète en O(n_a + n_b).
-    let mut parent_b: Vec<usize> = vec![usize::MAX; n_b];
-    let mut visited_b: Vec<usize> = vec![0; n_b];
-    let mut dead_b: Vec<bool> = vec![false; n_b];
-    let mut touched_b: Vec<usize> = Vec::new();
-    let mut queued_a: Vec<usize> = vec![0; n_a];
-    let mut queue: VecDeque<usize> = VecDeque::new();
-    let mut generation = 0usize;
-    let mut launched = 0usize;
-    let mut search_edges = 0usize;
-    loop {
-        checkpoint(&check_obj)?;
-        let mut progress = false;
-        for &start in &order_a {
-            if pair_a[start].is_some() || adjacency[start].is_empty() {
+        // Index des B par octet de dHash, dans l'ordre de `order_b` (départage déterministe).
+        let mut buckets: Vec<Vec<usize>> = vec![Vec::new(); 8 * 256];
+        for &idx in &order_b {
+            if !valid_b[idx] {
                 continue;
             }
-            launched += 1;
-            if launched.is_multiple_of(128) {
+            let hash = dhashes_b[idx];
+            for chunk in 0..8 {
+                let value = ((hash >> (8 * chunk)) & 0xFF) as usize;
+                buckets[chunk * 256 + value].push(idx);
+            }
+        }
+
+        let mut adjacency: Vec<Vec<usize>> = vec![Vec::new(); n_a];
+        let mut seen_b = vec![usize::MAX; n_b];
+        let mut step = 0usize;
+        let mut total_edges = 0usize;
+        for &idx_a in &order_a {
+            if !valid_a[idx_a] {
+                continue;
+            }
+            if step.is_multiple_of(128) {
                 checkpoint(&check_obj)?;
             }
-            generation += 1;
-            let mark = generation;
-            queue.clear();
-            touched_b.clear();
-            queue.push_back(start);
-            queued_a[start] = mark;
-            let mut target: Option<usize> = None;
-            while let Some(name_a) = queue.pop_front() {
-                for &name_b in &adjacency[name_a] {
-                    search_edges += 1;
-                    if search_edges.is_multiple_of(4096) {
-                        checkpoint(&check_obj)?;
-                    }
-                    if dead_b[name_b] || visited_b[name_b] == mark {
+            step += 1;
+            let hash_a = dhashes_a[idx_a];
+            let mut edges: Vec<(u32, f64, usize, usize)> = Vec::new();
+            let mark = idx_a;
+            for chunk in 0..8 {
+                let value = ((hash_a >> (8 * chunk)) & 0xFF) as usize;
+                for &idx_b in &buckets[chunk * 256 + value] {
+                    if seen_b[idx_b] == mark {
                         continue;
                     }
-                    visited_b[name_b] = mark;
-                    touched_b.push(name_b);
-                    parent_b[name_b] = name_a;
-                    match pair_b[name_b] {
-                        None => {
-                            target = Some(name_b);
-                            break;
+                    seen_b[idx_b] = mark;
+                    if !valid_b[idx_b] {
+                        continue;
+                    }
+                    let pixels_a = widths_a[idx_a] as f64 * heights_a[idx_a] as f64;
+                    let pixels_b = widths_b[idx_b] as f64 * heights_b[idx_b] as f64;
+                    if !visual_similar(
+                        hash_a,
+                        aspects_a[idx_a],
+                        pixels_a,
+                        dhashes_b[idx_b],
+                        aspects_b[idx_b],
+                        pixels_b,
+                        tolerance,
+                        aspect_tolerance,
+                        pixel_tolerance,
+                    ) {
+                        continue;
+                    }
+                    let distance = (hash_a ^ dhashes_b[idx_b]).count_ones();
+                    let aspect_diff = (aspects_a[idx_a] - aspects_b[idx_b]).abs();
+                    if edges.len() >= MAX_VISUAL_EDGES.saturating_sub(total_edges) {
+                        return Err(PyValueError::new_err(format!(
+                            "trop de paires visuelles candidates (plafond {MAX_VISUAL_EDGES})"
+                        )));
+                    }
+                    edges.push((distance, aspect_diff, rank_b[idx_b], idx_b));
+                }
+            }
+            if edges.is_empty() {
+                continue;
+            }
+            edges.sort_by(|left, right| {
+                left.0
+                    .cmp(&right.0)
+                    .then_with(|| left.1.total_cmp(&right.1))
+                    .then_with(|| left.2.cmp(&right.2))
+            });
+            total_edges += edges.len();
+            adjacency[idx_a] = edges.iter().map(|edge| edge.3).collect();
+        }
+
+        // Recherche de chemins augmentants : algorithme identique à `_maximum_visual_pairs`.
+        let mut pair_a: Vec<Option<usize>> = vec![None; n_a];
+        let mut pair_b: Vec<Option<usize>> = vec![None; n_b];
+        let mut insertion: Vec<usize> = Vec::new();
+        // Tableaux réutilisés d'une recherche de chemin à l'autre : un numéro de génération
+        // remplace la remise à zéro complète en O(n_a + n_b).
+        let mut parent_b: Vec<usize> = vec![usize::MAX; n_b];
+        let mut visited_b: Vec<usize> = vec![0; n_b];
+        let mut dead_b: Vec<bool> = vec![false; n_b];
+        let mut touched_b: Vec<usize> = Vec::new();
+        let mut queued_a: Vec<usize> = vec![0; n_a];
+        let mut queue: VecDeque<usize> = VecDeque::new();
+        let mut generation = 0usize;
+        let mut launched = 0usize;
+        let mut search_edges = 0usize;
+        loop {
+            checkpoint(&check_obj)?;
+            let mut progress = false;
+            for &start in &order_a {
+                if pair_a[start].is_some() || adjacency[start].is_empty() {
+                    continue;
+                }
+                launched += 1;
+                if launched.is_multiple_of(128) {
+                    checkpoint(&check_obj)?;
+                }
+                generation += 1;
+                let mark = generation;
+                queue.clear();
+                touched_b.clear();
+                queue.push_back(start);
+                queued_a[start] = mark;
+                let mut target: Option<usize> = None;
+                while let Some(name_a) = queue.pop_front() {
+                    for &name_b in &adjacency[name_a] {
+                        search_edges += 1;
+                        if search_edges.is_multiple_of(4096) {
+                            checkpoint(&check_obj)?;
                         }
-                        Some(other_a) => {
-                            if queued_a[other_a] != mark {
-                                queued_a[other_a] = mark;
-                                queue.push_back(other_a);
+                        if dead_b[name_b] || visited_b[name_b] == mark {
+                            continue;
+                        }
+                        visited_b[name_b] = mark;
+                        touched_b.push(name_b);
+                        parent_b[name_b] = name_a;
+                        match pair_b[name_b] {
+                            None => {
+                                target = Some(name_b);
+                                break;
+                            }
+                            Some(other_a) => {
+                                if queued_a[other_a] != mark {
+                                    queued_a[other_a] = mark;
+                                    queue.push_back(other_a);
+                                }
                             }
                         }
                     }
-                }
-                if target.is_some() {
-                    break;
-                }
-            }
-            let mut name_b = match target {
-                Some(value) => value,
-                None => {
-                    for &visited in &touched_b {
-                        dead_b[visited] = true;
+                    if target.is_some() {
+                        break;
                     }
-                    continue;
                 }
-            };
-            dead_b.fill(false);
-            loop {
-                let name_a = parent_b[name_b];
-                let previous = pair_a[name_a];
-                if previous.is_none() {
-                    insertion.push(name_a);
+                let mut name_b = match target {
+                    Some(value) => value,
+                    None => {
+                        for &visited in &touched_b {
+                            dead_b[visited] = true;
+                        }
+                        continue;
+                    }
+                };
+                dead_b.fill(false);
+                loop {
+                    let name_a = parent_b[name_b];
+                    let previous = pair_a[name_a];
+                    if previous.is_none() {
+                        insertion.push(name_a);
+                    }
+                    pair_a[name_a] = Some(name_b);
+                    pair_b[name_b] = Some(name_a);
+                    match previous {
+                        Some(value) => name_b = value,
+                        None => break,
+                    }
                 }
-                pair_a[name_a] = Some(name_b);
-                pair_b[name_b] = Some(name_a);
-                match previous {
-                    Some(value) => name_b = value,
-                    None => break,
-                }
+                progress = true;
             }
-            progress = true;
+            if !progress {
+                break;
+            }
         }
-        if !progress {
-            break;
-        }
-    }
-    Ok(insertion
-        .into_iter()
-        .filter_map(|idx_a| pair_a[idx_a].map(|idx_b| (idx_a, idx_b)))
-        .collect())
+        Ok(insertion
+            .into_iter()
+            .filter_map(|idx_a| pair_a[idx_a].map(|idx_b| (idx_a, idx_b)))
+            .collect())
     })
 }
 
@@ -1616,8 +1615,8 @@ mod tests {
     fn hash_exact_len_refuse_croissance_et_troncature() {
         let mut state = Params::new().hash_length(32).to_state();
         let mut growing = std::io::repeat(0u8);
-        let error = hash_exact_len(&mut state, &mut growing, 1024 * 1024)
-            .expect_err("croissance refusée");
+        let error =
+            hash_exact_len(&mut state, &mut growing, 1024 * 1024).expect_err("croissance refusée");
         assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
 
         let mut short = &b"abc"[..];

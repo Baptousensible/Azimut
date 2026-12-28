@@ -63,7 +63,7 @@ fn dir_identity(_path: &Path) -> Option<(u64, u64)> {
 
 fn read_dir_names(path: &Path, expected: Option<(u64, u64)>) -> Result<Vec<RawEntry>, i32> {
     if expected.is_some() && dir_identity(path) != expected {
-        return Ok(Vec::new());             // dossier remplacé par un lien ou un autre dossier
+        return Ok(Vec::new()); // dossier remplacé par un lien ou un autre dossier
     }
     let iterator = fs::read_dir(path).map_err(|error| error.raw_os_error().unwrap_or(0))?;
     let mut entries = Vec::new();
@@ -92,7 +92,12 @@ fn read_dir_names(path: &Path, expected: Option<(u64, u64)>) -> Result<Vec<RawEn
         } else {
             None
         };
-        entries.push(RawEntry { name, kind, entry, dir_id });
+        entries.push(RawEntry {
+            name,
+            kind,
+            entry,
+            dir_id,
+        });
     }
     if expected.is_some() && dir_identity(path) != expected {
         return Ok(Vec::new());
@@ -214,21 +219,22 @@ fn inventory_unix(
                 let end = (cursor + 128).min(entries.len());
                 // Les métadonnées sont lues par petits lots hors du GIL : l'annulation reste
                 // réactive et la mémoire ne stocke pas un statut par fichier de tout un dossier.
-                let batch: Vec<(String, Kind, Option<Meta>, Option<(u64, u64)>)> = py.detach(|| {
-                    entries[cursor..end]
-                        .iter()
-                        .map(|raw| {
-                            let meta = match raw.kind {
-                                Kind::File => raw.entry.metadata().ok().map(meta_from),
-                                Kind::Unknown => {
-                                    fs::symlink_metadata(raw.entry.path()).ok().map(meta_from)
-                                }
-                                Kind::Dir | Kind::Symlink | Kind::Other => None,
-                            };
-                            (raw.name.clone(), raw.kind, meta, raw.dir_id)
-                        })
-                        .collect()
-                });
+                let batch: Vec<(String, Kind, Option<Meta>, Option<(u64, u64)>)> =
+                    py.detach(|| {
+                        entries[cursor..end]
+                            .iter()
+                            .map(|raw| {
+                                let meta = match raw.kind {
+                                    Kind::File => raw.entry.metadata().ok().map(meta_from),
+                                    Kind::Unknown => {
+                                        fs::symlink_metadata(raw.entry.path()).ok().map(meta_from)
+                                    }
+                                    Kind::Dir | Kind::Symlink | Kind::Other => None,
+                                };
+                                (raw.name.clone(), raw.kind, meta, raw.dir_id)
+                            })
+                            .collect()
+                    });
                 for (name, announced, meta, dir_id) in batch {
                     if skip_hidden && name.starts_with('.') {
                         continue;

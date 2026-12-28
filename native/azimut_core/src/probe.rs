@@ -190,8 +190,12 @@ fn parse_jpeg(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)
     if !has_sos {
         return None;
     }
-    Some((width?, height?, orientation.unwrap_or(1),
-          if has_mpf { None } else { Some(false) }))
+    Some((
+        width?,
+        height?,
+        orientation.unwrap_or(1),
+        if has_mpf { None } else { Some(false) },
+    ))
 }
 
 fn parse_png(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)> {
@@ -1160,7 +1164,7 @@ fn parse_avi_duration(file: &mut File, len: u64) -> Option<f64> {
     read_at(file, 0, &mut riff)?;
     let first_size = u32::from_le_bytes([riff[4], riff[5], riff[6], riff[7]]) as u64;
     if first_size.checked_add(8)? < len {
-        return None;                       // segments RIFF suivants (OpenDML) : durée partielle
+        return None; // segments RIFF suivants (OpenDML) : durée partielle
     }
     let mut pos = 12u64;
     let mut guard = 0u32;
