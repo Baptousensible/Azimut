@@ -1183,7 +1183,8 @@ def test_problems_file_is_private_sanitized_and_does_not_follow_symlink(tmp_path
     worker._write_problems([job])
     assert outside.read_text(encoding="utf-8") == "intact"
     assert not problem_path.is_symlink() and problem_path.is_file()
-    assert problem_path.stat().st_mode & 0o777 == 0o600
+    if os.name == "posix":
+        assert problem_path.stat().st_mode & 0o777 == 0o600      # Windows ne gère pas ce mode POSIX
     lines = problem_path.read_text(encoding="utf-8").splitlines()
     assert lines[0].startswith("TYPE\tFICHIER") and lines[1:] == ["ERREUR\ta b c.jpg"]
 

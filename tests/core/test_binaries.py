@@ -38,18 +38,35 @@ def _clean_cache():
 
 @pytest.fixture
 def env(tmp_path, monkeypatch):
-    """Racine d'application factice, version simulée, PATH système vide (modifiable via ``env.system``)."""
+    """Racine d'application factice, version simulée, binaires système posés par ``env.register``."""
     root = tmp_path / "app"
+    sysbin = tmp_path / "system-bin"
+    sysbin.mkdir()
     monkeypatch.setattr(binaries, "app_root", lambda: root)
     monkeypatch.setattr(binaries, "probe_version", lambda name, path: "9.9")
 
     class Env:
-        system: dict[str, str] = {}
+        system: dict[str, Path] = {}
         bundled = bundled_dir()
+        sysbin: Path
+
+        def register(self, name: str) -> Path:
+            """Installe un faux binaire système, visible par le PATH simulé."""
+            path = make_exe(self.sysbin / f"{name}{EXE}")
+            self.system[name] = path
+            return path
+
+        def remove(self, name: str) -> None:
+            self.system.pop(name).unlink()
 
     state = Env()
     state.system = {}
-    monkeypatch.setattr(binaries.shutil, "which", lambda name, *a, **k: state.system.get(name))
+    state.sysbin = sysbin
+    monkeypatch.setattr(binaries.shutil, "which",
+                        lambda name, *a, **k: str(state.system[name]) if name in state.system else None)
+    if binaries._is_windows_platform():
+        # Sous Windows, `_system_candidate` parcourt directement les dossiers absolus du PATH.
+        monkeypatch.setenv("PATH", str(sysbin))
     return state
 
 
@@ -123,20 +140,20 @@ def test_resolution_order(env, tmp_prefs, tmp_path):
     bundled = make_exe(env.bundled / f"ffmpeg{EXE}")
     custom_ffmpeg = make_exe(tmp_path / "perso" / "ffmpeg-perso")
     tmp_prefs.set("binaries.ffmpeg", str(custom_ffmpeg))
-    env.system["ffmpeg"] = "/usr/bin/ffmpeg"
+    env.register("ffmpeg")
     # ffprobe : personnalisé + système → personnalisé
     custom_probe = make_exe(tmp_path / "perso" / "ffprobe-perso")
     tmp_prefs.set("binaries.ffprobe", str(custom_probe))
-    env.system["ffprobe"] = "/usr/bin/ffprobe"
+    env.register("ffprobe")
     # exiftool : système seul
-    env.system["exiftool"] = "/usr/bin/exiftool"
+    system_exiftool = env.register("exiftool")
 
     a = resolve("ffmpeg", tmp_prefs)
     assert (a.source, a.path, a.version, a.available) == ("bundled", bundled, "9.9", True)
     b = resolve("ffprobe", tmp_prefs)
     assert (b.source, b.path) == ("custom", custom_probe)
     c = resolve("exiftool", tmp_prefs)
-    assert (c.source, c.path) == ("system", Path("/usr/bin/exiftool"))
+    assert (c.source, c.path) == ("system", system_exiftool)
 
 
 def test_custom_path_rules(tmp_path, monkeypatch):
@@ -159,7 +176,7 @@ def test_missing(env, tmp_prefs):
 
 def test_invalid_custom_path_ignored(env, tmp_prefs, tmp_path, caplog):
     tmp_prefs.set("binaries.ffmpeg", str(tmp_path / "n-existe-pas"))
-    env.system["ffmpeg"] = "/usr/bin/ffmpeg"
+    env.register("ffmpeg")
     with caplog.at_level(logging.WARNING, logger="azimut"):
         info = resolve("ffmpeg", tmp_prefs)
     assert info.source == "system"
@@ -173,10 +190,10 @@ def test_relative_custom_path_is_not_resolved_against_cwd(env, tmp_prefs, tmp_pa
     make_exe(folder / f"ffmpeg{EXE}")
     monkeypatch.chdir(folder)
     tmp_prefs.set("binaries.ffmpeg", f"ffmpeg{EXE}")
-    env.system["ffmpeg"] = "/usr/bin/ffmpeg"
+    system_ffmpeg = env.register("ffmpeg")
     with caplog.at_level(logging.WARNING, logger="azimut"):
         info = resolve("ffmpeg", tmp_prefs)
-    assert (info.source, info.path) == ("system", Path("/usr/bin/ffmpeg"))
+    assert (info.source, info.path) == ("system", system_ffmpeg)
     assert any(r.levelno == logging.WARNING and "relatif" in r.getMessage() for r in caplog.records)
 
 
@@ -187,7 +204,7 @@ def test_bundled_not_executable_is_fixed_or_skipped(env, tmp_prefs, monkeypatch)
     assert os.access(path, os.X_OK)
 
     make_exe(env.bundled / "ffprobe", mode=0o644)
-    env.system["ffprobe"] = "/usr/bin/ffprobe"
+    env.register("ffprobe")
 
     def boom(*args, **kwargs):
         raise OSError("lecture seule")
@@ -201,11 +218,11 @@ def test_bundled_binary_without_readable_version_falls_back(env, tmp_prefs, monk
     """Un binaire embarqué qui ne répond pas à sa sonde est invalide : le candidat suivant
     prend sa place (CORE-3)."""
     broken = make_exe(env.bundled / f"ffmpeg{EXE}")
-    env.system["ffmpeg"] = "/usr/bin/ffmpeg"
+    system_ffmpeg = env.register("ffmpeg")
     monkeypatch.setattr(binaries, "probe_version", lambda name, path: "" if Path(path) == broken else "9.9")
     with caplog.at_level(logging.WARNING, logger="azimut"):
         info = resolve("ffmpeg", tmp_prefs)
-    assert (info.source, info.path, info.version) == ("system", Path("/usr/bin/ffmpeg"), "9.9")
+    assert (info.source, info.path, info.version) == ("system", system_ffmpeg, "9.9")
     assert any(r.levelno == logging.WARNING and "embarqué" in r.getMessage() for r in caplog.records)
 
 
@@ -231,7 +248,7 @@ def test_background_refresh_publishes_locations_then_versions(env, tmp_prefs, mo
 
     monkeypatch.setattr(binaries, "probe_version", slow_probe)
     for name in KNOWN_BINARIES:
-        env.system[name] = f"/usr/bin/{name}"
+        env.register(name)
     t0 = time.monotonic()
     located = refresh(tmp_prefs, background=True)
     elapsed = time.monotonic() - t0
@@ -249,8 +266,8 @@ def test_background_refresh_publishes_locations_then_versions(env, tmp_prefs, mo
 
 
 def test_require(env, tmp_prefs):
-    env.system["ffmpeg"] = "/usr/bin/ffmpeg"
-    assert require("ffmpeg", tmp_prefs) == Path("/usr/bin/ffmpeg")
+    system_ffmpeg = env.register("ffmpeg")
+    assert require("ffmpeg", tmp_prefs) == system_ffmpeg
     with pytest.raises(BinaryNotFoundError) as exc:
         require("exiftool", tmp_prefs)
     assert "exiftool" in str(exc.value) and "introuvable" in str(exc.value)
@@ -260,7 +277,7 @@ def test_require(env, tmp_prefs):
 def test_require_refuses_outdated_binary(env, tmp_prefs, monkeypatch):
     """Un ExifTool sous la version de sécurité connue ne doit pas être exécuté sur des fichiers reçus."""
     monkeypatch.setattr(binaries, "probe_version", lambda name, path: "12.20")
-    env.system["exiftool"] = "/usr/bin/exiftool"
+    env.register("exiftool")
     with pytest.raises(BinaryNotFoundError) as exc:
         require("exiftool", tmp_prefs)
     assert "trop ancien" in str(exc.value) and "12.20" in str(exc.value)
@@ -309,10 +326,10 @@ def test_windows_system_lookup_honors_the_cached_platform_flag(env, tmp_prefs, t
 def test_cache_and_refresh(env, tmp_prefs, monkeypatch):
     calls: list[str] = []
     monkeypatch.setattr(binaries, "probe_version", lambda name, path: calls.append(name) or "1.0")
-    env.system["ffmpeg"] = "/usr/bin/ffmpeg"
+    env.register("ffmpeg")
     first = resolve("ffmpeg", tmp_prefs)
     assert resolve("ffmpeg", tmp_prefs) is first and calls == ["ffmpeg"]   # un seul sondage
-    env.system.pop("ffmpeg")
+    env.remove("ffmpeg")
     assert resolve("ffmpeg", tmp_prefs).source == "system"                 # toujours en cache
     result = refresh(tmp_prefs)
     assert set(result) == set(KNOWN_BINARIES)
@@ -322,7 +339,7 @@ def test_cache_and_refresh(env, tmp_prefs, monkeypatch):
 
 def test_refresh_logs(env, tmp_prefs, caplog):
     make_exe(env.bundled / f"ffmpeg{EXE}")
-    env.system["exiftool"] = "/usr/bin/exiftool"
+    env.register("exiftool")
     with caplog.at_level(logging.INFO, logger="azimut"):
         refresh(tmp_prefs)
     infos = [r.getMessage() for r in caplog.records if r.levelno == logging.INFO]

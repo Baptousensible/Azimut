@@ -1170,18 +1170,19 @@ def test_load_preview_avif_without_ffmpeg_is_explicit(tmp_path, monkeypatch):
 
 
 def test_load_preview_fallbacks(tmp_path, monkeypatch):
+    monkeypatch.setattr(widgets.binaries, "resolve",
+                        lambda name, prefs=None: BinaryInfo(name, None, "missing", ""))
     bad = tmp_path / "x.png"
     bad.write_bytes(b"pas une image")
     image, text = load_preview(bad, 120)
-    assert image is None and "indisponible" in text.lower()
-    assert load_preview(tmp_path / "absent.png", 120)[0] is None
+    assert image is None and "ffmpeg" in text.lower()       # ni Pillow ni Qt : repli ffmpeg, absent ici
+    missing_image, missing_text = load_preview(tmp_path / "absent.png", 120)
+    assert missing_image is None and "indisponible" in missing_text.lower()
     audio = tmp_path / "x.mp3"
     audio.write_bytes(b"x")
     assert "Audio" in load_preview(audio, 120)[1]
     video = tmp_path / "x.mp4"
     video.write_bytes(b"x")
-    monkeypatch.setattr(widgets.binaries, "resolve",
-                        lambda name, prefs=None: BinaryInfo(name, None, "missing", ""))
     image, text = load_preview(video, 120)
     assert image is None and "ffmpeg" in text
 
@@ -1275,7 +1276,9 @@ def test_image_preview_ignores_stale_results(qt_app, tmp_path):
     assert prev.label.text() == "" and prev.label.pixmap().isNull()
 
 
-def test_image_preview_missing_file_and_broken_image(qt_app, tmp_path):
+def test_image_preview_missing_file_and_broken_image(qt_app, tmp_path, monkeypatch):
+    monkeypatch.setattr(widgets.binaries, "resolve",
+                        lambda name, prefs=None: BinaryInfo(name, None, "missing", ""))
     prev = ImagePreview(size=120)
     prev.show_image(tmp_path / "absent.png")
     assert "indisponible" in prev.label.text().lower()
@@ -1283,4 +1286,4 @@ def test_image_preview_missing_file_and_broken_image(qt_app, tmp_path):
     bad.write_bytes(b"junk")
     prev.show_image(bad)
     _wait(qt_app)
-    assert "indisponible" in prev.label.text().lower()
+    assert "ffmpeg" in prev.label.text().lower()            # image illisible : repli ffmpeg, absent ici

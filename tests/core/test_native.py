@@ -1555,6 +1555,7 @@ def test_inventaire_refuse_sous_dossier_remplace_par_lien(tmp_path):
 
 
 def test_load_refuse_une_extension_sans_bonne_version(monkeypatch):
+    monkeypatch.delenv("AZIMUT_SANS_NATIVE", raising=False)
     from types import SimpleNamespace
 
     def fake_module(version_marker: object, present: bool) -> SimpleNamespace:
@@ -1581,6 +1582,7 @@ def test_load_refuse_une_extension_sans_bonne_version(monkeypatch):
 
 
 def test_load_charge_sous_verrou_sans_repli_premature(monkeypatch):
+    monkeypatch.delenv("AZIMUT_SANS_NATIVE", raising=False)
     from types import SimpleNamespace
 
     fake = SimpleNamespace(**{

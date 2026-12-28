@@ -735,7 +735,8 @@ def test_outline_style_frames_the_selected_row_and_updates_live(qapp, tmp_path):
         assert _same_colour(image, rect.center().x(), rect.top(), marker)
         assert _same_colour(image, rect.center().x(), rect.bottom(), marker)
         assert _same_colour(image, image.width() - 1, middle, marker)
-        assert not _same_colour(image, 1, middle, marker)       # pas de barre au début
+        # Cadre fin (1 px logique, 2 px au plus selon le rendu) : pas la barre de 4 px au début.
+        assert not _same_colour(image, 3, middle, marker)
         side_x = (win.tree.columnViewportPosition(COL_SIDE)
                   + win.tree.columnWidth(COL_SIDE) - 12)
         assert _same_colour(image, side_x, middle, token("err_bg"))

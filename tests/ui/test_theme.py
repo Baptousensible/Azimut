@@ -1347,20 +1347,27 @@ def test_create_app_does_not_probe_binaries_on_the_gui_thread(qt_app, manager, m
     if leftover is not None:
         leftover.join(10)                                # ne pas mélanger avec une détection précédente
     monkeypatch.setattr(binaries, "app_root", lambda: tmp_path / "app-sans-embarque")
-    monkeypatch.setattr(binaries.shutil, "which", lambda name, *a, **k: f"/usr/bin/{name}")
+    sysbin = tmp_path / "bin-simule"
+    sysbin.mkdir()
+    for name in binaries.KNOWN_BINARIES:
+        fake = sysbin / (f"{name}.exe" if os.name == "nt" else name)
+        fake.write_bytes(b"fake")
+        fake.chmod(0o755)
+    monkeypatch.setenv("PATH", str(sysbin))      # binaires système simulés, POSIX et Windows
     monkeypatch.setattr(binaries, "probe_version", slow_probe)
     monkeypatch.setattr(app_module, "setup_logging", lambda *a, **k: None)
     binaries._cache.clear()
     qt_app.setProperty("azimut.ready", False)
     try:
         app_module.create_app([])
+        assert on_caller == [], f"sondes exécutées sur le fil de l'interface : {on_caller}"
+        thread = binaries._refresh_thread
+        assert thread is not None, "aucune détection d'arrière-plan lancée"
+        thread.join(10)
+        assert set(probed) == set(binaries.KNOWN_BINARIES)
     finally:
+        binaries._cache.clear()                  # ne pas laisser ces faux chemins aux tests suivants
         qt_app.setProperty("azimut.ready", False)
-    assert on_caller == [], f"sondes exécutées sur le fil de l'interface : {on_caller}"
-    thread = binaries._refresh_thread
-    assert thread is not None, "aucune détection d'arrière-plan lancée"
-    thread.join(10)
-    assert set(probed) == set(binaries.KNOWN_BINARIES)
 
 
 def test_run_module_passes_existing_paths(tmp_path, monkeypatch):

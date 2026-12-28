@@ -57,6 +57,8 @@ def test_case_change_failure_restores_original_and_leaves_no_temp(tmp_path, monk
     old = tmp_path / "Photo.jpg"
     new = tmp_path / "photo.jpg"
     old.write_bytes(b"A")
+    if new.exists():
+        pytest.skip("système de fichiers insensible à la casse")
     real = eng.move_no_replace
 
     def failing_second(src, dst):
@@ -101,6 +103,8 @@ def test_plan_undo_ignores_swapped_journal_never_executed(tmp_path):
 def test_compute_names_keeps_case_twin_immobile_in_taken(tmp_path):
     lower, upper = tmp_path / "photo.jpg", tmp_path / "Photo.jpg"
     lower.write_bytes(b"lower")
+    if upper.exists():
+        pytest.skip("système de fichiers insensible à la casse : pas deux fichiers jumeaux")
     upper.write_bytes(b"upper")
     row = make_row(upper, datetime(2026, 5, 1, 12, 0, 0))
     row.checked = True

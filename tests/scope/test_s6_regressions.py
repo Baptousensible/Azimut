@@ -1,6 +1,7 @@
 """Régressions de l'audit S6 : Scope (F3, F5, F6, F10, P1, P3)."""
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -100,6 +101,8 @@ def test_symlink_file_and_folder_are_not_identical(tmp_path):
 
 
 def test_scan_structure_uses_exact_trailing_space_folder(tmp_path):
+    if sys.platform == "win32":
+        pytest.skip("Windows retire l'espace final des noms de dossier")
     plain, spaced = tmp_path / "X", tmp_path / "X "
     plain.mkdir()
     spaced.mkdir()
@@ -111,6 +114,8 @@ def test_scan_structure_uses_exact_trailing_space_folder(tmp_path):
 
 
 def test_report_text_neutralizes_newline_in_folder_name(tmp_path):
+    if sys.platform == "win32":
+        pytest.skip("Windows interdit les sauts de ligne dans les noms de dossier")
     root_a, root_b = tmp_path / "a", tmp_path / "b"
     root_a.mkdir()
     root_b.mkdir()
@@ -206,6 +211,8 @@ def test_nfc_nfd_file_names_are_matched_in_detail(tmp_path):
 
 def test_tree_label_and_csv_neutralize_control_characters(tmp_path):
     assert "\n" not in eng.tree_label("dossier\nforge")
+    if sys.platform == "win32":
+        pytest.skip("Windows interdit les sauts de ligne dans les noms de dossier")
     root_a, root_b = tmp_path / "a", tmp_path / "b"
     weird = "dossier\nforge"
     (root_a / weird).mkdir(parents=True)
@@ -217,6 +224,8 @@ def test_tree_label_and_csv_neutralize_control_characters(tmp_path):
 
 
 def test_clean_path_keeps_trailing_space_in_quotes_and_file_url(tmp_path):
+    if sys.platform == "win32":
+        pytest.skip("Windows retire l'espace final des noms de dossier")
     spaced = tmp_path / "X "
     spaced.mkdir()
     (spaced / "b.jpg").write_bytes(b"b")
