@@ -230,7 +230,8 @@ def test_new_icon_packs_have_their_own_sources_and_recolor(manager, theme, folde
     assert icons.available("check") and icons.available("camera")
     assert _dominant_rgb(icons.pixmap("check", 32, "#ff0000")) == (255, 0, 0)
     assert _opaque_pixels(icons.pixmap("check", 32, "#ffffff")) > 0
-    assert icons._draw_scale("chevron-right", 1.0) == 1.0        # pas de calibrage animé
+    assert icons._draw_scale("chevron-right", 1.0) == pytest.approx(
+        0.91 if theme == "solar" else 0.86)                       # calibrage du pack
     manager.set_reduce_motion(False)
     assert not icons.motion_enabled()
 
@@ -261,6 +262,42 @@ def test_new_icon_theme_preview_uses_the_chosen_pack(manager, theme):
     assert icons.preview_pixmap("n'existe-pas", 24, "#ffffff", theme).isNull()
     assert manager.icon_theme() == "papicons"                 # le thème actif n'a pas bougé
 
+    manager.set_icon_theme(theme)
+    icons.clear_cache()
+    active = icons.pixmap("check", 24, "#ff0000")
+    assert bytes(preview.toImage().constBits()) == bytes(active.toImage().constBits())
+
+
+@pytest.mark.parametrize("theme", ["solar", "vadivam"])
+def test_new_icon_packs_match_papicons_footprint(manager, theme):
+    """À taille égale, le dessin Solar ou Vadivam occupe la même place que Papicons."""
+    import math
+    import statistics
+
+    from azimut.core.paths import resource_path
+
+    names = sorted(path.stem for path in resource_path("icons").glob("*.svg"))
+
+    def median_footprint(icon_theme: str) -> float:
+        manager.set_icon_theme(icon_theme)
+        icons.clear_cache()
+        extents = []
+        for name in names:
+            x0, y0, x1, y1 = _opaque_bounds(icons.pixmap(name, 32, "#ffffff"))
+            extents.append(math.sqrt((x1 - x0 + 1) * (y1 - y0 + 1)))
+        return statistics.median(extents)
+
+    papicons = median_footprint("papicons")
+    packed = median_footprint(theme)
+    # Tolérance de 3 px physiques (1,5 px logiques) : le calibrage vise la médiane du
+    # pack, pas une icône en particulier. Sans facteur, l'écart dépasse 5 px.
+    assert abs(packed - papicons) <= 3.0
+    manager.set_icon_theme(theme)
+    icons.clear_cache()
+    assert icons._draw_scale("folder", 1.0) == pytest.approx(icons._PACK_DRAW_SCALE[theme])
+    assert icons._folder_scale("globe", icons._THEME_FOLDERS[theme]) == pytest.approx(
+        icons._PACK_DRAW_SCALE[theme])
+
 
 @pytest.mark.parametrize("theme", ["solar", "vadivam"])
 def test_new_icon_packs_fall_back_to_papicons_for_a_missing_icon(
@@ -283,6 +320,7 @@ def test_new_icon_packs_fall_back_to_papicons_for_a_missing_icon(
     manager.set_icon_theme(theme)
     fallback = icons._source_path("camera")
     assert fallback is not None and fallback.resolve() == papicons_source.resolve()
+    assert icons._draw_scale("camera", 1.0) == 1.0               # repli à l'échelle Papicons
     assert icons.available("camera")
     pixmap = icons.pixmap("camera", 32, "#ffffff")
     assert not pixmap.isNull()

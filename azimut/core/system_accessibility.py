@@ -185,7 +185,7 @@ def _kde_color_scheme() -> str | None:
     try:
         with open(Path.home() / ".config" / "kdeglobals", "r", encoding="utf-8") as handle:
             parser.read_file(handle)
-    except (OSError, configparser.Error):
+    except (OSError, configparser.Error, UnicodeDecodeError):
         return None
     scheme = parser.get("General", "ColorScheme", fallback="").replace(" ", "").lower()
     if "dark" in scheme:
@@ -227,7 +227,7 @@ def _kde_high_contrast() -> bool | None:
         with open(Path.home() / ".config" / "kdeglobals", "r", encoding="utf-8") as handle:
             parser.read_file(handle)
         scheme = parser.get("General", "ColorScheme")
-    except (OSError, configparser.Error):
+    except (OSError, configparser.Error, UnicodeDecodeError):
         return None
     normalized = scheme.replace(" ", "").lower()
     return "highcontrast" in normalized if normalized else None

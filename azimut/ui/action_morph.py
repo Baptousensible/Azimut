@@ -25,7 +25,7 @@ from azimut.ui import neumorphism as neu
 from azimut.ui.capsule import lerp_rect
 from azimut.ui.motion import clamp01, ease, ease_back, ease_io, lerp, mix, rounded_path
 from azimut.ui.theme import (
-    ThemeManager, action_color, connect_theme, ink_on, repolish, scaled, token,
+    FILLED_BUTTON_KINDS, ThemeManager, action_color, connect_theme, ink_on, repolish, scaled, token,
 )
 
 from azimut.ui.flow_layout import FlowLayout
@@ -55,6 +55,7 @@ class ActionMorphOverlay(QWidget):
     def __init__(self, run_button: CountdownButton, cancel_button: QPushButton,
                  parent: QWidget, *, action_layout: FlowLayout | None = None) -> None:
         super().__init__(parent)
+        self._primary_run = run_button
         self._run = run_button
         self._cancel = cancel_button
         self._action_layout = action_layout
@@ -80,6 +81,9 @@ class ActionMorphOverlay(QWidget):
         self._cancel_active_style: bool | None = None
         self._hidden: dict[QPushButton, bool] = {}
         self._external_work = False
+        self._cancel_from_external = False
+        self._cancel_displaced = False
+        self._cancel_home: QWidget | None = None
         self._push_progress = 0.0
         self._clock = QElapsedTimer()
         self._cancel_clock = QElapsedTimer()
@@ -97,7 +101,8 @@ class ActionMorphOverlay(QWidget):
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         self.hide()
-        for watched in (parent, run_button, cancel_button):
+        self._watched: set[QWidget] = {parent, run_button, cancel_button}
+        for watched in self._watched:
             watched.installEventFilter(self)
         connect_theme(self, self._on_theme)
         connect_theme(self, self._on_theme, "accessibility_changed")
@@ -118,22 +123,41 @@ class ActionMorphOverlay(QWidget):
         if self._pause is button:
             return
         if self._pause is not None:
+            self._watched.discard(self._pause)
             self._pause.removeEventFilter(self)
         self._pause = button
         if button is not None:
+            self._watched.add(button)
             button.installEventFilter(self)
 
-    def on_countdown_started(self) -> None:
+    def on_countdown_started(self, button: QPushButton | None = None) -> None:
+        """Arme la capsule de décompte pour Démarrer ou une action secondaire."""
+        source = self._primary_run if button is None else button
+        if self._state != "idle":
+            self._reset_to_idle()
+        self._finish_external_work()
+        if source is not self._primary_run:
+            if source not in self._watched:
+                self._watched.add(source)
+                source.installEventFilter(self)
+            if self._action_layout is not None:
+                if not self._cancel_displaced:
+                    self._cancel_home = self._action_layout.previous_widget(self._cancel)
+                self._cancel_displaced = True
+                self._action_layout.move_after(self._cancel, source)
+        self._run = source
+        if self._action_layout is not None:
+            self._action_layout.relayout()
         if not self._buttons_aligned():
             self.stop()
             return
-        self._finish_external_work()
         self._pause_active = False
         self._stop_anim()
         self._delay.stop()
         self._state = "countdown"
         self._progress = 0.0
         self._cancel_done = False
+        self._cancel_from_external = False
         self._run_cancel_width = 0
         self._apply_run_width()
         self._timer_fraction = self._run.countdown_fraction()
@@ -155,16 +179,24 @@ class ActionMorphOverlay(QWidget):
 
     def on_external_work_started(self) -> None:
         """Affiche Annuler pour un traitement lancé sans la capsule Démarrer."""
+        if self._state in ("fade", "unmerge", "cancel_merge", "cancelling", "cancel_exit"):
+            # Un nouveau travail peut démarrer pendant que la fin du précédent
+            # s'affiche encore (fondu ou capsule d'annulation) : on repart du repos.
+            self._reset_to_idle()
         if self._state != "idle" or self._external_work:
             return
         self._external_work = True
+        self._style_cancel(True)
         self._set_push_progress(1.0)
         self._set_hidden(self._cancel, False)
         self._cancel.clearMask()
         self._cancel.show()
 
-    def on_countdown_cancelled(self) -> None:
+    def on_countdown_cancelled(self, button: QPushButton | None = None) -> None:
+        """Referme la capsule de décompte ; ``button`` vérifie la source si fourni."""
         if self._state != "countdown":
+            return
+        if button is not None and button is not self._run:
             return
         start = clamp01(self._progress)
         self._stop_anim()
@@ -181,8 +213,9 @@ class ActionMorphOverlay(QWidget):
         self.update()
         self._animate(self.DURATION_UNMERGE, self._reset_to_idle)
 
-    def on_run_aborted(self) -> None:
-        if self._state == "countdown":
+    def on_run_aborted(self, button: QPushButton | None = None) -> None:
+        """Décompte fini sans travail : referme la capsule vers le bouton source."""
+        if self._state == "countdown" and (button is None or button is self._run):
             self.on_countdown_cancelled()
 
     def on_worker_started(self) -> None:
@@ -191,12 +224,18 @@ class ActionMorphOverlay(QWidget):
         if self._run.is_counting_down():
             self._run.cancel_countdown()   # un autre traitement a pris la main pendant le décompte
             return
+        if self._run is not self._primary_run:
+            # Décompte d'une action secondaire : le traitement s'ouvre comme un travail
+            # hors capsule, Annuler reste à droite du bouton qui l'a lancé.
+            self._open_external_work_from_countdown()
+            return
         self._stop_anim()
         self._delay.stop()
         self._stop_tick()
         # Le cercle garde le dernier état affiché par le décompte pendant la séparation.
         self._state = "split"
         self._progress = 0.0
+        self._cancel_from_external = False
         self._run_cancel_width = 0
         self._run_width_base, self._run_width_target = self._measure_running_width()
         self._apply_run_width()
@@ -214,32 +253,63 @@ class ActionMorphOverlay(QWidget):
         self.update()
         self._animate(self.DURATION_SPLIT, self._finish_split)
 
+    def _open_external_work_from_countdown(self) -> None:
+        """Passe du décompte d'une action secondaire au travail externe, sans déplacer Annuler."""
+        self._stop_anim()
+        self._delay.stop()
+        self._stop_tick()
+        self._state = "idle"
+        self._progress = 0.0
+        self._cancel_done = False
+        self._external_work = True
+        self._style_cancel(True)
+        self._set_push_progress(1.0)
+        self._set_hidden(self._run, False)
+        self._set_hidden(self._cancel, False)
+        self._cancel.clearMask()
+        self._cancel.show()
+        self._set_intercept(False)
+        self.hide()
+
     def on_cancel_requested(self) -> None:
         if self._state == "running":
-            self._measure_cancel_width()
-            self._stop_anim()
-            self._delay.stop()
-            self._stop_tick()
-            self._style_cancel(True)
-            self._set_hidden(self._run, True)
-            self._set_hidden(self._cancel, True)
-            if self._pause is not None and self._pause_active:
-                self._set_hidden(self._pause, True)
-            self._state = "cancel_merge"
-            self._progress = 0.0
-            self._cancel_done = False
-            self._cancel_clock.restart()
-            self._clock.restart()
-            self._set_intercept(True, pointing=False)
-            self._sync_geometry()
-            self.update()
-            self._start_tick()
-            self._animate(self.DURATION_CANCEL_MERGE, self._finish_cancel_merge)
+            self._cancel_from_external = False
+            self._begin_cancel_merge()
+        elif self._state == "idle" and self._external_work:
+            # Traitement lancé hors décompte (par exemple « Appliquer les modifications »
+            # dans Dedup) : Annuler rejoue la même capsule que pendant un traitement.
+            self._cancel_from_external = True
+            self._run_width_base, _ = self._measure_running_width()
+            self._begin_cancel_merge()
         elif self._state == "split":
             self._anim.stop()
             self._done_cb = None
             self._finish_split()
             self.on_cancel_requested()
+
+    def _begin_cancel_merge(self) -> None:
+        self._measure_cancel_width()
+        self._stop_anim()
+        self._delay.stop()
+        self._stop_tick()
+        self._style_cancel(True)
+        self._set_hidden(self._run, True)
+        self._set_hidden(self._cancel, True)
+        if self._pause is not None and self._pause_active:
+            self._set_hidden(self._pause, True)
+        self._state = "cancel_merge"
+        self._progress = 0.0
+        self._cancel_done = False
+        self._cancel_clock.restart()
+        self._clock.restart()
+        self._set_intercept(True, pointing=False)
+        self._apply_run_width(force=True)
+        self._sync_geometry()
+        self.show()
+        self.raise_()
+        self.update()
+        self._start_tick()
+        self._animate(self.DURATION_CANCEL_MERGE, self._finish_cancel_merge)
 
     def on_worker_finished(self, outcome: str | None) -> None:
         del outcome
@@ -263,6 +333,7 @@ class ActionMorphOverlay(QWidget):
         self._stop_tick()
         self._delay.stop()
         self._external_work = False
+        self._cancel_from_external = False
         self._state = "idle"
         self._progress = 0.0
         self._cancel_done = False
@@ -276,6 +347,7 @@ class ActionMorphOverlay(QWidget):
         self._style_cancel(False)
         self._set_push_progress(0.0)
         self._hide_cancel_widget()
+        self._restore_primary_run()
         self._set_intercept(False)
         self.hide()
 
@@ -285,8 +357,19 @@ class ActionMorphOverlay(QWidget):
         self._external_work = False
         if self._state != "idle":
             return
+        self._style_cancel(False)
         self._hide_cancel_widget()
         self._set_push_progress(0.0)
+        self._restore_primary_run()
+
+    def _restore_primary_run(self) -> None:
+        """Rend la main au bouton Démarrer et remet Annuler à sa place habituelle."""
+        if self._run is not self._primary_run:
+            self._set_hidden(self._run, False)
+            self._run = self._primary_run
+        if self._action_layout is not None and self._cancel_displaced:
+            self._action_layout.move_after(self._cancel, self._cancel_home)
+            self._cancel_displaced = False
 
     # ── Minuterie et états ─────────────────────────────────────────────────
     def _finish_split(self) -> None:
@@ -365,6 +448,7 @@ class ActionMorphOverlay(QWidget):
         self._cancel_done = False
         self._pause_active = False
         self._external_work = False
+        self._cancel_from_external = False
         self._run_cancel_width = 0
         self._apply_run_width()
         self._set_running_accessibility(False)
@@ -374,6 +458,7 @@ class ActionMorphOverlay(QWidget):
         self._style_cancel(False)
         self._set_push_progress(0.0)
         self._hide_cancel_widget()
+        self._restore_primary_run()
         self._set_intercept(False)
         self.hide()
 
@@ -416,7 +501,8 @@ class ActionMorphOverlay(QWidget):
         _run, _cancel, combined = self._local_rects()
         overhead = max(0.0, combined.width() - self._run.width())
         needed = self._cancel_group_width(self._run.height()) - int(round(overhead))
-        self._run_cancel_width = max(self._run_width_target, needed)
+        floor = self._run_width_base if self._cancel_from_external else self._run_width_target
+        self._run_cancel_width = max(floor, needed)
 
     def _refresh_running_width(self) -> None:
         if self._state == "idle":
@@ -430,7 +516,8 @@ class ActionMorphOverlay(QWidget):
 
     def _width_for_state(self) -> int | None:
         base, target = self._run_width_base, self._run_width_target
-        cancel_target = max(target, self._run_cancel_width)
+        start = base if self._cancel_from_external else target
+        cancel_target = max(start, self._run_cancel_width)
         state = self._state
         if state == "split":
             # La largeur cible est atteinte avant que le libellé ne commence à apparaître.
@@ -441,7 +528,7 @@ class ActionMorphOverlay(QWidget):
         elif state == "cancel_merge":
             # La largeur d'annulation est atteinte avant l'apparition du groupe peint.
             t = ease_io(clamp01(self._progress / self.CANCEL_GROW_END))
-            width = int(round(lerp(target, cancel_target, t)))
+            width = int(round(lerp(start, cancel_target, t)))
         elif state == "cancelling":
             width = cancel_target
         elif state == "fade":
@@ -588,14 +675,15 @@ class ActionMorphOverlay(QWidget):
                 button.setGraphicsEffect(None)
 
     def _set_running_accessibility(self, running: bool) -> None:
+        button = self._primary_run
         if running:
-            label = self._running_text or self._run.text()
-            self._run.setAccessibleName(label)
-            self._run.setAccessibleDescription(label)
+            label = self._running_text or button.text()
+            button.setAccessibleName(label)
+            button.setAccessibleDescription(label)
         else:
             name, description = self._run_idle_accessibility
-            self._run.setAccessibleName(name)
-            self._run.setAccessibleDescription(description)
+            button.setAccessibleName(name)
+            button.setAccessibleDescription(description)
 
     def _style_cancel(self, active: bool) -> None:
         if self._cancel_active_style == active:
@@ -685,9 +773,8 @@ class ActionMorphOverlay(QWidget):
         return self._local_rect(self._pause)
 
     def eventFilter(self, watched: object, event: QEvent) -> bool:  # noqa: N802 - API Qt
-        watched_widgets = (self.parentWidget(), self._run, self._cancel, self._pause)
         if (self._state != "idle"
-                and watched in watched_widgets
+                and watched in self._watched
                 and event.type() in (QEvent.Type.Move, QEvent.Type.Resize,
                                      QEvent.Type.Show, QEvent.Type.Hide, QEvent.Type.LayoutRequest)):
             self._sync_geometry()
@@ -756,7 +843,7 @@ class ActionMorphOverlay(QWidget):
         painter.save()
         painter.setClipPath(rounded_path(cap, self.RADIUS), Qt.ClipOperation.IntersectClip)
         self._paint_cancel_zone(painter, cap, cancel, p)
-        ink = QColor(ink_on(action_color()))
+        ink = QColor(ink_on(self._source_color()))
         font = self._font()
         init_icon, _init_text, init_cx, _tw = self._start_layout(run)
         icon_x = lerp(init_icon, run.center().x(), fuse)
@@ -834,7 +921,7 @@ class ActionMorphOverlay(QWidget):
         # Le bouton Pause éclôt entre les deux, avec la même capsule élastique.
         self._paint_split_pause(painter, combined, p)
         # Côté lancement : le cercle redevient l'icône du bouton et le texte se déploie.
-        ink = QColor(ink_on(action_color()))
+        ink = QColor(ink_on(self._source_color()))
         font = self._font()
         r_icon, _r_text, label, _tw = self._running_layout(run)
         icon_size = float(self._run.iconSize().width())
@@ -899,7 +986,7 @@ class ActionMorphOverlay(QWidget):
         brush = self._action_brush()
         self._fill_capsule(painter, run, brush, gloss=1.0)
         self._paint_running_sheen(painter, run, now)
-        ink = QColor(ink_on(action_color()))
+        ink = QColor(ink_on(self._source_color()))
         font = self._font()
         icon_x, text_x, label, _tw = self._running_layout(run)
         self._draw_icon(painter, self._run_icon_name(), icon_x, run.center().y(),
@@ -910,7 +997,9 @@ class ActionMorphOverlay(QWidget):
     def _paint_cancel_merge(self, painter: QPainter, run: QRectF, cancel: QRectF,
                             combined: QRectF, now: float) -> None:
         p = clamp01(self._progress)
-        k = ease_io(p)
+        # La capsule atteint sa largeur finale avant que le libellé d'annulation ne soit
+        # peint : un libellé long tient ainsi sans être coupé pendant la fusion.
+        k = ease_io(clamp01(p / self.CANCEL_GROW_END))
         rtl = self._is_rtl()
         cap_w = lerp(run.width(), combined.width(), k)
         cap_left = combined.right() - cap_w if rtl else combined.left()
@@ -927,7 +1016,7 @@ class ActionMorphOverlay(QWidget):
         red_alpha = 1.0 - ease(clamp01((p - 0.18) / 0.55))
         if red_alpha > 0.004:
             self._fill_capsule(painter, red, QColor(token("danger")), gloss=0.0, alpha=red_alpha)
-        ink = QColor(ink_on(action_color()))
+        ink = QColor(ink_on(self._source_color()))
         danger_ink = QColor(ink_on(token("danger")))
         font = self._font()
         icon_size = float(self._run.iconSize().width())
@@ -965,7 +1054,8 @@ class ActionMorphOverlay(QWidget):
             final_spinner_x, _text_x = self._cancel_group_layout(combined)
             move_t = ease(clamp01((p - 0.42) / 0.42))
             spinner_x = lerp(center_x, final_spinner_x, move_t)
-            text_alpha = ease(clamp01((move_t - 0.55) / 0.45))
+            # Le libellé n'apparaît qu'une fois le spinner presque à sa place.
+            text_alpha = ease(clamp01((p - 0.72) / 0.26))
             self._paint_cancelling_content(
                 painter, combined, now, spinner_in,
                 spinner_x_override=spinner_x, text_alpha=text_alpha)
@@ -1012,7 +1102,7 @@ class ActionMorphOverlay(QWidget):
         fade = 1.0 - ease(clamp01(p / self.CANCEL_FADE_END))
         if fade > 0.004:
             self._paint_cancelling_content(painter, cap, now, fade)
-        ink = QColor(ink_on(action_color()))
+        ink = QColor(ink_on(self._source_color()))
         font = self._font()
         init_icon, _init_text, _init_cx, _tw = self._start_layout(run)
         icon_size = float(self._run.iconSize().width())
@@ -1060,7 +1150,9 @@ class ActionMorphOverlay(QWidget):
         metrics = QFontMetricsF(font)
         icon, gap, pad = self._running_metrics(run.height())
         avail = max(0.0, run.width() - 2.0 * pad - icon - gap)
-        text = self._running_text or self._run.text()
+        # Hors décompte, le bouton de lancement garde son libellé de repos pendant la fusion.
+        text = (self._run.text() if self._cancel_from_external
+                else self._running_text or self._run.text())
         label = metrics.elidedText(text, Qt.TextElideMode.ElideRight, int(max(0.0, avail)))
         tw = metrics.horizontalAdvance(label)
         total = icon + gap + tw
@@ -1098,12 +1190,19 @@ class ActionMorphOverlay(QWidget):
         left = combined.center().x() - total / 2.0
         return left + spinner / 2.0, left + spinner + gap
 
+    def _source_color(self) -> str:
+        """Couleur du bouton source : vert « success » pour Appliquer, orange de Démarrer."""
+        kind = str(self._run.property("kind") or "primary")
+        if kind == "primary" or kind not in FILLED_BUTTON_KINDS:
+            return action_color()
+        return token(kind)
+
     def _action_brush(self) -> QBrush:
-        return QBrush(QColor(action_color()))
+        return QBrush(QColor(self._source_color()))
 
     def _merged_brush(self, rect: QRectF, *, seam_frac: float | None = None,
                       rtl: bool = False) -> QBrush:
-        action = QColor(action_color())
+        action = QColor(self._source_color())
         danger = QColor(token("danger"))
         if seam_frac is None:
             run_width = float(self._run.width())
@@ -1128,7 +1227,7 @@ class ActionMorphOverlay(QWidget):
 
     def _split_brush(self, combined: QRectF, k: float, *, rtl: bool = False) -> QBrush:
         """Dégradé de la capsule de lancement qui redevient orange pendant la séparation."""
-        action = QColor(action_color())
+        action = QColor(self._source_color())
         danger = QColor(token("danger"))
         seam = float(self._run.width()) / max(1.0, combined.width())
         t0 = max(0.0, min(1.0, seam - 0.10))
@@ -1182,7 +1281,7 @@ class ActionMorphOverlay(QWidget):
         center = rect.left() - band + phase * (rect.width() + 2.0 * band)
         gradient = QLinearGradient(center - band / 2.0, rect.top(),
                                    center + band / 2.0, rect.top())
-        # En Neuromorphism le balayage reste un repère de mouvement, plus discret et mat.
+        # En Neumorphism le balayage reste un repère de mouvement, plus discret et mat.
         peak = 14 if neu.is_active() else 26
         gradient.setColorAt(0.0, QColor(255, 255, 255, 0))
         gradient.setColorAt(0.5, QColor(255, 255, 255, peak))

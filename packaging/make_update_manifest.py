@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from azimut.core.updates.manifest import ASSET_SUFFIXES  # noqa: E402 - racine ajoutée avant
+from azimut.core.updates.manifest import ASSET_SUFFIXES, MAX_ASSET_BYTES  # noqa: E402 - racine ajoutée avant
 
 REPOSITORY = "Baptousensible/Azimut"
 NOTES_URL = f"https://github.com/{REPOSITORY}/releases/tag/"
@@ -104,11 +104,15 @@ def build_manifest(release_dir: Path, version: str, *, tag: str | None = None,
                 continue
             missing.append(key)
             continue
-        if path.stat().st_size <= 0:
+        size = path.stat().st_size
+        if size <= 0:
             raise ManifestBuildError(f"Fichier vide : {path}")
+        if size > MAX_ASSET_BYTES:
+            raise ManifestBuildError(
+                f"Fichier trop volumineux pour le client (limite {MAX_ASSET_BYTES} octets) : {path}")
         assets[key] = {
             "name": name,
-            "size": path.stat().st_size,
+            "size": size,
             "sha256": _file_sha256(path),
         }
     if require_all and missing:

@@ -1,10 +1,13 @@
 """Archive de diagnostic : versions, binaires, journaux et préférences expurgées."""
 from __future__ import annotations
 
+import contextlib
 import json
+import os
 import platform
 import re
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -15,25 +18,19 @@ from azimut.core.paths import user_config_dir, user_log_dir
 
 _LOG_PATTERNS = ("azimut.log*",)
 _PATH_HINTS = ("path", "dir", "folder", "recent", "last_", "root", "destination", "output")
-# Segments de chemin : un dossier peut contenir des espaces (« My Photos ») ; un nom de
-# fichier final peut aussi en contenir s'il se termine par une extension. Les délimiteurs
-# usuels (ponctuation, guillemets, crochets) arrêtent la correspondance sans avaler la suite
-# d'une phrase. Les URL sont mises de côté avant l'expurgation pour ne pas être abîmées.
+# Un chemin personnel est expurgé depuis son début jusqu'à la fin de la ligne : un
+# dossier ou un fichier peut contenir espaces, apostrophes, parenthèses, etc., et les
+# URL ont déjà été mises de côté. Les chemins Windows peuvent être écrits avec des
+# antislashs doublés (repr Python / JSON) ou un préfixe UNC doublé aussi.
 _URL = re.compile(r"(?i)\b(?:https?|ftp)://[^\s\"'<>]+")
-_SEGMENT_CHARS = r"\\/\s\"'<>|,;()\[\]{}:"
-_SEGMENT_DIR = rf"[^{_SEGMENT_CHARS}]+(?:[ \t]+[^{_SEGMENT_CHARS}]+)*/"
-_SEGMENT_SIMPLE = rf"[^{_SEGMENT_CHARS}]+"
-_SEGMENT_EXT = rf"[^{_SEGMENT_CHARS}]+(?:[ \t]+[^{_SEGMENT_CHARS}]+)*\.[A-Za-z0-9]{{1,8}}"
-_SEGMENT_END = rf"(?:{_SEGMENT_EXT}|{_SEGMENT_SIMPLE})"
-_UNIX_PATH = re.compile(
-    rf"(?<![\w:/])(?:~/|/(?=[^\s/]))(?:{_SEGMENT_DIR})*(?:{_SEGMENT_END})?")
-_WIN_CHARS = r"\\/\s\"'<>|,;()\[\]{}:"
-_WIN_DIR = rf"[^{_WIN_CHARS}]+(?:[ \t]+[^{_WIN_CHARS}]+)*\\"
-_WIN_SIMPLE = rf"[^{_WIN_CHARS}]+"
-_WIN_EXT = rf"[^{_WIN_CHARS}]+(?:[ \t]+[^{_WIN_CHARS}]+)*\.[A-Za-z0-9]{{1,8}}"
-_WIN_END = rf"(?:{_WIN_EXT}|{_WIN_SIMPLE})"
-_WINDOWS_PATH = re.compile(
-    rf"(?<![A-Za-z0-9_])(?:[A-Za-z]:\\|\\\\[^\\\s\"'<>|,;()\[\]{{}}]+(?:\\[^\\\s\"'<>|,;()\[\]{{}}]+)?\\?)(?:{_WIN_DIR})*(?:{_WIN_END})?")
+_FILE_URL = re.compile(r"(?i)\bfile:[^\r\n\x00]*")
+# Ligne de trace Python : seul le chemin entre guillemets est retiré, le numéro de
+# ligne qui suit (« , line 42 ») reste lisible.
+_TRACE = re.compile(r'(?m)^(\s*File ")[^"\r\n]*(")')
+# Chemin absolu nu : lecteur Windows avec / ou \, partage UNC, ~/…, /… ou //…
+# (le \x00 protège les URL déjà mises de côté par un espace réservé).
+_BARE = re.compile(
+    r"(?<![A-Za-z0-9_])(?:[A-Za-z]:[\\/]|\\\\|~[\\/]|/+(?=[^\s/]))[^\r\n\x00]*")
 
 
 def _looks_like_path(value: str) -> bool:
@@ -108,8 +105,9 @@ def redact_log(text: str) -> str:
         return f"\x00U{len(urls) - 1}\x00"
 
     text = _URL.sub(keep_url, text)
-    text = _WINDOWS_PATH.sub("<chemin>", text)
-    text = _UNIX_PATH.sub("<chemin>", text)
+    text = _TRACE.sub(r"\1<chemin>\2", text)
+    text = _FILE_URL.sub("<chemin>", text)
+    text = _BARE.sub("<chemin>", text)
     for index, url in enumerate(urls):
         text = text.replace(f"\x00U{index}\x00", url)
     return text
@@ -122,16 +120,27 @@ def build_diagnostic(destination: Path, *, logs_dir: Path | None = None,
     destination.parent.mkdir(parents=True, exist_ok=True)
     logs = Path(logs_dir) if logs_dir is not None else user_log_dir()
     prefs = Path(prefs_path) if prefs_path is not None else user_config_dir() / "preferences.json"
-    with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("systeme.txt", _system_text())
-        archive.writestr("binaires.txt", redact_log(_binaries_text()))
-        archive.writestr("preferences.json", _preferences_text(prefs))
-        for pattern in _LOG_PATTERNS:
-            for log_path in sorted(logs.glob(pattern)):
-                if log_path.is_file():
-                    try:
-                        archive.writestr(f"journaux/{log_path.name}",
-                                        redact_log(log_path.read_text(encoding="utf-8", errors="replace")))
-                    except (OSError, ValueError):
-                        continue
+    # Écriture dans un temporaire voisin puis remplacement atomique : un lien placé sur la
+    # destination est remplacé, jamais suivi, et une archive tronquée ne reste pas sur disque.
+    fd, tmp_name = tempfile.mkstemp(dir=str(destination.parent), prefix=destination.name + ".",
+                                   suffix=".tmp")
+    os.close(fd)
+    try:
+        with zipfile.ZipFile(tmp_name, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("systeme.txt", _system_text())
+            archive.writestr("binaires.txt", redact_log(_binaries_text()))
+            archive.writestr("preferences.json", _preferences_text(prefs))
+            for pattern in _LOG_PATTERNS:
+                for log_path in sorted(logs.glob(pattern)):
+                    if log_path.is_file():
+                        try:
+                            archive.writestr(f"journaux/{log_path.name}",
+                                            redact_log(log_path.read_text(encoding="utf-8", errors="replace")))
+                        except (OSError, ValueError):
+                            continue
+        os.replace(tmp_name, destination)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp_name)
+        raise
     return destination

@@ -4,14 +4,91 @@ from __future__ import annotations
 import logging
 import os
 import re
+import stat
 import sys
 import tempfile
+import time
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from azimut.core.paths import user_log_dir
 
 _FORMAT = "%(asctime)s %(levelname)s %(name)s %(message)s"
+
+
+class _SafeRotatingHandler(RotatingFileHandler):
+    """Rotation qui ne décale les sauvegardes que si le journal peut être renommé.
+
+    Sous Windows, un autre processus peut tenir ``azimut.log`` ouvert : la rotation
+    échouerait après avoir déjà décalé les sauvegardes. On sonde d'abord le renommage
+    aller-retour ; s'il échoue, le fichier reste en place et la ligne est ajoutée.
+
+    L'ouverture réelle du flux est faite sans suivre de lien puis vérifiée sur le descripteur :
+    un fichier remplacé par un lien ou un FIFO entre le contrôle et l'ouverture est refusé.
+    """
+
+    def _open(self):
+        flags = os.O_WRONLY | os.O_CREAT
+        flags |= os.O_APPEND if "a" in self.mode else os.O_TRUNC
+        flags |= (getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+                  | getattr(os, "O_BINARY", 0))
+        fd = os.open(self.baseFilename, flags, 0o600)
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise OSError(f"journal non régulier : {self.baseFilename}")
+            return os.fdopen(fd, self.mode, encoding=self.encoding, errors=self.errors)
+        except BaseException:
+            os.close(fd)
+            raise
+
+    def doRollover(self) -> None:
+        if self.stream:
+            self.stream.close()
+            self.stream = None
+        # Sonde chaque fichier que la rotation devra déplacer : si un journal secondaire
+        # (.1, .2…) est verrouillé, on abandonne avant que super() ne décale ou ne
+        # supprime aucune sauvegarde. Un jeton unique évite un .probe résiduel après crash.
+        targets = [self.baseFilename]
+        if self.backupCount > 0:
+            for index in range(1, self.backupCount + 1):
+                name = f"{self.baseFilename}.{index}"
+                try:
+                    targets.append(self.rotation_filename(name))
+                except Exception:  # noqa: BLE001 - un namer défaillant ne doit pas bloquer le journal
+                    targets.append(name)
+        token = f".azimut-probe-{os.getpid()}-{time.time_ns()}"
+        for target in targets:
+            if not os.path.lexists(target):
+                continue
+            probe = target + token
+            try:
+                os.rename(target, probe)
+                os.rename(probe, target)
+            except OSError as exc:
+                _log.debug("Rotation du journal impossible (%s) : %s", target, exc)
+                try:
+                    if os.path.lexists(probe) and not os.path.lexists(target):
+                        os.replace(probe, target)
+                except OSError as restore_exc:
+                    _log.debug("Restauration du journal impossible (%s) : %s", probe, restore_exc)
+                if self.stream is None:
+                    self.stream = self._open()
+                return
+        super().doRollover()
+
+
+class _SingleLineFormatter(logging.Formatter):
+    """Une entrée journalisée reste sur une ligne, trace d'exception comprise."""
+
+    @staticmethod
+    def _escape(text: str) -> str:
+        return text.replace("\r\n", "\\n").replace("\r", "\\n").replace("\n", "\\n")
+
+    def formatMessage(self, record: logging.LogRecord) -> str:
+        return self._escape(super().formatMessage(record))
+
+    def format(self, record: logging.LogRecord) -> str:
+        return self._escape(super().format(record))
 _MARK = "_azimut_file_handler"
 _ROOT_NAME = "azimut"
 
@@ -44,12 +121,19 @@ def _fallback_log_path() -> Path | None:
 
 def _make_file_handler(path: Path) -> logging.Handler:
     """Handler tournant 0600 sur ``path`` ; lève ``OSError`` si le fichier est inutilisable."""
-    handler = RotatingFileHandler(path, maxBytes=1_000_000, backupCount=3, encoding="utf-8")
+    try:
+        existing = path.lstat()
+    except FileNotFoundError:
+        existing = None
+    if existing is not None and (stat.S_ISLNK(existing.st_mode) or not stat.S_ISREG(existing.st_mode)):
+        raise OSError(f"journal non régulier ou lien refusé : {path}")
+    handler = _SafeRotatingHandler(path, maxBytes=1_000_000, backupCount=3, encoding="utf-8",
+                                   errors="backslashreplace")
     try:
         os.chmod(path, 0o600)                    # lisible par le seul utilisateur (AZ-011)
     except OSError as exc:
         _log.debug("Permissions du journal non posées (%s) : %s", path, exc)
-    handler.setFormatter(logging.Formatter(_FORMAT))
+    handler.setFormatter(_SingleLineFormatter(_FORMAT))
     return handler
 
 
@@ -61,39 +145,56 @@ def setup_logging(level: int = logging.INFO) -> Path:
     la console stand, si la journalisation restait autrement muette : aucune erreur d'Azimut
     ne disparaît sans trace.
     """
-    path = user_log_dir() / "azimut.log"
     logger = logging.getLogger(_ROOT_NAME)
     logger.setLevel(level)
-    target = os.path.abspath(str(path))
+    try:
+        primary: Path | None = user_log_dir() / "azimut.log"
+    except OSError as exc:
+        _log.debug("Dossier de journaux utilisateur indisponible : %s", exc)
+        primary = None
+    fallback_initial = _fallback_log_path() if primary is None else None
+    initial = primary if primary is not None else fallback_initial
+    target = os.path.abspath(str(initial)) if initial is not None else ""
     for handler in list(logger.handlers):
         if getattr(handler, _MARK, False):
-            if getattr(handler, "_azimut_target", "") == target:
-                return path                      # déjà configuré (même cible)
+            if target and getattr(handler, "_azimut_target", "") == target:
+                return Path(getattr(handler, "_azimut_path", str(initial)))  # déjà configuré
             logger.removeHandler(handler)        # autre cible (ex. dossiers changés) : on remplace
             handler.close()
     handler: logging.Handler | None = None
-    try:
-        _prepare_private_dir(path.parent)        # dossier privé (chemins et noms de fichiers personnels)
-        handler = _make_file_handler(path)
-    except OSError as exc:
-        _log.debug("Journal principal indisponible (%s) : %s", path, exc)
+    path: Path | None = None
+    if primary is not None:
+        try:
+            _prepare_private_dir(primary.parent)  # dossier privé (chemins personnels)
+            handler = _make_file_handler(primary)
+        except OSError as exc:
+            _log.debug("Journal principal indisponible (%s) : %s", primary, exc)
+        else:
+            path = primary
     if handler is None:
-        fallback = _fallback_log_path()
+        # Le secours vit dans un dossier temporaire déjà préparé par _fallback_log_path :
+        # ne jamais refaire un chmod 0700 sur le dossier parent d'un chemin fourni.
+        fallback = fallback_initial if primary is None else _fallback_log_path()
         if fallback is not None:
             try:
                 handler = _make_file_handler(fallback)
             except OSError as exc:
                 _log.debug("Journal de secours indisponible (%s) : %s", fallback, exc)
+            else:
+                path = fallback
     if handler is None:
         stream = sys.stderr if sys.stderr is not None else None
         if stream is not None:
             candidate = logging.StreamHandler(stream)
-            candidate.setFormatter(logging.Formatter(_FORMAT))
+            candidate.setFormatter(_SingleLineFormatter(_FORMAT))
             handler = candidate
     if handler is None:
         handler = logging.NullHandler()          # ni fichier ni console : au moins aucun plantage
+    if path is None:
+        path = primary if primary is not None else Path(os.devnull)
     setattr(handler, _MARK, True)
-    handler._azimut_target = target
+    handler._azimut_target = os.path.abspath(str(path))
+    handler._azimut_path = str(path)
     logger.addHandler(handler)
     return path
 

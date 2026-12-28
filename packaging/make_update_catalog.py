@@ -2,14 +2,12 @@
 
 Le catalogue lie le manifeste publié par son SHA-256 exact, sa version, son tag et une
 date de génération. Il est signé avec la même clé Ed25519 que ``update.json``. Le client
-l'interroge par défaut sur la dernière release ; frais, il impose la liaison au manifeste
-et son âge (24 h maximum). En mode automatique, un catalogue absent ou périmé (le
-catalogue d'une release expire au bout de 24 h) fait poursuivre avec le manifeste signé
-seulement si sa version n'est pas antérieure à la dernière release publiée lue sur le flux
-GitHub ;
-une signature ou une liaison invalide reste refusée. Une URL explicite
-(``AZIMUT_UPDATE_CATALOG_URL`` ou ``catalog_url`` en Python) reste stricte : catalogue
-absent, périmé ou futur refusé. Une valeur vide désactive le catalogue.
+l'exige par défaut : catalogue ou signature absents (``catalog_missing``), ou catalogue
+périmé/futur (``catalog_stale``/``catalog_future``), bloquent la vérification au lieu de
+se replier sur le flux GitHub non signé. La tâche planifiée ``refresh-update-catalog``
+le re-signe toutes les douze heures sur la branche ``update-catalog-data``. Une URL
+explicite (``AZIMUT_UPDATE_CATALOG_URL`` ou ``catalog_url`` en Python) reste stricte et
+une valeur vide désactive le catalogue.
 
 Usage :
     python packaging/make_update_catalog.py --manifest release/update.json \\

@@ -138,7 +138,7 @@ def test_native_macos_dmg_apply_replaces_bundle(tmp_path):
     assert "Azimut 0.3.0" in result.stdout
     with open(install_root / "Contents" / "Info.plist", "rb") as handle:
         assert plistlib.load(handle)["CFBundleShortVersionString"] == "0.3.0"
-    assert not list(install_root.parent.glob(".Azimut.app.bak-*"))
+    assert not list(install_root.parent.glob("Azimut.app.bak-*"))
     verify_macos_bundle(install_root, expected_version="0.3.0")
 
 
@@ -313,7 +313,7 @@ def test_native_windows_real_executable_version_check_and_rejection(
     old_probe = subprocess.run([str(target), "--version"],
                                capture_output=True, text=True, timeout=30)
     assert old_probe.returncode == 0 and "0.2.1" in old_probe.stdout.split()
-    assert not list(tmp_path.glob(".Azimut.bak-*"))
+    assert not list(tmp_path.glob("Azimut.bak-*"))
 
 
 @WINDOWS
@@ -337,7 +337,7 @@ def test_native_windows_portable_zip_apply_replaces_directory(tmp_path, windows_
                            capture_output=True, text=True, timeout=30)
     assert probe.returncode == 0 and "0.3.0" in probe.stdout.split()
     assert (install_root / "LISEZMOI.txt").read_text(encoding="utf-8") == "lisez-moi Windows"
-    assert not list(tmp_path.glob(".Azimut.bak-*"))
+    assert not list(tmp_path.glob("Azimut.bak-*"))
 
 
 @WINDOWS
@@ -352,7 +352,7 @@ def test_native_windows_swap_directory_rolls_back(tmp_path):
         swap_directory_transactionally(staged, target, verify=lambda _root: False)
     assert error.value.code == "apply_verify_failed"
     assert (target / "marqueur.txt").read_text(encoding="utf-8") == "ancien"
-    assert not list(tmp_path.glob(".Azimut.bak-*"))
+    assert not list(tmp_path.glob("Azimut.bak-*"))
 
 
 @WINDOWS
@@ -371,7 +371,7 @@ def test_native_windows_portable_cli_helper_and_outcome(tmp_path, monkeypatch, w
     size = archive.stat().st_size
     digest = _digest(archive)
     monkeypatch.setattr("azimut.core.paths.update_cache_dir", lambda: cache)
-    monkeypatch.setattr(cli, "_wait_for_process_exit", lambda _pid: None)
+    monkeypatch.setattr(cli, "_wait_for_process_exit", lambda _pid: True)
     write_update_outcome(cache, "0.3.0", "started")
     launched: list[str] = []
     monkeypatch.setattr(os, "startfile", lambda path: launched.append(path), raising=False)

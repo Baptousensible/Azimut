@@ -4,7 +4,7 @@
 <context>
     <name>ActionMorphOverlay</name>
     <message>
-        <location filename="../../ui/action_morph.py" line="398"/>
+        <location filename="../../ui/action_morph.py" line="483"/>
         <source>Annulation demandée…</source>
         <translation>Törlés kérve…</translation>
     </message>
@@ -12,13 +12,13 @@
 <context>
     <name>AnalyzeWorker</name>
     <message>
-        <location filename="../../modules/takeout/workers.py" line="96"/>
+        <location filename="../../modules/takeout/workers.py" line="105"/>
         <source>Recherche des médias et des JSON…</source>
         <translation>Médiák és JSON-fájlok keresése…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="96"/>
-        <location filename="../../modules/takeout/workers.py" line="128"/>
+        <location filename="../../core/history.py" line="97"/>
+        <location filename="../../modules/takeout/workers.py" line="137"/>
         <source>{media} média(s) : {ready} prêt(s), {no_json} sans JSON, {no_data} sans données ; {orphans} JSON sans média</source>
         <translation>{media} média: {ready} kész, {no_json} JSON nélkül, {no_data} adat nélkül; {orphans} JSON média nélkül</translation>
     </message>
@@ -39,21 +39,21 @@
         <translation>Törlések alkalmazása…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="73"/>
+        <location filename="../../core/history.py" line="74"/>
         <location filename="../../modules/dedup/workers.py" line="152"/>
         <source>{moved} fichier(s) traité(s), {skipped} ignoré(s), {errors} erreur(s)</source>
         <translation>{moved} fájl feldolgozva, {skipped} kihagyva, {errors} hiba</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="75"/>
-        <location filename="../../modules/rename/workers.py" line="254"/>
-        <location filename="../../modules/rename/workers.py" line="258"/>
+        <location filename="../../core/history.py" line="76"/>
+        <location filename="../../modules/rename/workers.py" line="283"/>
+        <location filename="../../modules/rename/workers.py" line="287"/>
         <source>{ok} fichier(s) renommé(s), {errors} erreur(s)</source>
         <translation>{ok} fájl átnevezve, {errors} hiba</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="76"/>
-        <location filename="../../modules/takeout/workers.py" line="224"/>
+        <location filename="../../core/history.py" line="77"/>
+        <location filename="../../modules/takeout/workers.py" line="233"/>
         <source>{ok} fichier(s) mis à jour, {errors} erreur(s)</source>
         <translation>{ok} fájl frissítve, {errors} hiba</translation>
     </message>
@@ -322,7 +322,7 @@
 <context>
     <name>BaseWorker</name>
     <message>
-        <location filename="../../core/workers.py" line="551"/>
+        <location filename="../../core/workers.py" line="566"/>
         <source>En attente de mémoire disponible…</source>
         <translation>Várakozás szabad memóriára…</translation>
     </message>
@@ -374,7 +374,7 @@
     <name>CodecPanel</name>
     <message>
         <location filename="../../modules/convert/codec_tree.py" line="246"/>
-        <location filename="../../modules/convert/codec_tree.py" line="418"/>
+        <location filename="../../modules/convert/codec_tree.py" line="456"/>
         <source>Images</source>
         <translation>Képek</translation>
     </message>
@@ -386,7 +386,7 @@
     </message>
     <message>
         <location filename="../../modules/convert/codec_tree.py" line="255"/>
-        <location filename="../../modules/convert/codec_tree.py" line="424"/>
+        <location filename="../../modules/convert/codec_tree.py" line="462"/>
         <source>Vidéos</source>
         <translation>Videók</translation>
     </message>
@@ -452,207 +452,197 @@
         <translation>Minőség</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="347"/>
-        <source>Qualité de compression. Vers la droite : meilleure qualité et fichier plus gros ; le nombre CRF diminue.</source>
-        <translation>Tömörítési minőség. Jobbra: jobb minőségű és nagyobb fájl; a CRF szám csökken.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="345"/>
+        <source>{value} = meilleur compromis.</source>
+        <translation>{value} = legjobb kompromisszum.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="354"/>
+        <location filename="../../modules/convert/codec_tree.py" line="362"/>
         <source>Débit</source>
         <translation>Bitráta</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="355"/>
-        <source>Débit de l&apos;audio en kbit/s. Vers la droite : meilleure qualité, fichier plus gros.</source>
-        <translation>Audio bitráta kbps-ban. Jobbra: jobb minőségű, nagyobb fájl.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="380"/>
+        <source>Niveau de compression FLAC ({lo}–{hi}). Sans perte : la qualité ne change pas. {lo} = le plus rapide, {hi} = le fichier le plus petit et l&apos;encodage le plus lent.</source>
+        <translation>FLAC tömörítési szint ({lo}–{hi}). Veszteségmentes: a minőség nem változik. {lo} = leggyorsabb, {hi} = legkisebb fájl és leglassabb kódolás.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="364"/>
-        <source>Niveau de compression FLAC. Sans perte : la qualité ne change pas. Vers la droite : fichier plus petit, encodage plus lent.</source>
-        <translation>Tömörítési szint FLAC. Veszteségmentes: a minőség nem változik. Jobb oldalon: kisebb fájl, lassabb kódolás.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="385"/>
+        <source>Niveau de compression PNG ({lo}–{hi}) : {lo} = le plus rapide, {hi} = le fichier le plus petit et l&apos;écriture la plus lente.</source>
+        <translation>PNG tömörítési szint ({lo}–{hi}): {lo} = leggyorsabb, {hi} = legkisebb fájl és leglassabb írás.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="367"/>
-        <source>Niveau de compression PNG (0–9). Vers la droite : fichier plus petit, écriture plus lente.</source>
-        <translation>Tömörítési szint PNG (0–9). Jobbra: kisebb fájl, lassabb írás.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="389"/>
+        <source>Effort JPEG XL ({lo}–{hi}) : {lo} = encodage le plus rapide, {hi} = fichier le plus petit et encodage le plus lent.</source>
+        <translation>JPEG XL erőfeszítés ({lo}–{hi}): {lo} = leggyorsabb kódolás, {hi} = legkisebb fájl és leglassabb kódolás.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="370"/>
-        <source>Effort JPEG XL (1–9). Vers la droite : encodage plus lent, fichier plus petit.</source>
-        <translation>Erőfeszítés JPEG XL (1–9). Jobbra: lassabb kódolás, kisebb fájl.</translation>
-    </message>
-    <message>
-        <location filename="../../modules/convert/codec_tree.py" line="372"/>
+        <location filename="../../modules/convert/codec_tree.py" line="392"/>
         <source>Compression TIFF : PackBits (rapide), LZW (équilibré), Deflate (fichier plus petit).</source>
         <translation>Tömörítés TIFF: PackBits (gyors), LZW (kiegyensúlyozott), Deflate (kisebb fájl).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="374"/>
+        <location filename="../../modules/convert/codec_tree.py" line="394"/>
         <source>Profil ProRes : proxy (léger) … 4444 (qualité maximale).</source>
         <translation>ProRes profil: proxy (light) … 4444 (maximális minőség).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="377"/>
+        <location filename="../../modules/convert/codec_tree.py" line="397"/>
         <source>Preset NVENC : p1 (plus rapide) … p7 (plus lent et plus efficace).</source>
         <translation>Előre beállított NVENC: p1 (gyorsabb) … p7 (lassabb és hatékonyabb).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="379"/>
+        <location filename="../../modules/convert/codec_tree.py" line="399"/>
         <source>Preset Quick Sync : veryfast (rapide) … veryslow (plus lent et plus efficace).</source>
         <translation>Előre beállított gyorsszinkronizálás: nagyon gyors … nagyon lassú (lassabb és hatékonyabb).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="381"/>
-        <source>Vitesse d&apos;encodage VP9 (cpu-used). Vers la droite : plus lent, compression plus efficace.</source>
-        <translation>VP9 kódolási sebesség (cpu-val). Jobbra: lassabb, hatékonyabb tömörítés.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="402"/>
+        <source>Preset AMF : {speed} (le plus rapide), {balanced} (équilibré), {quality} (le plus lent et le plus efficace).</source>
+        <translation>AMF-előbeállítás: {speed} (leggyorsabb), {balanced} (kiegyensúlyozott), {quality} (leglassabb és leghatékonyabb).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="382"/>
-        <source>Vitesse d&apos;encodage. Vers la droite : plus lent, mais compression plus efficace (fichier plus petit à qualité égale).</source>
-        <translation>Kódolási sebesség. Jobbra: lassabb, de hatékonyabb tömörítés (kisebb fájl azonos minőségben).</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="407"/>
+        <source>Vitesse d&apos;encodage (preset) : {fast} = le plus rapide, {slow} = le plus lent et le plus efficace (fichier plus petit à qualité égale).</source>
+        <translation>Kódolási sebesség (előbeállítás): {fast} = leggyorsabb, {slow} = leglassabb és leghatékonyabb (kisebb fájl azonos minőség mellett).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="388"/>
-        <source>Distance JPEG XL : 0 = sans perte ; plus la valeur est basse, meilleure est la qualité.</source>
-        <translation>Távolság JPEG XL: 0 = veszteségmentes; minél alacsonyabb az érték, annál jobb a minőség.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="411"/>
+        <source>Vitesse d&apos;encodage VP9 (cpu-used, {lo}–{hi}) : {hi} = le plus rapide, {lo} = le plus lent et le plus efficace (fichier plus petit à qualité égale).</source>
+        <translation>VP9 kódolási sebesség (cpu-used, {lo}–{hi}): {hi} = leggyorsabb, {lo} = leglassabb és leghatékonyabb (kisebb fájl azonos minőség mellett).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="390"/>
-        <source>Qualité JPEG (-q:v) : l&apos;échelle est inversée pour que la droite donne la meilleure qualité.</source>
-        <translation>JPEG minőség (-q:v): a skála megfordul, hogy a jobb a legjobb minőséget adja.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="414"/>
+        <source>Vitesse d&apos;encodage (preset) : {slow} = le plus lent et le plus efficace ; plus le nombre est haut, plus l&apos;encodage est rapide (fichier plus gros à qualité égale).</source>
+        <translation>Kódolási sebesség (előbeállítás): {slow} = leglassabb és leghatékonyabb; minél magasabb a szám, annál gyorsabb a kódolás (nagyobb fájl azonos minőség mellett).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="393"/>
-        <source>Qualité MPEG (-q:v) : l&apos;échelle est inversée pour que la droite donne la meilleure qualité et le fichier le plus gros.</source>
-        <translation>MPEG minőség (-q:v): a skála megfordul, így a jobb a legjobb minőséget és a legnagyobb fájlt adja.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="430"/>
+        <source>Distance JPEG XL ({detail}) : {lo} = sans perte ; plus la valeur est basse, meilleure est la qualité.</source>
+        <translation>JPEG XL távolság ({detail}): {lo} = veszteségmentes; minél alacsonyabb az érték, annál jobb a minőség.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="396"/>
-        <source>Qualité Theora (-q:v, 0–10). Vers la droite : meilleure qualité, fichier plus gros.</source>
-        <translation>Theora minőség (-q:v, 0–10). Jobbra: jobb minőségű, nagyobb fájl.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="354"/>
+        <source>Qualité de compression : plus le nombre CRF est bas, meilleure est la qualité et plus le fichier est gros (0 = qualité maximale).</source>
+        <translation>Tömörítési minőség: minél alacsonyabb a CRF-érték, annál jobb a minőség és annál nagyobb a fájl (0 = legjobb minőség).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="398"/>
-        <source>Qualité WebP, de 0 à 100. Vers la droite : meilleure qualité, fichier plus gros.</source>
-        <translation>WebP minőség, 0-tól 100-ig. Jobbra: jobb minőség, nagyobb fájl.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="363"/>
+        <source>Débit de l&apos;audio en kbit/s : plus la valeur est haute, meilleure est la qualité et plus le fichier est gros.</source>
+        <translation>Hang bitráta kbit/s-ban: minél magasabb az érték, annál jobb a minőség és annál nagyobb a fájl.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="400"/>
-        <source>Qualité HEIC, de 0 à 100. Vers la droite : meilleure qualité, fichier plus gros.</source>
-        <translation>HEIC minőség, 0-tól 100-ig. Jobbra: jobb minőség, nagyobb fájl.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="437"/>
+        <source>Qualité {name} ({detail}) : {best} = meilleure qualité et fichier plus gros, {worst} = qualité la plus basse et fichier plus léger.</source>
+        <translation>Minőség {name} ({detail}): {best} = legjobb minőség és nagyobb fájl, {worst} = legalacsonyabb minőség és kisebb fájl.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="401"/>
-        <source>Qualité de l&apos;encodeur. Vers la droite : meilleure qualité, fichier plus gros.</source>
-        <translation>Kódoló minősége. Jobbra: jobb minőségű, nagyobb fájl.</translation>
-    </message>
-    <message>
-        <location filename="../../modules/convert/codec_tree.py" line="404"/>
+        <location filename="../../modules/convert/codec_tree.py" line="442"/>
         <source>Performances</source>
         <translation>Teljesítmény</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="405"/>
+        <location filename="../../modules/convert/codec_tree.py" line="443"/>
         <source>Threads</source>
         <translation>Szálak</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="406"/>
+        <location filename="../../modules/convert/codec_tree.py" line="444"/>
         <source>Threads par encodage (images et vidéos). « Auto » : bornés pour limiter la mémoire (vidéo). En parallélisme automatique, cette valeur sert aussi à calculer combien de fichiers peuvent avancer ensemble.</source>
         <translation>Szálak kódolás szerint (képek és videók). „Auto”: korlátozza a memória korlátozását (videó). Automatikus párhuzamosság esetén ez az érték annak kiszámítására is szolgál, hogy hány fájl léphet együtt.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="410"/>
+        <location filename="../../modules/convert/codec_tree.py" line="448"/>
         <source>Auto</source>
         <translation>Auto</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="411"/>
+        <location filename="../../modules/convert/codec_tree.py" line="449"/>
         <source>Parallélisme automatique (recommandé)</source>
         <translation>Automatikus párhuzamosság (ajánlott)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="413"/>
+        <location filename="../../modules/convert/codec_tree.py" line="451"/>
         <source>Répartit les fichiers selon les cœurs disponibles et le réglage Threads : les copies et les images avancent ensemble ; deux vidéos peuvent avancer si le codec choisi est accéléré par le GPU (NVENC, QSV, VA-API), une seule avec un encodeur processeur, qui utilise déjà tous les cœurs et beaucoup de mémoire. Décochez pour régler chaque famille à la main.</source>
         <translation>A fájlokat a rendelkezésre álló magok és a Szálak beállítás szerint osztja el: a másolatok és a képek együtt haladnak; két videó akkor haladhat egyszerre, ha a választott kodeket GPU gyorsítja (NVENC, QSV, VA-API), CPU-s kódolóval csak egy, amely már minden magot és sok memóriát használ. Törölje a jelölést, ha minden családot kézzel szeretne beállítani.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="419"/>
+        <location filename="../../modules/convert/codec_tree.py" line="457"/>
         <source>Fichiers image convertis en même temps. Chaque encodage utilise le nombre de threads choisi ci-dessus.</source>
         <translation>Egyidejűleg átalakított képfájlok. Minden kódolás a fent kiválasztott szálszámot használja.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="421"/>
+        <location filename="../../modules/convert/codec_tree.py" line="459"/>
         <source>Audios</source>
         <translation>Hangok</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="422"/>
+        <location filename="../../modules/convert/codec_tree.py" line="460"/>
         <source>Fichiers audio convertis en même temps : les encodeurs audio sont presque mono-thread, un peu de parallélisme aide.</source>
         <translation>Egyidejűleg átalakított hangfájlok: a hangkódolók szinte egyszálúak, egy kis párhuzamosság segít.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="425"/>
+        <location filename="../../modules/convert/codec_tree.py" line="463"/>
         <source>Vidéos encodées en même temps. Au-delà de 1, chaque encodeur doit partager les threads et la mémoire : à réserver aux machines puissantes.</source>
         <translation>Egyidejűleg kódolt videók. 1 felett minden kódolónak osztoznia kell a szálakon és a memórián: csak erős gépeknek.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="427"/>
+        <location filename="../../modules/convert/codec_tree.py" line="465"/>
         <source>Copies</source>
         <translation>Másolatok</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="428"/>
+        <location filename="../../modules/convert/codec_tree.py" line="466"/>
         <source>Fichiers copiés en même temps (déjà au bon format, documents, JSON…). Cette étape est limitée par le disque, pas par le processeur.</source>
         <translation>Egyidejűleg másolt fájlok (már a megfelelő formátumban, dokumentumok, JSON…). Ezt a lépést a lemez korlátozza, nem a processzor.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="432"/>
+        <location filename="../../modules/convert/codec_tree.py" line="470"/>
         <source>Priorité basse (garde l&apos;ordinateur réactif)</source>
         <translation>Alacsony prioritás (a számítógépet érzékenyen tartja)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="434"/>
+        <location filename="../../modules/convert/codec_tree.py" line="472"/>
         <source>Les processus FFmpeg sont alors lancés avec une priorité réduite : la conversion peut être un peu plus lente, mais les autres applications restent réactives.</source>
         <translation>Az FFmpeg folyamatok ezután csökkentett prioritással indulnak el: lehet, hogy az átalakítás egy kicsit lassabb, de a többi alkalmazás továbbra is reagál.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="436"/>
+        <location filename="../../modules/convert/codec_tree.py" line="474"/>
         <source>Attendre si la mémoire est saturée</source>
         <translation>Várja meg, ha megtelik a memória</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="438"/>
+        <location filename="../../modules/convert/codec_tree.py" line="476"/>
         <source>Avant chaque fichier, la conversion attend si la RAM utilisée atteint 75 % ou si la mémoire disponible tombe sous 20 %. Elle réessaie toutes les 2 secondes et s&apos;interrompt si vous annulez. Sans cette case, les fichiers s&apos;enchaînent même sous pression : ralentissement général, swap et risque d&apos;échec par manque de mémoire.</source>
         <translation>Minden fájl előtt az átalakítás vár, ha a használt RAM eléri a 75%-ot, vagy a rendelkezésre álló memória 20% alá csökken. 2 másodpercenként újrapróbálkozik, és leáll, ha törli. E doboz nélkül a fájlok még nyomás alatt is követik egymást: általános lassulás, csere és a memóriahiány miatti meghibásodás veszélye.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="454"/>
+        <location filename="../../modules/convert/codec_tree.py" line="492"/>
         <source>Chaque fichier utilise le réglage Threads ci-dessus : en manuel, gardez « fichiers simultanés × threads » dans la limite des cœurs de la machine.</source>
         <translation>Minden fájl a fenti Szálak beállítást használja: kézi módban tartsa az „egyidejű fájlok × szálak” értéket a gép magjainak számán belül.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="538"/>
+        <location filename="../../modules/convert/codec_tree.py" line="576"/>
         <source>pillow-heif manquant</source>
         <translation>pillow-heif hiányzik</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="539"/>
+        <location filename="../../modules/convert/codec_tree.py" line="577"/>
         <source>périphérique VA-API absent</source>
         <translation>VA-API eszköz hiányzik</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="540"/>
+        <location filename="../../modules/convert/codec_tree.py" line="578"/>
         <source>pilote ou GPU ne répond pas</source>
         <translation>illesztőprogram vagy GPU nem válaszol</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="541"/>
+        <location filename="../../modules/convert/codec_tree.py" line="579"/>
         <source>encodeur manquant</source>
         <translation>hiányzik a kódoló</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="557"/>
+        <location filename="../../modules/convert/codec_tree.py" line="595"/>
         <source>Conversion GPU : plus rapide, mais à qualité visuelle égale le fichier est souvent plus gros qu&apos;avec un encodeur CPU.</source>
         <translation>GPU-s átalakítás: gyorsabb, de azonos vizuális minőség mellett a fájl gyakran nagyobb, mint CPU-s kódolóval.</translation>
     </message>
@@ -670,87 +660,92 @@
         <translation>A gyermek mappa elemzése…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="91"/>
-        <location filename="../../modules/scope/workers.py" line="72"/>
+        <location filename="../../core/history.py" line="92"/>
+        <location filename="../../modules/scope/workers.py" line="82"/>
         <source> · contenu vérifié (hors vidéos)</source>
         <translation> · tartalom ellenőrizve (videók nélkül)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="231"/>
+        <location filename="../../modules/scope/workers.py" line="245"/>
         <source>Analyse visuelle (images, plus lente)</source>
         <translation>Vizuális elemzés (képek, lassabb)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="287"/>
+        <location filename="../../modules/scope/workers.py" line="314"/>
         <source>Analyse visuelle des images…</source>
         <translation>A képek vizuális elemzése…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="229"/>
+        <location filename="../../modules/scope/workers.py" line="243"/>
         <source>Empreintes (fichiers, rapide)</source>
         <translation>Ujjlenyomatok (fájlok, gyors)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="299"/>
+        <location filename="../../modules/scope/workers.py" line="69"/>
+        <source> · {count} lien(s) symbolique(s) non vérifié(s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="326"/>
         <source>Empreintes BLAKE2b : {count} · images analysées : {images}.</source>
         <translation>BLAKE2b-ujjlenyomatok: {count} · elemzett képek: {images}.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="279"/>
+        <location filename="../../modules/scope/workers.py" line="306"/>
         <source>Empreintes BLAKE2b : {count} · images à comparer visuellement : 0.</source>
         <translation>BLAKE2b-ujjlenyomatok: {count} · vizuálisan összehasonlítandó képek: 0.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="88"/>
-        <location filename="../../modules/scope/workers.py" line="68"/>
+        <location filename="../../core/history.py" line="89"/>
+        <location filename="../../modules/scope/workers.py" line="75"/>
         <source> · contenu non vérifié pour {count} fichier(s)</source>
         <translation> · ellenőrizetlen tartalom a {count} fájl(ok)hoz</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="84"/>
-        <location filename="../../modules/scope/workers.py" line="77"/>
+        <location filename="../../core/history.py" line="85"/>
+        <location filename="../../modules/scope/workers.py" line="89"/>
         <source>mère {a_files} fichier(s) / {a_folders} dossier(s) · fille {b_files} fichier(s) / {b_folders} dossier(s) · {diffs} dossier(s) différent(s){audit}</source>
         <translation>Szülőmappa: {a_files} fájl / {a_folders} mappa · Gyermekmappa: {b_files} fájl / {b_folders} mappa · {diffs} eltérő mappa{audit}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="111"/>
-        <location filename="../../modules/scope/workers.py" line="124"/>
-        <location filename="../../modules/scope/workers.py" line="158"/>
+        <location filename="../../modules/scope/workers.py" line="123"/>
+        <location filename="../../modules/scope/workers.py" line="136"/>
+        <location filename="../../modules/scope/workers.py" line="170"/>
         <source>Empreintes</source>
         <translation>Ujjlenyomatok</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="277"/>
-        <location filename="../../modules/scope/workers.py" line="286"/>
-        <location filename="../../modules/scope/workers.py" line="289"/>
-        <location filename="../../modules/scope/workers.py" line="306"/>
+        <location filename="../../modules/scope/workers.py" line="304"/>
+        <location filename="../../modules/scope/workers.py" line="313"/>
+        <location filename="../../modules/scope/workers.py" line="316"/>
+        <location filename="../../modules/scope/workers.py" line="333"/>
         <source>Analyse visuelle</source>
         <translation>Vizuális elemzés</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="92"/>
-        <location filename="../../modules/scope/workers.py" line="75"/>
+        <location filename="../../core/history.py" line="93"/>
+        <location filename="../../modules/scope/workers.py" line="85"/>
         <source> · contenu vérifié</source>
         <translation> · tartalom ellenőrizve</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="90"/>
+        <location filename="../../core/history.py" line="91"/>
         <source> · contenu non vérifié pour {count}</source>
         <translation> · tartalom nincs ellenőrizve: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="88"/>
+        <location filename="../../modules/scope/workers.py" line="100"/>
         <source>Calcul des empreintes (lecture seule)…</source>
         <translation>Ujjlenyomatok számítása (csak olvasható)…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="211"/>
-        <location filename="../../modules/scope/workers.py" line="315"/>
+        <location filename="../../modules/scope/workers.py" line="225"/>
+        <location filename="../../modules/scope/workers.py" line="342"/>
         <source>Fichier illisible, contenu non vérifié : {path} ({error})</source>
         <translation>Olvashatatlan fájl, tartalom nincs ellenőrizve: {path} ({error})</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="82"/>
+        <location filename="../../core/history.py" line="83"/>
         <source>mère {a_files} / {a_folders} · fille {b_files} / {b_folders} · {diffs}{audit}</source>
         <translation>szülő {a_files} / {a_folders} · gyermek {b_files} / {b_folders} · {diffs}{audit}</translation>
     </message>
@@ -758,27 +753,27 @@
 <context>
     <name>ConvertNotification</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="70"/>
+        <location filename="../../modules/convert/workers.py" line="82"/>
         <source>{count} fichier(s) traité(s)</source>
         <translation>{count} fájl feldolgozva</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="71"/>
+        <location filename="../../modules/convert/workers.py" line="83"/>
         <source>{count} erreur(s)</source>
         <translation>{count} hiba</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="75"/>
+        <location filename="../../modules/convert/workers.py" line="87"/>
         <source>{count} ignoré(s)</source>
         <translation>{count} kihagyva</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="78"/>
+        <location filename="../../modules/convert/workers.py" line="90"/>
         <source>{count} sortie(s) manquante(s)</source>
         <translation>{count} hiányzó kimenet</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="81"/>
+        <location filename="../../modules/convert/workers.py" line="93"/>
         <source>gain {size}</source>
         <translation>nyereség {size}</translation>
     </message>
@@ -1048,8 +1043,8 @@
     <message>
         <location filename="../../modules/convert/window.py" line="402"/>
         <location filename="../../modules/convert/window.py" line="2061"/>
-        <location filename="../../modules/convert/window.py" line="2356"/>
-        <location filename="../../modules/convert/window.py" line="2380"/>
+        <location filename="../../modules/convert/window.py" line="2374"/>
+        <location filename="../../modules/convert/window.py" line="2398"/>
         <source>Pause</source>
         <translation>Szünet</translation>
     </message>
@@ -1224,42 +1219,51 @@ Minden szegmens arányos a feldolgozandó fájlok számával.</translation>
         <translation>Nincsenek ellenőrizhető kimeneti rekordok (már feldolgozás alatt).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2244"/>
+        <location filename="../../modules/convert/window.py" line="2241"/>
+        <source>
+
+{count} média(s) non contrôlé(s) : FFprobe n&apos;a pas pu les analyser.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="2245"/>
+        <source>
+
+{count} fichier(s) non contrôlé(s) : {images} image(s) non lisible(s) par Pillow et {media} média(s) non analysé(s) par FFprobe.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="2254"/>
+        <source>Vérification : aucun fichier contrôlé ; {count} média(s) non contrôlé(s).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="2257"/>
+        <source>Vérification : aucun fichier contrôlé ; {count} fichier(s) non contrôlé(s) ({images} image(s), {media} média(s)).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="2262"/>
         <source>Vérification : aucun fichier contrôlé ; {count} image(s) non contrôlée(s).</source>
         <translation>Ellenőrzés: nincsenek ellenőrzött fájlok; {count} ellenőrizetlen kép(ek).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2248"/>
-        <source>Aucun fichier n&apos;a pu être contrôlé.
-
-{count} image(s) non contrôlée(s) : format non lisible par Pillow.
-
-Dossier(s) :
-{paths}</source>
-        <translation>Egyetlen fájl sem ellenőrizhető.
-
-{count} ellenőrizetlen kép(ek): a formátumot a Pillow nem tudja olvasni.
-
-Fájl(ok):
-{paths}</translation>
-    </message>
-    <message>
-        <location filename="../../modules/convert/window.py" line="2273"/>
+        <location filename="../../modules/convert/window.py" line="2291"/>
         <source>illisible ou corrompu</source>
         <translation>olvashatatlan vagy sérült</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2358"/>
+        <location filename="../../modules/convert/window.py" line="2376"/>
         <source>Reprise de la conversion.</source>
         <translation>Az átalakítás folytatása.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2362"/>
+        <location filename="../../modules/convert/window.py" line="2380"/>
         <source>Reprendre</source>
         <translation>A folytatáshoz</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2365"/>
+        <location filename="../../modules/convert/window.py" line="2383"/>
         <source>Pause demandée : les fichiers en cours se terminent, puis le lot attend.</source>
         <translation>Szünet kérve: Az aktuális fájlok véget érnek, majd a köteg vár.</translation>
     </message>
@@ -1533,7 +1537,7 @@ Előfordulhat, hogy az átalakítás meghiúsul, vagy hiányos fájlokat hagyhat
         <translation>Nincs ellenőrizendő kimeneti mappa.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2239"/>
+        <location filename="../../modules/convert/window.py" line="2249"/>
         <source>
 
 {count} image(s) non contrôlée(s) : format non lisible par Pillow.</source>
@@ -1542,12 +1546,25 @@ Előfordulhat, hogy az átalakítás meghiúsul, vagy hiányos fájlokat hagyhat
 {count} ellenőrizetlen kép(ek): a formátumot a Pillow nem tudja olvasni.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2254"/>
+        <location filename="../../modules/convert/window.py" line="2267"/>
+        <source>Aucun fichier n&apos;a pu être contrôlé.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="2268"/>
+        <source>
+
+Dossier(s) :
+{paths}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="2272"/>
         <source>Vérification : aucun fichier à contrôler dans : {paths}</source>
         <translation>Ellenőrzés: nincs bejelentendő fájl: {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2257"/>
+        <location filename="../../modules/convert/window.py" line="2275"/>
         <source>Aucun fichier à vérifier.
 
 Dossier(s) :
@@ -1558,20 +1575,20 @@ Fájl(ok):
 {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2260"/>
+        <location filename="../../modules/convert/window.py" line="2278"/>
         <source>Vérification : {count} fichier(s) contrôlé(s), aucun fichier incomplet ou illisible.</source>
         <translation>Ellenőrzés: {count} fájl ellenőrizve, nincs hiányos vagy olvashatatlan.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="2237"/>
-        <location filename="../../modules/convert/window.py" line="2247"/>
-        <location filename="../../modules/convert/window.py" line="2256"/>
-        <location filename="../../modules/convert/window.py" line="2263"/>
+        <location filename="../../modules/convert/window.py" line="2266"/>
+        <location filename="../../modules/convert/window.py" line="2274"/>
+        <location filename="../../modules/convert/window.py" line="2281"/>
         <source>Vérifier la sortie</source>
         <translation>Kimenet ellenőrzése</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2264"/>
+        <location filename="../../modules/convert/window.py" line="2282"/>
         <source>Aucun fichier incomplet ou corrompu n&apos;a été trouvé.
 
 {count} fichier(s) contrôlé(s) dans :
@@ -1582,32 +1599,32 @@ Fájl(ok):
 {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2269"/>
+        <location filename="../../modules/convert/window.py" line="2287"/>
         <source>Vérification : {bad} fichier(s) suspect(s) sur {count} contrôlé(s) ; ne supprimez pas vos originaux.</source>
         <translation>Ellenőrzés: {bad} gyanús fájl {count} ellenőrzöttből; ne törölje az eredetiket.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2271"/>
+        <location filename="../../modules/convert/window.py" line="2289"/>
         <source>conversion interrompue (fichier temporaire)</source>
         <translation>megszakított átalakítás (ideiglenes fájl)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2272"/>
+        <location filename="../../modules/convert/window.py" line="2290"/>
         <source>taille inattendue : fichier tronqué ?</source>
         <translation>váratlan méret: csonkolt fájl?</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2278"/>
+        <location filename="../../modules/convert/window.py" line="2296"/>
         <source>… et {count} autre(s) fichier(s) suspect(s).</source>
         <translation>… és további {count} gyanús fájl.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2281"/>
+        <location filename="../../modules/convert/window.py" line="2299"/>
         <source>Fichiers à vérifier</source>
         <translation>Ellenőrizendő fájlok</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2282"/>
+        <location filename="../../modules/convert/window.py" line="2300"/>
         <source>{bad} fichier(s) de la sortie peuvent être incomplets ou corrompus.
 
 Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fichier n&apos;est touché et les originaux ne sont jamais concernés.</source>
@@ -1616,12 +1633,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 Törli őket? A következő átalakításnál újra létrejönnek; más fájl nem érintett, az eredetik soha.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2304"/>
+        <location filename="../../modules/convert/window.py" line="2322"/>
         <source>{path} : suppression impossible ({error}).</source>
         <translation>{path}: a törlés nem lehetséges ({error}).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2307"/>
+        <location filename="../../modules/convert/window.py" line="2325"/>
         <source>{count} fichier(s) supprimé(s) ; relancez la conversion pour les recréer.</source>
         <translation>Törölt fájlok: {count}; indítsa újra az átalakítást az újralétrehozásukhoz.</translation>
     </message>
@@ -1629,116 +1646,126 @@ Törli őket? A következő átalakításnál újra létrejönnek; más fájl ne
 <context>
     <name>ConvertWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="579"/>
+        <location filename="../../modules/convert/workers.py" line="639"/>
         <source>Copies</source>
         <translation>Másolatok</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="579"/>
+        <location filename="../../modules/convert/workers.py" line="639"/>
         <source>Images</source>
         <translation>Képek</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="580"/>
+        <location filename="../../modules/convert/workers.py" line="640"/>
         <source>Audios</source>
         <translation>Hangok</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="580"/>
+        <location filename="../../modules/convert/workers.py" line="640"/>
         <source>Vidéos</source>
         <translation>Videók</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="631"/>
+        <location filename="../../modules/convert/workers.py" line="691"/>
         <source>Étape {number}/{steps} · {label}</source>
         <translation>{number}/{steps}. lépés · {label}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="636"/>
+        <location filename="../../modules/convert/workers.py" line="696"/>
         <source>reste ~{time}</source>
         <translation>hátra ~{time}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="51"/>
-        <location filename="../../modules/convert/workers.py" line="702"/>
+        <location filename="../../modules/convert/workers.py" line="1037"/>
+        <source>Vérification des fichiers déjà au format…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/workers.py" line="1041"/>
+        <source>Vérification des fichiers déjà au format : {done}/{total}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="52"/>
+        <location filename="../../modules/convert/workers.py" line="762"/>
         <source>Conversion impossible : {reason}</source>
         <translation>Nem lehet konvertálni: {reason}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="821"/>
+        <location filename="../../modules/convert/workers.py" line="888"/>
         <source>Parallélisme : copies {copy} · images {image} · audios {audio} · vidéos {video} fichier(s) à la fois.</source>
         <translation>Párhuzamosság: másolat {copy} · kép {image} · hang {audio} · videó {video} egyszerre.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="824"/>
+        <location filename="../../modules/convert/workers.py" line="891"/>
         <source>vidéo</source>
         <translation>videó</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="824"/>
+        <location filename="../../modules/convert/workers.py" line="891"/>
         <source>image</source>
         <translation>kép</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="829"/>
+        <location filename="../../modules/convert/workers.py" line="896"/>
         <source>Parallélisme {kind} : {count} × {threads} threads pour {cpus} cœur(s) ; réduisez le nombre de fichiers simultanés ou le réglage Threads pour éviter la surcharge.</source>
         <translation>Párhuzamosság {kind}: {count} × {threads} szál {cpus} maghoz; csökkentse az egyidejű fájlok számát vagy a Szálak beállítást a túlterhelés elkerüléséhez.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="840"/>
+        <location filename="../../modules/convert/workers.py" line="907"/>
         <source>Étape {number}/{steps} : {label} ({count} fichier(s), {parallel} en parallèle).</source>
         <translation>{number}/{steps}. lépés: {label} ({count} fájl, {parallel} párhuzamosan).</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="52"/>
-        <location filename="../../modules/convert/workers.py" line="866"/>
+        <location filename="../../core/history.py" line="53"/>
+        <location filename="../../modules/convert/workers.py" line="933"/>
         <source>{ok} converti(s), {copied} copié(s), {kept} source(s) conservée(s), {skipped} déjà converti(s), {unsupported} non pris en charge, {errors} erreur(s) ; gain : {gain}</source>
         <translation>{ok} konvertálva, {copied} másolva, {kept} forrás megtartva, {skipped} már konvertálva, {unsupported} nem támogatott, {errors} hiba; nyereség: {gain}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="56"/>
-        <location filename="../../modules/convert/workers.py" line="874"/>
+        <location filename="../../core/history.py" line="57"/>
+        <location filename="../../modules/convert/workers.py" line="941"/>
         <source> ; métadonnées Takeout : {ok}, sans JSON : {missing}</source>
         <translation> ; Takeout-metaadatok: {ok}, JSON nélkül: {missing}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="58"/>
-        <location filename="../../modules/convert/workers.py" line="878"/>
+        <location filename="../../core/history.py" line="59"/>
+        <location filename="../../modules/convert/workers.py" line="945"/>
         <source> ; JSON Takeout non recopiés : {count}</source>
         <translation> ; nem másolt Takeout JSON: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="59"/>
-        <location filename="../../modules/convert/workers.py" line="881"/>
+        <location filename="../../core/history.py" line="60"/>
+        <location filename="../../modules/convert/workers.py" line="948"/>
         <source> ; métadonnées d&apos;origine recopiées : {count}</source>
         <translation> ; másolt eredeti metaadatok: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="60"/>
-        <location filename="../../modules/convert/workers.py" line="885"/>
+        <location filename="../../core/history.py" line="61"/>
+        <location filename="../../modules/convert/workers.py" line="952"/>
         <source> ; métadonnées non recopiées : {count}</source>
         <translation> ; nem másolt metaadatok: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="61"/>
-        <location filename="../../modules/convert/workers.py" line="889"/>
+        <location filename="../../core/history.py" line="62"/>
+        <location filename="../../modules/convert/workers.py" line="956"/>
         <source> ; pistes audio ignorées : {count}</source>
         <translation> ; kihagyott hangsávok: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="62"/>
-        <location filename="../../modules/convert/workers.py" line="893"/>
+        <location filename="../../core/history.py" line="63"/>
+        <location filename="../../modules/convert/workers.py" line="960"/>
         <source> ; sous-titres ignorés : {count}</source>
         <translation> ; figyelmen kívül hagyott feliratok: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="63"/>
-        <location filename="../../modules/convert/workers.py" line="897"/>
+        <location filename="../../core/history.py" line="64"/>
+        <location filename="../../modules/convert/workers.py" line="964"/>
         <source> ; champs Takeout non inscriptibles : {count}</source>
         <translation> ; nem írható Takeout-mezők: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1015"/>
+        <location filename="../../modules/convert/workers.py" line="1105"/>
         <source>JSON Takeout</source>
         <translation>JSON Takeout</translation>
     </message>
@@ -1746,7 +1773,7 @@ Törli őket? A következő átalakításnál újra létrejönnek; más fájl ne
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1892"/>
+        <location filename="../../ui/controls.py" line="1932"/>
         <source>Copié</source>
         <translation>Másolat</translation>
     </message>
@@ -1754,12 +1781,12 @@ Törli őket? A következő átalakításnál újra létrejönnek; más fájl ne
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2274"/>
+        <location filename="../../ui/controls.py" line="2485"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Kattintson az indításhoz 10 másodperc múlva. Kattintson ismét, vagy tartsa lenyomva a gombot a visszaszámlálás megszakításához.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2473"/>
+        <location filename="../../ui/controls.py" line="2684"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Hátralévő idő: {seconds} mp</translation>
     </message>
@@ -1767,12 +1794,12 @@ Törli őket? A következő átalakításnál újra létrejönnek; más fájl ne
 <context>
     <name>Crash</name>
     <message>
-        <location filename="../../core/crash.py" line="27"/>
+        <location filename="../../core/crash.py" line="33"/>
         <source>Erreur inattendue</source>
         <translation>Váratlan hiba</translation>
     </message>
     <message>
-        <location filename="../../core/crash.py" line="28"/>
+        <location filename="../../core/crash.py" line="34"/>
         <source>Azimut a rencontré une erreur inattendue. Le détail a été écrit dans le journal ; vous pouvez l&apos;envoyer avec « Exporter un diagnostic ».</source>
         <translation>A Azimut váratlan hibát észlelt. A részletet megírták az újságban; „Diagnosztika exportálása”-val küldheti el.</translation>
     </message>
@@ -1818,27 +1845,27 @@ Törli őket? A következő átalakításnál újra létrejönnek; más fájl ne
 <context>
     <name>DedupModel</name>
     <message>
-        <location filename="../../modules/dedup/model.py" line="244"/>
+        <location filename="../../modules/dedup/model.py" line="245"/>
         <source>Aucun fichier à modifier.</source>
         <translation>Nincsenek módosítandó fájlok.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/model.py" line="248"/>
+        <location filename="../../modules/dedup/model.py" line="249"/>
         <source>Refusé : « {name} » est dans un dossier protégé.</source>
         <translation>Elutasítva: A „{name}” védett mappában található.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/model.py" line="252"/>
+        <location filename="../../modules/dedup/model.py" line="253"/>
         <source>Action inconnue : {action}</source>
         <translation>Ismeretlen művelet: {action}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/model.py" line="264"/>
+        <location filename="../../modules/dedup/model.py" line="265"/>
         <source>Fichier absent du groupe.</source>
         <translation>A fájl hiányzik a csoportból.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/model.py" line="271"/>
+        <location filename="../../modules/dedup/model.py" line="272"/>
         <source>« {name} » gardé ; {count} autre(s) proposé(s) à la suppression.</source>
         <translation>„{name}” megtartva; {count} egyéb törlésre javasolt(ok).</translation>
     </message>
@@ -1846,43 +1873,43 @@ Törli őket? A következő átalakításnál újra létrejönnek; más fájl ne
 <context>
     <name>DedupStats</name>
     <message>
-        <location filename="../../core/history.py" line="64"/>
+        <location filename="../../core/history.py" line="65"/>
         <location filename="../../modules/dedup/engine.py" line="260"/>
         <source>{count} identique(s)</source>
         <translation>{count} azonos</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="65"/>
+        <location filename="../../core/history.py" line="66"/>
         <location filename="../../modules/dedup/engine.py" line="261"/>
         <source>{count} similaire(s)</source>
         <translation>{count} hasonló</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="66"/>
+        <location filename="../../core/history.py" line="67"/>
         <location filename="../../modules/dedup/engine.py" line="264"/>
         <source>{count} ignoré(s) (taille)</source>
         <translation>{count} figyelmen kívül hagyott(ok) (méret)</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="67"/>
+        <location filename="../../core/history.py" line="68"/>
         <location filename="../../modules/dedup/engine.py" line="267"/>
         <source>{count} Live Photo(s)</source>
         <translation>{count} Live Photo</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="68"/>
+        <location filename="../../core/history.py" line="69"/>
         <location filename="../../modules/dedup/engine.py" line="270"/>
         <source>{count} modifié(s)</source>
         <translation>{count} módosított</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="69"/>
+        <location filename="../../core/history.py" line="70"/>
         <location filename="../../modules/dedup/engine.py" line="273"/>
         <source>{count} dossier(s) illisible(s)</source>
         <translation>{count} olvashatatlan mappá(k)</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="70"/>
+        <location filename="../../core/history.py" line="71"/>
         <location filename="../../modules/dedup/engine.py" line="276"/>
         <source>{scanned} fichier(s) analysé(s), {groups} groupe(s) ({kinds}), gain libérable : {gain}</source>
         <translation>{scanned} fájl elemezve, {groups} csoport ({kinds}), felszabadítható nyereség: {gain}</translation>
@@ -1891,12 +1918,12 @@ Törli őket? A következő átalakításnál újra létrejönnek; más fájl ne
 <context>
     <name>DedupWindow</name>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1723"/>
+        <location filename="../../modules/dedup/window.py" line="1725"/>
         <source>Choisir le journal d&apos;une quarantaine</source>
         <translation>A karantén naplójának kiválasztása</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1724"/>
+        <location filename="../../modules/dedup/window.py" line="1726"/>
         <source>Journal (journal.csv);;Fichiers CSV (*.csv)</source>
         <translation>Napló (journal.csv);;CSV-fájlok (*.csv)</translation>
     </message>
@@ -2403,12 +2430,32 @@ Kattintson a lakat kinyitásához vagy bezárásához.</translation>
         <translation>A beállítások vagy mappák megváltoztak a keresés óta: futtassa újra a keresést a naprakész eredményekért.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1770"/>
+        <location filename="../../modules/dedup/window.py" line="1739"/>
+        <source>Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).
+
+La restauration ne pourra écrire que dans le dossier de destination que vous choisirez.
+Ne continuez que si vous faites entièrement confiance à ce journal.
+
+Restaurer ?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1746"/>
+        <source>Choisir le dossier de destination de la restauration</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1749"/>
+        <source>Restauration annulée : aucun dossier de destination choisi.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1780"/>
         <source>Export impossible : {error}</source>
         <translation>Exportálás lehetetlen: {error}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1772"/>
+        <location filename="../../modules/dedup/window.py" line="1782"/>
         <source>Rapport exporté ({rows} ligne(s)) : {path}</source>
         <translation>Exportált jelentés ({rows} sor(ok)): {path}</translation>
     </message>
@@ -2706,85 +2753,72 @@ Ez a művelet visszafordíthatatlan.</translation>
         <translation>Sikertelen alkalmazás: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1692"/>
+        <location filename="../../modules/dedup/window.py" line="1693"/>
         <source>Journal de quarantaine : {path}</source>
         <translation>Karanténnapló: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1694"/>
+        <location filename="../../modules/dedup/window.py" line="1696"/>
         <source>{count} dossier(s) vidé(s) supprimé(s).</source>
         <translation>{count} kiürített mappa(k) törölve.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1698"/>
+        <location filename="../../modules/dedup/window.py" line="1700"/>
         <source>{skipped} fichier(s) ignoré(s) par sécurité, {errors} erreur(s) : consultez le journal.</source>
         <translation>A biztonsági okokból figyelmen kívül hagyott {skipped} fájl(ok), {errors} hiba: nézze meg a naplót.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1702"/>
+        <location filename="../../modules/dedup/window.py" line="1704"/>
         <source>Libéré : {size}. Relancez une analyse pour actualiser les résultats.</source>
         <translation>Megjelenés: {size}. Futtasson újra egy vizsgálatot az eredmények frissítéséhez.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1706"/>
+        <location filename="../../modules/dedup/window.py" line="1708"/>
         <source>Envoyé à la corbeille : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>Kukába küldve: {size} (még nem adták ki). Futtasson újra egy vizsgálatot az eredmények frissítéséhez.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1711"/>
+        <location filename="../../modules/dedup/window.py" line="1713"/>
         <source>Déplacé en quarantaine : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>Karanténba helyezve: {size} (még nem adták ki). Futtasson újra egy vizsgálatot az eredmények frissítéséhez.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1734"/>
+        <location filename="../../modules/dedup/window.py" line="1738"/>
         <source>Journal non vérifiable</source>
         <translation>Nem ellenőrizhető napló</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1735"/>
-        <source>Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).
-
-La restauration déplacera des fichiers vers les emplacements qu&apos;il indique. Ne continuez que si vous faites entièrement confiance à ce journal.
-
-Restaurer ?</source>
-        <translation>Ez a napló nem tartalmazza az elemzett mappák listáját (importált vagy régebbi napló).
-
-A visszaállítás a jelzett helyekre mozgatja a fájlokat. Csak akkor folytassa, ha teljesen megbízik ebben a naplóban.
-
-Visszaállítás?</translation>
-    </message>
-    <message>
-        <location filename="../../modules/dedup/window.py" line="1739"/>
+        <location filename="../../modules/dedup/window.py" line="1743"/>
         <source>Restauration annulée : journal non vérifiable.</source>
         <translation>Visszaállítás megszakítva: a napló nem ellenőrizhető.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1747"/>
+        <location filename="../../modules/dedup/window.py" line="1757"/>
         <source>Restauration terminée. Relancez une analyse pour actualiser les résultats.</source>
         <translation>A helyreállítás befejeződött. Futtasson újra egy vizsgálatot az eredmények frissítéséhez.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1749"/>
+        <location filename="../../modules/dedup/window.py" line="1759"/>
         <source>Échec de la restauration : {message}</source>
         <translation>A visszaállítás sikertelen: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1750"/>
+        <location filename="../../modules/dedup/window.py" line="1760"/>
         <source>Restauration interrompue.</source>
         <translation>A helyreállítás megszakadt.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1760"/>
+        <location filename="../../modules/dedup/window.py" line="1770"/>
         <source>Aucun résultat à exporter : lancez d&apos;abord une analyse.</source>
         <translation>Nincs exportálandó eredmény: először futtasson egy elemzést.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1763"/>
+        <location filename="../../modules/dedup/window.py" line="1773"/>
         <source>Exporter le rapport</source>
         <translation>Jelentés exportálása</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1764"/>
+        <location filename="../../modules/dedup/window.py" line="1774"/>
         <source>Fichiers CSV (*.csv)</source>
         <translation>CSV-fájlok (*.csv)</translation>
     </message>
@@ -2914,62 +2948,62 @@ Visszaállítás?</translation>
 <context>
     <name>History</name>
     <message>
-        <location filename="../../core/history.py" line="28"/>
+        <location filename="../../core/history.py" line="29"/>
         <source>Conversion</source>
         <translation>Konvertálás</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="29"/>
+        <location filename="../../core/history.py" line="30"/>
         <source>Vérification</source>
         <translation>Ellenőrzés</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="30"/>
+        <location filename="../../core/history.py" line="31"/>
         <source>Analyse</source>
         <translation>Elemzés</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="31"/>
+        <location filename="../../core/history.py" line="32"/>
         <source>Application</source>
         <translation>Alkalmazás</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="32"/>
+        <location filename="../../core/history.py" line="33"/>
         <source>Annulation</source>
         <translation>Visszavonás</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="33"/>
+        <location filename="../../core/history.py" line="34"/>
         <source>Réinjection Takeout</source>
         <translation>Takeout-visszaírás</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="34"/>
+        <location filename="../../core/history.py" line="35"/>
         <source>Annulation Takeout</source>
         <translation>Takeout visszavonása</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="35"/>
+        <location filename="../../core/history.py" line="36"/>
         <source>Modification des métadonnées</source>
         <translation>Metaadat-módosítás</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="36"/>
+        <location filename="../../core/history.py" line="37"/>
         <source>Annulation des métadonnées</source>
         <translation>Metaadatok visszavonása</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="37"/>
+        <location filename="../../core/history.py" line="38"/>
         <source>Comparaison de dossiers</source>
         <translation>Mappák összehasonlítása</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="38"/>
+        <location filename="../../core/history.py" line="39"/>
         <source>Renommage par date</source>
         <translation>Átnevezés dátum szerint</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="39"/>
+        <location filename="../../core/history.py" line="40"/>
         <source>Annulation du renommage</source>
         <translation>Átnevezés visszavonása</translation>
     </message>
@@ -3060,7 +3094,7 @@ Visszaállítás?</translation>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2001"/>
+        <location filename="../../ui/controls.py" line="2160"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Nyomja meg és tartsa lenyomva a gombot a megerősítéshez.</translation>
     </message>
@@ -3068,7 +3102,7 @@ Visszaállítás?</translation>
 <context>
     <name>ImagePreview</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="1059"/>
+        <location filename="../../ui/media_preview.py" line="1197"/>
         <source>Chargement…</source>
         <translation>Betöltés…</translation>
     </message>
@@ -3165,233 +3199,233 @@ Visszaállítás?</translation>
 <context>
     <name>ModuleWindow</name>
     <message>
-        <location filename="../../ui/module_window.py" line="239"/>
-        <location filename="../../ui/module_window.py" line="566"/>
-        <location filename="../../ui/module_window.py" line="573"/>
+        <location filename="../../ui/module_window.py" line="241"/>
+        <location filename="../../ui/module_window.py" line="574"/>
+        <location filename="../../ui/module_window.py" line="581"/>
         <source>Journal</source>
         <translation>napló</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="240"/>
+        <location filename="../../ui/module_window.py" line="242"/>
         <source>Afficher ou masquer le journal</source>
         <translation>A napló megjelenítése vagy elrejtése</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="69"/>
-        <location filename="../../ui/module_window.py" line="244"/>
-        <location filename="../../ui/module_window.py" line="462"/>
+        <location filename="../../ui/module_window.py" line="70"/>
+        <location filename="../../ui/module_window.py" line="246"/>
+        <location filename="../../ui/module_window.py" line="470"/>
         <source>Aide</source>
         <translation>Segítség</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="66"/>
-        <location filename="../../ui/module_window.py" line="435"/>
+        <location filename="../../ui/module_window.py" line="67"/>
+        <location filename="../../ui/module_window.py" line="443"/>
         <source>Afficher / masquer le journal</source>
         <translation>Napló megjelenítése/elrejtése</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="67"/>
-        <location filename="../../ui/module_window.py" line="437"/>
+        <location filename="../../ui/module_window.py" line="68"/>
+        <location filename="../../ui/module_window.py" line="445"/>
         <source>Basculer entre thème sombre et clair</source>
         <translation>Váltás a sötét és a világos téma között</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="245"/>
+        <location filename="../../ui/module_window.py" line="247"/>
         <source>Aide et raccourcis</source>
         <translation>Súgó és parancsikonok</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="346"/>
-        <location filename="../../ui/module_window.py" line="449"/>
+        <location filename="../../ui/module_window.py" line="348"/>
+        <location filename="../../ui/module_window.py" line="457"/>
         <source>Démarrer</source>
         <translation>Kezdés</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="64"/>
-        <location filename="../../ui/module_window.py" line="347"/>
+        <location filename="../../ui/module_window.py" line="65"/>
+        <location filename="../../ui/module_window.py" line="349"/>
         <source>Démarrer le traitement</source>
         <translation>Indítsa el a feldolgozást</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="351"/>
-        <location filename="../../ui/module_window.py" line="423"/>
-        <location filename="../../ui/module_window.py" line="451"/>
+        <location filename="../../ui/module_window.py" line="353"/>
+        <location filename="../../ui/module_window.py" line="431"/>
+        <location filename="../../ui/module_window.py" line="459"/>
         <source>Annuler</source>
         <translation>Mégsem</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="65"/>
-        <location filename="../../ui/module_window.py" line="352"/>
+        <location filename="../../ui/module_window.py" line="66"/>
+        <location filename="../../ui/module_window.py" line="354"/>
         <source>Annuler le traitement en cours</source>
         <translation>Az aktuális feladat törlése</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="371"/>
+        <location filename="../../ui/module_window.py" line="379"/>
         <source>Principale</source>
         <translation>Fő</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="68"/>
-        <location filename="../../ui/module_window.py" line="382"/>
-        <location filename="../../ui/module_window.py" line="395"/>
+        <location filename="../../ui/module_window.py" line="69"/>
+        <location filename="../../ui/module_window.py" line="390"/>
+        <location filename="../../ui/module_window.py" line="403"/>
         <source>Préférences…</source>
         <translation>Beállítások…</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="53"/>
-        <location filename="../../ui/module_window.py" line="76"/>
+        <location filename="../../ui/module_window.py" line="77"/>
         <source>Date</source>
         <translation>Dátum</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="77"/>
+        <location filename="../../ui/module_window.py" line="78"/>
         <source>Action</source>
         <translation>Akció</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="78"/>
+        <location filename="../../ui/module_window.py" line="79"/>
         <source>Résumé</source>
         <translation>Összegzés</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="79"/>
+        <location filename="../../ui/module_window.py" line="80"/>
         <source>Réussis</source>
         <translation>Sikerül</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="80"/>
+        <location filename="../../ui/module_window.py" line="81"/>
         <source>Erreurs</source>
         <translation>Hibák</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="172"/>
+        <location filename="../../ui/module_window.py" line="173"/>
         <source>Traitement en cours…</source>
         <translation>Feldolgozás folyamatban…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="383"/>
+        <location filename="../../ui/module_window.py" line="391"/>
         <source>Langue, thème, taille du texte, outils externes</source>
         <translation>Nyelv, téma, szövegméret, külső eszközök</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="391"/>
+        <location filename="../../ui/module_window.py" line="399"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="392"/>
-        <location filename="../../ui/module_window.py" line="498"/>
+        <location filename="../../ui/module_window.py" line="400"/>
+        <location filename="../../ui/module_window.py" line="506"/>
         <source>À propos d&apos;Azimut</source>
         <translation>Az Azimutról</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="398"/>
+        <location filename="../../ui/module_window.py" line="406"/>
         <source>Vérifier les mises à jour…</source>
         <translation>Frissítések keresése…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="401"/>
+        <location filename="../../ui/module_window.py" line="409"/>
         <source>Quitter</source>
         <translation>Elmenni</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="406"/>
+        <location filename="../../ui/module_window.py" line="414"/>
         <source>Fichier</source>
         <translation>Fájl</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="407"/>
+        <location filename="../../ui/module_window.py" line="415"/>
         <source>Ajouter des fichiers…</source>
         <translation>Fájlok hozzáadása…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="409"/>
+        <location filename="../../ui/module_window.py" line="417"/>
         <source>Ajouter un dossier…</source>
         <translation>Mappa hozzáadása…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="416"/>
+        <location filename="../../ui/module_window.py" line="424"/>
         <source>Édition</source>
         <translation>Kiadás</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="417"/>
-        <location filename="../../ui/module_window.py" line="482"/>
+        <location filename="../../ui/module_window.py" line="425"/>
+        <location filename="../../ui/module_window.py" line="490"/>
         <source>Annuler le dernier renommage</source>
         <translation>Az utolsó átnevezés visszavonása</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="424"/>
+        <location filename="../../ui/module_window.py" line="432"/>
         <source>Rétablir</source>
         <translation>Visszaállítás</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="425"/>
+        <location filename="../../ui/module_window.py" line="433"/>
         <source>Couper</source>
         <translation>Vágott</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="426"/>
+        <location filename="../../ui/module_window.py" line="434"/>
         <source>Copier</source>
         <translation>Másolat</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="427"/>
+        <location filename="../../ui/module_window.py" line="435"/>
         <source>Coller</source>
         <translation>Bot</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="428"/>
+        <location filename="../../ui/module_window.py" line="436"/>
         <source>Tout sélectionner</source>
         <translation>Válassza ki az összeset</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="434"/>
+        <location filename="../../ui/module_window.py" line="442"/>
         <source>Présentation</source>
         <translation>Előadás</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="441"/>
+        <location filename="../../ui/module_window.py" line="449"/>
         <source>Agrandir le texte</source>
         <translation>Szöveg nagyítása</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="444"/>
+        <location filename="../../ui/module_window.py" line="452"/>
         <source>Réduire le texte</source>
         <translation>Szöveg csökkentése</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="448"/>
+        <location filename="../../ui/module_window.py" line="456"/>
         <source>Traitement</source>
         <translation>Kezelés</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="454"/>
+        <location filename="../../ui/module_window.py" line="462"/>
         <source>Fenêtre</source>
         <translation>Ablak</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="455"/>
+        <location filename="../../ui/module_window.py" line="463"/>
         <source>Réduire</source>
         <translation>Csökkentse</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="458"/>
+        <location filename="../../ui/module_window.py" line="466"/>
         <source>Zoom</source>
         <translation>Zoomolás</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="463"/>
+        <location filename="../../ui/module_window.py" line="471"/>
         <source>Raccourcis clavier</source>
         <translation>Billentyűparancsok</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="491"/>
+        <location filename="../../ui/module_window.py" line="499"/>
         <source>Vider la liste</source>
         <translation>Lista törlése</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="492"/>
+        <location filename="../../ui/module_window.py" line="500"/>
         <source>Voulez-vous vraiment vider la liste ?
 
 Les fichiers ne seront pas modifiés.</source>
@@ -3400,103 +3434,103 @@ Les fichiers ne seront pas modifiés.</source>
 A fájlok nem módosulnak.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="567"/>
+        <location filename="../../ui/module_window.py" line="575"/>
         <source>Historique</source>
         <translation>Történelem</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="569"/>
+        <location filename="../../ui/module_window.py" line="577"/>
         <source>Effacer le journal</source>
         <translation>Napló törlése</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="765"/>
+        <location filename="../../ui/module_window.py" line="782"/>
         <source>{name} est introuvable.
 Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>{name} nem található.
 ITelepítse, vagy állítsa be az elérési utat a Beállításokban.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="814"/>
+        <location filename="../../ui/module_window.py" line="831"/>
         <source>Un traitement est déjà en cours : nouvelle demande ignorée.</source>
         <translation>Egy feladat már fut: az új kérést figyelmen kívül hagyták.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="897"/>
+        <location filename="../../ui/module_window.py" line="920"/>
         <source>Annulation demandée…</source>
         <translation>Törlés kérve…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="936"/>
-        <location filename="../../ui/module_window.py" line="1055"/>
+        <location filename="../../ui/module_window.py" line="959"/>
+        <location filename="../../ui/module_window.py" line="1078"/>
         <source>Traitement terminé.</source>
         <translation>Feldolgozás befejeződött.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="45"/>
-        <location filename="../../ui/module_window.py" line="941"/>
+        <location filename="../../core/history.py" line="46"/>
+        <location filename="../../ui/module_window.py" line="964"/>
         <source>Traitement annulé.</source>
         <translation>Feldolgozás megszakítva.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="946"/>
+        <location filename="../../ui/module_window.py" line="969"/>
         <source>Échec du traitement : {message}</source>
         <translation>A feldolgozás sikertelen: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1048"/>
+        <location filename="../../ui/module_window.py" line="1071"/>
         <source>Erreur interne : {error}</source>
         <translation>Belső hiba: {error}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="46"/>
-        <location filename="../../ui/module_window.py" line="1059"/>
+        <location filename="../../core/history.py" line="47"/>
+        <location filename="../../ui/module_window.py" line="1082"/>
         <source>Échec : {reason}</source>
         <translation>Sikertelen: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1256"/>
+        <location filename="../../ui/module_window.py" line="1307"/>
         <source>Entrée</source>
         <translation>Bejárat</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1257"/>
+        <location filename="../../ui/module_window.py" line="1308"/>
         <source>Échap</source>
         <translation>Menekülés</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1265"/>
+        <location filename="../../ui/module_window.py" line="1316"/>
         <source>Plein écran</source>
         <translation>Teljes képernyő</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1270"/>
+        <location filename="../../ui/module_window.py" line="1321"/>
         <source>Aide — {name}</source>
         <translation>Súgó — {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1291"/>
+        <location filename="../../ui/module_window.py" line="1342"/>
         <source>{app} · version {version}</source>
         <translation>{app} · {version} verzió</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="412"/>
-        <location filename="../../ui/module_window.py" line="1301"/>
+        <location filename="../../ui/module_window.py" line="420"/>
+        <location filename="../../ui/module_window.py" line="1352"/>
         <source>Fermer</source>
         <translation>Bezárás</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1306"/>
+        <location filename="../../ui/module_window.py" line="1357"/>
         <source>Ouvrir les conseils : {section}</source>
         <translation>Tippek megnyitása: {section}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1397"/>
+        <location filename="../../ui/module_window.py" line="1448"/>
         <source>Un traitement est en cours : dépôt ignoré.</source>
         <translation>Egy job fut: a drop ignored.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1429"/>
+        <location filename="../../ui/module_window.py" line="1480"/>
         <source>Fermeture reportée : le traitement doit s&apos;arrêter.</source>
         <translation>Lezárás elhalasztva: a feldolgozást le kell állítani.</translation>
     </message>
@@ -3586,32 +3620,33 @@ ITelepítse, vagy állítsa be az elérési utat a Beállításokban.</translati
 <context>
     <name>OpenFileButton</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="978"/>
+        <location filename="../../ui/media_preview.py" line="1049"/>
         <source>Ouvre le fichier sélectionné dans l&apos;application associée du système (lecteur vidéo, visionneuse d&apos;images, lecteur PDF…).</source>
         <translation>Megnyitja a kiválasztott fájlt a kapcsolódó rendszeralkalmazásban (videolejátszó, képnézegető, PDF-olvasó stb.).</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="994"/>
+        <location filename="../../ui/media_preview.py" line="1069"/>
         <source>Ouvrir dans une application</source>
         <translation>Megnyitás egy alkalmazásban</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="992"/>
+        <location filename="../../ui/media_preview.py" line="1068"/>
+        <location filename="../../ui/media_preview.py" line="1136"/>
         <source>Afficher le dossier</source>
         <translation>Mappa megjelenítése</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1008"/>
+        <location filename="../../ui/media_preview.py" line="1143"/>
         <source>Impossible d&apos;ouvrir : {target}</source>
         <translation>Nem nyitható: {target}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1010"/>
+        <location filename="../../ui/media_preview.py" line="1145"/>
         <source>Ouverture impossible</source>
         <translation>Nem lehet megnyitni</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1011"/>
+        <location filename="../../ui/media_preview.py" line="1146"/>
         <source>Aucune application n&apos;est associée à ce fichier :
 {name}</source>
         <translation>Nincs alkalmazás társítva ehhez a fájlhoz:
@@ -3742,7 +3777,7 @@ ITelepítse, vagy állítsa be az elérési utat a Beállításokban.</translati
         <translation>✔ {source}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1221"/>
+        <location filename="../../ui/preferences_dialog.py" line="1223"/>
         <source>Préférences</source>
         <translation>Beállítások</translation>
     </message>
@@ -3750,12 +3785,12 @@ ITelepítse, vagy állítsa be az elérési utat a Beállításokban.</translati
 <context>
     <name>PreferencesPage</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="701"/>
+        <location filename="../../ui/preferences_dialog.py" line="703"/>
         <source>… non vérifié</source>
         <translation>…nem ellenőrizve</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="827"/>
+        <location filename="../../ui/preferences_dialog.py" line="829"/>
         <source>Détection en cours…</source>
         <translation>Felismerés…</translation>
     </message>
@@ -3831,8 +3866,8 @@ ITelepítse, vagy állítsa be az elérési utat a Beállításokban.</translati
     </message>
     <message>
         <location filename="../../ui/theme.py" line="585"/>
-        <source>Neuromorphism</source>
-        <translation>Neuromorphism</translation>
+        <source>Neumorphism</source>
+        <translation>Neumorphism</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1375"/>
@@ -3849,8 +3884,8 @@ ITelepítse, vagy állítsa be az elérési utat a Beállításokban.</translati
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1382"/>
         <location filename="../../ui/preferences_dialog.py" line="190"/>
-        <source>Style de l&apos;interface : Basic garde les surfaces actuelles ; Neuromorphism sculpte les contrôles dans des reliefs doux, à ombres claires et sombres.</source>
-        <translation>Felületstílus: a Basic megtartja a jelenlegi felületeket; a Neuromorphism lágy domborművekké formálja a vezérlőket világos és sötét árnyékokkal.</translation>
+        <source>Style de l&apos;interface : Basic garde les surfaces actuelles ; Neumorphism sculpte les contrôles dans des reliefs doux, à ombres claires et sombres.</source>
+        <translation>Felületstílus: a Basic megtartja a jelenlegi felületeket; a Neumorphism lágy domborművekké formálja a vezérlőket világos és sötét árnyékokkal.</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1387"/>
@@ -3968,86 +4003,86 @@ ITelepítse, vagy állítsa be az elérési utat a Beállításokban.</translati
         <translation>Amíg itt nem módosít egy beállítást, az a rendszer akadálymentesítési beállításait követi, ha elérhető.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="314"/>
+        <location filename="../../ui/preferences_dialog.py" line="316"/>
         <source>Retire Azimut de cet ordinateur (paquet, AppImage, archive, Windows, macOS ou Microsoft Store). Vos préférences, votre historique et vos fichiers ne sont pas supprimés.</source>
         <translation>Távolítsa el az Azimutot erről a számítógépről (csomag, AppImage, archívum, Windows, macOS vagy Microsoft Store). A beállításai, az előzményei és a fájljai nem törlődnek.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="327"/>
-        <location filename="../../ui/preferences_dialog.py" line="348"/>
+        <location filename="../../ui/preferences_dialog.py" line="329"/>
+        <location filename="../../ui/preferences_dialog.py" line="350"/>
         <source>Langue</source>
         <translation>Nyelv</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1357"/>
-        <location filename="../../ui/preferences_dialog.py" line="333"/>
+        <location filename="../../ui/preferences_dialog.py" line="335"/>
         <source>Langue de l&apos;interface</source>
         <translation>Interfész nyelve</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="339"/>
+        <location filename="../../ui/preferences_dialog.py" line="341"/>
         <source>« Automatique » suit la langue du système. Les langues marquées « traduction à venir » n&apos;ont pas encore de catalogue : l&apos;anglais, puis le français, sont utilisés. Le changement prend effet au prochain démarrage d&apos;Azimut.</source>
         <translation>Az „Automatikus” a rendszer nyelvét követi. A „jövő fordítása” megjelölésű nyelveknek még nincs katalógusa: angol, majd francia használatos. A módosítás az Azimut következő indításakor lép életbe.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="352"/>
-        <location filename="../../ui/preferences_dialog.py" line="407"/>
+        <location filename="../../ui/preferences_dialog.py" line="354"/>
+        <location filename="../../ui/preferences_dialog.py" line="409"/>
         <source>Outils externes</source>
         <translation>Külső eszközök</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="354"/>
+        <location filename="../../ui/preferences_dialog.py" line="356"/>
         <source>Un exemplaire embarqué est utilisé en priorité ; sinon le chemin saisi, puis le PATH du système. Les changements sont enregistrés avec « Enregistrer ».</source>
         <translation>A fedélzeti másolatot prioritásként használják; egyébként az elérési út, majd a rendszer PATH. A változtatásokat a „Mentés” gombbal menti a rendszer.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="371"/>
+        <location filename="../../ui/preferences_dialog.py" line="373"/>
         <source>Tous les fichiers (*)</source>
         <translation>Minden fájl (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="362"/>
-        <location filename="../../ui/preferences_dialog.py" line="829"/>
+        <location filename="../../ui/preferences_dialog.py" line="364"/>
+        <location filename="../../ui/preferences_dialog.py" line="831"/>
         <source>Détecter</source>
         <translation>Észlelés</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="440"/>
-        <location filename="../../ui/preferences_dialog.py" line="1175"/>
+        <location filename="../../ui/preferences_dialog.py" line="442"/>
+        <location filename="../../ui/preferences_dialog.py" line="1177"/>
         <source>Préférences enregistrées.</source>
         <translation>Mentett beállítások.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="445"/>
+        <location filename="../../ui/preferences_dialog.py" line="447"/>
         <source>Annuler</source>
         <translation>Mégse</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="449"/>
-        <location filename="../../ui/preferences_dialog.py" line="642"/>
+        <location filename="../../ui/preferences_dialog.py" line="451"/>
+        <location filename="../../ui/preferences_dialog.py" line="644"/>
         <source>Enregistrer</source>
         <translation>Megtakarítás</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1450"/>
         <location filename="../../launcher/welcome_dialog.py" line="1479"/>
-        <location filename="../../ui/preferences_dialog.py" line="585"/>
+        <location filename="../../ui/preferences_dialog.py" line="587"/>
         <source>Automatique (système)</source>
         <translation>Automata (rendszer)</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1482"/>
-        <location filename="../../ui/preferences_dialog.py" line="586"/>
+        <location filename="../../ui/preferences_dialog.py" line="588"/>
         <source>Suit la langue de l&apos;interface du système.</source>
         <translation>Követi a rendszer interfész nyelvét.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="594"/>
+        <location filename="../../ui/preferences_dialog.py" line="596"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: jön a katalógus, angol majd francia.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="642"/>
+        <location filename="../../ui/preferences_dialog.py" line="644"/>
         <source>Enregistrer et relancer</source>
         <translation>Mentés és újraindítás</translation>
     </message>
@@ -4084,8 +4119,8 @@ ITelepítse, vagy állítsa be az elérési utat a Beállításokban.</translati
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="287"/>
-        <location filename="../../ui/preferences_dialog.py" line="323"/>
-        <location filename="../../ui/preferences_dialog.py" line="976"/>
+        <location filename="../../ui/preferences_dialog.py" line="325"/>
+        <location filename="../../ui/preferences_dialog.py" line="978"/>
         <source>Mises à jour</source>
         <translation>Frissítések</translation>
     </message>
@@ -4115,172 +4150,172 @@ ITelepítse, vagy állítsa be az elérési utat a Beállításokban.</translati
         <translation>Régebbi verzió választása…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="309"/>
+        <location filename="../../ui/preferences_dialog.py" line="311"/>
         <source>Désinstaller Azimut…</source>
         <translation>Azimut eltávolítása…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="645"/>
+        <location filename="../../ui/preferences_dialog.py" line="647"/>
         <source>Enregistre les préférences et redémarre Azimut pour les appliquer.</source>
         <translation>Menti a beállításokat, és újraindítja a Azimut alkalmazást.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="724"/>
+        <location filename="../../ui/preferences_dialog.py" line="726"/>
         <source>… vérification</source>
         <translation>… ellenőrzés</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="725"/>
+        <location filename="../../ui/preferences_dialog.py" line="727"/>
         <source>Exécution du binaire saisi pour lire sa version.</source>
         <translation>A beírt bináris futtatása a verziójának olvasásához.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="774"/>
+        <location filename="../../ui/preferences_dialog.py" line="776"/>
         <source>✔ saisi</source>
         <translation>✔ beírva</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="775"/>
+        <location filename="../../ui/preferences_dialog.py" line="777"/>
         <source>Chemin saisi, pas encore enregistré.</source>
         <translation>Útvonal megadva, még nincs mentve.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="777"/>
+        <location filename="../../ui/preferences_dialog.py" line="779"/>
         <source>✖ chemin saisi inutilisable</source>
         <translation>✖ a megadott útvonal használhatatlan</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="778"/>
+        <location filename="../../ui/preferences_dialog.py" line="780"/>
         <source>Le fichier saisi n&apos;a pas pu être exécuté.</source>
         <translation>A beírt fájlt nem lehetett végrehajtani.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="839"/>
+        <location filename="../../ui/preferences_dialog.py" line="841"/>
         <source>✖ détection impossible</source>
         <translation>✖ észlelés lehetetlen</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="840"/>
+        <location filename="../../ui/preferences_dialog.py" line="842"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>Az észlelés nem sikerült (lásd a naplót).</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="977"/>
+        <location filename="../../ui/preferences_dialog.py" line="979"/>
         <source>Les anciennes versions ne sont pas proposées pour cette installation.</source>
         <translation>Ehhez a telepítéshez nem ajánlunk régebbi verziókat.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="997"/>
+        <location filename="../../ui/preferences_dialog.py" line="999"/>
         <source>Le gestionnaire de paquets requis ou l&apos;autorisation administrateur est indisponible. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>A szükséges csomagkezelő vagy a rendszergazdai jogosultság nem érhető el. Távolítsa el az Azimutot a csomagkezelőjével.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="999"/>
+        <location filename="../../ui/preferences_dialog.py" line="1001"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu désinstaller Azimut.</source>
         <translation>A csomagkezelő nem tudta eltávolítani az Azimutot.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1002"/>
+        <location filename="../../ui/preferences_dialog.py" line="1004"/>
         <source>La désinstallation automatique n&apos;est pas disponible pour cette installation. Supprimez Azimut avec l&apos;outil prévu par votre système ou manuellement.</source>
         <translation>Az automatikus eltávolítás nem érhető el ehhez a telepítéshez. Távolítsa el az Azimutot a rendszere eszközével vagy kézzel.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1007"/>
+        <location filename="../../ui/preferences_dialog.py" line="1009"/>
         <source>Azimut se trouve dans un dossier non modifiable par votre compte. Supprimez-le avec les droits administrateur.</source>
         <translation>Az Azimut olyan mappában van, amelyet a fiókja nem módosíthat. Távolítsa el rendszergazdai jogosultságokkal.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1005"/>
+        <location filename="../../ui/preferences_dialog.py" line="1007"/>
         <source>L&apos;emplacement de l&apos;installation n&apos;a pas pu être vérifié. Supprimez Azimut manuellement.</source>
         <translation>A telepítés helye nem ellenőrizhető. Távolítsa el az Azimutot kézzel.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1010"/>
+        <location filename="../../ui/preferences_dialog.py" line="1012"/>
         <source>Le paquet système de cette installation n&apos;a pas pu être identifié. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>A telepítés rendszercsomagja nem azonosítható. Távolítsa el az Azimutot a csomagkezelőjével.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1015"/>
+        <location filename="../../ui/preferences_dialog.py" line="1017"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>A rendszergazdai jogosultság megtagadva vagy megszakítva.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1017"/>
+        <location filename="../../ui/preferences_dialog.py" line="1019"/>
         <source>La désinstallation a dépassé le délai imparti.</source>
         <translation>Az eltávolítás túllépte az időkorlátot.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1021"/>
+        <location filename="../../ui/preferences_dialog.py" line="1023"/>
         <source>Azimut est installé depuis le Microsoft Store : désinstallez-le dans Paramètres → Applications.</source>
         <translation>Az Azimut a Microsoft Store-ból származik: távolítsa el a Beállítások → Alkalmazások menüben.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1028"/>
+        <location filename="../../ui/preferences_dialog.py" line="1030"/>
         <source>La désinstallation a échoué.</source>
         <translation>Az eltávolítás sikertelen.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1053"/>
-        <location filename="../../ui/preferences_dialog.py" line="1068"/>
-        <location filename="../../ui/preferences_dialog.py" line="1092"/>
-        <location filename="../../ui/preferences_dialog.py" line="1102"/>
-        <location filename="../../ui/preferences_dialog.py" line="1108"/>
-        <location filename="../../ui/preferences_dialog.py" line="1114"/>
+        <location filename="../../ui/preferences_dialog.py" line="1055"/>
+        <location filename="../../ui/preferences_dialog.py" line="1070"/>
+        <location filename="../../ui/preferences_dialog.py" line="1094"/>
+        <location filename="../../ui/preferences_dialog.py" line="1104"/>
+        <location filename="../../ui/preferences_dialog.py" line="1110"/>
+        <location filename="../../ui/preferences_dialog.py" line="1116"/>
         <source>Désinstaller Azimut</source>
         <translation>Azimut eltávolítása</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1054"/>
+        <location filename="../../ui/preferences_dialog.py" line="1056"/>
         <source>Un traitement est en cours. Terminez-le avant de désinstaller Azimut.</source>
         <translation>Egy feladat fut. Fejezze be, mielőtt eltávolítja az Azimutot.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1072"/>
+        <location filename="../../ui/preferences_dialog.py" line="1074"/>
         <source>Désinstaller le paquet « {package} » avec le gestionnaire de paquets de votre système ? Une autorisation administrateur sera demandée. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Eltávolítja a(z) « {package} » csomagot a rendszer csomagkezelőjével? Rendszergazdai jogosultságot kér a rendszer. A beállításai és a fájljai nem törlődnek.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1077"/>
+        <location filename="../../ui/preferences_dialog.py" line="1079"/>
         <source>Supprimer le fichier AppImage « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Törli a(z) « {path} » AppImage-fájlt? A beállításai és a fájljai nem törlődnek.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1081"/>
+        <location filename="../../ui/preferences_dialog.py" line="1083"/>
         <source>Lancer le désinstalleur Windows d&apos;Azimut ? Azimut va se fermer. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Elindítja az Azimut Windows-eltávolítóját? Az Azimut bezárul. A beállításai és a fájljai nem törlődnek.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1085"/>
+        <location filename="../../ui/preferences_dialog.py" line="1087"/>
         <source>Déplacer « {path} » dans la Corbeille ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Áthelyezi a(z) « {path} » elemet a Lomtárba? A beállításai és a fájljai nem törlődnek.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1089"/>
+        <location filename="../../ui/preferences_dialog.py" line="1091"/>
         <source>Supprimer le dossier d&apos;installation « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Törli a(z) « {path} » telepítési mappát? A beállításai és a fájljai nem törlődnek.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1103"/>
+        <location filename="../../ui/preferences_dialog.py" line="1105"/>
         <source>La désinstallation a échoué : {message}</source>
         <translation>Az eltávolítás sikertelen: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1109"/>
+        <location filename="../../ui/preferences_dialog.py" line="1111"/>
         <source>Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés.</source>
         <translation>Az Azimut eltávolítva. A beállításai és a fájljai megmaradtak.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1115"/>
+        <location filename="../../ui/preferences_dialog.py" line="1117"/>
         <source>La suppression n&apos;a pas pu être lancée. Supprimez Azimut manuellement : {path}</source>
         <translation>Az eltávolítás nem indítható el. Távolítsa el az Azimutot kézzel: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1153"/>
+        <location filename="../../ui/preferences_dialog.py" line="1155"/>
         <source>Enregistrement impossible : {reason}</source>
         <translation>Nem menthető: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1154"/>
+        <location filename="../../ui/preferences_dialog.py" line="1156"/>
         <source>erreur d&apos;écriture</source>
         <translation>írási hiba</translation>
     </message>
@@ -4589,13 +4624,13 @@ ITelepítse, vagy állítsa be az elérési utat a Beállításokban.</translati
 <context>
     <name>ReadWorker</name>
     <message>
-        <location filename="../../modules/tags/workers.py" line="427"/>
+        <location filename="../../modules/tags/workers.py" line="500"/>
         <source>Recherche des fichiers…</source>
         <translation>Fájlok keresése…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="93"/>
-        <location filename="../../modules/tags/workers.py" line="485"/>
+        <location filename="../../core/history.py" line="94"/>
+        <location filename="../../modules/tags/workers.py" line="560"/>
         <source>{ok} fichier(s) lu(s), {errors} erreur(s)</source>
         <translation>{ok} fájl beolvasva, {errors} hiba</translation>
     </message>
@@ -4720,8 +4755,8 @@ ITelepítse, vagy állítsa be az elérési utat a Beállításokban.</translati
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="140"/>
-        <location filename="../../modules/rename/window.py" line="866"/>
-        <location filename="../../modules/rename/window.py" line="947"/>
+        <location filename="../../modules/rename/window.py" line="870"/>
+        <location filename="../../modules/rename/window.py" line="951"/>
         <source>Annuler le dernier renommage</source>
         <translation>Az utolsó átnevezés visszavonása</translation>
     </message>
@@ -4992,17 +5027,17 @@ A tartalom vagy a metaadatok nem módosulnak; az utolsó átnevezés törlése t
         <translation>{count} fájl(ok) átnevezése</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="935"/>
+        <location filename="../../modules/rename/window.py" line="939"/>
         <source>Aucun fichier à restaurer : les fichiers du dernier renommage sont introuvables.</source>
         <translation>Nincsenek visszaállítandó fájlok: a legutóbbi átnevezésből származó fájlok nem találhatók.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="937"/>
+        <location filename="../../modules/rename/window.py" line="941"/>
         <source>Rien à annuler</source>
         <translation>Nincs mit törölni</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="936"/>
+        <location filename="../../modules/rename/window.py" line="940"/>
         <source>Aucun renommage à annuler.</source>
         <translation>Nincs átnevezés a visszavonáshoz.</translation>
     </message>
@@ -5012,37 +5047,37 @@ A tartalom vagy a metaadatok nem módosulnak; az utolsó átnevezés törlése t
         <translation>Átnevezéshez húzzon ide fájlokat vagy fényképeket, videókat vagy hangfájlokat tartalmazó mappákat</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="941"/>
+        <location filename="../../modules/rename/window.py" line="945"/>
         <source>Rendre leur ancien nom aux {count} fichier(s) renommés le {date} ?</source>
         <translation>Visszaállítja a(z) {date} napon átnevezett {count} fájlt a régi nevükre?</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="944"/>
+        <location filename="../../modules/rename/window.py" line="948"/>
         <source>{count} fichier(s) introuvable(s) seront ignorés et conservés pour plus tard.</source>
         <translation>A nem található {count} fájl(oka)t figyelmen kívül hagyja, és későbbre megőrzi.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="978"/>
+        <location filename="../../modules/rename/window.py" line="982"/>
         <source>Rien à exporter</source>
         <translation>Nincs mit exportálni</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="979"/>
+        <location filename="../../modules/rename/window.py" line="983"/>
         <source>Aucun résultat d&apos;analyse.</source>
         <translation>Nincsenek elemzési eredmények.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="982"/>
+        <location filename="../../modules/rename/window.py" line="986"/>
         <source>Exporter le plan</source>
         <translation>Terv exportálása</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="982"/>
+        <location filename="../../modules/rename/window.py" line="986"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="990"/>
+        <location filename="../../modules/rename/window.py" line="994"/>
         <source>Erreur</source>
         <translation>Hiba</translation>
     </message>
@@ -5050,23 +5085,23 @@ A tartalom vagy a metaadatok nem módosulnak; az utolsó átnevezés törlése t
 <context>
     <name>ScanWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="161"/>
+        <location filename="../../modules/convert/workers.py" line="173"/>
         <source>Analyse des fichiers…</source>
         <translation>Fájlok elemzése…</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/workers.py" line="158"/>
+        <location filename="../../modules/rename/workers.py" line="187"/>
         <source>Recherche des fichiers…</source>
         <translation>Fájlok keresése…</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/workers.py" line="196"/>
+        <location filename="../../modules/rename/workers.py" line="225"/>
         <source>Lecture des dates de prise de vue…</source>
         <translation>Felvételi dátumok olvasása…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="81"/>
-        <location filename="../../modules/rename/workers.py" line="205"/>
+        <location filename="../../core/history.py" line="82"/>
+        <location filename="../../modules/rename/workers.py" line="234"/>
         <source>{dated} avec date de métadonnées, {undated} sans</source>
         <translation>{dated} metaadat-dátummal, {undated} anélkül</translation>
     </message>
@@ -5114,7 +5149,7 @@ A tartalom vagy a metaadatok nem módosulnak; az utolsó átnevezés törlése t
         <translation>almappák</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="207"/>
+        <location filename="../../core/history.py" line="208"/>
         <location filename="../../modules/scope/tree_model.py" line="118"/>
         <location filename="../../modules/scope/treeview.py" line="1509"/>
         <source>fichier</source>
@@ -5339,7 +5374,7 @@ GYERMEKMAPPA: {details2}</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="1023"/>
-        <location filename="../../modules/scope/treeview.py" line="1619"/>
+        <location filename="../../modules/scope/treeview.py" line="1637"/>
         <source>Fichiers dont le contenu manque, diffère ou n&apos;a pas pu être vérifié. Les fichiers identiques renommés ne sont pas comptés.</source>
         <translation>Olyan fájlok, amelyek tartalma hiányzik, eltérő, vagy nem ellenőrizhető. Az átnevezett azonos fájlok nem számítanak bele.</translation>
     </message>
@@ -5374,7 +5409,7 @@ GYERMEKMAPPA: {details2}</translation>
         <translation>Hajtsa be az összes mappát: csak a gyökér marad látható.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="208"/>
+        <location filename="../../core/history.py" line="209"/>
         <location filename="../../modules/scope/treeview.py" line="1507"/>
         <source>dossier</source>
         <translation>ügy</translation>
@@ -5385,149 +5420,173 @@ GYERMEKMAPPA: {details2}</translation>
         <translation>fájlokat</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1523"/>
+        <location filename="../../modules/scope/treeview.py" line="1527"/>
         <source>dossier inaccessible</source>
         <translation>elérhetetlen mappa</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1525"/>
+        <location filename="../../modules/scope/treeview.py" line="1529"/>
         <source>dossiers inaccessibles</source>
         <translation>elérhetetlen mappák</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1535"/>
-        <location filename="../../modules/scope/treeview.py" line="1593"/>
-        <location filename="../../modules/scope/treeview.py" line="1628"/>
+        <location filename="../../modules/scope/treeview.py" line="1539"/>
+        <location filename="../../modules/scope/treeview.py" line="1603"/>
+        <location filename="../../modules/scope/treeview.py" line="1646"/>
         <source>fichier non vérifié</source>
         <translation>ellenőrizetlen fájl</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1537"/>
-        <location filename="../../modules/scope/treeview.py" line="1594"/>
-        <location filename="../../modules/scope/treeview.py" line="1629"/>
+        <location filename="../../modules/scope/treeview.py" line="1541"/>
+        <location filename="../../modules/scope/treeview.py" line="1604"/>
+        <location filename="../../modules/scope/treeview.py" line="1647"/>
         <source>fichiers non vérifiés</source>
         <translation>ellenőrizetlen fájlok</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1526"/>
-        <location filename="../../modules/scope/treeview.py" line="1538"/>
-        <location filename="../../modules/scope/treeview.py" line="1544"/>
+        <location filename="../../modules/scope/treeview.py" line="1530"/>
+        <location filename="../../modules/scope/treeview.py" line="1542"/>
+        <location filename="../../modules/scope/treeview.py" line="1548"/>
         <source>Écart : {count} {noun}</source>
         <translation>Eltérés: {count} {noun}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1541"/>
-        <location filename="../../modules/scope/treeview.py" line="1597"/>
+        <location filename="../../modules/scope/treeview.py" line="1545"/>
+        <location filename="../../modules/scope/treeview.py" line="1611"/>
         <source>fichier différent</source>
         <translation>különböző fájl</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1543"/>
-        <location filename="../../modules/scope/treeview.py" line="1598"/>
+        <location filename="../../modules/scope/treeview.py" line="1547"/>
+        <location filename="../../modules/scope/treeview.py" line="1612"/>
         <source>fichiers différents</source>
         <translation>különböző fájlokat</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1530"/>
-        <location filename="../../modules/scope/treeview.py" line="1548"/>
-        <location filename="../../modules/scope/treeview.py" line="1560"/>
+        <location filename="../../modules/scope/treeview.py" line="1534"/>
+        <location filename="../../modules/scope/treeview.py" line="1552"/>
+        <location filename="../../modules/scope/treeview.py" line="1564"/>
         <source>non vérifié</source>
         <translation>nincs igazolva</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1531"/>
-        <location filename="../../modules/scope/treeview.py" line="1549"/>
-        <location filename="../../modules/scope/treeview.py" line="1561"/>
+        <location filename="../../modules/scope/treeview.py" line="1515"/>
+        <location filename="../../modules/scope/treeview.py" line="1607"/>
+        <location filename="../../modules/scope/treeview.py" line="1650"/>
+        <source>lien symbolique non vérifié</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="1516"/>
+        <location filename="../../modules/scope/treeview.py" line="1608"/>
+        <location filename="../../modules/scope/treeview.py" line="1651"/>
+        <source>liens symboliques non vérifiés</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="1535"/>
+        <location filename="../../modules/scope/treeview.py" line="1553"/>
+        <location filename="../../modules/scope/treeview.py" line="1565"/>
         <source>non vérifiés</source>
         <translation>nincs igazolva</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1555"/>
+        <location filename="../../modules/scope/treeview.py" line="1559"/>
         <source>Écart : {folders} {dossiers} · {files} {fichiers}</source>
         <translation>Eltérés: {folders} {dossiers} · {files} {fichiers}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1576"/>
+        <location filename="../../modules/scope/treeview.py" line="1568"/>
+        <source>Écart : {links}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="1585"/>
         <source>contenu identique</source>
         <translation>azonos tartalommal</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1577"/>
+        <location filename="../../modules/scope/treeview.py" line="1586"/>
         <source>contenus identiques</source>
         <translation>azonos tartalommal</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1579"/>
+        <location filename="../../modules/scope/treeview.py" line="1588"/>
         <source>effectif identique</source>
         <translation>azonos munkaerő</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1580"/>
+        <location filename="../../modules/scope/treeview.py" line="1589"/>
         <source>effectifs identiques</source>
         <translation>azonos munkaerő</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1582"/>
+        <location filename="../../modules/scope/treeview.py" line="1591"/>
         <source>identique</source>
         <translation>azonos</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1583"/>
+        <location filename="../../modules/scope/treeview.py" line="1592"/>
         <source>identiques</source>
         <translation>azonos</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1585"/>
+        <location filename="../../modules/scope/treeview.py" line="1594"/>
         <source>différent</source>
         <translation>különböző</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1585"/>
+        <location filename="../../modules/scope/treeview.py" line="1594"/>
         <source>différents</source>
         <translation>különböző</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1587"/>
+        <location filename="../../modules/scope/treeview.py" line="1596"/>
         <source>absent</source>
         <translation>hiányzó</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1587"/>
+        <location filename="../../modules/scope/treeview.py" line="1596"/>
         <source>absents</source>
         <translation>hiányzó</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1606"/>
+        <location filename="../../modules/scope/treeview.py" line="1621"/>
         <source>Dossiers présents des deux côtés avec les mêmes effectifs par type.</source>
         <translation>Mindkét oldalon található fájlok típus szerint azonos számmal.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1614"/>
+        <location filename="../../modules/scope/treeview.py" line="1629"/>
         <source>Dossiers présents des deux côtés, mais avec une répartition par type différente.</source>
         <translation>A mappák mindkét oldalon jelen vannak, de típusonként eltérő eloszlással.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1645"/>
+        <location filename="../../modules/scope/treeview.py" line="1634"/>
+        <source>Les liens symboliques ne sont pas suivis et restent non vérifiés.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="1667"/>
         <source>Aucune comparaison</source>
         <translation>Nincs összehasonlítás</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1646"/>
+        <location filename="../../modules/scope/treeview.py" line="1668"/>
         <source>Choisissez le dossier mère et le dossier fille, puis lancez la comparaison. Les dossiers apparaîtront ici, avec l&apos;effectif de chaque côté et une couleur par état.</source>
         <translation>Válassza ki a szülőmappát és a gyermekmappát, majd indítsa el az összehasonlítást. A mappák itt jelennek meg, oldalankénti darabszámmal és állapot szerinti színnel.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1667"/>
+        <location filename="../../modules/scope/treeview.py" line="1689"/>
         <source>Aucune différence</source>
         <translation>Nincs különbség</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1669"/>
+        <location filename="../../modules/scope/treeview.py" line="1691"/>
         <source>Arborescence vide</source>
         <translation>Üres fa</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1669"/>
+        <location filename="../../modules/scope/treeview.py" line="1691"/>
         <source>Les dossiers analysés ne contiennent aucun dossier.</source>
         <translation>A beolvasott mappák nem tartalmaznak mappákat.</translation>
     </message>
@@ -5561,85 +5620,85 @@ A negatív szám a gyermekmappából hiányzó elemeket jelzi.</translation>
         <translation>A fájlok mindkét oldalon jelen vannak, de eltérőek.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1516"/>
+        <location filename="../../modules/scope/treeview.py" line="1520"/>
         <source>Écart : 0 — aucun écart vérifié (vidéos non comparées)</source>
         <translation>Eltérés: 0 — nincs ellenőrzött eltérés (a videók nincsenek összehasonlítva)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1572"/>
+        <location filename="../../modules/scope/treeview.py" line="1581"/>
         <source>contenu vérifié identique</source>
         <translation>ellenőrzött azonos tartalom</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1574"/>
+        <location filename="../../modules/scope/treeview.py" line="1583"/>
         <source>contenus vérifiés identiques</source>
         <translation>ellenőrzött azonos tartalmak</translation>
     </message>
     <message>
         <location filename="../../modules/scope/tree_model.py" line="595"/>
-        <location filename="../../modules/scope/treeview.py" line="1609"/>
-        <location filename="../../modules/scope/treeview.py" line="1617"/>
+        <location filename="../../modules/scope/treeview.py" line="1624"/>
+        <location filename="../../modules/scope/treeview.py" line="1632"/>
         <source>Les vidéos ne sont pas comparées.</source>
         <translation>A videók nincsenek összehasonlítva.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1624"/>
+        <location filename="../../modules/scope/treeview.py" line="1642"/>
         <source>Les vidéos ne sont pas vérifiées : leur contenu n&apos;entre pas dans ce total.</source>
         <translation>A videók nincsenek ellenőrizve: a tartalmuk nem számít bele ebbe az összegbe.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1657"/>
+        <location filename="../../modules/scope/treeview.py" line="1679"/>
         <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus vérifiés (vidéos non comparées).</source>
         <translation>Mindkét fa ugyanazokat a mappákat és ugyanazokat az ellenőrzött tartalmakat tartalmazza (a videók nincsenek összehasonlítva).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1602"/>
+        <location filename="../../modules/scope/treeview.py" line="1617"/>
         <source>Dossiers présents des deux côtés dont les fichiers vérifiés ont le même contenu ; les noms peuvent différer.</source>
         <translation>Mindkét oldalon jelen lévő mappák, amelyek ellenőrzött fájljai azonos tartalmúak; a nevek eltérhetnek.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1611"/>
+        <location filename="../../modules/scope/treeview.py" line="1626"/>
         <source>Dossiers présents des deux côtés, mais dont le contenu vérifié ou la répartition par type diffèrent, ou dont un fichier n&apos;a pas pu être vérifié.</source>
         <translation>Mindkét oldalon jelen lévő mappák, de ellenőrzött tartalmuk vagy típus szerinti megoszlásuk eltér, vagy egy fájlt nem sikerült ellenőrizni.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1551"/>
-        <location filename="../../modules/scope/treeview.py" line="1553"/>
+        <location filename="../../modules/scope/treeview.py" line="1555"/>
+        <location filename="../../modules/scope/treeview.py" line="1557"/>
         <source>Écart : répartition par type différente</source>
         <translation>Eltérés: eltérő típusmegoszlás</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1519"/>
+        <location filename="../../modules/scope/treeview.py" line="1523"/>
         <source>Écart : 0 — contenus identiques</source>
         <translation>Eltérés: 0 — azonos tartalmak</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1521"/>
+        <location filename="../../modules/scope/treeview.py" line="1525"/>
         <source>Écart : 0 — mêmes effectifs</source>
         <translation>Eltérés: 0 — azonos darabszámok</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1649"/>
+        <location filename="../../modules/scope/treeview.py" line="1671"/>
         <source>Aucun dossier ni fichier ne correspond à « {query} ». </source>
         <translation>Egyetlen mappa vagy fájl sem felel meg a &quot;{query}&quot;-nek. </translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1652"/>
+        <location filename="../../modules/scope/treeview.py" line="1674"/>
         <source>Aucun résultat</source>
         <translation>Nincs eredmény</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1653"/>
+        <location filename="../../modules/scope/treeview.py" line="1675"/>
         <source>Effacez la recherche (Échap) ou essayez un autre terme.</source>
         <translation>Törölje a keresést (Esc), vagy próbálkozzon másik kifejezéssel.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1661"/>
+        <location filename="../../modules/scope/treeview.py" line="1683"/>
         <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus.</source>
         <translation>Mindkét fa ugyanazokat a mappákat és ugyanazokat a tartalmakat tartalmazza.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1664"/>
+        <location filename="../../modules/scope/treeview.py" line="1686"/>
         <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes effectifs par type.</source>
         <translation>Mindkét fa ugyanazokat a mappákat és ugyanazokat a típusonkénti darabszámokat tartalmazza.</translation>
     </message>
@@ -5757,42 +5816,62 @@ A negatív szám a gyermekmappából hiányzó elemeket jelzi.</translation>
         <translation>Mindkét út azonos.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1213"/>
+        <location filename="../../modules/scope/window.py" line="1002"/>
+        <source>Progression de l&apos;analyse :
+{lines}
+
+Empreintes : lecture des octets exacts (rapide).
+Analyse visuelle : images (plus lente).
+Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées ; les liens symboliques ne sont pas suivis et restent non vérifiés ; les images sont déjà comptées dans les empreintes et comptent une seconde fois comme travail visuel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1153"/>
+        <source>Images lisibles par Pillow : octets exacts puis empreinte visuelle (dHash), pour reconnaître une conversion. Fichiers audio, documents et autres fichiers : octets exacts. Les vidéos ne sont pas vérifiées : leurs noms restent listés et un double-clic les ouvre pour une comparaison manuelle. Les liens symboliques ne sont pas suivis et restent non vérifiés. Un JSON Takeout reste un document à part, pas un média.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1160"/>
+        <source>Sans vérification du contenu, Scope compare la structure et les effectifs — pas l&apos;identité des fichiers. Les liens symboliques ne sont pas suivis et restent non vérifiés.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1215"/>
         <source>{count} dossier</source>
         <translation>{count} mappa</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1213"/>
+        <location filename="../../modules/scope/window.py" line="1215"/>
         <source>{count} dossiers</source>
         <translation>{count} mappa</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1220"/>
+        <location filename="../../modules/scope/window.py" line="1222"/>
         <source>Aucun résultat</source>
         <translation>Nincs eredmény</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1274"/>
+        <location filename="../../modules/scope/window.py" line="1276"/>
         <source>Exporter les résultats</source>
         <translation>Eredmények exportálása</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1271"/>
+        <location filename="../../modules/scope/window.py" line="1273"/>
         <source>Texte (*.txt)</source>
         <translation>Szöveg (*.txt)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1181"/>
+        <location filename="../../modules/scope/window.py" line="1183"/>
         <source>Rechercher un dossier ou un fichier…</source>
         <translation>Mappa vagy fájl keresése…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1182"/>
+        <location filename="../../modules/scope/window.py" line="1184"/>
         <source>Rechercher un dossier ou un fichier</source>
         <translation>Keressen egy mappát vagy fájlt</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1184"/>
+        <location filename="../../modules/scope/window.py" line="1186"/>
         <source>Ne garde que les dossiers et fichiers concernés et ouvre le chemin jusqu&apos;aux résultats, sans tenir compte des accents ni de la casse.
 La recherche porte sur toute la comparaison, même avec « Seulement les différences ».
 Ctrl+F pour y accéder, Échap pour effacer.</source>
@@ -5801,22 +5880,22 @@ A keresés a teljes összehasonlítást lefedi, még a „Csak a különbségek�
 Ctrl+F a hozzáféréshez, Esc a törléshez.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1222"/>
+        <location filename="../../modules/scope/window.py" line="1224"/>
         <source>Aucun dossier ni fichier ne correspond à la recherche.</source>
         <translation>Egyetlen mappa vagy fájl sem felel meg a keresésnek.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1271"/>
+        <location filename="../../modules/scope/window.py" line="1273"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1272"/>
+        <location filename="../../modules/scope/window.py" line="1274"/>
         <source>HTML (*.html)</source>
         <translation>HTML (*.html)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1285"/>
+        <location filename="../../modules/scope/window.py" line="1287"/>
         <source>Erreur</source>
         <translation>Hiba</translation>
     </message>
@@ -5854,7 +5933,7 @@ Ctrl+F a hozzáféréshez, Esc a törléshez.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="179"/>
-        <location filename="../../modules/scope/window.py" line="1189"/>
+        <location filename="../../modules/scope/window.py" line="1191"/>
         <source>Dossiers dont le nom ou un fichier correspond à la recherche, même hors du filtre « Seulement les différences ».</source>
         <translation>Olyan mappák, amelyek neve vagy fájlja megegyezik a kereséssel, még a „Csak különbségek” szűrőn kívül is.</translation>
     </message>
@@ -5921,7 +6000,7 @@ Alapértelmezés szerint minden négyzet be van jelölve; a rejtett és a rendsz
         <translation>Függőben lévő fájltípusok: nyissa meg a menüt, és kattintson az „Alkalmaz” gombra.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1042"/>
+        <location filename="../../modules/scope/window.py" line="1043"/>
         <source>Impossible d&apos;ouvrir : {path}</source>
         <translation>Nem nyitható meg: {path}</translation>
     </message>
@@ -5929,31 +6008,6 @@ Alapértelmezés szerint minden négyzet be van jelölve; a rejtett és a rendsz
         <location filename="../../modules/scope/window.py" line="163"/>
         <source>Compare les octets exacts des fichiers image, audio, documents et autres par empreinte BLAKE2b, en lecture seule. Pour les images lisibles par Pillow, un dHash complète l&apos;empreinte : un JPEG et son AVIF ou WebP, dans un même dossier et une même famille, sont reconnus comme la même image. Les vidéos ne sont pas analysées : leurs noms restent listés, et un double-clic les ouvre pour une vérification manuelle. Un JSON Takeout reste un document, compté si la famille Documents est active. Un renommage ne change pas le contenu.</source>
         <translation>A BLAKE2b-ujjlenyomat segítségével összehasonlítja a kép-, hang-, dokumentum- és egyéb fájlok pontos bájtjait, csak olvashatóan. A Pillow által olvasható képeknél a dHash kiegészíti az ujjlenyomatot: egy JPEG és a hozzá tartozó AVIF vagy WebP ugyanabban a mappában és családban ugyanazon képként ismerhető fel. A videók nincsenek elemezve: a nevük továbbra is listázva marad, és egy dupla kattintás megnyitja őket manuális ellenőrzéshez. A Takeout JSON dokumentum marad, és akkor számít bele, ha a Dokumentumok család aktív. Az átnevezés nem változtatja meg a tartalmat.</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/window.py" line="1152"/>
-        <source>Images lisibles par Pillow : octets exacts puis empreinte visuelle (dHash), pour reconnaître une conversion. Fichiers audio, documents et autres fichiers : octets exacts. Les vidéos ne sont pas vérifiées : leurs noms restent listés et un double-clic les ouvre pour une comparaison manuelle. Un JSON Takeout reste un document à part, pas un média.</source>
-        <translation>A Pillow által olvasható képek: pontos bájtok, majd vizuális ujjlenyomat (dHash) a konverzió felismeréséhez. Hang-, dokumentum- és egyéb fájlok: pontos bájtok. A videók nincsenek ellenőrizve: a nevük továbbra is listázva marad, és egy dupla kattintás megnyitja őket manuális összehasonlításhoz. A Takeout JSON külön dokumentum marad, nem média.</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/window.py" line="1002"/>
-        <source>Progression de l&apos;analyse :
-{lines}
-
-Empreintes : lecture des octets exacts (rapide).
-Analyse visuelle : images (plus lente).
-Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées ; les images sont déjà comptées dans les empreintes et comptent une seconde fois comme travail visuel.</source>
-        <translation>Az elemzés előrehaladása:
-{lines}
-
-Ujjlenyomatok: a pontos bájtok olvasása (gyors).
-Vizuális elemzés: képek (lassabb).
-A számok mindkét mappára vonatkoznak. A videók nincsenek ellenőrizve; a képek már az ujjlenyomatokban is számítanak, és másodszor is számítanak vizuális munkaként.</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/window.py" line="1159"/>
-        <source>Sans vérification du contenu, Scope compare la structure et les effectifs — pas l&apos;identité des fichiers.</source>
-        <translation>Tartalomellenőrzés nélkül a Scope a szerkezetet és a darabszámokat hasonlítja össze — nem a fájlok azonosságát.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="159"/>
@@ -5969,7 +6023,7 @@ A számok mindkét mappára vonatkoznak. A videók nincsenek ellenőrizve; a ké
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="611"/>
+        <location filename="../../ui/controls.py" line="612"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>A kiválasztott sor előnézete</translation>
     </message>
@@ -5990,179 +6044,184 @@ A számok mindkét mappára vonatkoznak. A videók nincsenek ellenőrizve; a ké
 <context>
     <name>TagsEngine</name>
     <message>
-        <location filename="../../modules/tags/engine.py" line="144"/>
+        <location filename="../../modules/tags/engine.py" line="157"/>
         <source>Le groupe « {group} » est en lecture seule : seules les familles EXIF, IPTC et XMP sont modifiables.</source>
         <translation>A(z) „{group}” csoport csak olvasható: csak az EXIF, IPTC és XMP családok módosíthatók.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="155"/>
+        <location filename="../../modules/tags/engine.py" line="168"/>
         <source>Valeur binaire : non modifiable ici.</source>
         <translation>Bináris érték: itt nem módosítható.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="186"/>
-        <location filename="../../modules/tags/engine.py" line="223"/>
+        <location filename="../../modules/tags/engine.py" line="199"/>
+        <location filename="../../modules/tags/engine.py" line="240"/>
         <source>format non modifiable ici (WebM / Matroska).</source>
         <translation>a formátum itt nem módosítható (WebM / Matroska).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="180"/>
-        <location filename="../../modules/tags/engine.py" line="189"/>
-        <location filename="../../modules/tags/engine.py" line="206"/>
+        <location filename="../../modules/tags/engine.py" line="193"/>
+        <location filename="../../modules/tags/engine.py" line="202"/>
+        <location filename="../../modules/tags/engine.py" line="223"/>
         <source>format non pris en charge par Tags.</source>
         <translation>a formátumot a Tags nem támogatja.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="210"/>
+        <location filename="../../modules/tags/engine.py" line="227"/>
         <source>format inconnu ou contenu illisible.</source>
         <translation>ismeretlen formátum vagy olvashatatlan tartalom.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="225"/>
+        <location filename="../../modules/tags/engine.py" line="242"/>
         <source>format du contenu incohérent ou non pris en charge ({ftype}).</source>
         <translation>a tartalom formátuma ellentmondásos vagy nem támogatott ({ftype}).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="455"/>
+        <location filename="../../modules/tags/engine.py" line="474"/>
         <source>Nom de fichier avec retour à la ligne : non pris en charge.</source>
         <translation>Sortörést tartalmazó fájlnév: nem támogatott.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="459"/>
+        <location filename="../../modules/tags/engine.py" line="478"/>
         <source>Nom de fichier non UTF-8 : non pris en charge.</source>
         <translation>Nem UTF-8 fájlnév: nem támogatott.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="461"/>
+        <location filename="../../modules/tags/engine.py" line="480"/>
         <source>Chemin relatif refusé par ExifTool.</source>
         <translation>Az ExifTool elutasította a relatív útvonalat.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="471"/>
+        <location filename="../../modules/tags/engine.py" line="490"/>
         <source>Fichier d&apos;arguments ExifTool : séparateur de ligne interdit.</source>
         <translation>ExifTool argumentumfájl: sorszeparátor nem megengedett.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="476"/>
+        <location filename="../../modules/tags/engine.py" line="495"/>
         <source>Fichier d&apos;arguments ExifTool : texte non encodable en UTF-8.</source>
         <translation>ExifTool argumentumfájl: a szöveg nem kódolható UTF-8-ban.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="481"/>
+        <location filename="../../modules/tags/engine.py" line="500"/>
         <source>Fichier d&apos;arguments ExifTool : valeur d&apos;option vide.</source>
         <translation>ExifTool argumentumfájl: üres opcióérték.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="491"/>
+        <location filename="../../modules/tags/engine.py" line="510"/>
         <source>Fichier d&apos;arguments ExifTool : chemin non absolu refusé (« {line} »).</source>
         <translation>ExifTool argumentumfájl: nem abszolút útvonal elutasítva („{line}”).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="495"/>
+        <location filename="../../modules/tags/engine.py" line="514"/>
         <source>Fichier d&apos;arguments ExifTool : option sans valeur.</source>
         <translation>ExifTool argumentumfájl: érték nélküli opció.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="504"/>
+        <location filename="../../modules/tags/engine.py" line="523"/>
         <source>Commande ExifTool : séparateur de ligne interdit.</source>
         <translation>ExifTool parancs: sorszeparátor nem megengedett.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="508"/>
+        <location filename="../../modules/tags/engine.py" line="527"/>
         <source>Commande ExifTool : texte non encodable en UTF-8.</source>
         <translation>ExifTool parancs: a szöveg nem kódolható UTF-8-ban.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="512"/>
+        <location filename="../../modules/tags/engine.py" line="531"/>
         <source>Commande ExifTool : argument non absolu refusé (« {line} »).</source>
         <translation>ExifTool parancs: nem abszolút argumentum elutasítva („{line}”).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="600"/>
-        <location filename="../../modules/tags/engine.py" line="636"/>
-        <location filename="../../modules/tags/engine.py" line="789"/>
+        <location filename="../../modules/tags/engine.py" line="630"/>
+        <location filename="../../modules/tags/engine.py" line="666"/>
+        <location filename="../../modules/tags/engine.py" line="822"/>
         <source>Nom de tag invalide : {tag}.</source>
         <translation>Érvénytelen címkenév: {tag}.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="607"/>
+        <location filename="../../modules/tags/engine.py" line="637"/>
         <source>Opération inconnue : {op}</source>
         <translation>Ismeretlen művelet: {op}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="649"/>
-        <location filename="../../modules/tags/engine.py" line="786"/>
+        <location filename="../../modules/tags/engine.py" line="679"/>
+        <location filename="../../modules/tags/engine.py" line="816"/>
         <source>Opération inconnue : {op}.</source>
         <translation>Ismeretlen művelet: {op}.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="765"/>
+        <location filename="../../modules/tags/engine.py" line="795"/>
         <source>écriture refusée par ExifTool</source>
         <translation>az ExifTool elutasította az írást</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="776"/>
+        <location filename="../../modules/tags/engine.py" line="806"/>
         <source>aucune écriture (code de sortie {returncode})</source>
         <translation>nem történt írás (kilépési kód: {returncode})</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="774"/>
-        <location filename="../../modules/tags/engine.py" line="778"/>
+        <location filename="../../modules/tags/engine.py" line="804"/>
+        <location filename="../../modules/tags/engine.py" line="808"/>
         <source>aucune écriture effectuée</source>
         <translation>nem történt írás</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="802"/>
+        <location filename="../../modules/tags/engine.py" line="819"/>
+        <source>Nom de tag interdit : {tag}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/engine.py" line="835"/>
         <source>Date invalide : utilisez le format AAAA-MM-JJ HH:MM:SS.</source>
         <translation>Érvénytelen dátum: használja az ÉÉÉÉ-HH-NN ÓÓ:PP:MM formátumot.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="807"/>
+        <location filename="../../modules/tags/engine.py" line="840"/>
         <source>Date invalide : ce jour ou cette heure n&apos;existe pas.</source>
         <translation>Érvénytelen dátum: ez a nap vagy időpont nem létezik.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="810"/>
+        <location filename="../../modules/tags/engine.py" line="843"/>
         <source>Date invalide : elle doit être comprise entre 1900 et aujourd&apos;hui.</source>
         <translation>Érvénytelen dátum: 1900 és a mai nap között kell lennie.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="828"/>
+        <location filename="../../modules/tags/engine.py" line="861"/>
         <source>Latitude invalide.</source>
         <translation>Érvénytelen szélesség.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="829"/>
+        <location filename="../../modules/tags/engine.py" line="862"/>
         <source>Longitude invalide.</source>
         <translation>Érvénytelen hosszúság.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="831"/>
+        <location filename="../../modules/tags/engine.py" line="864"/>
         <source>Altitude invalide.</source>
         <translation>Érvénytelen magasság.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="833"/>
+        <location filename="../../modules/tags/engine.py" line="866"/>
         <source>La latitude doit être comprise entre -90 et 90.</source>
         <translation>A szélességnek -90 és 90 között kell lennie.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="836"/>
+        <location filename="../../modules/tags/engine.py" line="869"/>
         <source>La longitude doit être comprise entre -180 et 180.</source>
         <translation>A hosszúságnak -180 és 180 között kell lennie.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="839"/>
+        <location filename="../../modules/tags/engine.py" line="872"/>
         <source>L&apos;altitude doit être comprise entre -12000 et 100000 mètres.</source>
         <translation>A magasságnak -12000 és 100000 méter között kell lennie.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="842"/>
+        <location filename="../../modules/tags/engine.py" line="875"/>
         <source>La position 0, 0 est refusée (valeur factice).</source>
         <translation>A 0, 0 pozíció elutasítva (fiktív érték).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="851"/>
+        <location filename="../../modules/tags/engine.py" line="884"/>
         <source>Coordonnées invalides : attendu « latitude, longitude[, altitude] ».</source>
         <translation>Érvénytelen koordináták: elvárt „szélesség, hosszúság[, magasság]”.</translation>
     </message>
@@ -6200,6 +6259,7 @@ A számok mindkét mappára vonatkoznak. A videók nincsenek ellenőrizve; a ké
     <message>
         <location filename="../../modules/tags/window.py" line="128"/>
         <location filename="../../modules/tags/window.py" line="1110"/>
+        <location filename="../../modules/tags/window.py" line="1134"/>
         <source>Annuler la dernière application</source>
         <translation>Az utolsó alkalmazás visszavonása</translation>
     </message>
@@ -6452,6 +6512,21 @@ A fájlok nem módosulnak. A {count} függőben lévő módosítása(i) is el le
         <translation> : kötegelt szerkesztés.</translation>
     </message>
     <message>
+        <location filename="../../modules/tags/window.py" line="1135"/>
+        <source>La sauvegarde d&apos;annulation de ce lot est conservée pour réessayer plus tard. Voulez-vous l&apos;abandonner pour permettre d&apos;annuler les applications précédentes ? Les fichiers non restaurés ne seront pas remis dans leur état antérieur.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="1142"/>
+        <source>Abandon de la sauvegarde impossible : {error}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="1145"/>
+        <source>Sauvegarde d&apos;annulation abandonnée.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../../modules/tags/window.py" line="177"/>
         <location filename="../../modules/tags/window.py" line="673"/>
         <source>En attente</source>
@@ -6616,7 +6691,7 @@ Hozzáadja ezt a függőben lévő módosítást?</translation>
         <translation>Folytatás?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1126"/>
+        <location filename="../../modules/tags/window.py" line="1130"/>
         <source>{count} fichier(s) non restauré(s) : voir le journal.</source>
         <translation>{count} vissza nem állított fájl(ok): lásd a naplót.</translation>
     </message>
@@ -6664,57 +6739,62 @@ Hozzáadja ezt a függőben lévő módosítást?</translation>
 <context>
     <name>TakeoutEngine</name>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="449"/>
+        <location filename="../../modules/takeout/engine.py" line="470"/>
         <source>Aucun JSON compagnon trouvé.</source>
         <translation>Nem található JSON kísérő.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="454"/>
+        <location filename="../../modules/takeout/engine.py" line="475"/>
         <source>JSON illisible : {name}</source>
         <translation>JSON olvashatatlan: {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="459"/>
+        <location filename="../../modules/takeout/engine.py" line="480"/>
         <source>Le JSON ne contient ni date ni position.</source>
         <translation>A JSON nem tartalmaz dátumot vagy pozíciót.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="552"/>
+        <location filename="../../modules/takeout/engine.py" line="486"/>
+        <source>Appariement incertain : le titre du JSON ne correspond pas au média.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/engine.py" line="577"/>
         <source>Fichier introuvable.</source>
         <translation>A fájl nem található.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="554"/>
+        <location filename="../../modules/takeout/engine.py" line="579"/>
         <source>Lien symbolique ou fichier spécial refusé : aucune écriture.</source>
         <translation>Szimbolikus hivatkozás vagy speciális fájl elutasítva: nem történik írás.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="558"/>
+        <location filename="../../modules/takeout/engine.py" line="583"/>
         <source>Dossier en lecture seule : aucune écriture.</source>
         <translation>Csak olvasható mappa: nem történik írás.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="564"/>
+        <location filename="../../modules/takeout/engine.py" line="589"/>
         <source>Espace disque insuffisant pour réécrire le fichier.</source>
         <translation>Nincs elég hely a lemezen a fájl újraírásához.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="645"/>
+        <location filename="../../modules/takeout/engine.py" line="670"/>
         <source>Format non modifiable ici : seule la date du fichier est mise à jour.</source>
         <translation>A formátum itt nem módosítható: csak a fájl dátuma frissül.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="663"/>
+        <location filename="../../modules/takeout/engine.py" line="688"/>
         <source>Date déjà présente : conservée.</source>
         <translation>A dátum már szerepel: megtartva.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="670"/>
+        <location filename="../../modules/takeout/engine.py" line="695"/>
         <source>Certaines dates déjà présentes : conservées.</source>
         <translation>Néhány dátum már szerepel: megtartva.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="679"/>
+        <location filename="../../modules/takeout/engine.py" line="704"/>
         <source>Position déjà présente : conservée.</source>
         <translation>A pozíció már szerepel: megtartva.</translation>
     </message>
@@ -6795,6 +6875,7 @@ Hozzáadja ezt a függőben lévő módosítást?</translation>
     <message>
         <location filename="../../modules/takeout/window.py" line="72"/>
         <location filename="../../modules/takeout/window.py" line="632"/>
+        <location filename="../../modules/takeout/window.py" line="649"/>
         <source>Annuler la dernière application</source>
         <translation>Az utolsó alkalmazás visszavonása</translation>
     </message>
@@ -6921,6 +7002,21 @@ Hozzáadja ezt a függőben lévő módosítást?</translation>
         <location filename="../../modules/takeout/window.py" line="464"/>
         <source>{total} média(s) · {ready} prêt(s) · {done} mis à jour · {unchanged} déjà renseigné(s) · {mtime} date du fichier seule · {nodata} sans date ni position · {nojson} sans JSON · {illisible} JSON illisible · {errors} erreur(s) · {orphans} JSON sans média.</source>
         <translation>{total} adathordozó(k) · {ready} kész(ek) · {done} frissítve · {unchanged} már be van írva · {mtime} csak a fájl dátuma · {nodata} dátum vagy pozíció nélkül · {nojson} JSON nélkül · {illisible} JSON olvashatatlan · {errors} hiba · {orphans} JSON média nélkül.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="650"/>
+        <source>La sauvegarde d&apos;annulation de ce lot est conservée pour réessayer plus tard. Voulez-vous l&apos;abandonner pour permettre d&apos;annuler les applications précédentes ? Les fichiers non restaurés ne seront pas remis dans leur état antérieur.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="657"/>
+        <source>Abandon impossible</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="658"/>
+        <source>Abandon de la sauvegarde impossible : {error}</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../modules/takeout/window.py" line="141"/>
@@ -7346,31 +7442,31 @@ Az előző állapot mentésre kerül a visszavonás engedélyezéséhez.</transl
 <context>
     <name>UndoWorker</name>
     <message>
-        <location filename="../../modules/dedup/workers.py" line="175"/>
+        <location filename="../../modules/dedup/workers.py" line="177"/>
         <source>Restauration depuis le journal…</source>
         <translation>Visszaállítás a naplóból…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="77"/>
-        <location filename="../../modules/dedup/workers.py" line="187"/>
+        <location filename="../../core/history.py" line="78"/>
+        <location filename="../../modules/dedup/workers.py" line="192"/>
         <source>{restored} fichier(s) restauré(s), {skipped} ignoré(s), {errors} erreur(s)</source>
         <translation>{restored} fájl visszaállítva, {skipped} kihagyva, {errors} hiba</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="79"/>
-        <location filename="../../modules/rename/workers.py" line="316"/>
-        <location filename="../../modules/rename/workers.py" line="330"/>
-        <location filename="../../modules/rename/workers.py" line="337"/>
-        <location filename="../../modules/tags/workers.py" line="891"/>
-        <location filename="../../modules/takeout/workers.py" line="599"/>
+        <location filename="../../core/history.py" line="80"/>
+        <location filename="../../modules/rename/workers.py" line="347"/>
+        <location filename="../../modules/rename/workers.py" line="361"/>
+        <location filename="../../modules/rename/workers.py" line="368"/>
+        <location filename="../../modules/tags/workers.py" line="968"/>
+        <location filename="../../modules/takeout/workers.py" line="623"/>
         <source>{ok} fichier(s) restauré(s), {errors} erreur(s)</source>
         <translation>{ok} fájl visszaállítva, {errors} hiba</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="80"/>
-        <location filename="../../modules/tags/workers.py" line="817"/>
-        <location filename="../../modules/tags/workers.py" line="823"/>
-        <location filename="../../modules/tags/workers.py" line="835"/>
+        <location filename="../../core/history.py" line="81"/>
+        <location filename="../../modules/tags/workers.py" line="894"/>
+        <location filename="../../modules/tags/workers.py" line="900"/>
+        <location filename="../../modules/tags/workers.py" line="912"/>
         <source>Aucune sauvegarde d&apos;annulation exploitable</source>
         <translation>Nincs használható visszavonási biztonsági mentés</translation>
     </message>
@@ -8231,40 +8327,45 @@ Az előző állapot mentésre kerül a visszavonás engedélyezéséhez.</transl
 <context>
     <name>VerifyWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="311"/>
+        <location filename="../../modules/convert/workers.py" line="324"/>
         <source>Dossier de sortie introuvable : {path}</source>
         <translation>A kimeneti mappa nem található: {path}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="47"/>
-        <location filename="../../modules/convert/workers.py" line="314"/>
+        <location filename="../../core/history.py" line="48"/>
+        <location filename="../../modules/convert/workers.py" line="327"/>
         <source>Aucun dossier de sortie à vérifier.</source>
         <translation>Nincs ellenőrizendő kimeneti mappa.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="48"/>
-        <location filename="../../modules/convert/workers.py" line="327"/>
+        <location filename="../../core/history.py" line="49"/>
+        <location filename="../../modules/convert/workers.py" line="340"/>
         <source>Aucun dossier de sortie vérifiable (déjà en cours de traitement).</source>
         <translation>Nincsenek ellenőrizhető kimeneti rekordok (már feldolgozás alatt).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="333"/>
+        <location filename="../../modules/convert/workers.py" line="346"/>
         <source>Recherche des conversions interrompues…</source>
         <translation>Megszakított átalakítások keresése…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="345"/>
+        <location filename="../../modules/convert/workers.py" line="362"/>
         <source>FFprobe introuvable : le contenu des vidéos et des audios n&apos;est pas contrôlé.</source>
         <translation>Az FFprobe nem található: a videók és hangok tartalma nem ellenőrzött.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="363"/>
+        <location filename="../../modules/convert/workers.py" line="380"/>
         <source>{count} image(s) dans un format non contrôlable par Pillow : non vérifiée(s).</source>
         <translation>A Pillow által nem szabályozható formátumú {count} kép(ek): nincs bejelölve.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="50"/>
-        <location filename="../../modules/convert/workers.py" line="391"/>
+        <location filename="../../modules/convert/workers.py" line="418"/>
+        <source>{count} média(s) non contrôlé(s) : FFprobe n&apos;a pas pu être lancé ou a dépassé le délai.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="51"/>
+        <location filename="../../modules/convert/workers.py" line="422"/>
         <source>{checked} fichier(s) contrôlé(s), {bad} suspect(s).</source>
         <translation>{checked} fájl ellenőrizve, {bad} gyanús.</translation>
     </message>
@@ -8272,58 +8373,58 @@ Az előző állapot mentésre kerül a visszavonás engedélyezéséhez.</transl
 <context>
     <name>VideoPreview</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="624"/>
-        <location filename="../../ui/media_preview.py" line="625"/>
+        <location filename="../../ui/media_preview.py" line="656"/>
+        <location filename="../../ui/media_preview.py" line="657"/>
         <source>Lire ou mettre en pause</source>
         <translation>Lejátszás vagy szünet</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="628"/>
+        <location filename="../../ui/media_preview.py" line="660"/>
         <source>Position dans le média</source>
         <translation>Pozíció a médiában</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="653"/>
+        <location filename="../../ui/media_preview.py" line="685"/>
         <source>Couper ou rétablir le son</source>
         <translation>Némítás vagy némítás feloldása</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="656"/>
-        <location filename="../../ui/media_preview.py" line="663"/>
+        <location filename="../../ui/media_preview.py" line="688"/>
+        <location filename="../../ui/media_preview.py" line="695"/>
         <source>Volume</source>
         <translation>Kötet</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="709"/>
+        <location filename="../../ui/media_preview.py" line="741"/>
         <source>Lecture vidéo indisponible
 (installez PySide6-Addons)</source>
         <translation>A videolejátszás nem érhető el
 (a PySide6-Addons telepítése)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="750"/>
+        <location filename="../../ui/media_preview.py" line="786"/>
         <source>Chargement…</source>
         <translation>Terhelés…</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="939"/>
+        <location filename="../../ui/media_preview.py" line="1004"/>
         <source>Mettre en pause</source>
         <translation>Szünet</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="939"/>
+        <location filename="../../ui/media_preview.py" line="1004"/>
         <source>Lire</source>
         <translation>Olvas</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="949"/>
+        <location filename="../../ui/media_preview.py" line="1015"/>
         <source>Lecture impossible
 {reason}</source>
         <translation>Nem tud olvasni
 {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="916"/>
+        <location filename="../../ui/media_preview.py" line="981"/>
         <source>Aperçu vidéo limité (codec non pris en charge)</source>
         <translation>Korlátozott videóelőnézet (nem támogatott kodek)</translation>
     </message>
@@ -8453,7 +8554,7 @@ Az előző állapot mentésre kerül a visszavonás engedélyezéséhez.</transl
 <context>
     <name>Widgets</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="37"/>
+        <location filename="../../ui/media_preview.py" line="38"/>
         <source>Aperçu indisponible</source>
         <translation>Az előnézet nem érhető el</translation>
     </message>
@@ -8488,7 +8589,7 @@ Az előző állapot mentésre kerül a visszavonás engedélyezéséhez.</transl
         <translation>Nincsenek tételek</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="224"/>
+        <location filename="../../ui/media_preview.py" line="228"/>
         <source>{label}
 {name}
 (ffmpeg requis pour l&apos;aperçu)</source>
@@ -8497,7 +8598,7 @@ Az előző állapot mentésre kerül a visszavonás engedélyezéséhez.</transl
 (ffmpeg szükséges az előnézethez)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="341"/>
+        <location filename="../../ui/media_preview.py" line="361"/>
         <source>PDF
 {name}
 (aperçu indisponible : installez poppler ou Ghostscript)</source>
@@ -8506,14 +8607,14 @@ Az előző állapot mentésre kerül a visszavonás engedélyezéséhez.</transl
 (Az előnézet nem érhető el: a Poppler vagy a Ghostscript telepítése)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="358"/>
+        <location filename="../../ui/media_preview.py" line="378"/>
         <source>Audio
 {name}</source>
         <translation>Hang
 {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="388"/>
+        <location filename="../../ui/media_preview.py" line="408"/>
         <source>Vidéo
 {name}
 (ffmpeg requis pour l&apos;aperçu)</source>
@@ -8522,7 +8623,7 @@ Az előző állapot mentésre kerül a visszavonás engedélyezéséhez.</transl
 (ffmpeg szükséges az előnézethez)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="410"/>
+        <location filename="../../ui/media_preview.py" line="430"/>
         <source>Vidéo
 {name}
 ({reason})</source>
@@ -8531,7 +8632,7 @@ Az előző állapot mentésre kerül a visszavonás engedélyezéséhez.</transl
 ({reason})</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="440"/>
+        <location filename="../../ui/media_preview.py" line="460"/>
         <source>Image</source>
         <translation>Kép</translation>
     </message>
@@ -8539,14 +8640,14 @@ Az előző állapot mentésre kerül a visszavonás engedélyezéséhez.</transl
 <context>
     <name>WriteWorker</name>
     <message>
-        <location filename="../../core/history.py" line="94"/>
-        <location filename="../../modules/tags/workers.py" line="578"/>
+        <location filename="../../core/history.py" line="95"/>
+        <location filename="../../modules/tags/workers.py" line="654"/>
         <source>Modifications refusées : {reason}</source>
         <translation>Módosítások elutasítva: {reason}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="95"/>
-        <location filename="../../modules/tags/workers.py" line="619"/>
+        <location filename="../../core/history.py" line="96"/>
+        <location filename="../../modules/tags/workers.py" line="695"/>
         <source>{ok} fichier(s) modifié(s), {errors} erreur(s)</source>
         <translation>{ok} fájl módosítva, {errors} hiba</translation>
     </message>

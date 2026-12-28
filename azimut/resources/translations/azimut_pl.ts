@@ -4,7 +4,7 @@
 <context>
     <name>ActionMorphOverlay</name>
     <message>
-        <location filename="../../ui/action_morph.py" line="398"/>
+        <location filename="../../ui/action_morph.py" line="483"/>
         <source>Annulation demandée…</source>
         <translation>Anulowanie zostało zgłoszone…</translation>
     </message>
@@ -12,13 +12,13 @@
 <context>
     <name>AnalyzeWorker</name>
     <message>
-        <location filename="../../modules/takeout/workers.py" line="96"/>
+        <location filename="../../modules/takeout/workers.py" line="105"/>
         <source>Recherche des médias et des JSON…</source>
         <translation>Wyszukiwanie multimediów i plików JSON…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="96"/>
-        <location filename="../../modules/takeout/workers.py" line="128"/>
+        <location filename="../../core/history.py" line="97"/>
+        <location filename="../../modules/takeout/workers.py" line="137"/>
         <source>{media} média(s) : {ready} prêt(s), {no_json} sans JSON, {no_data} sans données ; {orphans} JSON sans média</source>
         <translation>{media} multimediów: {ready} gotowych, {no_json} bez JSON, {no_data} bez danych; {orphans} JSON bez multimediów</translation>
     </message>
@@ -39,21 +39,21 @@
         <translation>Stosowanie usunięć…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="73"/>
+        <location filename="../../core/history.py" line="74"/>
         <location filename="../../modules/dedup/workers.py" line="152"/>
         <source>{moved} fichier(s) traité(s), {skipped} ignoré(s), {errors} erreur(s)</source>
         <translation>{moved} plik(ów) przetworzono, {skipped} pominięto, {errors} błędów</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="75"/>
-        <location filename="../../modules/rename/workers.py" line="254"/>
-        <location filename="../../modules/rename/workers.py" line="258"/>
+        <location filename="../../core/history.py" line="76"/>
+        <location filename="../../modules/rename/workers.py" line="283"/>
+        <location filename="../../modules/rename/workers.py" line="287"/>
         <source>{ok} fichier(s) renommé(s), {errors} erreur(s)</source>
         <translation>{ok} plik(ów) zmieniono nazwę, {errors} błędów</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="76"/>
-        <location filename="../../modules/takeout/workers.py" line="224"/>
+        <location filename="../../core/history.py" line="77"/>
+        <location filename="../../modules/takeout/workers.py" line="233"/>
         <source>{ok} fichier(s) mis à jour, {errors} erreur(s)</source>
         <translation>{ok} plik(ów) zaktualizowano, {errors} błędów</translation>
     </message>
@@ -322,7 +322,7 @@
 <context>
     <name>BaseWorker</name>
     <message>
-        <location filename="../../core/workers.py" line="551"/>
+        <location filename="../../core/workers.py" line="566"/>
         <source>En attente de mémoire disponible…</source>
         <translation>Oczekiwanie na dostępną pamięć…</translation>
     </message>
@@ -374,7 +374,7 @@
     <name>CodecPanel</name>
     <message>
         <location filename="../../modules/convert/codec_tree.py" line="246"/>
-        <location filename="../../modules/convert/codec_tree.py" line="418"/>
+        <location filename="../../modules/convert/codec_tree.py" line="456"/>
         <source>Images</source>
         <translation>Obrazy</translation>
     </message>
@@ -386,7 +386,7 @@
     </message>
     <message>
         <location filename="../../modules/convert/codec_tree.py" line="255"/>
-        <location filename="../../modules/convert/codec_tree.py" line="424"/>
+        <location filename="../../modules/convert/codec_tree.py" line="462"/>
         <source>Vidéos</source>
         <translation>Filmy</translation>
     </message>
@@ -452,207 +452,197 @@
         <translation>Jakość</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="347"/>
-        <source>Qualité de compression. Vers la droite : meilleure qualité et fichier plus gros ; le nombre CRF diminue.</source>
-        <translation>Jakość kompresji. Po prawej: lepsza jakość i większy plik; liczba CRF maleje.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="345"/>
+        <source>{value} = meilleur compromis.</source>
+        <translation>{value} = najlepszy kompromis.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="354"/>
+        <location filename="../../modules/convert/codec_tree.py" line="362"/>
         <source>Débit</source>
         <translation>Bitrate</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="355"/>
-        <source>Débit de l&apos;audio en kbit/s. Vers la droite : meilleure qualité, fichier plus gros.</source>
-        <translation>Szybkość transmisji dźwięku w kb/s. Po prawej: lepsza jakość, większy plik.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="380"/>
+        <source>Niveau de compression FLAC ({lo}–{hi}). Sans perte : la qualité ne change pas. {lo} = le plus rapide, {hi} = le fichier le plus petit et l&apos;encodage le plus lent.</source>
+        <translation>Poziom kompresji FLAC ({lo}–{hi}). Bezstratnie: jakość się nie zmienia. {lo} = najszybszy, {hi} = najmniejszy plik i najwolniejsze kodowanie.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="364"/>
-        <source>Niveau de compression FLAC. Sans perte : la qualité ne change pas. Vers la droite : fichier plus petit, encodage plus lent.</source>
-        <translation>Poziom kompresji FLAC. Bezstratny: jakość się nie zmienia. Po prawej: mniejszy plik, wolniejsze kodowanie.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="385"/>
+        <source>Niveau de compression PNG ({lo}–{hi}) : {lo} = le plus rapide, {hi} = le fichier le plus petit et l&apos;écriture la plus lente.</source>
+        <translation>Poziom kompresji PNG ({lo}–{hi}): {lo} = najszybszy, {hi} = najmniejszy plik i najwolniejszy zapis.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="367"/>
-        <source>Niveau de compression PNG (0–9). Vers la droite : fichier plus petit, écriture plus lente.</source>
-        <translation>Poziom kompresji PNG (0–9). Po prawej: mniejszy plik, wolniejsze pisanie.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="389"/>
+        <source>Effort JPEG XL ({lo}–{hi}) : {lo} = encodage le plus rapide, {hi} = fichier le plus petit et encodage le plus lent.</source>
+        <translation>Nakład pracy JPEG XL ({lo}–{hi}): {lo} = najszybsze kodowanie, {hi} = najmniejszy plik i najwolniejsze kodowanie.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="370"/>
-        <source>Effort JPEG XL (1–9). Vers la droite : encodage plus lent, fichier plus petit.</source>
-        <translation>Wysiłek JPEG XL (1–9). Po prawej: wolniejsze kodowanie, mniejszy plik.</translation>
-    </message>
-    <message>
-        <location filename="../../modules/convert/codec_tree.py" line="372"/>
+        <location filename="../../modules/convert/codec_tree.py" line="392"/>
         <source>Compression TIFF : PackBits (rapide), LZW (équilibré), Deflate (fichier plus petit).</source>
         <translation>Kompresja TIFF: PackBits (szybka), LZW (zrównoważona), Deflate (mniejszy plik).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="374"/>
+        <location filename="../../modules/convert/codec_tree.py" line="394"/>
         <source>Profil ProRes : proxy (léger) … 4444 (qualité maximale).</source>
         <translation>Profil ProRes: proxy (światło)… 4444 (maksymalna jakość).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="377"/>
+        <location filename="../../modules/convert/codec_tree.py" line="397"/>
         <source>Preset NVENC : p1 (plus rapide) … p7 (plus lent et plus efficace).</source>
         <translation>Wstępnie ustawione NVENC: p1 (szybciej) … p7 (wolniej i bardziej wydajnie).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="379"/>
+        <location filename="../../modules/convert/codec_tree.py" line="399"/>
         <source>Preset Quick Sync : veryfast (rapide) … veryslow (plus lent et plus efficace).</source>
         <translation>Wstępnie ustawiona szybka synchronizacja: bardzo szybka… bardzo wolna (wolniejsza i bardziej wydajna).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="381"/>
-        <source>Vitesse d&apos;encodage VP9 (cpu-used). Vers la droite : plus lent, compression plus efficace.</source>
-        <translation>Szybkość kodowania VP9 (używany procesor). Po prawej: wolniejsza, bardziej efektywna kompresja.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="402"/>
+        <source>Preset AMF : {speed} (le plus rapide), {balanced} (équilibré), {quality} (le plus lent et le plus efficace).</source>
+        <translation>Preset AMF: {speed} (najszybszy), {balanced} (zrównoważony), {quality} (najwolniejszy i najefektywniejszy).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="382"/>
-        <source>Vitesse d&apos;encodage. Vers la droite : plus lent, mais compression plus efficace (fichier plus petit à qualité égale).</source>
-        <translation>Szybkość kodowania. W prawo: wolniejsza, ale wydajniejsza kompresja (mniejszy plik o tej samej jakości).</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="407"/>
+        <source>Vitesse d&apos;encodage (preset) : {fast} = le plus rapide, {slow} = le plus lent et le plus efficace (fichier plus petit à qualité égale).</source>
+        <translation>Szybkość kodowania (preset): {fast} = najszybszy, {slow} = najwolniejszy i najefektywniejszy (mniejszy plik przy tej samej jakości).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="388"/>
-        <source>Distance JPEG XL : 0 = sans perte ; plus la valeur est basse, meilleure est la qualité.</source>
-        <translation>Odległość JPEG XL: 0 = bezstratna; im niższa wartość, tym lepsza jakość.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="411"/>
+        <source>Vitesse d&apos;encodage VP9 (cpu-used, {lo}–{hi}) : {hi} = le plus rapide, {lo} = le plus lent et le plus efficace (fichier plus petit à qualité égale).</source>
+        <translation>Szybkość kodowania VP9 (cpu-used, {lo}–{hi}): {hi} = najszybszy, {lo} = najwolniejszy i najefektywniejszy (mniejszy plik przy tej samej jakości).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="390"/>
-        <source>Qualité JPEG (-q:v) : l&apos;échelle est inversée pour que la droite donne la meilleure qualité.</source>
-        <translation>Jakość JPEG (-q:v): skala jest odwrócona, tak aby prawa strona dawała najlepszą jakość.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="414"/>
+        <source>Vitesse d&apos;encodage (preset) : {slow} = le plus lent et le plus efficace ; plus le nombre est haut, plus l&apos;encodage est rapide (fichier plus gros à qualité égale).</source>
+        <translation>Szybkość kodowania (preset): {slow} = najwolniejszy i najefektywniejszy; im wyższa liczba, tym szybsze kodowanie (większy plik przy tej samej jakości).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="393"/>
-        <source>Qualité MPEG (-q:v) : l&apos;échelle est inversée pour que la droite donne la meilleure qualité et le fichier le plus gros.</source>
-        <translation>Jakość MPEG (-q:v): skala jest odwrócona, tak aby prawa strona zapewniała najlepszą jakość i największy plik.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="430"/>
+        <source>Distance JPEG XL ({detail}) : {lo} = sans perte ; plus la valeur est basse, meilleure est la qualité.</source>
+        <translation>Odległość JPEG XL ({detail}): {lo} = bezstratnie; im niższa wartość, tym lepsza jakość.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="396"/>
-        <source>Qualité Theora (-q:v, 0–10). Vers la droite : meilleure qualité, fichier plus gros.</source>
-        <translation>Jakość Theora (-q:v, 0–10). Po prawej: lepsza jakość, większy plik.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="354"/>
+        <source>Qualité de compression : plus le nombre CRF est bas, meilleure est la qualité et plus le fichier est gros (0 = qualité maximale).</source>
+        <translation>Jakość kompresji: im niższa liczba CRF, tym lepsza jakość i większy plik (0 = najlepsza jakość).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="398"/>
-        <source>Qualité WebP, de 0 à 100. Vers la droite : meilleure qualité, fichier plus gros.</source>
-        <translation>Jakość WebP, od 0 do 100. Po prawej: lepsza jakość, większy plik.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="363"/>
+        <source>Débit de l&apos;audio en kbit/s : plus la valeur est haute, meilleure est la qualité et plus le fichier est gros.</source>
+        <translation>Przepustowość audio w kbit/s: im wyższa wartość, tym lepsza jakość i większy plik.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="400"/>
-        <source>Qualité HEIC, de 0 à 100. Vers la droite : meilleure qualité, fichier plus gros.</source>
-        <translation>Jakość HEIC, od 0 do 100. Po prawej: lepsza jakość, większy plik.</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="437"/>
+        <source>Qualité {name} ({detail}) : {best} = meilleure qualité et fichier plus gros, {worst} = qualité la plus basse et fichier plus léger.</source>
+        <translation>Jakość {name} ({detail}): {best} = najlepsza jakość i większy plik, {worst} = najniższa jakość i mniejszy plik.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="401"/>
-        <source>Qualité de l&apos;encodeur. Vers la droite : meilleure qualité, fichier plus gros.</source>
-        <translation>Jakość enkodera. Po prawej: lepsza jakość, większy plik.</translation>
-    </message>
-    <message>
-        <location filename="../../modules/convert/codec_tree.py" line="404"/>
+        <location filename="../../modules/convert/codec_tree.py" line="442"/>
         <source>Performances</source>
         <translation>Wydajność</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="405"/>
+        <location filename="../../modules/convert/codec_tree.py" line="443"/>
         <source>Threads</source>
         <translation>Wątki</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="406"/>
+        <location filename="../../modules/convert/codec_tree.py" line="444"/>
         <source>Threads par encodage (images et vidéos). « Auto » : bornés pour limiter la mémoire (vidéo). En parallélisme automatique, cette valeur sert aussi à calculer combien de fichiers peuvent avancer ensemble.</source>
         <translation>Wątki według kodowania (zdjęcia i filmy). „Auto”: ograniczony w celu ograniczenia pamięci (wideo). W przypadku automatycznej równoległości ta wartość jest również używana do obliczenia liczby plików, które mogą być przesyłane razem.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="410"/>
+        <location filename="../../modules/convert/codec_tree.py" line="448"/>
         <source>Auto</source>
         <translation>Automatyczny</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="411"/>
+        <location filename="../../modules/convert/codec_tree.py" line="449"/>
         <source>Parallélisme automatique (recommandé)</source>
         <translation>Automatyczna równoległość (zalecane)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="413"/>
+        <location filename="../../modules/convert/codec_tree.py" line="451"/>
         <source>Répartit les fichiers selon les cœurs disponibles et le réglage Threads : les copies et les images avancent ensemble ; deux vidéos peuvent avancer si le codec choisi est accéléré par le GPU (NVENC, QSV, VA-API), une seule avec un encodeur processeur, qui utilise déjà tous les cœurs et beaucoup de mémoire. Décochez pour régler chaque famille à la main.</source>
         <translation>Rozdziela pliki według dostępnych rdzeni i ustawienia Wątki: kopie i obrazy idą razem; dwa filmy mogą iść równocześnie, jeśli wybrany kodek jest przyspieszany przez GPU (NVENC, QSV, VA-API), tylko jeden z enkoderem CPU, który już wykorzystuje wszystkie rdzenie i dużo pamięci. Odznacz, aby ustawić każdą rodzinę ręcznie.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="419"/>
+        <location filename="../../modules/convert/codec_tree.py" line="457"/>
         <source>Fichiers image convertis en même temps. Chaque encodage utilise le nombre de threads choisi ci-dessus.</source>
         <translation>Pliki obrazów konwertowane jednocześnie. Każde kodowanie używa wybranej powyżej liczby wątków.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="421"/>
+        <location filename="../../modules/convert/codec_tree.py" line="459"/>
         <source>Audios</source>
         <translation>Dźwięk</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="422"/>
+        <location filename="../../modules/convert/codec_tree.py" line="460"/>
         <source>Fichiers audio convertis en même temps : les encodeurs audio sont presque mono-thread, un peu de parallélisme aide.</source>
         <translation>Pliki audio konwertowane jednocześnie: enkodery audio są niemal jednowątkowe, trochę równoległości pomaga.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="425"/>
+        <location filename="../../modules/convert/codec_tree.py" line="463"/>
         <source>Vidéos encodées en même temps. Au-delà de 1, chaque encodeur doit partager les threads et la mémoire : à réserver aux machines puissantes.</source>
         <translation>Filmy kodowane jednocześnie. Powyżej 1 każdy enkoder musi dzielić wątki i pamięć: zarezerwowane dla wydajnych komputerów.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="427"/>
+        <location filename="../../modules/convert/codec_tree.py" line="465"/>
         <source>Copies</source>
         <translation>Kopie</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="428"/>
+        <location filename="../../modules/convert/codec_tree.py" line="466"/>
         <source>Fichiers copiés en même temps (déjà au bon format, documents, JSON…). Cette étape est limitée par le disque, pas par le processeur.</source>
         <translation>Pliki kopiowane jednocześnie (już we właściwym formacie, dokumenty, JSON…). Ten etap ogranicza dysk, nie procesor.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="432"/>
+        <location filename="../../modules/convert/codec_tree.py" line="470"/>
         <source>Priorité basse (garde l&apos;ordinateur réactif)</source>
         <translation>Niski priorytet (utrzymuje responsywność komputera)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="434"/>
+        <location filename="../../modules/convert/codec_tree.py" line="472"/>
         <source>Les processus FFmpeg sont alors lancés avec une priorité réduite : la conversion peut être un peu plus lente, mais les autres applications restent réactives.</source>
         <translation>Procesy FFmpeg są następnie uruchamiane ze zmniejszonym priorytetem: konwersja może być nieco wolniejsza, ale inne aplikacje pozostają responsywne.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="436"/>
+        <location filename="../../modules/convert/codec_tree.py" line="474"/>
         <source>Attendre si la mémoire est saturée</source>
         <translation>Poczekaj, jeśli pamięć jest pełna</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="438"/>
+        <location filename="../../modules/convert/codec_tree.py" line="476"/>
         <source>Avant chaque fichier, la conversion attend si la RAM utilisée atteint 75 % ou si la mémoire disponible tombe sous 20 %. Elle réessaie toutes les 2 secondes et s&apos;interrompt si vous annulez. Sans cette case, les fichiers s&apos;enchaînent même sous pression : ralentissement général, swap et risque d&apos;échec par manque de mémoire.</source>
         <translation>Przed każdym plikiem konwersja czeka, jeśli zajęta pamięć RAM osiągnie 75% lub dostępna pamięć spadnie poniżej 20%. Próbuje powtarzać co 2 sekundy i zatrzymuje się, jeśli anulujesz. Bez tego pola pliki podążają za sobą nawet pod presją: ogólne spowolnienie, zamiana i ryzyko awarii z powodu braku pamięci.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="454"/>
+        <location filename="../../modules/convert/codec_tree.py" line="492"/>
         <source>Chaque fichier utilise le réglage Threads ci-dessus : en manuel, gardez « fichiers simultanés × threads » dans la limite des cœurs de la machine.</source>
         <translation>Każdy plik korzysta z ustawienia Wątki powyżej: w trybie ręcznym utrzymuj „jednoczesne pliki × wątki” w granicach liczby rdzeni komputera.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="538"/>
+        <location filename="../../modules/convert/codec_tree.py" line="576"/>
         <source>pillow-heif manquant</source>
         <translation>Brak pillow-heif</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="539"/>
+        <location filename="../../modules/convert/codec_tree.py" line="577"/>
         <source>périphérique VA-API absent</source>
         <translation>Brak urządzenia VA-API</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="540"/>
+        <location filename="../../modules/convert/codec_tree.py" line="578"/>
         <source>pilote ou GPU ne répond pas</source>
         <translation>sterownik lub GPU nie odpowiada</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="541"/>
+        <location filename="../../modules/convert/codec_tree.py" line="579"/>
         <source>encodeur manquant</source>
         <translation>brak enkodera</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="557"/>
+        <location filename="../../modules/convert/codec_tree.py" line="595"/>
         <source>Conversion GPU : plus rapide, mais à qualité visuelle égale le fichier est souvent plus gros qu&apos;avec un encodeur CPU.</source>
         <translation>Konwersja GPU: szybsza, ale przy tej samej jakości obrazu plik jest często większy niż w przypadku enkodera CPU.</translation>
     </message>
@@ -670,87 +660,92 @@
         <translation>Analizowanie folderu podrzędnego…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="91"/>
-        <location filename="../../modules/scope/workers.py" line="72"/>
+        <location filename="../../core/history.py" line="92"/>
+        <location filename="../../modules/scope/workers.py" line="82"/>
         <source> · contenu vérifié (hors vidéos)</source>
         <translation> · zawartość zweryfikowana (bez wideo)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="231"/>
+        <location filename="../../modules/scope/workers.py" line="245"/>
         <source>Analyse visuelle (images, plus lente)</source>
         <translation>Analiza wizualna (obrazy, wolniejsza)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="287"/>
+        <location filename="../../modules/scope/workers.py" line="314"/>
         <source>Analyse visuelle des images…</source>
         <translation>Analiza wizualna obrazów…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="229"/>
+        <location filename="../../modules/scope/workers.py" line="243"/>
         <source>Empreintes (fichiers, rapide)</source>
         <translation>Odciski (pliki, szybko)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="299"/>
+        <location filename="../../modules/scope/workers.py" line="69"/>
+        <source> · {count} lien(s) symbolique(s) non vérifié(s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="326"/>
         <source>Empreintes BLAKE2b : {count} · images analysées : {images}.</source>
         <translation>Odcisk BLAKE2b: {count} · przeanalizowane obrazy: {images}.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="279"/>
+        <location filename="../../modules/scope/workers.py" line="306"/>
         <source>Empreintes BLAKE2b : {count} · images à comparer visuellement : 0.</source>
         <translation>Odcisk BLAKE2b: {count} · obrazy do porównania wizualnego: 0.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="88"/>
-        <location filename="../../modules/scope/workers.py" line="68"/>
+        <location filename="../../core/history.py" line="89"/>
+        <location filename="../../modules/scope/workers.py" line="75"/>
         <source> · contenu non vérifié pour {count} fichier(s)</source>
         <translation> · niezweryfikowana zawartość plików {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="84"/>
-        <location filename="../../modules/scope/workers.py" line="77"/>
+        <location filename="../../core/history.py" line="85"/>
+        <location filename="../../modules/scope/workers.py" line="89"/>
         <source>mère {a_files} fichier(s) / {a_folders} dossier(s) · fille {b_files} fichier(s) / {b_folders} dossier(s) · {diffs} dossier(s) différent(s){audit}</source>
         <translation>Folder nadrzędny: {a_files} plik(ów) / {a_folders} folderów · Folder podrzędny: {b_files} plik(ów) / {b_folders} folderów · {diffs} różnych folderów{audit}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="111"/>
-        <location filename="../../modules/scope/workers.py" line="124"/>
-        <location filename="../../modules/scope/workers.py" line="158"/>
+        <location filename="../../modules/scope/workers.py" line="123"/>
+        <location filename="../../modules/scope/workers.py" line="136"/>
+        <location filename="../../modules/scope/workers.py" line="170"/>
         <source>Empreintes</source>
         <translation>Odciski</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="277"/>
-        <location filename="../../modules/scope/workers.py" line="286"/>
-        <location filename="../../modules/scope/workers.py" line="289"/>
-        <location filename="../../modules/scope/workers.py" line="306"/>
+        <location filename="../../modules/scope/workers.py" line="304"/>
+        <location filename="../../modules/scope/workers.py" line="313"/>
+        <location filename="../../modules/scope/workers.py" line="316"/>
+        <location filename="../../modules/scope/workers.py" line="333"/>
         <source>Analyse visuelle</source>
         <translation>Analiza wizualna</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="92"/>
-        <location filename="../../modules/scope/workers.py" line="75"/>
+        <location filename="../../core/history.py" line="93"/>
+        <location filename="../../modules/scope/workers.py" line="85"/>
         <source> · contenu vérifié</source>
         <translation> · zawartość zweryfikowana</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="90"/>
+        <location filename="../../core/history.py" line="91"/>
         <source> · contenu non vérifié pour {count}</source>
         <translation> · zawartość niezweryfikowana dla {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="88"/>
+        <location filename="../../modules/scope/workers.py" line="100"/>
         <source>Calcul des empreintes (lecture seule)…</source>
         <translation>Obliczanie odcisków (tylko do odczytu)…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="211"/>
-        <location filename="../../modules/scope/workers.py" line="315"/>
+        <location filename="../../modules/scope/workers.py" line="225"/>
+        <location filename="../../modules/scope/workers.py" line="342"/>
         <source>Fichier illisible, contenu non vérifié : {path} ({error})</source>
         <translation>Nieczytelny plik, zawartość niezweryfikowana: {path} ({error})</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="82"/>
+        <location filename="../../core/history.py" line="83"/>
         <source>mère {a_files} / {a_folders} · fille {b_files} / {b_folders} · {diffs}{audit}</source>
         <translation>nadrzędny {a_files} / {a_folders} · podrzędny {b_files} / {b_folders} · {diffs}{audit}</translation>
     </message>
@@ -758,27 +753,27 @@
 <context>
     <name>ConvertNotification</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="70"/>
+        <location filename="../../modules/convert/workers.py" line="82"/>
         <source>{count} fichier(s) traité(s)</source>
         <translation>{count} plik(ów) przetworzono</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="71"/>
+        <location filename="../../modules/convert/workers.py" line="83"/>
         <source>{count} erreur(s)</source>
         <translation>{count} błędów</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="75"/>
+        <location filename="../../modules/convert/workers.py" line="87"/>
         <source>{count} ignoré(s)</source>
         <translation>{count} pominięto</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="78"/>
+        <location filename="../../modules/convert/workers.py" line="90"/>
         <source>{count} sortie(s) manquante(s)</source>
         <translation>{count} brakujących wyników</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="81"/>
+        <location filename="../../modules/convert/workers.py" line="93"/>
         <source>gain {size}</source>
         <translation>zysk {size}</translation>
     </message>
@@ -1048,8 +1043,8 @@
     <message>
         <location filename="../../modules/convert/window.py" line="402"/>
         <location filename="../../modules/convert/window.py" line="2061"/>
-        <location filename="../../modules/convert/window.py" line="2356"/>
-        <location filename="../../modules/convert/window.py" line="2380"/>
+        <location filename="../../modules/convert/window.py" line="2374"/>
+        <location filename="../../modules/convert/window.py" line="2398"/>
         <source>Pause</source>
         <translation>Przerwa</translation>
     </message>
@@ -1224,42 +1219,51 @@ Każdy segment jest proporcjonalny do liczby plików do przetworzenia.</translat
         <translation>Brak możliwych do zweryfikowania zapisów wyjściowych (już przetwarzanych).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2244"/>
+        <location filename="../../modules/convert/window.py" line="2241"/>
+        <source>
+
+{count} média(s) non contrôlé(s) : FFprobe n&apos;a pas pu les analyser.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="2245"/>
+        <source>
+
+{count} fichier(s) non contrôlé(s) : {images} image(s) non lisible(s) par Pillow et {media} média(s) non analysé(s) par FFprobe.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="2254"/>
+        <source>Vérification : aucun fichier contrôlé ; {count} média(s) non contrôlé(s).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="2257"/>
+        <source>Vérification : aucun fichier contrôlé ; {count} fichier(s) non contrôlé(s) ({images} image(s), {media} média(s)).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="2262"/>
         <source>Vérification : aucun fichier contrôlé ; {count} image(s) non contrôlée(s).</source>
         <translation>Weryfikacja: nie sprawdzono żadnych plików; {count} niekontrolowane obrazy.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2248"/>
-        <source>Aucun fichier n&apos;a pu être contrôlé.
-
-{count} image(s) non contrôlée(s) : format non lisible par Pillow.
-
-Dossier(s) :
-{paths}</source>
-        <translation>Nie można było sprawdzić żadnych plików.
-
-Niekontrolowane obrazy {count}: format nieczytelny dla Pillow.
-
-Plik(i):
-{paths}</translation>
-    </message>
-    <message>
-        <location filename="../../modules/convert/window.py" line="2273"/>
+        <location filename="../../modules/convert/window.py" line="2291"/>
         <source>illisible ou corrompu</source>
         <translation>nieczytelne lub uszkodzone</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2358"/>
+        <location filename="../../modules/convert/window.py" line="2376"/>
         <source>Reprise de la conversion.</source>
         <translation>Wznowienie konwersji.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2362"/>
+        <location filename="../../modules/convert/window.py" line="2380"/>
         <source>Reprendre</source>
         <translation>Aby wznowić</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2365"/>
+        <location filename="../../modules/convert/window.py" line="2383"/>
         <source>Pause demandée : les fichiers en cours se terminent, puis le lot attend.</source>
         <translation>Zażądano wstrzymania: bieżące pliki kończą się, a następnie partia czeka.</translation>
     </message>
@@ -1533,7 +1537,7 @@ Konwersja może się nie powieść lub pozostawić pliki niekompletne. Kontynuow
         <translation>Brak folderu wyjściowego do sprawdzenia.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2239"/>
+        <location filename="../../modules/convert/window.py" line="2249"/>
         <source>
 
 {count} image(s) non contrôlée(s) : format non lisible par Pillow.</source>
@@ -1542,12 +1546,25 @@ Konwersja może się nie powieść lub pozostawić pliki niekompletne. Kontynuow
 {count} niekontrolowane obrazy: format nieczytelny dla Pillow.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2254"/>
+        <location filename="../../modules/convert/window.py" line="2267"/>
+        <source>Aucun fichier n&apos;a pu être contrôlé.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="2268"/>
+        <source>
+
+Dossier(s) :
+{paths}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="2272"/>
         <source>Vérification : aucun fichier à contrôler dans : {paths}</source>
         <translation>Weryfikacja: brak plików do zaewidencjonowania: {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2257"/>
+        <location filename="../../modules/convert/window.py" line="2275"/>
         <source>Aucun fichier à vérifier.
 
 Dossier(s) :
@@ -1558,20 +1575,20 @@ Plik(i):
 {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2260"/>
+        <location filename="../../modules/convert/window.py" line="2278"/>
         <source>Vérification : {count} fichier(s) contrôlé(s), aucun fichier incomplet ou illisible.</source>
         <translation>Sprawdzanie: {count} sprawdzonych plików, żaden nie jest niekompletny ani nieczytelny.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="2237"/>
-        <location filename="../../modules/convert/window.py" line="2247"/>
-        <location filename="../../modules/convert/window.py" line="2256"/>
-        <location filename="../../modules/convert/window.py" line="2263"/>
+        <location filename="../../modules/convert/window.py" line="2266"/>
+        <location filename="../../modules/convert/window.py" line="2274"/>
+        <location filename="../../modules/convert/window.py" line="2281"/>
         <source>Vérifier la sortie</source>
         <translation>Sprawdź wyjście</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2264"/>
+        <location filename="../../modules/convert/window.py" line="2282"/>
         <source>Aucun fichier incomplet ou corrompu n&apos;a été trouvé.
 
 {count} fichier(s) contrôlé(s) dans :
@@ -1582,32 +1599,32 @@ Liczba sprawdzonych plików: {count} w:
 {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2269"/>
+        <location filename="../../modules/convert/window.py" line="2287"/>
         <source>Vérification : {bad} fichier(s) suspect(s) sur {count} contrôlé(s) ; ne supprimez pas vos originaux.</source>
         <translation>Sprawdzanie: {bad} podejrzanych plików na {count} sprawdzonych; nie usuwaj oryginałów.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2271"/>
+        <location filename="../../modules/convert/window.py" line="2289"/>
         <source>conversion interrompue (fichier temporaire)</source>
         <translation>konwersja przerwana (plik tymczasowy)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2272"/>
+        <location filename="../../modules/convert/window.py" line="2290"/>
         <source>taille inattendue : fichier tronqué ?</source>
         <translation>nieoczekiwany rozmiar: plik obcięty?</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2278"/>
+        <location filename="../../modules/convert/window.py" line="2296"/>
         <source>… et {count} autre(s) fichier(s) suspect(s).</source>
         <translation>… i {count} innych podejrzanych plików.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2281"/>
+        <location filename="../../modules/convert/window.py" line="2299"/>
         <source>Fichiers à vérifier</source>
         <translation>Pliki do sprawdzenia</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2282"/>
+        <location filename="../../modules/convert/window.py" line="2300"/>
         <source>{bad} fichier(s) de la sortie peuvent être incomplets ou corrompus.
 
 Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fichier n&apos;est touché et les originaux ne sont jamais concernés.</source>
@@ -1616,12 +1633,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 Usunąć je? Zostaną odtworzone przy następnej konwersji; żaden inny plik nie zostanie zmieniony, a oryginałów to nie dotyczy.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2304"/>
+        <location filename="../../modules/convert/window.py" line="2322"/>
         <source>{path} : suppression impossible ({error}).</source>
         <translation>{path}: nie można usunąć ({error}).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2307"/>
+        <location filename="../../modules/convert/window.py" line="2325"/>
         <source>{count} fichier(s) supprimé(s) ; relancez la conversion pour les recréer.</source>
         <translation>Usunięto plików: {count}; uruchom konwersję ponownie, aby je odtworzyć.</translation>
     </message>
@@ -1629,116 +1646,126 @@ Usunąć je? Zostaną odtworzone przy następnej konwersji; żaden inny plik nie
 <context>
     <name>ConvertWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="579"/>
+        <location filename="../../modules/convert/workers.py" line="639"/>
         <source>Copies</source>
         <translation>Kopie</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="579"/>
+        <location filename="../../modules/convert/workers.py" line="639"/>
         <source>Images</source>
         <translation>Obrazy</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="580"/>
+        <location filename="../../modules/convert/workers.py" line="640"/>
         <source>Audios</source>
         <translation>Dźwięk</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="580"/>
+        <location filename="../../modules/convert/workers.py" line="640"/>
         <source>Vidéos</source>
         <translation>Filmy</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="631"/>
+        <location filename="../../modules/convert/workers.py" line="691"/>
         <source>Étape {number}/{steps} · {label}</source>
         <translation>Krok {number}/{steps} · {label}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="636"/>
+        <location filename="../../modules/convert/workers.py" line="696"/>
         <source>reste ~{time}</source>
         <translation>pozostało ~{time}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="51"/>
-        <location filename="../../modules/convert/workers.py" line="702"/>
+        <location filename="../../modules/convert/workers.py" line="1037"/>
+        <source>Vérification des fichiers déjà au format…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/workers.py" line="1041"/>
+        <source>Vérification des fichiers déjà au format : {done}/{total}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="52"/>
+        <location filename="../../modules/convert/workers.py" line="762"/>
         <source>Conversion impossible : {reason}</source>
         <translation>Nie można przekonwertować: {reason}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="821"/>
+        <location filename="../../modules/convert/workers.py" line="888"/>
         <source>Parallélisme : copies {copy} · images {image} · audios {audio} · vidéos {video} fichier(s) à la fois.</source>
         <translation>Równoległość: kopie {copy} · obrazy {image} · audio {audio} · filmy {video} plików naraz.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="824"/>
+        <location filename="../../modules/convert/workers.py" line="891"/>
         <source>vidéo</source>
         <translation>film</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="824"/>
+        <location filename="../../modules/convert/workers.py" line="891"/>
         <source>image</source>
         <translation>obraz</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="829"/>
+        <location filename="../../modules/convert/workers.py" line="896"/>
         <source>Parallélisme {kind} : {count} × {threads} threads pour {cpus} cœur(s) ; réduisez le nombre de fichiers simultanés ou le réglage Threads pour éviter la surcharge.</source>
         <translation>Równoległość {kind}: {count} × {threads} wątków na {cpus} rdzeni; zmniejsz liczbę jednoczesnych plików lub ustawienie Wątki, aby uniknąć przeciążenia.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="840"/>
+        <location filename="../../modules/convert/workers.py" line="907"/>
         <source>Étape {number}/{steps} : {label} ({count} fichier(s), {parallel} en parallèle).</source>
         <translation>Krok {number}/{steps}: {label} ({count} plików, {parallel} równolegle).</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="52"/>
-        <location filename="../../modules/convert/workers.py" line="866"/>
+        <location filename="../../core/history.py" line="53"/>
+        <location filename="../../modules/convert/workers.py" line="933"/>
         <source>{ok} converti(s), {copied} copié(s), {kept} source(s) conservée(s), {skipped} déjà converti(s), {unsupported} non pris en charge, {errors} erreur(s) ; gain : {gain}</source>
         <translation>{ok} przekonwertowano, {copied} skopiowano, {kept} źródłowych zachowano, {skipped} już przekonwertowanych, {unsupported} nieobsługiwanych, {errors} błędów; zysk: {gain}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="56"/>
-        <location filename="../../modules/convert/workers.py" line="874"/>
+        <location filename="../../core/history.py" line="57"/>
+        <location filename="../../modules/convert/workers.py" line="941"/>
         <source> ; métadonnées Takeout : {ok}, sans JSON : {missing}</source>
         <translation> ; metadane Takeout: {ok}, bez JSON: {missing}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="58"/>
-        <location filename="../../modules/convert/workers.py" line="878"/>
+        <location filename="../../core/history.py" line="59"/>
+        <location filename="../../modules/convert/workers.py" line="945"/>
         <source> ; JSON Takeout non recopiés : {count}</source>
         <translation> ; nie skopiowane JSON Takeout: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="59"/>
-        <location filename="../../modules/convert/workers.py" line="881"/>
+        <location filename="../../core/history.py" line="60"/>
+        <location filename="../../modules/convert/workers.py" line="948"/>
         <source> ; métadonnées d&apos;origine recopiées : {count}</source>
         <translation> ; skopiowane oryginalne metadane: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="60"/>
-        <location filename="../../modules/convert/workers.py" line="885"/>
+        <location filename="../../core/history.py" line="61"/>
+        <location filename="../../modules/convert/workers.py" line="952"/>
         <source> ; métadonnées non recopiées : {count}</source>
         <translation> ; nie skopiowane metadane: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="61"/>
-        <location filename="../../modules/convert/workers.py" line="889"/>
+        <location filename="../../core/history.py" line="62"/>
+        <location filename="../../modules/convert/workers.py" line="956"/>
         <source> ; pistes audio ignorées : {count}</source>
         <translation> ; pominięte ścieżki audio: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="62"/>
-        <location filename="../../modules/convert/workers.py" line="893"/>
+        <location filename="../../core/history.py" line="63"/>
+        <location filename="../../modules/convert/workers.py" line="960"/>
         <source> ; sous-titres ignorés : {count}</source>
         <translation> ; napisy zignorowane: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="63"/>
-        <location filename="../../modules/convert/workers.py" line="897"/>
+        <location filename="../../core/history.py" line="64"/>
+        <location filename="../../modules/convert/workers.py" line="964"/>
         <source> ; champs Takeout non inscriptibles : {count}</source>
         <translation> ; pola Takeout, których nie można zapisać: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1015"/>
+        <location filename="../../modules/convert/workers.py" line="1105"/>
         <source>JSON Takeout</source>
         <translation>JSON Takeout</translation>
     </message>
@@ -1746,7 +1773,7 @@ Usunąć je? Zostaną odtworzone przy następnej konwersji; żaden inny plik nie
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1892"/>
+        <location filename="../../ui/controls.py" line="1932"/>
         <source>Copié</source>
         <translation>Kopia</translation>
     </message>
@@ -1754,12 +1781,12 @@ Usunąć je? Zostaną odtworzone przy następnej konwersji; żaden inny plik nie
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2274"/>
+        <location filename="../../ui/controls.py" line="2485"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Kliknij, aby rozpocząć za 10 sekund. Kliknij ponownie lub przytrzymaj przycisk, aby anulować odliczanie.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2473"/>
+        <location filename="../../ui/controls.py" line="2684"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Pozostały czas: {seconds} s</translation>
     </message>
@@ -1767,12 +1794,12 @@ Usunąć je? Zostaną odtworzone przy następnej konwersji; żaden inny plik nie
 <context>
     <name>Crash</name>
     <message>
-        <location filename="../../core/crash.py" line="27"/>
+        <location filename="../../core/crash.py" line="33"/>
         <source>Erreur inattendue</source>
         <translation>Nieoczekiwany błąd</translation>
     </message>
     <message>
-        <location filename="../../core/crash.py" line="28"/>
+        <location filename="../../core/crash.py" line="34"/>
         <source>Azimut a rencontré une erreur inattendue. Le détail a été écrit dans le journal ; vous pouvez l&apos;envoyer avec « Exporter un diagnostic ».</source>
         <translation>Azimut napotkał nieoczekiwany błąd. Szczegóły napisano w gazecie; możesz go wysłać za pomocą opcji „Eksportuj diagnostykę”.</translation>
     </message>
@@ -1818,27 +1845,27 @@ Usunąć je? Zostaną odtworzone przy następnej konwersji; żaden inny plik nie
 <context>
     <name>DedupModel</name>
     <message>
-        <location filename="../../modules/dedup/model.py" line="244"/>
+        <location filename="../../modules/dedup/model.py" line="245"/>
         <source>Aucun fichier à modifier.</source>
         <translation>Brak plików do modyfikacji.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/model.py" line="248"/>
+        <location filename="../../modules/dedup/model.py" line="249"/>
         <source>Refusé : « {name} » est dans un dossier protégé.</source>
         <translation>Odmowa: „{name}” znajduje się w chronionym folderze.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/model.py" line="252"/>
+        <location filename="../../modules/dedup/model.py" line="253"/>
         <source>Action inconnue : {action}</source>
         <translation>Nieznane działanie: {action}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/model.py" line="264"/>
+        <location filename="../../modules/dedup/model.py" line="265"/>
         <source>Fichier absent du groupe.</source>
         <translation>Brak pliku w grupie.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/model.py" line="271"/>
+        <location filename="../../modules/dedup/model.py" line="272"/>
         <source>« {name} » gardé ; {count} autre(s) proposé(s) à la suppression.</source>
         <translation>„{name}” zachowane; {count} inne osoby zaproponowane do usunięcia.</translation>
     </message>
@@ -1846,43 +1873,43 @@ Usunąć je? Zostaną odtworzone przy następnej konwersji; żaden inny plik nie
 <context>
     <name>DedupStats</name>
     <message>
-        <location filename="../../core/history.py" line="64"/>
+        <location filename="../../core/history.py" line="65"/>
         <location filename="../../modules/dedup/engine.py" line="260"/>
         <source>{count} identique(s)</source>
         <translation>{count} identycznych</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="65"/>
+        <location filename="../../core/history.py" line="66"/>
         <location filename="../../modules/dedup/engine.py" line="261"/>
         <source>{count} similaire(s)</source>
         <translation>{count} podobnych</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="66"/>
+        <location filename="../../core/history.py" line="67"/>
         <location filename="../../modules/dedup/engine.py" line="264"/>
         <source>{count} ignoré(s) (taille)</source>
         <translation>{count} zignorowane (rozmiar)</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="67"/>
+        <location filename="../../core/history.py" line="68"/>
         <location filename="../../modules/dedup/engine.py" line="267"/>
         <source>{count} Live Photo(s)</source>
         <translation>{count} Live Photo</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="68"/>
+        <location filename="../../core/history.py" line="69"/>
         <location filename="../../modules/dedup/engine.py" line="270"/>
         <source>{count} modifié(s)</source>
         <translation>{count} zmodyfikowanych</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="69"/>
+        <location filename="../../core/history.py" line="70"/>
         <location filename="../../modules/dedup/engine.py" line="273"/>
         <source>{count} dossier(s) illisible(s)</source>
         <translation>{count} nieczytelny folder(y)</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="70"/>
+        <location filename="../../core/history.py" line="71"/>
         <location filename="../../modules/dedup/engine.py" line="276"/>
         <source>{scanned} fichier(s) analysé(s), {groups} groupe(s) ({kinds}), gain libérable : {gain}</source>
         <translation>{scanned} plik(ów) przeanalizowano, {groups} grup ({kinds}), zysk do odzyskania: {gain}</translation>
@@ -1891,12 +1918,12 @@ Usunąć je? Zostaną odtworzone przy następnej konwersji; żaden inny plik nie
 <context>
     <name>DedupWindow</name>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1723"/>
+        <location filename="../../modules/dedup/window.py" line="1725"/>
         <source>Choisir le journal d&apos;une quarantaine</source>
         <translation>Wybór pamiętnika kwarantanny</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1724"/>
+        <location filename="../../modules/dedup/window.py" line="1726"/>
         <source>Journal (journal.csv);;Fichiers CSV (*.csv)</source>
         <translation>Dziennik (journal.csv);;Pliki CSV (*.csv)</translation>
     </message>
@@ -2403,12 +2430,32 @@ Kliknij, aby otworzyć lub zamknąć kłódkę.</translation>
         <translation>Opcje lub foldery zmieniły się od skanowania: uruchom skanowanie ponownie, aby uzyskać aktualne wyniki.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1770"/>
+        <location filename="../../modules/dedup/window.py" line="1739"/>
+        <source>Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).
+
+La restauration ne pourra écrire que dans le dossier de destination que vous choisirez.
+Ne continuez que si vous faites entièrement confiance à ce journal.
+
+Restaurer ?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1746"/>
+        <source>Choisir le dossier de destination de la restauration</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1749"/>
+        <source>Restauration annulée : aucun dossier de destination choisi.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1780"/>
         <source>Export impossible : {error}</source>
         <translation>Eksport niemożliwy: {error}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1772"/>
+        <location filename="../../modules/dedup/window.py" line="1782"/>
         <source>Rapport exporté ({rows} ligne(s)) : {path}</source>
         <translation>Wyeksportowany raport (linie {rows}): {path}</translation>
     </message>
@@ -2706,85 +2753,72 @@ Ta operacja jest nieodwracalna.</translation>
         <translation>Aplikacja nie powiodła się: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1692"/>
+        <location filename="../../modules/dedup/window.py" line="1693"/>
         <source>Journal de quarantaine : {path}</source>
         <translation>Dziennik kwarantanny: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1694"/>
+        <location filename="../../modules/dedup/window.py" line="1696"/>
         <source>{count} dossier(s) vidé(s) supprimé(s).</source>
         <translation>Usunięto opróżnione foldery {count}.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1698"/>
+        <location filename="../../modules/dedup/window.py" line="1700"/>
         <source>{skipped} fichier(s) ignoré(s) par sécurité, {errors} erreur(s) : consultez le journal.</source>
         <translation>Pliki {skipped} zignorowane ze względów bezpieczeństwa, błędy {errors}: sprawdź dziennik.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1702"/>
+        <location filename="../../modules/dedup/window.py" line="1704"/>
         <source>Libéré : {size}. Relancez une analyse pour actualiser les résultats.</source>
         <translation>Wydano: {size}. Uruchom skanowanie ponownie, aby zaktualizować wyniki.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1706"/>
+        <location filename="../../modules/dedup/window.py" line="1708"/>
         <source>Envoyé à la corbeille : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>Wysłano do kosza: {size} (jeszcze nieopublikowany). Uruchom skanowanie ponownie, aby zaktualizować wyniki.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1711"/>
+        <location filename="../../modules/dedup/window.py" line="1713"/>
         <source>Déplacé en quarantaine : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>Przeniesiony do kwarantanny: {size} (jeszcze nie wydany). Uruchom skanowanie ponownie, aby zaktualizować wyniki.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1734"/>
+        <location filename="../../modules/dedup/window.py" line="1738"/>
         <source>Journal non vérifiable</source>
         <translation>Nieweryfikowalny dziennik</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1735"/>
-        <source>Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).
-
-La restauration déplacera des fichiers vers les emplacements qu&apos;il indique. Ne continuez que si vous faites entièrement confiance à ce journal.
-
-Restaurer ?</source>
-        <translation>Ten dziennik nie zawiera listy przeanalizowanych folderów (dziennik zaimportowany lub starszy).
-
-Przywracanie przeniesie pliki w miejsca wskazane przez dziennik. Kontynuuj tylko, jeśli całkowicie ufasz temu dziennikowi.
-
-Przywrócić?</translation>
-    </message>
-    <message>
-        <location filename="../../modules/dedup/window.py" line="1739"/>
+        <location filename="../../modules/dedup/window.py" line="1743"/>
         <source>Restauration annulée : journal non vérifiable.</source>
         <translation>Przywracanie anulowane: log niemożliwy do zweryfikowania.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1747"/>
+        <location filename="../../modules/dedup/window.py" line="1757"/>
         <source>Restauration terminée. Relancez une analyse pour actualiser les résultats.</source>
         <translation>Renowacja zakończona. Uruchom skanowanie ponownie, aby zaktualizować wyniki.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1749"/>
+        <location filename="../../modules/dedup/window.py" line="1759"/>
         <source>Échec de la restauration : {message}</source>
         <translation>Przywracanie nie powiodło się: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1750"/>
+        <location filename="../../modules/dedup/window.py" line="1760"/>
         <source>Restauration interrompue.</source>
         <translation>Przywracanie przerwane.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1760"/>
+        <location filename="../../modules/dedup/window.py" line="1770"/>
         <source>Aucun résultat à exporter : lancez d&apos;abord une analyse.</source>
         <translation>Brak wyników do wyeksportowania: najpierw przeprowadź analizę.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1763"/>
+        <location filename="../../modules/dedup/window.py" line="1773"/>
         <source>Exporter le rapport</source>
         <translation>Eksportuj raport</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1764"/>
+        <location filename="../../modules/dedup/window.py" line="1774"/>
         <source>Fichiers CSV (*.csv)</source>
         <translation>Pliki CSV (*.csv)</translation>
     </message>
@@ -2914,62 +2948,62 @@ Przywrócić?</translation>
 <context>
     <name>History</name>
     <message>
-        <location filename="../../core/history.py" line="28"/>
+        <location filename="../../core/history.py" line="29"/>
         <source>Conversion</source>
         <translation>Konwersja</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="29"/>
+        <location filename="../../core/history.py" line="30"/>
         <source>Vérification</source>
         <translation>Weryfikacja</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="30"/>
+        <location filename="../../core/history.py" line="31"/>
         <source>Analyse</source>
         <translation>Analiza</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="31"/>
+        <location filename="../../core/history.py" line="32"/>
         <source>Application</source>
         <translation>Zastosowanie</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="32"/>
+        <location filename="../../core/history.py" line="33"/>
         <source>Annulation</source>
         <translation>Cofnięcie</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="33"/>
+        <location filename="../../core/history.py" line="34"/>
         <source>Réinjection Takeout</source>
         <translation>Zapisanie danych Takeout</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="34"/>
+        <location filename="../../core/history.py" line="35"/>
         <source>Annulation Takeout</source>
         <translation>Cofnięcie Takeout</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="35"/>
+        <location filename="../../core/history.py" line="36"/>
         <source>Modification des métadonnées</source>
         <translation>Zmiana metadanych</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="36"/>
+        <location filename="../../core/history.py" line="37"/>
         <source>Annulation des métadonnées</source>
         <translation>Cofnięcie metadanych</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="37"/>
+        <location filename="../../core/history.py" line="38"/>
         <source>Comparaison de dossiers</source>
         <translation>Porównanie folderów</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="38"/>
+        <location filename="../../core/history.py" line="39"/>
         <source>Renommage par date</source>
         <translation>Zmiana nazwy według daty</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="39"/>
+        <location filename="../../core/history.py" line="40"/>
         <source>Annulation du renommage</source>
         <translation>Cofnięcie zmiany nazwy</translation>
     </message>
@@ -3060,7 +3094,7 @@ Przywrócić?</translation>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2001"/>
+        <location filename="../../ui/controls.py" line="2160"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Naciśnij i przytrzymaj przycisk, aby potwierdzić.</translation>
     </message>
@@ -3068,7 +3102,7 @@ Przywrócić?</translation>
 <context>
     <name>ImagePreview</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="1059"/>
+        <location filename="../../ui/media_preview.py" line="1197"/>
         <source>Chargement…</source>
         <translation>Ładowanie…</translation>
     </message>
@@ -3165,233 +3199,233 @@ Przywrócić?</translation>
 <context>
     <name>ModuleWindow</name>
     <message>
-        <location filename="../../ui/module_window.py" line="239"/>
-        <location filename="../../ui/module_window.py" line="566"/>
-        <location filename="../../ui/module_window.py" line="573"/>
+        <location filename="../../ui/module_window.py" line="241"/>
+        <location filename="../../ui/module_window.py" line="574"/>
+        <location filename="../../ui/module_window.py" line="581"/>
         <source>Journal</source>
         <translation>Dziennik</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="240"/>
+        <location filename="../../ui/module_window.py" line="242"/>
         <source>Afficher ou masquer le journal</source>
         <translation>Pokaż lub ukryj dziennik</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="69"/>
-        <location filename="../../ui/module_window.py" line="244"/>
-        <location filename="../../ui/module_window.py" line="462"/>
+        <location filename="../../ui/module_window.py" line="70"/>
+        <location filename="../../ui/module_window.py" line="246"/>
+        <location filename="../../ui/module_window.py" line="470"/>
         <source>Aide</source>
         <translation>pomoc</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="66"/>
-        <location filename="../../ui/module_window.py" line="435"/>
+        <location filename="../../ui/module_window.py" line="67"/>
+        <location filename="../../ui/module_window.py" line="443"/>
         <source>Afficher / masquer le journal</source>
         <translation>Pokaż/ukryj dziennik</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="67"/>
-        <location filename="../../ui/module_window.py" line="437"/>
+        <location filename="../../ui/module_window.py" line="68"/>
+        <location filename="../../ui/module_window.py" line="445"/>
         <source>Basculer entre thème sombre et clair</source>
         <translation>Przełączaj między ciemnym i jasnym motywem</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="245"/>
+        <location filename="../../ui/module_window.py" line="247"/>
         <source>Aide et raccourcis</source>
         <translation>Pomoc i skróty</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="346"/>
-        <location filename="../../ui/module_window.py" line="449"/>
+        <location filename="../../ui/module_window.py" line="348"/>
+        <location filename="../../ui/module_window.py" line="457"/>
         <source>Démarrer</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="64"/>
-        <location filename="../../ui/module_window.py" line="347"/>
+        <location filename="../../ui/module_window.py" line="65"/>
+        <location filename="../../ui/module_window.py" line="349"/>
         <source>Démarrer le traitement</source>
         <translation>Rozpocznij przetwarzanie</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="351"/>
-        <location filename="../../ui/module_window.py" line="423"/>
-        <location filename="../../ui/module_window.py" line="451"/>
+        <location filename="../../ui/module_window.py" line="353"/>
+        <location filename="../../ui/module_window.py" line="431"/>
+        <location filename="../../ui/module_window.py" line="459"/>
         <source>Annuler</source>
         <translation>Anuluj</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="65"/>
-        <location filename="../../ui/module_window.py" line="352"/>
+        <location filename="../../ui/module_window.py" line="66"/>
+        <location filename="../../ui/module_window.py" line="354"/>
         <source>Annuler le traitement en cours</source>
         <translation>Anuluj bieżące zadanie</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="371"/>
+        <location filename="../../ui/module_window.py" line="379"/>
         <source>Principale</source>
         <translation>główny</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="68"/>
-        <location filename="../../ui/module_window.py" line="382"/>
-        <location filename="../../ui/module_window.py" line="395"/>
+        <location filename="../../ui/module_window.py" line="69"/>
+        <location filename="../../ui/module_window.py" line="390"/>
+        <location filename="../../ui/module_window.py" line="403"/>
         <source>Préférences…</source>
         <translation>Preferencje…</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="53"/>
-        <location filename="../../ui/module_window.py" line="76"/>
+        <location filename="../../ui/module_window.py" line="77"/>
         <source>Date</source>
         <translation>Data</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="77"/>
+        <location filename="../../ui/module_window.py" line="78"/>
         <source>Action</source>
         <translation>Działanie</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="78"/>
+        <location filename="../../ui/module_window.py" line="79"/>
         <source>Résumé</source>
         <translation>Streszczenie</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="79"/>
+        <location filename="../../ui/module_window.py" line="80"/>
         <source>Réussis</source>
         <translation>Odnieść sukces</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="80"/>
+        <location filename="../../ui/module_window.py" line="81"/>
         <source>Erreurs</source>
         <translation>Błędy</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="172"/>
+        <location filename="../../ui/module_window.py" line="173"/>
         <source>Traitement en cours…</source>
         <translation>Przetwarzanie w toku…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="383"/>
+        <location filename="../../ui/module_window.py" line="391"/>
         <source>Langue, thème, taille du texte, outils externes</source>
         <translation>Język, motyw, rozmiar tekstu, narzędzia zewnętrzne</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="391"/>
+        <location filename="../../ui/module_window.py" line="399"/>
         <source>Azimut</source>
         <translation>Azymut</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="392"/>
-        <location filename="../../ui/module_window.py" line="498"/>
+        <location filename="../../ui/module_window.py" line="400"/>
+        <location filename="../../ui/module_window.py" line="506"/>
         <source>À propos d&apos;Azimut</source>
         <translation>O Azimucie</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="398"/>
+        <location filename="../../ui/module_window.py" line="406"/>
         <source>Vérifier les mises à jour…</source>
         <translation>Sprawdź aktualizacje…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="401"/>
+        <location filename="../../ui/module_window.py" line="409"/>
         <source>Quitter</source>
         <translation>Wyjechać</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="406"/>
+        <location filename="../../ui/module_window.py" line="414"/>
         <source>Fichier</source>
         <translation>Plik</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="407"/>
+        <location filename="../../ui/module_window.py" line="415"/>
         <source>Ajouter des fichiers…</source>
         <translation>Dodaj pliki…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="409"/>
+        <location filename="../../ui/module_window.py" line="417"/>
         <source>Ajouter un dossier…</source>
         <translation>Dodaj folder…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="416"/>
+        <location filename="../../ui/module_window.py" line="424"/>
         <source>Édition</source>
         <translation>Wydanie</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="417"/>
-        <location filename="../../ui/module_window.py" line="482"/>
+        <location filename="../../ui/module_window.py" line="425"/>
+        <location filename="../../ui/module_window.py" line="490"/>
         <source>Annuler le dernier renommage</source>
         <translation>Cofnij ostatnią zmianę nazwy</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="424"/>
+        <location filename="../../ui/module_window.py" line="432"/>
         <source>Rétablir</source>
         <translation>Przywrócić</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="425"/>
+        <location filename="../../ui/module_window.py" line="433"/>
         <source>Couper</source>
         <translation>Cięcie</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="426"/>
+        <location filename="../../ui/module_window.py" line="434"/>
         <source>Copier</source>
         <translation>Kopia</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="427"/>
+        <location filename="../../ui/module_window.py" line="435"/>
         <source>Coller</source>
         <translation>Stick</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="428"/>
+        <location filename="../../ui/module_window.py" line="436"/>
         <source>Tout sélectionner</source>
         <translation>Zaznacz wszystko</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="434"/>
+        <location filename="../../ui/module_window.py" line="442"/>
         <source>Présentation</source>
         <translation>Prezentacja</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="441"/>
+        <location filename="../../ui/module_window.py" line="449"/>
         <source>Agrandir le texte</source>
         <translation>Powiększ tekst</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="444"/>
+        <location filename="../../ui/module_window.py" line="452"/>
         <source>Réduire le texte</source>
         <translation>Zmniejsz tekst</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="448"/>
+        <location filename="../../ui/module_window.py" line="456"/>
         <source>Traitement</source>
         <translation>Leczenie</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="454"/>
+        <location filename="../../ui/module_window.py" line="462"/>
         <source>Fenêtre</source>
         <translation>Okno</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="455"/>
+        <location filename="../../ui/module_window.py" line="463"/>
         <source>Réduire</source>
         <translation>Zmniejszyć</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="458"/>
+        <location filename="../../ui/module_window.py" line="466"/>
         <source>Zoom</source>
         <translation>Brzęczenie</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="463"/>
+        <location filename="../../ui/module_window.py" line="471"/>
         <source>Raccourcis clavier</source>
         <translation>Skróty klawiaturowe</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="491"/>
+        <location filename="../../ui/module_window.py" line="499"/>
         <source>Vider la liste</source>
         <translation>Wyczyść listę</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="492"/>
+        <location filename="../../ui/module_window.py" line="500"/>
         <source>Voulez-vous vraiment vider la liste ?
 
 Les fichiers ne seront pas modifiés.</source>
@@ -3400,103 +3434,103 @@ Les fichiers ne seront pas modifiés.</source>
 Pliki nie zostaną zmodyfikowane.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="567"/>
+        <location filename="../../ui/module_window.py" line="575"/>
         <source>Historique</source>
         <translation>Historia</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="569"/>
+        <location filename="../../ui/module_window.py" line="577"/>
         <source>Effacer le journal</source>
         <translation>Wyczyść dziennik</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="765"/>
+        <location filename="../../ui/module_window.py" line="782"/>
         <source>{name} est introuvable.
 Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>Nie znaleziono {name}. Zainstaluj 
  lub ustaw jego ścieżkę w Preferencjach.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="814"/>
+        <location filename="../../ui/module_window.py" line="831"/>
         <source>Un traitement est déjà en cours : nouvelle demande ignorée.</source>
         <translation>Zadanie już trwa: nowe żądanie zostało zignorowane.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="897"/>
+        <location filename="../../ui/module_window.py" line="920"/>
         <source>Annulation demandée…</source>
         <translation>Anulowanie zostało zgłoszone…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="936"/>
-        <location filename="../../ui/module_window.py" line="1055"/>
+        <location filename="../../ui/module_window.py" line="959"/>
+        <location filename="../../ui/module_window.py" line="1078"/>
         <source>Traitement terminé.</source>
         <translation>Przetwarzanie zakończone.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="45"/>
-        <location filename="../../ui/module_window.py" line="941"/>
+        <location filename="../../core/history.py" line="46"/>
+        <location filename="../../ui/module_window.py" line="964"/>
         <source>Traitement annulé.</source>
         <translation>Przetwarzanie anulowane.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="946"/>
+        <location filename="../../ui/module_window.py" line="969"/>
         <source>Échec du traitement : {message}</source>
         <translation>Przetwarzanie nie powiodło się: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1048"/>
+        <location filename="../../ui/module_window.py" line="1071"/>
         <source>Erreur interne : {error}</source>
         <translation>Błąd wewnętrzny: {error}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="46"/>
-        <location filename="../../ui/module_window.py" line="1059"/>
+        <location filename="../../core/history.py" line="47"/>
+        <location filename="../../ui/module_window.py" line="1082"/>
         <source>Échec : {reason}</source>
         <translation>Nie powiodło się: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1256"/>
+        <location filename="../../ui/module_window.py" line="1307"/>
         <source>Entrée</source>
         <translation>Wejście</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1257"/>
+        <location filename="../../ui/module_window.py" line="1308"/>
         <source>Échap</source>
         <translation>Ucieczka</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1265"/>
+        <location filename="../../ui/module_window.py" line="1316"/>
         <source>Plein écran</source>
         <translation>Pełny ekran</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1270"/>
+        <location filename="../../ui/module_window.py" line="1321"/>
         <source>Aide — {name}</source>
         <translation>Pomoc — {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1291"/>
+        <location filename="../../ui/module_window.py" line="1342"/>
         <source>{app} · version {version}</source>
         <translation>{app} · wersja {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="412"/>
-        <location filename="../../ui/module_window.py" line="1301"/>
+        <location filename="../../ui/module_window.py" line="420"/>
+        <location filename="../../ui/module_window.py" line="1352"/>
         <source>Fermer</source>
         <translation>Zamknij</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1306"/>
+        <location filename="../../ui/module_window.py" line="1357"/>
         <source>Ouvrir les conseils : {section}</source>
         <translation>Otwórz porady: {section}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1397"/>
+        <location filename="../../ui/module_window.py" line="1448"/>
         <source>Un traitement est en cours : dépôt ignoré.</source>
         <translation>Zadanie jest uruchomione: pominięto usunięcie.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1429"/>
+        <location filename="../../ui/module_window.py" line="1480"/>
         <source>Fermeture reportée : le traitement doit s&apos;arrêter.</source>
         <translation>Zamknięcie odroczone: przetwarzanie musi zostać zatrzymane.</translation>
     </message>
@@ -3586,32 +3620,33 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>OpenFileButton</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="978"/>
+        <location filename="../../ui/media_preview.py" line="1049"/>
         <source>Ouvre le fichier sélectionné dans l&apos;application associée du système (lecteur vidéo, visionneuse d&apos;images, lecteur PDF…).</source>
         <translation>Otwiera wybrany plik w powiązanej aplikacji systemowej (odtwarzacz wideo, przeglądarka zdjęć, czytnik plików PDF itp.).</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="994"/>
+        <location filename="../../ui/media_preview.py" line="1069"/>
         <source>Ouvrir dans une application</source>
         <translation>Otwórz w aplikacji</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="992"/>
+        <location filename="../../ui/media_preview.py" line="1068"/>
+        <location filename="../../ui/media_preview.py" line="1136"/>
         <source>Afficher le dossier</source>
         <translation>Pokaż folder</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1008"/>
+        <location filename="../../ui/media_preview.py" line="1143"/>
         <source>Impossible d&apos;ouvrir : {target}</source>
         <translation>Nie można otworzyć: {target}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1010"/>
+        <location filename="../../ui/media_preview.py" line="1145"/>
         <source>Ouverture impossible</source>
         <translation>Nie można otworzyć</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1011"/>
+        <location filename="../../ui/media_preview.py" line="1146"/>
         <source>Aucune application n&apos;est associée à ce fichier :
 {name}</source>
         <translation>Z tym plikiem nie jest powiązana żadna aplikacja:
@@ -3742,7 +3777,7 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>✔{source}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1221"/>
+        <location filename="../../ui/preferences_dialog.py" line="1223"/>
         <source>Préférences</source>
         <translation>Preferencje</translation>
     </message>
@@ -3750,12 +3785,12 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PreferencesPage</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="701"/>
+        <location filename="../../ui/preferences_dialog.py" line="703"/>
         <source>… non vérifié</source>
         <translation>…niezweryfikowany</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="827"/>
+        <location filename="../../ui/preferences_dialog.py" line="829"/>
         <source>Détection en cours…</source>
         <translation>Wykrywanie…</translation>
     </message>
@@ -3831,8 +3866,8 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../ui/theme.py" line="585"/>
-        <source>Neuromorphism</source>
-        <translation>Neuromorphism</translation>
+        <source>Neumorphism</source>
+        <translation>Neumorphism</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1375"/>
@@ -3849,8 +3884,8 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1382"/>
         <location filename="../../ui/preferences_dialog.py" line="190"/>
-        <source>Style de l&apos;interface : Basic garde les surfaces actuelles ; Neuromorphism sculpte les contrôles dans des reliefs doux, à ombres claires et sombres.</source>
-        <translation>Styl interfejsu: Basic zachowuje obecne powierzchnie; Neuromorphism rzeźbi kontrolki w miękkie reliefy z jasnymi i ciemnymi cieniami.</translation>
+        <source>Style de l&apos;interface : Basic garde les surfaces actuelles ; Neumorphism sculpte les contrôles dans des reliefs doux, à ombres claires et sombres.</source>
+        <translation>Styl interfejsu: Basic zachowuje obecne powierzchnie; Neumorphism rzeźbi kontrolki w miękkie reliefy z jasnymi i ciemnymi cieniami.</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1387"/>
@@ -3968,86 +4003,86 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>Dopóki opcja nie zostanie tutaj zmieniona, będzie ona zgodna z ustawieniami dostępności systemu, jeśli są dostępne.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="314"/>
+        <location filename="../../ui/preferences_dialog.py" line="316"/>
         <source>Retire Azimut de cet ordinateur (paquet, AppImage, archive, Windows, macOS ou Microsoft Store). Vos préférences, votre historique et vos fichiers ne sont pas supprimés.</source>
         <translation>Usuń Azimut z tego komputera (pakiet, AppImage, archiwum, Windows, macOS lub Microsoft Store). Twoje preferencje, historia i pliki nie zostaną usunięte.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="327"/>
-        <location filename="../../ui/preferences_dialog.py" line="348"/>
+        <location filename="../../ui/preferences_dialog.py" line="329"/>
+        <location filename="../../ui/preferences_dialog.py" line="350"/>
         <source>Langue</source>
         <translation>Język</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1357"/>
-        <location filename="../../ui/preferences_dialog.py" line="333"/>
+        <location filename="../../ui/preferences_dialog.py" line="335"/>
         <source>Langue de l&apos;interface</source>
         <translation>Język interfejsu</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="339"/>
+        <location filename="../../ui/preferences_dialog.py" line="341"/>
         <source>« Automatique » suit la langue du système. Les langues marquées « traduction à venir » n&apos;ont pas encore de catalogue : l&apos;anglais, puis le français, sont utilisés. Le changement prend effet au prochain démarrage d&apos;Azimut.</source>
         <translation>„Automatyczny” jest zgodny z językiem systemu. Języki oznaczone jako „tłumaczenie przyszłości” nie mają jeszcze katalogu: używany jest angielski, następnie francuski. Zmiana zacznie obowiązywać po następnym uruchomieniu Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="352"/>
-        <location filename="../../ui/preferences_dialog.py" line="407"/>
+        <location filename="../../ui/preferences_dialog.py" line="354"/>
+        <location filename="../../ui/preferences_dialog.py" line="409"/>
         <source>Outils externes</source>
         <translation>Narzędzia zewnętrzne</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="354"/>
+        <location filename="../../ui/preferences_dialog.py" line="356"/>
         <source>Un exemplaire embarqué est utilisé en priorité ; sinon le chemin saisi, puis le PATH du système. Les changements sont enregistrés avec « Enregistrer ».</source>
         <translation>Wbudowana kopia jest używana priorytetowo; w przeciwnym razie wprowadzona ścieżka, a następnie systemowa PATH. Zmiany są zapisywane poprzez „Zapisz”.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="371"/>
+        <location filename="../../ui/preferences_dialog.py" line="373"/>
         <source>Tous les fichiers (*)</source>
         <translation>Wszystkie pliki (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="362"/>
-        <location filename="../../ui/preferences_dialog.py" line="829"/>
+        <location filename="../../ui/preferences_dialog.py" line="364"/>
+        <location filename="../../ui/preferences_dialog.py" line="831"/>
         <source>Détecter</source>
         <translation>Wykryć</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="440"/>
-        <location filename="../../ui/preferences_dialog.py" line="1175"/>
+        <location filename="../../ui/preferences_dialog.py" line="442"/>
+        <location filename="../../ui/preferences_dialog.py" line="1177"/>
         <source>Préférences enregistrées.</source>
         <translation>Zapisane preferencje.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="445"/>
+        <location filename="../../ui/preferences_dialog.py" line="447"/>
         <source>Annuler</source>
         <translation>Anulować</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="449"/>
-        <location filename="../../ui/preferences_dialog.py" line="642"/>
+        <location filename="../../ui/preferences_dialog.py" line="451"/>
+        <location filename="../../ui/preferences_dialog.py" line="644"/>
         <source>Enregistrer</source>
         <translation>Ratować</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1450"/>
         <location filename="../../launcher/welcome_dialog.py" line="1479"/>
-        <location filename="../../ui/preferences_dialog.py" line="585"/>
+        <location filename="../../ui/preferences_dialog.py" line="587"/>
         <source>Automatique (système)</source>
         <translation>Automatyczny (systemowy)</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1482"/>
-        <location filename="../../ui/preferences_dialog.py" line="586"/>
+        <location filename="../../ui/preferences_dialog.py" line="588"/>
         <source>Suit la langue de l&apos;interface du système.</source>
         <translation>Jest zgodny z językiem interfejsu systemu.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="594"/>
+        <location filename="../../ui/preferences_dialog.py" line="596"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: wkrótce nadejdzie katalog, najpierw w języku angielskim, potem francuskim.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="642"/>
+        <location filename="../../ui/preferences_dialog.py" line="644"/>
         <source>Enregistrer et relancer</source>
         <translation>Zapisz i uruchom ponownie</translation>
     </message>
@@ -4084,8 +4119,8 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="287"/>
-        <location filename="../../ui/preferences_dialog.py" line="323"/>
-        <location filename="../../ui/preferences_dialog.py" line="976"/>
+        <location filename="../../ui/preferences_dialog.py" line="325"/>
+        <location filename="../../ui/preferences_dialog.py" line="978"/>
         <source>Mises à jour</source>
         <translation>Aktualizacje</translation>
     </message>
@@ -4115,172 +4150,172 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>Wybierz starszą wersję…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="309"/>
+        <location filename="../../ui/preferences_dialog.py" line="311"/>
         <source>Désinstaller Azimut…</source>
         <translation>Odinstaluj Azimut…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="645"/>
+        <location filename="../../ui/preferences_dialog.py" line="647"/>
         <source>Enregistre les préférences et redémarre Azimut pour les appliquer.</source>
         <translation>Zapisuje preferencje i uruchamia ponownie Azimut, aby je zastosować.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="724"/>
+        <location filename="../../ui/preferences_dialog.py" line="726"/>
         <source>… vérification</source>
         <translation>…weryfikacja</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="725"/>
+        <location filename="../../ui/preferences_dialog.py" line="727"/>
         <source>Exécution du binaire saisi pour lire sa version.</source>
         <translation>Wykonanie wprowadzonego pliku binarnego w celu odczytania jego wersji.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="774"/>
+        <location filename="../../ui/preferences_dialog.py" line="776"/>
         <source>✔ saisi</source>
         <translation>✔ wpisano</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="775"/>
+        <location filename="../../ui/preferences_dialog.py" line="777"/>
         <source>Chemin saisi, pas encore enregistré.</source>
         <translation>Wprowadzono ścieżkę, która nie została jeszcze zapisana.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="777"/>
+        <location filename="../../ui/preferences_dialog.py" line="779"/>
         <source>✖ chemin saisi inutilisable</source>
         <translation>✖ wprowadzona ścieżka jest nieużyteczna</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="778"/>
+        <location filename="../../ui/preferences_dialog.py" line="780"/>
         <source>Le fichier saisi n&apos;a pas pu être exécuté.</source>
         <translation>Wprowadzony plik nie mógł zostać wykonany.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="839"/>
+        <location filename="../../ui/preferences_dialog.py" line="841"/>
         <source>✖ détection impossible</source>
         <translation>✖ wykrycie niemożliwe</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="840"/>
+        <location filename="../../ui/preferences_dialog.py" line="842"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>Wykrycie nie powiodło się (patrz dziennik).</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="977"/>
+        <location filename="../../ui/preferences_dialog.py" line="979"/>
         <source>Les anciennes versions ne sont pas proposées pour cette installation.</source>
         <translation>Starsze wersje nie są oferowane dla tej instalacji.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="997"/>
+        <location filename="../../ui/preferences_dialog.py" line="999"/>
         <source>Le gestionnaire de paquets requis ou l&apos;autorisation administrateur est indisponible. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>Wymagany menedżer pakietów lub uprawnienia administratora są niedostępne. Odinstaluj Azimut za pomocą menedżera pakietów.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="999"/>
+        <location filename="../../ui/preferences_dialog.py" line="1001"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu désinstaller Azimut.</source>
         <translation>Menedżer pakietów nie mógł odinstalować Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1002"/>
+        <location filename="../../ui/preferences_dialog.py" line="1004"/>
         <source>La désinstallation automatique n&apos;est pas disponible pour cette installation. Supprimez Azimut avec l&apos;outil prévu par votre système ou manuellement.</source>
         <translation>Automatyczna dezinstalacja nie jest dostępna dla tej instalacji. Usuń Azimut za pomocą narzędzia systemu lub ręcznie.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1007"/>
+        <location filename="../../ui/preferences_dialog.py" line="1009"/>
         <source>Azimut se trouve dans un dossier non modifiable par votre compte. Supprimez-le avec les droits administrateur.</source>
         <translation>Azimut znajduje się w folderze, którego Twoje konto nie może zmienić. Usuń go z uprawnieniami administratora.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1005"/>
+        <location filename="../../ui/preferences_dialog.py" line="1007"/>
         <source>L&apos;emplacement de l&apos;installation n&apos;a pas pu être vérifié. Supprimez Azimut manuellement.</source>
         <translation>Nie udało się zweryfikować lokalizacji instalacji. Usuń Azimut ręcznie.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1010"/>
+        <location filename="../../ui/preferences_dialog.py" line="1012"/>
         <source>Le paquet système de cette installation n&apos;a pas pu être identifié. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>Nie udało się zidentyfikować pakietu systemowego tej instalacji. Odinstaluj Azimut za pomocą menedżera pakietów.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1015"/>
+        <location filename="../../ui/preferences_dialog.py" line="1017"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>Uprawnienia administratora zostały odrzucone lub anulowane.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1017"/>
+        <location filename="../../ui/preferences_dialog.py" line="1019"/>
         <source>La désinstallation a dépassé le délai imparti.</source>
         <translation>Dezinstalacja przekroczyła limit czasu.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1021"/>
+        <location filename="../../ui/preferences_dialog.py" line="1023"/>
         <source>Azimut est installé depuis le Microsoft Store : désinstallez-le dans Paramètres → Applications.</source>
         <translation>Azimut jest zainstalowany z Microsoft Store: odinstaluj go w Ustawieniach → Aplikacje.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1028"/>
+        <location filename="../../ui/preferences_dialog.py" line="1030"/>
         <source>La désinstallation a échoué.</source>
         <translation>Dezinstalacja nie powiodła się.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1053"/>
-        <location filename="../../ui/preferences_dialog.py" line="1068"/>
-        <location filename="../../ui/preferences_dialog.py" line="1092"/>
-        <location filename="../../ui/preferences_dialog.py" line="1102"/>
-        <location filename="../../ui/preferences_dialog.py" line="1108"/>
-        <location filename="../../ui/preferences_dialog.py" line="1114"/>
+        <location filename="../../ui/preferences_dialog.py" line="1055"/>
+        <location filename="../../ui/preferences_dialog.py" line="1070"/>
+        <location filename="../../ui/preferences_dialog.py" line="1094"/>
+        <location filename="../../ui/preferences_dialog.py" line="1104"/>
+        <location filename="../../ui/preferences_dialog.py" line="1110"/>
+        <location filename="../../ui/preferences_dialog.py" line="1116"/>
         <source>Désinstaller Azimut</source>
         <translation>Odinstaluj Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1054"/>
+        <location filename="../../ui/preferences_dialog.py" line="1056"/>
         <source>Un traitement est en cours. Terminez-le avant de désinstaller Azimut.</source>
         <translation>Trwa zadanie. Zakończ je przed odinstalowaniem Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1072"/>
+        <location filename="../../ui/preferences_dialog.py" line="1074"/>
         <source>Désinstaller le paquet « {package} » avec le gestionnaire de paquets de votre système ? Une autorisation administrateur sera demandée. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Odinstalować pakiet « {package} » za pomocą menedżera pakietów systemu? Zostaniesz poproszony o uprawnienia administratora. Twoje preferencje i pliki nie zostaną usunięte.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1077"/>
+        <location filename="../../ui/preferences_dialog.py" line="1079"/>
         <source>Supprimer le fichier AppImage « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Usunąć plik AppImage « {path} »? Twoje preferencje i pliki nie zostaną usunięte.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1081"/>
+        <location filename="../../ui/preferences_dialog.py" line="1083"/>
         <source>Lancer le désinstalleur Windows d&apos;Azimut ? Azimut va se fermer. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Uruchomić dezinstalator Windows Azimut? Azimut zostanie zamknięty. Twoje preferencje i pliki nie zostaną usunięte.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1085"/>
+        <location filename="../../ui/preferences_dialog.py" line="1087"/>
         <source>Déplacer « {path} » dans la Corbeille ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Przenieść « {path} » do Kosza? Twoje preferencje i pliki nie zostaną usunięte.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1089"/>
+        <location filename="../../ui/preferences_dialog.py" line="1091"/>
         <source>Supprimer le dossier d&apos;installation « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Usunąć folder instalacji « {path} »? Twoje preferencje i pliki nie zostaną usunięte.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1103"/>
+        <location filename="../../ui/preferences_dialog.py" line="1105"/>
         <source>La désinstallation a échoué : {message}</source>
         <translation>Dezinstalacja nie powiodła się: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1109"/>
+        <location filename="../../ui/preferences_dialog.py" line="1111"/>
         <source>Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés.</source>
         <translation>Azimut został odinstalowany. Twoje preferencje i pliki są zachowane.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1115"/>
+        <location filename="../../ui/preferences_dialog.py" line="1117"/>
         <source>La suppression n&apos;a pas pu être lancée. Supprimez Azimut manuellement : {path}</source>
         <translation>Nie udało się rozpocząć usuwania. Usuń Azimut ręcznie: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1153"/>
+        <location filename="../../ui/preferences_dialog.py" line="1155"/>
         <source>Enregistrement impossible : {reason}</source>
         <translation>Nie można zapisać: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1154"/>
+        <location filename="../../ui/preferences_dialog.py" line="1156"/>
         <source>erreur d&apos;écriture</source>
         <translation>błąd zapisu</translation>
     </message>
@@ -4589,13 +4624,13 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>ReadWorker</name>
     <message>
-        <location filename="../../modules/tags/workers.py" line="427"/>
+        <location filename="../../modules/tags/workers.py" line="500"/>
         <source>Recherche des fichiers…</source>
         <translation>Wyszukiwanie plików…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="93"/>
-        <location filename="../../modules/tags/workers.py" line="485"/>
+        <location filename="../../core/history.py" line="94"/>
+        <location filename="../../modules/tags/workers.py" line="560"/>
         <source>{ok} fichier(s) lu(s), {errors} erreur(s)</source>
         <translation>{ok} plik(ów) odczytano, {errors} błędów</translation>
     </message>
@@ -4720,8 +4755,8 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="140"/>
-        <location filename="../../modules/rename/window.py" line="866"/>
-        <location filename="../../modules/rename/window.py" line="947"/>
+        <location filename="../../modules/rename/window.py" line="870"/>
+        <location filename="../../modules/rename/window.py" line="951"/>
         <source>Annuler le dernier renommage</source>
         <translation>Cofnij ostatnią zmianę nazwy</translation>
     </message>
@@ -4992,17 +5027,17 @@ Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier
         <translation>Zmień nazwę pliku(ów) {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="935"/>
+        <location filename="../../modules/rename/window.py" line="939"/>
         <source>Aucun fichier à restaurer : les fichiers du dernier renommage sont introuvables.</source>
         <translation>Brak plików do przywrócenia: nie można znaleźć plików objętych ostatnią zmianą nazwy.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="937"/>
+        <location filename="../../modules/rename/window.py" line="941"/>
         <source>Rien à annuler</source>
         <translation>Nic do anulowania</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="936"/>
+        <location filename="../../modules/rename/window.py" line="940"/>
         <source>Aucun renommage à annuler.</source>
         <translation>Brak możliwości cofnięcia zmiany nazwy.</translation>
     </message>
@@ -5012,37 +5047,37 @@ Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier
         <translation>Przeciągnij tutaj pliki lub folder ze zdjęciami, filmami lub plikami audio, aby zmienić ich nazwę</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="941"/>
+        <location filename="../../modules/rename/window.py" line="945"/>
         <source>Rendre leur ancien nom aux {count} fichier(s) renommés le {date} ?</source>
         <translation>Przywrócić starą nazwę plików ({count}), których nazwy zmieniono w dniu {date}?</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="944"/>
+        <location filename="../../modules/rename/window.py" line="948"/>
         <source>{count} fichier(s) introuvable(s) seront ignorés et conservés pour plus tard.</source>
         <translation>Nie znalezione pliki {count} zostaną zignorowane i zachowane na później.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="978"/>
+        <location filename="../../modules/rename/window.py" line="982"/>
         <source>Rien à exporter</source>
         <translation>Nic do eksportu</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="979"/>
+        <location filename="../../modules/rename/window.py" line="983"/>
         <source>Aucun résultat d&apos;analyse.</source>
         <translation>Brak wyników analiz.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="982"/>
+        <location filename="../../modules/rename/window.py" line="986"/>
         <source>Exporter le plan</source>
         <translation>Eksportuj plan</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="982"/>
+        <location filename="../../modules/rename/window.py" line="986"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="990"/>
+        <location filename="../../modules/rename/window.py" line="994"/>
         <source>Erreur</source>
         <translation>Błąd</translation>
     </message>
@@ -5050,23 +5085,23 @@ Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier
 <context>
     <name>ScanWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="161"/>
+        <location filename="../../modules/convert/workers.py" line="173"/>
         <source>Analyse des fichiers…</source>
         <translation>Analizowanie plików…</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/workers.py" line="158"/>
+        <location filename="../../modules/rename/workers.py" line="187"/>
         <source>Recherche des fichiers…</source>
         <translation>Wyszukiwanie plików…</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/workers.py" line="196"/>
+        <location filename="../../modules/rename/workers.py" line="225"/>
         <source>Lecture des dates de prise de vue…</source>
         <translation>Odczyt dat wykonania zdjęć…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="81"/>
-        <location filename="../../modules/rename/workers.py" line="205"/>
+        <location filename="../../core/history.py" line="82"/>
+        <location filename="../../modules/rename/workers.py" line="234"/>
         <source>{dated} avec date de métadonnées, {undated} sans</source>
         <translation>{dated} z datą metadanych, {undated} bez</translation>
     </message>
@@ -5114,7 +5149,7 @@ Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier
         <translation>podfoldery</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="207"/>
+        <location filename="../../core/history.py" line="208"/>
         <location filename="../../modules/scope/tree_model.py" line="118"/>
         <location filename="../../modules/scope/treeview.py" line="1509"/>
         <source>fichier</source>
@@ -5339,7 +5374,7 @@ FOLDER PODRZĘDNY: {details2}</translation>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="1023"/>
-        <location filename="../../modules/scope/treeview.py" line="1619"/>
+        <location filename="../../modules/scope/treeview.py" line="1637"/>
         <source>Fichiers dont le contenu manque, diffère ou n&apos;a pas pu être vérifié. Les fichiers identiques renommés ne sont pas comptés.</source>
         <translation>Pliki, których zawartości brakuje, są różne lub których nie można zweryfikować. Pliki o zmienionych nazwach nie są liczone.</translation>
     </message>
@@ -5374,7 +5409,7 @@ FOLDER PODRZĘDNY: {details2}</translation>
         <translation>Złóż wszystkie foldery: widoczne będą tylko korzenie.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="208"/>
+        <location filename="../../core/history.py" line="209"/>
         <location filename="../../modules/scope/treeview.py" line="1507"/>
         <source>dossier</source>
         <translation>sprawa</translation>
@@ -5385,149 +5420,173 @@ FOLDER PODRZĘDNY: {details2}</translation>
         <translation>akta</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1523"/>
+        <location filename="../../modules/scope/treeview.py" line="1527"/>
         <source>dossier inaccessible</source>
         <translation>niedostępny folder</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1525"/>
+        <location filename="../../modules/scope/treeview.py" line="1529"/>
         <source>dossiers inaccessibles</source>
         <translation>niedostępne foldery</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1535"/>
-        <location filename="../../modules/scope/treeview.py" line="1593"/>
-        <location filename="../../modules/scope/treeview.py" line="1628"/>
+        <location filename="../../modules/scope/treeview.py" line="1539"/>
+        <location filename="../../modules/scope/treeview.py" line="1603"/>
+        <location filename="../../modules/scope/treeview.py" line="1646"/>
         <source>fichier non vérifié</source>
         <translation>niezweryfikowany plik</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1537"/>
-        <location filename="../../modules/scope/treeview.py" line="1594"/>
-        <location filename="../../modules/scope/treeview.py" line="1629"/>
+        <location filename="../../modules/scope/treeview.py" line="1541"/>
+        <location filename="../../modules/scope/treeview.py" line="1604"/>
+        <location filename="../../modules/scope/treeview.py" line="1647"/>
         <source>fichiers non vérifiés</source>
         <translation>niezweryfikowane pliki</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1526"/>
-        <location filename="../../modules/scope/treeview.py" line="1538"/>
-        <location filename="../../modules/scope/treeview.py" line="1544"/>
+        <location filename="../../modules/scope/treeview.py" line="1530"/>
+        <location filename="../../modules/scope/treeview.py" line="1542"/>
+        <location filename="../../modules/scope/treeview.py" line="1548"/>
         <source>Écart : {count} {noun}</source>
         <translation>Odchylenie: {count} {noun}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1541"/>
-        <location filename="../../modules/scope/treeview.py" line="1597"/>
+        <location filename="../../modules/scope/treeview.py" line="1545"/>
+        <location filename="../../modules/scope/treeview.py" line="1611"/>
         <source>fichier différent</source>
         <translation>inny plik</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1543"/>
-        <location filename="../../modules/scope/treeview.py" line="1598"/>
+        <location filename="../../modules/scope/treeview.py" line="1547"/>
+        <location filename="../../modules/scope/treeview.py" line="1612"/>
         <source>fichiers différents</source>
         <translation>różne pliki</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1530"/>
-        <location filename="../../modules/scope/treeview.py" line="1548"/>
-        <location filename="../../modules/scope/treeview.py" line="1560"/>
+        <location filename="../../modules/scope/treeview.py" line="1534"/>
+        <location filename="../../modules/scope/treeview.py" line="1552"/>
+        <location filename="../../modules/scope/treeview.py" line="1564"/>
         <source>non vérifié</source>
         <translation>niezweryfikowany</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1531"/>
-        <location filename="../../modules/scope/treeview.py" line="1549"/>
-        <location filename="../../modules/scope/treeview.py" line="1561"/>
+        <location filename="../../modules/scope/treeview.py" line="1515"/>
+        <location filename="../../modules/scope/treeview.py" line="1607"/>
+        <location filename="../../modules/scope/treeview.py" line="1650"/>
+        <source>lien symbolique non vérifié</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="1516"/>
+        <location filename="../../modules/scope/treeview.py" line="1608"/>
+        <location filename="../../modules/scope/treeview.py" line="1651"/>
+        <source>liens symboliques non vérifiés</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="1535"/>
+        <location filename="../../modules/scope/treeview.py" line="1553"/>
+        <location filename="../../modules/scope/treeview.py" line="1565"/>
         <source>non vérifiés</source>
         <translation>niezweryfikowany</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1555"/>
+        <location filename="../../modules/scope/treeview.py" line="1559"/>
         <source>Écart : {folders} {dossiers} · {files} {fichiers}</source>
         <translation>Odchylenie: {folders} {dossiers} · {files} {fichiers}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1576"/>
+        <location filename="../../modules/scope/treeview.py" line="1568"/>
+        <source>Écart : {links}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="1585"/>
         <source>contenu identique</source>
         <translation>identyczna treść</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1577"/>
+        <location filename="../../modules/scope/treeview.py" line="1586"/>
         <source>contenus identiques</source>
         <translation>identyczna zawartość</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1579"/>
+        <location filename="../../modules/scope/treeview.py" line="1588"/>
         <source>effectif identique</source>
         <translation>identyczna siła robocza</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1580"/>
+        <location filename="../../modules/scope/treeview.py" line="1589"/>
         <source>effectifs identiques</source>
         <translation>identyczna siła robocza</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1582"/>
+        <location filename="../../modules/scope/treeview.py" line="1591"/>
         <source>identique</source>
         <translation>identyczny</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1583"/>
+        <location filename="../../modules/scope/treeview.py" line="1592"/>
         <source>identiques</source>
         <translation>identyczny</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1585"/>
+        <location filename="../../modules/scope/treeview.py" line="1594"/>
         <source>différent</source>
         <translation>różny</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1585"/>
+        <location filename="../../modules/scope/treeview.py" line="1594"/>
         <source>différents</source>
         <translation>różny</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1587"/>
+        <location filename="../../modules/scope/treeview.py" line="1596"/>
         <source>absent</source>
         <translation>nieobecny</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1587"/>
+        <location filename="../../modules/scope/treeview.py" line="1596"/>
         <source>absents</source>
         <translation>nieobecny</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1606"/>
+        <location filename="../../modules/scope/treeview.py" line="1621"/>
         <source>Dossiers présents des deux côtés avec les mêmes effectifs par type.</source>
         <translation>Pliki obecne po obu stronach z tymi samymi numerami według typu.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1614"/>
+        <location filename="../../modules/scope/treeview.py" line="1629"/>
         <source>Dossiers présents des deux côtés, mais avec une répartition par type différente.</source>
         <translation>Foldery obecne po obu stronach, ale z innym rozkładem według typu.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1645"/>
+        <location filename="../../modules/scope/treeview.py" line="1634"/>
+        <source>Les liens symboliques ne sont pas suivis et restent non vérifiés.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="1667"/>
         <source>Aucune comparaison</source>
         <translation>Żadnego porównania</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1646"/>
+        <location filename="../../modules/scope/treeview.py" line="1668"/>
         <source>Choisissez le dossier mère et le dossier fille, puis lancez la comparaison. Les dossiers apparaîtront ici, avec l&apos;effectif de chaque côté et une couleur par état.</source>
         <translation>Wybierz folder nadrzędny i folder podrzędny, a następnie uruchom porównanie. Foldery pojawią się tutaj, z liczbą po każdej stronie i kolorem zależnym od stanu.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1667"/>
+        <location filename="../../modules/scope/treeview.py" line="1689"/>
         <source>Aucune différence</source>
         <translation>Bez różnicy</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1669"/>
+        <location filename="../../modules/scope/treeview.py" line="1691"/>
         <source>Arborescence vide</source>
         <translation>Puste drzewo</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1669"/>
+        <location filename="../../modules/scope/treeview.py" line="1691"/>
         <source>Les dossiers analysés ne contiennent aucun dossier.</source>
         <translation>Przeskanowane foldery nie zawierają żadnych folderów.</translation>
     </message>
@@ -5561,85 +5620,85 @@ Liczba ujemna oznacza brakujące elementy w folderze podrzędnym.</translation>
         <translation>Pliki obecne po obu stronach, ale różne.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1516"/>
+        <location filename="../../modules/scope/treeview.py" line="1520"/>
         <source>Écart : 0 — aucun écart vérifié (vidéos non comparées)</source>
         <translation>Różnica: 0 — brak zweryfikowanej różnicy (wideo nieporównywane)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1572"/>
+        <location filename="../../modules/scope/treeview.py" line="1581"/>
         <source>contenu vérifié identique</source>
         <translation>zweryfikowana identyczna zawartość</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1574"/>
+        <location filename="../../modules/scope/treeview.py" line="1583"/>
         <source>contenus vérifiés identiques</source>
         <translation>zweryfikowane identyczne zawartości</translation>
     </message>
     <message>
         <location filename="../../modules/scope/tree_model.py" line="595"/>
-        <location filename="../../modules/scope/treeview.py" line="1609"/>
-        <location filename="../../modules/scope/treeview.py" line="1617"/>
+        <location filename="../../modules/scope/treeview.py" line="1624"/>
+        <location filename="../../modules/scope/treeview.py" line="1632"/>
         <source>Les vidéos ne sont pas comparées.</source>
         <translation>Wideo nie są porównywane.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1624"/>
+        <location filename="../../modules/scope/treeview.py" line="1642"/>
         <source>Les vidéos ne sont pas vérifiées : leur contenu n&apos;entre pas dans ce total.</source>
         <translation>Wideo nie są weryfikowane: ich zawartość nie wchodzi do tej sumy.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1657"/>
+        <location filename="../../modules/scope/treeview.py" line="1679"/>
         <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus vérifiés (vidéos non comparées).</source>
         <translation>Oba drzewa zawierają te same foldery i te same zweryfikowane zawartości (wideo nieporównywane).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1602"/>
+        <location filename="../../modules/scope/treeview.py" line="1617"/>
         <source>Dossiers présents des deux côtés dont les fichiers vérifiés ont le même contenu ; les noms peuvent différer.</source>
         <translation>Foldery obecne po obu stronach, których zweryfikowane pliki mają tę samą zawartość; nazwy mogą się różnić.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1611"/>
+        <location filename="../../modules/scope/treeview.py" line="1626"/>
         <source>Dossiers présents des deux côtés, mais dont le contenu vérifié ou la répartition par type diffèrent, ou dont un fichier n&apos;a pas pu être vérifié.</source>
         <translation>Foldery obecne po obu stronach, ale ich zweryfikowana zawartość lub rozkład typów różnią się, albo nie udało się zweryfikować pliku.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1551"/>
-        <location filename="../../modules/scope/treeview.py" line="1553"/>
+        <location filename="../../modules/scope/treeview.py" line="1555"/>
+        <location filename="../../modules/scope/treeview.py" line="1557"/>
         <source>Écart : répartition par type différente</source>
         <translation>Różnica: inny rozkład typów</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1519"/>
+        <location filename="../../modules/scope/treeview.py" line="1523"/>
         <source>Écart : 0 — contenus identiques</source>
         <translation>Różnica: 0 — identyczne zawartości</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1521"/>
+        <location filename="../../modules/scope/treeview.py" line="1525"/>
         <source>Écart : 0 — mêmes effectifs</source>
         <translation>Różnica: 0 — te same liczby</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1649"/>
+        <location filename="../../modules/scope/treeview.py" line="1671"/>
         <source>Aucun dossier ni fichier ne correspond à « {query} ». </source>
         <translation>Żaden folder ani plik nie pasuje do „{query}”. </translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1652"/>
+        <location filename="../../modules/scope/treeview.py" line="1674"/>
         <source>Aucun résultat</source>
         <translation>Brak wyników</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1653"/>
+        <location filename="../../modules/scope/treeview.py" line="1675"/>
         <source>Effacez la recherche (Échap) ou essayez un autre terme.</source>
         <translation>Wyczyść wyszukiwanie (Esc) lub spróbuj innego hasła.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1661"/>
+        <location filename="../../modules/scope/treeview.py" line="1683"/>
         <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus.</source>
         <translation>Oba drzewa zawierają te same foldery i te same zawartości.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1664"/>
+        <location filename="../../modules/scope/treeview.py" line="1686"/>
         <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes effectifs par type.</source>
         <translation>Oba drzewa zawierają te same foldery i te same liczby według typu.</translation>
     </message>
@@ -5757,42 +5816,62 @@ Liczba ujemna oznacza brakujące elementy w folderze podrzędnym.</translation>
         <translation>Obie ścieżki są identyczne.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1213"/>
+        <location filename="../../modules/scope/window.py" line="1002"/>
+        <source>Progression de l&apos;analyse :
+{lines}
+
+Empreintes : lecture des octets exacts (rapide).
+Analyse visuelle : images (plus lente).
+Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées ; les liens symboliques ne sont pas suivis et restent non vérifiés ; les images sont déjà comptées dans les empreintes et comptent une seconde fois comme travail visuel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1153"/>
+        <source>Images lisibles par Pillow : octets exacts puis empreinte visuelle (dHash), pour reconnaître une conversion. Fichiers audio, documents et autres fichiers : octets exacts. Les vidéos ne sont pas vérifiées : leurs noms restent listés et un double-clic les ouvre pour une comparaison manuelle. Les liens symboliques ne sont pas suivis et restent non vérifiés. Un JSON Takeout reste un document à part, pas un média.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1160"/>
+        <source>Sans vérification du contenu, Scope compare la structure et les effectifs — pas l&apos;identité des fichiers. Les liens symboliques ne sont pas suivis et restent non vérifiés.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1215"/>
         <source>{count} dossier</source>
         <translation>{count} folder</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1213"/>
+        <location filename="../../modules/scope/window.py" line="1215"/>
         <source>{count} dossiers</source>
         <translation>{count} folderów</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1220"/>
+        <location filename="../../modules/scope/window.py" line="1222"/>
         <source>Aucun résultat</source>
         <translation>Brak wyników</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1274"/>
+        <location filename="../../modules/scope/window.py" line="1276"/>
         <source>Exporter les résultats</source>
         <translation>Eksportuj wyniki</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1271"/>
+        <location filename="../../modules/scope/window.py" line="1273"/>
         <source>Texte (*.txt)</source>
         <translation>Tekst (*.txt)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1181"/>
+        <location filename="../../modules/scope/window.py" line="1183"/>
         <source>Rechercher un dossier ou un fichier…</source>
         <translation>Wyszukaj folder lub plik…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1182"/>
+        <location filename="../../modules/scope/window.py" line="1184"/>
         <source>Rechercher un dossier ou un fichier</source>
         <translation>Znajdź folder lub plik</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1184"/>
+        <location filename="../../modules/scope/window.py" line="1186"/>
         <source>Ne garde que les dossiers et fichiers concernés et ouvre le chemin jusqu&apos;aux résultats, sans tenir compte des accents ni de la casse.
 La recherche porte sur toute la comparaison, même avec « Seulement les différences ».
 Ctrl+F pour y accéder, Échap pour effacer.</source>
@@ -5801,22 +5880,22 @@ Wyszukiwanie obejmuje całe porównanie, nawet z opcją „Tylko różnice”.
 Ctrl+F, aby uzyskać do niego dostęp, Esc, aby usunąć.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1222"/>
+        <location filename="../../modules/scope/window.py" line="1224"/>
         <source>Aucun dossier ni fichier ne correspond à la recherche.</source>
         <translation>Żadne foldery ani pliki nie pasują do wyszukiwania.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1271"/>
+        <location filename="../../modules/scope/window.py" line="1273"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1272"/>
+        <location filename="../../modules/scope/window.py" line="1274"/>
         <source>HTML (*.html)</source>
         <translation>HTML (*.html)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1285"/>
+        <location filename="../../modules/scope/window.py" line="1287"/>
         <source>Erreur</source>
         <translation>Błąd</translation>
     </message>
@@ -5854,7 +5933,7 @@ Ctrl+F, aby uzyskać do niego dostęp, Esc, aby usunąć.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="179"/>
-        <location filename="../../modules/scope/window.py" line="1189"/>
+        <location filename="../../modules/scope/window.py" line="1191"/>
         <source>Dossiers dont le nom ou un fichier correspond à la recherche, même hors du filtre « Seulement les différences ».</source>
         <translation>Foldery, których nazwa lub plik pasują do wyszukiwania, nawet poza filtrem „Tylko różnice”.</translation>
     </message>
@@ -5921,7 +6000,7 @@ Wszystkie pola są domyślnie zaznaczone; pliki ukryte i systemowe są zawsze ig
         <translation>Oczekujące typy plików: otwórz menu i kliknij „Zastosuj”, aby je zastosować.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1042"/>
+        <location filename="../../modules/scope/window.py" line="1043"/>
         <source>Impossible d&apos;ouvrir : {path}</source>
         <translation>Nie można otworzyć: {path}</translation>
     </message>
@@ -5929,31 +6008,6 @@ Wszystkie pola są domyślnie zaznaczone; pliki ukryte i systemowe są zawsze ig
         <location filename="../../modules/scope/window.py" line="163"/>
         <source>Compare les octets exacts des fichiers image, audio, documents et autres par empreinte BLAKE2b, en lecture seule. Pour les images lisibles par Pillow, un dHash complète l&apos;empreinte : un JPEG et son AVIF ou WebP, dans un même dossier et une même famille, sont reconnus comme la même image. Les vidéos ne sont pas analysées : leurs noms restent listés, et un double-clic les ouvre pour une vérification manuelle. Un JSON Takeout reste un document, compté si la famille Documents est active. Un renommage ne change pas le contenu.</source>
         <translation>Porównuje dokładne bajty plików obrazów, dźwięku, dokumentów i innych za pomocą odcisku BLAKE2b, tylko do odczytu. Dla obrazów czytelnych przez Pillow dHash uzupełnia odcisk: JPEG i jego AVIF lub WebP, w tym samym folderze i tej samej rodzinie, są rozpoznawane jako ten sam obraz. Wideo nie jest analizowane: jego nazwy pozostają na liście, a dwuklik otwiera je do ręcznej weryfikacji. JSON Takeout pozostaje dokumentem, liczonym, jeśli rodzina Dokumenty jest aktywna. Zmiana nazwy nie zmienia zawartości.</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/window.py" line="1152"/>
-        <source>Images lisibles par Pillow : octets exacts puis empreinte visuelle (dHash), pour reconnaître une conversion. Fichiers audio, documents et autres fichiers : octets exacts. Les vidéos ne sont pas vérifiées : leurs noms restent listés et un double-clic les ouvre pour une comparaison manuelle. Un JSON Takeout reste un document à part, pas un média.</source>
-        <translation>Obrazy czytelne przez Pillow: dokładne bajty, a następnie odcisk wizualny (dHash), aby rozpoznać konwersję. Pliki dźwiękowe, dokumenty i inne pliki: dokładne bajty. Wideo nie jest weryfikowane: jego nazwy pozostają na liście, a dwuklik otwiera je do ręcznego porównania. JSON Takeout pozostaje osobnym dokumentem, a nie multimedia.</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/window.py" line="1002"/>
-        <source>Progression de l&apos;analyse :
-{lines}
-
-Empreintes : lecture des octets exacts (rapide).
-Analyse visuelle : images (plus lente).
-Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées ; les images sont déjà comptées dans les empreintes et comptent une seconde fois comme travail visuel.</source>
-        <translation>Postęp analizy:
-{lines}
-
-Odcisk: odczyt dokładnych bajtów (szybko).
-Analiza wizualna: obrazy (wolniej).
-Liczby dotyczą obu folderów. Wideo nie jest weryfikowane; obrazy są już liczone w odciskach i liczą się drugi raz jako praca wizualna.</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/window.py" line="1159"/>
-        <source>Sans vérification du contenu, Scope compare la structure et les effectifs — pas l&apos;identité des fichiers.</source>
-        <translation>Bez weryfikacji zawartości Scope porównuje strukturę i liczby — nie tożsamość plików.</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="159"/>
@@ -5969,7 +6023,7 @@ Liczby dotyczą obu folderów. Wideo nie jest weryfikowane; obrazy są już licz
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="611"/>
+        <location filename="../../ui/controls.py" line="612"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>Podgląd wybranej linii</translation>
     </message>
@@ -5990,179 +6044,184 @@ Liczby dotyczą obu folderów. Wideo nie jest weryfikowane; obrazy są już licz
 <context>
     <name>TagsEngine</name>
     <message>
-        <location filename="../../modules/tags/engine.py" line="144"/>
+        <location filename="../../modules/tags/engine.py" line="157"/>
         <source>Le groupe « {group} » est en lecture seule : seules les familles EXIF, IPTC et XMP sont modifiables.</source>
         <translation>Grupa „{group}” jest tylko do odczytu: można zmieniać tylko rodziny EXIF, IPTC i XMP.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="155"/>
+        <location filename="../../modules/tags/engine.py" line="168"/>
         <source>Valeur binaire : non modifiable ici.</source>
         <translation>Wartość binarna: nie można jej tu zmienić.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="186"/>
-        <location filename="../../modules/tags/engine.py" line="223"/>
+        <location filename="../../modules/tags/engine.py" line="199"/>
+        <location filename="../../modules/tags/engine.py" line="240"/>
         <source>format non modifiable ici (WebM / Matroska).</source>
         <translation>formatu nie można tu zmienić (WebM / Matroska).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="180"/>
-        <location filename="../../modules/tags/engine.py" line="189"/>
-        <location filename="../../modules/tags/engine.py" line="206"/>
+        <location filename="../../modules/tags/engine.py" line="193"/>
+        <location filename="../../modules/tags/engine.py" line="202"/>
+        <location filename="../../modules/tags/engine.py" line="223"/>
         <source>format non pris en charge par Tags.</source>
         <translation>format nieobsługiwany przez Tags.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="210"/>
+        <location filename="../../modules/tags/engine.py" line="227"/>
         <source>format inconnu ou contenu illisible.</source>
         <translation>nieznany format lub nieczytelna zawartość.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="225"/>
+        <location filename="../../modules/tags/engine.py" line="242"/>
         <source>format du contenu incohérent ou non pris en charge ({ftype}).</source>
         <translation>format zawartości niespójny lub nieobsługiwany ({ftype}).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="455"/>
+        <location filename="../../modules/tags/engine.py" line="474"/>
         <source>Nom de fichier avec retour à la ligne : non pris en charge.</source>
         <translation>Nazwa pliku ze znakiem końca wiersza: nieobsługiwana.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="459"/>
+        <location filename="../../modules/tags/engine.py" line="478"/>
         <source>Nom de fichier non UTF-8 : non pris en charge.</source>
         <translation>Nazwa pliku nie w UTF-8: nieobsługiwana.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="461"/>
+        <location filename="../../modules/tags/engine.py" line="480"/>
         <source>Chemin relatif refusé par ExifTool.</source>
         <translation>Ścieżka względna odrzucona przez ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="471"/>
+        <location filename="../../modules/tags/engine.py" line="490"/>
         <source>Fichier d&apos;arguments ExifTool : séparateur de ligne interdit.</source>
         <translation>Plik argumentów ExifTool: separator wiersza niedozwolony.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="476"/>
+        <location filename="../../modules/tags/engine.py" line="495"/>
         <source>Fichier d&apos;arguments ExifTool : texte non encodable en UTF-8.</source>
         <translation>Plik argumentów ExifTool: tekstu nie można zakodować w UTF-8.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="481"/>
+        <location filename="../../modules/tags/engine.py" line="500"/>
         <source>Fichier d&apos;arguments ExifTool : valeur d&apos;option vide.</source>
         <translation>Plik argumentów ExifTool: pusta wartość opcji.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="491"/>
+        <location filename="../../modules/tags/engine.py" line="510"/>
         <source>Fichier d&apos;arguments ExifTool : chemin non absolu refusé (« {line} »).</source>
         <translation>Plik argumentów ExifTool: odrzucono ścieżkę względną („{line}”).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="495"/>
+        <location filename="../../modules/tags/engine.py" line="514"/>
         <source>Fichier d&apos;arguments ExifTool : option sans valeur.</source>
         <translation>Plik argumentów ExifTool: opcja bez wartości.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="504"/>
+        <location filename="../../modules/tags/engine.py" line="523"/>
         <source>Commande ExifTool : séparateur de ligne interdit.</source>
         <translation>Polecenie ExifTool: separator wiersza niedozwolony.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="508"/>
+        <location filename="../../modules/tags/engine.py" line="527"/>
         <source>Commande ExifTool : texte non encodable en UTF-8.</source>
         <translation>Polecenie ExifTool: tekstu nie można zakodować w UTF-8.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="512"/>
+        <location filename="../../modules/tags/engine.py" line="531"/>
         <source>Commande ExifTool : argument non absolu refusé (« {line} »).</source>
         <translation>Polecenie ExifTool: odrzucono argument nieabsolutny („{line}”).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="600"/>
-        <location filename="../../modules/tags/engine.py" line="636"/>
-        <location filename="../../modules/tags/engine.py" line="789"/>
+        <location filename="../../modules/tags/engine.py" line="630"/>
+        <location filename="../../modules/tags/engine.py" line="666"/>
+        <location filename="../../modules/tags/engine.py" line="822"/>
         <source>Nom de tag invalide : {tag}.</source>
         <translation>Nieprawidłowa nazwa tagu: {tag}.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="607"/>
+        <location filename="../../modules/tags/engine.py" line="637"/>
         <source>Opération inconnue : {op}</source>
         <translation>Nieznana operacja: {op}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="649"/>
-        <location filename="../../modules/tags/engine.py" line="786"/>
+        <location filename="../../modules/tags/engine.py" line="679"/>
+        <location filename="../../modules/tags/engine.py" line="816"/>
         <source>Opération inconnue : {op}.</source>
         <translation>Nieznana operacja: {op}.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="765"/>
+        <location filename="../../modules/tags/engine.py" line="795"/>
         <source>écriture refusée par ExifTool</source>
         <translation>zapis odrzucony przez ExifTool</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="776"/>
+        <location filename="../../modules/tags/engine.py" line="806"/>
         <source>aucune écriture (code de sortie {returncode})</source>
         <translation>brak zapisu (kod wyjścia {returncode})</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="774"/>
-        <location filename="../../modules/tags/engine.py" line="778"/>
+        <location filename="../../modules/tags/engine.py" line="804"/>
+        <location filename="../../modules/tags/engine.py" line="808"/>
         <source>aucune écriture effectuée</source>
         <translation>nie wykonano zapisu</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="802"/>
+        <location filename="../../modules/tags/engine.py" line="819"/>
+        <source>Nom de tag interdit : {tag}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/engine.py" line="835"/>
         <source>Date invalide : utilisez le format AAAA-MM-JJ HH:MM:SS.</source>
         <translation>Nieprawidłowa data: użyj formatu RRRR-MM-DD GG:MM:SS.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="807"/>
+        <location filename="../../modules/tags/engine.py" line="840"/>
         <source>Date invalide : ce jour ou cette heure n&apos;existe pas.</source>
         <translation>Nieprawidłowa data: taki dzień lub godzina nie istnieje.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="810"/>
+        <location filename="../../modules/tags/engine.py" line="843"/>
         <source>Date invalide : elle doit être comprise entre 1900 et aujourd&apos;hui.</source>
         <translation>Nieprawidłowa data: musi mieścić się między 1900 a dziś.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="828"/>
+        <location filename="../../modules/tags/engine.py" line="861"/>
         <source>Latitude invalide.</source>
         <translation>Nieprawidłowa szerokość geograficzna.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="829"/>
+        <location filename="../../modules/tags/engine.py" line="862"/>
         <source>Longitude invalide.</source>
         <translation>Nieprawidłowa długość geograficzna.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="831"/>
+        <location filename="../../modules/tags/engine.py" line="864"/>
         <source>Altitude invalide.</source>
         <translation>Nieprawidłowa wysokość.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="833"/>
+        <location filename="../../modules/tags/engine.py" line="866"/>
         <source>La latitude doit être comprise entre -90 et 90.</source>
         <translation>Szerokość geograficzna musi mieścić się między -90 a 90.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="836"/>
+        <location filename="../../modules/tags/engine.py" line="869"/>
         <source>La longitude doit être comprise entre -180 et 180.</source>
         <translation>Długość geograficzna musi mieścić się między -180 a 180.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="839"/>
+        <location filename="../../modules/tags/engine.py" line="872"/>
         <source>L&apos;altitude doit être comprise entre -12000 et 100000 mètres.</source>
         <translation>Wysokość musi mieścić się między -12000 a 100000 metrów.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="842"/>
+        <location filename="../../modules/tags/engine.py" line="875"/>
         <source>La position 0, 0 est refusée (valeur factice).</source>
         <translation>Pozycja 0, 0 jest odrzucana (wartość zastępcza).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="851"/>
+        <location filename="../../modules/tags/engine.py" line="884"/>
         <source>Coordonnées invalides : attendu « latitude, longitude[, altitude] ».</source>
         <translation>Nieprawidłowe współrzędne: oczekiwano „szerokość, długość[, wysokość]”.</translation>
     </message>
@@ -6200,6 +6259,7 @@ Liczby dotyczą obu folderów. Wideo nie jest weryfikowane; obrazy są już licz
     <message>
         <location filename="../../modules/tags/window.py" line="128"/>
         <location filename="../../modules/tags/window.py" line="1110"/>
+        <location filename="../../modules/tags/window.py" line="1134"/>
         <source>Annuler la dernière application</source>
         <translation>Cofnij ostatnią aplikację</translation>
     </message>
@@ -6452,6 +6512,21 @@ Pliki nie zostaną zmodyfikowane. Oczekujące zmiany {count} również zostaną 
         <translation> : edycja wsadowa.</translation>
     </message>
     <message>
+        <location filename="../../modules/tags/window.py" line="1135"/>
+        <source>La sauvegarde d&apos;annulation de ce lot est conservée pour réessayer plus tard. Voulez-vous l&apos;abandonner pour permettre d&apos;annuler les applications précédentes ? Les fichiers non restaurés ne seront pas remis dans leur état antérieur.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="1142"/>
+        <source>Abandon de la sauvegarde impossible : {error}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="1145"/>
+        <source>Sauvegarde d&apos;annulation abandonnée.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../../modules/tags/window.py" line="177"/>
         <location filename="../../modules/tags/window.py" line="673"/>
         <source>En attente</source>
@@ -6616,7 +6691,7 @@ Dodać tę oczekującą zmianę?</translation>
         <translation>Kontynuować ?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1126"/>
+        <location filename="../../modules/tags/window.py" line="1130"/>
         <source>{count} fichier(s) non restauré(s) : voir le journal.</source>
         <translation>Nieodtworzone pliki {count}: patrz log.</translation>
     </message>
@@ -6664,57 +6739,62 @@ Dodać tę oczekującą zmianę?</translation>
 <context>
     <name>TakeoutEngine</name>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="449"/>
+        <location filename="../../modules/takeout/engine.py" line="470"/>
         <source>Aucun JSON compagnon trouvé.</source>
         <translation>Nie znaleziono towarzysza JSON.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="454"/>
+        <location filename="../../modules/takeout/engine.py" line="475"/>
         <source>JSON illisible : {name}</source>
         <translation>JSON nieczytelny: {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="459"/>
+        <location filename="../../modules/takeout/engine.py" line="480"/>
         <source>Le JSON ne contient ni date ni position.</source>
         <translation>JSON nie zawiera daty ani pozycji.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="552"/>
+        <location filename="../../modules/takeout/engine.py" line="486"/>
+        <source>Appariement incertain : le titre du JSON ne correspond pas au média.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/engine.py" line="577"/>
         <source>Fichier introuvable.</source>
         <translation>Nie znaleziono pliku.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="554"/>
+        <location filename="../../modules/takeout/engine.py" line="579"/>
         <source>Lien symbolique ou fichier spécial refusé : aucune écriture.</source>
         <translation>Odrzucono dowiązanie symboliczne lub plik specjalny: brak zapisu.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="558"/>
+        <location filename="../../modules/takeout/engine.py" line="583"/>
         <source>Dossier en lecture seule : aucune écriture.</source>
         <translation>Folder tylko do odczytu: brak zapisu.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="564"/>
+        <location filename="../../modules/takeout/engine.py" line="589"/>
         <source>Espace disque insuffisant pour réécrire le fichier.</source>
         <translation>Za mało miejsca na dysku, aby przepisać plik.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="645"/>
+        <location filename="../../modules/takeout/engine.py" line="670"/>
         <source>Format non modifiable ici : seule la date du fichier est mise à jour.</source>
         <translation>Formatu nie można tu zmienić: aktualizowana jest tylko data pliku.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="663"/>
+        <location filename="../../modules/takeout/engine.py" line="688"/>
         <source>Date déjà présente : conservée.</source>
         <translation>Data już obecna: zachowana.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="670"/>
+        <location filename="../../modules/takeout/engine.py" line="695"/>
         <source>Certaines dates déjà présentes : conservées.</source>
         <translation>Niektóre daty już obecne: zachowane.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="679"/>
+        <location filename="../../modules/takeout/engine.py" line="704"/>
         <source>Position déjà présente : conservée.</source>
         <translation>Pozycja już obecna: zachowana.</translation>
     </message>
@@ -6795,6 +6875,7 @@ Dodać tę oczekującą zmianę?</translation>
     <message>
         <location filename="../../modules/takeout/window.py" line="72"/>
         <location filename="../../modules/takeout/window.py" line="632"/>
+        <location filename="../../modules/takeout/window.py" line="649"/>
         <source>Annuler la dernière application</source>
         <translation>Cofnij ostatnią aplikację</translation>
     </message>
@@ -6921,6 +7002,21 @@ Dodać tę oczekującą zmianę?</translation>
         <location filename="../../modules/takeout/window.py" line="464"/>
         <source>{total} média(s) · {ready} prêt(s) · {done} mis à jour · {unchanged} déjà renseigné(s) · {mtime} date du fichier seule · {nodata} sans date ni position · {nojson} sans JSON · {illisible} JSON illisible · {errors} erreur(s) · {orphans} JSON sans média.</source>
         <translation>Nośniki {total} · {ready} gotowe · {done} zaktualizowane · {unchanged} już wprowadzone · Tylko data pliku {mtime} · {nodata} bez daty i pozycji · {nojson} bez JSON · {illisible} JSON nieczytelne · {errors} błędy · {orphans} JSON bez mediów.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="650"/>
+        <source>La sauvegarde d&apos;annulation de ce lot est conservée pour réessayer plus tard. Voulez-vous l&apos;abandonner pour permettre d&apos;annuler les applications précédentes ? Les fichiers non restaurés ne seront pas remis dans leur état antérieur.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="657"/>
+        <source>Abandon impossible</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="658"/>
+        <source>Abandon de la sauvegarde impossible : {error}</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../modules/takeout/window.py" line="141"/>
@@ -7346,31 +7442,31 @@ Poprzedni stan jest zapisywany, aby umożliwić cofnięcie.</translation>
 <context>
     <name>UndoWorker</name>
     <message>
-        <location filename="../../modules/dedup/workers.py" line="175"/>
+        <location filename="../../modules/dedup/workers.py" line="177"/>
         <source>Restauration depuis le journal…</source>
         <translation>Przywracanie z dziennika…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="77"/>
-        <location filename="../../modules/dedup/workers.py" line="187"/>
+        <location filename="../../core/history.py" line="78"/>
+        <location filename="../../modules/dedup/workers.py" line="192"/>
         <source>{restored} fichier(s) restauré(s), {skipped} ignoré(s), {errors} erreur(s)</source>
         <translation>{restored} plik(ów) przywrócono, {skipped} pominięto, {errors} błędów</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="79"/>
-        <location filename="../../modules/rename/workers.py" line="316"/>
-        <location filename="../../modules/rename/workers.py" line="330"/>
-        <location filename="../../modules/rename/workers.py" line="337"/>
-        <location filename="../../modules/tags/workers.py" line="891"/>
-        <location filename="../../modules/takeout/workers.py" line="599"/>
+        <location filename="../../core/history.py" line="80"/>
+        <location filename="../../modules/rename/workers.py" line="347"/>
+        <location filename="../../modules/rename/workers.py" line="361"/>
+        <location filename="../../modules/rename/workers.py" line="368"/>
+        <location filename="../../modules/tags/workers.py" line="968"/>
+        <location filename="../../modules/takeout/workers.py" line="623"/>
         <source>{ok} fichier(s) restauré(s), {errors} erreur(s)</source>
         <translation>{ok} plik(ów) przywrócono, {errors} błędów</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="80"/>
-        <location filename="../../modules/tags/workers.py" line="817"/>
-        <location filename="../../modules/tags/workers.py" line="823"/>
-        <location filename="../../modules/tags/workers.py" line="835"/>
+        <location filename="../../core/history.py" line="81"/>
+        <location filename="../../modules/tags/workers.py" line="894"/>
+        <location filename="../../modules/tags/workers.py" line="900"/>
+        <location filename="../../modules/tags/workers.py" line="912"/>
         <source>Aucune sauvegarde d&apos;annulation exploitable</source>
         <translation>Brak użytecznej kopii do cofnięcia</translation>
     </message>
@@ -8231,40 +8327,45 @@ Poprzedni stan jest zapisywany, aby umożliwić cofnięcie.</translation>
 <context>
     <name>VerifyWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="311"/>
+        <location filename="../../modules/convert/workers.py" line="324"/>
         <source>Dossier de sortie introuvable : {path}</source>
         <translation>Nie znaleziono folderu wyjściowego: {path}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="47"/>
-        <location filename="../../modules/convert/workers.py" line="314"/>
+        <location filename="../../core/history.py" line="48"/>
+        <location filename="../../modules/convert/workers.py" line="327"/>
         <source>Aucun dossier de sortie à vérifier.</source>
         <translation>Brak folderu wyjściowego do sprawdzenia.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="48"/>
-        <location filename="../../modules/convert/workers.py" line="327"/>
+        <location filename="../../core/history.py" line="49"/>
+        <location filename="../../modules/convert/workers.py" line="340"/>
         <source>Aucun dossier de sortie vérifiable (déjà en cours de traitement).</source>
         <translation>Brak możliwych do zweryfikowania zapisów wyjściowych (już przetwarzanych).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="333"/>
+        <location filename="../../modules/convert/workers.py" line="346"/>
         <source>Recherche des conversions interrompues…</source>
         <translation>Wyszukiwanie przerwanych konwersji…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="345"/>
+        <location filename="../../modules/convert/workers.py" line="362"/>
         <source>FFprobe introuvable : le contenu des vidéos et des audios n&apos;est pas contrôlé.</source>
         <translation>Nie znaleziono FFprobe: zawartość filmów i plików audio nie jest sprawdzana.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="363"/>
+        <location filename="../../modules/convert/workers.py" line="380"/>
         <source>{count} image(s) dans un format non contrôlable par Pillow : non vérifiée(s).</source>
         <translation>Obrazy {count} w formacie niekontrolowanym przez Pillow: nie zaznaczone.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="50"/>
-        <location filename="../../modules/convert/workers.py" line="391"/>
+        <location filename="../../modules/convert/workers.py" line="418"/>
+        <source>{count} média(s) non contrôlé(s) : FFprobe n&apos;a pas pu être lancé ou a dépassé le délai.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="51"/>
+        <location filename="../../modules/convert/workers.py" line="422"/>
         <source>{checked} fichier(s) contrôlé(s), {bad} suspect(s).</source>
         <translation>{checked} sprawdzonych plików, {bad} podejrzanych.</translation>
     </message>
@@ -8272,58 +8373,58 @@ Poprzedni stan jest zapisywany, aby umożliwić cofnięcie.</translation>
 <context>
     <name>VideoPreview</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="624"/>
-        <location filename="../../ui/media_preview.py" line="625"/>
+        <location filename="../../ui/media_preview.py" line="656"/>
+        <location filename="../../ui/media_preview.py" line="657"/>
         <source>Lire ou mettre en pause</source>
         <translation>Odtwórz lub wstrzymaj</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="628"/>
+        <location filename="../../ui/media_preview.py" line="660"/>
         <source>Position dans le média</source>
         <translation>Pozycja w pliku multimedialnym</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="653"/>
+        <location filename="../../ui/media_preview.py" line="685"/>
         <source>Couper ou rétablir le son</source>
         <translation>Wycisz lub wyłącz wyciszenie</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="656"/>
-        <location filename="../../ui/media_preview.py" line="663"/>
+        <location filename="../../ui/media_preview.py" line="688"/>
+        <location filename="../../ui/media_preview.py" line="695"/>
         <source>Volume</source>
         <translation>Tom</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="709"/>
+        <location filename="../../ui/media_preview.py" line="741"/>
         <source>Lecture vidéo indisponible
 (installez PySide6-Addons)</source>
         <translation>Odtwarzanie wideo niedostępne
 (zainstaluj dodatki PySide6)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="750"/>
+        <location filename="../../ui/media_preview.py" line="786"/>
         <source>Chargement…</source>
         <translation>Załadunek…</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="939"/>
+        <location filename="../../ui/media_preview.py" line="1004"/>
         <source>Mettre en pause</source>
         <translation>Pauza</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="939"/>
+        <location filename="../../ui/media_preview.py" line="1004"/>
         <source>Lire</source>
         <translation>Czytać</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="949"/>
+        <location filename="../../ui/media_preview.py" line="1015"/>
         <source>Lecture impossible
 {reason}</source>
         <translation>Nie można przeczytać
 {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="916"/>
+        <location filename="../../ui/media_preview.py" line="981"/>
         <source>Aperçu vidéo limité (codec non pris en charge)</source>
         <translation>Ograniczony podgląd wideo (nieobsługiwany kodek)</translation>
     </message>
@@ -8453,7 +8554,7 @@ Poprzedni stan jest zapisywany, aby umożliwić cofnięcie.</translation>
 <context>
     <name>Widgets</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="37"/>
+        <location filename="../../ui/media_preview.py" line="38"/>
         <source>Aperçu indisponible</source>
         <translation>Podgląd niedostępny</translation>
     </message>
@@ -8488,7 +8589,7 @@ Poprzedni stan jest zapisywany, aby umożliwić cofnięcie.</translation>
         <translation>Brak przedmiotów</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="224"/>
+        <location filename="../../ui/media_preview.py" line="228"/>
         <source>{label}
 {name}
 (ffmpeg requis pour l&apos;aperçu)</source>
@@ -8497,7 +8598,7 @@ Poprzedni stan jest zapisywany, aby umożliwić cofnięcie.</translation>
 (do podglądu wymagany jest ffmpeg)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="341"/>
+        <location filename="../../ui/media_preview.py" line="361"/>
         <source>PDF
 {name}
 (aperçu indisponible : installez poppler ou Ghostscript)</source>
@@ -8506,14 +8607,14 @@ Poprzedni stan jest zapisywany, aby umożliwić cofnięcie.</translation>
 (podgląd niedostępny: zainstaluj Poppler lub Ghostscript)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="358"/>
+        <location filename="../../ui/media_preview.py" line="378"/>
         <source>Audio
 {name}</source>
         <translation>Dźwięk
 {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="388"/>
+        <location filename="../../ui/media_preview.py" line="408"/>
         <source>Vidéo
 {name}
 (ffmpeg requis pour l&apos;aperçu)</source>
@@ -8522,7 +8623,7 @@ Poprzedni stan jest zapisywany, aby umożliwić cofnięcie.</translation>
 (do podglądu wymagany jest ffmpeg)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="410"/>
+        <location filename="../../ui/media_preview.py" line="430"/>
         <source>Vidéo
 {name}
 ({reason})</source>
@@ -8531,7 +8632,7 @@ Poprzedni stan jest zapisywany, aby umożliwić cofnięcie.</translation>
 ({reason})</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="440"/>
+        <location filename="../../ui/media_preview.py" line="460"/>
         <source>Image</source>
         <translation>Zdjęcie</translation>
     </message>
@@ -8539,14 +8640,14 @@ Poprzedni stan jest zapisywany, aby umożliwić cofnięcie.</translation>
 <context>
     <name>WriteWorker</name>
     <message>
-        <location filename="../../core/history.py" line="94"/>
-        <location filename="../../modules/tags/workers.py" line="578"/>
+        <location filename="../../core/history.py" line="95"/>
+        <location filename="../../modules/tags/workers.py" line="654"/>
         <source>Modifications refusées : {reason}</source>
         <translation>Zmiany odrzucone: {reason}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="95"/>
-        <location filename="../../modules/tags/workers.py" line="619"/>
+        <location filename="../../core/history.py" line="96"/>
+        <location filename="../../modules/tags/workers.py" line="695"/>
         <source>{ok} fichier(s) modifié(s), {errors} erreur(s)</source>
         <translation>{ok} plik(ów) zmodyfikowano, {errors} błędów</translation>
     </message>

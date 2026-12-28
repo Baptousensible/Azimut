@@ -184,6 +184,16 @@ def test_text_subtitles_kept_per_container_bitmap_dropped():
     assert "-sn" in build("video_webm_av1", probe.parse_media_probe(ffprobe_json()))
 
 
+def test_strip_metadata_drops_text_subtitles():
+    """« Retirer les métadonnées » doit aussi retirer les sous-titres, qui peuvent porter une position."""
+    info = probe.parse_media_probe(ffprobe_json(streams=[
+        {"index": 0, "codec_type": "video", "codec_name": "h264"},
+        {"index": 4, "codec_type": "subtitle", "codec_name": "subrip"}]))
+    cmd = build("video_mp4_h264", info, strip_metadata=True)
+    assert "-sn" in cmd and "0:4" not in cmd and "-c:s" not in cmd
+    assert "0:4" in build("video_mp4_h264", info)               # sans l'option, les sous-titres restent
+
+
 def test_mkv_transcodes_mov_text_subtitles():
     """Matroska refuse mov_text : le convertir en SRT, garder les autres en copie."""
     info = probe.parse_media_probe(ffprobe_json(streams=[
@@ -328,6 +338,8 @@ def test_orientation_detected_and_png_is_rotated(tmp_path):
     make_jpeg(plain, 1)
     make_jpeg(rotated, 6)
     assert not imaging.needs_pillow(plain) and imaging.needs_pillow(rotated)
+    assert imaging.image_info(plain) == ((64, 32), False)
+    assert imaging.image_info(rotated) == ((64, 32), True)
     png = imaging.prepare_png(rotated, tmp_path)
     try:
         with Image.open(png) as im:
@@ -1146,3 +1158,355 @@ def test_raw_too_large_is_refused_before_postprocess(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="trop grande"):
         imaging.prepare_png(raw_file, tmp_path)
     assert called["post"] is False and not list(tmp_path.glob(".azimut-png-*"))
+
+
+# ── Lot S4b : métadonnées, formats Pillow, bornes et modes ──────────────────
+def _write_png_with_dimensions(path: Path, width: int, height: int) -> None:
+    import io
+    import struct
+    import zlib
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (1, 1), (1, 2, 3)).save(buf, format="PNG")
+    data = bytearray(buf.getvalue())
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    chunk = struct.pack(">I", len(ihdr)) + b"IHDR" + ihdr + struct.pack(">I", zlib.crc32(b"IHDR" + ihdr))
+    data[8:33] = chunk
+    path.write_bytes(bytes(data))
+
+
+def test_image_size_rejects_oversized_png_before_ffmpeg(tmp_path):
+    from azimut.core.workers import ProcessResult
+    from azimut.modules.convert.workers import ConvertWorker
+
+    src = tmp_path / "big.png"
+    out = tmp_path / "out"
+    out.mkdir()
+    profile = profiles.get_profile("image_jpeg")
+    item = SourceItem(src, tmp_path, "image", 100)
+    job = engine.Job(0, item, profile, dest=out / "big.jpg", output_base=out)
+    calls: list[list[str]] = []
+
+    class Fake(ConvertWorker):
+        def __init__(self):
+            super().__init__([], {}, out, Path("ffmpeg"), Path("ffprobe"), ALL_ENC)
+
+        def run_process(self, cmd, **kwargs):
+            calls.append(cmd)
+            return ProcessResult(0, "", "")
+
+    worker = Fake()
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        from PIL import Image
+        for width, height in ((10_001, 10_001), (30_000, 30_000)):
+            _write_png_with_dimensions(src, width, height)
+            with pytest.raises(Image.DecompressionBombError):
+                imaging.image_size(src)
+            job.state = engine.STATE_PENDING
+            job.final = None
+            assert worker._convert_image(job, None) == "error"
+            assert job.state == engine.STATE_ERROR
+    assert calls == [] and not list(out.iterdir())
+
+
+def test_image_without_pillow_size_is_refused_when_probe_reports_too_many_pixels(tmp_path, monkeypatch):
+    from azimut.core.workers import ProcessResult
+    from azimut.modules.convert import probe as probe_module
+    from azimut.modules.convert.workers import ConvertWorker
+
+    src = tmp_path / "photo.jxl"
+    src.write_bytes(b"fake")
+    out = tmp_path / "out"
+    out.mkdir()
+    profile = profiles.get_profile("image_jpeg")
+    item = SourceItem(src, tmp_path, "image", src.stat().st_size)
+    job = engine.Job(0, item, profile, dest=out / "photo.jpg", output_base=out)
+    calls: list[list[str]] = []
+
+    class Fake(ConvertWorker):
+        def __init__(self):
+            super().__init__([], {}, out, Path("ffmpeg"), Path("ffprobe"), ALL_ENC)
+
+        def run_process(self, cmd, **kwargs):
+            calls.append(cmd)
+            return ProcessResult(0, "", "")
+
+    worker = Fake()
+    monkeypatch.setattr(imaging, "image_size", lambda path: None)
+    monkeypatch.setattr(worker, "_media_probe",
+                        lambda path: probe_module.MediaProbe(width=30_000, height=30_000))
+    assert worker._convert_image(job, None) == "error"
+    assert job.state == engine.STATE_ERROR
+    assert calls == [] and not list(out.iterdir())
+
+
+def test_needs_pillow_checks_pixel_bound_before_decoding(tmp_path, monkeypatch):
+    from PIL import Image
+
+    src = tmp_path / "big.png"
+    _write_png_with_dimensions(src, 10_001, 10_001)
+    loaded: list[int] = []
+    original_load = Image.Image.load
+
+    def counting_load(self):
+        loaded.append(1)
+        return original_load(self)
+
+    monkeypatch.setattr(Image.Image, "load", counting_load)
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        assert imaging.needs_pillow(src) is False
+    assert loaded == []
+
+
+def test_eps_renamed_tif_is_refused_without_ghostscript(tmp_path, monkeypatch):
+    from azimut.core.workers import ProcessResult
+    from azimut.modules.convert.workers import ConvertWorker
+
+    eps = tmp_path / "photo.tif"
+    eps.write_text("%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 10 10\nshowpage\n", encoding="ascii")
+    launched: list[object] = []
+
+    def forbidden_popen(*args, **kwargs):
+        launched.append(args)
+        raise AssertionError("aucun sous-processus ne doit être lancé pour un faux TIFF")
+
+    monkeypatch.setattr(subprocess, "Popen", forbidden_popen)
+    assert imaging.image_size(eps) is None
+    assert imaging.is_multiframe(eps) is False
+    assert imaging.verify_image(eps) is not None
+    with pytest.raises(OSError):
+        imaging.prepare_png(eps, tmp_path)
+
+    out = tmp_path / "out"
+    out.mkdir()
+    profile = profiles.get_profile("image_jpeg")
+    item = SourceItem(eps, tmp_path, "image", eps.stat().st_size)
+    job = engine.Job(0, item, profile, dest=out / "photo.jpg", output_base=out)
+    calls: list[list[str]] = []
+
+    class Fake(ConvertWorker):
+        def __init__(self):
+            super().__init__([], {}, out, Path("ffmpeg"), Path("ffprobe"), ALL_ENC)
+
+        def run_process(self, cmd, **kwargs):
+            calls.append(cmd)
+            return ProcessResult(0, "", "")
+
+    worker = Fake()
+    assert worker._convert_image(job, None) == "error" and job.state == engine.STATE_ERROR
+    assert launched == [] and calls == [] and not list(out.iterdir())
+    assert subprocess.Popen is forbidden_popen
+
+
+def test_prepare_png_uses_fast_compression_and_keeps_pixels(tmp_path, monkeypatch):
+    from PIL import Image
+
+    src = tmp_path / "plain.png"
+    Image.new("RGB", (16, 12), (10, 20, 30)).save(src)
+    calls: list[dict] = []
+    original_save = Image.Image.save
+
+    def spy_save(self, fp, format=None, **kwargs):
+        calls.append({"format": format, **kwargs})
+        return original_save(self, fp, format=format, **kwargs)
+
+    monkeypatch.setattr(Image.Image, "save", spy_save)
+    produced = imaging.prepare_png(src, tmp_path)
+    try:
+        assert calls and calls[-1].get("format") == "PNG" and calls[-1].get("compress_level") == 1
+        with Image.open(produced) as im:
+            assert im.getpixel((0, 0)) == (10, 20, 30)
+    finally:
+        produced.unlink(missing_ok=True)
+
+
+def test_prepare_png_strips_exif_xmp_but_keeps_icc(tmp_path):
+    from PIL import Image
+
+    exiftool = shutil.which("exiftool")
+    if exiftool is None:
+        pytest.skip("ExifTool requis")
+    src = tmp_path / "geo.jpg"
+    Image.new("RGB", (32, 24), (120, 80, 40)).save(src, quality=95, icc_profile=b"fake-icc-profile")
+    subprocess.run([exiftool, "-overwrite_original", "-GPSLatitude=48.8566", "-GPSLatitudeRef=N",
+                    "-GPSLongitude=2.3522", "-GPSLongitudeRef=E", "-Make=Canon", "-XMP:Creator=Secret",
+                    str(src)], check=True, capture_output=True)
+    png = imaging.prepare_png(src, tmp_path, strip_metadata=True)
+    try:
+        res = subprocess.run([exiftool, "-json", "-G1", "-n", str(png)], capture_output=True, text=True, check=True)
+        tags = json.loads(res.stdout)[0]
+        assert not any(key.startswith(("GPS:", "XMP", "EXIF:", "ExifIFD:")) for key in tags), tags
+        with Image.open(png) as im:
+            assert im.info.get("icc_profile") == b"fake-icc-profile"
+    finally:
+        png.unlink(missing_ok=True)
+
+
+def test_strip_pillow_metadata_removes_private_tags_and_keeps_icc():
+    from PIL import Image
+
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    im = Image.new("RGB", (8, 12), (120, 80, 40))
+    im.info.update({"exif": exif.tobytes(), "xmp": b"<x:xmpmeta/>", "icc_profile": b"fake-icc-profile",
+                    "XML:com.adobe.xmp": "<x:xmpmeta/>"})
+    im._exif = exif
+    imaging._strip_pillow_metadata(im)
+    assert im.info == {"icc_profile": b"fake-icc-profile"}
+    assert getattr(im, "_exif", None) is None
+
+
+def test_save_heic_strips_metadata_when_available(tmp_path):
+    pytest.importorskip("pillow_heif")
+    from PIL import Image, ImageCms
+    import pillow_heif
+
+    pillow_heif.register_heif_opener()
+    exiftool = shutil.which("exiftool")
+    if exiftool is None:
+        pytest.skip("ExifTool requis")
+    icc = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    src = tmp_path / "geo.jpg"
+    exif = Image.Exif()
+    exif[0x0112] = 6                                       # portrait : orientation à appliquer
+    Image.new("RGB", (32, 24), (120, 80, 40)).save(src, quality=95, icc_profile=icc, exif=exif)
+    subprocess.run([exiftool, "-overwrite_original", "-GPSLatitude=48.8566", "-GPSLatitudeRef=N",
+                    "-GPSLongitude=2.3522", "-GPSLongitudeRef=E", "-Make=Canon", "-XMP:Creator=Secret",
+                    str(src)], check=True, capture_output=True)
+    out = tmp_path / "stripped.heic"
+    imaging.save_heic(src, out, 80, strip_metadata=True)
+    res = subprocess.run([exiftool, "-json", "-G1", "-n", str(out)], capture_output=True, text=True, check=True)
+    tags = json.loads(res.stdout)[0]
+    assert not any(key.startswith(("GPS:", "XMP", "EXIF:", "ExifIFD:")) for key in tags), tags
+    assert not any(key.lower().endswith("orientation") for key in tags), tags
+    with Image.open(out) as im:
+        assert im.size == (24, 32)                         # orientation EXIF appliquée
+        assert not im.getexif()
+        assert im.info.get("icc_profile") == icc
+
+
+def test_convert_heic_passes_strip_metadata(tmp_path, monkeypatch):
+    from azimut.core.workers import ProcessResult
+    from azimut.modules.convert import workers as workers_module
+
+    src = tmp_path / "a.heic"
+    src.write_bytes(b"fake-heic-source")
+    out = tmp_path / "out"
+    out.mkdir()
+    profile = profiles.get_profile("image_heic")
+    item = SourceItem(src, tmp_path, "image", src.stat().st_size)
+    job = engine.Job(0, item, profile, dest=out / "a.heic", output_base=out)
+    calls: list[tuple[str, dict]] = []
+
+    def fake_prepare(path, tmp_dir=None, *, strip_metadata=False):
+        calls.append(("prepare", {"strip_metadata": strip_metadata}))
+        prepared = Path(tmp_dir) / ".prepared.part.png"
+        prepared.write_bytes(b"png")
+        return prepared
+
+    def fake_save(source, target, quality=80, *, strip_metadata=False):
+        calls.append(("save", {"strip_metadata": strip_metadata}))
+        Path(target).write_bytes(b"heic-output")
+
+    monkeypatch.setattr(imaging, "heif_available", lambda: True)
+    monkeypatch.setattr(imaging, "prepare_png", fake_prepare)
+    monkeypatch.setattr(imaging, "save_heic", fake_save)
+    monkeypatch.setattr(imaging, "verify_image", lambda *a, **k: None)
+    monkeypatch.setattr(imaging, "is_multiframe", lambda path: False)
+
+    class Fake(workers_module.ConvertWorker):
+        def __init__(self):
+            super().__init__([], {"image": profile}, out, Path("ffmpeg"), Path("ffprobe"), ALL_ENC,
+                             options=workers_module.ConvertOptions(strip_metadata=True, memory_guard=False))
+
+        def run_process(self, cmd, **kwargs):
+            return ProcessResult(0, "", "")
+
+    worker = Fake()
+    assert worker._convert_image(job, None) == "ok"
+    assert ("prepare", {"strip_metadata": True}) in calls
+    assert ("save", {"strip_metadata": True}) in calls
+    assert job.final == out / "a.heic" and job.final.exists()
+
+
+def test_prepare_png_preserves_transparency_and_16bit(tmp_path):
+    import struct
+    from PIL import Image
+
+    pal = Image.new("P", (8, 8), 0)
+    pal.putpalette([0, 0, 0, 255, 0, 0] + [0] * 762)
+    pal.putpixel((1, 1), 1)
+    pal.info["transparency"] = 0
+    src = tmp_path / "pal.png"
+    pal.save(src)
+    produced = imaging.prepare_png(src, tmp_path)
+    try:
+        with Image.open(produced) as im:
+            assert im.mode == "RGBA"
+            assert im.getchannel("A").getextrema() == (0, 255)
+    finally:
+        produced.unlink(missing_ok=True)
+
+    values = (0, 1024, 65535, 32768, 12345, 54321, 40000, 50000)
+    raw = b"".join(struct.pack("<H", v) for v in values) + b"\0\0" * 56
+    gray = Image.frombytes("I;16", (8, 8), raw, "raw", "I;16")
+    tif = tmp_path / "gray16.tif"
+    gray.save(tif)
+    produced16 = imaging.prepare_png(tif, tmp_path)
+    try:
+        with Image.open(produced16) as im:
+            assert im.mode in ("I;16", "I;16L", "I;16B")
+            assert im.getextrema()[1] == 65535
+    finally:
+        produced16.unlink(missing_ok=True)
+
+
+@needs_ffmpeg
+def test_strip_metadata_ignores_growth_guard_and_removes_gps(tmp_path, qapp, monkeypatch):
+    from PIL import Image
+
+    exiftool = shutil.which("exiftool")
+    if exiftool is None:
+        pytest.skip("ExifTool requis")
+    src = tmp_path / "in"
+    src.mkdir()
+    photo = src / "geo.jpg"
+    Image.new("RGB", (64, 48), (120, 80, 40)).save(photo, quality=90)
+    subprocess.run([exiftool, "-overwrite_original", "-GPSLatitude=48.8566", "-GPSLatitudeRef=N",
+                    "-GPSLongitude=2.3522", "-GPSLongitudeRef=E", str(photo)], check=True,
+                   capture_output=True)
+    monkeypatch.setattr(engine, "grew", lambda _a, _b: True)
+    out, worker = convert(tmp_path, [], ["image_jpeg"], qapp, name_ext=True, strip_metadata=True,
+                          memory_guard=False)
+    dest = out / "geo_jpg.jpg"
+    assert dest.exists() and worker.error_count == 0, worker.summary
+    res = subprocess.run([exiftool, "-n", "-s", "-s", "-s", "-GPSLatitude", "-GPSLongitude", str(dest)],
+                         capture_output=True, text=True)
+    assert "48.8566" not in res.stdout and "2.3522" not in res.stdout, res.stdout
+
+
+@needs_ffmpeg
+def test_strip_metadata_refuses_multiframe_image_without_copy(tmp_path, qapp):
+    from PIL import Image
+
+    exiftool = shutil.which("exiftool")
+    if exiftool is None:
+        pytest.skip("ExifTool requis")
+    src = tmp_path / "in"
+    src.mkdir()
+    multi = src / "album.tif"
+    frames = [Image.new("RGB", (16, 16), color) for color in ((255, 0, 0), (0, 0, 255))]
+    frames[0].save(multi, save_all=True, append_images=frames[1:])
+    subprocess.run([exiftool, "-overwrite_original", "-GPSLatitude=48.8566", "-GPSLatitudeRef=N",
+                    "-GPSLongitude=2.3522", "-GPSLongitudeRef=E", str(multi)], check=True,
+                   capture_output=True)
+    out, worker = convert(tmp_path, [], ["image_jpeg"], qapp, name_ext=True, strip_metadata=True,
+                          memory_guard=False)
+    dest = out / "album_tif.jpg"
+    assert not dest.exists() and worker.error_count == 1, worker.summary
+    problems = next(out.glob("*problemes.txt")).read_text(encoding="utf-8")
+    assert "ERREUR\talbum.tif" in problems

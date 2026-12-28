@@ -633,10 +633,29 @@ class TakeoutWindow(ModuleWindow):
                 self.tr("Rétablir l'état d'avant l'application du {date} sur {count} fichier(s) ?")
                 .format(date=quand, count=len(rec.get('files', [])))):
             return
+        self._undo_key = key
         self.run_worker(TakeoutUndoWorker(exiftool, key), on_completed=self._on_undone,
                         lock_widgets=self._lockables, history_action="Annulation Takeout")
 
-    def _on_undone(self, _result: object) -> None:
+    def _on_undone(self, result: object) -> None:
+        res = result if isinstance(result, dict) else {}
+        failed = res.get("failed")
+        remaining = res.get("remaining")
+        key = getattr(self, "_undo_key", None)
+        self._undo_key = None
+        if (key and isinstance(failed, int) and failed > 0
+                and isinstance(remaining, int) and remaining > 0
+                and self._confirm(
+                    self.tr("Annuler la dernière application"),
+                    self.tr("La sauvegarde d'annulation de ce lot est conservée pour réessayer plus tard. "
+                            "Voulez-vous l'abandonner pour permettre d'annuler les applications précédentes ? "
+                            "Les fichiers non restaurés ne seront pas remis dans leur état antérieur."),
+                    warning=True)):
+            try:
+                tags.abandon_undo_batch(get_storage(), eng.UNDO_COLLECTION, key)
+            except Exception as exc:
+                self._notice(QMessageBox.Icon.Warning, self.tr("Abandon impossible"),
+                             self.tr("Abandon de la sauvegarde impossible : {error}").format(error=exc))
         QTimer.singleShot(0, self._refresh_undo_button)
         if self._roots or self._files:
             QTimer.singleShot(0, self._reanalyze)

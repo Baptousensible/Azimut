@@ -173,12 +173,15 @@ def test_prepare_uninstall_portable_rejects_unrelated_folders(tmp_path, monkeypa
     assert error.value.code == "uninstall_read_only"
 
 
-def test_windows_portable_removal_command_waits_and_suppresses_path(tmp_path):
+def test_windows_portable_removal_command_waits_and_suppresses_path(tmp_path, monkeypatch):
+    monkeypatch.setattr(mod, "_windows_system32", lambda: tmp_path / "System32")
     root, exe = _portable_layout(tmp_path, "Azimut's portable")
     plan = prepare_uninstall(InstallTarget(InstallKind.PORTABLE, None,
                                            install_path=exe, install_root=root))
     program, args = windows_portable_removal_command(plan, pid=4321)
-    assert program == "powershell.exe"
+    expected = str(tmp_path / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe")
+    assert program == expected
+    assert os.path.isabs(program)
     assert args[:6] == ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
                         "-WindowStyle", "Hidden"]
     assert args[-2] == "-EncodedCommand"
@@ -189,6 +192,42 @@ def test_windows_portable_removal_command_waits_and_suppresses_path(tmp_path):
     assert "Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction Stop" in script
     assert "MessageBox" in script
     assert str(root.resolve()) not in args[-1]
+
+
+def test_windows_portable_removal_command_doubles_typographic_apostrophes(tmp_path):
+    root, exe = _portable_layout(tmp_path / "Photos d’André", "Azimut")
+    plan = prepare_uninstall(InstallTarget(InstallKind.PORTABLE, None,
+                                           install_path=exe, install_root=root))
+    _program, args = windows_portable_removal_command(plan, pid=4321)
+    script = base64.b64decode(args[-1]).decode("utf-16le")
+    assert "Photos d’’André" in script
+    assert "Photos d’André" not in script
+
+
+@pytest.mark.parametrize("apostrophe", ["'", "\u2018", "\u2019", "\u201a", "\u201b"])
+def test_windows_portable_removal_command_doubles_all_five_apostrophes(tmp_path, apostrophe):
+    root, exe = _portable_layout(tmp_path / f"Photos{apostrophe}Andre", "Azimut")
+    plan = prepare_uninstall(InstallTarget(InstallKind.PORTABLE, None,
+                                           install_path=exe, install_root=root))
+    _program, args = windows_portable_removal_command(plan, pid=4321)
+    script = base64.b64decode(args[-1]).decode("utf-16le")
+    assert f"Photos{apostrophe}{apostrophe}Andre" in script
+    assert f"Photos{apostrophe}Andre" not in script
+
+
+def test_prepare_uninstall_portable_refuses_a_user_file_in_the_folder(tmp_path):
+    root, exe = _portable_layout(tmp_path)
+    photo = root / "photo.jpg"
+    photo.write_bytes(b"photo perso")
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(InstallTarget(InstallKind.PORTABLE, None,
+                                        install_path=exe, install_root=root))
+    assert error.value.code == "uninstall_target_invalid"
+    assert photo.read_bytes() == b"photo perso"
+    photo.unlink()
+    plan = prepare_uninstall(InstallTarget(InstallKind.PORTABLE, None,
+                                           install_path=exe, install_root=root))
+    assert plan.method == "portable"
 
 
 def test_windows_portable_removal_command_rejects_invalid_plan():

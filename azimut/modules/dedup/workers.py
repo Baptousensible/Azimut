@@ -27,7 +27,7 @@ from azimut.modules.dedup.engine import (
     phase_worker_count,
     scan,
 )
-from azimut.modules.dedup.model import ACTION_DELETE, Group
+from azimut.modules.dedup.model import Group
 
 # Tranches de la barre globale (0–100 %) attribuées aux phases de l'analyse, dans l'ordre
 # réel d'exécution (les durées des Live Photos sont sondées avant les empreintes). Chaque phase
@@ -48,17 +48,17 @@ _PHASE_SPANS: dict[str, tuple[int, int]] = {
 
 
 def _enter_folder_locks(stack: ExitStack, folders: Iterable[Path]) -> None:
-    """Verrouille chaque dossier une seule fois (même chemin réel dédupliqué)."""
-    seen: set[str] = set()
+    """Verrouille chaque dossier une seule fois, dans un ordre stable (anti-interblocage)."""
+    unique: dict[str, Path] = {}
     for folder in folders:
+        path = Path(folder)
         try:
-            key = path_key(folder, resolve=True)
+            key = path_key(path, resolve=True)
         except (OSError, ValueError):
-            key = path_key(folder)
-        if key in seen:
-            continue
-        seen.add(key)
-        stack.enter_context(folder_lock(Path(folder)))
+            key = path_key(path)
+        unique.setdefault(key, path)
+    for key in sorted(unique):
+        stack.enter_context(folder_lock(unique[key]))
 
 
 def phase_progress(label: str, done: int, total: int) -> tuple[int, int] | None:
@@ -141,8 +141,9 @@ class ApplyWorker(BaseWorker):
         hooks = Hooks(cancel=self.is_cancelled, log=self.emit_log,
                       progress=self.emit_progress, status=self.emit_status)
         self.emit_status(self.tr("Application des suppressions…"))
-        roots = [Path(item.root) for group in self.groups for item in group.items
-                 if item.action == ACTION_DELETE and not item.protected]
+        # Toutes les racines des groupes, gardiens conservés compris : un fichier gardé
+        # peut être déplacé ou modifié par une autre instance si sa racine n'est pas verrouillée.
+        roots = [Path(item.root) for group in self.groups for item in group.items]
         with ExitStack() as stack:
             _enter_folder_locks(stack, roots)
             report = actions.apply_groups(self.groups, self.options, hooks)
@@ -160,10 +161,12 @@ class ApplyWorker(BaseWorker):
 class UndoWorker(BaseWorker):
     """Relit un journal.csv et remet les fichiers à leur place. `completed` transmet un UndoReport."""
 
-    def __init__(self, journal: Path, parent: QObject | None = None, *, allow_foreign: bool = False) -> None:
+    def __init__(self, journal: Path, parent: QObject | None = None, *, allow_foreign: bool = False,
+                 roots: Iterable[Path] | None = None) -> None:
         super().__init__(parent)
         self.journal = Path(journal)
         self._allow_foreign = allow_foreign      # journal sans racines connues : confirmé par l'utilisateur
+        self._roots = [Path(root) for root in roots] if roots is not None else None
         self.report: UndoReport | None = None
         self.ok_count = 0
         self.error_count = 0
@@ -174,13 +177,16 @@ class UndoWorker(BaseWorker):
                       progress=self.emit_progress, status=self.emit_status)
         self.emit_status(self.tr("Restauration depuis le journal…"))
         folders = [self.journal.parent]
-        if not self._allow_foreign:
+        if self._roots is not None:
+            folders.extend(self._roots)
+        elif not self._allow_foreign:
             roots = actions.journal_roots(self.journal)
             if roots:
                 folders.extend(roots)
         with ExitStack() as stack:
             _enter_folder_locks(stack, folders)
-            report = actions.undo_journal(self.journal, hooks, allow_foreign=self._allow_foreign)
+            report = actions.undo_journal(self.journal, hooks, roots=self._roots,
+                                          allow_foreign=self._allow_foreign)
         self.report = report
         self.ok_count = report.restored
         self.error_count = report.errors

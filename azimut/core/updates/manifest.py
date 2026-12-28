@@ -364,7 +364,7 @@ def parse_manifest(manifest_bytes: bytes, signature_bytes: bytes) -> Manifest:
 
 def is_valid_tag(tag: object) -> bool:
     """Vrai si le tag est un ``v<version>`` valide pour une release Azimut."""
-    return isinstance(tag, str) and bool(_TAG_RE.fullmatch(tag))
+    return isinstance(tag, str) and len(tag) <= 80 and bool(_TAG_RE.fullmatch(tag))
 
 
 def build_asset_url(tag: str, name: str) -> str:

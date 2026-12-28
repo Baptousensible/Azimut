@@ -90,7 +90,7 @@ def atomic_write_text(path: Path, text: str, encoding: str = "utf-8") -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(dir=str(path.parent), prefix=path.name + ".", suffix=".tmp")
     try:
-        with os.fdopen(fd, "w", encoding=encoding, newline="") as f:
+        with os.fdopen(fd, "w", encoding=encoding, errors="backslashreplace", newline="") as f:
             f.write(text)
             f.flush()
             os.fsync(f.fileno())
@@ -147,6 +147,13 @@ def unique_path(dest: Path) -> Path:
 
 class NonRegularFileError(OSError):
     """Refus d'un lien symbolique ou d'un objet qui n'est pas un fichier régulier."""
+
+
+class MoveCancelled(Exception):
+    """Déplacement annulé pendant la copie entre volumes ; source et destination intactes."""
+
+
+COPY_BLOCK_BYTES = 1024 * 1024
 
 
 def open_regular_fd(path: Path | str, *, max_bytes: int | None = None) -> int:
@@ -326,15 +333,94 @@ def _fsync_dir(directory: Path) -> None:
         os.close(fd)
 
 
-def _copy_to_claimed(source: Path, dst: Path, marker_stat: os.stat_result) -> os.stat_result:
-    """Copie ``source`` dans un temporaire voisin puis remplace notre marqueur ``dst``.
+def _source_matches_stat(current: os.stat_result, expected: os.stat_result) -> bool:
+    """Vrai si la source n'a pas changé depuis l'état relevé (nature, inode, taille, dates)."""
+    if stat.S_ISLNK(current.st_mode) or not stat.S_ISREG(current.st_mode):
+        return False
+    if expected.st_ino or current.st_ino:
+        if current.st_dev != expected.st_dev or current.st_ino != expected.st_ino:
+            return False
+    if current.st_size != expected.st_size:
+        return False
+    if getattr(current, "st_mtime_ns", None) != getattr(expected, "st_mtime_ns", None):
+        return False
+    expected_ctime = getattr(expected, "st_ctime_ns", None)
+    return expected_ctime is None or getattr(current, "st_ctime_ns", None) == expected_ctime
 
-    La copie n'est écrite qu'une fois complète et synchronisée : ``dst`` ne contient jamais
-    un fichier à moitié copié. Renvoie les métadonnées de la copie publiée pour un retour
-    arrière sûr. Ne retire jamais ``source``.
+
+class _BlockReader:
+    """Lit au plus un bloc du fichier source pour que ``shutil.copyfileobj`` reste annulable."""
+
+    def __init__(self, handle, limit: int) -> None:
+        self._handle = handle
+        self._left = limit
+        self.read_bytes = 0
+
+    def read(self, size: int = -1) -> bytes:
+        if self._left <= 0:
+            return b""
+        count = self._left if size is None or size < 0 else min(size, self._left)
+        data = self._handle.read(count)
+        self._left -= len(data)
+        self.read_bytes += len(data)
+        return data
+
+
+def _publish_temp_no_replace(tmp: Path, dst: Path) -> None:
+    """Publie un temporaire voisin sous ``dst`` sans jamais écraser un fichier existant.
+
+    Le nom final n'est réservé qu'à la publication, après la copie complète et synchronisée.
     """
-    if not _path_matches_stat(dst, marker_stat):
-        raise FileExistsError(f"« {dst} » existe déjà.")
+    try:
+        _link_exclusive(tmp, dst)
+    except FileExistsError:
+        raise FileExistsError(f"« {dst} » existe déjà.") from None
+    except OSError as link_error:
+        try:
+            fd = _claim_exclusive(dst)
+        except FileExistsError:
+            raise FileExistsError(f"« {dst} » existe déjà.") from None
+        except OSError:
+            if os.path.lexists(dst):
+                raise FileExistsError(f"« {dst} » existe déjà.") from None
+            raise link_error from None
+        try:
+            marker_stat = os.fstat(fd)
+        finally:
+            os.close(fd)
+        try:
+            if not _path_matches_stat(dst, marker_stat):
+                raise FileExistsError(f"« {dst} » existe déjà.")
+            os.replace(tmp, dst)
+        except BaseException:
+            _unlink_if_matches(dst, marker_stat)
+            raise
+        _fsync_dir(dst.parent)
+        return
+    try:
+        _refuse_non_regular_link(dst, tmp)
+        os.unlink(tmp)
+    except OSError:
+        try:
+            linked_stat = os.lstat(tmp)
+        except OSError:
+            linked_stat = None
+        if linked_stat is not None:
+            _unlink_if_matches(dst, linked_stat)
+        raise
+    _fsync_dir(dst.parent)
+
+
+def _copy_to_claimed(source: Path, dst: Path, marker_stat: os.stat_result | None = None,
+                     *, cancel: Callable[[], bool] | None = None) -> os.stat_result:
+    """Copie ``source`` dans un temporaire voisin puis le publie sous ``dst`` sans écrasement.
+
+    La destination finale n'est pas réservée pendant la copie : une interruption ne laisse
+    au pire qu'un temporaire ``.azimut-part-*`` voisin, jamais un faux fichier au nom final.
+    La copie se fait par blocs et consulte ``cancel`` ; ``MoveCancelled`` est levée si annulée.
+    Ne retire jamais ``source``. Renvoie les métadonnées de la copie publiée.
+    """
+    del marker_stat                            # conservé pour la signature historique des appelants
     src_handle = open_regular(source)
     fd = -1
     tmp: Path | None = None
@@ -343,17 +429,23 @@ def _copy_to_claimed(source: Path, dst: Path, marker_stat: os.stat_result) -> os
         tmp = Path(tmp_name)
         with os.fdopen(fd, "wb") as dst_handle:
             fd = -1
-            shutil.copyfileobj(src_handle, dst_handle, 1024 * 1024)
+            while True:
+                if cancel is not None and cancel():
+                    raise MoveCancelled(f"Copie annulée : {source}")
+                reader = _BlockReader(src_handle, COPY_BLOCK_BYTES)
+                shutil.copyfileobj(reader, dst_handle, COPY_BLOCK_BYTES)
+                if reader.read_bytes == 0:
+                    break
+            if cancel is not None and cancel():
+                raise MoveCancelled(f"Copie annulée : {source}")
             dst_handle.flush()
             os.fsync(dst_handle.fileno())
         shutil.copystat(source, tmp)
-        copied_stat = os.lstat(tmp)
-        if not _path_matches_stat(dst, marker_stat):
-            raise FileExistsError(f"« {dst} » existe déjà.")
-        os.replace(tmp, dst)
+        if cancel is not None and cancel():
+            raise MoveCancelled(f"Copie annulée : {source}")
+        _publish_temp_no_replace(tmp, dst)
         tmp = None
-        _fsync_dir(dst.parent)
-        return copied_stat
+        return os.lstat(dst)
     finally:
         src_handle.close()
         if fd >= 0:
@@ -409,24 +501,27 @@ def publish_no_replace(part: Path, target: Path, attempts: int = 100) -> Path:
                 os.replace(part, candidate)
             except OSError as replace_error:
                 if getattr(replace_error, "errno", None) == errno.EXDEV:
+                    # Copie d'abord dans un temporaire voisin : le nom final reste libre.
+                    _unlink_if_matches(candidate, marker_stat)
                     try:
-                        copied_stat = _copy_to_claimed(part, candidate, marker_stat)
+                        copied_stat = _copy_to_claimed(part, candidate, None)
                     except FileExistsError:
-                        continue                      # marqueur disparu ou remplacé : nom suivant
+                        continue                      # apparu pendant la copie : nom suivant
                     except BaseException:
-                        _unlink_if_matches(candidate, marker_stat)
                         raise
                     try:
                         os.unlink(part)
                     except OSError:
                         _unlink_if_matches(candidate, copied_stat)
                         raise
+                    _fsync_dir(part.parent)
                     return candidate
                 _unlink_if_matches(candidate, marker_stat)
                 raise
             _fsync_dir(candidate.parent)
             return candidate
         _refuse_non_regular_link(candidate, part)
+        _fsync_dir(candidate.parent)
         try:
             os.unlink(part)
         except OSError:
@@ -434,7 +529,7 @@ def publish_no_replace(part: Path, target: Path, attempts: int = 100) -> Path:
             # ce fichier-là, jamais celui d'un autre apparu entre-temps.
             _unlink_if_matches(candidate, part_stat)
             raise
-        _fsync_dir(candidate.parent)
+        _fsync_dir(part.parent)
         return candidate
     raise OSError(f"Impossible de publier « {target} » sans écrasement.")
 
@@ -456,16 +551,22 @@ def publish_replacing(part: Path, target: Path, replace_size: int | None = None)
     return publish_no_replace(part, target)
 
 
-def move_no_replace(src: Path, dst: Path) -> None:
+def move_no_replace(src: Path, dst: Path, *, expected_stat: os.stat_result | None = None,
+                    cancel: Callable[[], bool] | None = None) -> None:
     """Déplace ``src`` vers ``dst`` en refusant d'écraser (``FileExistsError``).
 
     Sous POSIX, ``os.rename`` écrase silencieusement : on crée d'abord un lien physique exclusif. Sans liens
     physiques (FAT/exFAT, partages réseau) ou entre deux volumes, le nom de destination est d'abord réservé
-    par création exclusive ; entre deux volumes, une copie complète et synchronisée est écrite dans un
-    temporaire voisin avant de remplacer notre marqueur, puis la source est retirée (REV-S4). Un lien
-    symbolique ou un objet spécial n'est jamais suivi ni déplacé.
+    brièvement par création exclusive ; entre deux volumes, une copie complète et synchronisée est d'abord
+    écrite dans un temporaire voisin, puis publiée sans écrasement, et la source n'est retirée qu'en dernier
+    après contrôle de son état. Un lien symbolique ou un objet spécial n'est jamais suivi ni déplacé.
+
+    ``expected_stat`` (relevé avant l'empreinte par l'appelant) et ``cancel`` permettent de refuser une
+    source modifiée ou une copie annulée sans perdre la nouvelle version (``MoveCancelled``).
     """
     src, dst = Path(src), Path(dst)
+    if cancel is not None and cancel():
+        raise MoveCancelled(f"Déplacement annulé : {src}")
     try:
         source_stat = os.lstat(src)
     except OSError:
@@ -474,6 +575,8 @@ def move_no_replace(src: Path, dst: Path) -> None:
         raise NonRegularFileError(f"lien symbolique refusé : {src}")
     if not stat.S_ISREG(source_stat.st_mode):
         raise NonRegularFileError(f"n'est pas un fichier régulier : {src}")
+    if expected_stat is not None and not _source_matches_stat(source_stat, expected_stat):
+        raise OSError(errno.EBUSY, f"source modifiée depuis l'empreinte : {src}")
     try:
         _link_exclusive(src, dst)
     except FileExistsError:
@@ -497,11 +600,33 @@ def move_no_replace(src: Path, dst: Path) -> None:
             os.replace(src, dst)
         except OSError as replace_error:
             if getattr(replace_error, "errno", None) == errno.EXDEV:
-                try:
-                    copied_stat = _copy_to_claimed(src, dst, marker_stat)
-                except BaseException:
-                    _unlink_if_matches(dst, marker_stat)
-                    raise
+                # Le marqueur est retiré avant la copie : aucun faux fichier au nom final.
+                _unlink_if_matches(dst, marker_stat)
+                if cancel is not None and cancel():
+                    raise MoveCancelled(f"Déplacement annulé : {src}") from None
+                if cancel is None:
+                    copied_stat = _copy_to_claimed(src, dst, None)
+                else:
+                    copied_stat = _copy_to_claimed(src, dst, None, cancel=cancel)
+                if cancel is not None and cancel():
+                    _unlink_if_matches(dst, copied_stat)
+                    raise MoveCancelled(f"Déplacement annulé : {src}") from None
+
+                def source_unchanged() -> None:
+                    try:
+                        current = os.lstat(src)
+                    except OSError:
+                        _unlink_if_matches(dst, copied_stat)
+                        raise
+                    if not _source_matches_stat(current, source_stat):
+                        _unlink_if_matches(dst, copied_stat)
+                        raise OSError(errno.EBUSY,
+                                      f"source modifiée pendant la copie : {src}") from None
+
+                source_unchanged()               # juste avant le retrait de la source
+                if cancel is not None and cancel():
+                    _unlink_if_matches(dst, copied_stat)
+                    raise MoveCancelled(f"Déplacement annulé : {src}") from None
                 try:
                     os.unlink(src)
                 except OSError:
@@ -515,13 +640,14 @@ def move_no_replace(src: Path, dst: Path) -> None:
         _fsync_dir(src.parent)
         return
     _refuse_non_regular_link(dst, src)
+    # La destination doit être durable avant que la source ne disparaisse (P3).
+    _fsync_dir(dst.parent)
     try:
         os.unlink(src)
     except OSError:
         _unlink_if_matches(dst, source_stat)
         raise
     _fsync_dir(src.parent)
-    _fsync_dir(dst.parent)
 
 
 def safe_relative(path: Path, root: Path) -> Path:
@@ -549,50 +675,44 @@ def _norm_ext(ext: str) -> str:
     return ext if ext.startswith(".") else "." + ext
 
 
-_FILE_ATTRIBUTE_REPARSE_POINT = 0x400
-_INVALID_FILE_ATTRIBUTES = 0xFFFFFFFF
+# Tag Windows d'une jonction NTFS (point de montage de dossier). Les autres points d'analyse
+# (OneDrive, déduplication, cloud) ne sont pas des jonctions et doivent rester parcourus.
+IO_REPARSE_TAG_MOUNT_POINT = 0xA0000003
 
 
-def _win_is_reparse_point(path: str | os.PathLike[str]) -> bool:
-    """Point d'analyse Windows (jonction NTFS, lien) via l'API native, sans suivre le lien.
+def _win_reparse_tag(path: str | os.PathLike[str]) -> int:
+    """Tag de point d'analyse Windows (0 si absent ou illisible), sans ouvrir le fichier."""
+    try:
+        return int(getattr(os.lstat(path), "st_reparse_tag", 0) or 0)
+    except (OSError, TypeError, ValueError):
+        return 0
 
-    Utilisé quand ``DirEntry.is_junction`` manque (Python 3.11) : sans cela, une jonction
-    comme « Application Data » faisait boucler le parcours (REV-R4).
-    """
+
+def is_junction(path: Path | str) -> bool:
+    """Vrai uniquement pour une jonction NTFS (Windows) ; faux pour OneDrive/cloud et ailleurs."""
     if sys.platform != "win32":
         return False
-    try:
-        import ctypes
-
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        get_attrs = kernel32.GetFileAttributesW
-        get_attrs.argtypes = [ctypes.c_wchar_p]
-        get_attrs.restype = ctypes.c_uint32
-        attrs = int(get_attrs(os.fspath(path)))
-    except (AttributeError, OSError, TypeError, ValueError):
-        return False
-    if attrs == _INVALID_FILE_ATTRIBUTES:
-        return False
-    return bool(attrs & _FILE_ATTRIBUTE_REPARSE_POINT)
+    check = getattr(os.path, "isjunction", None)        # Python 3.12+
+    if callable(check):
+        try:
+            return bool(check(path))
+        except (OSError, TypeError, ValueError):
+            return False
+    return _win_reparse_tag(path) == IO_REPARSE_TAG_MOUNT_POINT
 
 
 def _is_junction(entry: os.DirEntry) -> bool:
-    """Jonction NTFS (Windows) : un dossier qui en cache un autre, parfois en boucle (« Application Data »).
-
-    `DirEntry.is_dir(follow_symlinks=False)` la présente comme un dossier ordinaire et le parcours la suivrait
-    sans fin. ``is_junction`` n'existe que depuis Python 3.12 : avant, on interroge les attributs
-    Windows (``FILE_ATTRIBUTE_REPARSE_POINT``) pour conserver la protection (REV-R4).
-    """
+    """Jonction NTFS d'une entrée de parcours (Windows uniquement, sans confondre un cloud)."""
     if sys.platform != "win32":
         return False
-    check = getattr(entry, "is_junction", None)
-    try:
-        if callable(check):
+    check = getattr(entry, "is_junction", None)         # Python 3.12+
+    if callable(check):
+        try:
             return bool(check())
-        path = getattr(entry, "path", None)
-        return bool(path) and _win_is_reparse_point(path)
-    except (OSError, TypeError, ValueError):
-        return False
+        except (OSError, TypeError, ValueError):
+            return False
+    path = getattr(entry, "path", None)
+    return bool(path) and is_junction(path)
 
 
 # Attributs Windows d'un fichier dont le contenu n'est pas sur le disque : OneDrive « à la demande »,

@@ -23,6 +23,12 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from azimut.core.updates.keys import PUBLIC_KEYS  # noqa: E402 - racine ajoutée avant
+
 MAX_MANIFEST_BYTES = 64 * 1024
 MAX_SIGNATURES = 4
 DEFAULT_ENV = "AZIMUT_UPDATE_SIGNING_KEY"
@@ -99,7 +105,9 @@ def sign_manifest_many(manifest: bytes, keys: list[Ed25519PrivateKey], *,
     à la racine, seuls lus par les clients ≤ 0.3.3 : pendant une rotation, placez en
     premier la clé déjà connue des anciens clients. Les clés suivantes sont ajoutées dans
     ``signatures`` (4 signatures au total). ``expected_key_id`` doit désigner l'une des
-    clés fournies (garde-fou vers la clé primaire de ``keys.py``).
+    clés fournies (garde-fou vers la clé active de ``keys.py``). Toutes les clés doivent
+    être déclarées dans ``azimut/core/updates/keys.py`` : sinon aucun client n'accepterait
+    la signature.
     """
     if not manifest or len(manifest) > MAX_MANIFEST_BYTES:
         raise SigningError("Taille de manifeste invalide.")
@@ -115,6 +123,11 @@ def sign_manifest_many(manifest: bytes, keys: list[Ed25519PrivateKey], *,
         raise SigningError(
             f"La clé attendue {expected_key_id} n'est pas parmi les clés fournies "
             f"({', '.join(identifiers)}).")
+    unknown = [identifier for identifier in identifiers if identifier not in PUBLIC_KEYS]
+    if unknown:
+        raise SigningError(
+            "Clé de signature absente de azimut/core/updates/keys.py "
+            f"({', '.join(unknown)}) : les clients refuseraient la release.")
     entries = [_sign_one(manifest, key) for key in keys]
     payload = dict(entries[0])
     if len(entries) > 1:
@@ -139,7 +152,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--key-env", action="append", default=None,
                         help=f"nom du secret CI (défaut : {DEFAULT_ENV}, répétable)")
     parser.add_argument("--key-id", default=None,
-                        help="identifiant attendu de la clé primaire dans keys.py (garde-fou)")
+                        help="identifiant attendu de la clé active (garde-fou : doit être "
+                             "parmi les clés fournies)")
     args = parser.parse_args(argv)
     try:
         manifest = args.manifest.read_bytes()

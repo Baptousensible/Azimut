@@ -157,9 +157,10 @@ def test_kill_tree_uses_taskkill_tree_on_windows(monkeypatch):
             kills.append(True)
 
     monkeypatch.setattr(livephoto, "_IS_WINDOWS", True)
+    monkeypatch.setattr(livephoto.proctree, "find_system_tool", lambda name: "/usr/bin/taskkill")
     monkeypatch.setattr(livephoto.subprocess, "run", lambda args, **kwargs: calls.append((args, kwargs)))
     livephoto._kill_tree(Proc())
-    assert calls[0][0] == ["taskkill", "/T", "/F", "/PID", "4242"]
+    assert calls[0][0] == ["/usr/bin/taskkill", "/T", "/F", "/PID", "4242"]
     assert kills == []
 
 
@@ -183,6 +184,7 @@ def test_kill_tree_falls_back_to_kill_when_taskkill_fails(monkeypatch):
         raise OSError("taskkill introuvable")
 
     monkeypatch.setattr(livephoto, "_IS_WINDOWS", True)
+    monkeypatch.setattr(livephoto.proctree, "find_system_tool", lambda name: "/usr/bin/taskkill")
     monkeypatch.setattr(livephoto.subprocess, "run", boom)
     livephoto._kill_tree(Proc())
     assert kills == [True]

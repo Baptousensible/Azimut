@@ -228,6 +228,103 @@ def test_dhash_file_default_budget_rejects_oversized_image(monkeypatch):
         imagehash.dhash_file("grande.tif")
 
 
+def test_native_digest_batch_runs_large_files_in_parallel_via_blake2b(tmp_path, monkeypatch):
+    """P1 : les gros fichiers passent par le pmap via blake2b_file, chemin natif conservé."""
+    from azimut.core import fsutil
+    from azimut.modules.dedup import engine as dedup
+
+    items = []
+    for index in range(2):
+        path = write(tmp_path / f"big{index}.bin", b"x")
+        items.append(FileItem(path, "A", tmp_path, 20, 0.0))
+    barrier = threading.Barrier(2, timeout=5)
+
+    def fake_blake2b(path, cancel=None, *, block_size=fsutil.COPY_BLOCK_BYTES):
+        barrier.wait()
+        return "b" * 64
+
+    monkeypatch.setattr(dedup, "DIGEST_BATCH_BYTES", 10)
+    monkeypatch.setattr(dedup.native, "load", lambda: object())
+    monkeypatch.setattr(dedup, "blake2b_file", fake_blake2b)
+    outcomes = dedup._native_digest_batch([(item, "full") for item in items],
+                                          Hooks(workers=2), "Test")
+    assert outcomes is not None
+    assert all(outcome == ("b" * 64, True, None) for outcome in outcomes)
+
+
+def test_native_digest_batch_cancels_large_files_via_blake2b(tmp_path, monkeypatch):
+    """P1 : l'annulation pendant le hachage parallèle des gros fichiers lève ScanCancelled."""
+    from azimut.modules.dedup import engine as dedup
+
+    items = [FileItem(write(tmp_path / f"big{index}.bin", b"x"), "A", tmp_path, 20, 0.0)
+             for index in range(3)]
+    stop = False
+    calls = 0
+
+    def fake_blake2b(path, cancel=None, *, block_size=1024):
+        nonlocal stop, calls
+        calls += 1
+        if calls >= 1:
+            stop = True
+        return "c" * 64
+
+    monkeypatch.setattr(dedup, "DIGEST_BATCH_BYTES", 10)
+    monkeypatch.setattr(dedup.native, "load", lambda: object())
+    monkeypatch.setattr(dedup, "blake2b_file", fake_blake2b)
+    hooks = Hooks(cancel=lambda: stop, workers=1)
+    with pytest.raises(dedup_engine.ScanCancelled):
+        dedup._native_digest_batch([(item, "full") for item in items], hooks, "Test")
+
+
+def test_native_digest_batch_runs_large_files_in_parallel(tmp_path, monkeypatch):
+    """P1 : les gros fichiers passent par le pmap parallèle au lieu d'un hachage en série."""
+    from azimut.modules.dedup import engine as dedup
+
+    items = []
+    for index in range(4):
+        path = tmp_path / f"big{index}.bin"
+        path.write_bytes(b"x")
+        items.append(FileItem(path, "A", tmp_path, 20, 0.0))
+    barrier = threading.Barrier(2, timeout=5)
+
+    def fake_digest(path, cancel=None):
+        barrier.wait()
+        return "a" * 64
+
+    monkeypatch.setattr(dedup, "DIGEST_BATCH_BYTES", 10)
+    monkeypatch.setattr(dedup.native, "load", lambda: object())
+    monkeypatch.setattr(dedup, "full_digest", fake_digest)
+    monkeypatch.setattr(dedup, "_DEFAULT_FULL_DIGEST", fake_digest)
+    outcomes = dedup._native_digest_batch([(item, "full") for item in items],
+                                          Hooks(workers=4), "Test")
+    assert outcomes is not None
+    assert all(outcome == ("a" * 64, True, None) for outcome in outcomes)
+
+
+def test_native_digest_batch_cancels_large_files(tmp_path, monkeypatch):
+    """P1 : l'annulation reste effective pendant le hachage parallèle des gros fichiers."""
+    from azimut.modules.dedup import engine as dedup
+
+    items = []
+    for index in range(3):
+        path = write(tmp_path / f"big{index}.bin", b"x")
+        items.append(FileItem(path, "A", tmp_path, 20, 0.0))
+    stop = False
+
+    def fake_digest(path, cancel=None):
+        nonlocal stop
+        stop = True
+        return "a" * 64
+
+    monkeypatch.setattr(dedup, "DIGEST_BATCH_BYTES", 10)
+    monkeypatch.setattr(dedup.native, "load", lambda: object())
+    monkeypatch.setattr(dedup, "full_digest", fake_digest)
+    monkeypatch.setattr(dedup, "_DEFAULT_FULL_DIGEST", fake_digest)
+    hooks = Hooks(cancel=lambda: stop, workers=1)
+    with pytest.raises(dedup_engine.ScanCancelled):
+        dedup._native_digest_batch([(item, "full") for item in items], hooks, "Test")
+
+
 def test_hooks_local_map_bounds_pending_tasks(monkeypatch):
     """Le pool local de Hooks ne soumet lui aussi que deux fois ses threads d'avance."""
     real_executor = dedup_engine.ThreadPoolExecutor

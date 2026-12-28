@@ -16,6 +16,7 @@ from uuid import uuid4
 
 from PySide6.QtCore import QT_TRANSLATE_NOOP
 
+from azimut.core import proctree
 from azimut.core.fsutil import FolderLockError, folder_lock, iter_files
 from azimut.core.logs import get_logger
 from azimut.core.storage import get_storage
@@ -29,6 +30,24 @@ _MAX_SESSION_LINE = 8 * 1024 * 1024
 _MAX_SESSION_STDERR_LINE = 64 * 1024
 _SESSION_QUEUE_MAX = 256
 _SESSION_LINE_OVERFLOW = object()
+_MAX_SESSION_STDERR_LINES = 200
+_WRITE_BASE_TIMEOUT = 120.0
+_WRITE_MIN_BYTES_PER_SECOND = 1024 * 1024      # délai minimal accordé même sur un support lent
+
+
+def write_timeout_for_size(size: int) -> float:
+    """Délai d'écriture ExifTool : 120 s + le temps de recopier un fichier au débit minimal."""
+    return _WRITE_BASE_TIMEOUT + max(0, int(size)) / _WRITE_MIN_BYTES_PER_SECOND
+
+
+def _cleanup_exiftool_temp(path: Path) -> None:
+    """Retire le temporaire ExifTool propre au fichier après un arrêt forcé."""
+    for candidate in (Path(f"{path}_exiftool_tmp"), path.with_name(f".{path.name}_exiftool_tmp")):
+        try:
+            if candidate.is_symlink() or candidate.is_file():
+                candidate.unlink()
+        except OSError as exc:
+            _log.debug("Temporaire ExifTool non supprimé (%s) : %s", candidate, exc)
 
 
 class _ExifToolSession:
@@ -65,6 +84,7 @@ class _ExifToolSession:
                 bufsize=0, **kwargs)
         except OSError as exc:
             return False, f"Impossible de lancer « {self._owner._exiftool.name} » : {exc}"
+        proctree.remember_group(proc)
         self._proc = proc
         self._out_lines = queue.Queue(maxsize=_SESSION_QUEUE_MAX)
         self._err_lines = queue.Queue(maxsize=_SESSION_QUEUE_MAX)
@@ -201,9 +221,24 @@ class _ExifToolSession:
             self.close(force=True)
             return ProcessResult(-1, "", f"ExifTool interrompu : {exc}")
         out_lines: list[str] = []
+        err_lines: list[str] = []
         out_size = 0
+
+        def collect_err() -> None:
+            while True:
+                try:
+                    item = self._err_lines.get_nowait()
+                except queue.Empty:
+                    return
+                if item is None or item is _SESSION_LINE_OVERFLOW:
+                    continue
+                err_lines.append(item)
+                if len(err_lines) > _MAX_SESSION_STDERR_LINES:
+                    del err_lines[:len(err_lines) - _MAX_SESSION_STDERR_LINES]
+
         deadline = time.monotonic() + timeout
         while True:
+            collect_err()                         # vide stderr pendant l'attente : pas de blocage du tube
             line: str | None
             try:
                 line = self._out_lines.get_nowait()
@@ -216,7 +251,7 @@ class _ExifToolSession:
                     self.close(force=True)
                     return ProcessResult(-1, "", "", timed_out=True)
                 try:
-                    line = self._out_lines.get(timeout=min(0.1, remaining))
+                    line = self._out_lines.get(timeout=min(0.01, remaining))
                 except queue.Empty:
                     continue
             if line is _SESSION_LINE_OVERFLOW:
@@ -224,13 +259,13 @@ class _ExifToolSession:
                 return ProcessResult(-1, "", "sortie ExifTool trop volumineuse.")
             if line is None:
                 out = "\n".join(out_lines)
-                err_lines = self._drain(self._err_lines)
+                collect_err()
                 self.close(force=True)
                 reason = "ExifTool s'est arrêté avant la fin de la commande."
                 return ProcessResult(-1, out, "\n".join([*err_lines, reason]))
             if line.strip() == "{ready}":
                 out_text = "\n".join(out_lines)
-                err_lines = self._drain(self._err_lines)
+                collect_err()
                 low = out_text.lower()
                 if not err_lines and (not out_lines or "weren't updated" in low
                                       or "0 image files" in low or "0 files" in low):
@@ -238,9 +273,9 @@ class _ExifToolSession:
                         first = self._err_lines.get(timeout=0.05)
                     except queue.Empty:
                         first = None
-                    if first is not None:
+                    if first is not None and first is not _SESSION_LINE_OVERFLOW:
                         err_lines.append(first)
-                    err_lines.extend(self._drain(self._err_lines))
+                    collect_err()
                 return ProcessResult(0, out_text, "\n".join(err_lines))
             out_size += len(line) + 1
             if out_size > _MAX_SESSION_OUTPUT:
@@ -309,10 +344,11 @@ class ExifToolWorker(BaseWorker):
             self.check_cancelled()
         return res
 
-    def read_records(self, paths: Sequence[Path], *, numeric: bool = False) -> list[dict] | None:
+    def read_records(self, paths: Sequence[Path], *, numeric: bool = False,
+                     struct: bool = False) -> list[dict] | None:
         """Enregistrements alignés sur `paths`, ou None si la sortie est inexploitable."""
         # En mode -stay_open, -q supprime aussi le marqueur {ready} : on l'omet ici.
-        options = [opt for opt in eng.read_args(numeric=numeric) if opt != "-q"]
+        options = [opt for opt in eng.read_args(numeric=numeric, struct=struct) if opt != "-q"]
         lines = [*options, *[str(p) for p in paths]]
         res = self._exec(lines, max(120.0, 30.0 * len(paths)))
         if res.timed_out:
@@ -327,6 +363,20 @@ class ExifToolWorker(BaseWorker):
             self.emit_log("WARN", f"ExifTool : sortie inexploitable. {res.stderr.strip()[-200:]}")
             return None
         return eng.match_records(paths, records)
+
+    def snapshot_entries_for(self, path: Path, entries: list[eng.TagEntry],
+                             changes: Sequence[eng.TagChange]) -> list[eng.TagEntry]:
+        """Entrées d'instantané : lecture -struct si les changements peuvent toucher du XMP."""
+        if not eng.changes_may_touch_xmp(changes):
+            return entries
+        try:
+            records = self.read_records([path], numeric=True, struct=True)
+        except TypeError:
+            # Lecteur remplacé par un test ou un ancien adaptateur sans le paramètre `struct`.
+            return entries
+        if records and records[0]:
+            return eng.parse_entries(records[0])
+        return entries
 
     def write_tags(self, path: Path, tag_args: list[str], *, numeric: bool = False,
                    backup: bool = False) -> tuple[bool, str]:
@@ -343,8 +393,13 @@ class ExifToolWorker(BaseWorker):
             lines = eng.session_command_lines(path, tag_args, numeric=numeric, backup=backup)
         except ValueError as exc:
             return False, str(exc)
-        res = self._exec(lines, 120.0)
+        try:
+            size = path.stat().st_size
+        except OSError:
+            size = 0
+        res = self._exec(lines, write_timeout_for_size(size))
         if res.timed_out:
+            _cleanup_exiftool_temp(path)
             return False, "délai dépassé"
         if res.returncode != 0:
             return False, (res.stderr.strip() or "écriture ExifTool impossible")
@@ -361,34 +416,67 @@ class ExifToolWorker(BaseWorker):
         if real is None or real not in eng.SUPPORTED_EXTENSIONS or real in eng.MATROSKA_EXTENSIONS:
             return False, f"{reason} — contenu non reconnu ou format non modifiable, extension à corriger."
         temp = path.with_name(f".azimut-tmp-{uuid4().hex}{real}")
+        original_fp = eng.file_fingerprint(path)
         try:
-            shutil.copy2(path, temp)
+            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+            fd = os.open(temp, flags, 0o600)         # jamais plus permissif que nécessaire avant copystat
+            with os.fdopen(fd, "wb") as dst, open(path, "rb") as src:
+                shutil.copyfileobj(src, dst)
+            shutil.copystat(path, temp)
         except OSError as exc:
+            try:
+                temp.unlink()
+            except OSError as unlink_exc:
+                _log.debug("Copie temporaire non supprimée (%s) : %s", temp, unlink_exc)
             return False, f"{reason} — copie temporaire impossible : {exc}"
+        replaced = False
         try:
             ok, msg = self._write_once(temp, tag_args, numeric=numeric, backup=False)
             if not ok:
                 return ok, msg
+            if original_fp is None or not eng.fingerprint_matches(original_fp, eng.file_fingerprint(path)):
+                return False, (f"{reason} — fichier modifié pendant l'écriture : remplacement annulé, "
+                               "état actuel non sauvegardé.")
+            note_backup = ""
             try:
                 if backup:
                     original = Path(f"{path}_original")
                     try:
                         eng.copy_backup_exclusive(path, original)
                     except FileExistsError as exc:
-                        # Copie déjà présente : jamais écrasée (S110 : pas de « pass » muet).
+                        try:
+                            existing = original.lstat()
+                        except OSError:
+                            existing = None
+                        if existing is None or not stat.S_ISREG(existing.st_mode):
+                            return False, (f"{reason} — sauvegarde « {original.name} » existante non "
+                                           "ordinaire : fichier non remplacé, état actuel non sauvegardé.")
+                        # Copie régulière déjà présente : jamais écrasée (S110 : pas de « pass » muet).
                         _log.debug("Copie « _original » déjà présente (%s) : %s", original, exc)
+                        note_backup = ("copie « _original » existante conservée : "
+                                       "état actuel non sauvegardé")
+                    except OSError as exc:
+                        return False, (f"{reason} — sauvegarde « {original.name} » impossible ({exc}) : "
+                                       "fichier non remplacé, état actuel non sauvegardé.")
+                if original_fp is None or not eng.fingerprint_matches(original_fp, eng.file_fingerprint(path)):
+                    return False, (f"{reason} — fichier modifié pendant l'écriture : remplacement annulé, "
+                                   "état actuel non sauvegardé.")
                 shutil.copystat(path, temp)          # droits, dates et xattrs du fichier d'origine
                 os.replace(temp, path)               # même dossier : remplacement atomique
+                replaced = True
             except OSError as exc:
                 return False, f"écriture effectuée mais remplacement du fichier impossible : {exc}"
             note = (f"extension {path.suffix.lower()} incohérente avec le contenu ({real}) : "
                     "métadonnées écrites via une copie temporaire")
+            if note_backup:
+                note = f"{note}; {note_backup}"
             return True, f"{msg}; {note}" if msg else note
         finally:
-            try:
-                temp.unlink()
-            except OSError as exc:
-                _log.debug("Copie temporaire non supprimée (%s) : %s", temp, exc)
+            if not replaced and temp.exists():
+                try:
+                    temp.unlink()
+                except OSError as exc:
+                    _log.debug("Copie temporaire non supprimée (%s) : %s", temp, exc)
 
 
 _ExifToolWorker = ExifToolWorker             # compatibilité interne et tests existants
@@ -453,9 +541,11 @@ class ReadWorker(ExifToolWorker):
             if records is None and len(chunk) > 1:           # repli : fichier par fichier
                 self.emit_log("WARN", "Lecture groupée impossible : lecture fichier par fichier.")
                 records = []
-                for p in chunk:
+                for offset, p in enumerate(chunk, 1):
+                    self.check_cancelled()
                     one = self.read_records([p])
                     records.append(one[0] if one else {})
+                    self.emit_progress(done + offset, total, p.name)
             elif records is None:
                 records = [{}]
             for p, rec in zip(chunk, records, strict=False):
@@ -562,7 +652,8 @@ class WriteWorker(ExifToolWorker):
         self._files = normalized
         self._changes = list(changes)
         self._align = align_mtime
-        self._backup = backup
+        # « Tout supprimer » efface aussi des groupes hors instantané : copie _original obligatoire.
+        self._backup = bool(backup or eng.deletes_all(self._changes))
         self.result: dict | None = None        # renseigné même si le lot est annulé
 
     def _base_result(self) -> dict:
@@ -673,7 +764,9 @@ class WriteWorker(ExifToolWorker):
                 self.error_count += 1
                 self.emit_log("ERR", f"{path.name} : {exc}")
                 return
-            before, unrestorable = eng.snapshot_before(entries, resolved)
+            snapshot_entries = self.snapshot_entries_for(path, entries, resolved)
+            before, unrestorable = eng.snapshot_before(snapshot_entries, resolved)
+            force_backup = eng.deletes_structured_xmp(snapshot_entries, resolved)
             record = eng.snapshot_record(path, mtime, before, unrestorable, atime=atime, pre=pre)
             record["index"] = idx
             if before:
@@ -695,7 +788,7 @@ class WriteWorker(ExifToolWorker):
                         _log.debug("Partie d'annulation non supprimée : %s", exc)
                 return
             try:
-                ok, msg = self.write_tags(path, tag_args, backup=self._backup)
+                ok, msg = self.write_tags(path, tag_args, backup=self._backup or force_backup)
             except CancelledError:
                 # Écriture interrompue : le fichier est peut-être modifié. L'instantané reste
                 # disponible pour l'annulation, mais le fichier n'est pas déclaré écrit.
@@ -739,7 +832,8 @@ class WriteWorker(ExifToolWorker):
                 except (OSError, OverflowError, ValueError) as exc:
                     self.emit_log("WARN", f"{path.name} : date de modification non alignée ({exc}).")
             if unrestorable:
-                self.emit_log("WARN", f"{path.name} : {len(unrestorable)} valeur(s) binaire(s) non restaurables.")
+                self.emit_log("WARN", f"{path.name} : {len(unrestorable)} valeur(s) ou groupe(s) "
+                                      "non restaurables.")
             post = eng.file_fingerprint(path)
             if post is None:
                 self.emit_log("WARN", f"{path.name} : empreinte après écriture indisponible.")
@@ -917,9 +1011,20 @@ class UndoWorker(ExifToolWorker):
             return None, refusal, False
         current = eng.file_fingerprint(path)
         post = item.get("post")
+        pre = item.get("pre")
         if isinstance(post, dict):
             if not eng.fingerprint_matches(post, current):
-                return None, "fichier modifié ou remplacé depuis l'application : annulation ignorée.", False
+                return None, "fichier modifié ou remplacé depuis l'application : annulation ignorée.", True
+        elif isinstance(pre, dict) and isinstance(current, dict):
+            # Partie enregistrée avant l'écriture mais jamais finalisée (plantage) : contrôler au moins
+            # l'identité du fichier avec l'empreinte « pre » avant de restaurer.
+            same_identity = all(pre.get(k) is not None and pre.get(k) == current.get(k)
+                                for k in ("dev", "ino"))
+            if not same_identity:
+                return None, "fichier remplacé depuis l'instantané : annulation ignorée.", True
+            if not eng.fingerprint_matches(pre, current):
+                self.emit_log("WARN", f"{path.name} : écriture interrompue, restauration prudente "
+                                      "depuis l'instantané.")
         elif item.get("uncertain"):
             self.emit_log("WARN", f"{path.name} : écriture interrompue, restauration de l'état précédent.")
         else:
@@ -948,6 +1053,8 @@ class UndoWorker(ExifToolWorker):
             return None, str(exc), False
         finally:
             _remove_temp_files(temp_files)
+        if msg:
+            self.emit_log("WARN", f"{path.name} : {msg}")
         if not ok:
             # Écriture signalée en échec mais le fichier a pu être partiellement muté :
             # enregistrer son empreinte réelle pour que la reprise ne soit pas bloquée.
@@ -956,6 +1063,28 @@ class UndoWorker(ExifToolWorker):
                 item["post"] = after
                 item.pop("uncertain", None)
             return None, msg or "écriture ExifTool impossible", True
+        if before:
+            structured_restore = any(eng.is_structured_value(value) for value in before.values())
+            if structured_restore:
+                records = self.read_records([path], numeric=True, struct=True)
+            else:
+                records = self.read_records([path], numeric=True)
+            entries = eng.parse_entries(records[0]) if records and records[0] else None
+            if entries is None:
+                after = eng.file_fingerprint(path)
+                if after is not None:
+                    item["post"] = after
+                return None, "restauration non vérifiable : relecture impossible.", True
+            mismatches = eng.restoration_mismatches(before, entries)
+            if mismatches:
+                after = eng.file_fingerprint(path)
+                if after is not None:
+                    item["post"] = after
+                detail = ", ".join(mismatches[:5])
+                if len(mismatches) > 5:
+                    detail += f" (+{len(mismatches) - 5})"
+                self.emit_log("WARN", f"{path.name} : restauration incomplète, écart(s) : {detail}.")
+                return None, f"restauration incomplète ({', '.join(mismatches[:3])})", True
         mt = item.get("mtime")
         if mt is not None:
             at = item.get("atime")
@@ -963,5 +1092,50 @@ class UndoWorker(ExifToolWorker):
                 os.utime(path, (at if at is not None else mt, mt))
             except (OSError, OverflowError, ValueError) as exc:
                 _log.debug("Date du fichier non restaurée (%s) : %s", path, exc)
+        self._update_older_undo_batches(storage, path, pre)
         self.emit_log("OK", f"Restauré : {path.name}")
         return path, "", False
+
+    def _update_older_undo_batches(self, storage, path: Path, pre: object) -> None:
+        """Après une restauration réussie, reporte la nouvelle empreinte sur les lots antérieurs.
+
+        Les lots de Tags et de Takeout peuvent se suivre sur un même fichier : les deux
+        collections sont parcourues pour que l'annulation précédente reste applicable.
+        """
+        if not isinstance(pre, dict):
+            return
+        current = eng.file_fingerprint(path)
+        if current is None:
+            return
+        target = eng.path_key(path)
+        collections = sorted({self._collection, eng.UNDO_COLLECTION, eng.TAKEOUT_UNDO_COLLECTION})
+        for collection in collections:
+            try:
+                keys = eng.list_undo_keys(storage, collection)
+            except Exception as exc:
+                self.emit_log("WARN", f"Mise à jour des annulations antérieures impossible : {exc}")
+                continue
+            for key in sorted(keys):
+                if key >= self._key:
+                    continue
+                try:
+                    rec = eng.load_undo_record(storage, collection, key)
+                except Exception as exc:
+                    _log.debug("Lot d'annulation antérieur illisible (%s) : %s", key, exc)
+                    continue
+                if not isinstance(rec, dict) or not isinstance(rec.get("files"), list):
+                    continue
+                changed = False
+                for entry in rec["files"]:
+                    if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
+                        continue
+                    if eng.path_key(entry["path"]) != target:
+                        continue
+                    if eng.fingerprint_matches(entry.get("post"), pre):
+                        entry["post"] = dict(current)
+                        changed = True
+                if changed:
+                    try:
+                        storage.save(collection, key, rec)
+                    except Exception as exc:
+                        self.emit_log("WARN", f"Mise à jour de l'annulation antérieure {key} impossible : {exc}")

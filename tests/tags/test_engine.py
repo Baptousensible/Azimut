@@ -224,7 +224,8 @@ def test_snapshot_lists_gps_and_binary():
     assert eng.change_args(eng.restoration_changes(before)) == ["-XMP-dc:Subject=vacances", "-XMP-dc:Subject=été"]
     before, unrest = eng.snapshot_before(entries, eng.preset_delete_all())
     assert "IFD0:Make" in before and "System:FileName" not in before and "ICC_Profile:ProfileDescription" not in before
-    assert unrest == ["IFD1:ThumbnailImage"]
+    assert "IFD1:ThumbnailImage" in unrest
+    assert "MakerNotes:LensType" in unrest and "ICC_Profile:ProfileDescription" in unrest
 
 
 def test_snapshot_set_on_missing_explicit_tag():
@@ -861,3 +862,128 @@ def test_tags_subtabs_use_the_theme_spring_animation(qapp, monkeypatch):
         assert w.subtabs.currentIndex() == 1
     finally:
         w.close()
+
+
+# ── Lot S5 : instantané, restauration et entrées hostiles ─────────────────────
+def test_snapshot_delete_all_lists_groups_outside_snapshot_as_unrestorable():
+    entries = [eng.TagEntry("IFD0", "Make", "Canon"), eng.TagEntry("Canon", "LensModel", "EF 24-70"),
+               eng.TagEntry("ICC_Profile", "ProfileDescription", "sRGB")]
+    before, unrest = eng.snapshot_before(entries, eng.preset_delete_all())
+    assert "IFD0:Make" in before and "Canon:LensModel" not in before
+    assert "Canon:LensModel" in unrest and "ICC_Profile:ProfileDescription" in unrest
+
+
+def test_snapshot_unqualified_date_records_absent_exif_group():
+    entries = [eng.TagEntry("XMP-xmp", "CreateDate", "2020:01:01 00:00:00")]
+    before, _unrest = eng.snapshot_before(entries, [TagChange("set", "CreateDate", "2021:02:03 04:05:06")])
+    assert before["XMP-xmp:CreateDate"] == "2020:01:01 00:00:00"
+    assert before["ExifIFD:CreateDate"] is None
+    before2, _ = eng.snapshot_before(entries, [TagChange("set", "ModifyDate", "2021:02:03 04:05:06")])
+    assert before2["IFD0:ModifyDate"] is None
+
+
+def test_parse_json_output_preserves_numeric_lexemes_and_booleans():
+    records = eng.parse_json_output('[{"XMP-dc:Title": 1.50, "ExifIFD:Flag": true, "Other": false, "N": 12}]')
+    assert records is not None
+    values = {entry.full_name: entry.value for entry in eng.parse_entries(records[0])}
+    assert values["XMP-dc:Title"] == "1.50"
+    assert values["ExifIFD:Flag"] == "true" and values["Other"] == "false"
+    assert values["N"] == "12"
+
+
+def test_unqualified_file_pseudo_tags_are_refused():
+    for tag in ("FileName", "Directory", "HardLink", "SymLink"):
+        assert eng.validate_changes([TagChange("set", tag, "x")])
+        with pytest.raises(ValueError):
+            eng.change_args([TagChange("set", tag, "x")])
+    assert eng.validate_changes([TagChange("set", "XMP-dc:Title", "x")]) == []
+    assert eng.change_args([TagChange("set", "XMP-dc:FileName", "x")]) == ["-XMP-dc:FileName=x"]
+
+
+def test_parse_entries_interns_repeated_group_and_name_objects():
+    a = eng.parse_entries({"XMP-dc:Title": "a"})[0]
+    b = eng.parse_entries({"XMP-dc:Title": "b"})[0]
+    assert a.group is b.group and a.name is b.name
+
+
+def test_backup_copy_failure_removes_partial_target(tmp_path, monkeypatch):
+    source = tmp_path / "photo.jpg"
+    source.write_bytes(b"payload")
+    target = tmp_path / "photo.jpg_original"
+
+    def fail(_src, _dst):
+        raise OSError("disque plein")
+
+    monkeypatch.setattr(eng.shutil, "copyfileobj", fail)
+    with pytest.raises(OSError):
+        eng.copy_backup_exclusive(source, target)
+    assert not target.exists()
+
+
+def test_structured_xmp_snapshot_roundtrip_serializes_nested_fields():
+    record = {"XMP-mwg-rs:RegionInfo": {
+        "AppliedToDimensions": {"W": 32, "H": 32, "Unit": "pixel"},
+        "RegionList": [{"Type": "Face"}, {"Name": "Bob, Jr.", "Type": "Face"}],
+    }}
+    entries = eng.parse_entries(record)
+    assert entries[0].structured == record["XMP-mwg-rs:RegionInfo"]
+    before, unrest = eng.snapshot_before(entries, eng.preset_delete_all())
+    assert before["XMP-mwg-rs:RegionInfo"] == record["XMP-mwg-rs:RegionInfo"]
+    assert "XMP-mwg-rs:RegionInfo" not in unrest
+    assert eng.restoration_mismatches(before, entries) == []
+    changes = eng.restoration_changes(before)
+    assert changes == [TagChange("set", "XMP-mwg-rs:RegionInfo",
+                                 "{AppliedToDimensions={W=32,H=32,Unit=pixel},"
+                                 "RegionList=[{Type=Face},{Name=Bob|, Jr.,Type=Face}]}")]
+
+
+def test_xmp_family_wildcard_snapshots_all_xmp_groups():
+    entries = [eng.TagEntry("XMP-dc", "Title", "T"), eng.TagEntry("XMP-xmp", "Rating", "3"),
+               eng.TagEntry("XMP-mwg-rs", "RegionInfo", "{}", structured={"RegionList": []}),
+               eng.TagEntry("IFD0", "Make", "Canon")]
+    before, unrest = eng.snapshot_before(entries, [TagChange("delete", "XMP:All")])
+    assert set(before) == {"XMP-dc:Title", "XMP-xmp:Rating", "XMP-mwg-rs:RegionInfo"}
+    assert unrest == []
+    assert eng.deletes_structured_xmp(entries, [TagChange("delete", "XMP:All")]) is True
+    assert eng.changes_may_touch_xmp([TagChange("set", "XMP-mwg-rs:RegionAreaX", "0.5")]) is True
+    assert eng.changes_may_touch_xmp([TagChange("set", "GPSLatitude", "48.85")]) is False
+
+
+def test_set_flat_field_inside_structured_xmp_snapshots_only_structure():
+    entries = eng.parse_entries({"XMP-mwg-rs:RegionInfo": {
+        "RegionList": [{"Name": "Bob", "Type": "Face"}]}})
+    changes = [TagChange("set", "XMP-mwg-rs:RegionAreaX", "0.5")]
+    before, unrest = eng.snapshot_before(entries, changes)
+    assert before == {"XMP-mwg-rs:RegionInfo": {"RegionList": [{"Name": "Bob", "Type": "Face"}]}}
+    assert unrest == []
+
+
+def test_delete_flat_field_inside_structured_xmp_snapshots_whole_structure():
+    entries = eng.parse_entries({"XMP-mwg-rs:RegionInfo": {
+        "RegionList": [{"Name": "Bob", "Type": "Face"}]}})
+    changes = [TagChange("delete", "XMP-mwg-rs:RegionName")]
+    assert eng.deletes_structured_xmp(entries, changes)
+    before, unrest = eng.snapshot_before(entries, changes)
+    assert before["XMP-mwg-rs:RegionInfo"] == {"RegionList": [{"Name": "Bob", "Type": "Face"}]}
+    assert unrest == []
+    assert eng.deletes_structured_xmp(entries, [TagChange("set", "XMP-mwg-rs:RegionName", "X")]) is False
+
+
+def test_restoration_mismatches_detects_missing_and_different_tags():
+    before = {"XMP-dc:Title": "A", "ExifIFD:CreateDate": None, "XMP-dc:Subject": ["x", "y"]}
+    entries = [eng.TagEntry("XMP-dc", "Title", "A"), eng.TagEntry("XMP-dc", "Subject", "x, z", items=("x", "z")),
+               eng.TagEntry("ExifIFD", "CreateDate", "2020:01:01 00:00:00")]
+    assert set(eng.restoration_mismatches(before, entries)) == {"ExifIFD:CreateDate", "XMP-dc:Subject"}
+
+
+def test_abandon_undo_batch_removes_parts_and_main(tmp_path):
+    from azimut.core.storage import LocalJsonStorage
+
+    storage = LocalJsonStorage(tmp_path / "storage")
+    key = "20260104-050607-000001"
+    item = {"path": "/x/a.jpg", "index": 1, "before": {"XMP-dc:Title": "A"}}
+    storage.save(eng.UNDO_COLLECTION, key, eng.undo_record([item], []))
+    storage.save(eng.UNDO_PARTS_COLLECTION, eng.undo_part_key(key, 1), {"file": item})
+    eng.abandon_undo_batch(storage, key)
+    assert storage.list_keys(eng.UNDO_COLLECTION) == []
+    assert storage.list_keys(eng.UNDO_PARTS_COLLECTION) == []

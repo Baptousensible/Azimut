@@ -19,7 +19,7 @@ from azimut.core.image_limits import MAX_IMAGE_PIXELS, pixels_exceed
 from azimut.modules.convert.profiles import RAW_EXTS
 
 HEIF_EXTS = frozenset({".heic", ".heif"})
-MULTIFRAME_EXTS = frozenset({".gif", ".tif", ".tiff", ".png", ".webp", ".avif"})
+MULTIFRAME_EXTS = frozenset({".gif", ".tif", ".tiff", ".png", ".webp", ".avif", ".heic", ".heif"})
 ORIENTATION_TAG = 0x0112
 # Au plus deux décodages/écritures Pillow lourds en même temps (CVT-11) : une image de 100 Mpx
 # occupe ~300 Mo en RGB, quatre en parallèle dépassaient la RAM d'une machine de 8 Go.
@@ -29,6 +29,86 @@ _PILLOW_SLOTS = threading.BoundedSemaphore(PILLOW_MAX_PARALLEL)
 # Marques ISO BMFF d'un HEIF/HEIC ; AVIF partage « mif1 » et ne doit jamais être pris pour un HEIC.
 _HEIF_BRANDS = frozenset({b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis", b"hevm", b"hevs", b"mif1", b"msf1"})
 _AVIF_BRANDS = frozenset({b"avif", b"avis"})
+# Formats Pillow acceptés selon l'extension : un EPS ou un PostScript renommé « .tif » ne doit jamais
+# atteindre son décodeur (Ghostscript). On complète le registre Pillow par cette table pour les
+# plugins optionnels (HEIC, AVIF, JXL) qui ne s'enregistrent qu'à l'import.
+_PILLOW_FORMAT_BY_EXT = {
+    ".jpg": "JPEG", ".jpeg": "JPEG", ".jpe": "JPEG", ".jfif": "JPEG",
+    ".png": "PNG", ".webp": "WEBP", ".tif": "TIFF", ".tiff": "TIFF",
+    ".gif": "GIF", ".bmp": "BMP", ".dib": "BMP", ".qoi": "QOI",
+    ".jp2": "JPEG2000", ".j2k": "JPEG2000", ".jpx": "JPEG2000",
+    ".jpm": "JPEG2000", ".mj2": "JPEG2000", ".heic": "HEIF", ".heif": "HEIF",
+    ".avif": "AVIF", ".jxl": "JXL",
+}
+# Clés ``im.info`` qui portent des métadonnées privées (jamais le profil ICC).
+_PILLOW_METADATA_KEYS = frozenset({
+    "exif", "xmp", "xml", "comment", "photoshop", "iptc", "exif_ifd", "gps_ifd",
+    "interop_ifd", "maker_note", "adobe", "adobe_cm", "date:create", "date:modify",
+})
+
+
+def _pillow_formats(path: Path) -> tuple[str, ...]:
+    """Formats Pillow autorisés pour l'extension de ``path`` (vide si inconnu/indisponible)."""
+    ext = Path(path).suffix.lower()
+    try:
+        from PIL import Image
+        Image.init()
+        fmt = Image.registered_extensions().get(ext) or _PILLOW_FORMAT_BY_EXT.get(ext)
+        if not fmt:
+            return ()
+        fmt = str(fmt).upper()
+        if fmt not in Image.OPEN:
+            Image.init()
+        return (fmt,) if fmt in Image.OPEN else ()
+    except Exception:  # noqa: BLE001 - Pillow absent ou plugin en échec
+        return ()
+
+
+def _strip_pillow_metadata(im) -> None:
+    """Retire EXIF, XMP et commentaires en mémoire, sans toucher au profil couleur ICC."""
+    info = getattr(im, "info", None)
+    if isinstance(info, dict):
+        for key in list(info):
+            low = str(key).lower()
+            if low in _PILLOW_METADATA_KEYS or low.startswith(("exif", "xmp")) or "xml:com.adobe.xmp" in low:
+                info.pop(key, None)
+    if getattr(im, "_exif", None) is not None:
+        vars(im).pop("_exif", None)
+
+
+def _normalise_mode(im, *, for_png: bool = True):
+    """Mode de sortie fidèle : garde transparence et 16 bits pour le PNG, sans écrêtage."""
+    mode = im.mode
+    if mode == "RGBA":
+        return im
+    if mode in ("LA", "La", "PA", "RGBa"):
+        return im.convert("RGBA")
+    if mode in ("P", "L", "RGB") and "transparency" in getattr(im, "info", {}):
+        return im.convert("RGBA")
+    if mode in ("RGB", "L"):
+        return im
+    if mode in ("I;16", "I;16L", "I;16B"):
+        if for_png:
+            return im
+        wide = im.convert("I")
+        lo, hi = wide.getextrema()
+        span = float(hi - lo) if hi != lo else 1.0
+        return wide.point(lambda v: (v - lo) * 255.0 / span).convert("L")
+    if mode == "P":
+        return im.convert("RGB")
+    if mode == "1":
+        return im.convert("L")
+    if mode == "I":
+        lo, hi = im.getextrema()
+        if for_png and lo >= 0 and hi <= 65535:
+            return im.convert("I;16")
+        span = float(hi - lo) if hi != lo else 1.0
+        return im.point(lambda v: (v - lo) * 255.0 / span).convert("L")
+    if mode == "F":
+        lo, hi = im.getextrema()
+        span = float(hi - lo) if hi != lo else 1.0
+        return im.convert("I").point(lambda v: (v - lo) * 255.0 / span).convert("L")
+    return im.convert("RGB")
 
 
 def _configure_pillow(Image) -> None:
@@ -130,7 +210,7 @@ def is_multiframe(path: Path) -> bool:
         from PIL import Image
         _configure_pillow(Image)
         with _PILLOW_SLOTS:
-            with Image.open(path) as im:
+            with Image.open(path, formats=_pillow_formats(path)) as im:
                 _check_image_pixels(Image, im.size)
                 return int(getattr(im, "n_frames", 1) or 1) > 1
     except Exception:  # noqa: BLE001 - fichier illisible : ffmpeg tranchera
@@ -180,12 +260,13 @@ def verify_image(path: Path, *, deep: bool = False) -> str | None:
     try:
         from PIL import Image
         _configure_pillow(Image)
+        formats = _pillow_formats(path)
         with _PILLOW_SLOTS:
-            with Image.open(path) as im:
+            with Image.open(path, formats=formats) as im:
                 _check_image_pixels(Image, im.size)
                 im.verify()
             if deep:
-                with Image.open(path) as im:
+                with Image.open(path, formats=formats) as im:
                     _check_image_pixels(Image, im.size)
                     im.load()
     except NotImplementedError:
@@ -208,52 +289,110 @@ def needs_pillow(path: Path) -> bool:
         return False
     try:
         from PIL import Image
-        with Image.open(path) as im:
-            return im.getexif().get(ORIENTATION_TAG, 1) != 1
-    except Exception:  # noqa: BLE001
+        _configure_pillow(Image)
+        with _PILLOW_SLOTS:
+            with Image.open(path, formats=_pillow_formats(path)) as im:
+                _check_image_pixels(Image, im.size)
+                return im.getexif().get(ORIENTATION_TAG, 1) != 1
+    except Exception:  # noqa: BLE001 - illisible, format refusé ou image trop grande
         return False
 
 
 def image_size(path: Path) -> tuple[int, int] | None:
-    """Dimensions (largeur, hauteur) de l'image, ou None si Pillow ne peut pas l'ouvrir."""
+    """Dimensions (largeur, hauteur) de l'image, ou None si Pillow ne peut pas l'ouvrir.
+
+    Une image au-delà de la borne de pixels lève ``DecompressionBombError`` : l'appelant doit la
+    refuser au lieu de l'envoyer telle quelle à FFmpeg.
+    """
     if not pillow_available():
         return None
     try:
         from PIL import Image
-        _configure_pillow(Image)
-        with Image.open(path) as im:
-            return int(im.width), int(im.height)
+    except Exception:  # noqa: BLE001
+        return None
+    _configure_pillow(Image)
+    try:
+        with _PILLOW_SLOTS:
+            with Image.open(path, formats=_pillow_formats(path)) as im:
+                _check_image_pixels(Image, im.size)
+                return int(im.width), int(im.height)
+    except Image.DecompressionBombError:
+        raise
     except Exception:  # noqa: BLE001 - fichier illisible : ffmpeg tranchera
         return None
 
 
-def save_heic(source: Path, target: Path, quality: int = 80) -> None:
-    """Écrit `source` en HEIC avec Pillow (pillow-heif), en appliquant l'orientation EXIF."""
+def image_info(path: Path) -> tuple[tuple[int, int] | None, bool]:
+    """Dimensions et besoin du PNG temporaire Pillow, en une seule ouverture du fichier.
+
+    Le second élément suit la règle de ``needs_pillow`` : RAW, HEIC/HEIF disponible, TIFF, ou
+    orientation EXIF différente de 1. Une image au-delà de la borne de pixels lève
+    ``DecompressionBombError`` comme ``image_size``.
+    """
+    ext = Path(path).suffix.lower()
+    if ext in RAW_EXTS:
+        needs = True
+    elif ext in HEIF_EXTS:
+        needs = heif_available()
+    elif ext in {".tif", ".tiff"}:
+        needs = pillow_available()
+    else:
+        needs = False
+    if not pillow_available():
+        return None, needs
+    try:
+        from PIL import Image
+    except Exception:  # noqa: BLE001
+        return None, needs
+    _configure_pillow(Image)
+    try:
+        with _PILLOW_SLOTS:
+            with Image.open(path, formats=_pillow_formats(path)) as im:
+                _check_image_pixels(Image, im.size)
+                size = (int(im.width), int(im.height))
+                if ext not in RAW_EXTS and ext not in HEIF_EXTS and ext not in {".tif", ".tiff"}:
+                    needs = im.getexif().get(ORIENTATION_TAG, 1) != 1
+                return size, needs
+    except Image.DecompressionBombError:
+        raise
+    except Exception:  # noqa: BLE001 - fichier illisible ou format refusé
+        return None, needs
+
+
+def save_heic(source: Path, target: Path, quality: int = 80, *, strip_metadata: bool = False) -> None:
+    """Écrit `source` en HEIC avec Pillow (pillow-heif), en appliquant l'orientation EXIF.
+
+    Avec ``strip_metadata``, EXIF/XMP sont retirés de l'image en mémoire avant l'écriture : le
+    profil ICC est conservé, mais ni date, ni GPS, ni appareil ne partent dans le HEIC.
+    """
     from PIL import Image, ImageOps
 
     _configure_pillow(Image)
+    formats = _pillow_formats(source)
     with _PILLOW_SLOTS:
-        with Image.open(source) as src:
+        with Image.open(source, formats=formats) as src:
             _check_image_pixels(Image, src.size)
             im = ImageOps.exif_transpose(src)
             im.load()
-            if im.mode not in ("RGB", "L"):
-                im = im.convert("RGB")
-            if im.mode == "L":
-                im = im.convert("RGB")
+            im = _normalise_mode(im, for_png=False)
+            if im.mode not in ("RGB", "RGBA", "L"):
+                im = im.convert("RGBA" if "A" in im.getbands() else "RGB")
+            if strip_metadata:
+                _strip_pillow_metadata(im)
             im.save(target, format="HEIF", quality=max(0, min(100, int(quality))))
 
 
-def prepare_png(path: Path, tmp_dir: Path | None = None) -> Path:
+def prepare_png(path: Path, tmp_dir: Path | None = None, *, strip_metadata: bool = False) -> Path:
     """Développe `path` en PNG temporaire (à supprimer par l'appelant). RuntimeError si impossible.
 
-    Un sémaphore global limite à deux décodages Pillow simultanés (CVT-11).
+    Un sémaphore global limite à deux décodages Pillow simultanés (CVT-11). Avec
+    ``strip_metadata``, EXIF/XMP sont retirés avant l'écriture du PNG intermédiaire.
     """
     with _PILLOW_SLOTS:
-        return _prepare_png(path, tmp_dir)
+        return _prepare_png(path, tmp_dir, strip_metadata=strip_metadata)
 
 
-def _prepare_png(path: Path, tmp_dir: Path | None = None) -> Path:
+def _prepare_png(path: Path, tmp_dir: Path | None = None, *, strip_metadata: bool = False) -> Path:
     from PIL import Image, ImageOps
 
     _configure_pillow(Image)
@@ -278,14 +417,15 @@ def _prepare_png(path: Path, tmp_dir: Path | None = None) -> Path:
         if ext in HEIF_EXTS and not heif_available():
             raise RuntimeError("pillow-heif non installé (pip install pillow-heif) : HEIC non pris en charge")
         try:
-            with Image.open(path) as src:
+            with Image.open(path, formats=_pillow_formats(path)) as src:
                 _check_image_pixels(Image, src.size)
                 im = ImageOps.exif_transpose(src)
                 im.load()
         except Image.DecompressionBombError as exc:
             raise RuntimeError(f"image trop grande pour être décodée ({exc})") from exc
-    if im.mode not in ("RGB", "RGBA", "L"):
-        im = im.convert("RGB")
+    im = _normalise_mode(im, for_png=True)
+    if strip_metadata:
+        _strip_pillow_metadata(im)
     if tmp_dir is not None:
         tmp_dir.mkdir(parents=True, exist_ok=True)
     # Nom conforme au motif des temporaires (`.…<12 hex>.part.png`) : un arrêt forcé laisse un fichier
@@ -303,7 +443,7 @@ def _prepare_png(path: Path, tmp_dir: Path | None = None) -> Path:
         raise
     try:
         with handle:
-            im.save(handle, format="PNG")
+            im.save(handle, format="PNG", compress_level=1)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise

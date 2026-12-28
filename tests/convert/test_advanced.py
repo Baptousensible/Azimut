@@ -166,7 +166,7 @@ def test_window_applies_and_persists_overrides(window):
     w = window
     tree = w.codec_tree
     tree.set_selected("video", "video_webm_av1")
-    tree.rows("video_webm_av1")["crf"].slider.setValue(                       # droite = meilleure qualité
+    tree.rows("video_webm_av1")["crf"].slider.setValue(                       # valeur plus basse = meilleure qualité
         tree.rows("video_webm_av1")["crf"]._values.index(28))
     tree.rows("video_webm_av1")["preset"].set_value("8")
     tree.rows("video_webm_av1")["preset"].valueChanged.emit("8")
@@ -183,13 +183,13 @@ def test_window_applies_and_persists_overrides(window):
     assert w._profile("video").threads == 3     # les threads sont globaux
 
 
-def test_sliders_go_right_for_better_quality(window):
+def test_slider_values_order_and_tooltips(window):
     tree = window.codec_tree
     crf = tree.rows("image_avif")["crf"]
     assert crf.value() == 39 and crf._values[0] == 63 and crf._values[-1] == 0
     tip = crf.toolTip()
-    assert "Qualité de compression" in tip and "Vers la droite" in tip
-    assert "le nombre CRF diminue" in tip and "Constant Rate Factor" not in tip
+    assert "Qualité de compression" in tip and "droite" not in tip.lower()
+    assert "0 = qualité maximale" in tip and "Constant Rate Factor" not in tip
     jpeg = tree.rows("image_jpeg")["quality"]
     assert jpeg._values[0] == 31 and jpeg._values[-1] == 2 and jpeg.value() == 3
     webp = tree.rows("image_webp")["quality"]
@@ -197,9 +197,134 @@ def test_sliders_go_right_for_better_quality(window):
     heic = tree.rows("image_heic")["quality"]
     assert heic._values[0] == 0 and heic._values[-1] == 100 and heic.value() == 80
     preset = tree.rows("image_avif")["preset"]
-    assert preset._values[0] == "13" and preset._values[-1] == "0" and preset.value() == "4"   # droite = lent
+    assert preset._values[0] == "13" and preset._values[-1] == "0" and preset.value() == "4"   # 0 = lent en dernier
     x264 = tree.rows("video_mp4_h264")["preset"]
     assert x264._values[0] == "ultrafast" and x264._values[-1] == "veryslow"
+
+
+def test_slider_tooltips_explain_values_not_direction(window):
+    tree = window.codec_tree
+    rows = [row for group in (*tree._rows.values(), *tree._video_audio_rows.values())
+            for row in group.values()]
+    rows += [tree.slider_threads, *tree.parallel_rows.values()]
+    tips = [row.toolTip() for row in rows]
+    assert all(tip for tip in tips)
+    assert all("droite" not in tip.lower() and "gauche" not in tip.lower() for tip in tips)
+    assert "0 = qualité maximale" in tree.rows("image_avif")["crf"].toolTip()
+    # Presets : chaque famille affiche ses propres bornes et ses propres valeurs.
+    flac_tip = tree.rows("audio_flac")["preset"].toolTip()
+    assert f"FLAC ({advanced.FLAC_LEVELS[0]}–{advanced.FLAC_LEVELS[-1]})" in flac_tip
+    assert f"{advanced.FLAC_LEVELS[0]} = le plus rapide" in flac_tip
+    assert f"{advanced.FLAC_LEVELS[-1]} = le fichier le plus petit" in flac_tip
+    png_tip = tree.rows("image_png")["preset"].toolTip()
+    assert f"PNG ({advanced.PNG_LEVELS[0]}–{advanced.PNG_LEVELS[-1]})" in png_tip
+    assert f"{advanced.PNG_LEVELS[0]} = le plus rapide" in png_tip
+    assert f"{advanced.PNG_LEVELS[-1]} = le fichier le plus petit" in png_tip
+    jxl_effort = tree.rows("image_jxl")["preset"].toolTip()
+    assert f"Effort JPEG XL ({advanced.JXL_EFFORT[0]}–{advanced.JXL_EFFORT[-1]})" in jxl_effort
+    assert f"{advanced.JXL_EFFORT[0]} = encodage le plus rapide" in jxl_effort
+    assert f"{advanced.JXL_EFFORT[-1]} = fichier le plus petit" in jxl_effort
+    assert "0 = le plus lent" in tree.rows("image_avif")["preset"].toolTip()
+    h264_tip = tree.rows("video_mp4_h264")["preset"].toolTip()
+    assert f"{advanced.H264_PRESETS[0]} = le plus rapide" in h264_tip
+    assert f"{advanced.H264_PRESETS[-1]} = le plus lent" in h264_tip
+    vp9_tip = tree.rows("video_webm_vp9")["preset"].toolTip()
+    assert f"VP9 (cpu-used, {advanced.VP9_PRESETS[0]}–{advanced.VP9_PRESETS[-1]})" in vp9_tip
+    assert f"{advanced.VP9_PRESETS[-1]} = le plus rapide" in vp9_tip
+    assert f"{advanced.VP9_PRESETS[0]} = le plus lent" in vp9_tip
+    speed, balanced, quality = advanced.AMF_PRESETS
+    amf_tip = tree.rows("video_mp4_h264_amf")["preset"].toolTip()
+    assert f"Preset AMF : {speed} (le plus rapide), {balanced} (équilibré), {quality}" in amf_tip
+    assert "Preset NVENC" in tree.rows("video_mp4_h264_nvenc")["preset"].toolTip()
+    assert "Preset Quick Sync" in tree.rows("video_mp4_h264_qsv")["preset"].toolTip()
+    # Qualité / Distance : bornes et extrémités dérivées de advanced pour tous les profils.
+    assert "Qualité de compression" in tree.rows("image_avif")["crf"].toolTip()
+    for profile in profiles.PROFILES:
+        sliders = tree.rows(profile.id)
+        if "quality" not in sliders:
+            continue
+        fam = advanced.family(profile)
+        lo, hi = advanced.quality_range(profile)
+        tip = sliders["quality"].toolTip()
+        assert f"{lo}–{hi}" in tip, (profile.id, tip)
+        if fam == "jxl":
+            assert f"Distance JPEG XL ({lo}–{hi})" in tip and f"{lo} = sans perte" in tip
+        else:
+            best, worst = (lo, hi) if fam in advanced.REVERSED_QUALITY else (hi, lo)
+            assert f"{best} = meilleure qualité" in tip, (profile.id, tip)
+            assert f"{worst} = qualité la plus basse" in tip, (profile.id, tip)
+    jpeg_tip = tree.rows("image_jpeg")["quality"].toolTip()
+    assert "Qualité JPEG (-q:v, 2–31)" in jpeg_tip
+    assert "2 = meilleure qualité" in jpeg_tip and "31 = qualité la plus basse" in jpeg_tip
+    webp_tip = tree.rows("image_webp")["quality"].toolTip()
+    assert "Qualité WebP (0–100)" in webp_tip and "100 = meilleure qualité" in webp_tip
+    assert "0 = qualité la plus basse" in webp_tip
+    assert "Qualité HEIC (0–100)" in tree.rows("image_heic")["quality"].toolTip()
+    theora_tip = tree.rows("video_ogv_theora")["quality"].toolTip()
+    assert "Qualité Theora (-q:v, 0–10)" in theora_tip and "10 = meilleure qualité" in theora_tip
+    for pid in ("video_mp4_mpeg4", "video_mpg_mpeg2"):
+        mpeg_tip = tree.rows(pid)["quality"].toolTip()
+        assert "Qualité MPEG (-q:v, 1–31)" in mpeg_tip and "1 = meilleure qualité" in mpeg_tip
+    vt_tip = tree.rows("video_mp4_h264_videotoolbox")["quality"].toolTip()
+    assert "Qualité VideoToolbox (0–100)" in vt_tip and "100 = meilleure qualité" in vt_tip
+    # Débit audio.
+    assert "plus la valeur est haute" in tree.rows("audio_mp3")["bitrate"].toolTip()
+    # Les 27 catalogues conservent les placeholders des gabarits d'infobulle.
+    placeholders = {
+        "Qualité {name} ({detail}) : {best} = meilleure qualité et fichier plus gros, "
+        "{worst} = qualité la plus basse et fichier plus léger.": {"name", "detail", "best", "worst"},
+        "Distance JPEG XL ({detail}) : {lo} = sans perte ; plus la valeur est basse, meilleure est la qualité.":
+            {"detail", "lo"},
+        "{value} = meilleur compromis.": {"value"},
+    }
+    import xml.etree.ElementTree as ET
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2] / "azimut" / "resources" / "translations"
+    catalogs = sorted(root.glob("azimut_*.ts"))
+    assert len(catalogs) == 27
+    for catalog in catalogs:
+        codec = next(ctx for ctx in ET.parse(catalog).getroot().findall("context")
+                     if ctx.findtext("name") == "CodecPanel")
+        messages = {m.findtext("source"): (m.findtext("translation") or "").strip()
+                    for m in codec.findall("message")}
+        for src, names in placeholders.items():
+            text = messages[src]
+            assert all("{" + n + "}" in text for n in names), (catalog.name, src, text)
+
+
+def test_slider_tooltips_recommend_best_compromise(window):
+    """Chaque curseur CRF, preset, qualité et débit annonce son meilleur compromis, dans ses bornes."""
+    tree = window.codec_tree
+    for profile in profiles.PROFILES:
+        sliders = tree.rows(profile.id)
+        if "crf" in sliders:
+            lo, hi = advanced.crf_range(profile)
+            assert lo <= profile.crf <= hi
+            assert f"{profile.crf} = meilleur compromis" in sliders["crf"].toolTip()
+        if "preset" in sliders:
+            rec = advanced.PRESET_COMPROMISE.get(advanced.family(profile), profile.preset)
+            assert rec and rec in advanced.preset_choices(profile), (profile.id, rec)
+            assert f"{rec} = meilleur compromis" in sliders["preset"].toolTip()
+        if "quality" in sliders:
+            lo, hi = advanced.quality_range(profile)
+            assert lo <= profile.quality <= hi
+            assert f"{profile.quality} = meilleur compromis" in sliders["quality"].toolTip()
+        if "bitrate" in sliders:
+            kbps = advanced.bitrate_kbps(profile)
+            lo, hi = advanced.bitrate_range(profile)
+            assert kbps in advanced.BITRATE_STEPS and lo <= kbps <= hi
+            assert f"{advanced.format_bitrate(kbps)} = meilleur compromis" in sliders["bitrate"].toolTip()
+        video_audio = tree.video_audio_rows(profile.id)
+        if "bitrate" in video_audio:
+            kbps = advanced.bitrate_kbps(profile)
+            assert f"{advanced.format_bitrate(kbps)} = meilleur compromis" in video_audio["bitrate"].toolTip()
+    # TIFF : LZW est le compromis équilibré annoncé, pas Deflate (le plus petit mais le plus lent).
+    tiff_tip = tree.rows("image_tiff")["preset"].toolTip()
+    assert "lzw = meilleur compromis" in tiff_tip
+    assert "deflate = meilleur compromis" not in tiff_tip
+    # Les curseurs de performance ne portent pas de recommandation de qualité.
+    for row in (tree.slider_threads, *tree.parallel_rows.values()):
+        assert "meilleur compromis" not in row.toolTip()
 
 
 def test_codec_combos_and_sliders_ignore_wheel_events(window):
@@ -1396,10 +1521,18 @@ def test_import_scan_uses_action_bar_cancel_and_has_no_dedicated_button(
         while window.is_busy() and time.monotonic() < deadline:
             QTest.qWait(10)
         assert not window.is_busy() and worker.is_cancelled()
+        # L'annulation hors décompte rejoue la capsule « Annulation demandée… ».
+        morph = window._action_morph
+        assert morph.state() in ("cancel_merge", "cancelling")
+        deadline = time.monotonic() + 5
+        while morph.state() != "idle" and time.monotonic() < deadline:
+            QTest.qWait(10)
+        assert morph.state() == "idle"
         assert window._analysis_mode is None
         assert not progress.is_importing() and not progress.is_completed()
         assert progress.isHidden() and progress.done_label.isHidden()
         assert cancel.isHidden() and not cancel.isEnabled()
+        assert cancel.property("kind") == "secondary"
         assert "Importation terminée" not in window.log_panel.toPlainText()
     finally:
         if worker is not None and worker.isRunning():
@@ -1454,10 +1587,18 @@ def test_import_scan_escape_cancels_with_action_bar_cancel(window, qapp, monkeyp
         while window.is_busy() and time.monotonic() < deadline:
             QTest.qWait(10)
         assert not window.is_busy() and worker.is_cancelled()
+        # L'annulation hors décompte rejoue la capsule « Annulation demandée… ».
+        morph = window._action_morph
+        assert morph.state() in ("cancel_merge", "cancelling")
+        deadline = time.monotonic() + 5
+        while morph.state() != "idle" and time.monotonic() < deadline:
+            QTest.qWait(10)
+        assert morph.state() == "idle"
         assert window._analysis_mode is None
         assert not progress.is_importing() and not progress.is_completed()
         assert progress.isHidden() and progress.done_label.isHidden()
         assert window.cancel_button.isHidden() and not window.cancel_button.isEnabled()
+        assert window.cancel_button.property("kind") == "secondary"
         assert "Importation terminée" not in window.log_panel.toPlainText()
     finally:
         if worker is not None and worker.isRunning():

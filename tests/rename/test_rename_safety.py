@@ -193,24 +193,25 @@ def test_invalid_names_are_flagged_and_never_renamed(tmp_path):
 
 # ── Exécution et reprise après échec ─────────────────────────────────────────
 def test_execute_renames_recovery_name_when_original_cannot_be_restored(tmp_path, monkeypatch):
-    a = tmp_path / "a.txt"
+    a, b = tmp_path / "a.txt", tmp_path / "b.txt"
     a.write_text("A", encoding="utf-8")
-    (tmp_path / "blocker.txt").write_text("Z", encoding="utf-8")
+    b.write_text("B", encoding="utf-8")
     real = eng.move_no_replace
 
-    def failing_restore(src, dst):
-        if Path(src).name.startswith(eng.TEMP_PREFIX) and Path(dst).name == "a.txt":
+    def failing_final(src, dst):
+        if Path(src).name.startswith(eng.TEMP_PREFIX) and Path(dst).name == "b.txt":
             raise OSError("nom d'origine verrouillé")
         return real(src, dst)
 
-    monkeypatch.setattr(eng, "move_no_replace", failing_restore)
+    monkeypatch.setattr(eng, "move_no_replace", failing_final)
     logs: list[tuple[str, str]] = []
-    result = eng.execute_renames([(0, a, tmp_path / "blocker.txt")],
+    result = eng.execute_renames([(0, a, b), (1, b, a)],
                                  log=lambda level, text: logs.append((level, text)))
     assert result[0][0] is False and "conservé sous" in result[0][1]
     recovered = [p for p in tmp_path.iterdir() if p.name.startswith(eng.RECOVERY_PREFIX)]
     assert len(recovered) == 1 and recovered[0].read_text(encoding="utf-8") == "A"
-    assert not (tmp_path / "a.txt").exists()
+    assert a.read_text(encoding="utf-8") == "B"
+    assert not b.exists()
     assert not [p for p in tmp_path.iterdir() if p.name.startswith(eng.TEMP_PREFIX)]
     assert any(level == "ERR" and "conservé sous" in text for level, text in logs)
 
@@ -275,7 +276,8 @@ def test_undo_worker_cancellation_saves_what_was_already_restored(tmp_path, qapp
     worker = wk.UndoWorker(key)
     real_execute = eng.execute_renames
 
-    def execute_one_then_cancel(pairs, *, cancel=lambda: False, log=None, progress=None):
+    def execute_one_then_cancel(pairs, *, cancel=lambda: False, log=None, progress=None,
+                                restore=False, locations=None):
         # Le plan est inversé : la première paire est new2 → old2.
         results = real_execute([pairs[0]], log=log or (lambda *a: None),
                                progress=progress or (lambda *a: None))
@@ -468,5 +470,42 @@ def test_window_template_typing_is_debounced_for_large_lists(tmp_path, qapp):
         QTest.qWait(260)
         assert not w._recalc_timer.isActive()
         assert rows[0].new_name == "IMG_2008-06-15_14-30-00_001.jpg"
+    finally:
+        w.close()
+
+
+def test_window_open_revalidates_symlink_targets(tmp_path, qapp, monkeypatch):
+    import pytest
+    from types import SimpleNamespace
+    from azimut.modules.rename import MODULE
+    from azimut.modules.rename.window import RenameWindow
+
+    opened: list[Path] = []
+
+    class Desktop:
+        @staticmethod
+        def openUrl(url) -> bool:
+            opened.append(Path(url.toLocalFile()))
+            return True
+
+    monkeypatch.setattr("azimut.modules.rename.window.QDesktopServices", Desktop)
+    evil = tmp_path / "evil.desktop"
+    evil.write_text("[Desktop Entry]\nExec=x\n", encoding="utf-8")
+    link = tmp_path / "photo.jpg"
+    try:
+        link.symlink_to(evil)
+    except OSError:
+        pytest.skip("liens symboliques indisponibles")
+    w = RenameWindow(MODULE)
+    try:
+        monkeypatch.setattr(w, "_selected", lambda: [SimpleNamespace(path=link)])
+        w._open_file()
+        assert opened[-1].resolve() == tmp_path.resolve()
+        real = tmp_path / "real.jpg"
+        real.write_bytes(b"image")
+        link.unlink()
+        link.symlink_to(real)
+        w._open_file()
+        assert opened[-1].resolve() == real.resolve()
     finally:
         w.close()

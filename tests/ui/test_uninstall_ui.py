@@ -6,6 +6,8 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QMessageBox
 
 from azimut.core.prefs import Preferences
@@ -14,6 +16,7 @@ from azimut.core.updates import uninstall as uninstall_mod
 from azimut.core.updates.install import InstallKind, InstallTarget
 from azimut.core.updates.uninstall import UninstallError, UninstallPlan
 from azimut.ui import preferences_dialog
+from azimut.ui.controls import HoldConfirmButton
 from azimut.ui.preferences_dialog import PreferencesPage
 
 
@@ -42,8 +45,36 @@ class FakeApp:
 
 
 def test_updates_card_has_uninstall_button(page):
+    assert isinstance(page.uninstall_button, HoldConfirmButton)
     assert page.uninstall_button.text() == "Désinstaller Azimut…"
     assert page.uninstall_button.property("kind") == "secondary"
+    assert page.uninstall_button.toolTip() == "Maintenez le bouton appuyé pour confirmer."
+    assert page.uninstall_button.accessibleDescription() == page.uninstall_button.toolTip()
+
+
+def test_uninstall_button_requires_a_hold(qapp, tmp_prefs, monkeypatch, update_cache):
+    monkeypatch.setattr(Preferences, "instance", classmethod(lambda cls: tmp_prefs))
+    monkeypatch.setattr("azimut.core.paths.update_cache_dir", lambda: update_cache)
+    calls: list[bool] = []
+    monkeypatch.setattr(PreferencesPage, "_uninstall_azimut", lambda _self: calls.append(True))
+    widget = PreferencesPage()
+    try:
+        widget.show()
+        qapp.processEvents()
+        button = widget.uninstall_button
+        button._hold_ms = 120  # durée courte pour le test
+        centre = button.rect().center()
+        QTest.mouseClick(button, Qt.MouseButton.LeftButton, pos=centre)
+        qapp.processEvents()
+        assert calls == []  # un clic bref ne désinstalle rien
+        QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=centre)
+        QTest.qWait(220)
+        QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=centre)
+        qapp.processEvents()
+        assert calls == [True]  # un maintien complet déclenche l'action
+    finally:
+        widget.close()
+        widget.deleteLater()
 
 
 def test_uninstall_unsupported_only_informs(page, monkeypatch):
@@ -284,6 +315,7 @@ def test_uninstall_dmg_confirms_and_moves_to_trash(page, monkeypatch, tmp_path):
 
 def test_uninstall_portable_confirms_and_uses_powershell(page, monkeypatch, tmp_path,
                                                          update_cache):
+    monkeypatch.setattr(uninstall_mod, "_windows_system32", lambda: tmp_path / "System32")
     root = tmp_path / "Azimut"
     plan = UninstallPlan(InstallKind.PORTABLE, "portable", path=root,
                          executable=root / "Azimut.exe")
@@ -312,7 +344,9 @@ def test_uninstall_portable_confirms_and_uses_powershell(page, monkeypatch, tmp_
     assert questions and "dossier d'installation" in questions[0]
     assert len(started) == 1
     program, args = started[0]
-    assert program == "powershell.exe"
+    expected = str(tmp_path / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe")
+    assert program == expected
+    assert os.path.isabs(program)
     assert "-EncodedCommand" in args
     assert list(update_cache.iterdir()) == []
     assert quit_calls == ["quit"]

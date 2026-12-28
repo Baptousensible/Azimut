@@ -6,6 +6,7 @@ import traceback
 from types import TracebackType
 from typing import Callable
 
+from PySide6.QtCore import QThread
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from azimut.core.logs import get_logger
@@ -19,6 +20,11 @@ def _show_dialog(exc_type: type[BaseException], exc: BaseException,
     global _dialog_open
     app = QApplication.instance()
     if app is None:
+        return
+    try:
+        if QThread.currentThread() != app.thread():
+            return                              # dialogue Qt interdit hors du fil graphique
+    except (AttributeError, RuntimeError):
         return
     _dialog_open = True
     try:

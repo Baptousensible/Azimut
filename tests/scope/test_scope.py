@@ -1482,19 +1482,21 @@ def test_window_reports_content_equality_and_differences(qapp, tmp_path):
         w.close()
 
 
-def test_unreadable_content_is_flagged_as_unverified(qapp, tmp_path):
+def test_unreadable_content_is_flagged_as_unverified(qapp, tmp_path, monkeypatch):
     """Un fichier illisible n'est ni identique ni étiqueté « contenu différent »."""
+    from azimut.modules.scope import workers as wk
     from azimut.modules.scope.treeview import KIND_ROLE, ComparisonTree
     from azimut.modules.scope.workers import CompareWorker
 
     root_a, root_b = tmp_path / "a", tmp_path / "b"
     root_a.mkdir()
     root_b.mkdir()
-    try:
-        (root_a / "broken.jpg").symlink_to(root_a / "absent.jpg")
-        (root_b / "broken.jpg").symlink_to(root_b / "absent.jpg")
-    except OSError:
-        pytest.skip("liens symboliques indisponibles")
+    (root_a / "broken.jpg").write_bytes(b"illisible")
+    (root_b / "broken.jpg").write_bytes(b"illisible")
+    monkeypatch.setattr(wk.native, "load", lambda: None)
+    def refuse(path, cancel=None):
+        raise OSError("lecture refusée")
+    monkeypatch.setattr(eng, "full_digest", refuse)
 
     worker = CompareWorker(root_a, root_b, compare_content=True)
     result = run_worker(worker)
@@ -3103,3 +3105,53 @@ def test_focus_timer_does_not_fire_after_the_tab_is_destroyed(qapp):
     finally:
         sys.excepthook = previous_hook
     assert not errors
+
+
+def test_scan_treats_windows_junction_as_link(tmp_path, monkeypatch):
+    from azimut.modules.scope import engine as scope_engine
+
+    base = tmp_path / "base"
+    (base / "real").mkdir(parents=True)
+    (base / "real" / "a.jpg").write_bytes(b"x")
+    (base / "junction").mkdir()
+    (base / "junction" / "hidden.jpg").write_bytes(b"y")
+    (base / "cloud").mkdir()
+    (base / "cloud" / "c.jpg").write_bytes(b"z")
+    monkeypatch.setattr(scope_engine, "is_junction", lambda p: Path(p).name == "junction")
+    result = scope_engine.scan_structure(base)
+    assert result.files == 2
+    assert "junction" in result.links.get(".", ())
+    assert "junction" not in result.paths and "cloud" in result.paths
+
+
+def test_scope_open_revalidates_symlink_targets(qapp, tmp_path, monkeypatch):
+    from azimut.modules.scope.treeview import ComparisonTree
+
+    opened: list[Path] = []
+
+    class Desktop:
+        @staticmethod
+        def openUrl(url) -> bool:
+            opened.append(Path(url.toLocalFile()))
+            return True
+
+    monkeypatch.setattr("azimut.modules.scope.treeview.QDesktopServices", Desktop)
+    evil = tmp_path / "evil.desktop"
+    evil.write_text("[Desktop Entry]\nExec=x\n", encoding="utf-8")
+    link = tmp_path / "photo.jpg"
+    try:
+        link.symlink_to(evil)
+    except OSError:
+        pytest.skip("liens symboliques indisponibles")
+    tree = ComparisonTree()
+    try:
+        tree._open_file(str(link))
+        assert opened[-1].resolve() == tmp_path.resolve()
+        real = tmp_path / "real.jpg"
+        real.write_bytes(b"image")
+        link.unlink()
+        link.symlink_to(real)
+        tree._open_file(str(link))
+        assert opened[-1].resolve() == real.resolve()
+    finally:
+        tree.close()

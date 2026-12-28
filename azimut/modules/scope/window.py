@@ -1003,6 +1003,7 @@ class ScopeWindow(ModuleWindow):
             "Empreintes : lecture des octets exacts (rapide).\n"
             "Analyse visuelle : images (plus lente).\n"
             "Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées ; "
+            "les liens symboliques ne sont pas suivis et restent non vérifiés ; "
             "les images sont déjà comptées dans les empreintes et comptent une seconde fois "
             "comme travail visuel.").format(lines=lines)
         self.progress_bar.setToolTip(tooltip)
@@ -1152,12 +1153,13 @@ class ScopeWindow(ModuleWindow):
                 "Images lisibles par Pillow : octets exacts puis empreinte visuelle (dHash), pour "
                 "reconnaître une conversion. Fichiers audio, documents et autres fichiers : octets "
                 "exacts. Les vidéos ne sont pas vérifiées : leurs noms restent listés et un double-clic "
-                "les ouvre pour une comparaison manuelle. Un JSON Takeout reste un document à part, "
-                "pas un média."))
+                "les ouvre pour une comparaison manuelle. Les liens symboliques ne sont pas suivis "
+                "et restent non vérifiés. Un JSON Takeout reste un document à part, pas un média."))
         else:
             self.lbl_content_note.setText(self.tr(
                 "Sans vérification du contenu, Scope compare la structure et les effectifs — "
-                "pas l'identité des fichiers."))
+                "pas l'identité des fichiers. Les liens symboliques ne sont pas suivis et restent "
+                "non vérifiés."))
 
     def _on_content_toggled(self, value: bool) -> None:
         """Recalcule avec les empreintes déjà calculées, ou relance l'analyse pour les obtenir."""

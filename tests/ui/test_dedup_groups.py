@@ -1,6 +1,8 @@
 """Dedup : replier et déplier tous les groupes depuis la barre de résultats."""
 from __future__ import annotations
 
+import threading
+import time
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, QItemSelectionModel, QModelIndex, QObject, QPoint, QPointF, QRect, Qt, Signal
@@ -8,6 +10,7 @@ from PySide6.QtGui import QColor, QKeyEvent, QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
+from azimut.core.workers import BaseWorker
 from azimut.modules.dedup import MODULE
 from azimut.modules.dedup.actions import MODE_DELETE, MODE_QUARANTINE, MODE_TRASH
 from azimut.modules.dedup.model import (
@@ -46,6 +49,33 @@ def _window(qapp, groups: list[Group]) -> DedupWindow:
     win._groups = groups
     win._populate()
     return win
+
+
+def _wait_until(qapp, predicate, timeout: float = 4.0) -> bool:
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        qapp.processEvents()
+        if predicate():
+            return True
+        QTest.qWait(10)
+    return predicate()
+
+
+class _BlockingApplyWorker(BaseWorker):
+    """Faux worker d'application : attend l'annulation pour observer la capsule."""
+
+    def __init__(self, groups, options, parent=None):
+        super().__init__(parent)
+        self.groups, self.options = groups, options
+        self.report = None
+        self.started = threading.Event()
+        self.release = threading.Event()
+
+    def do_work(self):
+        self.started.set()
+        while not self.release.wait(0.02):
+            self.check_cancelled()
+        return None
 
 
 def test_dedup_subtabs_change_with_wheel(qapp, tmp_path):
@@ -1300,6 +1330,130 @@ def test_action_bar_stays_visible_below_the_scrolling_content(qapp, tmp_path):
         assert not win.btn_apply.is_counting_down()
         assert win.btn_apply.geometry() == apply_before
     finally:
+        win.close()
+
+
+def test_dedup_apply_countdown_offers_the_animated_cancel_option(qapp, tmp_path):
+    """Pendant le décompte de « Appliquer les modifications », Annuler fusionne avec le bouton."""
+    from PySide6.QtWidgets import QGraphicsOpacityEffect
+
+    win = _window(qapp, [_group(1, tmp_path)])
+    try:
+        win.resize(1250, 800)
+        win.show()
+        qapp.processEvents()
+        morph = win._action_morph
+        for name in ("DURATION_INTRO", "DURATION_UNMERGE", "FRAME_MS"):
+            setattr(morph, name, 20)
+        run, cancel, apply = win.run_button, win.cancel_button, win.btn_apply
+        assert apply.isEnabled()
+        idle_run = run.geometry()
+        idle_apply = apply.geometry()
+        idle_undo = win.btn_undo.geometry()
+        win.btn_apply._countdown_ms = 5_000
+        apply.click()
+        qapp.processEvents()
+        assert apply.is_counting_down()
+        assert morph.state() == "countdown" and morph.isVisible()
+        assert morph._source_color() == token("success")
+        assert win.action_layout.indexOf(cancel) == win.action_layout.indexOf(apply) + 1
+        local_run, local_cancel, combined = morph._local_rects()
+        assert local_cancel.left() >= local_run.right()
+        assert combined.left() <= local_run.left() and combined.right() >= local_cancel.right()
+        assert morph._buttons_aligned()
+        assert cancel.isEnabled()
+        effect = apply.graphicsEffect()
+        assert isinstance(effect, QGraphicsOpacityEffect) and effect.opacity() == 0.0
+
+        # La capsule s'ouvre : Annuler pousse les actions suivantes sans déplacer le bouton.
+        morph._anim.stop()
+        morph._done_cb = None
+        morph._progress = 1.0
+        morph._on_anim(1.0)
+        qapp.processEvents()
+        assert apply.geometry() == idle_apply and run.geometry() == idle_run
+        assert win.action_layout.reveal_progress(cancel) == 1.0
+        assert win.btn_undo.geometry().x() == idle_undo.x() + cancel.width() + 8
+
+        # Échap (actif pendant le décompte) referme la capsule avec l'animation inverse.
+        assert win._countdown_cancel_shortcut.isEnabled()
+        win._countdown_cancel_shortcut.activated.emit()
+        assert not apply.is_counting_down()
+        assert morph.state() == "unmerge"
+        assert _wait_until(qapp, lambda: morph.state() == "idle")
+        qapp.processEvents()
+        assert not morph.isVisible()
+        assert not win._countdown_cancel_shortcut.isEnabled()
+        assert win.action_layout.indexOf(cancel) == win.action_layout.indexOf(run) + 1
+        assert apply.geometry() == idle_apply and win.btn_undo.geometry() == idle_undo
+        assert cancel.isHidden() and not cancel.isEnabled()
+        assert cancel.property("kind") == "secondary"
+        assert not (isinstance(apply.graphicsEffect(), QGraphicsOpacityEffect)
+                    and apply.graphicsEffect().opacity() == 0.0)
+
+        # Un clic sur la capsule annule aussi le décompte et rejoue la fermeture.
+        apply.click()
+        qapp.processEvents()
+        assert apply.is_counting_down() and morph.state() == "countdown"
+        assert win._countdown_cancel_shortcut.isEnabled()
+        morph._anim.stop()
+        morph._done_cb = None
+        morph._progress = 1.0
+        morph._on_anim(1.0)
+        qapp.processEvents()
+        QTest.mouseClick(morph, Qt.MouseButton.LeftButton, pos=morph.rect().center())
+        assert not apply.is_counting_down()
+        assert morph.state() == "unmerge"
+        assert _wait_until(qapp, lambda: morph.state() == "idle")
+        assert not win._countdown_cancel_shortcut.isEnabled()
+        assert apply.geometry() == idle_apply and win.btn_undo.geometry() == idle_undo
+    finally:
+        win.close()
+
+
+def test_dedup_apply_cancel_replays_the_cancelling_capsule(qapp, tmp_path, monkeypatch):
+    """« Appliquer les modifications » annulé rejoue la même capsule que le bouton Annuler."""
+    from azimut.modules.dedup import window as dedup_window
+
+    win = _window(qapp, [_group(1, tmp_path)])
+    worker = None
+    try:
+        win.resize(1250, 800)
+        win.show()
+        qapp.processEvents()
+        win.cmb_mode.setCurrentIndex(win.cmb_mode.findData(MODE_TRASH))
+        monkeypatch.setattr(win, "_ask", lambda *args, **kwargs: True)
+        monkeypatch.setattr(dedup_window, "ApplyWorker", _BlockingApplyWorker)
+        morph = win._action_morph
+        for name in ("DURATION_INTRO", "DURATION_UNMERGE", "DURATION_SPLIT",
+                     "DURATION_CANCEL_MERGE", "DURATION_CANCEL_EXIT", "DURATION_FADE", "FRAME_MS"):
+            setattr(morph, name, 20)
+        morph.CANCEL_MIN_MS = 120
+        idle_width = win.run_button.idle_width()
+        win.btn_apply._countdown_ms = 20
+        win.btn_apply.click()
+        assert _wait_until(qapp, lambda: isinstance(win._dd_worker, _BlockingApplyWorker))
+        worker = win._dd_worker
+        assert isinstance(worker, _BlockingApplyWorker) and worker.started.wait(5)
+        qapp.processEvents()
+        assert morph.state() == "idle" and not morph.isVisible()
+        assert win.cancel_button.isVisible() and win.cancel_button.property("kind") == "danger"
+        assert win.action_layout.indexOf(win.cancel_button) == win.action_layout.indexOf(win.btn_apply) + 1
+        win.cancel_current()
+        assert worker.is_cancelled()
+        assert morph.state() in ("cancel_merge", "cancelling") and morph.isVisible()
+        assert _wait_until(qapp, lambda: not win.is_busy() and morph.state() == "idle")
+        qapp.processEvents()
+        assert "Annulation demandée…" in win.log_panel.toPlainText()
+        assert win.cancel_button.isHidden()
+        assert win.cancel_button.property("kind") == "secondary"
+        assert win.action_layout.indexOf(win.cancel_button) == win.action_layout.indexOf(win.run_button) + 1
+        assert morph._run is win.run_button
+        assert win.run_button.fit_width() is None and win.run_button.width() == idle_width
+    finally:
+        if worker is not None and worker.isRunning():
+            worker.release.set()
+            worker.wait(3000)
         win.close()
 
 

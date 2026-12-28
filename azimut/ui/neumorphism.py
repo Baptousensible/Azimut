@@ -1,4 +1,4 @@
-"""Style « Neuromorphism » : surfaces douces, doubles ombres et biseaux.
+"""Style « Neumorphism » : surfaces douces, doubles ombres et biseaux.
 
 Les widgets peints (cartes, sélecteurs, interrupteurs, notifications…) appellent ces
 aides pour dessiner un relief doux : lumière en haut à gauche, ombre en bas à droite,

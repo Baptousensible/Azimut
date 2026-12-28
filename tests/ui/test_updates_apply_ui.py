@@ -10,6 +10,7 @@ from pathlib import Path
 
 from packaging.version import Version
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from azimut.core.updates import (
@@ -104,26 +105,38 @@ def test_controller_detects_updated_version_after_started_outcome(tmp_path, tmp_
         controller.deleteLater()
 
 
-def test_controller_shows_failure_outcome_with_detail(tmp_path, tmp_prefs, monkeypatch):
-    shown: list[str] = []
-    monkeypatch.setattr(QMessageBox, "warning",
-                        lambda _parent, _title, text: shown.append(text))
+def test_controller_shows_failure_outcome_with_detail(qapp, tmp_path, tmp_prefs, monkeypatch):
+    shown: list[tuple[Qt.TextFormat, str]] = []
+
+    def fake_exec(box):
+        shown.append((box.textFormat(), box.text()))
+        return QMessageBox.StandardButton.Ok
+
+    monkeypatch.setattr(QMessageBox, "exec", fake_exec)
     service = _service(tmp_prefs, tmp_path)
-    write_update_outcome(tmp_path / "cache", "0.3.0", "failed", "disque plein",
+    write_update_outcome(tmp_path / "cache", "0.3.0", "failed",
+                         "disque plein <a href='file:///x'>ici</a>",
                          now=__import__("datetime").datetime.now(__import__("datetime").timezone.utc))
     controller = UpdateController(None, service=service)
     try:
         controller.show_pending_outcome()
-        assert shown and "0.3.0" in shown[0] and "disque plein" in shown[0]
+        assert shown and shown[0][0] == Qt.TextFormat.PlainText
+        assert "0.3.0" in shown[0][1] and "disque plein" in shown[0][1]
+        assert "<a href='file:///x'>ici</a>" in shown[0][1]
         assert read_update_outcome(tmp_path / "cache") is None
     finally:
         controller.deleteLater()
 
 
-def test_controller_translates_error_code_from_outcome(tmp_path, tmp_prefs, monkeypatch):
+def test_controller_translates_error_code_from_outcome(qapp, tmp_path, tmp_prefs, monkeypatch):
     shown: list[str] = []
-    monkeypatch.setattr(QMessageBox, "warning",
-                        lambda _parent, _title, text: shown.append(text))
+
+    def fake_exec(box):
+        assert box.textFormat() == Qt.TextFormat.PlainText
+        shown.append(box.text())
+        return QMessageBox.StandardButton.Ok
+
+    monkeypatch.setattr(QMessageBox, "exec", fake_exec)
     service = _service(tmp_prefs, tmp_path)
     write_update_outcome(tmp_path / "cache", "0.3.0", "failed", "apply_replace_failed",
                          now=__import__("datetime").datetime.now(__import__("datetime").timezone.utc))
@@ -213,12 +226,17 @@ def test_dialog_auto_applies_appimage_and_records_done(tmp_path, tmp_prefs, monk
         dialog.deleteLater()
 
 
-def test_dialog_failed_apply_keeps_old_file_and_records_failure(tmp_path, tmp_prefs, monkeypatch):
+def test_dialog_failed_apply_keeps_old_file_and_records_failure(qapp, tmp_path, tmp_prefs, monkeypatch):
     target_path = tmp_path / "Azimut.AppImage"
     target_path.write_bytes(OLD_BODY)
     warnings: list[str] = []
-    monkeypatch.setattr(QMessageBox, "warning",
-                        lambda _parent, _title, text: warnings.append(text))
+
+    def fake_exec(box):
+        assert box.textFormat() == Qt.TextFormat.PlainText
+        warnings.append(box.text())
+        return QMessageBox.StandardButton.Ok
+
+    monkeypatch.setattr(QMessageBox, "exec", fake_exec)
 
     def fail(*_args, **_kwargs):
         raise UpdateApplyError("Remplacement impossible.", code="apply_replace_failed")

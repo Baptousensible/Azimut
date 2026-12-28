@@ -47,8 +47,13 @@ Tous les fichiers nécessaires (workflow `.github/workflows/build.yml`, `packagi
       racine (lus par les clients ≤ 0.3.3, qui ignorent les champs inconnus) et ajoute la
       nouvelle signature dans `signatures` (4 au total) : les anciens clients valident
       l'ancienne clé, les nouveaux la nouvelle ;
-   3. une fois la version intermédiaire adoptée, supprimez le secret précédent. Une clé
-      retirée de `keys.py` n'est plus acceptée par les nouvelles versions (révocation).
+   3. politique de retrait : **hors compromission**, gardez l'ancienne clé publique dans
+      `keys.py` et la double signature tant que des versions antérieures restent proposées
+      au retour arrière (sinon elles deviennent invérifiables et un client resté sur
+      l'ancienne version ne peut plus se mettre à jour seul). **En cas de compromission**,
+      retirez l'ancien secret et l'ancienne clé, puis fixez `MIN_ROLLBACK_VERSION` dans
+      `keys.py` à la version de rotation : les versions antérieures ne sont plus listées
+      ni proposées au retour arrière.
 
    Dans GitHub : *Settings → Environments → New environment* → `release`, ajoutez une règle
    d'approbation manuelle et, dans *Deployment branches and tags*, n'autorisez que la branche
@@ -69,13 +74,27 @@ Tous les fichiers nécessaires (workflow `.github/workflows/build.yml`, `packagi
    de dépôt du même nom après l'avoir déplacé : un secret de dépôt resterait lisible par tous
    les jobs. La CI échoue volontairement si le secret manque : elle ne publie jamais un
    manifeste non signé. Le workflow vérifie aussi que l'identifiant de la clé est bien
-   `dd676563a2dbf3d3` (celui de `keys.py`).
+   `dd676563a2dbf3d3` (la clé historique des releases dans `keys.py`).
 
    Le job `release` déclare cet environnement et ne reçoit la clé que dans l'étape de signature,
    après l'installation des dépendances et la génération du manifeste ; les scripts de release
    sont lus depuis la branche par défaut, pas depuis le tag. Protégez malgré tout les tags (`v*`) :
    les releases immuables empêchent déjà qu'un asset publié soit remplacé. Le job `release`
    vérifie en outre que le commit du tag est un ancêtre de `main` et refuse la publication sinon.
+
+   **Catalogue de fraîcheur** : le client exige un catalogue signé de moins de 24 h ; comme
+   les releases sont immuables, le job `release` pousse immédiatement le catalogue signé
+   sur la branche `update-catalog-data` (script `packaging/publish_update_catalog.py`),
+   puis le workflow planifié `refresh-update-catalog` le re-signe toutes les douze heures à
+   partir du dernier `update.json` publié et met à jour la même branche, servie par
+   `raw.githubusercontent.com`. Créez un second environnement `release-catalog` (sans
+   approbation manuelle, restreint à `main`) avec son secret `AZIMUT_UPDATE_SIGNING_KEY` :
+   il contient la clé désignée par `CATALOG_SIGNING_KEY_ID` dans `keys.py` (avec, pendant
+   une rotation, le secret précédent optionnel). Cette clé peut différer de la clé
+   historique des releases ; les deux figurent dans `PUBLIC_KEYS`, donc les clients
+   acceptent indifféremment une signature de l'une ou de l'autre. Sans ce dispositif, les
+   nouveaux clients refusent la vérification (`catalog_missing`, `catalog_stale` ou
+   `catalog_manifest_mismatch` après une release).
 
 3. **Essai à blanc** : onglet *Actions* → *build* → *Run workflow*. Vous obtenez les paquets dans les
    *Artifacts* de l'exécution (conservés 14 jours), sans rien publier. Faites-le avant la première vraie release.
@@ -227,10 +246,15 @@ Apple Developer (99 $/an, signature + notarisation) : ce n'est pas gratuit, donc
    DMG monté puis lancé).
    `check_selftest.py` exige que FFmpeg, FFprobe et ExifTool viennent du paquet et s'exécutent, et que HEIC,
    AVIF et la corbeille soient présents. Un paquet incomplet fait échouer le job : il n'est jamais publié.
-5. **release** (tags `v*` seulement) : réunit les fichiers, génère `update.json`, le signe avec
-   `AZIMUT_UPDATE_SIGNING_KEY` (étape isolée, environnement protégé et restreint à `main` et
-   aux tags `v*`, déploiement à approuver dans GitHub), calcule `SHA256SUMS.txt`,
-   crée un brouillon, y dépose les paquets puis la signature puis le manifeste, et publie.
+5. **release** (tags `v*` seulement) : réunit les fichiers, génère `update.json` et le
+   catalogue de fraîcheur, les signe avec `AZIMUT_UPDATE_SIGNING_KEY` (étape isolée,
+   environnement protégé et restreint à `main` et aux tags `v*`, déploiement à approuver
+   dans GitHub), calcule `SHA256SUMS.txt`, crée un brouillon, y dépose les paquets puis
+   les signatures puis les fichiers JSON, publie, met à jour la branche
+   `update-catalog-data` et vérifie que le flux Atom public reste sous la limite des
+   anciens clients (512 Kio). Un contrôle préalable estime le flux avant de rendre la
+   release publique. Le workflow planifié `refresh-update-catalog` re-signe ensuite le
+   catalogue toutes les douze heures sur la même branche.
    Sans secret, le job échoue avant toute publication ; l'outil de signature est épinglé à
    `cryptography==51.0.1`, installé avec `--require-hashes` depuis
    `packaging/requirements-signing.txt` (cryptography, cffi et pycparser).
@@ -264,7 +288,7 @@ ARM64 même dans un processus x64 émulé.
 | Forcer une version d'ExifTool | `python packaging/fetch_binaries.py --update-lock --exiftool-version 13.59`, relire le diff, committer le verrou |
 | Votre vrai logo | committez `azimut/resources/azimut.png` (1024×1024, fond transparent) : `packaging/azimut.png`, l'`.ico` Windows (15 crans cibles, 16 → 256 px), l'`.icns` macOS (10 emplacements : 16 et 32 px en ARGB, 128 → 1024 px et crans 2× en PNG, marge du gabarit Apple) et les 13 PNG hicolor Linux (16 → 512 px) en sont déduits. `build.py` les régénère à chaque build. Un `azimut/resources/azimut.svg` éventuel part en plus dans `hicolor/scalable`. Sans logo, une boussole de substitution est dessinée. |
 | Nom de l'éditeur dans l'installeur | `AppPublisher` dans `packaging/azimut.iss` |
-| Clé de signature des mises à jour | `python packaging/update_signing_key.py --check` ; clé publique dans `azimut/core/updates/keys.py`, clé privée dans `.secrets/`, secret d'environnement GitHub `release` : `AZIMUT_UPDATE_SIGNING_KEY` (et `AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY` pendant une rotation) |
+| Clé de signature des mises à jour | Clés publiques dans `azimut/core/updates/keys.py`. Releases : secret d'environnement GitHub `release` `AZIMUT_UPDATE_SIGNING_KEY` (et `AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY` pendant une rotation). Catalogue de fraîcheur : secret d'environnement `release-catalog` `AZIMUT_UPDATE_SIGNING_KEY`, clé `CATALOG_SIGNING_KEY_ID` (`.secrets/update-signing.key` en local). Sauvegardez chaque clé privée hors du dépôt |
 | Version client minimale | variable de dépôt GitHub `AZIMUT_MIN_CLIENT` (ex. `0.3.3`) : le workflow la passe à `--min-client` ; les clients plus anciens reçoivent une demande de mise à jour manuelle. La CI refuse une valeur supérieure à la version publiée |
 | Protéger les tags de version | déjà actif : *Settings → Rules → Rulesets*, « Tags de version (v*) » couvre `refs/tags/v*` ; seule l'administration du dépôt peut créer, déplacer ou supprimer un tel tag |
 | Vérifier un manifeste local | voir « Vérifier un manifeste local » ci-dessous |
@@ -341,8 +365,9 @@ dist/Azimut/Azimut --selftest rapport.json && python packaging/check_selftest.py
 
 ## Traductions des nouvelles chaînes
 
-Les chaînes ajoutées depuis la dernière campagne sont dans les 27 catalogues.
-Toutes les langues sont traduites (`python tools/update_translations.py --missing --strict`).
+Les chaînes ajoutées depuis la dernière campagne sont dans les 27 catalogues. Le catalogue
+anglais (repli) doit être complet (`python tools/update_translations.py --missing --fallback`,
+exigé par la CI) ; `--strict` exige en plus les 100 % partout (`--missing --strict`).
 La liste par langue est dans `docs/traductions/` (régénérée par
 `python tools/update_translations.py --lists`). Traduisez dans Qt Linguist ou directement
 dans le `.ts`, puis recompilez avec `python tools/update_translations.py --release`. Les

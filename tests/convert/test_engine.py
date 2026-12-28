@@ -4,6 +4,7 @@ import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import json
 import subprocess
 import sys
 from dataclasses import replace
@@ -579,7 +580,8 @@ def test_strip_metadata_invalidates_the_manifest(tmp_path):
     job = engine.Job(0, item, profile)
     job.dest = dest
     rec = {"profile": engine.fingerprint_for(job), "source": str(src),
-           "source_size": item.size, "source_mtime": item.mtime, "dest_size": dest.stat().st_size}
+           "source_size": item.size, "source_mtime": item.mtime, "dest_size": dest.stat().st_size,
+           "dest_mtime_ns": dest.stat().st_mtime_ns}
     manifest = {engine.manifest_key(dest, out): rec}
     profiles_by_kind = {"image": profile}
     kept = engine.plan_jobs([item], profiles_by_kind, out, check_disk=True, manifests={out: manifest})
@@ -599,6 +601,25 @@ def test_output_inside_source_detects_nested_output():
     item = SourceItem(Path("/src/Album/a.jpg"), Path("/src/Album"), "image", 1)
     assert engine.output_inside_source(Path("/src/Album/out"), [item]) == Path("/src/Album")
     assert engine.output_inside_source(Path("/src/Other"), [item]) is None
+
+
+def test_output_inside_source_resolves_each_root_once(tmp_path, monkeypatch):
+    root = tmp_path / "Album"
+    root.mkdir()
+    items = [SourceItem(root / f"a{i}.jpg", root, "image", 1) for i in range(1000)]
+    calls: list[Path] = []
+    real = engine._resolved_key
+
+    def counting(path: Path) -> str:
+        calls.append(path)
+        return real(path)
+
+    monkeypatch.setattr(engine, "_resolved_key", counting)
+    assert engine.output_inside_source(tmp_path / "out", items) is None
+    assert len(calls) == 2                                  # la sortie et la racine, une seule fois
+    calls.clear()
+    assert engine.output_inside_source(root / "out", items) == root
+    assert len(calls) == 2
 
 
 def test_publish_replacing_only_replaces_expected_size(tmp_path):
@@ -630,6 +651,28 @@ def test_metadata_copy_args_excludes_geometry_and_orientation():
     assert args[-1] == str(target)
 
 
+def test_exiftool_args_never_receive_a_percent_source(tmp_path):
+    """ExifTool développe %d, %f, %e dans -TagsFromFile : la source doit être un alias neutre."""
+    source, target = tmp_path / "100%fun.jpg", tmp_path / "out.avif"
+    source.write_bytes(b"x")
+    with pytest.raises(ValueError):
+        engine.metadata_copy_args(source, target)
+    with pytest.raises(ValueError):
+        engine.location_copy_args(source, target)
+    alias, scratch = engine.neutral_input(source)
+    try:
+        for args in (engine.metadata_copy_args(alias, target), engine.location_copy_args(alias, target)):
+            assert "%" not in args[args.index("-TagsFromFile") + 1]
+    finally:
+        engine.drop_neutral_input(scratch)
+
+
+@pytest.mark.parametrize("pid", ["image_png", "image_jpeg"])
+def test_image_commands_overwrite_a_single_file(pid):
+    _, _, cmd = build(pid)
+    assert value(cmd, "-update") == "1"
+
+
 def test_location_copy_args_and_noop_detection():
     source, target = Path("/in/clip.mp4"), Path("/out/.clip.part.mp4")
     args = engine.location_copy_args(source, target)
@@ -652,8 +695,10 @@ def test_manifest_detects_changed_profile_and_allows_safe_replacement(tmp_path):
     job.dest.parent.mkdir(parents=True)
     job.dest.write_bytes(b"old")
     base = job.dest.parent
+    st = job.dest.stat()
     rec = {"profile": engine.profile_fingerprint(profiles.get_profile("image_jpeg")),
-           "source_size": item.size, "source_mtime": item.mtime, "dest_size": 3}
+           "source_size": item.size, "source_mtime": item.mtime, "dest_size": 3,
+           "dest_mtime_ns": st.st_mtime_ns}
     changed = engine.plan_jobs([item], BY_KIND, None, ALL_ENC,
                                manifests={base: {job.dest.name: rec}})[0]
     assert changed.state == engine.STATE_PENDING and changed.replace_existing
@@ -662,6 +707,62 @@ def test_manifest_detects_changed_profile_and_allows_safe_replacement(tmp_path):
     same = engine.plan_jobs([item], BY_KIND, None, ALL_ENC,
                             manifests={base: {job.dest.name: rec}})[0]
     assert same.state == engine.STATE_SKIPPED
+
+
+def test_manifest_replace_requires_same_destination_mtime(tmp_path):
+    """Retoucher une sortie sans changer sa taille doit empêcher son remplacement."""
+    src = tmp_path / "S"; src.mkdir()
+    (src / "a.jpg").write_bytes(b"source")
+    item = engine.scan_inputs([str(src)]).items[0]
+    job = engine.plan_jobs([item], BY_KIND, None, ALL_ENC)[0]
+    assert job.dest is not None
+    job.dest.parent.mkdir(parents=True)
+    job.dest.write_bytes(b"old")
+    base = job.dest.parent
+    st = job.dest.stat()
+    rec = {"profile": "autre-profil", "source_size": item.size, "source_mtime": item.mtime,
+           "dest_size": 3, "dest_mtime_ns": st.st_mtime_ns + 1_000_000}
+    changed = engine.plan_jobs([item], BY_KIND, None, ALL_ENC,
+                               manifests={base: {job.dest.name: rec}})[0]
+    assert changed.state == engine.STATE_PENDING and not changed.replace_existing
+    assert changed.dest is not None and changed.dest != job.dest and changed.dest.name == "a__1.avif"
+
+    rec["dest_mtime_ns"] = st.st_mtime_ns
+    allowed = engine.plan_jobs([item], BY_KIND, None, ALL_ENC,
+                               manifests={base: {job.dest.name: rec}})[0]
+    assert allowed.state == engine.STATE_PENDING and allowed.replace_existing
+    assert allowed.replace_size == 3
+
+
+def test_manifest_infinite_dest_size_is_ignored(tmp_path):
+    """Un manifeste forgé avec 1e999 ne doit pas interrompre la planification du lot."""
+    src = tmp_path / "S"; src.mkdir()
+    (src / "a.jpg").write_bytes(b"source")
+    item = engine.scan_inputs([str(src)]).items[0]
+    job = engine.plan_jobs([item], BY_KIND, None, ALL_ENC)[0]
+    assert job.dest is not None
+    job.dest.parent.mkdir(parents=True)
+    job.dest.write_bytes(b"old")
+    base = job.dest.parent
+    rec = {"profile": "x", "source_size": item.size, "source_mtime": item.mtime,
+           "dest_size": float("inf")}
+    planned = engine.plan_jobs([item], BY_KIND, None, ALL_ENC,
+                               manifests={base: {job.dest.name: rec}})[0]
+    assert planned.state == engine.STATE_PENDING and not planned.replace_existing
+    assert planned.dest is not None and planned.dest.name == "a__1.avif"
+
+    rec = {"profile": "x", "source_size": item.size, "source_mtime": item.mtime,
+           "dest_size": json.loads("1e999")}
+    planned = engine.plan_jobs([item], BY_KIND, None, ALL_ENC,
+                               manifests={base: {job.dest.name: rec}})[0]
+    assert planned.state == engine.STATE_PENDING and not planned.replace_existing
+    assert planned.dest is not None and planned.dest.name == "a__1.avif"
+
+    rec = {"profile": "x", "source_size": item.size, "source_mtime": 10**400, "dest_size": 3}
+    planned = engine.plan_jobs([item], BY_KIND, None, ALL_ENC,
+                               manifests={base: {job.dest.name: rec}})[0]
+    assert planned.state == engine.STATE_PENDING and not planned.replace_existing
+    assert planned.dest is not None and planned.dest.name == "a__1.avif"
 
 
 def test_old_video_outputs_are_redone_for_deinterlacing(tmp_path):
@@ -675,7 +776,8 @@ def test_old_video_outputs_are_redone_for_deinterlacing(tmp_path):
     job.dest.write_bytes(b"old")
     base = job.dest.parent
     before = {"profile": engine.fingerprint_for(job, deinterlace=False),
-              "source_size": auto.size, "source_mtime": auto.mtime, "dest_size": 3}
+              "source_size": auto.size, "source_mtime": auto.mtime, "dest_size": 3,
+              "dest_mtime_ns": job.dest.stat().st_mtime_ns}
     again = engine.plan_jobs([auto], by_kind, None, ALL_ENC,
                              manifests={base: {job.dest.name: before}})[0]
     assert again.state == engine.STATE_PENDING and again.replace_existing
@@ -686,7 +788,8 @@ def test_old_video_outputs_are_redone_for_deinterlacing(tmp_path):
     job_b = engine.plan_jobs([progressif], by_kind, None, ALL_ENC)[0]
     job_b.dest.write_bytes(b"old")
     rec_b = {"profile": engine.fingerprint_for(job_b, deinterlace=False), "source_size": progressif.size,
-             "source_mtime": progressif.mtime, "dest_size": 3}
+             "source_mtime": progressif.mtime, "dest_size": 3,
+             "dest_mtime_ns": job_b.dest.stat().st_mtime_ns}
     stayed = engine.plan_jobs([progressif], by_kind, None, ALL_ENC,
                               manifests={base: {job_b.dest.name: rec_b}})[0]
     assert stayed.state == engine.STATE_SKIPPED

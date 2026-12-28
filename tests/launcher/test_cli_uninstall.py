@@ -31,7 +31,12 @@ def _inno_layout(tmp_path: Path) -> tuple[Path, Path]:
 
 def test_apply_uninstall_inno_rejects_invalid_arguments(tmp_path, monkeypatch):
     waited: list[int] = []
-    monkeypatch.setattr(cli, "_wait_for_process_exit", lambda pid: waited.append(pid))
+
+    def wait(pid):
+        waited.append(pid)
+        return True
+
+    monkeypatch.setattr(cli, "_wait_for_process_exit", wait)
     root, exe = _inno_layout(tmp_path)
     assert cli.main(["--apply-uninstall-inno"]) == 2
     assert cli.main(["--apply-uninstall-inno", "abc", str(root), str(exe)]) == 2
@@ -54,8 +59,12 @@ def test_apply_uninstall_inno_waits_then_launches_uninstaller(tmp_path, monkeypa
     (update_cache / "0.6.0").mkdir()
     (update_cache / "0.6.0" / "Azimut-0.6.0-windows-x64-setup.exe").write_bytes(b"paquet")
     order: list[tuple[str, object]] = []
-    monkeypatch.setattr(cli, "_wait_for_process_exit",
-                        lambda pid: order.append(("wait", pid)))
+
+    def wait(pid):
+        order.append(("wait", pid))
+        return True
+
+    monkeypatch.setattr(cli, "_wait_for_process_exit", wait)
     monkeypatch.setattr(uninstall_mod, "launch_inno_uninstaller",
                         lambda plan: order.append(("launch", plan)))
     rc = cli.main(["--apply-uninstall-inno", "4321", str(root), str(exe)])
@@ -77,6 +86,7 @@ def test_apply_uninstall_inno_revalidates_after_exit(tmp_path, monkeypatch, caps
 
     def wait_then_remove(_pid):
         (root / "unins000.exe").unlink()
+        return True
 
     monkeypatch.setattr(cli, "_wait_for_process_exit", wait_then_remove)
     rc = cli.main(["--apply-uninstall-inno", "4321", str(root), str(exe)])
@@ -85,9 +95,21 @@ def test_apply_uninstall_inno_revalidates_after_exit(tmp_path, monkeypatch, caps
     assert "impossible" in capsys.readouterr().err
 
 
+def test_apply_uninstall_inno_aborts_when_azimut_does_not_exit(tmp_path, monkeypatch, capsys):
+    root, exe = _inno_layout(tmp_path)
+    launches: list[object] = []
+    monkeypatch.setattr(cli, "_wait_for_process_exit", lambda _pid: False)
+    monkeypatch.setattr(uninstall_mod, "launch_inno_uninstaller",
+                        lambda plan: launches.append(plan))
+    rc = cli.main(["--apply-uninstall-inno", "4321", str(root), str(exe)])
+    assert rc == 1
+    assert launches == []
+    assert "fermé" in capsys.readouterr().err
+
+
 def test_apply_uninstall_inno_reports_launch_error(tmp_path, monkeypatch, capsys):
     root, exe = _inno_layout(tmp_path)
-    monkeypatch.setattr(cli, "_wait_for_process_exit", lambda _pid: None)
+    monkeypatch.setattr(cli, "_wait_for_process_exit", lambda _pid: True)
 
     def fail(_plan):
         raise uninstall_mod.UninstallError("échec", code="uninstall_remove_failed")

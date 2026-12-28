@@ -153,6 +153,7 @@ def video_duration(ffprobe: Path | str, path: Path, timeout: float = 30,
                                 start_new_session=not _IS_WINDOWS, **_NO_WINDOW)
     except OSError:
         return None
+    proctree.remember_group(proc)
     out = bytearray()
     readers = [threading.Thread(target=_read_capped, args=(proc.stdout, out, _STDOUT_MAX), daemon=True),
                threading.Thread(target=_read_capped, args=(proc.stderr, bytearray(), 0), daemon=True)]

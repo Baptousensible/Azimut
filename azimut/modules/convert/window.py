@@ -2236,18 +2236,36 @@ class ConvertWindow(ModuleWindow):
                        else self.tr("Aucun dossier de sortie vérifiable (déjà en cours de traitement)."))
             plain_message(self, QMessageBox.Icon.Information, self.tr("Vérifier la sortie"), message)
             return
-        unverified = (self.tr("\n\n{count} image(s) non contrôlée(s) : format non lisible par Pillow.")
-                      .format(count=result.unverified) if result.unverified else "")
+        media_unverified = getattr(result, "unverified_media", 0)
+        if media_unverified and result.unverified == media_unverified:
+            unverified = (self.tr("\n\n{count} média(s) non contrôlé(s) : FFprobe n'a pas pu les analyser.")
+                          .format(count=result.unverified) if result.unverified else "")
+        elif media_unverified:
+            images_unverified = result.unverified - media_unverified
+            unverified = (self.tr("\n\n{count} fichier(s) non contrôlé(s) : {images} image(s) non lisible(s) "
+                                  "par Pillow et {media} média(s) non analysé(s) par FFprobe.")
+                          .format(count=result.unverified, images=images_unverified, media=media_unverified))
+        else:
+            unverified = (self.tr("\n\n{count} image(s) non contrôlée(s) : format non lisible par Pillow.")
+                          .format(count=result.unverified) if result.unverified else "")
         if not damaged:
             if result.checked == 0 and result.unverified:
-                self.log_panel.append_log("WARN", self.tr(
-                    "Vérification : aucun fichier contrôlé ; {count} image(s) non contrôlée(s)."
-                ).format(count=result.unverified))
+                if media_unverified and result.unverified == media_unverified:
+                    log = self.tr("Vérification : aucun fichier contrôlé ; {count} média(s) non contrôlé(s)."
+                                  ).format(count=result.unverified)
+                elif media_unverified:
+                    log = self.tr("Vérification : aucun fichier contrôlé ; {count} fichier(s) non contrôlé(s) "
+                                  "({images} image(s), {media} média(s)).").format(
+                                      count=result.unverified, images=result.unverified - media_unverified,
+                                      media=media_unverified)
+                else:
+                    log = self.tr("Vérification : aucun fichier contrôlé ; {count} image(s) non contrôlée(s)."
+                                  ).format(count=result.unverified)
+                self.log_panel.append_log("WARN", log)
                 plain_message(
                     self, QMessageBox.Icon.Warning, self.tr("Vérifier la sortie"),
-                    self.tr("Aucun fichier n'a pu être contrôlé.\n\n{count} image(s) non contrôlée(s) : "
-                            "format non lisible par Pillow.\n\nDossier(s) :\n{paths}")
-                    .format(count=result.unverified, paths=paths))
+                    self.tr("Aucun fichier n'a pu être contrôlé.") + unverified
+                    + self.tr("\n\nDossier(s) :\n{paths}").format(paths=paths))
                 return
             if result.checked == 0 and result.unverified == 0:
                 self.log_panel.append_log("INFO", self.tr(

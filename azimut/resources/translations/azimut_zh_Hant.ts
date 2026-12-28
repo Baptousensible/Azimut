@@ -4,7 +4,7 @@
 <context>
     <name>ActionMorphOverlay</name>
     <message>
-        <location filename="../../ui/action_morph.py" line="398"/>
+        <location filename="../../ui/action_morph.py" line="483"/>
         <source>Annulation demandée…</source>
         <translation>已請求取消…</translation>
     </message>
@@ -12,13 +12,13 @@
 <context>
     <name>AnalyzeWorker</name>
     <message>
-        <location filename="../../modules/takeout/workers.py" line="96"/>
+        <location filename="../../modules/takeout/workers.py" line="105"/>
         <source>Recherche des médias et des JSON…</source>
         <translation>正在搜尋媒體和 JSON 檔案…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="96"/>
-        <location filename="../../modules/takeout/workers.py" line="128"/>
+        <location filename="../../core/history.py" line="97"/>
+        <location filename="../../modules/takeout/workers.py" line="137"/>
         <source>{media} média(s) : {ready} prêt(s), {no_json} sans JSON, {no_data} sans données ; {orphans} JSON sans média</source>
         <translation>媒體 {media} 個：就緒 {ready} 個，無 JSON {no_json} 個，無資料 {no_data} 個；無媒體的 JSON {orphans} 個</translation>
     </message>
@@ -39,21 +39,21 @@
         <translation>正在套用刪除…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="73"/>
+        <location filename="../../core/history.py" line="74"/>
         <location filename="../../modules/dedup/workers.py" line="152"/>
         <source>{moved} fichier(s) traité(s), {skipped} ignoré(s), {errors} erreur(s)</source>
         <translation>已處理 {moved} 個檔案，略過 {skipped} 個，錯誤 {errors} 個</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="75"/>
-        <location filename="../../modules/rename/workers.py" line="254"/>
-        <location filename="../../modules/rename/workers.py" line="258"/>
+        <location filename="../../core/history.py" line="76"/>
+        <location filename="../../modules/rename/workers.py" line="283"/>
+        <location filename="../../modules/rename/workers.py" line="287"/>
         <source>{ok} fichier(s) renommé(s), {errors} erreur(s)</source>
         <translation>已重新命名 {ok} 個檔案，錯誤 {errors} 個</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="76"/>
-        <location filename="../../modules/takeout/workers.py" line="224"/>
+        <location filename="../../core/history.py" line="77"/>
+        <location filename="../../modules/takeout/workers.py" line="233"/>
         <source>{ok} fichier(s) mis à jour, {errors} erreur(s)</source>
         <translation>已更新 {ok} 個檔案，錯誤 {errors} 個</translation>
     </message>
@@ -322,7 +322,7 @@
 <context>
     <name>BaseWorker</name>
     <message>
-        <location filename="../../core/workers.py" line="551"/>
+        <location filename="../../core/workers.py" line="566"/>
         <source>En attente de mémoire disponible…</source>
         <translation>正在等待可用記憶體…</translation>
     </message>
@@ -374,7 +374,7 @@
     <name>CodecPanel</name>
     <message>
         <location filename="../../modules/convert/codec_tree.py" line="246"/>
-        <location filename="../../modules/convert/codec_tree.py" line="418"/>
+        <location filename="../../modules/convert/codec_tree.py" line="456"/>
         <source>Images</source>
         <translation>影像</translation>
     </message>
@@ -386,7 +386,7 @@
     </message>
     <message>
         <location filename="../../modules/convert/codec_tree.py" line="255"/>
-        <location filename="../../modules/convert/codec_tree.py" line="424"/>
+        <location filename="../../modules/convert/codec_tree.py" line="462"/>
         <source>Vidéos</source>
         <translation>影片</translation>
     </message>
@@ -452,207 +452,197 @@
         <translation>品質</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="347"/>
-        <source>Qualité de compression. Vers la droite : meilleure qualité et fichier plus gros ; le nombre CRF diminue.</source>
-        <translation>壓縮質量。右側：品質更好，檔案更大； CRF 的數量減少。</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="345"/>
+        <source>{value} = meilleur compromis.</source>
+        <translation>{value} = 最佳平衡點。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="354"/>
+        <location filename="../../modules/convert/codec_tree.py" line="362"/>
         <source>Débit</source>
         <translation>位元率</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="355"/>
-        <source>Débit de l&apos;audio en kbit/s. Vers la droite : meilleure qualité, fichier plus gros.</source>
-        <translation>音訊位元率（以 kbps 為單位）。右側：品質更好，文件更大。</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="380"/>
+        <source>Niveau de compression FLAC ({lo}–{hi}). Sans perte : la qualité ne change pas. {lo} = le plus rapide, {hi} = le fichier le plus petit et l&apos;encodage le plus lent.</source>
+        <translation>FLAC 壓縮等級（{lo}–{hi}）。無損：品質不變。{lo} = 最快，{hi} = 檔案最小、編碼最慢。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="364"/>
-        <source>Niveau de compression FLAC. Sans perte : la qualité ne change pas. Vers la droite : fichier plus petit, encodage plus lent.</source>
-        <translation>壓縮等級FLAC。無損：質量不變。右側：檔案較小，編碼速度較慢。</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="385"/>
+        <source>Niveau de compression PNG ({lo}–{hi}) : {lo} = le plus rapide, {hi} = le fichier le plus petit et l&apos;écriture la plus lente.</source>
+        <translation>PNG 壓縮等級（{lo}–{hi}）：{lo} = 最快，{hi} = 檔案最小、寫入最慢。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="367"/>
-        <source>Niveau de compression PNG (0–9). Vers la droite : fichier plus petit, écriture plus lente.</source>
-        <translation>壓縮等級 PNG (0–9)。右側：檔案較小，寫入速度較慢。</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="389"/>
+        <source>Effort JPEG XL ({lo}–{hi}) : {lo} = encodage le plus rapide, {hi} = fichier le plus petit et encodage le plus lent.</source>
+        <translation>JPEG XL 努力程度（{lo}–{hi}）：{lo} = 編碼最快，{hi} = 檔案最小、編碼最慢。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="370"/>
-        <source>Effort JPEG XL (1–9). Vers la droite : encodage plus lent, fichier plus petit.</source>
-        <translation>努力 JPEG XL (1–9)。右側：編碼速度較慢，檔案較小。</translation>
-    </message>
-    <message>
-        <location filename="../../modules/convert/codec_tree.py" line="372"/>
+        <location filename="../../modules/convert/codec_tree.py" line="392"/>
         <source>Compression TIFF : PackBits (rapide), LZW (équilibré), Deflate (fichier plus petit).</source>
         <translation>壓縮 TIFF：PackBits（快速）、LZW（平衡）、Deflate（較小檔案）。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="374"/>
+        <location filename="../../modules/convert/codec_tree.py" line="394"/>
         <source>Profil ProRes : proxy (léger) … 4444 (qualité maximale).</source>
         <translation>設定檔 ProRes：代理（輕型）... 4444（最高品質）。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="377"/>
+        <location filename="../../modules/convert/codec_tree.py" line="397"/>
         <source>Preset NVENC : p1 (plus rapide) … p7 (plus lent et plus efficace).</source>
         <translation>預設 NVENC：p1（更快）... p7（更慢且更有效率）。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="379"/>
+        <location filename="../../modules/convert/codec_tree.py" line="399"/>
         <source>Preset Quick Sync : veryfast (rapide) … veryslow (plus lent et plus efficace).</source>
         <translation>預設快速同步：非常快...非常慢（更慢且更有效率）。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="381"/>
-        <source>Vitesse d&apos;encodage VP9 (cpu-used). Vers la droite : plus lent, compression plus efficace.</source>
-        <translation>編碼速度VP9（CPU使用）。右邊：更慢、更有效的壓縮。</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="402"/>
+        <source>Preset AMF : {speed} (le plus rapide), {balanced} (équilibré), {quality} (le plus lent et le plus efficace).</source>
+        <translation>AMF 預設：{speed}（最快）、{balanced}（均衡）、{quality}（最慢且最高效率）。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="382"/>
-        <source>Vitesse d&apos;encodage. Vers la droite : plus lent, mais compression plus efficace (fichier plus petit à qualité égale).</source>
-        <translation>編碼速度。向右：速度較慢，但壓縮效率較高（同等品質下檔案較小）。</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="407"/>
+        <source>Vitesse d&apos;encodage (preset) : {fast} = le plus rapide, {slow} = le plus lent et le plus efficace (fichier plus petit à qualité égale).</source>
+        <translation>編碼速度（預設）：{fast} = 最快，{slow} = 最慢且最高效率（同等品質下檔案更小）。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="388"/>
-        <source>Distance JPEG XL : 0 = sans perte ; plus la valeur est basse, meilleure est la qualité.</source>
-        <translation>距離 JPEG XL：0 = 無損；數值越低，品質越好。</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="411"/>
+        <source>Vitesse d&apos;encodage VP9 (cpu-used, {lo}–{hi}) : {hi} = le plus rapide, {lo} = le plus lent et le plus efficace (fichier plus petit à qualité égale).</source>
+        <translation>VP9 編碼速度（cpu-used，{lo}–{hi}）：{hi} = 最快，{lo} = 最慢且最高效率（同等品質下檔案更小）。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="390"/>
-        <source>Qualité JPEG (-q:v) : l&apos;échelle est inversée pour que la droite donne la meilleure qualité.</source>
-        <translation>質量 JPEG (-q:v)：比例顛倒，以便右側提供最佳品質。</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="414"/>
+        <source>Vitesse d&apos;encodage (preset) : {slow} = le plus lent et le plus efficace ; plus le nombre est haut, plus l&apos;encodage est rapide (fichier plus gros à qualité égale).</source>
+        <translation>編碼速度（預設）：{slow} = 最慢且最高效率；數值越高，編碼越快（同等品質下檔案更大）。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="393"/>
-        <source>Qualité MPEG (-q:v) : l&apos;échelle est inversée pour que la droite donne la meilleure qualité et le fichier le plus gros.</source>
-        <translation>MPEG 品質 (-q:v)：比例反轉，以便右側提供最佳品質和最大檔案。</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="430"/>
+        <source>Distance JPEG XL ({detail}) : {lo} = sans perte ; plus la valeur est basse, meilleure est la qualité.</source>
+        <translation>JPEG XL 距離（{detail}）：{lo} = 無損；數值越低，品質越好。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="396"/>
-        <source>Qualité Theora (-q:v, 0–10). Vers la droite : meilleure qualité, fichier plus gros.</source>
-        <translation>質量 Theora（-q:v，0–10）。右側：品質更好，文件更大。</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="354"/>
+        <source>Qualité de compression : plus le nombre CRF est bas, meilleure est la qualité et plus le fichier est gros (0 = qualité maximale).</source>
+        <translation>壓縮品質：CRF 數值越低，品質越好，檔案越大（0 = 最高品質）。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="398"/>
-        <source>Qualité WebP, de 0 à 100. Vers la droite : meilleure qualité, fichier plus gros.</source>
-        <translation>質量 WebP，從 0 到 100。右側：品質更好，文件更大。</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="363"/>
+        <source>Débit de l&apos;audio en kbit/s : plus la valeur est haute, meilleure est la qualité et plus le fichier est gros.</source>
+        <translation>音訊位元率（kbit/s）：數值越高，品質越好，檔案越大。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="400"/>
-        <source>Qualité HEIC, de 0 à 100. Vers la droite : meilleure qualité, fichier plus gros.</source>
-        <translation>質量 HEIC，從 0 到 100。右側：品質更好，文件更大。</translation>
+        <location filename="../../modules/convert/codec_tree.py" line="437"/>
+        <source>Qualité {name} ({detail}) : {best} = meilleure qualité et fichier plus gros, {worst} = qualité la plus basse et fichier plus léger.</source>
+        <translation>品質 {name}（{detail}）：{best} = 品質最好且檔案更大，{worst} = 品質最低且檔案更小。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="401"/>
-        <source>Qualité de l&apos;encodeur. Vers la droite : meilleure qualité, fichier plus gros.</source>
-        <translation>編碼器品質。右側：品質更好，文件更大。</translation>
-    </message>
-    <message>
-        <location filename="../../modules/convert/codec_tree.py" line="404"/>
+        <location filename="../../modules/convert/codec_tree.py" line="442"/>
         <source>Performances</source>
         <translation>效能</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="405"/>
+        <location filename="../../modules/convert/codec_tree.py" line="443"/>
         <source>Threads</source>
         <translation>執行緒</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="406"/>
+        <location filename="../../modules/convert/codec_tree.py" line="444"/>
         <source>Threads par encodage (images et vidéos). « Auto » : bornés pour limiter la mémoire (vidéo). En parallélisme automatique, cette valeur sert aussi à calculer combien de fichiers peuvent avancer ensemble.</source>
         <translation>透過編碼（圖像和視訊）進行線程。 「自動」：限制記憶體（影片）。在自動並行中，該值也用於計算有多少個檔案可以一起前進。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="410"/>
+        <location filename="../../modules/convert/codec_tree.py" line="448"/>
         <source>Auto</source>
         <translation>自動</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="411"/>
+        <location filename="../../modules/convert/codec_tree.py" line="449"/>
         <source>Parallélisme automatique (recommandé)</source>
         <translation>自動平行處理（建議）</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="413"/>
+        <location filename="../../modules/convert/codec_tree.py" line="451"/>
         <source>Répartit les fichiers selon les cœurs disponibles et le réglage Threads : les copies et les images avancent ensemble ; deux vidéos peuvent avancer si le codec choisi est accéléré par le GPU (NVENC, QSV, VA-API), une seule avec un encodeur processeur, qui utilise déjà tous les cœurs et beaucoup de mémoire. Décochez pour régler chaque famille à la main.</source>
         <translation>依可用核心數與執行緒設定分配檔案：複製與影像同時進行；若所選編解碼器支援 GPU 加速（NVENC、QSV、VA-API），兩個影片可以同時進行，使用 CPU 編碼器時只能一個，因為它已佔用所有核心與大量記憶體。取消勾選可手動設定每個類別。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="419"/>
+        <location filename="../../modules/convert/codec_tree.py" line="457"/>
         <source>Fichiers image convertis en même temps. Chaque encodage utilise le nombre de threads choisi ci-dessus.</source>
         <translation>同時轉換的影像檔案。每次編碼使用上方選擇的執行緒數。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="421"/>
+        <location filename="../../modules/convert/codec_tree.py" line="459"/>
         <source>Audios</source>
         <translation>音訊</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="422"/>
+        <location filename="../../modules/convert/codec_tree.py" line="460"/>
         <source>Fichiers audio convertis en même temps : les encodeurs audio sont presque mono-thread, un peu de parallélisme aide.</source>
         <translation>同時轉換的音訊檔案：音訊編碼器幾乎都是單執行緒，少量平行處理會有幫助。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="425"/>
+        <location filename="../../modules/convert/codec_tree.py" line="463"/>
         <source>Vidéos encodées en même temps. Au-delà de 1, chaque encodeur doit partager les threads et la mémoire : à réserver aux machines puissantes.</source>
         <translation>同時編碼的影片。大於 1 時，每個編碼器都要共用執行緒與記憶體：僅適合效能強勁的機器。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="427"/>
+        <location filename="../../modules/convert/codec_tree.py" line="465"/>
         <source>Copies</source>
         <translation>複製</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="428"/>
+        <location filename="../../modules/convert/codec_tree.py" line="466"/>
         <source>Fichiers copiés en même temps (déjà au bon format, documents, JSON…). Cette étape est limitée par le disque, pas par le processeur.</source>
         <translation>同時複製的檔案（已是正確格式、文件、JSON……）。這一步受磁碟限制，而不是處理器。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="432"/>
+        <location filename="../../modules/convert/codec_tree.py" line="470"/>
         <source>Priorité basse (garde l&apos;ordinateur réactif)</source>
         <translation>低優先順序（保持電腦順暢）</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="434"/>
+        <location filename="../../modules/convert/codec_tree.py" line="472"/>
         <source>Les processus FFmpeg sont alors lancés avec une priorité réduite : la conversion peut être un peu plus lente, mais les autres applications restent réactives.</source>
         <translation>然後，FFmpeg 進程會以降低的優先權啟動：轉換可能會慢一些，但其他應用程式仍保持回應。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="436"/>
+        <location filename="../../modules/convert/codec_tree.py" line="474"/>
         <source>Attendre si la mémoire est saturée</source>
         <translation>記憶體吃緊時等待</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="438"/>
+        <location filename="../../modules/convert/codec_tree.py" line="476"/>
         <source>Avant chaque fichier, la conversion attend si la RAM utilisée atteint 75 % ou si la mémoire disponible tombe sous 20 %. Elle réessaie toutes les 2 secondes et s&apos;interrompt si vous annulez. Sans cette case, les fichiers s&apos;enchaînent même sous pression : ralentissement général, swap et risque d&apos;échec par manque de mémoire.</source>
         <translation>處理每個檔案前，若已用記憶體達到 75% 或可用記憶體低於 20%，轉換會等待。每 2 秒重試一次，取消則中止。未勾選時，檔案會在記憶體壓力下繼續處理：整體變慢、使用置換空間，並可能因記憶體不足而失敗。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="454"/>
+        <location filename="../../modules/convert/codec_tree.py" line="492"/>
         <source>Chaque fichier utilise le réglage Threads ci-dessus : en manuel, gardez « fichiers simultanés × threads » dans la limite des cœurs de la machine.</source>
         <translation>每個檔案都使用上方的「執行緒」設定：手動模式下，請讓「同時檔案數 × 執行緒數」不超過機器的核心數。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="538"/>
+        <location filename="../../modules/convert/codec_tree.py" line="576"/>
         <source>pillow-heif manquant</source>
         <translation>pillow-heif 缺失</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="539"/>
+        <location filename="../../modules/convert/codec_tree.py" line="577"/>
         <source>périphérique VA-API absent</source>
         <translation>VA-API 設備遺失</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="540"/>
+        <location filename="../../modules/convert/codec_tree.py" line="578"/>
         <source>pilote ou GPU ne répond pas</source>
         <translation>驅動程式或 GPU 沒有回應</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="541"/>
+        <location filename="../../modules/convert/codec_tree.py" line="579"/>
         <source>encodeur manquant</source>
         <translation>缺少編碼器</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/codec_tree.py" line="557"/>
+        <location filename="../../modules/convert/codec_tree.py" line="595"/>
         <source>Conversion GPU : plus rapide, mais à qualité visuelle égale le fichier est souvent plus gros qu&apos;avec un encodeur CPU.</source>
         <translation>GPU 轉換：更快，但在相同畫質下檔案通常比 CPU 編碼器更大。</translation>
     </message>
@@ -670,87 +660,92 @@
         <translation>正在分析下層資料夾…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="91"/>
-        <location filename="../../modules/scope/workers.py" line="72"/>
+        <location filename="../../core/history.py" line="92"/>
+        <location filename="../../modules/scope/workers.py" line="82"/>
         <source> · contenu vérifié (hors vidéos)</source>
         <translation> · 內容已驗證（不含影片）</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="231"/>
+        <location filename="../../modules/scope/workers.py" line="245"/>
         <source>Analyse visuelle (images, plus lente)</source>
         <translation>視覺分析（影像，較慢）</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="287"/>
+        <location filename="../../modules/scope/workers.py" line="314"/>
         <source>Analyse visuelle des images…</source>
         <translation>影像的視覺分析…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="229"/>
+        <location filename="../../modules/scope/workers.py" line="243"/>
         <source>Empreintes (fichiers, rapide)</source>
         <translation>指紋（檔案，快速）</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="299"/>
+        <location filename="../../modules/scope/workers.py" line="69"/>
+        <source> · {count} lien(s) symbolique(s) non vérifié(s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="326"/>
         <source>Empreintes BLAKE2b : {count} · images analysées : {images}.</source>
         <translation>BLAKE2b 指紋：{count} · 已分析影像：{images}。</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="279"/>
+        <location filename="../../modules/scope/workers.py" line="306"/>
         <source>Empreintes BLAKE2b : {count} · images à comparer visuellement : 0.</source>
         <translation>BLAKE2b 指紋：{count} · 待視覺比較的影像：0。</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="88"/>
-        <location filename="../../modules/scope/workers.py" line="68"/>
+        <location filename="../../core/history.py" line="89"/>
+        <location filename="../../modules/scope/workers.py" line="75"/>
         <source> · contenu non vérifié pour {count} fichier(s)</source>
         <translation> · {count} 文件的未經驗證的內容</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="84"/>
-        <location filename="../../modules/scope/workers.py" line="77"/>
+        <location filename="../../core/history.py" line="85"/>
+        <location filename="../../modules/scope/workers.py" line="89"/>
         <source>mère {a_files} fichier(s) / {a_folders} dossier(s) · fille {b_files} fichier(s) / {b_folders} dossier(s) · {diffs} dossier(s) différent(s){audit}</source>
         <translation>父資料夾: {a_files} 個檔案 / {a_folders} 個資料夾 · 子資料夾: {b_files} 個檔案 / {b_folders} 個資料夾 · {diffs} 個不同資料夾{audit}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="111"/>
-        <location filename="../../modules/scope/workers.py" line="124"/>
-        <location filename="../../modules/scope/workers.py" line="158"/>
+        <location filename="../../modules/scope/workers.py" line="123"/>
+        <location filename="../../modules/scope/workers.py" line="136"/>
+        <location filename="../../modules/scope/workers.py" line="170"/>
         <source>Empreintes</source>
         <translation>指紋</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="277"/>
-        <location filename="../../modules/scope/workers.py" line="286"/>
-        <location filename="../../modules/scope/workers.py" line="289"/>
-        <location filename="../../modules/scope/workers.py" line="306"/>
+        <location filename="../../modules/scope/workers.py" line="304"/>
+        <location filename="../../modules/scope/workers.py" line="313"/>
+        <location filename="../../modules/scope/workers.py" line="316"/>
+        <location filename="../../modules/scope/workers.py" line="333"/>
         <source>Analyse visuelle</source>
         <translation>視覺分析</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="92"/>
-        <location filename="../../modules/scope/workers.py" line="75"/>
+        <location filename="../../core/history.py" line="93"/>
+        <location filename="../../modules/scope/workers.py" line="85"/>
         <source> · contenu vérifié</source>
         <translation> · 內容已驗證</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="90"/>
+        <location filename="../../core/history.py" line="91"/>
         <source> · contenu non vérifié pour {count}</source>
         <translation> · {count} 項內容未驗證</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="88"/>
+        <location filename="../../modules/scope/workers.py" line="100"/>
         <source>Calcul des empreintes (lecture seule)…</source>
         <translation>正在計算指紋（唯讀）…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="211"/>
-        <location filename="../../modules/scope/workers.py" line="315"/>
+        <location filename="../../modules/scope/workers.py" line="225"/>
+        <location filename="../../modules/scope/workers.py" line="342"/>
         <source>Fichier illisible, contenu non vérifié : {path} ({error})</source>
         <translation>無法讀取的檔案，內容未驗證：{path}（{error}）</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="82"/>
+        <location filename="../../core/history.py" line="83"/>
         <source>mère {a_files} / {a_folders} · fille {b_files} / {b_folders} · {diffs}{audit}</source>
         <translation>父 {a_files} / {a_folders} · 子 {b_files} / {b_folders} · {diffs}{audit}</translation>
     </message>
@@ -758,27 +753,27 @@
 <context>
     <name>ConvertNotification</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="70"/>
+        <location filename="../../modules/convert/workers.py" line="82"/>
         <source>{count} fichier(s) traité(s)</source>
         <translation>已處理 {count} 個檔案</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="71"/>
+        <location filename="../../modules/convert/workers.py" line="83"/>
         <source>{count} erreur(s)</source>
         <translation>{count} 個錯誤</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="75"/>
+        <location filename="../../modules/convert/workers.py" line="87"/>
         <source>{count} ignoré(s)</source>
         <translation>已略過 {count} 個</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="78"/>
+        <location filename="../../modules/convert/workers.py" line="90"/>
         <source>{count} sortie(s) manquante(s)</source>
         <translation>{count} 個缺少的輸出</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="81"/>
+        <location filename="../../modules/convert/workers.py" line="93"/>
         <source>gain {size}</source>
         <translation>節省 {size}</translation>
     </message>
@@ -1048,8 +1043,8 @@
     <message>
         <location filename="../../modules/convert/window.py" line="402"/>
         <location filename="../../modules/convert/window.py" line="2061"/>
-        <location filename="../../modules/convert/window.py" line="2356"/>
-        <location filename="../../modules/convert/window.py" line="2380"/>
+        <location filename="../../modules/convert/window.py" line="2374"/>
+        <location filename="../../modules/convert/window.py" line="2398"/>
         <source>Pause</source>
         <translation>休息</translation>
     </message>
@@ -1224,42 +1219,51 @@ Chaque segment est proportionnel au nombre de fichiers à traiter.</source>
         <translation>沒有可驗證的輸出記錄（已在處理中）。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2244"/>
+        <location filename="../../modules/convert/window.py" line="2241"/>
+        <source>
+
+{count} média(s) non contrôlé(s) : FFprobe n&apos;a pas pu les analyser.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="2245"/>
+        <source>
+
+{count} fichier(s) non contrôlé(s) : {images} image(s) non lisible(s) par Pillow et {media} média(s) non analysé(s) par FFprobe.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="2254"/>
+        <source>Vérification : aucun fichier contrôlé ; {count} média(s) non contrôlé(s).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="2257"/>
+        <source>Vérification : aucun fichier contrôlé ; {count} fichier(s) non contrôlé(s) ({images} image(s), {media} média(s)).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="2262"/>
         <source>Vérification : aucun fichier contrôlé ; {count} image(s) non contrôlée(s).</source>
         <translation>驗證：未檢查任何檔案； {count} 不受控制的影像。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2248"/>
-        <source>Aucun fichier n&apos;a pu être contrôlé.
-
-{count} image(s) non contrôlée(s) : format non lisible par Pillow.
-
-Dossier(s) :
-{paths}</source>
-        <translation>無法檢查任何文件。
-
-{count} 不受控制的影像：Pillow 無法讀取格式。
-
-文件：
-{paths}</translation>
-    </message>
-    <message>
-        <location filename="../../modules/convert/window.py" line="2273"/>
+        <location filename="../../modules/convert/window.py" line="2291"/>
         <source>illisible ou corrompu</source>
         <translation>無法讀取或已損壞</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2358"/>
+        <location filename="../../modules/convert/window.py" line="2376"/>
         <source>Reprise de la conversion.</source>
         <translation>恢復轉換。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2362"/>
+        <location filename="../../modules/convert/window.py" line="2380"/>
         <source>Reprendre</source>
         <translation>恢復</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2365"/>
+        <location filename="../../modules/convert/window.py" line="2383"/>
         <source>Pause demandée : les fichiers en cours se terminent, puis le lot attend.</source>
         <translation>請求暫停：目前文件結束，然後批次等待。</translation>
     </message>
@@ -1533,7 +1537,7 @@ La conversion peut échouer ou laisser des fichiers incomplets. Continuer ?</sou
         <translation>沒有要檢查的輸出資料夾。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2239"/>
+        <location filename="../../modules/convert/window.py" line="2249"/>
         <source>
 
 {count} image(s) non contrôlée(s) : format non lisible par Pillow.</source>
@@ -1542,12 +1546,25 @@ La conversion peut échouer ou laisser des fichiers incomplets. Continuer ?</sou
 {count} 不受控制的影像：Pillow 無法讀取格式。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2254"/>
+        <location filename="../../modules/convert/window.py" line="2267"/>
+        <source>Aucun fichier n&apos;a pu être contrôlé.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="2268"/>
+        <source>
+
+Dossier(s) :
+{paths}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="2272"/>
         <source>Vérification : aucun fichier à contrôler dans : {paths}</source>
         <translation>驗證：沒有要簽入的文件：{paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2257"/>
+        <location filename="../../modules/convert/window.py" line="2275"/>
         <source>Aucun fichier à vérifier.
 
 Dossier(s) :
@@ -1558,20 +1575,20 @@ Dossier(s) :
 {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2260"/>
+        <location filename="../../modules/convert/window.py" line="2278"/>
         <source>Vérification : {count} fichier(s) contrôlé(s), aucun fichier incomplet ou illisible.</source>
         <translation>檢查：已檢查 {count} 個檔案，沒有不完整或無法讀取的檔案。</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="2237"/>
-        <location filename="../../modules/convert/window.py" line="2247"/>
-        <location filename="../../modules/convert/window.py" line="2256"/>
-        <location filename="../../modules/convert/window.py" line="2263"/>
+        <location filename="../../modules/convert/window.py" line="2266"/>
+        <location filename="../../modules/convert/window.py" line="2274"/>
+        <location filename="../../modules/convert/window.py" line="2281"/>
         <source>Vérifier la sortie</source>
         <translation>檢查輸出</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2264"/>
+        <location filename="../../modules/convert/window.py" line="2282"/>
         <source>Aucun fichier incomplet ou corrompu n&apos;a été trouvé.
 
 {count} fichier(s) contrôlé(s) dans :
@@ -1582,32 +1599,32 @@ Dossier(s) :
 {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2269"/>
+        <location filename="../../modules/convert/window.py" line="2287"/>
         <source>Vérification : {bad} fichier(s) suspect(s) sur {count} contrôlé(s) ; ne supprimez pas vos originaux.</source>
         <translation>檢查：{count} 個檔案中有 {bad} 個可疑；請勿刪除原始檔案。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2271"/>
+        <location filename="../../modules/convert/window.py" line="2289"/>
         <source>conversion interrompue (fichier temporaire)</source>
         <translation>轉換中斷（暫存檔）</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2272"/>
+        <location filename="../../modules/convert/window.py" line="2290"/>
         <source>taille inattendue : fichier tronqué ?</source>
         <translation>大小異常：檔案被截斷？</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2278"/>
+        <location filename="../../modules/convert/window.py" line="2296"/>
         <source>… et {count} autre(s) fichier(s) suspect(s).</source>
         <translation>…… 以及另外 {count} 個可疑檔案。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2281"/>
+        <location filename="../../modules/convert/window.py" line="2299"/>
         <source>Fichiers à vérifier</source>
         <translation>要檢查的檔案</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2282"/>
+        <location filename="../../modules/convert/window.py" line="2300"/>
         <source>{bad} fichier(s) de la sortie peuvent être incomplets ou corrompus.
 
 Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fichier n&apos;est touché et les originaux ne sont jamais concernés.</source>
@@ -1616,12 +1633,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 要刪除嗎？它們會在下次轉換時重新建立；不會動到其他檔案，原始檔案也絕不受影響。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2304"/>
+        <location filename="../../modules/convert/window.py" line="2322"/>
         <source>{path} : suppression impossible ({error}).</source>
         <translation>{path}：無法刪除（{error}）。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2307"/>
+        <location filename="../../modules/convert/window.py" line="2325"/>
         <source>{count} fichier(s) supprimé(s) ; relancez la conversion pour les recréer.</source>
         <translation>已刪除 {count} 個檔案；請重新執行轉換以重新建立它們。</translation>
     </message>
@@ -1629,116 +1646,126 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>ConvertWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="579"/>
+        <location filename="../../modules/convert/workers.py" line="639"/>
         <source>Copies</source>
         <translation>複製</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="579"/>
+        <location filename="../../modules/convert/workers.py" line="639"/>
         <source>Images</source>
         <translation>影像</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="580"/>
+        <location filename="../../modules/convert/workers.py" line="640"/>
         <source>Audios</source>
         <translation>音訊</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="580"/>
+        <location filename="../../modules/convert/workers.py" line="640"/>
         <source>Vidéos</source>
         <translation>影片</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="631"/>
+        <location filename="../../modules/convert/workers.py" line="691"/>
         <source>Étape {number}/{steps} · {label}</source>
         <translation>步驟 {number}/{steps} · {label}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="636"/>
+        <location filename="../../modules/convert/workers.py" line="696"/>
         <source>reste ~{time}</source>
         <translation>剩餘 ~{time}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="51"/>
-        <location filename="../../modules/convert/workers.py" line="702"/>
+        <location filename="../../modules/convert/workers.py" line="1037"/>
+        <source>Vérification des fichiers déjà au format…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/workers.py" line="1041"/>
+        <source>Vérification des fichiers déjà au format : {done}/{total}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="52"/>
+        <location filename="../../modules/convert/workers.py" line="762"/>
         <source>Conversion impossible : {reason}</source>
         <translation>無法轉換：{reason}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="821"/>
+        <location filename="../../modules/convert/workers.py" line="888"/>
         <source>Parallélisme : copies {copy} · images {image} · audios {audio} · vidéos {video} fichier(s) à la fois.</source>
         <translation>平行處理：複製 {copy} · 影像 {image} · 音訊 {audio} · 影片 {video} 個檔案同時處理。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="824"/>
+        <location filename="../../modules/convert/workers.py" line="891"/>
         <source>vidéo</source>
         <translation>影片</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="824"/>
+        <location filename="../../modules/convert/workers.py" line="891"/>
         <source>image</source>
         <translation>影像</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="829"/>
+        <location filename="../../modules/convert/workers.py" line="896"/>
         <source>Parallélisme {kind} : {count} × {threads} threads pour {cpus} cœur(s) ; réduisez le nombre de fichiers simultanés ou le réglage Threads pour éviter la surcharge.</source>
         <translation>{kind} 平行處理：{cpus} 個核心使用 {count} × {threads} 執行緒；請減少同時檔案數或「執行緒」設定以避免過載。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="840"/>
+        <location filename="../../modules/convert/workers.py" line="907"/>
         <source>Étape {number}/{steps} : {label} ({count} fichier(s), {parallel} en parallèle).</source>
         <translation>步驟 {number}/{steps}：{label}（{count} 個檔案，{parallel} 個平行）。</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="52"/>
-        <location filename="../../modules/convert/workers.py" line="866"/>
+        <location filename="../../core/history.py" line="53"/>
+        <location filename="../../modules/convert/workers.py" line="933"/>
         <source>{ok} converti(s), {copied} copié(s), {kept} source(s) conservée(s), {skipped} déjà converti(s), {unsupported} non pris en charge, {errors} erreur(s) ; gain : {gain}</source>
         <translation>已轉換 {ok} 個，已複製 {copied} 個，保留來源 {kept} 個，已轉換過 {skipped} 個，不支援 {unsupported} 個，錯誤 {errors} 個；節省：{gain}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="56"/>
-        <location filename="../../modules/convert/workers.py" line="874"/>
+        <location filename="../../core/history.py" line="57"/>
+        <location filename="../../modules/convert/workers.py" line="941"/>
         <source> ; métadonnées Takeout : {ok}, sans JSON : {missing}</source>
         <translation> ; Takeout 中繼資料：{ok} 個，無 JSON：{missing} 個</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="58"/>
-        <location filename="../../modules/convert/workers.py" line="878"/>
+        <location filename="../../core/history.py" line="59"/>
+        <location filename="../../modules/convert/workers.py" line="945"/>
         <source> ; JSON Takeout non recopiés : {count}</source>
         <translation> ; 未複製的 Takeout JSON：{count} 個</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="59"/>
-        <location filename="../../modules/convert/workers.py" line="881"/>
+        <location filename="../../core/history.py" line="60"/>
+        <location filename="../../modules/convert/workers.py" line="948"/>
         <source> ; métadonnées d&apos;origine recopiées : {count}</source>
         <translation> ; 已複製的原始中繼資料：{count} 個</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="60"/>
-        <location filename="../../modules/convert/workers.py" line="885"/>
+        <location filename="../../core/history.py" line="61"/>
+        <location filename="../../modules/convert/workers.py" line="952"/>
         <source> ; métadonnées non recopiées : {count}</source>
         <translation> ; 未複製的中繼資料：{count} 個</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="61"/>
-        <location filename="../../modules/convert/workers.py" line="889"/>
+        <location filename="../../core/history.py" line="62"/>
+        <location filename="../../modules/convert/workers.py" line="956"/>
         <source> ; pistes audio ignorées : {count}</source>
         <translation> ; 跳過的音軌：{count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="62"/>
-        <location filename="../../modules/convert/workers.py" line="893"/>
+        <location filename="../../core/history.py" line="63"/>
+        <location filename="../../modules/convert/workers.py" line="960"/>
         <source> ; sous-titres ignorés : {count}</source>
         <translation> ; 忽略字幕：{count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="63"/>
-        <location filename="../../modules/convert/workers.py" line="897"/>
+        <location filename="../../core/history.py" line="64"/>
+        <location filename="../../modules/convert/workers.py" line="964"/>
         <source> ; champs Takeout non inscriptibles : {count}</source>
         <translation> ; 無法寫入的 Takeout 欄位：{count} 個</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1015"/>
+        <location filename="../../modules/convert/workers.py" line="1105"/>
         <source>JSON Takeout</source>
         <translation>JSON Takeout</translation>
     </message>
@@ -1746,7 +1773,7 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1892"/>
+        <location filename="../../ui/controls.py" line="1932"/>
         <source>Copié</source>
         <translation>複製</translation>
     </message>
@@ -1754,12 +1781,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2274"/>
+        <location filename="../../ui/controls.py" line="2485"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>點擊後將在 10 秒後開始。再點擊一次或按住按鈕可取消倒數計時。</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2473"/>
+        <location filename="../../ui/controls.py" line="2684"/>
         <source>Temps restant : {seconds} s</source>
         <translation>剩餘時間：{seconds} 秒</translation>
     </message>
@@ -1767,12 +1794,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>Crash</name>
     <message>
-        <location filename="../../core/crash.py" line="27"/>
+        <location filename="../../core/crash.py" line="33"/>
         <source>Erreur inattendue</source>
         <translation>意外錯誤</translation>
     </message>
     <message>
-        <location filename="../../core/crash.py" line="28"/>
+        <location filename="../../core/crash.py" line="34"/>
         <source>Azimut a rencontré une erreur inattendue. Le détail a été écrit dans le journal ; vous pouvez l&apos;envoyer avec « Exporter un diagnostic ».</source>
         <translation>Azimut 遇到意外錯誤。報紙上寫了詳細情況；您可以使用“導出診斷”發送它。</translation>
     </message>
@@ -1818,27 +1845,27 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>DedupModel</name>
     <message>
-        <location filename="../../modules/dedup/model.py" line="244"/>
+        <location filename="../../modules/dedup/model.py" line="245"/>
         <source>Aucun fichier à modifier.</source>
         <translation>沒有要修改的文件。</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/model.py" line="248"/>
+        <location filename="../../modules/dedup/model.py" line="249"/>
         <source>Refusé : « {name} » est dans un dossier protégé.</source>
         <translation>拒絕：「{name}」位於受保護的資料夾中。</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/model.py" line="252"/>
+        <location filename="../../modules/dedup/model.py" line="253"/>
         <source>Action inconnue : {action}</source>
         <translation>未知操作：{action}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/model.py" line="264"/>
+        <location filename="../../modules/dedup/model.py" line="265"/>
         <source>Fichier absent du groupe.</source>
         <translation>文件從群組中遺失。</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/model.py" line="271"/>
+        <location filename="../../modules/dedup/model.py" line="272"/>
         <source>« {name} » gardé ; {count} autre(s) proposé(s) à la suppression.</source>
         <translation>「{name}」保留； {count} 其他建議刪除。</translation>
     </message>
@@ -1846,43 +1873,43 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>DedupStats</name>
     <message>
-        <location filename="../../core/history.py" line="64"/>
+        <location filename="../../core/history.py" line="65"/>
         <location filename="../../modules/dedup/engine.py" line="260"/>
         <source>{count} identique(s)</source>
         <translation>{count} 個相同</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="65"/>
+        <location filename="../../core/history.py" line="66"/>
         <location filename="../../modules/dedup/engine.py" line="261"/>
         <source>{count} similaire(s)</source>
         <translation>{count} 個相似</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="66"/>
+        <location filename="../../core/history.py" line="67"/>
         <location filename="../../modules/dedup/engine.py" line="264"/>
         <source>{count} ignoré(s) (taille)</source>
         <translation>{count} 被忽略（大小）</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="67"/>
+        <location filename="../../core/history.py" line="68"/>
         <location filename="../../modules/dedup/engine.py" line="267"/>
         <source>{count} Live Photo(s)</source>
         <translation>{count} 個 Live Photo</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="68"/>
+        <location filename="../../core/history.py" line="69"/>
         <location filename="../../modules/dedup/engine.py" line="270"/>
         <source>{count} modifié(s)</source>
         <translation>{count} 個已修改</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="69"/>
+        <location filename="../../core/history.py" line="70"/>
         <location filename="../../modules/dedup/engine.py" line="273"/>
         <source>{count} dossier(s) illisible(s)</source>
         <translation>{count} 無法讀取的資料夾</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="70"/>
+        <location filename="../../core/history.py" line="71"/>
         <location filename="../../modules/dedup/engine.py" line="276"/>
         <source>{scanned} fichier(s) analysé(s), {groups} groupe(s) ({kinds}), gain libérable : {gain}</source>
         <translation>已分析 {scanned} 個檔案，{groups} 個群組（{kinds}），可釋放空間：{gain}</translation>
@@ -1891,12 +1918,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>DedupWindow</name>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1723"/>
+        <location filename="../../modules/dedup/window.py" line="1725"/>
         <source>Choisir le journal d&apos;une quarantaine</source>
         <translation>選擇隔離區的日誌</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1724"/>
+        <location filename="../../modules/dedup/window.py" line="1726"/>
         <source>Journal (journal.csv);;Fichiers CSV (*.csv)</source>
         <translation>日誌 (journal.csv);;CSV 檔案 (*.csv)</translation>
     </message>
@@ -2403,12 +2430,32 @@ Cliquez pour ouvrir ou fermer le cadenas.</source>
         <translation>掃描後選項或資料夾已變更：請重新掃描以取得最新結果。</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1770"/>
+        <location filename="../../modules/dedup/window.py" line="1739"/>
+        <source>Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).
+
+La restauration ne pourra écrire que dans le dossier de destination que vous choisirez.
+Ne continuez que si vous faites entièrement confiance à ce journal.
+
+Restaurer ?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1746"/>
+        <source>Choisir le dossier de destination de la restauration</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1749"/>
+        <source>Restauration annulée : aucun dossier de destination choisi.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/dedup/window.py" line="1780"/>
         <source>Export impossible : {error}</source>
         <translation>無法匯出：{error}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1772"/>
+        <location filename="../../modules/dedup/window.py" line="1782"/>
         <source>Rapport exporté ({rows} ligne(s)) : {path}</source>
         <translation>匯出的報告（{rows} 行）：{path}</translation>
     </message>
@@ -2706,85 +2753,72 @@ Cette opération est irréversible.</source>
         <translation>申請失敗：{message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1692"/>
+        <location filename="../../modules/dedup/window.py" line="1693"/>
         <source>Journal de quarantaine : {path}</source>
         <translation>隔離日誌：{path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1694"/>
+        <location filename="../../modules/dedup/window.py" line="1696"/>
         <source>{count} dossier(s) vidé(s) supprimé(s).</source>
         <translation>{count} 清空資料夾已刪除。</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1698"/>
+        <location filename="../../modules/dedup/window.py" line="1700"/>
         <source>{skipped} fichier(s) ignoré(s) par sécurité, {errors} erreur(s) : consultez le journal.</source>
         <translation>出於安全考慮，忽略 {skipped} 文件，{errors} 錯誤：查閱日誌。</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1702"/>
+        <location filename="../../modules/dedup/window.py" line="1704"/>
         <source>Libéré : {size}. Relancez une analyse pour actualiser les résultats.</source>
         <translation>發布：{size}。再次執行掃描以更新結果。</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1706"/>
+        <location filename="../../modules/dedup/window.py" line="1708"/>
         <source>Envoyé à la corbeille : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>發送到垃圾箱：{size}（尚未發布）。再次執行掃描以更新結果。</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1711"/>
+        <location filename="../../modules/dedup/window.py" line="1713"/>
         <source>Déplacé en quarantaine : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>移至隔離區：{size}（尚未釋放）。再次執行掃描以更新結果。</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1734"/>
+        <location filename="../../modules/dedup/window.py" line="1738"/>
         <source>Journal non vérifiable</source>
         <translation>無法驗證的日誌</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1735"/>
-        <source>Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).
-
-La restauration déplacera des fichiers vers les emplacements qu&apos;il indique. Ne continuez que si vous faites entièrement confiance à ce journal.
-
-Restaurer ?</source>
-        <translation>此日誌不包含已分析資料夾的清單（匯入的或較早的日誌）。
-
-還原會把檔案移到日誌指示的位置。僅在完全信任此日誌時才繼續。
-
-還原嗎？</translation>
-    </message>
-    <message>
-        <location filename="../../modules/dedup/window.py" line="1739"/>
+        <location filename="../../modules/dedup/window.py" line="1743"/>
         <source>Restauration annulée : journal non vérifiable.</source>
         <translation>恢復已取消：日誌不可驗證。</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1747"/>
+        <location filename="../../modules/dedup/window.py" line="1757"/>
         <source>Restauration terminée. Relancez une analyse pour actualiser les résultats.</source>
         <translation>恢復完成。再次執行掃描以更新結果。</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1749"/>
+        <location filename="../../modules/dedup/window.py" line="1759"/>
         <source>Échec de la restauration : {message}</source>
         <translation>恢復失敗：{message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1750"/>
+        <location filename="../../modules/dedup/window.py" line="1760"/>
         <source>Restauration interrompue.</source>
         <translation>恢復中斷。</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1760"/>
+        <location filename="../../modules/dedup/window.py" line="1770"/>
         <source>Aucun résultat à exporter : lancez d&apos;abord une analyse.</source>
         <translation>沒有要匯出的結果：首先執行分析。</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1763"/>
+        <location filename="../../modules/dedup/window.py" line="1773"/>
         <source>Exporter le rapport</source>
         <translation>匯出報告</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1764"/>
+        <location filename="../../modules/dedup/window.py" line="1774"/>
         <source>Fichiers CSV (*.csv)</source>
         <translation>CSV 檔案 (*.csv)</translation>
     </message>
@@ -2914,62 +2948,62 @@ Restaurer ?</source>
 <context>
     <name>History</name>
     <message>
-        <location filename="../../core/history.py" line="28"/>
+        <location filename="../../core/history.py" line="29"/>
         <source>Conversion</source>
         <translation>轉換</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="29"/>
+        <location filename="../../core/history.py" line="30"/>
         <source>Vérification</source>
         <translation>驗證</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="30"/>
+        <location filename="../../core/history.py" line="31"/>
         <source>Analyse</source>
         <translation>分析</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="31"/>
+        <location filename="../../core/history.py" line="32"/>
         <source>Application</source>
         <translation>套用</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="32"/>
+        <location filename="../../core/history.py" line="33"/>
         <source>Annulation</source>
         <translation>復原</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="33"/>
+        <location filename="../../core/history.py" line="34"/>
         <source>Réinjection Takeout</source>
         <translation>Takeout 回寫</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="34"/>
+        <location filename="../../core/history.py" line="35"/>
         <source>Annulation Takeout</source>
         <translation>復原 Takeout</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="35"/>
+        <location filename="../../core/history.py" line="36"/>
         <source>Modification des métadonnées</source>
         <translation>中繼資料變更</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="36"/>
+        <location filename="../../core/history.py" line="37"/>
         <source>Annulation des métadonnées</source>
         <translation>復原中繼資料變更</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="37"/>
+        <location filename="../../core/history.py" line="38"/>
         <source>Comparaison de dossiers</source>
         <translation>資料夾比較</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="38"/>
+        <location filename="../../core/history.py" line="39"/>
         <source>Renommage par date</source>
         <translation>依日期重新命名</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="39"/>
+        <location filename="../../core/history.py" line="40"/>
         <source>Annulation du renommage</source>
         <translation>復原重新命名</translation>
     </message>
@@ -3060,7 +3094,7 @@ Restaurer ?</source>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2001"/>
+        <location filename="../../ui/controls.py" line="2160"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>按住按鈕確認。</translation>
     </message>
@@ -3068,7 +3102,7 @@ Restaurer ?</source>
 <context>
     <name>ImagePreview</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="1059"/>
+        <location filename="../../ui/media_preview.py" line="1197"/>
         <source>Chargement…</source>
         <translation>載入中…</translation>
     </message>
@@ -3165,233 +3199,233 @@ Restaurer ?</source>
 <context>
     <name>ModuleWindow</name>
     <message>
-        <location filename="../../ui/module_window.py" line="239"/>
-        <location filename="../../ui/module_window.py" line="566"/>
-        <location filename="../../ui/module_window.py" line="573"/>
+        <location filename="../../ui/module_window.py" line="241"/>
+        <location filename="../../ui/module_window.py" line="574"/>
+        <location filename="../../ui/module_window.py" line="581"/>
         <source>Journal</source>
         <translation>日誌</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="240"/>
+        <location filename="../../ui/module_window.py" line="242"/>
         <source>Afficher ou masquer le journal</source>
         <translation>顯示或隱藏日誌</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="69"/>
-        <location filename="../../ui/module_window.py" line="244"/>
-        <location filename="../../ui/module_window.py" line="462"/>
+        <location filename="../../ui/module_window.py" line="70"/>
+        <location filename="../../ui/module_window.py" line="246"/>
+        <location filename="../../ui/module_window.py" line="470"/>
         <source>Aide</source>
         <translation>幫助</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="66"/>
-        <location filename="../../ui/module_window.py" line="435"/>
+        <location filename="../../ui/module_window.py" line="67"/>
+        <location filename="../../ui/module_window.py" line="443"/>
         <source>Afficher / masquer le journal</source>
         <translation>顯示/隱藏日誌</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="67"/>
-        <location filename="../../ui/module_window.py" line="437"/>
+        <location filename="../../ui/module_window.py" line="68"/>
+        <location filename="../../ui/module_window.py" line="445"/>
         <source>Basculer entre thème sombre et clair</source>
         <translation>在深色和淺色主題之間切換</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="245"/>
+        <location filename="../../ui/module_window.py" line="247"/>
         <source>Aide et raccourcis</source>
         <translation>幫助與捷徑</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="346"/>
-        <location filename="../../ui/module_window.py" line="449"/>
+        <location filename="../../ui/module_window.py" line="348"/>
+        <location filename="../../ui/module_window.py" line="457"/>
         <source>Démarrer</source>
         <translation>開始</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="64"/>
-        <location filename="../../ui/module_window.py" line="347"/>
+        <location filename="../../ui/module_window.py" line="65"/>
+        <location filename="../../ui/module_window.py" line="349"/>
         <source>Démarrer le traitement</source>
         <translation>開始處理</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="351"/>
-        <location filename="../../ui/module_window.py" line="423"/>
-        <location filename="../../ui/module_window.py" line="451"/>
+        <location filename="../../ui/module_window.py" line="353"/>
+        <location filename="../../ui/module_window.py" line="431"/>
+        <location filename="../../ui/module_window.py" line="459"/>
         <source>Annuler</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="65"/>
-        <location filename="../../ui/module_window.py" line="352"/>
+        <location filename="../../ui/module_window.py" line="66"/>
+        <location filename="../../ui/module_window.py" line="354"/>
         <source>Annuler le traitement en cours</source>
         <translation>取消當前工作</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="371"/>
+        <location filename="../../ui/module_window.py" line="379"/>
         <source>Principale</source>
         <translation>主</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="68"/>
-        <location filename="../../ui/module_window.py" line="382"/>
-        <location filename="../../ui/module_window.py" line="395"/>
+        <location filename="../../ui/module_window.py" line="69"/>
+        <location filename="../../ui/module_window.py" line="390"/>
+        <location filename="../../ui/module_window.py" line="403"/>
         <source>Préférences…</source>
         <translation>偏好…</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="53"/>
-        <location filename="../../ui/module_window.py" line="76"/>
+        <location filename="../../ui/module_window.py" line="77"/>
         <source>Date</source>
         <translation>日期</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="77"/>
+        <location filename="../../ui/module_window.py" line="78"/>
         <source>Action</source>
         <translation>行動</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="78"/>
+        <location filename="../../ui/module_window.py" line="79"/>
         <source>Résumé</source>
         <translation>概括</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="79"/>
+        <location filename="../../ui/module_window.py" line="80"/>
         <source>Réussis</source>
         <translation>成功</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="80"/>
+        <location filename="../../ui/module_window.py" line="81"/>
         <source>Erreurs</source>
         <translation>錯誤</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="172"/>
+        <location filename="../../ui/module_window.py" line="173"/>
         <source>Traitement en cours…</source>
         <translation>處理中…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="383"/>
+        <location filename="../../ui/module_window.py" line="391"/>
         <source>Langue, thème, taille du texte, outils externes</source>
         <translation>語言、主題、文字大小、外部工具</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="391"/>
+        <location filename="../../ui/module_window.py" line="399"/>
         <source>Azimut</source>
         <translation>方位角</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="392"/>
-        <location filename="../../ui/module_window.py" line="498"/>
+        <location filename="../../ui/module_window.py" line="400"/>
+        <location filename="../../ui/module_window.py" line="506"/>
         <source>À propos d&apos;Azimut</source>
         <translation>關於 Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="398"/>
+        <location filename="../../ui/module_window.py" line="406"/>
         <source>Vérifier les mises à jour…</source>
         <translation>檢查更新...</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="401"/>
+        <location filename="../../ui/module_window.py" line="409"/>
         <source>Quitter</source>
         <translation>離開</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="406"/>
+        <location filename="../../ui/module_window.py" line="414"/>
         <source>Fichier</source>
         <translation>文件</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="407"/>
+        <location filename="../../ui/module_window.py" line="415"/>
         <source>Ajouter des fichiers…</source>
         <translation>新增檔案...</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="409"/>
+        <location filename="../../ui/module_window.py" line="417"/>
         <source>Ajouter un dossier…</source>
         <translation>新增資料夾...</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="416"/>
+        <location filename="../../ui/module_window.py" line="424"/>
         <source>Édition</source>
         <translation>版</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="417"/>
-        <location filename="../../ui/module_window.py" line="482"/>
+        <location filename="../../ui/module_window.py" line="425"/>
+        <location filename="../../ui/module_window.py" line="490"/>
         <source>Annuler le dernier renommage</source>
         <translation>撤銷上次重命名</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="424"/>
+        <location filename="../../ui/module_window.py" line="432"/>
         <source>Rétablir</source>
         <translation>恢復</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="425"/>
+        <location filename="../../ui/module_window.py" line="433"/>
         <source>Couper</source>
         <translation>切</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="426"/>
+        <location filename="../../ui/module_window.py" line="434"/>
         <source>Copier</source>
         <translation>複製</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="427"/>
+        <location filename="../../ui/module_window.py" line="435"/>
         <source>Coller</source>
         <translation>戳</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="428"/>
+        <location filename="../../ui/module_window.py" line="436"/>
         <source>Tout sélectionner</source>
         <translation>選擇全部</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="434"/>
+        <location filename="../../ui/module_window.py" line="442"/>
         <source>Présentation</source>
         <translation>推介會</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="441"/>
+        <location filename="../../ui/module_window.py" line="449"/>
         <source>Agrandir le texte</source>
         <translation>放大文字</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="444"/>
+        <location filename="../../ui/module_window.py" line="452"/>
         <source>Réduire le texte</source>
         <translation>減少文字</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="448"/>
+        <location filename="../../ui/module_window.py" line="456"/>
         <source>Traitement</source>
         <translation>治療</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="454"/>
+        <location filename="../../ui/module_window.py" line="462"/>
         <source>Fenêtre</source>
         <translation>窗戶</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="455"/>
+        <location filename="../../ui/module_window.py" line="463"/>
         <source>Réduire</source>
         <translation>減少</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="458"/>
+        <location filename="../../ui/module_window.py" line="466"/>
         <source>Zoom</source>
         <translation>飛漲</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="463"/>
+        <location filename="../../ui/module_window.py" line="471"/>
         <source>Raccourcis clavier</source>
         <translation>鍵盤快速鍵</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="491"/>
+        <location filename="../../ui/module_window.py" line="499"/>
         <source>Vider la liste</source>
         <translation>清除列表</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="492"/>
+        <location filename="../../ui/module_window.py" line="500"/>
         <source>Voulez-vous vraiment vider la liste ?
 
 Les fichiers ne seront pas modifiés.</source>
@@ -3400,103 +3434,103 @@ Les fichiers ne seront pas modifiés.</source>
 文件不會被修改。</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="567"/>
+        <location filename="../../ui/module_window.py" line="575"/>
         <source>Historique</source>
         <translation>歷史</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="569"/>
+        <location filename="../../ui/module_window.py" line="577"/>
         <source>Effacer le journal</source>
         <translation>清除日誌</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="765"/>
+        <location filename="../../ui/module_window.py" line="782"/>
         <source>{name} est introuvable.
 Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>未找到 {name}。安裝 
  或在偏好設定中設置其路徑。</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="814"/>
+        <location filename="../../ui/module_window.py" line="831"/>
         <source>Un traitement est déjà en cours : nouvelle demande ignorée.</source>
         <translation>工作已在進行中：新請求被忽略。</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="897"/>
+        <location filename="../../ui/module_window.py" line="920"/>
         <source>Annulation demandée…</source>
         <translation>已請求取消…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="936"/>
-        <location filename="../../ui/module_window.py" line="1055"/>
+        <location filename="../../ui/module_window.py" line="959"/>
+        <location filename="../../ui/module_window.py" line="1078"/>
         <source>Traitement terminé.</source>
         <translation>處理完成。</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="45"/>
-        <location filename="../../ui/module_window.py" line="941"/>
+        <location filename="../../core/history.py" line="46"/>
+        <location filename="../../ui/module_window.py" line="964"/>
         <source>Traitement annulé.</source>
         <translation>處理已取消。</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="946"/>
+        <location filename="../../ui/module_window.py" line="969"/>
         <source>Échec du traitement : {message}</source>
         <translation>處理失敗：{message}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1048"/>
+        <location filename="../../ui/module_window.py" line="1071"/>
         <source>Erreur interne : {error}</source>
         <translation>內部錯誤：{error}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="46"/>
-        <location filename="../../ui/module_window.py" line="1059"/>
+        <location filename="../../core/history.py" line="47"/>
+        <location filename="../../ui/module_window.py" line="1082"/>
         <source>Échec : {reason}</source>
         <translation>失敗：{reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1256"/>
+        <location filename="../../ui/module_window.py" line="1307"/>
         <source>Entrée</source>
         <translation>入口</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1257"/>
+        <location filename="../../ui/module_window.py" line="1308"/>
         <source>Échap</source>
         <translation>逃脫</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1265"/>
+        <location filename="../../ui/module_window.py" line="1316"/>
         <source>Plein écran</source>
         <translation>全螢幕</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1270"/>
+        <location filename="../../ui/module_window.py" line="1321"/>
         <source>Aide — {name}</source>
         <translation>幫助 — {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1291"/>
+        <location filename="../../ui/module_window.py" line="1342"/>
         <source>{app} · version {version}</source>
         <translation>{app} · 版本 {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="412"/>
-        <location filename="../../ui/module_window.py" line="1301"/>
+        <location filename="../../ui/module_window.py" line="420"/>
+        <location filename="../../ui/module_window.py" line="1352"/>
         <source>Fermer</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1306"/>
+        <location filename="../../ui/module_window.py" line="1357"/>
         <source>Ouvrir les conseils : {section}</source>
         <translation>開啟提示：{section}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1397"/>
+        <location filename="../../ui/module_window.py" line="1448"/>
         <source>Un traitement est en cours : dépôt ignoré.</source>
         <translation>一個工作正在執行：忽略刪除。</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1429"/>
+        <location filename="../../ui/module_window.py" line="1480"/>
         <source>Fermeture reportée : le traitement doit s&apos;arrêter.</source>
         <translation>已延後關閉：處理必須停止。</translation>
     </message>
@@ -3586,32 +3620,33 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>OpenFileButton</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="978"/>
+        <location filename="../../ui/media_preview.py" line="1049"/>
         <source>Ouvre le fichier sélectionné dans l&apos;application associée du système (lecteur vidéo, visionneuse d&apos;images, lecteur PDF…).</source>
         <translation>以系統關聯的應用程式開啟所選檔案（影片播放器、圖片檢視器、PDF 閱讀器…）。</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="994"/>
+        <location filename="../../ui/media_preview.py" line="1069"/>
         <source>Ouvrir dans une application</source>
         <translation>在應用程式中開啟</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="992"/>
+        <location filename="../../ui/media_preview.py" line="1068"/>
+        <location filename="../../ui/media_preview.py" line="1136"/>
         <source>Afficher le dossier</source>
         <translation>顯示資料夾</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1008"/>
+        <location filename="../../ui/media_preview.py" line="1143"/>
         <source>Impossible d&apos;ouvrir : {target}</source>
         <translation>無法開啟：{target}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1010"/>
+        <location filename="../../ui/media_preview.py" line="1145"/>
         <source>Ouverture impossible</source>
         <translation>無法打開</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1011"/>
+        <location filename="../../ui/media_preview.py" line="1146"/>
         <source>Aucune application n&apos;est associée à ce fichier :
 {name}</source>
         <translation>沒有應用程式與此檔案關聯：
@@ -3742,7 +3777,7 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>✔ {source}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1221"/>
+        <location filename="../../ui/preferences_dialog.py" line="1223"/>
         <source>Préférences</source>
         <translation>偏好設定</translation>
     </message>
@@ -3750,12 +3785,12 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PreferencesPage</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="701"/>
+        <location filename="../../ui/preferences_dialog.py" line="703"/>
         <source>… non vérifié</source>
         <translation>…未驗證</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="827"/>
+        <location filename="../../ui/preferences_dialog.py" line="829"/>
         <source>Détection en cours…</source>
         <translation>正在偵測…</translation>
     </message>
@@ -3831,8 +3866,8 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../ui/theme.py" line="585"/>
-        <source>Neuromorphism</source>
-        <translation>Neuromorphism</translation>
+        <source>Neumorphism</source>
+        <translation>Neumorphism</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1375"/>
@@ -3849,8 +3884,8 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1382"/>
         <location filename="../../ui/preferences_dialog.py" line="190"/>
-        <source>Style de l&apos;interface : Basic garde les surfaces actuelles ; Neuromorphism sculpte les contrôles dans des reliefs doux, à ombres claires et sombres.</source>
-        <translation>介面樣式：Basic 保留目前表面；Neuromorphism 將控制項塑造成帶有明暗陰影的柔和浮雕。</translation>
+        <source>Style de l&apos;interface : Basic garde les surfaces actuelles ; Neumorphism sculpte les contrôles dans des reliefs doux, à ombres claires et sombres.</source>
+        <translation>介面樣式：Basic 保留目前表面；Neumorphism 將控制項塑造成帶有明暗陰影的柔和浮雕。</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1387"/>
@@ -3968,86 +4003,86 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>某項設定在此處未修改時，會在系統提供協助工具設定時跟隨它。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="314"/>
+        <location filename="../../ui/preferences_dialog.py" line="316"/>
         <source>Retire Azimut de cet ordinateur (paquet, AppImage, archive, Windows, macOS ou Microsoft Store). Vos préférences, votre historique et vos fichiers ne sont pas supprimés.</source>
         <translation>將 Azimut 從此電腦移除（套件、AppImage、封存、Windows、macOS 或 Microsoft Store）。您的偏好設定、歷程記錄和檔案不會被刪除。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="327"/>
-        <location filename="../../ui/preferences_dialog.py" line="348"/>
+        <location filename="../../ui/preferences_dialog.py" line="329"/>
+        <location filename="../../ui/preferences_dialog.py" line="350"/>
         <source>Langue</source>
         <translation>語言</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1357"/>
-        <location filename="../../ui/preferences_dialog.py" line="333"/>
+        <location filename="../../ui/preferences_dialog.py" line="335"/>
         <source>Langue de l&apos;interface</source>
         <translation>介面語言</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="339"/>
+        <location filename="../../ui/preferences_dialog.py" line="341"/>
         <source>« Automatique » suit la langue du système. Les langues marquées « traduction à venir » n&apos;ont pas encore de catalogue : l&apos;anglais, puis le français, sont utilisés. Le changement prend effet au prochain démarrage d&apos;Azimut.</source>
         <translation>「自動」跟隨系統語言。標有「翻譯即將推出」的語言尚無語言包：將使用英文，然後法文。變更在下次啟動 Azimut 時生效。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="352"/>
-        <location filename="../../ui/preferences_dialog.py" line="407"/>
+        <location filename="../../ui/preferences_dialog.py" line="354"/>
+        <location filename="../../ui/preferences_dialog.py" line="409"/>
         <source>Outils externes</source>
         <translation>外部工具</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="354"/>
+        <location filename="../../ui/preferences_dialog.py" line="356"/>
         <source>Un exemplaire embarqué est utilisé en priorité ; sinon le chemin saisi, puis le PATH du système. Les changements sont enregistrés avec « Enregistrer ».</source>
         <translation>優先使用機載副本；否則輸入的路徑，然後是系統路徑。透過「儲存」儲存變更。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="371"/>
+        <location filename="../../ui/preferences_dialog.py" line="373"/>
         <source>Tous les fichiers (*)</source>
         <translation>所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="362"/>
-        <location filename="../../ui/preferences_dialog.py" line="829"/>
+        <location filename="../../ui/preferences_dialog.py" line="364"/>
+        <location filename="../../ui/preferences_dialog.py" line="831"/>
         <source>Détecter</source>
         <translation>探測</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="440"/>
-        <location filename="../../ui/preferences_dialog.py" line="1175"/>
+        <location filename="../../ui/preferences_dialog.py" line="442"/>
+        <location filename="../../ui/preferences_dialog.py" line="1177"/>
         <source>Préférences enregistrées.</source>
         <translation>已儲存的首選項。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="445"/>
+        <location filename="../../ui/preferences_dialog.py" line="447"/>
         <source>Annuler</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="449"/>
-        <location filename="../../ui/preferences_dialog.py" line="642"/>
+        <location filename="../../ui/preferences_dialog.py" line="451"/>
+        <location filename="../../ui/preferences_dialog.py" line="644"/>
         <source>Enregistrer</source>
         <translation>節省</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1450"/>
         <location filename="../../launcher/welcome_dialog.py" line="1479"/>
-        <location filename="../../ui/preferences_dialog.py" line="585"/>
+        <location filename="../../ui/preferences_dialog.py" line="587"/>
         <source>Automatique (système)</source>
         <translation>自動（系統）</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1482"/>
-        <location filename="../../ui/preferences_dialog.py" line="586"/>
+        <location filename="../../ui/preferences_dialog.py" line="588"/>
         <source>Suit la langue de l&apos;interface du système.</source>
         <translation>跟隨系統的介面語言。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="594"/>
+        <location filename="../../ui/preferences_dialog.py" line="596"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}：語言包即將推出，回退到英文，然後法文。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="642"/>
+        <location filename="../../ui/preferences_dialog.py" line="644"/>
         <source>Enregistrer et relancer</source>
         <translation>儲存並重新啟動</translation>
     </message>
@@ -4084,8 +4119,8 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="287"/>
-        <location filename="../../ui/preferences_dialog.py" line="323"/>
-        <location filename="../../ui/preferences_dialog.py" line="976"/>
+        <location filename="../../ui/preferences_dialog.py" line="325"/>
+        <location filename="../../ui/preferences_dialog.py" line="978"/>
         <source>Mises à jour</source>
         <translation>更新</translation>
     </message>
@@ -4115,172 +4150,172 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>選擇舊版本…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="309"/>
+        <location filename="../../ui/preferences_dialog.py" line="311"/>
         <source>Désinstaller Azimut…</source>
         <translation>解除安裝 Azimut…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="645"/>
+        <location filename="../../ui/preferences_dialog.py" line="647"/>
         <source>Enregistre les préférences et redémarre Azimut pour les appliquer.</source>
         <translation>儲存首選項並重新啟動 Azimut 以套用它們。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="724"/>
+        <location filename="../../ui/preferences_dialog.py" line="726"/>
         <source>… vérification</source>
         <translation>… 確認</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="725"/>
+        <location filename="../../ui/preferences_dialog.py" line="727"/>
         <source>Exécution du binaire saisi pour lire sa version.</source>
         <translation>執行輸入的二進位檔案以讀取其版本。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="774"/>
+        <location filename="../../ui/preferences_dialog.py" line="776"/>
         <source>✔ saisi</source>
         <translation>✔ 輸入</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="775"/>
+        <location filename="../../ui/preferences_dialog.py" line="777"/>
         <source>Chemin saisi, pas encore enregistré.</source>
         <translation>輸入的路徑，尚未儲存。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="777"/>
+        <location filename="../../ui/preferences_dialog.py" line="779"/>
         <source>✖ chemin saisi inutilisable</source>
         <translation>✖ 輸入的路徑不可用</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="778"/>
+        <location filename="../../ui/preferences_dialog.py" line="780"/>
         <source>Le fichier saisi n&apos;a pas pu être exécuté.</source>
         <translation>無法執行所輸入的檔案。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="839"/>
+        <location filename="../../ui/preferences_dialog.py" line="841"/>
         <source>✖ détection impossible</source>
         <translation>✖ 無法檢測</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="840"/>
+        <location filename="../../ui/preferences_dialog.py" line="842"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>檢測失敗（請參閱日誌）。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="977"/>
+        <location filename="../../ui/preferences_dialog.py" line="979"/>
         <source>Les anciennes versions ne sont pas proposées pour cette installation.</source>
         <translation>此安裝方式不提供舊版本。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="997"/>
+        <location filename="../../ui/preferences_dialog.py" line="999"/>
         <source>Le gestionnaire de paquets requis ou l&apos;autorisation administrateur est indisponible. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>所需的套件管理員或管理員授權無法使用。請使用套件管理員解除安裝 Azimut。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="999"/>
+        <location filename="../../ui/preferences_dialog.py" line="1001"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu désinstaller Azimut.</source>
         <translation>套件管理員無法解除安裝 Azimut。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1002"/>
+        <location filename="../../ui/preferences_dialog.py" line="1004"/>
         <source>La désinstallation automatique n&apos;est pas disponible pour cette installation. Supprimez Azimut avec l&apos;outil prévu par votre système ou manuellement.</source>
         <translation>此安裝不支援自動解除安裝。請使用系統提供的工具或手動移除 Azimut。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1007"/>
+        <location filename="../../ui/preferences_dialog.py" line="1009"/>
         <source>Azimut se trouve dans un dossier non modifiable par votre compte. Supprimez-le avec les droits administrateur.</source>
         <translation>Azimut 位於您的帳戶無法修改的資料夾中。請使用管理員權限移除它。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1005"/>
+        <location filename="../../ui/preferences_dialog.py" line="1007"/>
         <source>L&apos;emplacement de l&apos;installation n&apos;a pas pu être vérifié. Supprimez Azimut manuellement.</source>
         <translation>無法驗證安裝位置。請手動移除 Azimut。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1010"/>
+        <location filename="../../ui/preferences_dialog.py" line="1012"/>
         <source>Le paquet système de cette installation n&apos;a pas pu être identifié. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>無法識別此安裝的系統套件。請使用套件管理員解除安裝 Azimut。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1015"/>
+        <location filename="../../ui/preferences_dialog.py" line="1017"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>管理員授權被拒絕或取消。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1017"/>
+        <location filename="../../ui/preferences_dialog.py" line="1019"/>
         <source>La désinstallation a dépassé le délai imparti.</source>
         <translation>解除安裝逾時。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1021"/>
+        <location filename="../../ui/preferences_dialog.py" line="1023"/>
         <source>Azimut est installé depuis le Microsoft Store : désinstallez-le dans Paramètres → Applications.</source>
         <translation>Azimut 是從 Microsoft Store 安裝的：請在設定 → 應用程式中解除安裝。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1028"/>
+        <location filename="../../ui/preferences_dialog.py" line="1030"/>
         <source>La désinstallation a échoué.</source>
         <translation>解除安裝失敗。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1053"/>
-        <location filename="../../ui/preferences_dialog.py" line="1068"/>
-        <location filename="../../ui/preferences_dialog.py" line="1092"/>
-        <location filename="../../ui/preferences_dialog.py" line="1102"/>
-        <location filename="../../ui/preferences_dialog.py" line="1108"/>
-        <location filename="../../ui/preferences_dialog.py" line="1114"/>
+        <location filename="../../ui/preferences_dialog.py" line="1055"/>
+        <location filename="../../ui/preferences_dialog.py" line="1070"/>
+        <location filename="../../ui/preferences_dialog.py" line="1094"/>
+        <location filename="../../ui/preferences_dialog.py" line="1104"/>
+        <location filename="../../ui/preferences_dialog.py" line="1110"/>
+        <location filename="../../ui/preferences_dialog.py" line="1116"/>
         <source>Désinstaller Azimut</source>
         <translation>解除安裝 Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1054"/>
+        <location filename="../../ui/preferences_dialog.py" line="1056"/>
         <source>Un traitement est en cours. Terminez-le avant de désinstaller Azimut.</source>
         <translation>有工作正在執行。請先完成該工作，再解除安裝 Azimut。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1072"/>
+        <location filename="../../ui/preferences_dialog.py" line="1074"/>
         <source>Désinstaller le paquet « {package} » avec le gestionnaire de paquets de votre système ? Une autorisation administrateur sera demandée. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>使用系統的套件管理員解除安裝套件« {package} »？將會要求管理員授權。您的偏好設定和檔案不會被刪除。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1077"/>
+        <location filename="../../ui/preferences_dialog.py" line="1079"/>
         <source>Supprimer le fichier AppImage « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>刪除 AppImage 檔案« {path} »？您的偏好設定和檔案不會被刪除。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1081"/>
+        <location filename="../../ui/preferences_dialog.py" line="1083"/>
         <source>Lancer le désinstalleur Windows d&apos;Azimut ? Azimut va se fermer. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>要啟動 Azimut 的 Windows 解除安裝程式嗎？Azimut 將會關閉。您的偏好設定和檔案不會被刪除。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1085"/>
+        <location filename="../../ui/preferences_dialog.py" line="1087"/>
         <source>Déplacer « {path} » dans la Corbeille ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>要將« {path} »移到資源回收筒嗎？您的偏好設定和檔案不會被刪除。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1089"/>
+        <location filename="../../ui/preferences_dialog.py" line="1091"/>
         <source>Supprimer le dossier d&apos;installation « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>刪除安裝資料夾« {path} »？您的偏好設定和檔案不會被刪除。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1103"/>
+        <location filename="../../ui/preferences_dialog.py" line="1105"/>
         <source>La désinstallation a échoué : {message}</source>
         <translation>解除安裝失敗：{message}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1109"/>
+        <location filename="../../ui/preferences_dialog.py" line="1111"/>
         <source>Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés.</source>
         <translation>Azimut 已解除安裝。您的偏好設定和檔案已保留。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1115"/>
+        <location filename="../../ui/preferences_dialog.py" line="1117"/>
         <source>La suppression n&apos;a pas pu être lancée. Supprimez Azimut manuellement : {path}</source>
         <translation>無法啟動移除。請手動移除 Azimut：{path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1153"/>
+        <location filename="../../ui/preferences_dialog.py" line="1155"/>
         <source>Enregistrement impossible : {reason}</source>
         <translation>無法儲存：{reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1154"/>
+        <location filename="../../ui/preferences_dialog.py" line="1156"/>
         <source>erreur d&apos;écriture</source>
         <translation>寫入錯誤</translation>
     </message>
@@ -4589,13 +4624,13 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>ReadWorker</name>
     <message>
-        <location filename="../../modules/tags/workers.py" line="427"/>
+        <location filename="../../modules/tags/workers.py" line="500"/>
         <source>Recherche des fichiers…</source>
         <translation>正在搜尋檔案…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="93"/>
-        <location filename="../../modules/tags/workers.py" line="485"/>
+        <location filename="../../core/history.py" line="94"/>
+        <location filename="../../modules/tags/workers.py" line="560"/>
         <source>{ok} fichier(s) lu(s), {errors} erreur(s)</source>
         <translation>已讀取 {ok} 個檔案，錯誤 {errors} 個</translation>
     </message>
@@ -4720,8 +4755,8 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="140"/>
-        <location filename="../../modules/rename/window.py" line="866"/>
-        <location filename="../../modules/rename/window.py" line="947"/>
+        <location filename="../../modules/rename/window.py" line="870"/>
+        <location filename="../../modules/rename/window.py" line="951"/>
         <source>Annuler le dernier renommage</source>
         <translation>撤銷上次重命名</translation>
     </message>
@@ -4992,17 +5027,17 @@ Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier
         <translation>重新命名 {count} 文件</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="935"/>
+        <location filename="../../modules/rename/window.py" line="939"/>
         <source>Aucun fichier à restaurer : les fichiers du dernier renommage sont introuvables.</source>
         <translation>沒有要復原的檔案：找不到上次重命名的檔案。</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="937"/>
+        <location filename="../../modules/rename/window.py" line="941"/>
         <source>Rien à annuler</source>
         <translation>沒有什麼可以取消的</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="936"/>
+        <location filename="../../modules/rename/window.py" line="940"/>
         <source>Aucun renommage à annuler.</source>
         <translation>無需撤銷重命名。</translation>
     </message>
@@ -5012,37 +5047,37 @@ Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier
         <translation>將檔案或照片、影片或音訊檔案的資料夾拖曳至此處進行重新命名</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="941"/>
+        <location filename="../../modules/rename/window.py" line="945"/>
         <source>Rendre leur ancien nom aux {count} fichier(s) renommés le {date} ?</source>
         <translation>將 {date} 重新命名的 {count} 個檔案還原為其舊名稱？</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="944"/>
+        <location filename="../../modules/rename/window.py" line="948"/>
         <source>{count} fichier(s) introuvable(s) seront ignorés et conservés pour plus tard.</source>
         <translation>未找到的 {count} 檔案將被忽略並保留以供以後使用。</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="978"/>
+        <location filename="../../modules/rename/window.py" line="982"/>
         <source>Rien à exporter</source>
         <translation>沒有什麼可導出的</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="979"/>
+        <location filename="../../modules/rename/window.py" line="983"/>
         <source>Aucun résultat d&apos;analyse.</source>
         <translation>沒有分析結果。</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="982"/>
+        <location filename="../../modules/rename/window.py" line="986"/>
         <source>Exporter le plan</source>
         <translation>匯出計畫</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="982"/>
+        <location filename="../../modules/rename/window.py" line="986"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="990"/>
+        <location filename="../../modules/rename/window.py" line="994"/>
         <source>Erreur</source>
         <translation>錯誤</translation>
     </message>
@@ -5050,23 +5085,23 @@ Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier
 <context>
     <name>ScanWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="161"/>
+        <location filename="../../modules/convert/workers.py" line="173"/>
         <source>Analyse des fichiers…</source>
         <translation>正在分析檔案…</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/workers.py" line="158"/>
+        <location filename="../../modules/rename/workers.py" line="187"/>
         <source>Recherche des fichiers…</source>
         <translation>正在搜尋檔案…</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/workers.py" line="196"/>
+        <location filename="../../modules/rename/workers.py" line="225"/>
         <source>Lecture des dates de prise de vue…</source>
         <translation>正在讀取拍攝日期…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="81"/>
-        <location filename="../../modules/rename/workers.py" line="205"/>
+        <location filename="../../core/history.py" line="82"/>
+        <location filename="../../modules/rename/workers.py" line="234"/>
         <source>{dated} avec date de métadonnées, {undated} sans</source>
         <translation>{dated} 個有中繼資料日期，{undated} 個沒有</translation>
     </message>
@@ -5114,7 +5149,7 @@ Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier
         <translation>子資料夾</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="207"/>
+        <location filename="../../core/history.py" line="208"/>
         <location filename="../../modules/scope/tree_model.py" line="118"/>
         <location filename="../../modules/scope/treeview.py" line="1509"/>
         <source>fichier</source>
@@ -5339,7 +5374,7 @@ FILLE : {details2}</source>
     </message>
     <message>
         <location filename="../../modules/scope/treeview.py" line="1023"/>
-        <location filename="../../modules/scope/treeview.py" line="1619"/>
+        <location filename="../../modules/scope/treeview.py" line="1637"/>
         <source>Fichiers dont le contenu manque, diffère ou n&apos;a pas pu être vérifié. Les fichiers identiques renommés ne sont pas comptés.</source>
         <translation>内容丢失、不同或无法验证的文件。重新命名的相同檔案不計算在內。</translation>
     </message>
@@ -5374,7 +5409,7 @@ FILLE : {details2}</source>
         <translation>折疊所有資料夾：僅根部可見。</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="208"/>
+        <location filename="../../core/history.py" line="209"/>
         <location filename="../../modules/scope/treeview.py" line="1507"/>
         <source>dossier</source>
         <translation>案件</translation>
@@ -5385,149 +5420,173 @@ FILLE : {details2}</source>
         <translation>文件</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1523"/>
+        <location filename="../../modules/scope/treeview.py" line="1527"/>
         <source>dossier inaccessible</source>
         <translation>無法存取的資料夾</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1525"/>
+        <location filename="../../modules/scope/treeview.py" line="1529"/>
         <source>dossiers inaccessibles</source>
         <translation>無法存取的資料夾</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1535"/>
-        <location filename="../../modules/scope/treeview.py" line="1593"/>
-        <location filename="../../modules/scope/treeview.py" line="1628"/>
+        <location filename="../../modules/scope/treeview.py" line="1539"/>
+        <location filename="../../modules/scope/treeview.py" line="1603"/>
+        <location filename="../../modules/scope/treeview.py" line="1646"/>
         <source>fichier non vérifié</source>
         <translation>未經驗證的文件</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1537"/>
-        <location filename="../../modules/scope/treeview.py" line="1594"/>
-        <location filename="../../modules/scope/treeview.py" line="1629"/>
+        <location filename="../../modules/scope/treeview.py" line="1541"/>
+        <location filename="../../modules/scope/treeview.py" line="1604"/>
+        <location filename="../../modules/scope/treeview.py" line="1647"/>
         <source>fichiers non vérifiés</source>
         <translation>未經驗證的文件</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1526"/>
-        <location filename="../../modules/scope/treeview.py" line="1538"/>
-        <location filename="../../modules/scope/treeview.py" line="1544"/>
+        <location filename="../../modules/scope/treeview.py" line="1530"/>
+        <location filename="../../modules/scope/treeview.py" line="1542"/>
+        <location filename="../../modules/scope/treeview.py" line="1548"/>
         <source>Écart : {count} {noun}</source>
         <translation>偏差：{count} {noun}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1541"/>
-        <location filename="../../modules/scope/treeview.py" line="1597"/>
+        <location filename="../../modules/scope/treeview.py" line="1545"/>
+        <location filename="../../modules/scope/treeview.py" line="1611"/>
         <source>fichier différent</source>
         <translation>不同的文件</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1543"/>
-        <location filename="../../modules/scope/treeview.py" line="1598"/>
+        <location filename="../../modules/scope/treeview.py" line="1547"/>
+        <location filename="../../modules/scope/treeview.py" line="1612"/>
         <source>fichiers différents</source>
         <translation>不同的文件</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1530"/>
-        <location filename="../../modules/scope/treeview.py" line="1548"/>
-        <location filename="../../modules/scope/treeview.py" line="1560"/>
+        <location filename="../../modules/scope/treeview.py" line="1534"/>
+        <location filename="../../modules/scope/treeview.py" line="1552"/>
+        <location filename="../../modules/scope/treeview.py" line="1564"/>
         <source>non vérifié</source>
         <translation>未驗證</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1531"/>
-        <location filename="../../modules/scope/treeview.py" line="1549"/>
-        <location filename="../../modules/scope/treeview.py" line="1561"/>
+        <location filename="../../modules/scope/treeview.py" line="1515"/>
+        <location filename="../../modules/scope/treeview.py" line="1607"/>
+        <location filename="../../modules/scope/treeview.py" line="1650"/>
+        <source>lien symbolique non vérifié</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="1516"/>
+        <location filename="../../modules/scope/treeview.py" line="1608"/>
+        <location filename="../../modules/scope/treeview.py" line="1651"/>
+        <source>liens symboliques non vérifiés</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="1535"/>
+        <location filename="../../modules/scope/treeview.py" line="1553"/>
+        <location filename="../../modules/scope/treeview.py" line="1565"/>
         <source>non vérifiés</source>
         <translation>未驗證</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1555"/>
+        <location filename="../../modules/scope/treeview.py" line="1559"/>
         <source>Écart : {folders} {dossiers} · {files} {fichiers}</source>
         <translation>偏差：{folders} {dossiers} · {files} {fichiers}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1576"/>
+        <location filename="../../modules/scope/treeview.py" line="1568"/>
+        <source>Écart : {links}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="1585"/>
         <source>contenu identique</source>
         <translation>內容相同</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1577"/>
+        <location filename="../../modules/scope/treeview.py" line="1586"/>
         <source>contenus identiques</source>
         <translation>內容相同</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1579"/>
+        <location filename="../../modules/scope/treeview.py" line="1588"/>
         <source>effectif identique</source>
         <translation>相同的勞動力</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1580"/>
+        <location filename="../../modules/scope/treeview.py" line="1589"/>
         <source>effectifs identiques</source>
         <translation>相同的勞動力</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1582"/>
+        <location filename="../../modules/scope/treeview.py" line="1591"/>
         <source>identique</source>
         <translation>完全相同的</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1583"/>
+        <location filename="../../modules/scope/treeview.py" line="1592"/>
         <source>identiques</source>
         <translation>完全相同的</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1585"/>
+        <location filename="../../modules/scope/treeview.py" line="1594"/>
         <source>différent</source>
         <translation>不同的</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1585"/>
+        <location filename="../../modules/scope/treeview.py" line="1594"/>
         <source>différents</source>
         <translation>不同的</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1587"/>
+        <location filename="../../modules/scope/treeview.py" line="1596"/>
         <source>absent</source>
         <translation>缺席的</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1587"/>
+        <location filename="../../modules/scope/treeview.py" line="1596"/>
         <source>absents</source>
         <translation>缺席的</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1606"/>
+        <location filename="../../modules/scope/treeview.py" line="1621"/>
         <source>Dossiers présents des deux côtés avec les mêmes effectifs par type.</source>
         <translation>文件在兩側均以類型顯示相同的編號。</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1614"/>
+        <location filename="../../modules/scope/treeview.py" line="1629"/>
         <source>Dossiers présents des deux côtés, mais avec une répartition par type différente.</source>
         <translation>文件夾位於兩側，但依類型分佈不同。</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1645"/>
+        <location filename="../../modules/scope/treeview.py" line="1634"/>
+        <source>Les liens symboliques ne sont pas suivis et restent non vérifiés.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/treeview.py" line="1667"/>
         <source>Aucune comparaison</source>
         <translation>沒有比較</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1646"/>
+        <location filename="../../modules/scope/treeview.py" line="1668"/>
         <source>Choisissez le dossier mère et le dossier fille, puis lancez la comparaison. Les dossiers apparaîtront ici, avec l&apos;effectif de chaque côté et une couleur par état.</source>
         <translation>選擇父資料夾和子資料夾，然後開始比較。資料夾會顯示在此處，包含兩側數量並依狀態著色。</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1667"/>
+        <location filename="../../modules/scope/treeview.py" line="1689"/>
         <source>Aucune différence</source>
         <translation>沒有差別</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1669"/>
+        <location filename="../../modules/scope/treeview.py" line="1691"/>
         <source>Arborescence vide</source>
         <translation>空樹</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1669"/>
+        <location filename="../../modules/scope/treeview.py" line="1691"/>
         <source>Les dossiers analysés ne contiennent aucun dossier.</source>
         <translation>掃描的資料夾不包含任何資料夾。</translation>
     </message>
@@ -5561,85 +5620,85 @@ Un nombre négatif signale des éléments manquants dans la fille.</source>
         <translation>文件存在於兩側，但不同。</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1516"/>
+        <location filename="../../modules/scope/treeview.py" line="1520"/>
         <source>Écart : 0 — aucun écart vérifié (vidéos non comparées)</source>
         <translation>差異：0 — 沒有已驗證的差異（影片不參與比較）</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1572"/>
+        <location filename="../../modules/scope/treeview.py" line="1581"/>
         <source>contenu vérifié identique</source>
         <translation>已驗證的相同內容</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1574"/>
+        <location filename="../../modules/scope/treeview.py" line="1583"/>
         <source>contenus vérifiés identiques</source>
         <translation>已驗證的相同內容</translation>
     </message>
     <message>
         <location filename="../../modules/scope/tree_model.py" line="595"/>
-        <location filename="../../modules/scope/treeview.py" line="1609"/>
-        <location filename="../../modules/scope/treeview.py" line="1617"/>
+        <location filename="../../modules/scope/treeview.py" line="1624"/>
+        <location filename="../../modules/scope/treeview.py" line="1632"/>
         <source>Les vidéos ne sont pas comparées.</source>
         <translation>影片不參與比較。</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1624"/>
+        <location filename="../../modules/scope/treeview.py" line="1642"/>
         <source>Les vidéos ne sont pas vérifiées : leur contenu n&apos;entre pas dans ce total.</source>
         <translation>影片不進行驗證：其內容不計入此總數。</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1657"/>
+        <location filename="../../modules/scope/treeview.py" line="1679"/>
         <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus vérifiés (vidéos non comparées).</source>
         <translation>兩棵樹包含相同的資料夾和相同的已驗證內容（影片不參與比較）。</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1602"/>
+        <location filename="../../modules/scope/treeview.py" line="1617"/>
         <source>Dossiers présents des deux côtés dont les fichiers vérifiés ont le même contenu ; les noms peuvent différer.</source>
         <translation>兩側都存在且已驗證檔案內容相同的資料夾；名稱可能不同。</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1611"/>
+        <location filename="../../modules/scope/treeview.py" line="1626"/>
         <source>Dossiers présents des deux côtés, mais dont le contenu vérifié ou la répartition par type diffèrent, ou dont un fichier n&apos;a pas pu être vérifié.</source>
         <translation>兩側都存在，但已驗證內容或類型分佈不同，或其中某個檔案無法驗證的資料夾。</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1551"/>
-        <location filename="../../modules/scope/treeview.py" line="1553"/>
+        <location filename="../../modules/scope/treeview.py" line="1555"/>
+        <location filename="../../modules/scope/treeview.py" line="1557"/>
         <source>Écart : répartition par type différente</source>
         <translation>差異：類型分佈不同</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1519"/>
+        <location filename="../../modules/scope/treeview.py" line="1523"/>
         <source>Écart : 0 — contenus identiques</source>
         <translation>差異：0 — 內容相同</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1521"/>
+        <location filename="../../modules/scope/treeview.py" line="1525"/>
         <source>Écart : 0 — mêmes effectifs</source>
         <translation>差異：0 — 數量相同</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1649"/>
+        <location filename="../../modules/scope/treeview.py" line="1671"/>
         <source>Aucun dossier ni fichier ne correspond à « {query} ». </source>
         <translation>沒有資料夾或檔案與“{query}”相符。 </translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1652"/>
+        <location filename="../../modules/scope/treeview.py" line="1674"/>
         <source>Aucun résultat</source>
         <translation>沒有結果</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1653"/>
+        <location filename="../../modules/scope/treeview.py" line="1675"/>
         <source>Effacez la recherche (Échap) ou essayez un autre terme.</source>
         <translation>清除搜尋 (Esc) 或嘗試其他術語。</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1661"/>
+        <location filename="../../modules/scope/treeview.py" line="1683"/>
         <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus.</source>
         <translation>兩棵樹包含相同的資料夾和相同的內容。</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1664"/>
+        <location filename="../../modules/scope/treeview.py" line="1686"/>
         <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes effectifs par type.</source>
         <translation>兩棵樹包含相同的資料夾和相同的類型數量。</translation>
     </message>
@@ -5757,42 +5816,62 @@ Un nombre négatif signale des éléments manquants dans la fille.</source>
         <translation>兩條路徑是相同的。</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1213"/>
+        <location filename="../../modules/scope/window.py" line="1002"/>
+        <source>Progression de l&apos;analyse :
+{lines}
+
+Empreintes : lecture des octets exacts (rapide).
+Analyse visuelle : images (plus lente).
+Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées ; les liens symboliques ne sont pas suivis et restent non vérifiés ; les images sont déjà comptées dans les empreintes et comptent une seconde fois comme travail visuel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1153"/>
+        <source>Images lisibles par Pillow : octets exacts puis empreinte visuelle (dHash), pour reconnaître une conversion. Fichiers audio, documents et autres fichiers : octets exacts. Les vidéos ne sont pas vérifiées : leurs noms restent listés et un double-clic les ouvre pour une comparaison manuelle. Les liens symboliques ne sont pas suivis et restent non vérifiés. Un JSON Takeout reste un document à part, pas un média.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1160"/>
+        <source>Sans vérification du contenu, Scope compare la structure et les effectifs — pas l&apos;identité des fichiers. Les liens symboliques ne sont pas suivis et restent non vérifiés.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1215"/>
         <source>{count} dossier</source>
         <translation>{count} 個資料夾</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1213"/>
+        <location filename="../../modules/scope/window.py" line="1215"/>
         <source>{count} dossiers</source>
         <translation>{count} 個資料夾</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1220"/>
+        <location filename="../../modules/scope/window.py" line="1222"/>
         <source>Aucun résultat</source>
         <translation>沒有結果</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1274"/>
+        <location filename="../../modules/scope/window.py" line="1276"/>
         <source>Exporter les résultats</source>
         <translation>匯出結果</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1271"/>
+        <location filename="../../modules/scope/window.py" line="1273"/>
         <source>Texte (*.txt)</source>
         <translation>文字 (*.txt)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1181"/>
+        <location filename="../../modules/scope/window.py" line="1183"/>
         <source>Rechercher un dossier ou un fichier…</source>
         <translation>搜尋資料夾或檔案...</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1182"/>
+        <location filename="../../modules/scope/window.py" line="1184"/>
         <source>Rechercher un dossier ou un fichier</source>
         <translation>尋找資料夾或文件</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1184"/>
+        <location filename="../../modules/scope/window.py" line="1186"/>
         <source>Ne garde que les dossiers et fichiers concernés et ouvre le chemin jusqu&apos;aux résultats, sans tenir compte des accents ni de la casse.
 La recherche porte sur toute la comparaison, même avec « Seulement les différences ».
 Ctrl+F pour y accéder, Échap pour effacer.</source>
@@ -5801,22 +5880,22 @@ Ctrl+F pour y accéder, Échap pour effacer.</source>
 Ctrl+F 存取它，Esc 刪除。</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1222"/>
+        <location filename="../../modules/scope/window.py" line="1224"/>
         <source>Aucun dossier ni fichier ne correspond à la recherche.</source>
         <translation>沒有與搜尋相符的資料夾或檔案。</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1271"/>
+        <location filename="../../modules/scope/window.py" line="1273"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1272"/>
+        <location filename="../../modules/scope/window.py" line="1274"/>
         <source>HTML (*.html)</source>
         <translation>HTML (*.html)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1285"/>
+        <location filename="../../modules/scope/window.py" line="1287"/>
         <source>Erreur</source>
         <translation>錯誤</translation>
     </message>
@@ -5854,7 +5933,7 @@ Ctrl+F 存取它，Esc 刪除。</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="179"/>
-        <location filename="../../modules/scope/window.py" line="1189"/>
+        <location filename="../../modules/scope/window.py" line="1191"/>
         <source>Dossiers dont le nom ou un fichier correspond à la recherche, même hors du filtre « Seulement les différences ».</source>
         <translation>名稱或檔案與搜尋相符的資料夾，即使在「僅差異」過濾器之外。</translation>
     </message>
@@ -5921,7 +6000,7 @@ Toutes les cases sont cochées par défaut ; les fichiers cachés et système so
         <translation>待套用的檔案類型：開啟選單並按一下「套用」以套用。</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1042"/>
+        <location filename="../../modules/scope/window.py" line="1043"/>
         <source>Impossible d&apos;ouvrir : {path}</source>
         <translation>無法開啟：{path}</translation>
     </message>
@@ -5929,31 +6008,6 @@ Toutes les cases sont cochées par défaut ; les fichiers cachés et système so
         <location filename="../../modules/scope/window.py" line="163"/>
         <source>Compare les octets exacts des fichiers image, audio, documents et autres par empreinte BLAKE2b, en lecture seule. Pour les images lisibles par Pillow, un dHash complète l&apos;empreinte : un JPEG et son AVIF ou WebP, dans un même dossier et une même famille, sont reconnus comme la même image. Les vidéos ne sont pas analysées : leurs noms restent listés, et un double-clic les ouvre pour une vérification manuelle. Un JSON Takeout reste un document, compté si la famille Documents est active. Un renommage ne change pas le contenu.</source>
         <translation>使用 BLAKE2b 指紋比較影像、音訊、文件和其他檔案的確切位元組，唯讀。對於 Pillow 可讀取的影像，dHash 會補充指紋：同一資料夾和同一類別中的 JPEG 及其 AVIF 或 WebP 會被識別為同一影像。影片不進行分析：其名稱仍會列出，雙擊可開啟以手動檢查。Takeout JSON 仍是文件，在「文件」類別啟用時會計入。重新命名不會改變內容。</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/window.py" line="1152"/>
-        <source>Images lisibles par Pillow : octets exacts puis empreinte visuelle (dHash), pour reconnaître une conversion. Fichiers audio, documents et autres fichiers : octets exacts. Les vidéos ne sont pas vérifiées : leurs noms restent listés et un double-clic les ouvre pour une comparaison manuelle. Un JSON Takeout reste un document à part, pas un média.</source>
-        <translation>Pillow 可讀取的影像：先比較確切位元組，再用視覺指紋（dHash）識別轉換。音訊、文件和其他檔案：確切位元組。影片不進行驗證：其名稱仍會列出，雙擊可開啟以手動比較。Takeout JSON 仍是獨立的文件，不是媒體。</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/window.py" line="1002"/>
-        <source>Progression de l&apos;analyse :
-{lines}
-
-Empreintes : lecture des octets exacts (rapide).
-Analyse visuelle : images (plus lente).
-Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées ; les images sont déjà comptées dans les empreintes et comptent une seconde fois comme travail visuel.</source>
-        <translation>分析進度：
-{lines}
-
-指紋：讀取確切位元組（快速）。
-視覺分析：影像（較慢）。
-計數涵蓋兩個資料夾。影片不進行驗證；影像已在指紋中計數，並作為視覺工作再次計數。</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/window.py" line="1159"/>
-        <source>Sans vérification du contenu, Scope compare la structure et les effectifs — pas l&apos;identité des fichiers.</source>
-        <translation>不驗證內容時，Scope 比較結構和數量，不比較檔案身分。</translation>
     </message>
     <message>
         <location filename="../../modules/scope/window.py" line="159"/>
@@ -5969,7 +6023,7 @@ Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="611"/>
+        <location filename="../../ui/controls.py" line="612"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>預覽所選行</translation>
     </message>
@@ -5990,179 +6044,184 @@ Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées
 <context>
     <name>TagsEngine</name>
     <message>
-        <location filename="../../modules/tags/engine.py" line="144"/>
+        <location filename="../../modules/tags/engine.py" line="157"/>
         <source>Le groupe « {group} » est en lecture seule : seules les familles EXIF, IPTC et XMP sont modifiables.</source>
         <translation>群組「{group}」為唯讀：只能修改 EXIF、IPTC 與 XMP 系列。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="155"/>
+        <location filename="../../modules/tags/engine.py" line="168"/>
         <source>Valeur binaire : non modifiable ici.</source>
         <translation>二進位值：無法在此修改。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="186"/>
-        <location filename="../../modules/tags/engine.py" line="223"/>
+        <location filename="../../modules/tags/engine.py" line="199"/>
+        <location filename="../../modules/tags/engine.py" line="240"/>
         <source>format non modifiable ici (WebM / Matroska).</source>
         <translation>無法在此修改格式（WebM / Matroska）。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="180"/>
-        <location filename="../../modules/tags/engine.py" line="189"/>
-        <location filename="../../modules/tags/engine.py" line="206"/>
+        <location filename="../../modules/tags/engine.py" line="193"/>
+        <location filename="../../modules/tags/engine.py" line="202"/>
+        <location filename="../../modules/tags/engine.py" line="223"/>
         <source>format non pris en charge par Tags.</source>
         <translation>Tags 不支援此格式。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="210"/>
+        <location filename="../../modules/tags/engine.py" line="227"/>
         <source>format inconnu ou contenu illisible.</source>
         <translation>格式未知或內容無法讀取。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="225"/>
+        <location filename="../../modules/tags/engine.py" line="242"/>
         <source>format du contenu incohérent ou non pris en charge ({ftype}).</source>
         <translation>內容格式不一致或不受支援（{ftype}）。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="455"/>
+        <location filename="../../modules/tags/engine.py" line="474"/>
         <source>Nom de fichier avec retour à la ligne : non pris en charge.</source>
         <translation>檔案名稱含換行符號：不支援。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="459"/>
+        <location filename="../../modules/tags/engine.py" line="478"/>
         <source>Nom de fichier non UTF-8 : non pris en charge.</source>
         <translation>檔案名稱不是 UTF-8：不支援。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="461"/>
+        <location filename="../../modules/tags/engine.py" line="480"/>
         <source>Chemin relatif refusé par ExifTool.</source>
         <translation>ExifTool 拒絕了相對路徑。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="471"/>
+        <location filename="../../modules/tags/engine.py" line="490"/>
         <source>Fichier d&apos;arguments ExifTool : séparateur de ligne interdit.</source>
         <translation>ExifTool 參數檔案：不允許行分隔符號。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="476"/>
+        <location filename="../../modules/tags/engine.py" line="495"/>
         <source>Fichier d&apos;arguments ExifTool : texte non encodable en UTF-8.</source>
         <translation>ExifTool 參數檔案：文字無法編碼為 UTF-8。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="481"/>
+        <location filename="../../modules/tags/engine.py" line="500"/>
         <source>Fichier d&apos;arguments ExifTool : valeur d&apos;option vide.</source>
         <translation>ExifTool 參數檔案：選項值為空。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="491"/>
+        <location filename="../../modules/tags/engine.py" line="510"/>
         <source>Fichier d&apos;arguments ExifTool : chemin non absolu refusé (« {line} »).</source>
         <translation>ExifTool 參數檔案：拒絕非絕對路徑（「{line}」）。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="495"/>
+        <location filename="../../modules/tags/engine.py" line="514"/>
         <source>Fichier d&apos;arguments ExifTool : option sans valeur.</source>
         <translation>ExifTool 參數檔案：選項缺少值。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="504"/>
+        <location filename="../../modules/tags/engine.py" line="523"/>
         <source>Commande ExifTool : séparateur de ligne interdit.</source>
         <translation>ExifTool 命令：不允許行分隔符號。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="508"/>
+        <location filename="../../modules/tags/engine.py" line="527"/>
         <source>Commande ExifTool : texte non encodable en UTF-8.</source>
         <translation>ExifTool 命令：文字無法編碼為 UTF-8。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="512"/>
+        <location filename="../../modules/tags/engine.py" line="531"/>
         <source>Commande ExifTool : argument non absolu refusé (« {line} »).</source>
         <translation>ExifTool 命令：拒絕非絕對參數（「{line}」）。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="600"/>
-        <location filename="../../modules/tags/engine.py" line="636"/>
-        <location filename="../../modules/tags/engine.py" line="789"/>
+        <location filename="../../modules/tags/engine.py" line="630"/>
+        <location filename="../../modules/tags/engine.py" line="666"/>
+        <location filename="../../modules/tags/engine.py" line="822"/>
         <source>Nom de tag invalide : {tag}.</source>
         <translation>無效的標籤名稱：{tag}。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="607"/>
+        <location filename="../../modules/tags/engine.py" line="637"/>
         <source>Opération inconnue : {op}</source>
         <translation>未知操作：{op}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="649"/>
-        <location filename="../../modules/tags/engine.py" line="786"/>
+        <location filename="../../modules/tags/engine.py" line="679"/>
+        <location filename="../../modules/tags/engine.py" line="816"/>
         <source>Opération inconnue : {op}.</source>
         <translation>未知操作：{op}。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="765"/>
+        <location filename="../../modules/tags/engine.py" line="795"/>
         <source>écriture refusée par ExifTool</source>
         <translation>ExifTool 拒絕了寫入</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="776"/>
+        <location filename="../../modules/tags/engine.py" line="806"/>
         <source>aucune écriture (code de sortie {returncode})</source>
         <translation>未寫入（結束碼 {returncode}）</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="774"/>
-        <location filename="../../modules/tags/engine.py" line="778"/>
+        <location filename="../../modules/tags/engine.py" line="804"/>
+        <location filename="../../modules/tags/engine.py" line="808"/>
         <source>aucune écriture effectuée</source>
         <translation>未執行寫入</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="802"/>
+        <location filename="../../modules/tags/engine.py" line="819"/>
+        <source>Nom de tag interdit : {tag}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/engine.py" line="835"/>
         <source>Date invalide : utilisez le format AAAA-MM-JJ HH:MM:SS.</source>
         <translation>無效日期：請使用 YYYY-MM-DD HH:MM:SS 格式。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="807"/>
+        <location filename="../../modules/tags/engine.py" line="840"/>
         <source>Date invalide : ce jour ou cette heure n&apos;existe pas.</source>
         <translation>無效日期：該日期或時間不存在。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="810"/>
+        <location filename="../../modules/tags/engine.py" line="843"/>
         <source>Date invalide : elle doit être comprise entre 1900 et aujourd&apos;hui.</source>
         <translation>無效日期：必須介於 1900 年與今天之間。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="828"/>
+        <location filename="../../modules/tags/engine.py" line="861"/>
         <source>Latitude invalide.</source>
         <translation>無效緯度。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="829"/>
+        <location filename="../../modules/tags/engine.py" line="862"/>
         <source>Longitude invalide.</source>
         <translation>無效經度。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="831"/>
+        <location filename="../../modules/tags/engine.py" line="864"/>
         <source>Altitude invalide.</source>
         <translation>無效高度。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="833"/>
+        <location filename="../../modules/tags/engine.py" line="866"/>
         <source>La latitude doit être comprise entre -90 et 90.</source>
         <translation>緯度必須介於 -90 與 90 之間。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="836"/>
+        <location filename="../../modules/tags/engine.py" line="869"/>
         <source>La longitude doit être comprise entre -180 et 180.</source>
         <translation>經度必須介於 -180 與 180 之間。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="839"/>
+        <location filename="../../modules/tags/engine.py" line="872"/>
         <source>L&apos;altitude doit être comprise entre -12000 et 100000 mètres.</source>
         <translation>高度必須介於 -12000 與 100000 公尺之間。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="842"/>
+        <location filename="../../modules/tags/engine.py" line="875"/>
         <source>La position 0, 0 est refusée (valeur factice).</source>
         <translation>拒絕位置 0, 0（佔位值）。</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="851"/>
+        <location filename="../../modules/tags/engine.py" line="884"/>
         <source>Coordonnées invalides : attendu « latitude, longitude[, altitude] ».</source>
         <translation>無效座標：應為「緯度, 經度[, 高度]」。</translation>
     </message>
@@ -6200,6 +6259,7 @@ Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées
     <message>
         <location filename="../../modules/tags/window.py" line="128"/>
         <location filename="../../modules/tags/window.py" line="1110"/>
+        <location filename="../../modules/tags/window.py" line="1134"/>
         <source>Annuler la dernière application</source>
         <translation>撤銷上一個應用程式</translation>
     </message>
@@ -6452,6 +6512,21 @@ Les fichiers ne seront pas modifiés. {count} modification(s) en attente seront 
         <translation> ：批量編輯。</translation>
     </message>
     <message>
+        <location filename="../../modules/tags/window.py" line="1135"/>
+        <source>La sauvegarde d&apos;annulation de ce lot est conservée pour réessayer plus tard. Voulez-vous l&apos;abandonner pour permettre d&apos;annuler les applications précédentes ? Les fichiers non restaurés ne seront pas remis dans leur état antérieur.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="1142"/>
+        <source>Abandon de la sauvegarde impossible : {error}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/window.py" line="1145"/>
+        <source>Sauvegarde d&apos;annulation abandonnée.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../../modules/tags/window.py" line="177"/>
         <location filename="../../modules/tags/window.py" line="673"/>
         <source>En attente</source>
@@ -6616,7 +6691,7 @@ Ajouter cette modification en attente ?</source>
         <translation>繼續 ？</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1126"/>
+        <location filename="../../modules/tags/window.py" line="1130"/>
         <source>{count} fichier(s) non restauré(s) : voir le journal.</source>
         <translation>{count} 未復原的檔案：請參閱日誌。</translation>
     </message>
@@ -6664,57 +6739,62 @@ Ajouter cette modification en attente ?</source>
 <context>
     <name>TakeoutEngine</name>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="449"/>
+        <location filename="../../modules/takeout/engine.py" line="470"/>
         <source>Aucun JSON compagnon trouvé.</source>
         <translation>未找到同伴 JSON。</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="454"/>
+        <location filename="../../modules/takeout/engine.py" line="475"/>
         <source>JSON illisible : {name}</source>
         <translation>JSON 不可讀：{name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="459"/>
+        <location filename="../../modules/takeout/engine.py" line="480"/>
         <source>Le JSON ne contient ni date ni position.</source>
         <translation>JSON 不包含日期或位置。</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="552"/>
+        <location filename="../../modules/takeout/engine.py" line="486"/>
+        <source>Appariement incertain : le titre du JSON ne correspond pas au média.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/engine.py" line="577"/>
         <source>Fichier introuvable.</source>
         <translation>找不到檔案。</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="554"/>
+        <location filename="../../modules/takeout/engine.py" line="579"/>
         <source>Lien symbolique ou fichier spécial refusé : aucune écriture.</source>
         <translation>符號連結或特殊檔案被拒絕：未寫入。</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="558"/>
+        <location filename="../../modules/takeout/engine.py" line="583"/>
         <source>Dossier en lecture seule : aucune écriture.</source>
         <translation>資料夾唯讀：未寫入。</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="564"/>
+        <location filename="../../modules/takeout/engine.py" line="589"/>
         <source>Espace disque insuffisant pour réécrire le fichier.</source>
         <translation>磁碟空間不足，無法重寫檔案。</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="645"/>
+        <location filename="../../modules/takeout/engine.py" line="670"/>
         <source>Format non modifiable ici : seule la date du fichier est mise à jour.</source>
         <translation>無法在此修改格式：僅更新檔案日期。</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="663"/>
+        <location filename="../../modules/takeout/engine.py" line="688"/>
         <source>Date déjà présente : conservée.</source>
         <translation>日期已存在：已保留。</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="670"/>
+        <location filename="../../modules/takeout/engine.py" line="695"/>
         <source>Certaines dates déjà présentes : conservées.</source>
         <translation>部分日期已存在：已保留。</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="679"/>
+        <location filename="../../modules/takeout/engine.py" line="704"/>
         <source>Position déjà présente : conservée.</source>
         <translation>位置已存在：已保留。</translation>
     </message>
@@ -6795,6 +6875,7 @@ Ajouter cette modification en attente ?</source>
     <message>
         <location filename="../../modules/takeout/window.py" line="72"/>
         <location filename="../../modules/takeout/window.py" line="632"/>
+        <location filename="../../modules/takeout/window.py" line="649"/>
         <source>Annuler la dernière application</source>
         <translation>撤銷上一個應用程式</translation>
     </message>
@@ -6921,6 +7002,21 @@ Ajouter cette modification en attente ?</source>
         <location filename="../../modules/takeout/window.py" line="464"/>
         <source>{total} média(s) · {ready} prêt(s) · {done} mis à jour · {unchanged} déjà renseigné(s) · {mtime} date du fichier seule · {nodata} sans date ni position · {nojson} sans JSON · {illisible} JSON illisible · {errors} erreur(s) · {orphans} JSON sans média.</source>
         <translation>{total} 介质 · {ready} 就绪 · {done} 已更新 · {unchanged} 已输入 · 仅 {mtime} 文件日期 · {nodata} 无日期或位置 · {nojson} 无 JSON · {illisible} JSON 不可读 · {errors} 错误 · {orphans} JSON 無媒體。</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="650"/>
+        <source>La sauvegarde d&apos;annulation de ce lot est conservée pour réessayer plus tard. Voulez-vous l&apos;abandonner pour permettre d&apos;annuler les applications précédentes ? Les fichiers non restaurés ne seront pas remis dans leur état antérieur.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="657"/>
+        <source>Abandon impossible</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/window.py" line="658"/>
+        <source>Abandon de la sauvegarde impossible : {error}</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../modules/takeout/window.py" line="141"/>
@@ -7346,31 +7442,31 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>UndoWorker</name>
     <message>
-        <location filename="../../modules/dedup/workers.py" line="175"/>
+        <location filename="../../modules/dedup/workers.py" line="177"/>
         <source>Restauration depuis le journal…</source>
         <translation>正在從日誌還原…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="77"/>
-        <location filename="../../modules/dedup/workers.py" line="187"/>
+        <location filename="../../core/history.py" line="78"/>
+        <location filename="../../modules/dedup/workers.py" line="192"/>
         <source>{restored} fichier(s) restauré(s), {skipped} ignoré(s), {errors} erreur(s)</source>
         <translation>已還原 {restored} 個檔案，略過 {skipped} 個，錯誤 {errors} 個</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="79"/>
-        <location filename="../../modules/rename/workers.py" line="316"/>
-        <location filename="../../modules/rename/workers.py" line="330"/>
-        <location filename="../../modules/rename/workers.py" line="337"/>
-        <location filename="../../modules/tags/workers.py" line="891"/>
-        <location filename="../../modules/takeout/workers.py" line="599"/>
+        <location filename="../../core/history.py" line="80"/>
+        <location filename="../../modules/rename/workers.py" line="347"/>
+        <location filename="../../modules/rename/workers.py" line="361"/>
+        <location filename="../../modules/rename/workers.py" line="368"/>
+        <location filename="../../modules/tags/workers.py" line="968"/>
+        <location filename="../../modules/takeout/workers.py" line="623"/>
         <source>{ok} fichier(s) restauré(s), {errors} erreur(s)</source>
         <translation>已還原 {ok} 個檔案，錯誤 {errors} 個</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="80"/>
-        <location filename="../../modules/tags/workers.py" line="817"/>
-        <location filename="../../modules/tags/workers.py" line="823"/>
-        <location filename="../../modules/tags/workers.py" line="835"/>
+        <location filename="../../core/history.py" line="81"/>
+        <location filename="../../modules/tags/workers.py" line="894"/>
+        <location filename="../../modules/tags/workers.py" line="900"/>
+        <location filename="../../modules/tags/workers.py" line="912"/>
         <source>Aucune sauvegarde d&apos;annulation exploitable</source>
         <translation>沒有可用的復原備份</translation>
     </message>
@@ -8231,40 +8327,45 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>VerifyWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="311"/>
+        <location filename="../../modules/convert/workers.py" line="324"/>
         <source>Dossier de sortie introuvable : {path}</source>
         <translation>找不到輸出資料夾：{path}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="47"/>
-        <location filename="../../modules/convert/workers.py" line="314"/>
+        <location filename="../../core/history.py" line="48"/>
+        <location filename="../../modules/convert/workers.py" line="327"/>
         <source>Aucun dossier de sortie à vérifier.</source>
         <translation>沒有要檢查的輸出資料夾。</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="48"/>
-        <location filename="../../modules/convert/workers.py" line="327"/>
+        <location filename="../../core/history.py" line="49"/>
+        <location filename="../../modules/convert/workers.py" line="340"/>
         <source>Aucun dossier de sortie vérifiable (déjà en cours de traitement).</source>
         <translation>沒有可驗證的輸出記錄（已在處理中）。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="333"/>
+        <location filename="../../modules/convert/workers.py" line="346"/>
         <source>Recherche des conversions interrompues…</source>
         <translation>正在尋找中斷的轉換……</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="345"/>
+        <location filename="../../modules/convert/workers.py" line="362"/>
         <source>FFprobe introuvable : le contenu des vidéos et des audios n&apos;est pas contrôlé.</source>
         <translation>找不到 FFprobe：不檢查影片與音訊的內容。</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="363"/>
+        <location filename="../../modules/convert/workers.py" line="380"/>
         <source>{count} image(s) dans un format non contrôlable par Pillow : non vérifiée(s).</source>
         <translation>{count} 影像的格式不受 Pillow 控制：未選取。</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="50"/>
-        <location filename="../../modules/convert/workers.py" line="391"/>
+        <location filename="../../modules/convert/workers.py" line="418"/>
+        <source>{count} média(s) non contrôlé(s) : FFprobe n&apos;a pas pu être lancé ou a dépassé le délai.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="51"/>
+        <location filename="../../modules/convert/workers.py" line="422"/>
         <source>{checked} fichier(s) contrôlé(s), {bad} suspect(s).</source>
         <translation>已檢查 {checked} 個檔案，{bad} 個可疑。</translation>
     </message>
@@ -8272,58 +8373,58 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>VideoPreview</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="624"/>
-        <location filename="../../ui/media_preview.py" line="625"/>
+        <location filename="../../ui/media_preview.py" line="656"/>
+        <location filename="../../ui/media_preview.py" line="657"/>
         <source>Lire ou mettre en pause</source>
         <translation>播放或暫停</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="628"/>
+        <location filename="../../ui/media_preview.py" line="660"/>
         <source>Position dans le média</source>
         <translation>媒體中的位置</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="653"/>
+        <location filename="../../ui/media_preview.py" line="685"/>
         <source>Couper ou rétablir le son</source>
         <translation>靜音或取消靜音</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="656"/>
-        <location filename="../../ui/media_preview.py" line="663"/>
+        <location filename="../../ui/media_preview.py" line="688"/>
+        <location filename="../../ui/media_preview.py" line="695"/>
         <source>Volume</source>
         <translation>體積</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="709"/>
+        <location filename="../../ui/media_preview.py" line="741"/>
         <source>Lecture vidéo indisponible
 (installez PySide6-Addons)</source>
         <translation>影片無法播放
 （安装 PySide6-Addons）</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="750"/>
+        <location filename="../../ui/media_preview.py" line="786"/>
         <source>Chargement…</source>
         <translation>載入中…</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="939"/>
+        <location filename="../../ui/media_preview.py" line="1004"/>
         <source>Mettre en pause</source>
         <translation>暫停</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="939"/>
+        <location filename="../../ui/media_preview.py" line="1004"/>
         <source>Lire</source>
         <translation>讀</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="949"/>
+        <location filename="../../ui/media_preview.py" line="1015"/>
         <source>Lecture impossible
 {reason}</source>
         <translation>無法播放
 {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="916"/>
+        <location filename="../../ui/media_preview.py" line="981"/>
         <source>Aperçu vidéo limité (codec non pris en charge)</source>
         <translation>受限影片預覽（編解碼器不受支援）</translation>
     </message>
@@ -8453,7 +8554,7 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>Widgets</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="37"/>
+        <location filename="../../ui/media_preview.py" line="38"/>
         <source>Aperçu indisponible</source>
         <translation>預覽不可用</translation>
     </message>
@@ -8488,7 +8589,7 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
         <translation>沒有商品</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="224"/>
+        <location filename="../../ui/media_preview.py" line="228"/>
         <source>{label}
 {name}
 (ffmpeg requis pour l&apos;aperçu)</source>
@@ -8497,7 +8598,7 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 （預覽需要 ffmpeg）</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="341"/>
+        <location filename="../../ui/media_preview.py" line="361"/>
         <source>PDF
 {name}
 (aperçu indisponible : installez poppler ou Ghostscript)</source>
@@ -8506,14 +8607,14 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 （預覽無法使用：請安裝 poppler 或 Ghostscript）</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="358"/>
+        <location filename="../../ui/media_preview.py" line="378"/>
         <source>Audio
 {name}</source>
         <translation>音訊
 {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="388"/>
+        <location filename="../../ui/media_preview.py" line="408"/>
         <source>Vidéo
 {name}
 (ffmpeg requis pour l&apos;aperçu)</source>
@@ -8522,7 +8623,7 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 （預覽需要 ffmpeg）</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="410"/>
+        <location filename="../../ui/media_preview.py" line="430"/>
         <source>Vidéo
 {name}
 ({reason})</source>
@@ -8531,7 +8632,7 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 （{reason}）</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="440"/>
+        <location filename="../../ui/media_preview.py" line="460"/>
         <source>Image</source>
         <translation>圖片</translation>
     </message>
@@ -8539,14 +8640,14 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>WriteWorker</name>
     <message>
-        <location filename="../../core/history.py" line="94"/>
-        <location filename="../../modules/tags/workers.py" line="578"/>
+        <location filename="../../core/history.py" line="95"/>
+        <location filename="../../modules/tags/workers.py" line="654"/>
         <source>Modifications refusées : {reason}</source>
         <translation>變更被拒絕：{reason}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="95"/>
-        <location filename="../../modules/tags/workers.py" line="619"/>
+        <location filename="../../core/history.py" line="96"/>
+        <location filename="../../modules/tags/workers.py" line="695"/>
         <source>{ok} fichier(s) modifié(s), {errors} erreur(s)</source>
         <translation>已修改 {ok} 個檔案，錯誤 {errors} 個</translation>
     </message>

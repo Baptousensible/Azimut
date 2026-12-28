@@ -436,6 +436,136 @@ def test_move_no_replace_cross_volume_unlink_failure_rolls_back(tmp_path, monkey
     assert not [p for p in tmp_path.iterdir() if p.name != "a.bin"]
 
 
+def test_move_no_replace_cross_volume_detects_source_change(tmp_path, monkeypatch):
+    """F8 : une source modifiée pendant la copie est conservée et la copie retirée."""
+    src = tmp_path / "a.bin"
+    src.write_bytes(b"payload")
+    dst = tmp_path / "b.bin"
+    real_link, real_replace = os.link, os.replace
+
+    def no_link(a, b, *args, **kwargs):
+        raise OSError(errno.EXDEV, "volumes différents")
+
+    def exdev_src(a, b, *args, **kwargs):
+        if Path(a) == src:
+            raise OSError(errno.EXDEV, "volumes différents")
+        return real_replace(a, b, *args, **kwargs)
+
+    real_copy = fsutil._copy_to_claimed
+
+    def copy_then_change(source, target, marker):
+        copied = real_copy(source, target, marker)
+        source.write_bytes(b"nouvelle version")
+        return copied
+
+    monkeypatch.setattr(fsutil.os, "link", no_link)
+    monkeypatch.setattr(fsutil.os, "replace", exdev_src)
+    monkeypatch.setattr(fsutil, "_copy_to_claimed", copy_then_change)
+    with pytest.raises(OSError):
+        fsutil.move_no_replace(src, dst)
+    monkeypatch.setattr(fsutil.os, "link", real_link)
+    monkeypatch.setattr(fsutil.os, "replace", real_replace)
+    assert src.read_bytes() == b"nouvelle version" and not dst.exists()
+    assert not [p for p in tmp_path.iterdir() if p.name != "a.bin"]
+
+
+def test_move_no_replace_does_not_expose_destination_during_cross_volume_copy(tmp_path, monkeypatch):
+    """F9 : la destination n'existe pas pendant la copie ; elle est publiée à la fin."""
+    src = tmp_path / "a.bin"
+    src.write_bytes(b"payload")
+    dst = tmp_path / "b.bin"
+    real_link, real_replace = os.link, os.replace
+    real_copy = fsutil.shutil.copyfileobj
+    during: list[bool] = []
+
+    def no_link(_a, _b, *args, **kwargs):
+        raise OSError(errno.EXDEV, "volumes différents")
+
+    def exdev_src(a, b, *args, **kwargs):
+        if Path(a) == src:
+            raise OSError(errno.EXDEV, "volumes différents")
+        return real_replace(a, b, *args, **kwargs)
+
+    def spy(src_handle, dst_handle, length=0):
+        during.append(os.path.lexists(dst))
+        return real_copy(src_handle, dst_handle, length)
+
+    monkeypatch.setattr(fsutil.os, "link", no_link)
+    monkeypatch.setattr(fsutil.os, "replace", exdev_src)
+    monkeypatch.setattr(fsutil.shutil, "copyfileobj", spy)
+    fsutil.move_no_replace(src, dst)
+    monkeypatch.setattr(fsutil.os, "link", real_link)
+    monkeypatch.setattr(fsutil.os, "replace", real_replace)
+    monkeypatch.setattr(fsutil.shutil, "copyfileobj", real_copy)
+    assert during and not any(during)
+    assert not src.exists() and dst.read_bytes() == b"payload"
+    assert not [p for p in tmp_path.iterdir() if p.name.startswith(".azimut-part-")]
+
+
+def test_move_no_replace_fsyncs_destination_before_unlink(tmp_path, monkeypatch):
+    """P3 : la synchronisation de la destination précède le retrait de la source."""
+    src = tmp_path / "a.bin"
+    src.write_bytes(b"payload")
+    dst = tmp_path / "b.bin"
+    events: list[tuple[str, Path]] = []
+    real_fsync = fsutil._fsync_dir
+    real_unlink = fsutil.os.unlink
+
+    def fsync_spy(directory):
+        events.append(("fsync", Path(directory)))
+        real_fsync(directory)
+
+    def unlink_spy(path, *args, **kwargs):
+        if Path(path) == src:
+            events.append(("unlink", Path(path)))
+        return real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(fsutil, "_fsync_dir", fsync_spy)
+    monkeypatch.setattr(fsutil.os, "unlink", unlink_spy)
+    fsutil.move_no_replace(src, dst)
+    assert events
+    assert any(kind == "fsync" and path == dst.parent for kind, path in events)
+    assert any(kind == "unlink" for kind, _ in events)
+    fsync_index = next(index for index, (kind, path) in enumerate(events)
+                       if kind == "fsync" and path == dst.parent)
+    unlink_index = next(index for index, (kind, _) in enumerate(events) if kind == "unlink")
+    assert fsync_index < unlink_index
+
+
+def test_move_no_replace_cancel_stops_cross_volume_copy(tmp_path, monkeypatch):
+    """P5 : l'annulation après le premier bloc laisse source intacte et aucun temporaire."""
+    src = tmp_path / "a.bin"
+    src.write_bytes(b"payload" * 100)
+    dst = tmp_path / "b.bin"
+    real_link, real_replace = os.link, os.replace
+    real_copy = fsutil.shutil.copyfileobj
+    state = {"cancel": False}
+
+    def no_link(_a, _b, *args, **kwargs):
+        raise OSError(errno.EXDEV, "volumes différents")
+
+    def exdev_src(a, b, *args, **kwargs):
+        if Path(a) == src:
+            raise OSError(errno.EXDEV, "volumes différents")
+        return real_replace(a, b, *args, **kwargs)
+
+    def cancel_after_copy(src_handle, dst_handle, length=0):
+        real_copy(src_handle, dst_handle, length)
+        state["cancel"] = True
+
+    monkeypatch.setattr(fsutil.os, "link", no_link)
+    monkeypatch.setattr(fsutil.os, "replace", exdev_src)
+    monkeypatch.setattr(fsutil.shutil, "copyfileobj", cancel_after_copy)
+    with pytest.raises(fsutil.MoveCancelled):
+        fsutil.move_no_replace(src, dst, cancel=lambda: state["cancel"])
+    monkeypatch.setattr(fsutil.os, "link", real_link)
+    monkeypatch.setattr(fsutil.os, "replace", real_replace)
+    monkeypatch.setattr(fsutil.shutil, "copyfileobj", real_copy)
+    assert src.read_bytes() == b"payload" * 100
+    assert not os.path.lexists(dst)
+    assert not [p for p in tmp_path.iterdir() if p.name.startswith(".azimut-part-")]
+
+
 def test_move_and_publish_refuse_symlinks_and_specials(tmp_path, monkeypatch):
     real = tmp_path / "a.bin"
     real.write_bytes(b"payload")
@@ -538,3 +668,34 @@ def test_module_spec_and_loader():
     for bad in ("azimut.inexistant:Foo", "collections:Nope", "sansdeuxpoints", ":Classe"):
         with pytest.raises(ImportError):
             load_window_class(dataclasses.replace(spec, entry=bad))
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="FIFO POSIX")
+def test_prefs_refuses_fifo_symlink_oversized_and_deep_files(tmp_path):
+    import time
+
+    fifo = tmp_path / "fifo.json"
+    os.mkfifo(fifo)
+    started = time.monotonic()
+    assert Preferences(fifo).get("zoom") == 1.0
+    assert time.monotonic() - started < 1.0
+
+    victim = tmp_path / "victim.json"
+    victim.write_text('{"zoom": 1.5}', encoding="utf-8")
+    link = tmp_path / "link.json"
+    try:
+        link.symlink_to(victim)
+    except OSError:
+        linked = False
+    else:
+        linked = True
+    if linked:
+        assert Preferences(link).get("zoom") == 1.0
+
+    big = tmp_path / "big.json"
+    big.write_bytes(b'{"zoom": 1.5}' + b" " * (1024 * 1024))
+    assert Preferences(big).get("zoom") == 1.0
+
+    deep = tmp_path / "deep.json"
+    deep.write_text('{"zoom":' + "[" * 1500 + "]" * 1500 + "}", encoding="utf-8")
+    assert Preferences(deep).get("zoom") == 1.0

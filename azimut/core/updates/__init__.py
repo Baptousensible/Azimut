@@ -39,6 +39,7 @@ from .install import (
 from .package_install import (
     can_install_package,
     install_system_package,
+    installed_package_version,
     package_install_command,
 )
 from .manifest import (
@@ -109,6 +110,7 @@ __all__ = [
     "clear_update_cache",
     "detect_install_target",
     "install_system_package",
+    "installed_package_version",
     "is_allowed_url",
     "package_install_command",
     "is_valid_asset_name",

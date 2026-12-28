@@ -43,6 +43,13 @@ def test_digest_handles_empty_and_short_text():
     assert engine.stderr_digest("une ligne") == "une ligne"
 
 
+def test_digest_bounds_a_single_huge_line():
+    out = engine.stderr_digest("x" * 10_000, limit=120)
+    assert len(out) <= 120
+    out2 = engine.stderr_digest("début\n" + "y" * 5000 + "\nfin", limit=120)
+    assert len(out2) <= 120 and "début" in out2 and "fin" in out2
+
+
 def test_digest_of_the_reported_nokia_failure_is_complete():
     out = engine.stderr_digest(NOKIA_STDERR, limit=900)
     assert "Could not open encoder before EOF" in out

@@ -1,10 +1,13 @@
 """Auto-test d'Azimut : contrôles Qt et HEIC exacts (jamais de valeur toujours vraie)."""
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -43,3 +46,20 @@ def test_heif_fallback_fails_cleanly_without_pillow_heif(monkeypatch):
     monkeypatch.setattr(imaging, "heif_available", broken)
     monkeypatch.setitem(sys.modules, "pillow_heif", None)     # import → ImportError
     assert selftest._heif_available() is False
+
+
+def test_selftest_report_write_does_not_follow_symlink(tmp_path, monkeypatch):
+    from azimut.launcher import selftest
+
+    monkeypatch.setattr(selftest, "collect", lambda: ({"ok": True}, []))
+    victim = tmp_path / "victim.txt"
+    victim.write_text("intact", encoding="utf-8")
+    target = tmp_path / "report.json"
+    try:
+        target.symlink_to(victim)
+    except OSError:
+        pytest.skip("liens symboliques indisponibles")
+    assert selftest.run([str(target)]) == 0
+    assert victim.read_text(encoding="utf-8") == "intact"
+    assert not target.is_symlink()
+    assert json.loads(target.read_text(encoding="utf-8"))["problems"] == []

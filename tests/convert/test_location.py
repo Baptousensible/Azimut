@@ -82,6 +82,72 @@ def test_copy_location_copies_gps_and_ignores_missing_source(tmp_path):
     assert not any(level == "WARN" for level, _text in logs)
 
 
+def test_copy_metadata_uses_neutral_alias_and_cleans_it(tmp_path, monkeypatch):
+    """Un dossier source « 100%f » ne doit pas faire interpréter -TagsFromFile par ExifTool."""
+    exiftool = shutil.which("exiftool")
+    if not exiftool:
+        pytest.skip("ExifTool requis")
+    Image = pytest.importorskip("PIL.Image")
+    folder = tmp_path / "100%f"
+    folder.mkdir()
+    source = folder / "100%fun.jpg"
+    Image.new("RGB", (32, 24), (120, 80, 40)).save(source, "JPEG")
+    subprocess.run([exiftool, "-overwrite_original", "-q", "-DateTimeOriginal=2020:01:02 03:04:05",
+                    str(source)], check=True)
+    target = tmp_path / "target.jpg"
+    Image.new("RGB", (32, 24), (10, 20, 30)).save(target, "JPEG")
+    worker = ConvertWorker([], {}, None, Path("ffmpeg"), Path("ffprobe"), frozenset(),
+                           exiftool=Path(exiftool))
+    scratches: list[Path | None] = []
+    real_neutral = engine.neutral_input
+
+    def spy(src):
+        alias, scratch = real_neutral(src)
+        scratches.append(scratch)
+        return alias, scratch
+
+    monkeypatch.setattr(engine, "neutral_input", spy)
+    worker._copy_metadata(source, target)
+    assert worker._metadata_copied == 1 and worker._metadata_skipped == 0
+    assert scratches and scratches[0] is not None and not scratches[0].exists()
+    res = subprocess.run([exiftool, "-s3", "-DateTimeOriginal", str(target)],
+                         capture_output=True, text=True)
+    assert "2020:01:02 03:04:05" in res.stdout
+
+
+def test_copy_location_uses_neutral_alias_and_cleans_it(tmp_path, monkeypatch):
+    tools = _tools()
+    if tools is None:
+        pytest.skip("ffmpeg (libx264/aac) et exiftool requis")
+    ffmpeg, ffprobe, exiftool = tools
+    base = tmp_path / "base.mp4"
+    _make_clip(base, ffmpeg)
+    _add_gps(base, exiftool)
+    folder = tmp_path / "100%f"
+    folder.mkdir()
+    source = folder / "100%fun.mp4"
+    base.rename(source)
+    target = tmp_path / "target.mp4"
+    shutil.copyfile(source, target)
+    subprocess.run([exiftool, "-overwrite_original", "-q", "-GPSCoordinates=", str(target)], check=True)
+    assert _gps(target, exiftool) == ""
+    worker = ConvertWorker([], {}, None, Path(ffmpeg), Path(ffprobe), frozenset(),
+                           exiftool=Path(exiftool))
+    scratches: list[Path | None] = []
+    real_neutral = engine.neutral_input
+
+    def spy(src):
+        alias, scratch = real_neutral(src)
+        scratches.append(scratch)
+        return alias, scratch
+
+    monkeypatch.setattr(engine, "neutral_input", spy)
+    worker._copy_location(source, target)
+    assert worker._metadata_copied == 1 and worker._metadata_skipped == 0
+    assert scratches and scratches[0] is not None and not scratches[0].exists()
+    assert _gps(target, exiftool) == _gps(source, exiftool)
+
+
 def test_worker_conversion_keeps_video_gps_unless_stripped(tmp_path):
     tools = _tools()
     if tools is None:

@@ -28,6 +28,7 @@ struct RawEntry {
     name: String,
     kind: Kind,
     entry: fs::DirEntry,
+    dir_id: Option<(u64, u64)>,
 }
 
 struct Meta {
@@ -45,7 +46,25 @@ type InventoryTuple = (
     bool,
 );
 
-fn read_dir_names(path: &Path) -> Result<Vec<RawEntry>, i32> {
+#[cfg(unix)]
+fn dir_identity(path: &Path) -> Option<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    let metadata = fs::symlink_metadata(path).ok()?;
+    if metadata.file_type().is_symlink() || !metadata.file_type().is_dir() {
+        return None;
+    }
+    Some((metadata.dev(), metadata.ino()))
+}
+
+#[cfg(not(unix))]
+fn dir_identity(_path: &Path) -> Option<(u64, u64)> {
+    None
+}
+
+fn read_dir_names(path: &Path, expected: Option<(u64, u64)>) -> Result<Vec<RawEntry>, i32> {
+    if expected.is_some() && dir_identity(path) != expected {
+        return Ok(Vec::new());             // dossier remplacé par un lien ou un autre dossier
+    }
     let iterator = fs::read_dir(path).map_err(|error| error.raw_os_error().unwrap_or(0))?;
     let mut entries = Vec::new();
     for item in iterator {
@@ -68,7 +87,15 @@ fn read_dir_names(path: &Path) -> Result<Vec<RawEntry>, i32> {
             }
             Err(_) => Kind::Unknown,
         };
-        entries.push(RawEntry { name, kind, entry });
+        let dir_id = if kind == Kind::Dir {
+            dir_identity(&entry.path())
+        } else {
+            None
+        };
+        entries.push(RawEntry { name, kind, entry, dir_id });
+    }
+    if expected.is_some() && dir_identity(path) != expected {
+        return Ok(Vec::new());
     }
     entries.sort_by(|left, right| left.name.cmp(&right.name));
     Ok(entries)
@@ -162,13 +189,14 @@ fn inventory_unix(
             break;
         }
         let root_path = PathBuf::from(root_text);
-        let mut stack: Vec<(PathBuf, String)> = vec![(root_path, String::new())];
-        while let Some((dir_path, rel_dir)) = stack.pop() {
+        let mut stack: Vec<(PathBuf, String, Option<(u64, u64)>)> =
+            vec![(root_path, String::new(), None)];
+        while let Some((dir_path, rel_dir, expected)) = stack.pop() {
             if is_cancelled(&cancel)? {
                 was_cancelled = true;
                 break 'roots;
             }
-            let entries = match py.detach(|| read_dir_names(&dir_path)) {
+            let entries = match py.detach(|| read_dir_names(&dir_path, expected)) {
                 Ok(list) => list,
                 Err(-1) => return Ok(None),
                 Err(code) => {
@@ -176,7 +204,7 @@ fn inventory_unix(
                     continue;
                 }
             };
-            let mut subdirs: Vec<(PathBuf, String)> = Vec::new();
+            let mut subdirs: Vec<(PathBuf, String, Option<(u64, u64)>)> = Vec::new();
             let mut cursor = 0usize;
             while cursor < entries.len() {
                 if is_cancelled(&cancel)? {
@@ -186,7 +214,7 @@ fn inventory_unix(
                 let end = (cursor + 128).min(entries.len());
                 // Les métadonnées sont lues par petits lots hors du GIL : l'annulation reste
                 // réactive et la mémoire ne stocke pas un statut par fichier de tout un dossier.
-                let batch: Vec<(String, Kind, Option<Meta>)> = py.detach(|| {
+                let batch: Vec<(String, Kind, Option<Meta>, Option<(u64, u64)>)> = py.detach(|| {
                     entries[cursor..end]
                         .iter()
                         .map(|raw| {
@@ -197,11 +225,11 @@ fn inventory_unix(
                                 }
                                 Kind::Dir | Kind::Symlink | Kind::Other => None,
                             };
-                            (raw.name.clone(), raw.kind, meta)
+                            (raw.name.clone(), raw.kind, meta, raw.dir_id)
                         })
                         .collect()
                 });
-                for (name, announced, meta) in batch {
+                for (name, announced, meta, dir_id) in batch {
                     if skip_hidden && name.starts_with('.') {
                         continue;
                     }
@@ -214,7 +242,10 @@ fn inventory_unix(
                     match kind {
                         Kind::Dir => {
                             if recursive {
-                                subdirs.push((dir_path.join(&name), rel));
+                                // Sans identité fiable (lien créé avant le stat), on n'entre pas.
+                                if let Some(identity) = dir_id {
+                                    subdirs.push((dir_path.join(&name), rel, Some(identity)));
+                                }
                             }
                         }
                         Kind::Symlink => {

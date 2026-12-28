@@ -396,13 +396,13 @@ QMenu::separator { height: 1px; background-color: $glass_stroke_soft; margin: $p
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Style Neuromorphism : surcharges ajoutées APRÈS la feuille Basic (jamais pour Basic).
+# Style Neumorphism : surcharges ajoutées APRÈS la feuille Basic (jamais pour Basic).
 # Les surfaces peintes par GlassFrame (cartes, notifications, contrôles animés) portent
 # les vraies doubles ombres ; le QSS donne le relief aux contrôles natifs avec les
 # mêmes jetons (dégradés doux et biseaux clair/foncé), sans changer tailles ni marges.
 # ─────────────────────────────────────────────────────────────────────────────
 NEU_QSS = Template(r"""
-/* ══════════════════ Neuromorphism ══════════════════ */
+/* ══════════════════ Neumorphism ══════════════════ */
 QMainWindow, QDialog { background-color: $neu_base; }
 QMainWindow[embedded="true"] { background: transparent; }
 QToolTip { background-color: $neu_top; border: 1px solid $neu_edge_dark; border-radius: 8px; }

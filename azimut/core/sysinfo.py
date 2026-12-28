@@ -19,12 +19,12 @@ _CGROUP_UNLIMITED = 1 << 60     # valeur des cgroups sans plafond (surtout v1)
 def _via_psutil() -> MemoryStatus | None:
     try:
         import psutil
-    except ImportError:
+        vm = psutil.virtual_memory()
+        if not vm.total:
+            return None
+        return MemoryStatus(float(vm.percent), vm.available / vm.total * 100.0)
+    except Exception:  # noqa: BLE001 - une sonde mémoire défaillante ne doit jamais bloquer
         return None
-    vm = psutil.virtual_memory()
-    if not vm.total:
-        return None
-    return MemoryStatus(float(vm.percent), vm.available / vm.total * 100.0)
 
 
 def _via_proc() -> MemoryStatus | None:

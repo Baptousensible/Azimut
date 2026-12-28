@@ -19,14 +19,17 @@ from __future__ import annotations
 
 import base64
 import os
+import re
 import stat
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
 from azimut.core.logs import get_logger
+from azimut.core.system_tools import _windows_system32
 from azimut.core.updates.apply import UpdateApplyError
 from azimut.core.updates.install import (
+    KNOWN_INSTALL_NAMES,
     InstallKind,
     InstallTarget,
     linux_package_name,
@@ -89,6 +92,16 @@ def _is_regular_file(path: Path) -> bool:
     except OSError:
         return False
     return stat.S_ISREG(info.st_mode) and not stat.S_ISLNK(info.st_mode)
+
+
+def _has_foreign_entries(root: Path) -> bool:
+    """Vrai si le dossier contient une entrée qui n'est pas livrée avec Azimut."""
+    try:
+        entries = list(root.iterdir())
+    except OSError:
+        _invalid_target()
+        return True
+    return any(entry.name.casefold() not in KNOWN_INSTALL_NAMES for entry in entries)
 
 
 def _resolved_pair(root: Path, executable: Path) -> tuple[Path, Path, Path]:
@@ -175,6 +188,8 @@ def _plan_tar(target: InstallTarget) -> UninstallPlan:
         _invalid_target()
     if executable_real != expected:
         _invalid_target()
+    if _has_foreign_entries(root_real):
+        _invalid_target()
     if not os.access(root_real.parent, os.W_OK | os.X_OK):
         _fail("Azimut se trouve dans un dossier non modifiable par votre compte.",
               "uninstall_read_only")
@@ -220,6 +235,8 @@ def _plan_portable(target: InstallTarget) -> UninstallPlan:
             or executable_real.name.lower() != "azimut.exe"
             or not _is_regular_file(executable_real)
             or not _is_real_directory(root_real / "_internal")):
+        _invalid_target()
+    if _has_foreign_entries(root_real):
         _invalid_target()
     if not os.access(root_real.parent, os.W_OK | os.X_OK):
         _fail("Azimut se trouve dans un dossier non modifiable par votre compte.",
@@ -334,7 +351,8 @@ def windows_portable_removal_command(plan: UninstallPlan, *, pid: int) -> tuple[
         _unsupported()
     if not isinstance(pid, int) or pid <= 0:
         _invalid_target()
-    quoted = str(plan.path).replace("'", "''")
+    # PowerShell traite aussi les apostrophes typographiques comme des délimiteurs.
+    quoted = re.sub("(['\u2018\u2019\u201a\u201b])", r"\1\1", str(plan.path))
     script = (
         "$path = '" + quoted + "'; "
         "Wait-Process -Id " + str(pid) + " -ErrorAction SilentlyContinue; "
@@ -349,7 +367,8 @@ def windows_portable_removal_command(plan: UninstallPlan, *, pid: int) -> tuple[
         "catch {} }"
     )
     encoded = base64.b64encode(script.encode("utf-16le")).decode("ascii")
-    return "powershell.exe", [
+    powershell = str(_windows_system32() / "WindowsPowerShell" / "v1.0" / "powershell.exe")
+    return powershell, [
         "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
         "-WindowStyle", "Hidden", "-EncodedCommand", encoded,
     ]
@@ -370,7 +389,8 @@ def removal_command(plan: UninstallPlan, *, pid: int,
         if os.name != "posix":
             _unsupported()
         wait = ('cd / 2>/dev/null || cd /tmp; i=0; '
-                'while kill -0 "$1" 2>/dev/null && [ "$i" -lt 600 ]; do sleep 0.2; i=$((i+1)); done; ')
+                'while kill -0 "$1" 2>/dev/null && [ "$i" -lt 600 ]; do sleep 0.2; i=$((i+1)); done; '
+                'if kill -0 "$1" 2>/dev/null; then exit 1; fi; ')
         if plan.method == "tar":
             return "/bin/sh", ["-c", wait + 'rm -rf -- "$2"', "azimut-uninstall",
                                str(pid), str(plan.path)]
@@ -403,6 +423,7 @@ def removal_command(plan: UninstallPlan, *, pid: int,
         script = (
             'cd / 2>/dev/null || cd /tmp; '
             'i=0; while kill -0 "$1" 2>/dev/null && [ "$i" -lt 600 ]; do sleep 0.2; i=$((i+1)); done; '
+            'if kill -0 "$1" 2>/dev/null; then exit 1; fi; '
             "alert='" + alert + "'; "
             'if ! mkdir -p "$3"; then osascript -e "$alert" >/dev/null 2>&1 || true; exit 1; fi; '
             'name="${2##*/}"; dest="$3/$name"; n=1; '

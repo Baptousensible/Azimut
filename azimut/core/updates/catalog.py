@@ -1,10 +1,12 @@
 """Catalogue signé de fraîcheur pour les mises à jour.
 
-Le manifeste de release reste la source des fichiers et des empreintes. Le catalogue
-ajoute une preuve de fraîcheur : il est signé avec la même clé Ed25519, contient la date
+Le manifeste de release reste la source des fichiers et des empreintes. Le catalogue ajoute une preuve de fraîcheur : il est signé avec la même clé Ed25519, contient la date
 de génération, une durée de validité bornée à 24 h et le SHA-256 exact du manifeste.
-Un profil vierge peut ainsi refuser un ancien manifeste signé rejoué par le réseau,
-même s'il n'a encore aucun repère local.
+Il est obligatoire et vérifié fail-closed : absent, périmé ou daté du futur, il bloque la
+vérification au lieu de se replier sur le flux public non signé. Une tâche planifiée le
+re-signe toutes les douze heures sur la branche ``update-catalog-data`` ; les releases
+restent immuables.
+
 """
 from __future__ import annotations
 
@@ -25,8 +27,11 @@ from azimut.core.updates.manifest import (
 )
 
 CATALOG_SCHEMA = 1
+# Le catalogue doit être re-signé toutes les moins de 24 h. Les releases publiées étant
+# immuables, il est servi depuis une branche dédiée, mise à jour par la tâche planifiée.
+CATALOG_BRANCH = "update-catalog-data"
 LATEST_CATALOG_URL = (
-    f"https://github.com/{REPOSITORY}/releases/latest/download/update-catalog.json"
+    f"https://raw.githubusercontent.com/{REPOSITORY}/{CATALOG_BRANCH}/update-catalog.json"
 )
 MAX_CATALOG_BYTES = 16 * 1024
 MAX_CATALOG_AGE = timedelta(hours=24)
@@ -66,7 +71,11 @@ def _parse_utc(value: str, *, field: str) -> datetime:
     if parsed.tzinfo is None:
         raise ManifestError(f"Date de catalogue sans fuseau : {field}.",
                             code="catalog_date_invalid", params={"field": field})
-    return parsed.astimezone(timezone.utc)
+    try:
+        return parsed.astimezone(timezone.utc)
+    except (ValueError, OverflowError) as exc:
+        raise ManifestError(f"Date de catalogue invalide : {field}.",
+                            code="catalog_date_invalid", params={"field": field}) from exc
 
 
 def parse_catalog(catalog_bytes: bytes, signature_bytes: bytes, *,
@@ -74,12 +83,11 @@ def parse_catalog(catalog_bytes: bytes, signature_bytes: bytes, *,
                   expected_repository: str = REPOSITORY,
                   max_age: timedelta = MAX_CATALOG_AGE,
                   require_fresh: bool = True) -> Catalog:
-    """Vérifie la signature, le schéma, le dépôt et le manifeste lié.
+    """Vérifie la signature, le schéma, le dépôt, le manifeste lié et la fraîcheur.
 
-    Si ``require_fresh`` est vrai (défaut), la date du catalogue doit aussi être fraîche
-    (ni trop ancienne ni dans le futur). Si faux, seuls la signature et les champs liés
-    sont contrôlés : le mode automatique vérifie alors la liaison d'un catalogue périmé
-    au manifeste, puis exige que ce manifeste ne soit pas antérieur à la dernière release publiée.
+    Par défaut (``require_fresh=True``), la date du catalogue doit être fraîche (ni trop
+    ancienne ni dans le futur) : le client ne se replie plus sur le flux GitHub non signé.
+    ``require_fresh=False`` ne sert qu'à un contrôle de liaison explicite hors vérification.
     """
     if not isinstance(catalog_bytes, bytes):
         raise ManifestError("Catalogue de mise à jour illisible.", code="catalog_unreadable")

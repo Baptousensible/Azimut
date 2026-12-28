@@ -5,6 +5,7 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import csv
+import errno
 import json
 import shutil
 import sys
@@ -13,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from azimut.core import fsutil
 from azimut.modules.dedup import actions
 from azimut.modules.dedup.actions import (
     MODE_DELETE,
@@ -75,8 +77,9 @@ def test_quarantine_moves_right_files_and_writes_journal_before_move(tmp_path, m
     checks: list[bool] = []
 
     def spy(src, dst, *args, **kwargs):
-        rows = read_journal(journal_of(tmp_path))
-        checks.append(str(src) in {r["chemin_original"] for r in rows})   # déjà journalisé ?
+        if Path(src).is_relative_to(tmp_path):
+            rows = read_journal(journal_of(tmp_path))
+            checks.append(str(src) in {r["chemin_original"] for r in rows})   # déjà journalisé ?
         return real_move(src, dst, *args, **kwargs)
 
     monkeypatch.setattr(actions, "move_no_replace", spy)
@@ -92,7 +95,8 @@ def test_quarantine_moves_right_files_and_writes_journal_before_move(tmp_path, m
     assert (qdir / "B" / "deep" / "dir" / "copie_two.bin").exists()
     rows = read_journal(report.journal)
     assert list(rows[0].keys()) == ["chemin_original", "chemin_quarantaine", "cote", "taille",
-                                    "empreinte", "chemin_relatif"]
+                                    "empreinte", "chemin_relatif", "signature"]
+    assert all(len(row["signature"]) == 64 for row in rows)
     assert {(r["cote"], r["taille"]) for r in rows} == {("B", "500"), ("B", "800")}
     assert {r["chemin_relatif"] for r in rows} == {"B/copie_one.bin", "B/deep/dir/copie_two.bin"}
     assert all(len(r["empreinte"]) == 64 for r in rows)
@@ -157,6 +161,21 @@ def _fake_journal(qdir: Path, rows: list[list[str]], roots: list[Path] | None) -
     return journal
 
 
+def _signed_meta(journal: Path, roots: list[Path], journal_id: str) -> None:
+    key = actions._journal_key()
+    assert key is not None
+    values = [str(root) for root in roots]
+    meta = {"version": actions.JOURNAL_META_VERSION, "roots": values, "journal_id": journal_id,
+            "signature": actions._meta_signature(key, values, journal_id)}
+    (journal.parent / actions.JOURNAL_META_NAME).write_text(json.dumps(meta), encoding="utf-8")
+
+
+def _signed_row(journal_id: str, values: list[str]) -> list[str]:
+    key = actions._journal_key()
+    assert key is not None
+    return [*values, actions._row_signature(key, journal_id, values)]
+
+
 def test_undo_refuses_stored_path_outside_quarantine(tmp_path):
     """Une source hors du dossier de quarantaine n'est jamais déplacée (AZ-005)."""
     secret = write(tmp_path / "secret.bin", b"secret")
@@ -187,7 +206,9 @@ def test_undo_foreign_journal_requires_explicit_confirmation(tmp_path):
     journal = _fake_journal(qdir, [[str(target), str(payload), "B", "7"]], None)
     refused = undo_journal(journal)
     assert refused.restored == 0 and refused.skipped == 1 and not target.exists()
-    accepted = undo_journal(journal, allow_foreign=True)
+    # La confirmation seule ne lève plus le confinement : un dossier de destination est exigé.
+    assert undo_journal(journal, allow_foreign=True).restored == 0 and not target.exists()
+    accepted = undo_journal(journal, roots=[tmp_path / "b"], allow_foreign=True)
     assert accepted.restored == 1 and target.read_bytes() == b"payload"
 
 
@@ -415,8 +436,9 @@ def test_undo_refuses_unauthenticated_metadata_even_with_plausible_roots(tmp_pat
     journal = _fake_journal(qdir, [[str(target), str(payload), "B", "7"]], [tmp_path])
     undo = undo_journal(journal)
     assert undo.restored == 0 and undo.skipped == 1 and not target.exists()
-    # La confirmation explicite reste la seule façon d'accepter un journal non vérifiable.
-    assert undo_journal(journal, allow_foreign=True).restored == 1
+    # La confirmation seule ne lève plus le confinement : un dossier de destination est exigé.
+    assert undo_journal(journal, allow_foreign=True).restored == 0 and not target.exists()
+    assert undo_journal(journal, roots=[tmp_path], allow_foreign=True).restored == 1
 
 
 def test_plan_includes_keeperless_but_excludes_protected(tmp_path):
@@ -506,12 +528,7 @@ def test_undo_leaves_unrelated_empty_folders_alone(tmp_path):
     journal = tmp_path / "journal.csv"
     journal.write_text("chemin_original,chemin_quarantaine,taille\n"
                        f"{root / 'photo.jpg'},{stored},1\n", encoding="utf-8")
-    key = actions._journal_key()
-    assert key is not None
-    meta = {"version": actions.JOURNAL_META_VERSION, "roots": [str(root)],
-            "signature": actions._meta_signature(key, [str(root)])}
-    (tmp_path / "journal.meta.json").write_text(json.dumps(meta), encoding="utf-8")
-    report = undo_journal(journal)
+    report = undo_journal(journal, roots=[root])
     assert report.restored == 1 and (root / "photo.jpg").exists()
     assert unrelated.is_dir(), "un dossier vide sans rapport est conservé"
     assert not qdir.exists()
@@ -523,8 +540,9 @@ def test_export_report(tmp_path):
     a, b, groups = make_scene(tmp_path)
     out = tmp_path / "rapport.csv"
     assert export_report(groups, out) == 4
-    if os.name != "nt":                    # export utilisateur : lisible comme un fichier ordinaire
-        assert (out.stat().st_mode & 0o777) == 0o644
+    if os.name != "nt":                    # M2 : le rapport reste privé (aucun droit de groupe/autre)
+        assert (out.stat().st_mode & 0o077) == 0
+
     with open(out, newline="", encoding="utf-8-sig") as fh:
         rows = list(csv.DictReader(fh))
     assert list(rows[0].keys()) == ["groupe", "type", "cote", "chemin", "taille", "date",
@@ -600,12 +618,10 @@ def test_undo_ignores_malformed_rows_and_invalid_encoding(tmp_path):
     root.mkdir()
     qdir = tmp_path / "Quarantaine_20260101_000000"
     good = write(qdir / "A" / "good.bin", b"good")
-    key = actions._journal_key()
-    assert key is not None
-    meta = {"version": actions.JOURNAL_META_VERSION, "roots": [str(root)],
-            "signature": actions._meta_signature(key, [str(root)])}
-    (tmp_path / "journal.meta.json").write_text(json.dumps(meta), encoding="utf-8")
     journal = tmp_path / "journal.csv"
+    journal_id = "b" * 32
+    _signed_meta(journal, [root], journal_id)
+    good_row = [str(root / "good.bin"), str(good), "A", "4", "", "A/good.bin"]
     with open(journal, "w", newline="", encoding="utf-8") as fh:
         writer = csv.writer(fh)
         writer.writerow(actions.JOURNAL_COLUMNS)
@@ -613,7 +629,7 @@ def test_undo_ignores_malformed_rows_and_invalid_encoding(tmp_path):
             ["\x00invalide", str(good), "A", "4"],
             [str(root / "bad.bin"), "", "A", "1"],
             [str(root / "missing.bin"), str(qdir / "absent.bin"), "A", "1"],
-            [str(root / "good.bin"), str(good), "A", "4", "", "A/good.bin"],
+            _signed_row(journal_id, good_row),
         ])
     undo = undo_journal(journal)
     assert undo.restored == 1 and undo.skipped == 3 and undo.errors == 0
@@ -626,6 +642,10 @@ def test_undo_ignores_malformed_rows_and_invalid_encoding(tmp_path):
     huge.write_text("chemin_original,chemin_quarantaine\n" + "a" * 200_000 + ",b\n", encoding="utf-8")
     with pytest.raises(ValueError):
         undo_journal(huge)
+    commas = tmp_path / "commas.csv"
+    commas.write_text("chemin_original,chemin_quarantaine\n" + "," * 5000 + "\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        undo_journal(commas)
 
 
 def test_safe_relative_rejects_escapes():
@@ -812,6 +832,11 @@ def test_scan_and_apply_workers_lock_the_folder(tmp_path):
         with pytest.raises(FolderLockError):
             ApplyWorker(result.groups, ApplyOptions(MODE_QUARANTINE,
                                                     quarantine_parent=tmp_path)).do_work()
+    # La racine du gardien conservé est verrouillée elle aussi.
+    with folder_lock(a):
+        with pytest.raises(FolderLockError):
+            ApplyWorker(result.groups, ApplyOptions(MODE_QUARANTINE,
+                                                    quarantine_parent=tmp_path)).do_work()
 
 
 def test_quarantine_restores_formula_like_filename(tmp_path):
@@ -835,7 +860,7 @@ def test_undo_journal_unescapes_formula_like_cells(tmp_path, monkeypatch):
     payload = write(qdir / "B" / "=payload.bin", b"data")
     journal = _fake_journal(
         qdir,
-        [[csv_safe("=restored.bin"), csv_safe("=fake"), "B", "4", "", "B/=payload.bin"]],
+        [[csv_safe(str(tmp_path / "=restored.bin")), csv_safe("=fake"), "B", "4", "", "B/=payload.bin"]],
         None)
     report = undo_journal(journal, roots=[tmp_path])
     assert report.restored == 1 and report.errors == 0
@@ -845,6 +870,587 @@ def test_undo_journal_unescapes_formula_like_cells(tmp_path, monkeypatch):
 
 def test_parse_duration_rejects_non_finite_values():
     from azimut.modules.dedup.livephoto import parse_duration
+
     for text in ("inf", "-inf", "nan", "1e999"):
         assert parse_duration(text) is None
     assert parse_duration(" 2.5 ") == 2.5
+
+
+# ── Lot S3 : fichiers destructifs ─────────────────────────────────────
+
+def test_protected_subfolder_inside_other_folder_keeps_protection(tmp_path):
+    """F1 : B protégé inclus dans A garde ses fichiers protégés (inventaire Python et natif)."""
+    photos = tmp_path / "Photos"
+    originals = photos / "Originaux"
+    write(originals / "shot.bin", b"S" * 500)
+    write(photos / "copie.bin", b"S" * 500)
+    result = scan(ScanOptions(folder_a=photos, folder_b=originals, protect_b=True))
+    protected = [item for group in result.groups for item in group.items
+                 if item.path.is_relative_to(originals)]
+    assert protected and all(item.protected for item in protected)
+    plan = plan_deletions(result.groups)
+    assert all(not item.path.is_relative_to(originals) for _group, item in plan)
+
+
+def test_quarantine_skips_sensitive_restore_targets(tmp_path):
+    """F2 : un fichier dont la restauration serait refusée n'est pas mis en quarantaine."""
+    a, startup = tmp_path / "a", tmp_path / "Startup"
+    write(a / "keep.bin", b"K" * 100)
+    write(startup / "dex.bin", b"K" * 100)
+    result = scan(ScanOptions(folder_a=a, folder_b=startup))
+    assert result.groups
+    logs: list[tuple[str, str]] = []
+    report = apply_groups(result.groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path),
+                          Hooks(log=lambda lv, tx: logs.append((lv, tx))))
+    assert report.moved == 0 and len(report.skipped) == 1
+    assert (startup / "dex.bin").exists()
+    assert any("d'exécution automatique" in tx for _lv, tx in logs)
+
+
+def test_quarantine_skips_symlinked_sensitive_restore_target(tmp_path):
+    """F2 : le contrôle porte aussi sur le chemin résolu (lien vers Startup)."""
+    a = write(tmp_path / "a" / "keep.bin", b"K" * 50)
+    startup = tmp_path / "Startup"
+    target = write(startup / "dex.bin", b"K" * 50)
+    link = tmp_path / "b"
+    try:
+        link.symlink_to(startup, target_is_directory=True)
+    except OSError:
+        pytest.skip("liens symboliques indisponibles")
+    keeper = FileItem(a, "A", a.parent, 50, a.stat().st_mtime)
+    doomed = FileItem(link / "dex.bin", "B", link, 50, target.stat().st_mtime)
+    keeper.action, doomed.action = ACTION_KEEP, ACTION_DELETE
+    group = Group(1, KIND_EXACT, [keeper, doomed])
+    report = apply_groups([group], ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    assert report.moved == 0 and report.skipped == [doomed]
+    assert target.exists()
+
+
+def test_quarantine_stops_before_journal_limits_and_marks_rest_skipped(tmp_path, monkeypatch):
+    """F2 : le lot s'arrête avant les bornes ; le reste est ignoré et reste en place."""
+    a, b = tmp_path / "a", tmp_path / "b"
+    for index in range(5):
+        write(a / f"k{index}.bin", bytes([index]) * 100)
+        write(b / f"d{index}.bin", bytes([index]) * 100)
+    groups = scan(ScanOptions(folder_a=a, folder_b=b)).groups
+    assert len(groups) == 5
+    monkeypatch.setattr(actions, "MAX_JOURNAL_ROWS", 3)
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    assert report.moved == 3 and report.errors == 0
+    assert len(report.skipped) == 2
+    assert len(read_journal(report.journal)) <= 3
+    assert all(any(item is skipped for skipped in report.skipped)
+               for group in groups[3:] for item in group.items if item.action == ACTION_DELETE)
+    assert all((b / f"d{index}.bin").exists() for index in (3, 4))
+    assert actions.journal_is_trusted(report.journal)
+    undo = undo_journal(report.journal)
+    assert undo.restored == 3 and undo.errors == 0
+    assert all((b / f"d{index}.bin").exists() for index in range(5))
+
+
+def test_undo_refuses_relative_path_and_confines_foreign_journal(tmp_path):
+    """F3 : un chemin relatif est refusé ; un journal étranger reste sous le dossier choisi."""
+    chosen = tmp_path / "chosen"
+    chosen.mkdir()
+    qdir = tmp_path / "Quarantaine_20260101_000000"
+    inside = write(qdir / "A" / "inside.bin", b"in")
+    outside = write(qdir / "A" / "outside.bin", b"out")
+    journal = _fake_journal(qdir, [["relatif.bin", str(inside), "A", "2"]], None)
+    undo = undo_journal(journal, roots=[chosen], allow_foreign=True)
+    assert undo.restored == 0 and undo.skipped == 1
+    assert not (Path.cwd() / "relatif.bin").exists()
+    _fake_journal(qdir, [[str(chosen / "ok.bin"), str(inside), "A", "2"],
+                         [str(tmp_path / "dehors.bin"), str(outside), "A", "3"]], None)
+    undo = undo_journal(qdir / "journal.csv", roots=[chosen], allow_foreign=True)
+    assert undo.restored == 1 and undo.skipped == 1
+    assert (chosen / "ok.bin").read_bytes() == b"in"
+    assert not (tmp_path / "dehors.bin").exists()
+
+
+def test_journal_original_paths_are_absolute_when_scan_is_relative(tmp_path, monkeypatch):
+    """F3 : un scan en chemins relatifs écrit des originaux absolus, restaurables."""
+    monkeypatch.chdir(tmp_path)
+    write(tmp_path / "a" / "origin.bin", b"Z" * 200)
+    write(tmp_path / "b" / "copie.bin", b"Z" * 200)
+    result = scan(ScanOptions(folder_a=Path("a"), folder_b=Path("b")))
+    assert len(result.groups) == 1
+    report = apply_groups(result.groups,
+                          ApplyOptions(MODE_QUARANTINE, quarantine_parent=Path("q")))
+    rows = read_journal(report.journal)
+    assert rows and all(Path(row["chemin_original"]).is_absolute() for row in rows)
+    assert all(Path(row["chemin_quarantaine"]).is_absolute() for row in rows)
+    undo = undo_journal(report.journal)
+    assert undo.restored == 1 and undo.errors == 0
+    assert (tmp_path / "b" / "copie.bin").read_bytes() == b"Z" * 200
+
+
+def test_undo_foreign_journal_never_probes_unc_paths(tmp_path, monkeypatch):
+    """F4 : un chemin UNC du journal n'est jamais sondé avant le refus de confinement."""
+    chosen = tmp_path / "chosen"
+    chosen.mkdir()
+    qdir = tmp_path / "Quarantaine_20260101_000000"
+    qdir.mkdir()
+    unc = r"\\serveur\partage\payload.bin"
+    journal = _fake_journal(qdir, [[str(chosen / "x.bin"), unc, "A", "1", "", ""]], None)
+    calls: list[str] = []
+    real_lexists = os.path.lexists
+
+    def spy(path):
+        calls.append(os.fspath(path))
+        return real_lexists(path)
+
+    monkeypatch.setattr(actions.os.path, "lexists", spy)
+    report = undo_journal(journal, roots=[chosen], allow_foreign=True)
+    assert report.restored == 0 and report.skipped == 1
+    assert not any(str(path).startswith(("\\\\", "//")) or "serveur" in str(path)
+                   for path in calls)
+
+
+def test_undo_rejects_modified_signed_row_even_with_explicit_roots(tmp_path):
+    """F5 : un journal signé reste vérifié ligne par ligne même avec des racines explicites."""
+    a, b, groups = make_scene(tmp_path)
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    rows = read_journal(report.journal)
+    rows[0]["taille"] = str(int(rows[0]["taille"]) + 1)
+    with open(report.journal, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(actions.JOURNAL_COLUMNS))
+        writer.writeheader()
+        writer.writerows(rows)
+    undo = undo_journal(report.journal, roots=[a, b])
+    assert undo.restored == 1 and undo.skipped == 1 and undo.errors == 0
+
+
+def test_undo_rejects_modified_or_added_signed_rows(tmp_path):
+    """F5 : une ligne modifiée ou ajoutée sans signature valide est refusée."""
+    _a, b, groups = make_scene(tmp_path)
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    rows = read_journal(report.journal)
+    rows[0]["taille"] = str(int(rows[0]["taille"]) + 1)
+    extra = dict(rows[1])
+    extra["chemin_original"] = str(b / "forge.bin")
+    with open(report.journal, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(actions.JOURNAL_COLUMNS))
+        writer.writeheader()
+        writer.writerows([*rows, extra])
+    undo = undo_journal(report.journal)
+    assert undo.restored == 1 and undo.skipped == 2 and undo.errors == 0
+    assert not (b / "forge.bin").exists()
+
+
+def test_undo_rejects_meta_replayed_in_another_journal(tmp_path):
+    """F5 : un journal.meta.json authentique recopié ne valide pas les lignes d'un autre journal."""
+    _a, _b, groups = make_scene(tmp_path)
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    rows = read_journal(report.journal)
+    other = tmp_path / "Quarantaine_20270101_000000"
+    payload = write(other / "A" / "x.bin", b"payload")
+    shutil.copyfile(report.quarantine_dir / actions.JOURNAL_META_NAME,
+                    other / actions.JOURNAL_META_NAME)
+    target = tmp_path / "a" / "evil.bin"
+    row = [str(target), str(payload), "A", "7", "", "A/x.bin", rows[0]["signature"]]
+    with open(other / "journal.csv", "w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(actions.JOURNAL_COLUMNS)
+        writer.writerow(row)
+    assert not actions.journal_is_trusted(other / "journal.csv")
+    undo = undo_journal(other / "journal.csv")
+    assert undo.restored == 0 and undo.skipped == 1 and not target.exists()
+
+
+def test_hardlinked_keeper_is_not_a_valid_copy(tmp_path):
+    """F6 : deux chemins du même fichier ne sont pas deux exemplaires distincts."""
+    a = write(tmp_path / "a.bin", b"A" * 50)
+    b = tmp_path / "b.bin"
+    try:
+        os.link(a, b)
+    except OSError:
+        pytest.skip("liens physiques indisponibles")
+    keeper = FileItem(a, "A", tmp_path, 50, a.stat().st_mtime,
+                      digest=full_digest(a), digest_full=True)
+    item = FileItem(b, "B", tmp_path, 50, b.stat().st_mtime,
+                    digest=full_digest(b), digest_full=True)
+    keeper.action, item.action = ACTION_KEEP, ACTION_DELETE
+    group = Group(1, KIND_EXACT, [keeper, item])
+    assert actions.check_item(group, item, verify_content=True) == "aucun exemplaire conservé valide"
+    report = apply_groups([group], ApplyOptions(MODE_DELETE))
+    assert report.moved == 0 and a.exists() and b.exists()
+
+
+def test_truncated_journal_key_is_repaired(tmp_path):
+    """F7 : une clé vide ou tronquée est recréée et reste stable."""
+    key_path = actions.user_data_dir() / actions.JOURNAL_KEY_NAME
+    key_path.write_bytes(b"")
+    first = actions._journal_key()
+    assert first is not None and len(first) == 32
+    assert actions._journal_key() == first
+    assert key_path.read_bytes() == first
+
+
+def test_delete_rehashes_keeper_before_each_deletion(tmp_path, monkeypatch):
+    """P2 : le gardien est relu à chaque copie, sans cache qui masquerait une réécriture."""
+    keeper_path = write(tmp_path / "a.bin", b"K" * 40)
+    keeper = FileItem(keeper_path, "A", tmp_path, 40, keeper_path.stat().st_mtime,
+                      digest=full_digest(keeper_path), digest_full=True)
+    keeper.action = ACTION_KEEP
+    items = []
+    for index in range(3):
+        path = write(tmp_path / f"copy{index}.bin", b"K" * 40)
+        item = FileItem(path, "B", tmp_path, 40, path.stat().st_mtime,
+                        digest=full_digest(path), digest_full=True)
+        item.action = ACTION_DELETE
+        items.append(item)
+    group = Group(1, KIND_EXACT, [keeper, *items])
+    calls: list[Path] = []
+    real = actions._digest_matches
+
+    def counting(path, digest, cancel):
+        calls.append(path)
+        return real(path, digest, cancel)
+
+    monkeypatch.setattr(actions, "_digest_matches", counting)
+    report = apply_groups([group], ApplyOptions(MODE_DELETE))
+    assert report.moved == 3 and report.errors == 0
+    assert sum(1 for path in calls if path == keeper_path) == 3
+
+
+def test_keeper_rewritten_between_deletions_with_same_size_and_date_blocks_second(tmp_path):
+    """P2 : gardien réécrit entre deux suppressions (taille et date conservées) : 2e fichier ignoré."""
+    a, b = tmp_path / "a", tmp_path / "b"
+    write(a / "origin.bin", b"K" * 500)
+    write(b / "copie1.bin", b"K" * 500)
+    write(b / "copie2.bin", b"K" * 500)
+    result = scan(ScanOptions(folder_a=a, folder_b=b))
+    assert len(result.groups) == 1
+    group = result.groups[0]
+    keeper = a / "origin.bin"
+
+    def rewrite_keeper_after_first(n: int, total: int, label: str) -> None:
+        if n != 1:
+            return
+        st = keeper.stat()
+        keeper.write_bytes(b"Z" * 500)
+        os.utime(keeper, ns=(st.st_atime_ns, st.st_mtime_ns))
+
+    report = apply_groups([group], ApplyOptions(MODE_DELETE),
+                          Hooks(progress=rewrite_keeper_after_first))
+    remaining = [path for path in (b / "copie1.bin", b / "copie2.bin") if path.exists()]
+    assert len(remaining) == 1 and report.moved == 1
+    assert report.skipped and report.skipped[0].path == remaining[0]
+
+
+def test_apply_groups_refuses_when_global_apply_lock_is_held(tmp_path):
+    """F10 : un verrou unique par utilisateur empêche deux instances de supprimer les deux copies."""
+    from azimut.core.fsutil import FolderLockError, folder_lock
+
+    _a, b, groups = make_scene(tmp_path)
+    with folder_lock(actions.user_data_dir() / "dedup-apply"):
+        with pytest.raises(FolderLockError):
+            apply_groups(groups, ApplyOptions(MODE_DELETE))
+    assert all(item.path.exists() for group in groups for item in group.items)
+    assert (b / "copie_one.bin").exists()
+
+
+def test_undo_refuses_when_global_apply_lock_is_held(tmp_path):
+    """F10 : l'annulation partage le même verrou unique que l'application."""
+    from azimut.core.fsutil import FolderLockError, folder_lock
+
+    _a, _b, groups = make_scene(tmp_path)
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    with folder_lock(actions.user_data_dir() / "dedup-apply"):
+        with pytest.raises(FolderLockError):
+            undo_journal(report.journal)
+
+
+def test_undo_never_probes_external_stored_path(tmp_path, monkeypatch):
+    """F4 : un chemin de quarantaine extérieur n'est ni sondé ni renvoyé."""
+    chosen = tmp_path / "chosen"
+    chosen.mkdir()
+    qdir = tmp_path / "Quarantaine_20260101_000000"
+    qdir.mkdir()
+    outside = write(tmp_path / "hors" / "secret.bin", b"secret")
+    journal = _fake_journal(qdir, [[str(chosen / "x.bin"), str(outside), "A", "6", "", ""]], None)
+    calls: list[str] = []
+    real_lstat = os.lstat
+    real_lexists = os.path.lexists
+
+    def lstat_spy(path, *args, **kwargs):
+        calls.append(os.fspath(path))
+        return real_lstat(path, *args, **kwargs)
+
+    def lexists_spy(path):
+        calls.append(os.fspath(path))
+        return real_lexists(path)
+
+    monkeypatch.setattr(actions.os, "lstat", lstat_spy)
+    monkeypatch.setattr(actions.os.path, "lexists", lexists_spy)
+    report = undo_journal(journal, roots=[chosen], allow_foreign=True)
+    assert report.restored == 0 and report.skipped == 1
+    assert outside.exists()
+    assert not any(str(outside) == path or str(outside) in path for path in calls)
+
+
+def test_journal_bounds_a_logical_line_before_csv(tmp_path):
+    """M3 : une ligne logique géante lève ValueError avant la construction csv."""
+    medium = tmp_path / "medium.csv"
+    medium.write_text("chemin_original,chemin_quarantaine\n" + "a" * 70_000 + ",b\n",
+                      encoding="utf-8")
+    with pytest.raises(ValueError, match="trop longue"):
+        undo_journal(medium)
+
+
+def test_quarantine_fsync_error_keeps_file_in_place(tmp_path, monkeypatch):
+    """M5 : une vraie erreur d'E/S du journal empêche le déplacement."""
+    _a, b, groups = make_scene(tmp_path)
+    real_fsync = actions._fsync
+    calls = 0
+
+    def fail_on_row(fh):
+        nonlocal calls
+        calls += 1
+        if calls >= 2:                              # en-tête écrit, échec sur la ligne
+            raise OSError(errno.EIO, "erreur d'entrée/sortie")
+        return real_fsync(fh)
+
+    monkeypatch.setattr(actions, "_fsync", fail_on_row)
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    assert report.moved == 0 and report.errors > 0
+    assert all(item.path.exists() for group in groups for item in group.items)
+    assert (b / "copie_one.bin").exists()
+
+
+def test_quarantine_header_fsync_error_returns_report_without_moving(tmp_path, monkeypatch):
+    """M5 : un échec EIO dès l'en-tête renvoie un rapport en erreur, fichiers intacts."""
+    _a, b, groups = make_scene(tmp_path)
+
+    def fail_fsync(_fh):
+        raise OSError(errno.EIO, "erreur d'entrée/sortie")
+
+    monkeypatch.setattr(actions, "_fsync", fail_fsync)
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    assert report.errors == 1 and report.moved == 0
+    assert all(item.path.exists() for group in groups for item in group.items)
+    assert (b / "copie_one.bin").exists()
+
+
+def test_same_inode_different_dev_guard_keeps_both_when_keeper_disappears_on_rename(
+        tmp_path, monkeypatch):
+    """F6 : deux montages du même fichier sont détectés par renommage puis contrôle du gardien."""
+    a_dir, b_dir = tmp_path / "a", tmp_path / "b"
+    keeper_path = write(a_dir / "origin.bin", b"K" * 100)
+    item_path = write(b_dir / "copie.bin", b"K" * 100)
+    result = scan(ScanOptions(folder_a=a_dir, folder_b=b_dir))
+    assert len(result.groups) == 1
+    real_regular = actions._regular_stat
+    real_rename = os.rename
+    state = {"renamed": False}
+
+    def fake_regular(path):
+        if (Path(path) == keeper_path and state["renamed"]
+                and not os.path.lexists(item_path)):
+            return None                                  # même entrée vue par deux montages
+        stat_value = real_regular(path)
+        if stat_value is None:
+            return None
+        if Path(path) == keeper_path:
+            return types.SimpleNamespace(st_mode=stat_value.st_mode, st_dev=1, st_ino=4242,
+                                         st_size=stat_value.st_size, st_mtime=stat_value.st_mtime)
+        if Path(path) == item_path:
+            return types.SimpleNamespace(st_mode=stat_value.st_mode, st_dev=2, st_ino=4242,
+                                         st_size=stat_value.st_size, st_mtime=stat_value.st_mtime)
+        return stat_value
+
+    def fake_rename(src, dst):
+        outcome = real_rename(src, dst)
+        if Path(src) == item_path:
+            state["renamed"] = True
+        elif Path(dst) == item_path:
+            state["renamed"] = False
+        return outcome
+
+    monkeypatch.setattr(actions, "_regular_stat", fake_regular)
+    monkeypatch.setattr(actions.os, "rename", fake_rename)
+    report = apply_groups(result.groups, ApplyOptions(MODE_DELETE))
+    assert report.moved == 0 and len(report.skipped) == 1
+    assert keeper_path.exists() and item_path.exists()
+    assert not any(path.name.startswith(".azimut-ident-") for path in tmp_path.rglob("*"))
+
+
+def test_apply_groups_cancelled_during_cross_volume_copy(tmp_path, monkeypatch):
+    """P5 : l'annulation pendant une copie laisse la source et ne publie pas la destination."""
+    a, b = tmp_path / "a", tmp_path / "b"
+    write(a / "origin.bin", b"1" * 500)
+    source = write(b / "copie.bin", b"1" * 500)
+    groups = scan(ScanOptions(folder_a=a, folder_b=b)).groups
+    assert len(groups) == 1
+    real_link, real_replace = os.link, os.replace
+    real_copy = shutil.copyfileobj
+    state = {"cancel": False}
+
+    def no_link(path, target, *args, **kwargs):
+        raise OSError(errno.EXDEV, "volumes différents")
+
+    def exdev_source(path, target, *args, **kwargs):
+        if Path(path) == source:
+            raise OSError(errno.EXDEV, "volumes différents")
+        return real_replace(path, target, *args, **kwargs)
+
+    def cancel_after_first_block(src_handle, dst_handle, length=0):
+        real_copy(src_handle, dst_handle, length)
+        state["cancel"] = True
+
+    monkeypatch.setattr(fsutil.os, "link", no_link)
+    monkeypatch.setattr(fsutil.os, "replace", exdev_source)
+    monkeypatch.setattr(fsutil.shutil, "copyfileobj", cancel_after_first_block)
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path),
+                          Hooks(cancel=lambda: state["cancel"]))
+    monkeypatch.setattr(fsutil.os, "link", real_link)
+    monkeypatch.setattr(fsutil.os, "replace", real_replace)
+    monkeypatch.setattr(fsutil.shutil, "copyfileobj", real_copy)
+    assert report.cancelled is True and report.moved == 0
+    assert source.read_bytes() == b"1" * 500
+    assert read_journal(report.journal) == []
+    assert not any(path.name.startswith(".azimut-part-") for path in tmp_path.rglob("*"))
+
+
+def test_apply_quarantine_refuses_modified_source_before_move(tmp_path, monkeypatch):
+    """F8 : une source modifiée après l'empreinte n'est pas déplacée."""
+    _a, b, groups = make_scene(tmp_path)
+    doomed = b / "copie_one.bin"
+    real_digest = actions.full_digest
+
+    def digest_then_modify(path, cancel=None):
+        digest = real_digest(path, cancel)
+        if Path(path) == doomed:
+            doomed.write_bytes(b"nouvelle version")
+        return digest
+
+    monkeypatch.setattr(actions, "full_digest", digest_then_modify)
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    assert report.errors > 0 and report.moved == 1       # l'autre groupe reste traité
+    assert doomed.read_bytes() == b"nouvelle version"
+    assert not (report.quarantine_dir / "B" / "copie_one.bin").exists()
+
+
+def test_apply_groups_calls_kept_once_per_group(tmp_path, monkeypatch):
+    """P4 : le calcul des exemplaires gardés n'est plus refait pour chaque fichier."""
+    _a, _b, groups = make_scene(tmp_path)
+    calls = 0
+    original = Group.kept
+
+    def counting(self):
+        nonlocal calls
+        calls += 1
+        return original(self)
+
+    monkeypatch.setattr(Group, "kept", counting)
+    report = apply_groups(groups, ApplyOptions(MODE_DELETE))
+    assert report.moved == 2
+    assert calls == len(groups)
+
+
+def test_bounded_journal_lines_ignores_commas_inside_quotes():
+    import io
+    line = 'a,"' + ("," * 4096) + '",b\n'
+    assert list(actions._bounded_journal_lines(io.StringIO(line))) == [line]
+    with pytest.raises(ValueError):
+        list(actions._bounded_journal_lines(io.StringIO(",".join(["x"] * 5000) + "\n")))
+
+
+def test_journal_is_trusted_loads_hmac_key_once(tmp_path, monkeypatch):
+    a, b = tmp_path / "a", tmp_path / "b"
+    write(a / "keep.bin", b"X" * 40)
+    for index in range(3):
+        write(b / f"copy{index}.bin", b"X" * 40)
+    result = scan(ScanOptions(folder_a=a, folder_b=b))
+    report = apply_groups(result.groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    assert report.moved == 3 and report.errors == 0
+    original = actions._journal_key
+    calls: list[bytes] = []
+
+    def counting():
+        key = original()
+        calls.append(key)
+        return key
+
+    monkeypatch.setattr(actions, "_journal_key", counting)
+    assert actions.journal_is_trusted(report.journal) is True
+    assert len(calls) == 1                 # métadonnées et lignes partagent la même clé
+    calls.clear()
+    undo = undo_journal(report.journal)
+    assert undo.restored == 3 and undo.errors == 0
+    assert len(calls) == 1
+
+
+def test_quarantine_journal_records_actual_source_size(tmp_path, monkeypatch):
+    a, b = tmp_path / "a", tmp_path / "b"
+    write(a / "keep.bin", b"Y" * 40)
+    write(b / "delete.bin", b"Y" * 40)
+    result = scan(ScanOptions(folder_a=a, folder_b=b))
+    original_check = actions.check_item
+
+    def check(group, item, *args, **kwargs):
+        reason = original_check(group, item, *args, **kwargs)
+        if reason is None:
+            item.size = 1                  # simule un écart entre l'élément et l'état relevé
+        return reason
+
+    monkeypatch.setattr(actions, "check_item", check)
+    report = apply_groups(result.groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    assert report.moved == 1 and report.errors == 0
+    rows = actions._read_journal_rows(report.journal)
+    assert len(rows) == 1 and rows[0]["taille"] == "40"
+    undo = undo_journal(report.journal)
+    assert undo.restored == 1 and undo.errors == 0
+    assert (b / "delete.bin").read_bytes() == b"Y" * 40
+
+
+def test_dedup_double_click_revalidates_symlink_target(tmp_path, monkeypatch):
+    from azimut.modules.dedup import window as dedup_window
+    from azimut.modules.dedup.dedup_widgets import ROLE
+    from azimut.modules.dedup.model import FileItem
+
+    opened: list[Path] = []
+
+    class Desktop:
+        @staticmethod
+        def openUrl(url) -> bool:
+            opened.append(Path(url.toLocalFile()))
+            return True
+
+    class Index:
+        def __init__(self, item):
+            self.item = item
+
+        def siblingAtColumn(self, _column):
+            return self
+
+        def data(self, role=0):
+            return self.item if role == ROLE else None
+
+    class FakeSelf:
+        preview_a = preview_b = None
+
+        def __init__(self):
+            self.said: list[tuple] = []
+
+        def _say(self, *args):
+            self.said.append(args)
+
+    monkeypatch.setattr(dedup_window, "QDesktopServices", Desktop)
+    evil = tmp_path / "evil.desktop"
+    evil.write_text("[Desktop Entry]\nExec=x\n", encoding="utf-8")
+    link = tmp_path / "photo.jpg"
+    try:
+        link.symlink_to(evil)
+    except OSError:
+        pytest.skip("liens symboliques indisponibles")
+    item = FileItem(link, "A", tmp_path, 10, 0.0)
+    fake = FakeSelf()
+    dedup_window.DedupWindow._on_double_click(fake, Index(item))
+    assert opened[-1].resolve() == tmp_path.resolve()
+    real = tmp_path / "real.jpg"
+    real.write_bytes(b"image")
+    link.unlink()
+    link.symlink_to(real)
+    dedup_window.DedupWindow._on_double_click(fake, Index(item))
+    assert opened[-1].resolve() == real.resolve()

@@ -1,0 +1,116 @@
+# Re-signe toutes les douze heures le catalogue de fraîcheur du dernier manifeste publié.
+# Les releases sont immuables : le catalogue est publié sur la branche dédiée
+# `update-catalog-data`, servie par raw.githubusercontent.com et vérifiée par sa
+# signature Ed25519 côté client. Le secret de signature est isolé dans l'environnement
+# `release-catalog` (restreint à main, sans approbation manuelle pour que la tâche
+# planifiée puisse s'exécuter).
+name: refresh-update-catalog
+
+on:
+  schedule:
+    - cron: "23 */12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-update-catalog
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Re-signer le catalogue de fraîcheur
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    environment: release-catalog
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803   # v6.1.0
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - name: Préparer l'outil de signature
+        run: |
+          set -euo pipefail
+          python -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
+          python -m venv .release-venv
+          .release-venv/bin/pip install --disable-pip-version-check --no-cache-dir \
+            --only-binary=:all: --require-hashes -r packaging/requirements-signing.txt
+
+      - name: Vérifier le secret de signature
+        env:
+          RELEASE_GATE: ${{ vars.AZIMUT_RELEASE_GATE }}
+          SIGNING_KEY: ${{ secrets.AZIMUT_UPDATE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ "${RELEASE_GATE:-}" != "1" ]; then
+            echo "::error::Variable AZIMUT_RELEASE_GATE=1 absente."
+            exit 1
+          fi
+          if [ -z "${SIGNING_KEY:-}" ]; then
+            echo "::error::Secret AZIMUT_UPDATE_SIGNING_KEY absent de l'environnement release-catalog."
+            exit 1
+          fi
+
+      - name: Télécharger le dernier manifeste publié
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name)"
+          test -n "$TAG"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          mkdir -p build/release
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern update.json --pattern update.json.sig \
+            --dir build/release --clobber
+          .release-venv/bin/python - <<'PY'
+          from pathlib import Path
+          from azimut.core.updates.manifest import parse_manifest
+
+          release = Path("build/release")
+          parse_manifest((release / "update.json").read_bytes(),
+                         (release / "update.json.sig").read_bytes())
+          PY
+
+      - name: Générer et signer le catalogue
+        env:
+          AZIMUT_UPDATE_SIGNING_KEY: ${{ secrets.AZIMUT_UPDATE_SIGNING_KEY }}
+          AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY: ${{ secrets.AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/publish
+          .release-venv/bin/python packaging/make_update_catalog.py \
+            --manifest build/release/update.json \
+            --output build/publish/update-catalog.json
+          KEY_ID="$(.release-venv/bin/python -c 'from azimut.core.updates.keys import CATALOG_SIGNING_KEY_ID; print(CATALOG_SIGNING_KEY_ID)')"
+          args=(--manifest build/publish/update-catalog.json
+                --output build/publish/update-catalog.json.sig
+                --key-id "$KEY_ID")
+          if [ -n "${AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY:-}" ]; then
+            args+=(--key-env AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY
+                   --key-env AZIMUT_UPDATE_SIGNING_KEY)
+          else
+            args+=(--key-env AZIMUT_UPDATE_SIGNING_KEY)
+          fi
+          .release-venv/bin/python packaging/sign_update_manifest.py "${args[@]}"
+
+      - name: Publier le catalogue sur la branche update-catalog-data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Une release publiée pendant la re-signature rendrait ce catalogue périmé :
+          # on refuse de l'écraser sur la branche (le prochain passage le régénère).
+          LATEST="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name)"
+          if [ "$LATEST" != "$TAG" ]; then
+            echo "::error::La dernière release a changé ($TAG -> $LATEST) pendant la re-signature : catalogue non publié."
+            exit 1
+          fi
+          .release-venv/bin/python packaging/publish_update_catalog.py \
+            --source-dir build/publish --repository "$GITHUB_REPOSITORY"

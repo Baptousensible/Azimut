@@ -127,6 +127,48 @@ def test_long_utf8_names_are_bounded_and_unique(tmp_path):
     assert engine.is_partial_file(part)
 
 
+def test_disk_shortfalls_reads_each_image_once_and_honors_cancel(tmp_path, monkeypatch):
+    calls: list[Path] = []
+    monkeypatch.setattr(engine.imaging, "image_info",
+                        lambda path: calls.append(path) or ((1000, 1000), False))
+    monkeypatch.setattr(engine.shutil, "disk_usage", lambda _path: SimpleNamespace(free=10**15))
+    png = profiles.get_profile("image_png")
+    items = [SourceItem(tmp_path / f"a{i}.tif", None, "image", 1000) for i in range(3)]
+    out = tmp_path / "out"
+    assert engine.disk_shortfalls(items, out, profiles={"image": png}) == []
+    assert len(calls) == 3
+    calls.clear()
+    seen = 0
+
+    def cancel():
+        nonlocal seen
+        seen += 1
+        return seen > 2
+
+    assert engine.disk_shortfalls(items, out, profiles={"image": png}, cancel=cancel) == []
+    assert len(calls) == 2
+
+
+def test_disk_shortfalls_reads_a_jpeg_once_for_a_lossless_output(tmp_path, monkeypatch):
+    """Un JPEG vers PNG ne doit pas être ouvert deux fois (dimensions puis orientation EXIF)."""
+    Image = pytest.importorskip("PIL.Image")
+    src = tmp_path / "a.jpg"
+    Image.new("RGB", (64, 48), (120, 80, 40)).save(src)
+    calls: list[Path] = []
+    real = engine.imaging.image_info
+
+    def counting(path: Path):
+        calls.append(path)
+        return real(path)
+
+    monkeypatch.setattr(engine.imaging, "image_info", counting)
+    monkeypatch.setattr(engine.shutil, "disk_usage", lambda _path: SimpleNamespace(free=10**15))
+    item = SourceItem(src, None, "image", src.stat().st_size)
+    png = profiles.get_profile("image_png")
+    assert engine.disk_shortfalls([item], tmp_path / "out", profiles={"image": png}) == []
+    assert calls == [src]
+
+
 def test_disk_shortfalls_uses_output_profiles(tmp_path, monkeypatch):
     free = 100 * 1024 * 1024
     monkeypatch.setattr(engine.shutil, "disk_usage", lambda _path: SimpleNamespace(free=free))
@@ -350,6 +392,84 @@ def test_check_output_rejects_short_or_illisible_output(tmp_path):
     assert short._check_output("x.mp4", tmp, 5.0) is None
     ill = Fake(ProcessResult(1, "", "bad"))
     assert ill._check_output("x.mp4", tmp, 10.0) == "fichier de sortie illisible"
+
+
+def test_output_inside_source_detects_default_output_inside_source(tmp_path, monkeypatch):
+    root = tmp_path / "Album"
+    root.mkdir()
+    item = SourceItem(root / "a.jpg", root, "image", 1)
+    assert engine.output_inside_source(None, [item]) is None       # « Album_Converted » voisin
+    monkeypatch.setattr(engine, "default_output_dir", lambda r: r / "_Converted")
+    assert engine.output_inside_source(None, [item]) == root
+
+
+def test_output_symlink_cannot_escape_output_folder(tmp_path, qapp):
+    src = tmp_path / "src"
+    (src / "sub").mkdir(parents=True)
+    (src / "sub" / "x.png").write_bytes(b"data")
+    out = tmp_path / "out"
+    out.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    try:
+        (out / "sub").symlink_to(outside, target_is_directory=True)
+    except OSError:
+        pytest.skip("liens symboliques indisponibles")
+    item = engine.scan_inputs([str(src)]).items[0]
+    job = engine.plan_jobs([item], _by_kind(), out, ALL_ENC)[0]
+    assert job.state == engine.STATE_ERROR and job.dest is None
+    assert list(outside.iterdir()) == []
+
+    # Le lien peut apparaître après la planification : le worker refuse avant toute écriture.
+    from azimut.modules.convert.workers import ConvertOptions, ConvertWorker
+    out2 = tmp_path / "out2"
+    out2.mkdir()
+    job2 = engine.plan_jobs([item], _by_kind(), out2, ALL_ENC)[0]
+    assert job2.dest is not None and job2.output_base == out2
+    (out2 / "sub").symlink_to(outside, target_is_directory=True)
+    worker = ConvertWorker([], _by_kind(), out2, Path("ffmpeg"), Path("ffprobe"), ALL_ENC,
+                           options=ConvertOptions(takeout=False, memory_guard=False))
+    assert worker._convert_one(job2) == "error" and job2.state == engine.STATE_ERROR
+    assert list(outside.iterdir()) == []
+    part = tmp_path / "part.avif"
+    part.write_bytes(b"new")
+    with pytest.raises(OSError):
+        worker._publish(job2, part, out2 / "sub" / "x.avif")
+    assert list(outside.iterdir()) == [] and part.exists()
+
+    # Chaque porte d'entrée d'écriture refuse un lien apparu après la planification.
+    def linked_job(profile):
+        suffix = getattr(profile, "out_ext", "") or ".bin"
+        return engine.Job(0, SourceItem(src / "sub" / "x.png", src, "image", 3), profile,
+                          dest=out2 / "sub" / f"x{suffix}", output_base=out2)
+
+    entries = (
+        (profiles.get_profile("image_avif"), lambda j: worker._convert_image(j, None)),
+        (profiles.get_profile("image_heic"), lambda j: worker._convert_heic(j)),
+        (profiles.get_profile("video_mp4_h264"), lambda j: worker._convert_stream(j, None)),
+        (profiles.get_profile("image_avif"), lambda j: worker._copy(j, j.dest, "test")),
+        (profiles.get_profile("image_avif"), lambda j: worker._keep_source(j)),
+    )
+    for profile, call in entries:
+        j = linked_job(profile)
+        assert call(j) == "error" and j.state == engine.STATE_ERROR
+        assert list(outside.iterdir()) == []
+    j = linked_job(profiles.get_profile("image_avif"))
+    tmp_file = tmp_path / "tmp.bin"
+    tmp_file.write_bytes(b"x")
+    assert worker._finish(j, tmp_file, 0.0) == "error" and j.state == engine.STATE_ERROR
+    assert not tmp_file.exists() and list(outside.iterdir()) == []
+
+    # ExifTool ne doit pas écrire dans un dossier temporaire devenu hors périmètre.
+    worker._exiftool = Path("exiftool")
+    j = linked_job(profiles.get_profile("image_avif"))
+    before = worker._metadata_skipped
+    worker._copy_metadata(j.item.path, j.dest, job=j)
+    assert worker._metadata_skipped == before + 1 and list(outside.iterdir()) == []
+    jv = linked_job(profiles.get_profile("video_mp4_h264"))
+    before = worker._metadata_skipped
+    worker._copy_location(jv.item.path, jv.dest, job=jv)
+    assert worker._metadata_skipped == before + 1 and list(outside.iterdir()) == []
 
 
 def test_output_inside_source_resolves_symlinks(tmp_path):
@@ -593,3 +713,525 @@ def test_invalid_file_date_is_displayed_safely():
     assert _format_file_date(float("inf")) == "—"
     assert _format_file_date(-5) == "—"
     assert _format_file_date(0) == "—"
+
+
+# ── Lot S4b : annulation, durée, sonde en cache, manifeste, liste des problèmes ──
+def test_copy_metadata_propagates_cancellation(tmp_path):
+    from azimut.modules.convert.workers import ConvertWorker
+
+    class Fake(ConvertWorker):
+        def __init__(self):
+            super().__init__([], {}, None, Path("ffmpeg"), Path("ffprobe"), ALL_ENC,
+                             exiftool=Path("exiftool"))
+
+        def run_process(self, cmd, **kwargs):
+            return ProcessResult(-1, "", "", cancelled=True)
+
+    source = tmp_path / "a.jpg"
+    source.write_bytes(b"source")
+    target = tmp_path / "b.png"
+    target.write_bytes(b"target")
+    with pytest.raises(CancelledError):
+        Fake()._copy_metadata(source, target)
+    assert target.read_bytes() == b"target"
+
+
+def test_inject_treats_cancelled_exiftool_as_cancelled(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from azimut.modules.convert import workers as workers_module
+
+    out = tmp_path / "out"
+    out.mkdir()
+    source = tmp_path / "a.jpg"
+    source.write_bytes(b"source")
+    final = out / "a.jpg"
+    final.write_bytes(b"new")
+    job = Job(0, SourceItem(source, tmp_path, "image", 6), profiles.get_profile("image_jpeg"),
+              dest=final, final=final, output_base=out)
+    sidecar = SimpleNamespace(has_gps=False)
+
+    def fake_inject(path, sidecar, *, tz, entries, exiftool, run, log):
+        run(["exiftool"])
+        return SimpleNamespace(written=False, unavailable=False)
+
+    monkeypatch.setattr(workers_module.tk, "inject_sidecar", fake_inject)
+
+    class Fake(workers_module.ConvertWorker):
+        def __init__(self):
+            super().__init__([], {}, out, Path("ffmpeg"), Path("ffprobe"), ALL_ENC,
+                             options=workers_module.ConvertOptions(takeout=True, memory_guard=False),
+                             exiftool=Path("exiftool"))
+
+        def run_process(self, cmd, **kwargs):
+            return ProcessResult(-1, "", "", cancelled=True)
+
+    with pytest.raises(CancelledError):
+        Fake()._inject(job, sidecar)
+
+
+def test_inject_propagates_cancellation_when_exiftool_returns_normally(tmp_path, monkeypatch):
+    from azimut.modules.convert import workers as workers_module
+
+    out = tmp_path / "out"
+    out.mkdir()
+    source = tmp_path / "a.jpg"
+    source.write_bytes(b"source")
+    final = out / "a.jpg"
+    final.write_bytes(b"new")
+    job = Job(0, SourceItem(source, tmp_path, "image", 6), profiles.get_profile("image_jpeg"),
+              dest=final, final=final, output_base=out)
+    sidecar = SimpleNamespace(has_gps=False)
+
+    class Fake(workers_module.ConvertWorker):
+        def __init__(self):
+            super().__init__([], {}, out, Path("ffmpeg"), Path("ffprobe"), ALL_ENC,
+                             options=workers_module.ConvertOptions(takeout=True, memory_guard=False),
+                             exiftool=Path("exiftool"))
+
+        def run_process(self, cmd, **kwargs):
+            return ProcessResult(0, "", "")
+
+    worker = Fake()
+
+    def fake_inject(path, sidecar, *, tz, entries, exiftool, run, log):
+        worker.cancel()
+        return SimpleNamespace(written=True, unavailable=False)
+
+    monkeypatch.setattr(workers_module.tk, "inject_sidecar", fake_inject)
+    with pytest.raises(CancelledError):
+        worker._inject(job, sidecar)
+    assert final.exists()
+
+
+def test_cancel_during_inject_removes_output_even_when_inject_returns_true(tmp_path):
+    from azimut.modules.convert.workers import ConvertOptions, ConvertWorker
+
+    src = tmp_path / "in"
+    src.mkdir()
+    source = src / "a.jpg"
+    source.write_bytes(b"source")
+    out = tmp_path / "out"
+    out.mkdir()
+    profile = profiles.get_profile("image_jpeg")
+    item = SourceItem(source, src, "image", source.stat().st_size)
+    job = Job(0, item, profile, dest=out / "a.jpg", output_base=out)
+
+    class Fake(ConvertWorker):
+        def __init__(self):
+            super().__init__([item], {"image": profile}, out, Path("ffmpeg"), Path("ffprobe"), ALL_ENC,
+                             options=ConvertOptions(takeout=True, memory_guard=False),
+                             exiftool=Path("exiftool"))
+
+        def _sidecar_for(self, item):
+            return object()
+
+        def _convert_image(self, job, sidecar):
+            job.dest.write_bytes(b"converted")
+            job.final = job.dest
+            self._set_state(job, engine.STATE_DONE, 100)
+            return "ok"
+
+        def _inject(self, job, sidecar):
+            self.cancel()
+            return True
+
+    worker = Fake()
+    with pytest.raises(CancelledError):
+        worker._convert_one(job)
+    assert job.final is None and job.state == engine.STATE_CANCELLED
+    assert not job.dest.exists()
+    manifests: dict[Path, dict] = {out: {}}
+    worker._save_manifests([job], manifests)
+    assert engine.load_manifest(out) == {} and manifests[out] == {}
+
+
+def test_cancel_during_inject_removes_output_and_next_pass_is_pending(tmp_path, qapp):
+    from azimut.modules.convert.workers import ConvertOptions, ConvertWorker
+
+    src = tmp_path / "in"
+    src.mkdir()
+    source = src / "a.jpg"
+    source.write_bytes(b"source")
+    out = tmp_path / "out"
+    out.mkdir()
+    profile = profiles.get_profile("image_jpeg")
+    item = SourceItem(source, src, "image", source.stat().st_size)
+    job = Job(0, item, profile, dest=out / "a.jpg", output_base=out)
+
+    class Fake(ConvertWorker):
+        def __init__(self):
+            super().__init__([item], {"image": profile}, out, Path("ffmpeg"), Path("ffprobe"), ALL_ENC,
+                             options=ConvertOptions(takeout=True, memory_guard=False),
+                             exiftool=Path("exiftool"))
+
+        def _sidecar_for(self, item):
+            return object()
+
+        def _convert_image(self, job, sidecar):
+            job.dest.write_bytes(b"converted")
+            job.final = job.dest
+            self._set_state(job, engine.STATE_DONE, 100)
+            return "ok"
+
+        def _inject(self, job, sidecar):
+            raise CancelledError()
+
+    worker = Fake()
+    with pytest.raises(CancelledError):
+        worker._convert_one(job)
+    assert job.final is None and job.state == engine.STATE_CANCELLED
+    assert not job.dest.exists()
+    manifests: dict[Path, dict] = {out: {}}
+    worker._save_manifests([job], manifests)
+    assert engine.load_manifest(out) == {} and manifests[out] == {}
+    planned = engine.plan_jobs([item], {"image": profile}, out, ALL_ENC, check_disk=False,
+                               manifests={out: engine.load_manifest(out)})
+    assert planned[0].state == engine.STATE_PENDING
+
+
+def test_check_output_flags_short_duration_as_problem(tmp_path):
+    from azimut.modules.convert.workers import ConvertWorker
+
+    class Fake(ConvertWorker):
+        def __init__(self, result):
+            super().__init__([], {}, None, Path("ffmpeg"), Path("ffprobe"), ALL_ENC)
+            self.result = result
+
+        def run_process(self, cmd, **kwargs):
+            return self.result
+
+    item = SourceItem(tmp_path / "film.mkv", tmp_path, "video", 10)
+    job = Job(0, item, profiles.get_profile("video_mp4_h264"))
+    tmp = tmp_path / "x.part.mp4"
+    warning = Fake(ProcessResult(0, "60\n", ""))
+    assert warning._check_output("film.mkv", tmp, 100.0, job=job) is None
+    assert warning._problems == [("DUREE_COURTE", "film.mkv")]
+    close = Fake(ProcessResult(0, "99.5\n", ""))
+    assert close._check_output("film.mkv", tmp, 100.0, job=job) is None
+    assert close._problems == []
+    unknown = Fake(ProcessResult(0, "N/A\n", ""))
+    assert unknown._check_output("film.mkv", tmp, 100.0, job=job) is None
+    assert unknown._problems == [("DUREE_INCONNUE", "film.mkv")]
+
+
+def test_passthrough_probe_verdict_is_cached_by_size_and_mtime(tmp_path):
+    from azimut.modules.convert.workers import ConvertWorker
+
+    src = tmp_path / "a.webm"
+    src.write_bytes(b"one")
+    item = SourceItem(src, None, "video", src.stat().st_size)
+    profile = profiles.get_profile("video_webm_av1")
+    job = Job(0, item, profile)
+    job.passthrough = True
+
+    class Fake(ConvertWorker):
+        def __init__(self):
+            super().__init__([], {}, None, Path("ffmpeg"), Path("ffprobe"), ALL_ENC)
+            self.probes = 0
+            self.statuses: list[str] = []
+            self.status.connect(self.statuses.append)
+
+        def _media_probe(self, source):
+            self.probes += 1
+            return MediaProbe(video_codec="av1", format_name="matroska,webm",
+                              audio=[{"codec_name": "opus", "channels": 2}], audio_total=1)
+
+    worker = Fake()
+    worker._verify_passthrough_jobs([job])
+    assert worker.probes == 1 and job.passthrough and worker.statuses
+    assert worker._passthrough_problem(job) is None
+    assert worker.probes == 1
+    src.write_bytes(b"two-longer")
+    assert worker._passthrough_problem(job) is None
+    assert worker.probes == 2
+
+
+def test_probe_failure_warns_records_problem_and_refuses_stream_copy(tmp_path):
+    from azimut.modules.convert.workers import ConvertOptions, ConvertWorker
+
+    out = tmp_path / "out"
+    out.mkdir()
+    src = tmp_path / "film.mkv"
+    src.write_bytes(b"video")
+    item = SourceItem(src, tmp_path, "video", src.stat().st_size)
+    video_copy = profiles.get_profile("video_mkv_original")
+    audio_copy = replace(profiles.get_profile("audio_mp3"), audio_copy=True)
+
+    class Fake(ConvertWorker):
+        def __init__(self):
+            super().__init__([], {}, out, Path("ffmpeg"), Path("ffprobe"), ALL_ENC,
+                             options=ConvertOptions(memory_guard=False))
+            self.calls: list[list[str]] = []
+            self.logs: list[tuple[str, str]] = []
+            self.log.connect(lambda level, text: self.logs.append((level, text)))
+
+        def _media_probe(self, source):
+            return None
+
+        def run_process(self, cmd, **kwargs):
+            self.calls.append([str(part) for part in cmd])
+            return ProcessResult(0, "", "")
+
+    for profile in (video_copy, audio_copy):
+        job = Job(0, item, profile, dest=out / f"film{profile.out_ext or '.mkv'}", output_base=out)
+        worker = Fake()
+        assert worker._convert_stream(job, None) == "error"
+        assert job.state == engine.STATE_ERROR
+        assert worker._problems == [("SONDE", "film.mkv")]
+        assert worker.calls == []
+        assert any(level == "WARN" and "sonde FFprobe en échec" in text for level, text in worker.logs)
+        assert any(level == "ERR" and "copie de flux refusée" in text for level, text in worker.logs)
+
+    job = Job(0, item, profiles.get_profile("video_mp4_h264"), dest=out / "film.mp4", output_base=out)
+
+    class Continue(Fake):
+        def _probe_duration(self, source):
+            return 10.0
+
+        def run_process(self, cmd, **kwargs):
+            self.calls.append([str(part) for part in cmd])
+            return ProcessResult(1, "", "Invalid data found when processing input")
+
+    worker = Continue()
+    assert worker._convert_stream(job, None) != "ok"
+    assert worker._problems == [("SONDE", "film.mkv")]
+    assert any(level == "WARN" and "sonde FFprobe en échec" in text for level, text in worker.logs)
+    assert worker.calls and any(Path(cmd[0]).name.startswith("ffmpeg") for cmd in worker.calls)
+
+
+def test_probe_failure_copy_refusal_records_one_problem_without_ffmpeg(qapp, tmp_path, monkeypatch):
+    from azimut.modules.convert.workers import ConvertOptions, ConvertWorker
+
+    out = tmp_path / "out"
+    out.mkdir()
+    src = tmp_path / "in"
+    src.mkdir()
+    source = src / "film.mkv"
+    source.write_bytes(b"video")
+    profile = profiles.get_profile("video_mp4_original")
+    item = SourceItem(source, src, "video", source.stat().st_size)
+    job = Job(0, item, profile, dest=out / "film.mp4", output_base=out)
+
+    class Fake(ConvertWorker):
+        def _media_probe(self, source):
+            return None
+
+        def run_process(self, cmd, **kwargs):
+            raise AssertionError("aucun sous-processus ne doit être lancé")
+
+    monkeypatch.setattr(engine, "plan_jobs", lambda *a, **k: [job])
+    worker = Fake([item], {"video": profile}, out, Path("ffmpeg"), Path("ffprobe"), ALL_ENC,
+                  options=ConvertOptions(memory_guard=False, deinterlace=False))
+    worker.do_work()
+    assert worker.error_count == 1 and job.state == engine.STATE_ERROR
+    problems = next(out.glob("*problemes.txt")).read_text(encoding="utf-8")
+    assert problems.count("film.mkv") == 1
+    assert "SONDE\tfilm.mkv" in problems and "ERREUR\t" not in problems
+
+
+def test_video_stops_retrying_after_two_short_output_verdicts(tmp_path):
+    from azimut.modules.convert.workers import ConvertOptions, ConvertWorker
+
+    out = tmp_path / "out"
+    out.mkdir()
+    src = tmp_path / "film.mkv"
+    src.write_bytes(b"video")
+    profile = profiles.get_profile("video_mp4_h264")
+    item = SourceItem(src, tmp_path, "video", src.stat().st_size)
+    job = Job(0, item, profile, dest=out / "film.mp4", output_base=out)
+
+    class Fake(ConvertWorker):
+        def __init__(self):
+            super().__init__([], {}, out, Path("ffmpeg"), Path("ffprobe"), ALL_ENC,
+                             options=ConvertOptions(memory_guard=False))
+            self.encodings = 0
+            self.logs: list[tuple[str, str]] = []
+            self.log.connect(lambda level, text: self.logs.append((level, text)))
+
+        def _media_probe(self, source):
+            return MediaProbe(duration=1000.0, width=640, height=480, video_codec="h264",
+                              format_name="matroska,webm")
+
+        def run_process(self, cmd, **kwargs):
+            if Path(str(cmd[0])).name.startswith("ffprobe"):
+                return ProcessResult(0, "100\n", "")
+            self.encodings += 1
+            return ProcessResult(0, "", "")
+
+    worker = Fake()
+    assert worker._convert_stream(job, None) == "error"
+    assert job.state == engine.STATE_ERROR
+    assert worker.encodings == 2
+    assert any(level == "ERR" and "sortie trop courte à deux reprises" in text
+               for level, text in worker.logs)
+
+
+def test_manifest_periodic_flush_writes_all_pending_jobs(qapp, tmp_path, monkeypatch):
+    from azimut.modules.convert.workers import ConvertOptions, ConvertWorker
+
+    out = tmp_path / "out"
+    out.mkdir()
+    src = tmp_path / "in"
+    src.mkdir()
+    profile = profiles.get_profile("image_jpeg")
+    jobs: list[Job] = []
+    for index in range(25):
+        source = src / f"img{index}.jpg"
+        source.write_bytes(b"x")
+        jobs.append(Job(index, SourceItem(source, src, "image", 1), profile,
+                        dest=out / f"img{index}.jpg", output_base=out))
+    snapshots: list[int] = []
+
+    class Fake(ConvertWorker):
+        def _convert_one(self, job):
+            job.dest.write_bytes(b"out")
+            job.final = job.dest
+            self._set_state(job, engine.STATE_DONE, 100)
+            return "ok"
+
+        def _save_manifests(self, jobs, manifests, *, only_job=None):
+            if only_job is not None:
+                count = 1 if isinstance(only_job, Job) else len(list(only_job))
+                snapshots.append(count)
+            return ConvertWorker._save_manifests(self, jobs, manifests, only_job=only_job)
+
+    monkeypatch.setattr(engine, "plan_jobs", lambda *a, **k: jobs)
+    worker = Fake([j.item for j in jobs], {"image": profile}, out, Path("ffmpeg"), Path("ffprobe"),
+                  ALL_ENC, options=ConvertOptions(memory_guard=False))
+    stats = worker.do_work()
+    assert worker.error_count == 0 and stats["missing"] == 0
+    assert snapshots[0] == 25
+    assert len(engine.load_manifest(out)) == 25
+
+
+def test_copy_file_keeps_dates_and_makes_readonly_source_writable(tmp_path):
+    import stat
+    from azimut.modules.convert.workers import ConvertWorker
+
+    source = tmp_path / "source.bin"
+    source.write_bytes(b"payload")
+    try:
+        os.chmod(source, 0o444)
+    except OSError:
+        pytest.skip("droits en lecture seule indisponibles")
+    os.utime(source, (1_600_000_000, 1_600_000_000))
+    target = tmp_path / "target.bin"
+    worker = ConvertWorker([], {}, None, Path("ffmpeg"), Path("ffprobe"), ALL_ENC)
+    try:
+        worker._copy_file(source, target)
+        mode = stat.S_IMODE(target.stat().st_mode)
+        if os.name == "posix":
+            assert mode & 0o777 == 0o644
+        assert mode & stat.S_IWUSR and not mode & (stat.S_ISUID | stat.S_ISGID | stat.S_ISVTX)
+        assert target.stat().st_mtime_ns == source.stat().st_mtime_ns == 1_600_000_000_000_000_000
+        with open(target, "ab"):
+            pass
+        assert target.read_bytes() == b"payload"
+    finally:
+        os.chmod(source, 0o644)
+
+
+def test_copy_file_strips_special_permission_bits(tmp_path):
+    import stat
+    from azimut.modules.convert.workers import ConvertWorker
+
+    source = tmp_path / "source.bin"
+    source.write_bytes(b"payload")
+    try:
+        os.chmod(source, 0o4755)
+    except OSError:
+        pytest.skip("bits spéciaux indisponibles")
+    if not source.stat().st_mode & stat.S_ISUID:
+        pytest.skip("setuid non appliqué")
+    target = tmp_path / "target.bin"
+    worker = ConvertWorker([], {}, None, Path("ffmpeg"), Path("ffprobe"), ALL_ENC)
+    worker._copy_file(source, target)
+    mode = stat.S_IMODE(target.stat().st_mode)
+    assert mode & 0o777 == 0o755
+    assert not mode & (stat.S_ISUID | stat.S_ISGID | stat.S_ISVTX)
+    assert target.read_bytes() == b"payload"
+
+
+def test_problems_file_is_private_sanitized_and_does_not_follow_symlink(tmp_path, monkeypatch):
+    from datetime import datetime as real_datetime
+    from azimut.modules.convert import workers as workers_module
+
+    out = tmp_path / "out"
+    out.mkdir()
+    source = tmp_path / "in" / "a.jpg"
+    source.parent.mkdir()
+    source.write_bytes(b"x")
+    profile = profiles.get_profile("image_jpeg")
+    item = SourceItem(source, source.parent, "image", 1)
+    job = Job(0, item, profile, dest=out / "a.jpg", output_base=out)
+
+    class FixedDatetime(real_datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 1, 2, 3, 4, 5)
+
+    monkeypatch.setattr(workers_module, "datetime", FixedDatetime)
+    outside = tmp_path / "outside.txt"
+    outside.write_text("intact", encoding="utf-8")
+    problem_path = out / "azimut_convert_2026-01-02_03-04-05_problemes.txt"
+    try:
+        problem_path.symlink_to(outside)
+    except OSError:
+        pytest.skip("liens symboliques indisponibles")
+    worker = workers_module.ConvertWorker([], {}, out, Path("ffmpeg"), Path("ffprobe"), ALL_ENC)
+    worker._problems = [("ERREUR", "a\tb\nc.jpg")]
+    worker._write_problems([job])
+    assert outside.read_text(encoding="utf-8") == "intact"
+    assert not problem_path.is_symlink() and problem_path.is_file()
+    assert problem_path.stat().st_mode & 0o777 == 0o600
+    lines = problem_path.read_text(encoding="utf-8").splitlines()
+    assert lines[0].startswith("TYPE\tFICHIER") and lines[1:] == ["ERREUR\ta b c.jpg"]
+
+
+def test_save_manifest_refuses_oversized_without_touching_previous(tmp_path, monkeypatch):
+    base = tmp_path / "out"
+    base.mkdir()
+    manifest = base / engine.MANIFEST_NAME
+    manifest.write_text('{"old": {}}', encoding="utf-8")
+    monkeypatch.setattr(engine, "MAX_MANIFEST_BYTES", 256)
+    with pytest.raises(OSError):
+        engine.save_manifest(base, {"k": "x" * 1000}, locked=True)
+    assert json.loads(manifest.read_text(encoding="utf-8")) == {"old": {}}
+    assert [p.name for p in base.iterdir()] == [engine.MANIFEST_NAME]
+
+
+def test_convert_refuses_symlink_and_fifo_sources(tmp_path):
+    from azimut.modules.convert.workers import ConvertOptions, ConvertWorker
+
+    out = tmp_path / "out"
+    out.mkdir()
+    profs = _by_kind()
+    worker = ConvertWorker([], profs, out, Path("ffmpeg"), Path("ffprobe"), ALL_ENC,
+                           options=ConvertOptions(memory_guard=False))
+    real = tmp_path / "real.pdf"
+    real.write_bytes(b"%PDF-1.4 contenu")
+    link = tmp_path / "doc.pdf"
+    try:
+        link.symlink_to(real)
+    except OSError:
+        pytest.skip("liens symboliques indisponibles")
+    item = SourceItem(link, None, OTHER_KIND, real.stat().st_size)
+    job = Job(0, item, profs[OTHER_KIND], dest=out / "doc.pdf")
+    assert worker._convert_one(job) == "error"
+    assert job.state == engine.STATE_ERROR and not (out / "doc.pdf").exists()
+    with pytest.raises(OSError):
+        worker._copy_file(link, out / "copie.pdf")
+
+    if hasattr(os, "mkfifo"):
+        fifo = tmp_path / "tube.pdf"
+        os.mkfifo(fifo)
+        item2 = SourceItem(fifo, None, OTHER_KIND, 0)
+        job2 = Job(1, item2, profs[OTHER_KIND], dest=out / "tube.pdf")
+        started = time.monotonic()
+        assert worker._convert_one(job2) == "error"
+        assert job2.state == engine.STATE_ERROR and not (out / "tube.pdf").exists()
+        assert time.monotonic() - started < 1.0
+        started = time.monotonic()
+        with pytest.raises(OSError):
+            worker._copy_file(fifo, out / "copie-tube.pdf")
+        assert time.monotonic() - started < 1.0

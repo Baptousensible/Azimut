@@ -2,9 +2,13 @@
 from __future__ import annotations
 
 import json
+import os
+import time
 import zipfile
 
-from azimut.launcher import diagnostics
+import pytest
+
+from azimut.launcher import dashboard, diagnostics
 
 
 def test_sanitize_redacts_paths():
@@ -68,3 +72,30 @@ def test_binaries_report_redacts_paths(tmp_path, monkeypatch):
         binaries_text = archive.read("binaires.txt").decode()
     assert str(tmp_path) not in binaries_text
     assert "<chemin>" in binaries_text
+
+
+def test_build_diagnostic_replaces_symlink_without_following(tmp_path, monkeypatch):
+    monkeypatch.setattr(diagnostics.binaries, "resolve", lambda _name: None)
+    victim = tmp_path / "victim.txt"
+    victim.write_text("intact", encoding="utf-8")
+    target = tmp_path / "diag.zip"
+    try:
+        target.symlink_to(victim)
+    except OSError:
+        pytest.skip("liens symboliques indisponibles")
+    logs = tmp_path / "logs"
+    logs.mkdir()
+    destination = diagnostics.build_diagnostic(
+        target, logs_dir=logs, prefs_path=tmp_path / "absent.json")
+    assert destination == target
+    assert victim.read_text(encoding="utf-8") == "intact"
+    assert not target.is_symlink() and zipfile.is_zipfile(target)
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="FIFO POSIX")
+def test_tail_lines_refuses_fifo(tmp_path):
+    fifo = tmp_path / "azimut.log"
+    os.mkfifo(fifo)
+    started = time.monotonic()
+    assert dashboard.tail_lines(fifo) == []
+    assert time.monotonic() - started < 1.0

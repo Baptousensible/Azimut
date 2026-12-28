@@ -16,6 +16,10 @@ Linux Mint, souvent absente d'une session Fedora/KDE (les cartes s'affichent alo
 Les quatre familles sont monochromes : Papicons remplit les formes en noir, Solar, Vadivam et les
 icônes animées dessinent avec ``currentColor``. `color` accepte un code hexadécimal (« #aabbcc ») ou
 le nom d'un token du thème (« muted », « ok_txt »…).
+
+À l'affichage, Solar et Vadivam sont légèrement réduits dans leur case (voir
+``_PACK_DRAW_SCALE``) : leurs SVG occupent presque toute la grille 24 × 24 et paraîtraient plus
+gros que Papicons à côté du texte.
 """
 from __future__ import annotations
 
@@ -141,6 +145,23 @@ _THEME_FOLDERS: dict[str, str] = {
     "animated": "icons_animated",
 }
 
+# Calibrage d'encombrement des packs Solar et Vadivam sur Papicons.
+#
+# Dans leur grille 24 × 24, les dessins occupent presque toute la case : en médiane,
+# 20 unités de large pour Solar Bold et 22 pour Vadivam (trait de 2 px compris),
+# contre 18 pour Papicons. Sans correction, ils paraissent 10 à 15 % plus gros que
+# le texte et les icônes historiques. Un facteur unique par pack — médiane des 106
+# rapports d'encombrement face à Papicons — ramène le dessin à la même place dans
+# la case, sans rogner ni changer son aspect. Il ne s'applique qu'aux SVG du pack :
+# une icône absente, repliée sur Papicons, garde l'échelle 1.0.
+_PACK_DRAW_SCALE: dict[str, float] = {
+    "solar": 0.91,
+    "vadivam": 0.86,
+}
+
+# Dossier → thème d'icônes, pour retrouver le facteur d'un pack depuis son dossier.
+_FOLDER_THEMES: dict[str, str] = {folder: theme for theme, folder in _THEME_FOLDERS.items()}
+
 
 def _current_theme() -> str:
     """Thème d'icônes choisi (« papicons », « solar », « vadivam » ou « animated »), sans cycle d'import."""
@@ -190,16 +211,27 @@ def motion_enabled() -> bool:
         return False
 
 
-def _draw_scale(name: str, scale: float) -> float:
-    """Échelle de dessin effective : calibre chaque icône animée sur son homologue Papicons.
+def _folder_scale(name: str, folder: str, scale: float = 1.0) -> float:
+    """Échelle de dessin d'un SVG selon son dossier source.
 
-    Le repli Papicons d'une icône absente du thème animé n'est pas concerné : son dessin
+    Papicons garde l'échelle demandée ; chaque icône animée a son propre facteur,
+    Solar et Vadivam un facteur unique par pack.
+    """
+    if folder == "icons_animated":
+        return scale * _PAPICON_MATCH.get(name, _ANIMATED_DRAW_SCALE)
+    return scale * _PACK_DRAW_SCALE.get(_FOLDER_THEMES.get(folder, ""), 1.0)
+
+
+def _draw_scale(name: str, scale: float) -> float:
+    """Échelle de dessin effective du thème courant, calée sur l'encombrement Papicons.
+
+    Le repli Papicons d'une icône absente d'un pack garde l'échelle demandée : son dessin
     a déjà l'encombrement historique.
     """
     path = _source_path(name)
-    if path is not None and path.parent.name == "icons_animated":
-        return scale * _PAPICON_MATCH.get(name, _ANIMATED_DRAW_SCALE)
-    return scale
+    if path is None:
+        return scale
+    return _folder_scale(name, path.parent.name, scale)
 
 
 def _resolve_color(color: str | QColor | None) -> str:
@@ -450,8 +482,9 @@ def pixmap(name: str, size: int = 20, color: str | QColor | None = None,
     """Pixmap net (écrans HiDPI inclus) ; `scale` ajuste encore le dessin.
 
     Le rendu est suréchantillonné au moins 2× puis remis à sa taille logique par
-    ``devicePixelRatio`` ; chaque SVG animé est calibré sur l'encombrement de son
-    équivalent Papicons. Un pixmap vide est renvoyé si l'icône n'existe pas.
+    ``devicePixelRatio`` ; chaque SVG animé et les packs Solar et Vadivam sont
+    calibrés sur l'encombrement Papicons. Un pixmap vide est renvoyé si l'icône
+    n'existe pas.
     """
     if not available(name):
         log.debug("Icône introuvable : %s", name)
@@ -482,10 +515,8 @@ def _render_preview(name: str, color_hex: str, size: int, dpr: float, theme: str
         svg = svg.replace("currentColor", color_hex)
     else:
         svg = _FILL.sub(f'fill="{color_hex}"', svg)
-    animated = path_text.replace("\\", "/").split("/")[-2] == "icons_animated"
-    scale = (_PAPICON_MATCH.get(name, _ANIMATED_DRAW_SCALE)
-             if theme == "animated" and animated else 1.0)
-    return _paint_svg(svg, size, dpr, scale)
+    folder = path_text.replace("\\", "/").split("/")[-2]
+    return _paint_svg(svg, size, dpr, _folder_scale(name, folder))
 
 
 def _draw_state(painter: QPainter, image: QImage, state: State, side: float,
@@ -625,7 +656,9 @@ def tile_icon(name: str, background: str = "#003c6c", foreground: str = "#ffffff
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(QColor(background))
     painter.drawRoundedRect(QRectF(0, 0, size, size), size * 0.22, size * 0.22)
-    inner = size * 0.58
+    path = _source_path(name)
+    folder = path.parent.name if path is not None else ""
+    inner = size * 0.58 * _folder_scale(name, folder)
     offset = (size - inner) / 2
     svg = _colored_svg(name, foreground)
     renderer = QSvgRenderer(QByteArray(svg.encode("utf-8")))

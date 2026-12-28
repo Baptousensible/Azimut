@@ -609,7 +609,10 @@ def test_download_prunes_old_versions_but_keeps_an_unfinished_download(tmp_prefs
     cache = service._cache_root  # noqa: SLF001 - contrat de rangement du cache
     old = cache / "0.2.0"
     old.mkdir(parents=True)
-    (old / "Azimut-0.2.0-old.zip").write_bytes(b"old")
+    old_file = old / "Azimut-0.2.0-old.zip"
+    old_file.write_bytes(b"old")
+    old_time = time.time() - 8 * 24 * 3600
+    os.utime(old_file, (old_time, old_time))
     partial = cache / "0.1.0"
     partial.mkdir(parents=True)
     (partial / "Azimut-0.1.0-old.zip.part").write_bytes(b"partial")
@@ -833,7 +836,7 @@ def test_linux_appimage_and_archive_are_distinguished(tmp_path, monkeypatch):
     appimage.write_bytes(b"appimage")
     appimage.chmod(0o755)
     image = detect_install_target(system="linux", executable=tmp_path / "Azimut",
-                                  env={"APPIMAGE": str(appimage)})
+                                  env={"APPIMAGE": str(appimage), "APPDIR": str(tmp_path)})
     assert image.kind is InstallKind.APPIMAGE
     assert image.asset_key == "linux-x64-appimage"
     archive = detect_install_target(system="linux", executable=tmp_path / "Azimut", env={})
@@ -850,7 +853,7 @@ def test_linux_appimage_launched_through_fixed_alias_is_detected(tmp_path, monke
     alias = tmp_path / "Azimut.AppImage"
     alias.symlink_to(real.name)
     target = detect_install_target(system="linux", executable=tmp_path / "Azimut",
-                                   env={"APPIMAGE": str(alias)})
+                                   env={"APPIMAGE": str(alias), "APPDIR": str(tmp_path)})
     assert target.kind is InstallKind.APPIMAGE
     assert target.asset_key == "linux-x64-appimage"
     assert target.install_path == real.resolve()
@@ -858,8 +861,47 @@ def test_linux_appimage_launched_through_fixed_alias_is_detected(tmp_path, monke
     dangling = tmp_path / "casse.AppImage"
     dangling.symlink_to("absent.AppImage")
     fallback = detect_install_target(system="linux", executable=tmp_path / "Azimut",
-                                     env={"APPIMAGE": str(dangling)})
+                                     env={"APPIMAGE": str(dangling), "APPDIR": str(tmp_path)})
     assert fallback.kind is InstallKind.TAR
+
+
+def test_linux_inherited_appimage_is_ignored_without_its_mount(tmp_path, monkeypatch):
+    monkeypatch.setattr(install_mod.platform, "machine", lambda: "x86_64")
+    other = tmp_path / "Autre.AppImage"
+    other.write_bytes(b"appimage")
+    other.chmod(0o755)
+    executable = tmp_path / "opt" / "azimut" / "Azimut"
+    executable.parent.mkdir(parents=True)
+    executable.write_bytes(b"binary")
+    mount = tmp_path / ".mount_Autre"
+    mount.mkdir()
+    target = detect_install_target(
+        system="linux", executable=executable,
+        env={"APPIMAGE": str(other), "APPDIR": str(mount)})
+    assert target.kind is not InstallKind.APPIMAGE
+    without_appdir = detect_install_target(
+        system="linux", executable=executable, env={"APPIMAGE": str(other)})
+    assert without_appdir.kind is not InstallKind.APPIMAGE
+
+
+def test_linux_documents_with_readme_is_not_taken_for_archive_root(tmp_path, monkeypatch):
+    monkeypatch.setattr(install_mod.platform, "machine", lambda: "x86_64")
+    documents = tmp_path / "Documents"
+    app_dir = documents / "Azimut"
+    app_dir.mkdir(parents=True)
+    executable = app_dir / "Azimut"
+    executable.write_bytes(b"binary")
+    (documents / "LISEZMOI.txt").write_text("perso", encoding="utf-8")
+    target = detect_install_target(system="linux", executable=executable, env={})
+    assert target.kind is InstallKind.TAR
+    assert target.install_root == app_dir.resolve()
+    archive = tmp_path / "Azimut-0.5.0-linux-x86_64"
+    (archive / "Azimut").mkdir(parents=True)
+    archive_exe = archive / "Azimut" / "Azimut"
+    archive_exe.write_bytes(b"binary")
+    (archive / "LISEZMOI.txt").write_text("notice", encoding="utf-8")
+    official = detect_install_target(system="linux", executable=archive_exe, env={})
+    assert official.install_root == archive.resolve()
 
 
 def test_linux_system_package_never_offers_a_direct_overwrite(tmp_path, monkeypatch):
@@ -888,6 +930,18 @@ def test_linux_package_kind_requires_actual_package_ownership(monkeypatch):
                         lambda *_args, **_kwargs: type("R", (), {"returncode": 1,
                                                                   "stdout": ""})())
     assert install_mod._linux_package_kind(Path("/opt/azimut/Azimut")) is InstallKind.UNKNOWN
+
+
+def test_linux_package_kind_requires_the_exact_package_name(monkeypatch):
+    monkeypatch.setattr(install_mod, "_find_package_tool",
+                        lambda name: "/usr/bin/dpkg-query" if name == "dpkg-query" else None)
+    output = ["autre: /opt/azimut/Azimut\n"]
+    monkeypatch.setattr(install_mod.subprocess, "run",
+                        lambda *_args, **_kwargs: type("R", (), {
+                            "returncode": 0, "stdout": output[0]})())
+    assert install_mod._linux_package_kind(Path("/opt/azimut/Azimut")) is InstallKind.UNKNOWN
+    output[0] = "azimut: /opt/azimut/Azimut\n"
+    assert install_mod._linux_package_kind(Path("/opt/azimut/Azimut")) is InstallKind.DEB
 
 
 def test_system_tool_env_removes_bundled_libraries(monkeypatch):
@@ -929,7 +983,7 @@ def test_package_ownership_query_does_not_inherit_bundled_libraries(monkeypatch)
 
     class Result:
         returncode = 0
-        stdout = "azimut-0.5.0-1.x86_64\n"
+        stdout = "azimut\n"
 
     def fake_run(argv, **kwargs):
         seen.append(dict(kwargs["env"]))
@@ -988,7 +1042,7 @@ def test_linux_package_query_tries_the_resolved_path(tmp_path, monkeypatch):
 
     class Result:
         returncode = 0
-        stdout = "azimut-0.3.3-1.fc43.x86_64\n"
+        stdout = "azimut\n"
 
     def fake_run(argv, **_kwargs):
         calls.append(list(argv))
@@ -1161,16 +1215,20 @@ def test_download_hash_mismatch_on_a_fresh_download_exposes_its_code(tmp_prefs, 
     assert caught.value.code == "download_hash_mismatch"
 
 
-def test_check_prunes_installed_packages_and_old_locks_but_keeps_future(tmp_prefs, tmp_path,
-                                                                       signing_key):
+def test_check_prunes_installed_packages_but_keeps_locks_and_future(tmp_prefs, tmp_path,
+                                                                     signing_key):
     raw, signature = _signed(version="0.3.0", key=signing_key)
     routes = _routes_for(raw, signature)
     service = _service(tmp_prefs, tmp_path, routes, current="0.2.1")
     cache = tmp_path / "cache"
+    old_time = time.time() - 8 * 24 * 3600
     for version in ("0.2.0", "0.2.1", "0.3.0"):
         folder = cache / version
         folder.mkdir(parents=True)
-        (folder / "paquet").write_bytes(b"paquet")
+        package = folder / "paquet"
+        package.write_bytes(b"paquet")
+        if version == "0.2.0":
+            os.utime(package, (old_time, old_time))
     future = cache / "0.3.1"
     future.mkdir(parents=True)
     (future / "paquet").write_bytes(b"paquet")
@@ -1179,7 +1237,6 @@ def test_check_prunes_installed_packages_and_old_locks_but_keeps_future(tmp_pref
     (partial / "paquet.part").write_bytes(b"x")
     old_lock = cache / ".0.2.1.lock"
     old_lock.write_bytes(b"0")
-    old_time = time.time() - 8 * 24 * 3600
     os.utime(old_lock, (old_time, old_time))
     fresh_lock = cache / ".0.2.0.lock"
     fresh_lock.write_bytes(b"0")
@@ -1191,7 +1248,7 @@ def test_check_prunes_installed_packages_and_old_locks_but_keeps_future(tmp_pref
     assert (cache / "0.3.0").is_dir()          # future : paquet en attente conservé
     assert future.is_dir()
     assert partial.is_dir()
-    assert not old_lock.exists()
+    assert old_lock.exists()                          # les verrous ne sont plus supprimés
     assert fresh_lock.exists()
 
     # Une fois 0.3.0 installée, son paquet en cache est à son tour nettoyé.
@@ -1357,3 +1414,25 @@ def test_check_older_version_rejects_a_tampered_manifest(tmp_prefs, tmp_path, si
     service = _service(tmp_prefs, tmp_path, routes, current="0.4.1")
     with pytest.raises(SignatureError):
         service.check_older_version("0.2.1")
+
+
+def test_downloading_an_older_version_keeps_a_pending_future_package(tmp_prefs, tmp_path,
+                                                                     signing_key):
+    raw, signature = _signed(version="0.3.0", key=signing_key)
+    manifest_url = ("https://github.com/Baptousensible/Azimut/releases/download/"
+                    "v0.3.0/update.json")
+    routes = Routes({
+        manifest_url: raw,
+        manifest_url + ".sig": signature,
+        build_asset_url("v0.3.0", ASSET_NAME): ASSET_BODY,
+    })
+    service = _service(tmp_prefs, tmp_path, routes, current="0.4.0")
+    result = service.check_older_version("0.3.0")
+    pending = tmp_path / "cache" / "0.5.0"
+    pending.mkdir(parents=True)
+    (pending / "paquet").write_bytes(b"en attente")
+
+    path = service.download(result)
+
+    assert path.read_bytes() == ASSET_BODY
+    assert (pending / "paquet").read_bytes() == b"en attente"

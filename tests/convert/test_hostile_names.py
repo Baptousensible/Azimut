@@ -48,6 +48,29 @@ def test_part_path_short_names_are_unchanged_apart_from_the_marker():
     assert name.startswith(".photo.") and name.endswith(".part.jpg")
 
 
+def test_non_utf8_names_do_not_break_planning(tmp_path):
+    """Un nom POSIX brut (surrogate) doit être mesuré et tronqué en octets, pas lever."""
+    if os.name == "nt":
+        pytest.skip("surrogates POSIX")
+    stem = "caf\udce9"
+    assert engine.fit_filename(stem, ".avif") == stem + ".avif"
+    long = "é" * 200 + "\udce9"
+    assert len(os.fsencode(engine.fit_filename(long, ".avif"))) <= engine.MAX_NAME_BYTES
+    part = engine.part_path(tmp_path / f"{long}.avif")
+    assert len(os.fsencode(part.name)) <= engine.MAX_NAME_BYTES
+    item = engine.SourceItem(tmp_path / f"{stem}.png", tmp_path, "image", 10)
+    job = engine.plan_jobs([item], {"image": profiles.get_profile("image_avif")}, tmp_path / "out",
+                           frozenset({"libsvtav1"}), check_disk=False)[0]
+    assert job.state == engine.STATE_PENDING and job.dest is not None
+    assert job.dest.name == stem + ".avif"
+
+    base = tmp_path / "out"
+    base.mkdir()
+    key = stem + ".avif"
+    engine.save_manifest(base, {key: {"dest_size": 10}})
+    assert key in engine.load_manifest(base)              # clé surrogate sérialisée en ASCII
+
+
 def test_neutral_input_leaves_normal_paths_alone(tmp_path):
     src = tmp_path / "a.jpg"
     src.write_bytes(b"x")

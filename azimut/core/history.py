@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import threading
 import xml.etree.ElementTree as ET
@@ -13,7 +14,9 @@ from pathlib import Path
 from PySide6.QtCore import QCoreApplication, QT_TRANSLATE_NOOP
 
 from contextlib import nullcontext
+from contextvars import ContextVar
 from azimut.core.fsutil import atomic_write_text, document_lock
+from azimut.core.i18n import active_language, translation_generation
 from azimut.core.logs import get_logger
 from azimut.core.storage import StorageBackend, get_storage
 
@@ -179,7 +182,7 @@ def render_summary_spec(spec: object, _depth: int = 0,
                     text = template.format(**params)
                 except (KeyError, IndexError, ValueError, AttributeError, TypeError):
                     continue
-        if re.search(r"\{[^{}]*\}", text):
+        if not params and re.search(r"\{[^{}]*\}", text):
             continue
         chunks.append(text)
     return str(spec.get("join") or "").join(chunks)
@@ -501,6 +504,23 @@ def _translate_localized_exact_list(text: str, depth: int) -> str | None:
     return ", ".join(translated)
 
 
+_TRANSLATION_MEMO: ContextVar[dict[str, str] | None] = ContextVar(
+    "azimut_history_memo", default=None)
+
+
+def _translate_localized_text_cached(text: str, depth: int) -> str:
+    """Mémorise les traductions locales d'un même appel par texte (préfixes réévalués)."""
+    memo = _TRANSLATION_MEMO.get()
+    if memo is None:
+        return _translate_localized_text(text, depth)
+    cached = memo.get(text)
+    if cached is not None:
+        return cached
+    result = _translate_localized_text(text, depth)
+    memo[text] = result
+    return result
+
+
 def _translate_localized_text(text: str, depth: int) -> str:
     """Retraduit un ancien résumé enregistré dans une autre langue que le français."""
     if depth > 16 or not text:
@@ -543,7 +563,7 @@ def _translate_any_text(text: str, depth: int) -> str:
     french = _translate_legacy_text(text, depth)
     if french != text:
         return french
-    return _translate_localized_text(text, depth)
+    return _translate_localized_text_cached(text, depth)
 
 
 def _translate_fragment(value: str, depth: int) -> str:
@@ -559,7 +579,7 @@ def _translate_fragment(value: str, depth: int) -> str:
     french = _translate_legacy_text(value, depth)
     if french != value:
         return french
-    return _translate_localized_text(value, depth)
+    return _translate_localized_text_cached(value, depth)
 
 
 def _translate_legacy_text(text: str, depth: int) -> str:
@@ -596,6 +616,30 @@ def _translate_legacy_text(text: str, depth: int) -> str:
     return text
 
 
+@lru_cache(maxsize=512)
+def _translate_legacy_cached(language: str, generation: int, raw: str) -> str:
+    """Traduction d'un ancien résumé, mémorisée par langue et génération de traduction.
+
+    Le rendu de l'historique rappelle souvent les mêmes textes (filtres, rafraîchissements) :
+    sans ce cache, chaque appel relançait les motifs et les traductions Qt (~1 s pour 200 entrées).
+    La génération invalide le cache dès qu'un traducteur est réinstallé ou retiré.
+    """
+    del language, generation                       # clés de cache uniquement
+    token = _TRANSLATION_MEMO.set({})
+    try:
+        stripped = raw.strip()
+        if stripped:
+            translated = _translate_any_text(stripped, 0)
+            if translated != stripped:
+                lead = raw[:len(raw) - len(raw.lstrip())]
+                tail = raw[len(raw.rstrip()):]
+                return lead + translated + tail
+        direct = _translate_any_text(raw, 0)
+        return direct if direct != raw else raw
+    finally:
+        _TRANSLATION_MEMO.reset(token)
+
+
 def translate_legacy_summary(summary: str) -> str:
     """Retraduit un ancien résumé texte, dans n'importe quelle langue d'enregistrement."""
     if summary is None:
@@ -603,15 +647,7 @@ def translate_legacy_summary(summary: str) -> str:
     raw = summary if isinstance(summary, str) else str(summary)
     if not raw.strip():
         return raw
-    stripped = raw.strip()
-    if stripped:
-        translated = _translate_any_text(stripped, 0)
-        if translated != stripped:
-            lead = raw[:len(raw) - len(raw.lstrip())]
-            tail = raw[len(raw.rstrip()):]
-            return lead + translated + tail
-    direct = _translate_any_text(raw, 0)
-    return direct if direct != raw else raw
+    return _translate_legacy_cached(active_language(), translation_generation(), raw)
 
 
 def history_texts(entry: "HistoryEntry") -> tuple[str, str]:
@@ -650,7 +686,7 @@ def _entry_from_dict(raw: object) -> HistoryEntry | None:
             timestamp=str(raw.get("timestamp", "")),
             details=details if isinstance(details, dict) else {},
         )
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, OverflowError):
         return None
 
 
@@ -675,6 +711,71 @@ class HistoryStore:
     def _write_raw(self, raw: list) -> None:
         self.storage.save(_COLLECTION, _KEY, {"entries": raw})
 
+    def _document_present(self) -> bool:
+        """Vrai si le backend expose un document existant, même illisible (corrompu, trop grand…)."""
+        path_for = getattr(self.storage, "path_for", None)
+        if not callable(path_for):
+            return False
+        try:
+            path = path_for(_COLLECTION, _KEY)
+        except (OSError, TypeError, ValueError):
+            return False
+        if path is None:
+            return False
+        candidate = Path(path)
+        try:
+            return candidate.exists() or candidate.is_symlink()
+        except OSError:
+            return True
+
+    def _quarantine_unreadable(self) -> bool:
+        """Met de côté le document illisible en ``.corrupt`` sans écraser une sauvegarde.
+
+        Retourne False si le fichier ne peut pas être déplacé : l'écriture doit alors être
+        abandonnée pour ne jamais perdre les octets d'origine. Un backend sans chemin
+        local (mémoire) n'a pas de fichier à préserver et peut repartir d'une liste saine.
+        """
+        path_for = getattr(self.storage, "path_for", None)
+        if not callable(path_for):
+            return True
+        try:
+            raw_path = path_for(_COLLECTION, _KEY)
+        except (OSError, TypeError, ValueError):
+            return False
+        if raw_path is None:
+            return False
+        candidate = Path(raw_path)
+        backup = candidate.with_name(candidate.name + ".corrupt")
+        index = 1
+        while backup.exists() or backup.is_symlink():
+            backup = candidate.with_name(f"{candidate.name}.corrupt.{index}")
+            index += 1
+        try:
+            os.replace(candidate, backup)
+        except OSError as exc:
+            _log.warning("Historique illisible non mis de côté (%s) : %s", candidate, exc)
+            return False
+        _log.warning("Historique illisible : document mis de côté dans %s", backup)
+        return True
+
+    def _read_for_write(self) -> list | None:
+        """Liste à modifier, ou ``None`` si un document existant est illisible et non déplaçable."""
+        doc = self.storage.load(_COLLECTION, _KEY)
+        if doc is None:
+            if self._document_present():
+                if not self._quarantine_unreadable():
+                    return None
+                return []
+            return []
+        raw = doc.get("entries")
+        if not isinstance(raw, list):
+            # JSON valide mais schéma inattendu : le traiter comme vide écraserait
+            # silencieusement le document. On le met de côté avant toute écriture.
+            if not self._quarantine_unreadable():
+                return None
+            return []
+        return list(raw)
+
     def _io_lock(self):
         """Verrou inter-processus du document, quand le backend en expose un chemin."""
         path_for = getattr(self.storage, "path_for", None)
@@ -694,7 +795,9 @@ class HistoryStore:
             entry.timestamp = datetime.now().isoformat(timespec="seconds")
         with self._lock:
             with self._io_lock():
-                raw = self._read_raw()
+                raw = self._read_for_write()
+                if raw is None:
+                    return
                 raw.append(asdict(entry))
                 try:
                     self._write_raw(raw[-self._max:])
@@ -721,10 +824,13 @@ class HistoryStore:
         """Efface tout l'historique, ou seulement celui d'un module."""
         with self._lock:
             with self._io_lock():
+                existing = self._read_for_write()
+                if existing is None:
+                    return
                 if module is None:
                     kept: list = []
                 else:
-                    kept = [r for r in self._read_raw()
+                    kept = [r for r in existing
                             if not (isinstance(r, dict) and r.get("module") == module)]
                 try:
                     self._write_raw(kept)

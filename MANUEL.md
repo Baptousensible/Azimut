@@ -41,7 +41,7 @@ python main.py --selftest [rapport]        # vérifie l'installation
 
 *Préférences → Apparence* (ces choix figurent aussi dans l'accueil) règle le thème (système,
 sombre ou clair), le kit de couleurs, le style des surfaces (**Basic**, rendu historique, ou
-**Neuromorphism**, reliefs doux à ombres claires et sombres), la taille du texte, les icônes
+**Neumorphism**, reliefs doux à ombres claires et sombres), la taille du texte, les icônes
 (**Papicons**, **Solar** plein style Bold sous licence CC BY 4.0, **Vadivam** au trait sous
 licence MIT, ou **Lucide Animées** animées au survol) et la sélection de ligne (barre ou
 encadré). L'aperçu en direct montre ces choix avant « Enregistrer ». « Réduire les
@@ -59,13 +59,14 @@ d'installation. Un retour arrière utilise le même téléchargement vérifié e
 installation que la mise à jour (dans le gestionnaire de paquets, un downgrade explicite est
 demandé pour `.rpm` et `.deb`). Aucune donnée d'utilisation n'est transmise : la requête se
 limite au manifeste public `update.json`, à la liste des releases et au catalogue signé de
-fraîcheur `update-catalog.json` de la dernière release. Le catalogue est interrogé par
-défaut et, lorsqu'il est frais, il lie le manifeste à son empreinte exacte et borne son âge à
-24 h ; une release sans catalogue ou un catalogue périmé laisse vérifier le manifeste signé
-seulement si sa version n'est pas antérieure à la dernière release stable publiée, lue sur le flux GitHub,
-tandis qu'une signature ou une liaison invalide est toujours refusée. Définir
-`AZIMUT_UPDATE_CATALOG_URL` impose une URL précise en mode strict (catalogue et signature
-obligatoires, fraîcheur exigée) ; une valeur vide désactive le catalogue. Le paquet
+fraîcheur `update-catalog.json`, publié sur la branche `update-catalog-data` dès la
+release puis re-signé toutes les douze heures. Le catalogue est obligatoire : il lie le
+manifeste à son empreinte
+exacte et borne son âge à 24 h ; un catalogue ou une signature absents, un catalogue
+périmé ou daté du futur, ou une signature ou liaison invalide font échouer la vérification
+(il n'y a plus de repli sur le flux GitHub non signé). Définir
+`AZIMUT_UPDATE_CATALOG_URL` impose une URL précise, également stricte ; une valeur vide
+désactive le catalogue. Le paquet
 proposé est toujours celui du type d'installation détecté : un paquet RPM pour une
 installation RPM, un `.deb` pour Debian/Ubuntu, l'AppImage pour une AppImage, etc.
 
@@ -108,7 +109,7 @@ L'installation se lance après votre confirmation et remplace l'ancienne version
 - **Linux — AppImage / `.tar.gz`** : si le dossier est accessible en écriture, Azimut remplace
   l'ancien fichier ou dossier (avec sauvegarde et retour arrière en cas d'échec) puis redémarre.
   L'AppImage prend le nom de la nouvelle version (par exemple
-  `Azimut-0.7.0-linux-x86_64.AppImage`). Quand ce nom est libre, un lien fixe
+  `Azimut-0.8.0-linux-x86_64.AppImage`). Quand ce nom est libre, un lien fixe
   `Azimut.AppImage`, dans le même dossier, pointe vers la version installée ; les raccourcis
   `.desktop` de votre compte qui visaient l'ancien fichier sont redirigés vers ce lien (ou vers
   le nouveau fichier s'il est déjà occupé par autre chose, ce qui n'est jamais écrasé). Pour

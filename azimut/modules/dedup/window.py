@@ -27,7 +27,7 @@ from azimut.ui.file_dialog import choose_directory, choose_file, choose_save_fil
 from azimut.ui.flow_layout import FlowLayout
 from azimut.ui.module_window import ModuleWindow
 from azimut.ui.theme import ThemeManager, connect_theme, scaled, token
-from azimut.ui.widgets import Card, MediaPreview, PathDropZone, PathField, plain_tooltip
+from azimut.ui.widgets import Card, MediaPreview, OpenFileButton, PathDropZone, PathField, plain_tooltip
 
 from azimut.modules.dedup.dedup_widgets import (  # noqa: F401 - API historique
     OPENABLE_EXTS, ROLE, EAGER_GROUP_LIMIT, EAGER_FILE_LIMIT, EXPAND_SLICE_GROUPS, ROW_SLICE_FILES, EXPAND_SLICE_SECONDS, SEARCH_DEBOUNCE_MS, COLUMNS, COL_PATH, COL_SIDE, COL_SIZE, COL_DATE, COL_DIMENSIONS, COL_ACTION, TOLERANCES, FILTERS, FILTER_KINDS, KIND_TEXT, ACTION_TEXT, STRATEGY_TEXT, LIVE_DURATIONS, MODE_LABELS, HINT_DOUBLE, _translate_label, QUICK_KEYS, QUICK_KEY_FALLBACKS, _ResultsDelegate, _ResultsTree, _cell, _same_dir, _is_dir, _is_inside, _blend, _ProtectOrb, _ProtectBulge, COMPACT_PAGE_HINT, _compact_height_hint, _CompactOptionsScroll, _CompactResultsPage,
@@ -1470,7 +1470,8 @@ class DedupWindow(ModuleWindow):
                         return
             # Un type inconnu (.exe, .bat, .lnk, .desktop, script…) n'est jamais lancé : le gestionnaire du
             # système l'exécuterait. On montre alors seulement le dossier qui le contient (AZ-006).
-            target = obj.path if obj.path.suffix.lower() in OPENABLE_EXTS and obj.path.is_file() else obj.path.parent
+            # La cible réelle est revalidée (liens résolus, type autorisé) : un lien renommé ne lance rien.
+            target = OpenFileButton._resolve_openable(obj.path) or obj.path.parent
             if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(target))):
                 self._say("WARN", self.tr("Impossible d'ouvrir : {path}").format(path=target))
         elif isinstance(obj, Group):
@@ -1687,9 +1688,11 @@ class DedupWindow(ModuleWindow):
                 g.items = [i for i in g.items if i not in done]
             self._groups = [g for g in self._groups if len(g.items) >= 2]
             self._populate()
-        if report.journal is not None:
-            self._last_journal = report.journal
-            self._say("OK", self.tr("Journal de quarantaine : {path}").format(path=report.journal))
+        journals = report.journals or ([report.journal] if report.journal is not None else [])
+        if journals:
+            self._last_journal = journals[-1]
+            self._say("OK", self.tr("Journal de quarantaine : {path}").format(
+                path="\n".join(str(item) for item in journals)))
         if report.removed_dirs:
             self._say("INFO", self.tr("{count} dossier(s) vidé(s) supprimé(s).").format(
                 count=report.removed_dirs))
@@ -1726,21 +1729,29 @@ class DedupWindow(ModuleWindow):
             return
         journal = Path(path)
         allow_foreign = False
+        roots: list[Path] | None = None
         if not journal_is_trusted(journal):
             # Journal importé, venu d'une autre machine, ou métadonnées non authentiques :
             # ses chemins de destination ne sont pas vérifiables. Texte brut : le journal
-            # peut contenir des noms de fichiers hostiles.
+            # peut contenir des noms de fichiers hostiles. La restauration est ensuite
+            # confinée au dossier de destination que l'utilisateur choisit.
             if not self._ask(
                     self.tr("Journal non vérifiable"),
                     self.tr("Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).\n\n"
-                            "La restauration déplacera des fichiers vers les emplacements qu'il indique. "
+                            "La restauration ne pourra écrire que dans le dossier de destination que vous choisirez.\n"
                             "Ne continuez que si vous faites entièrement confiance à ce journal.\n\nRestaurer ?"),
                     danger=True):
                 self._say("WARN", self.tr("Restauration annulée : journal non vérifiable."))
                 return
             allow_foreign = True
+            chosen = choose_directory(self, self.tr("Choisir le dossier de destination de la restauration"),
+                                      start)
+            if not chosen:
+                self._say("WARN", self.tr("Restauration annulée : aucun dossier de destination choisi."))
+                return
+            roots = [Path(chosen)]
         self._release_players()
-        worker = UndoWorker(journal, self, allow_foreign=allow_foreign)
+        worker = UndoWorker(journal, self, allow_foreign=allow_foreign, roots=roots)
         self._dd_worker = worker
         self.run_worker(worker, on_completed=lambda _r: self._say(
                             "INFO", self.tr(

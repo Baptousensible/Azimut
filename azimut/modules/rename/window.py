@@ -115,7 +115,7 @@ class RenameWindow(ModuleWindow):
     def __init__(self, spec: ModuleSpec = MODULE, parent: QWidget | None = None) -> None:
         super().__init__(spec, parent)
         self._rows: list[eng.RenameRow] = []
-        self._entries: dict[str, set[str]] = {}
+        self._entries: dict[str, dict[str, int]] = {}
         self._visible: list[int] = []
         self._base_dir: Path | None = None
         self._folder: Path | None = None
@@ -755,7 +755,13 @@ class RenameWindow(ModuleWindow):
             return
         path = sel[0].path
         # Seuls les médias sont ouverts ; tout le reste est simplement montré dans son dossier (AZ-006).
-        target = path if path.suffix.lower() in eng.SUPPORTED_EXTS else path.parent
+        # La cible réelle est revalidée après résolution des liens.
+        try:
+            real = path.resolve(strict=True)
+        except (OSError, RuntimeError):
+            real = None
+        target = (real if real is not None and real.is_file()
+                  and real.suffix.lower() in eng.SUPPORTED_EXTS else path.parent)
         if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(target))):
             self.log_panel.append_log("WARN", f"Impossible d'ouvrir : {target}")
 
@@ -831,10 +837,14 @@ class RenameWindow(ModuleWindow):
     def _refresh_entries(self, folders: set[Path]) -> None:
         """Relit les noms réellement présents dans les dossiers touchés (succès, échec, annulation)."""
         for folder in folders:
+            counts: dict[str, int] = {}
             try:
-                self._entries[str(folder)] = {name.lower() for name in os.listdir(folder)}
-            except OSError:
-                self._entries[str(folder)] = set()
+                for name in os.listdir(folder):
+                    low = name.lower()
+                    counts[low] = counts.get(low, 0) + 1
+            except OSError as exc:
+                _log.debug("Noms du dossier non listés (%s) : %s", folder, exc)
+            self._entries[str(folder)] = counts
 
     def _on_applied(self, result: object) -> None:
         res = result if isinstance(result, dict) else {}

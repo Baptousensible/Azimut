@@ -53,7 +53,7 @@ from azimut.core.updates import (
 )
 from azimut.ui.controls import HoldConfirmButton, NoWheelComboBox
 from azimut.ui.glass import GlassDialog
-from azimut.ui.widgets import DialogHeader, LiquidProgressBar
+from azimut.ui.widgets import DialogHeader, LiquidProgressBar, plain_message
 
 log = get_logger(__name__)
 
@@ -876,6 +876,14 @@ class UpdateDialog(GlassDialog):
                                         name="azimut-update-download", daemon=True)
         self._thread.start()
 
+    def _emit_cancelled_if_requested(self) -> bool:
+        """Émet l'annulation une seule fois si l'utilisateur l'a demandée entre-temps."""
+        if not self._cancel.is_set():
+            return False
+        if not self._closing:
+            self.downloadCancelled.emit()
+        return True
+
     def _download_worker(self) -> None:
         assert self.check_result is not None
         try:
@@ -895,12 +903,18 @@ class UpdateDialog(GlassDialog):
             if not self._closing:
                 self.downloadFailed.emit("")
         else:
+            # L'annulation peut avoir été confirmée pendant le marquage système :
+            # ne jamais annoncer un téléchargement terminé qui a été annulé.
+            if self._emit_cancelled_if_requested():
+                return
             # Le marquage système (xattr macOS, Zone.Identifier Windows) peut lancer
             # un sous-processus : il quitte le fil de l'interface.
             try:
                 mark_downloaded(Path(path))
             except Exception:                          # noqa: BLE001 - marquage facultatif
                 log.exception("Marquage du paquet de mise à jour impossible")
+            if self._emit_cancelled_if_requested():
+                return
             if not self._closing:
                 self.downloadFinished.emit(str(path))
 
@@ -912,6 +926,9 @@ class UpdateDialog(GlassDialog):
         self.progress.setValue(min(100, round(100 * done / total)))
 
     def _on_download_finished(self, path: str) -> None:
+        if self._cancel.is_set():
+            self._on_download_cancelled()
+            return
         self._thread = None
         self._downloaded = Path(path)
         if self.check_result is not None and self.check_result.target.kind is InstallKind.APPIMAGE:
@@ -932,7 +949,7 @@ class UpdateDialog(GlassDialog):
         self.close_button.show()
         self.install_button.show()
         self._update_install_availability()
-        if (self._auto_apply and self.check_result is not None
+        if (self._auto_apply and not self._cancel.is_set() and self.check_result is not None
                 and self.check_result.target.kind in (InstallKind.DEB, InstallKind.RPM)):
             # Paquet système : dès que le téléchargement est vérifié, proposer
             # l'installation (confirmation puis mot de passe administrateur).
@@ -940,7 +957,8 @@ class UpdateDialog(GlassDialog):
 
     def _start_auto_install(self) -> None:
         """Lance la vérification puis la confirmation d'installation d'un paquet système."""
-        if self._closing or self._downloaded is None or not self.install_button.isEnabled():
+        if (self._closing or self._cancel.is_set() or self._downloaded is None
+                or not self.install_button.isEnabled()):
             return
         self._install()
 
@@ -1304,8 +1322,8 @@ class UpdateDialog(GlassDialog):
         self.install_button.setEnabled(True)
         self._update_install_availability()
         detail = payload or self.tr("Erreur inconnue.")
-        QMessageBox.warning(
-            self, self.tr("Mise à jour d'Azimut"),
+        plain_message(
+            self, QMessageBox.Icon.Warning, self.tr("Mise à jour d'Azimut"),
             self.tr("L'installation n'a pas pu être terminée : {message}").format(
                 message=detail))
 
@@ -1611,8 +1629,8 @@ class UpdateController(QObject):
                 if translated:
                     detail = translated
             detail = detail or self.tr("Erreur inconnue.")
-            QMessageBox.warning(
-                self._parent, self.tr("Mises à jour"),
+            plain_message(
+                self._parent, QMessageBox.Icon.Warning, self.tr("Mises à jour"),
                 self.tr("L'installation de la version {version} a échoué : {message}").format(
                     version=version, message=detail))
         elif status == "started":

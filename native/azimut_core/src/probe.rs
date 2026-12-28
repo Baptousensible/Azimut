@@ -104,6 +104,8 @@ fn parse_jpeg(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)
     let mut width = None;
     let mut height = None;
     let mut orientation = None;
+    let mut has_mpf = false;
+    let mut has_sos = false;
     let mut guard = 0u32;
     while pos + 2 <= len {
         guard += 1;
@@ -118,6 +120,10 @@ fn parse_jpeg(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)
         let mut marker = marker_bytes[1];
         let mut marker_pos = pos + 2;
         while marker == 0xFF {
+            guard += 1;
+            if guard > 65_536 {
+                return None;
+            }
             if marker_pos >= len {
                 return None;
             }
@@ -126,7 +132,11 @@ fn parse_jpeg(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)
             marker = next[0];
             marker_pos += 1;
         }
-        if marker == 0xD9 || marker == 0xDA {
+        if marker == 0xDA {
+            has_sos = true;
+            break;
+        }
+        if marker == 0xD9 {
             break;
         }
         if marker == 0x01 || (0xD0..=0xD7).contains(&marker) || marker == 0xD8 {
@@ -155,6 +165,12 @@ fn parse_jpeg(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)
                     orientation = Some(parsed.unwrap_or(1));
                 }
             }
+        } else if marker == 0xE2 && payload_len >= 4 {
+            let mut head = [0u8; 4];
+            read_at(file, payload_start, &mut head)?;
+            if &head == b"MPF\0" {
+                has_mpf = true;
+            }
         } else if is_sof(marker) {
             if payload_len < 5 {
                 return None;
@@ -171,7 +187,11 @@ fn parse_jpeg(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)
         }
         pos = marker_pos.checked_add(segment_len)?;
     }
-    Some((width?, height?, orientation.unwrap_or(1), Some(false)))
+    if !has_sos {
+        return None;
+    }
+    Some((width?, height?, orientation.unwrap_or(1),
+          if has_mpf { None } else { Some(false) }))
 }
 
 fn parse_png(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)> {
@@ -826,6 +846,7 @@ fn parse_moov(file: &mut File, mut pos: u64, end: u64) -> Option<f64> {
     let mut guard = 0u32;
     let mut mvhd_duration = None;
     let mut has_track = false;
+    let mut has_mvex = false;
     while pos + 8 <= end {
         guard += 1;
         if guard > 65_536 {
@@ -900,13 +921,15 @@ fn parse_moov(file: &mut File, mut pos: u64, end: u64) -> Option<f64> {
             mvhd_duration = Some(seconds);
         } else if kind == b"trak" {
             has_track = true;
+        } else if kind == b"mvex" {
+            has_mvex = true;
         }
         if box_end <= pos {
             return None;
         }
         pos = box_end;
     }
-    if pos != end || !has_track {
+    if pos != end || !has_track || has_mvex {
         return None;
     }
     mvhd_duration
@@ -1133,6 +1156,12 @@ fn scan_avi_hdrl(file: &mut File, mut pos: u64, end: u64) -> Option<f64> {
 }
 
 fn parse_avi_duration(file: &mut File, len: u64) -> Option<f64> {
+    let mut riff = [0u8; 12];
+    read_at(file, 0, &mut riff)?;
+    let first_size = u32::from_le_bytes([riff[4], riff[5], riff[6], riff[7]]) as u64;
+    if first_size.checked_add(8)? < len {
+        return None;                       // segments RIFF suivants (OpenDML) : durée partielle
+    }
     let mut pos = 12u64;
     let mut guard = 0u32;
     while pos + 8 <= len {
@@ -1441,6 +1470,19 @@ mod tests {
         assert_eq!(
             image_probe_path(colors.to_str().unwrap()),
             Some((20, 10, 1, Some(false)))
+        );
+    }
+
+    #[test]
+    fn image_probe_refuse_un_jpeg_sans_marqueur_sos() {
+        let folder = TempDir::new("probe-jpeg-sans-sos");
+        let data = jpeg_bytes(32, 16, 1);
+        let without_sos = folder.write("tronque.jpg", &data[..data.len() - 2]);
+        assert_eq!(image_probe_path(without_sos.to_str().unwrap()), None);
+        let with_sos = folder.write("complet.jpg", &data);
+        assert_eq!(
+            image_probe_path(with_sos.to_str().unwrap()),
+            Some((32, 16, 1, Some(false)))
         );
     }
 

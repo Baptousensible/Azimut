@@ -248,9 +248,13 @@ def test_undo_refuses_file_replaced_since_write(tmp_path, store, qapp):
     shutil.copy2(jpg, replacement)
     os.replace(replacement, jpg)                       # même contenu, nouvelle identité
     undo = run_sync(wk.UndoWorker(exiftool, res["key"]))
-    assert undo["restored"] == [] and undo["failed"] == 1
+    assert undo["restored"] == [] and undo["failed"] == 1 and undo["remaining"] == 1
     assert exif(jpg).get("XMP-dc:Title") == "Nouveau"
-    # Un fichier remplacé ne pourra jamais être restauré sans risque : le lot est abandonné.
+    # Un fichier remplacé ne peut pas être restauré sans risque, mais l'instantané est conservé
+    # (l'utilisateur peut abandonner explicitement ce lot).
+    rec = eng.load_undo_record(store, eng.UNDO_COLLECTION, res["key"])
+    assert rec and [f["path"] for f in rec["files"]] == [str(jpg)]
+    eng.delete_undo_batch(store, eng.UNDO_COLLECTION, res["key"])
     assert store.list_keys(eng.UNDO_COLLECTION) == []
     assert store.list_keys(eng.UNDO_PARTS_COLLECTION) == []
 
@@ -850,6 +854,11 @@ def test_failed_undo_write_that_mutated_file_can_resume(tmp_path, store, qapp, m
         return True, ""
 
     monkeypatch.setattr(wk.UndoWorker, "write_tags", write)
+
+    def read(self, paths, *, numeric=False):
+        return [{"XMP-dc:Title": "ancien"} for _p in paths]
+
+    monkeypatch.setattr(wk.UndoWorker, "read_records", read)
     first = run_sync(wk.UndoWorker(Path("/usr/bin/exiftool"), key))
     assert first["restored"] == [] and first["failed"] == 1 and first["remaining"] == 1
     saved = eng.load_undo_record(store, eng.UNDO_COLLECTION, key)
@@ -959,3 +968,333 @@ def test_write_worker_refuses_unchanged_exiftool_result(tmp_path, store, qapp):
         worker._cleanup()
     assert not ok and "aucune écriture" in msg
     assert mislabeled.read_bytes() == before
+
+
+# ── Lot S5 : annulations multiples, restauration vérifiée, sauvegarde ─────────
+@needs_tools
+def test_two_successive_applications_can_be_undone_in_order(tmp_path, store, qapp):
+    exiftool = Path(EXIFTOOL)
+    jpg = make_jpeg(tmp_path / "a.jpg", tags=["-XMP-dc:Title=initial"])
+    first = run_sync(wk.WriteWorker(exiftool, [jpg], [TagChange("set", "XMP-dc:Title", "A")]))
+    second = run_sync(wk.WriteWorker(exiftool, [jpg], [TagChange("set", "XMP-dc:Title", "B")]))
+    assert first["written"] == [jpg] and second["written"] == [jpg]
+    assert first["key"] and second["key"] and first["key"] != second["key"]
+    undo_second = run_sync(wk.UndoWorker(exiftool, second["key"]))
+    assert undo_second["restored"] == [jpg] and undo_second["remaining"] == 0, undo_second
+    assert exif(jpg).get("XMP-dc:Title") == "A"
+    undo_first = run_sync(wk.UndoWorker(exiftool, first["key"]))
+    assert undo_first["restored"] == [jpg] and undo_first["remaining"] == 0, undo_first
+    assert exif(jpg).get("XMP-dc:Title") == "initial"
+
+
+@needs_tools
+def test_undo_refusal_after_chmod_keeps_undo_record(tmp_path, store, qapp):
+    exiftool = Path(EXIFTOOL)
+    jpg = make_jpeg(tmp_path / "a.jpg", tags=["-XMP-dc:Title=initial"])
+    res = run_sync(wk.WriteWorker(exiftool, [jpg], [TagChange("set", "XMP-dc:Title", "Nouveau")]))
+    assert res["written"] == [jpg]
+    os.chmod(jpg, 0o600)
+    try:
+        undo = run_sync(wk.UndoWorker(exiftool, res["key"]))
+        assert undo["restored"] == [] and undo["failed"] == 1 and undo["remaining"] == 1
+        saved = eng.load_undo_record(store, eng.UNDO_COLLECTION, res["key"])
+        assert saved and [item["path"] for item in saved["files"]] == [str(jpg)]
+    finally:
+        os.chmod(jpg, 0o644)
+
+
+@needs_tools
+def test_partial_restore_is_kept_and_warning_logged(tmp_path, store, qapp, monkeypatch):
+    exiftool = Path(EXIFTOOL)
+    jpg = make_jpeg(tmp_path / "a.jpg", tags=["-XMP-dc:Title=ancien"])
+    res = run_sync(wk.WriteWorker(exiftool, [jpg], [TagChange("set", "XMP-dc:Title", "nouveau")]))
+    assert res["written"] == [jpg]
+
+    def partial(self, path, tag_args, *, numeric=False, backup=False):
+        return True, "Warning: Sorry, XMP.test is not writable"
+
+    original = wk.UndoWorker.write_tags
+    monkeypatch.setattr(wk.UndoWorker, "write_tags", partial)
+    worker = wk.UndoWorker(exiftool, res["key"])
+    logs: list[tuple[str, str]] = []
+    worker.log.connect(lambda level, text: logs.append((level, text)))
+    try:
+        undo = worker.do_work()
+    finally:
+        worker._cleanup()
+    assert undo["restored"] == [] and undo["failed"] == 1 and undo["remaining"] == 1
+    assert any("Warning:" in text for _level, text in logs)
+    saved = eng.load_undo_record(store, eng.UNDO_COLLECTION, res["key"])
+    assert saved and saved["files"]
+    monkeypatch.setattr(wk.UndoWorker, "write_tags", original)
+    second = run_sync(wk.UndoWorker(exiftool, res["key"]))
+    assert second["restored"] == [jpg] and second["remaining"] == 0
+    assert exif(jpg).get("XMP-dc:Title") == "ancien"
+
+
+@needs_tools
+def test_delete_all_forces_original_backup(tmp_path, store, qapp):
+    exiftool = Path(EXIFTOOL)
+    jpg = make_jpeg(tmp_path / "a.jpg", tags=["-XMP-dc:Title=Bonjour", "-IFD0:Artist=Moi"])
+    res = run_sync(wk.WriteWorker(exiftool, [jpg], [TagChange("delete", "All")], backup=False))
+    assert res["written"] == [jpg], res
+    assert Path(f"{jpg}_original").is_file()
+
+
+def test_write_timeout_scales_with_size_and_cleans_temp(tmp_path):
+    assert wk.write_timeout_for_size(10 * 1024**3) > 120.0
+    source = tmp_path / "big.jpg"
+    with open(source, "wb") as fh:
+        fh.truncate(10 * 1024**3)
+    temp = Path(f"{source}_exiftool_tmp")
+
+    class TimeoutWorker(wk.ExifToolWorker):
+        def __init__(self, exiftool):
+            super().__init__(exiftool)
+            self.timeouts: list[float] = []
+
+        def _exec(self, lines, timeout):
+            self.timeouts.append(timeout)
+            temp.write_bytes(b"reste")
+            return ProcessResult(-1, "", "", timed_out=True)
+
+    worker = TimeoutWorker(Path("/usr/bin/exiftool"))
+    try:
+        ok, msg = worker._write_once(source, ["-XMP-dc:Title=x"], numeric=True, backup=False)
+        assert not ok and "délai" in msg
+        assert worker.timeouts and worker.timeouts[0] > 120.0
+        assert not temp.exists()
+    finally:
+        worker._cleanup()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="script exécutable POSIX")
+def test_session_drains_heavy_stderr_without_timeout(tmp_path, qapp):
+    import sys
+    script = tmp_path / "fake_exiftool.py"
+    script.write_text(
+        f"#!{sys.executable}\nimport sys\n"
+        "for line in sys.stdin:\n"
+        "    if line.strip() == '-execute':\n"
+        "        sys.stderr.write(''.join(f'Warning: ligne {i}\\n' for i in range(10000)))\n"
+        "        sys.stderr.flush()\n"
+        "        sys.stdout.write('{ready}\\n')\n"
+        "        sys.stdout.flush()\n", encoding="utf-8")
+    script.chmod(0o755)
+    worker = wk.ExifToolWorker(script)
+    try:
+        res = worker._session.execute(["-ver"], timeout=8.0)
+        assert not res.timed_out and res.returncode == 0
+    finally:
+        worker._cleanup()
+
+
+def test_mislabelled_write_refuses_symlink_backup_and_keeps_original(tmp_path, qapp):
+    class FakeWorker(wk.ExifToolWorker):
+        def _write_once(self, path, tag_args, *, numeric, backup):
+            Path(path).write_bytes(b"written")
+            return True, ""
+
+    worker = FakeWorker(Path("/usr/bin/exiftool"))
+    try:
+        path = tmp_path / "photo.heic"
+        content = b"\xff\xd8\xff\xe0" + b"\x00" * 64
+        path.write_bytes(content)
+        victim = tmp_path / "victim.bin"
+        victim.write_bytes(b"intact")
+        original = Path(f"{path}_original")
+        try:
+            original.symlink_to(victim)
+        except OSError:
+            pytest.skip("liens symboliques indisponibles")
+        ok, msg = worker._write_mislabelled(path, [], "Error: File format error", numeric=False, backup=True)
+        assert ok is False
+        assert "non ordinaire" in msg and "non sauvegardé" in msg
+        assert path.read_bytes() == content and victim.read_bytes() == b"intact"
+        assert not list(tmp_path.glob(".azimut-tmp-*"))
+    finally:
+        worker._cleanup()
+
+
+@needs_tools
+def test_undo_chain_updates_older_takeout_batch_across_collections(tmp_path, store, qapp):
+    """Une annulation Tags doit reporter sa nouvelle empreinte sur un lot Takeout antérieur."""
+    from azimut.modules.takeout import engine as takeout_eng
+    from azimut.modules.takeout import workers as takeout_wk
+
+    exiftool = Path(EXIFTOOL)
+    jpg = make_jpeg(tmp_path / "a.jpg", tags=["-XMP-dc:Title=initial"])
+    (tmp_path / "a.jpg.json").write_text(json.dumps({
+        "title": "a.jpg", "photoTakenTime": {"timestamp": "1600000000"}}), encoding="utf-8")
+    items = takeout_eng.analyze(tmp_path).items
+    assert len(items) == 1 and items[0].state == takeout_eng.STATE_READY
+    applied = run_sync(takeout_wk.ApplyWorker(
+        exiftool, items, takeout_eng.Options(write_gps=False, align_mtime=False, backup=False)))
+    assert applied["states"][0][0] == takeout_eng.STATE_DONE and applied["key"], applied
+    assert "ExifIFD:DateTimeOriginal" in exif(jpg)
+
+    tagged = run_sync(wk.WriteWorker(exiftool, [jpg], [TagChange("set", "XMP-dc:Title", "modifié")]))
+    assert tagged["written"] == [jpg] and tagged["key"]
+    assert store.list_keys(takeout_eng.UNDO_COLLECTION) == [applied["key"]]
+    assert store.list_keys(eng.UNDO_COLLECTION) == [tagged["key"]]
+
+    undo_tags = run_sync(wk.UndoWorker(exiftool, tagged["key"]))
+    assert undo_tags["restored"] == [jpg] and undo_tags["failed"] == 0, undo_tags
+    assert exif(jpg).get("XMP-dc:Title") == "initial"
+    updated = eng.load_undo_record(store, takeout_eng.UNDO_COLLECTION, applied["key"])
+    assert updated and eng.fingerprint_matches(updated["files"][0].get("post"), eng.file_fingerprint(jpg))
+
+    undo_takeout = run_sync(takeout_wk.TakeoutUndoWorker(exiftool, applied["key"]))
+    assert undo_takeout["restored"] == [jpg] and undo_takeout["failed"] == 0, undo_takeout
+    assert "ExifIFD:DateTimeOriginal" not in exif(jpg)
+    assert exif(jpg).get("XMP-dc:Title") == "initial"
+
+
+def _region_info(path: Path) -> dict | None:
+    res = subprocess.run([EXIFTOOL, "-json", "-G1", "-a", "-s", "-n", "-struct", str(path)],
+                         capture_output=True, text=True, check=True)
+    return json.loads(res.stdout)[0].get("XMP-mwg-rs:RegionInfo")
+
+
+def _make_two_regions_jpeg(path: Path) -> dict:
+    jpg = make_jpeg(path)
+    subprocess.run([
+        EXIFTOOL, "-overwrite_original",
+        "-XMP-mwg-rs:RegionInfo={AppliedToDimensions={W=32,H=32,Unit=pixel},"
+        "RegionList=[{Type=Face,Area={X=0.2,Y=0.3,W=0.1,H=0.1,Unit=normalized}},"
+        "{Name=Bob,Type=Face,Area={X=0.7,Y=0.8,W=0.1,H=0.1,Unit=normalized}}]}",
+        str(jpg)], check=True, capture_output=True)
+    info = _region_info(jpg)
+    assert info and "Name" not in info["RegionList"][0] and info["RegionList"][1]["Name"] == "Bob"
+    return info
+
+
+@needs_tools
+def test_delete_all_undo_preserves_xmp_structure_fields_exactly(tmp_path, store, qapp):
+    """Deux zones dont la première sans nom : l'annulation ne déplace pas « Bob » dans la première."""
+    exiftool = Path(EXIFTOOL)
+    jpg = make_jpeg(tmp_path / "faces.jpg")
+    before = _make_two_regions_jpeg(jpg)
+    res = run_sync(wk.WriteWorker(exiftool, [jpg], eng.preset_delete_all(), backup=False))
+    assert res["written"] == [jpg], res
+    assert Path(f"{jpg}_original").is_file()
+    undo = run_sync(wk.UndoWorker(exiftool, res["key"]))
+    assert undo["restored"] == [jpg] and undo["failed"] == 0, undo
+    assert _region_info(jpg) == before
+
+
+@needs_tools
+def test_set_flat_field_in_xmp_structure_then_undo_restores_structure(tmp_path, store, qapp):
+    """Un set sur un champ plat d'une structure XMP ne doit pas la corrompre après annulation."""
+    exiftool = Path(EXIFTOOL)
+    jpg = make_jpeg(tmp_path / "faces.jpg")
+    before = _make_two_regions_jpeg(jpg)
+    res = run_sync(wk.WriteWorker(exiftool, [jpg],
+                                  [TagChange("set", "XMP-mwg-rs:RegionAreaX", "0.5")]))
+    assert res["written"] == [jpg], res
+    undo = run_sync(wk.UndoWorker(exiftool, res["key"]))
+    assert undo["restored"] == [jpg] and undo["failed"] == 0, undo
+    assert _region_info(jpg) == before
+
+
+@needs_tools
+def test_delete_xmp_all_undo_restores_every_xmp_group(tmp_path, store, qapp):
+    """« XMP:All » efface toute la famille XMP : l'annulation doit tout rétablir."""
+    exiftool = Path(EXIFTOOL)
+    jpg = make_jpeg(tmp_path / "faces.jpg")
+    before_struct = _make_two_regions_jpeg(jpg)
+    subprocess.run([EXIFTOOL, "-overwrite_original", "-XMP-dc:Title=MonTitre", "-XMP-xmp:Rating=3",
+                    str(jpg)], check=True, capture_output=True)
+    assert exif(jpg).get("XMP-dc:Title") == "MonTitre" and str(exif(jpg).get("XMP-xmp:Rating")) == "3"
+    res = run_sync(wk.WriteWorker(exiftool, [jpg], [TagChange("delete", "XMP:All")], backup=False))
+    assert res["written"] == [jpg], res
+    assert Path(f"{jpg}_original").is_file()
+    assert not any(key.startswith("XMP-") for key in exif(jpg))
+    undo = run_sync(wk.UndoWorker(exiftool, res["key"]))
+    assert undo["restored"] == [jpg] and undo["failed"] == 0, undo
+    assert _region_info(jpg) == before_struct
+    assert exif(jpg).get("XMP-dc:Title") == "MonTitre" and str(exif(jpg).get("XMP-xmp:Rating")) == "3"
+
+
+@needs_tools
+def test_delete_touching_xmp_structure_forces_original_backup_and_undo(tmp_path, store, qapp):
+    """Supprimer un champ d'une structure XMP garde une copie « _original » et s'annule fidèlement."""
+    exiftool = Path(EXIFTOOL)
+    jpg = make_jpeg(tmp_path / "faces.jpg")
+    before = _make_two_regions_jpeg(jpg)
+    res = run_sync(wk.WriteWorker(exiftool, [jpg],
+                                  [TagChange("delete", "XMP-mwg-rs:RegionName")], backup=False))
+    assert res["written"] == [jpg], res
+    assert Path(f"{jpg}_original").is_file()
+    assert "Name" not in _region_info(jpg)["RegionList"][1]
+    undo = run_sync(wk.UndoWorker(exiftool, res["key"]))
+    assert undo["restored"] == [jpg] and undo["failed"] == 0, undo
+    assert _region_info(jpg) == before
+
+
+@needs_tools
+def test_write_then_undo_removes_exif_created_from_unqualified_date(tmp_path, store, qapp):
+    """ExifTool crée ExifIFD:CreateDate lors d'une écriture sans groupe : l'annulation doit le retirer."""
+    exiftool = Path(EXIFTOOL)
+    jpg = make_jpeg(tmp_path / "date.jpg", tags=["-XMP-xmp:CreateDate=2020:01:01 00:00:00"])
+    res = run_sync(wk.WriteWorker(exiftool, [jpg], eng.preset_set_date("2021:02:03 04:05:06")))
+    assert res["written"] == [jpg], res
+    assert exif(jpg).get("ExifIFD:CreateDate") is not None
+    undo = run_sync(wk.UndoWorker(exiftool, res["key"]))
+    assert undo["restored"] == [jpg] and undo["failed"] == 0, undo
+    restored = exif(jpg)
+    assert "ExifIFD:CreateDate" not in restored
+    assert restored.get("XMP-xmp:CreateDate") == "2020:01:01 00:00:00"
+
+
+def test_mislabelled_copy_failure_removes_partial_temp(tmp_path, qapp, monkeypatch):
+    class FakeWorker(wk.ExifToolWorker):
+        pass
+
+    worker = FakeWorker(Path("/usr/bin/exiftool"))
+    try:
+        path = tmp_path / "photo.heic"
+        content = b"\xff\xd8\xff\xe0" + b"\x00" * 64
+        path.write_bytes(content)
+
+        def fail(_src, _dst):
+            raise OSError("disque plein")
+
+        monkeypatch.setattr(wk.shutil, "copyfileobj", fail)
+        ok, msg = worker._write_mislabelled(path, [], "Error: File format error",
+                                            numeric=False, backup=False)
+        assert ok is False and "copie temporaire impossible" in msg
+        assert path.read_bytes() == content
+        assert not list(tmp_path.glob(".azimut-tmp-*"))
+    finally:
+        worker._cleanup()
+
+
+def test_tags_window_offers_explicit_abandon_of_blocked_batch(tmp_path, store, qapp, monkeypatch):
+    import azimut.modules.tags.window as tw
+
+    key = "20260104-060708-000001"
+    item = {"path": str(tmp_path / "a.jpg"), "index": 1, "before": {"XMP-dc:Title": "A"}}
+    store.save(eng.UNDO_COLLECTION, key, eng.undo_record([item], [], complete=True))
+    w = _window(monkeypatch)
+    try:
+        monkeypatch.setattr(tw, "plain_message", lambda *args, **kwargs: QMessageBox.StandardButton.Yes)
+        w._undo_key = key
+        w._on_undo_done({"restored": [], "failed": 1, "failed_paths": [str(tmp_path / "a.jpg")],
+                         "remaining": 1})
+        assert eng.load_undo_record(store, eng.UNDO_COLLECTION, key) is None
+        assert store.list_keys(eng.UNDO_COLLECTION) == []
+    finally:
+        w.close()
+
+
+def test_tags_file_row_clears_error_tag_after_successful_reload(tmp_path, qapp, monkeypatch):
+    w = _window(monkeypatch)
+    try:
+        path = tmp_path / "photo.jpg"
+        row = w._file_row(eng.FileTags(path, error="boom"))
+        assert row["_tag"] == "err"
+        row = w._file_row(eng.FileTags(path))
+        assert row["_tag"] is None
+    finally:
+        w.close()

@@ -372,3 +372,21 @@ def test_cli_refuses_to_run_without_any_signing_key(monkeypatch, capsys):
     monkeypatch.delenv("AZIMUT_UPDATE_SIGNING_KEY", raising=False)
     assert backfill.main(["v0.2.0"]) == 1
     assert "Secret AZIMUT_UPDATE_SIGNING_KEY absent" in capsys.readouterr().err
+
+
+def test_redirect_handler_strips_authorization_cross_origin_and_refuses_http():
+    import urllib.error
+    import urllib.request
+
+    request = urllib.request.Request(
+        "https://api.github.com/repos/x", headers={"Authorization": "Bearer secret"})
+    handler = backfill._SafeRedirectHandler()
+    same = handler.redirect_request(
+        request, None, 302, "Found", {}, "https://api.github.com/other")
+    assert same.get_header("Authorization") == "Bearer secret"
+    other = handler.redirect_request(
+        request, None, 302, "Found", {}, "https://uploads.github.com/asset")
+    assert other.get_header("Authorization") is None
+    with pytest.raises(urllib.error.HTTPError):
+        handler.redirect_request(
+            request, None, 302, "Found", {}, "http://api.github.com/insecure")

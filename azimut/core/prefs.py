@@ -8,7 +8,7 @@ from typing import Any
 
 from PySide6.QtCore import QObject, Signal
 
-from azimut.core.fsutil import atomic_write_text, document_lock
+from azimut.core.fsutil import atomic_write_text, document_lock, open_regular
 from azimut.core.i18n import AUTO, normalize_language
 from azimut.core.logs import get_logger
 from azimut.core.paths import user_config_dir
@@ -16,6 +16,7 @@ from azimut.core.paths import user_config_dir
 _log = get_logger("prefs")
 
 ZOOM_MIN, ZOOM_MAX = 0.8, 1.6
+MAX_PREFS_BYTES = 1_048_576
 _APPEARANCES = ("system", "dark", "light")
 # Kits de couleurs : « azimut » est la palette d'origine ; les autres déclinent la même
 # architecture en clair et en sombre. Les identifiants gardent leurs anciens noms de
@@ -130,9 +131,9 @@ class Preferences(QObject):
     def _read_disk(self) -> dict[str, Any] | None:
         """Contenu du fichier, ou ``None`` s'il est absent, illisible ou mal formé."""
         try:
-            with open(self._path, "r", encoding="utf-8") as f:
+            with open_regular(self._path, max_bytes=MAX_PREFS_BYTES) as f:
                 raw = json.load(f)
-        except (OSError, ValueError):
+        except (OSError, ValueError, UnicodeError, RecursionError):
             return None
         return dict(raw) if isinstance(raw, dict) else None
 

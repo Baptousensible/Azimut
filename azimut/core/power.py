@@ -9,7 +9,7 @@ automatiques sont empêchées.
 Chaque plateforme a son mécanisme :
 
 - macOS : ``caffeinate -i -w <pid>`` ;
-- Linux : ``systemd-inhibit --what=sleep …`` ;
+- Linux : ``systemd-inhibit --what=idle …`` ;
 - Windows : ``SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)``.
 
 En cas d'indisponibilité, le garde-fou est simplement inactif : il ne doit jamais
@@ -136,7 +136,7 @@ def _start_backend() -> _Backend | None:
             return None
         # « cat » attend stdin : fermer le tuyau libère l'inhibiteur proprement.
         return _ProcessBackend([
-            exe, "--what=sleep", "--who=Azimut", "--why=Traitement en cours",
+            exe, "--what=idle", "--who=Azimut", "--why=Traitement en cours",
             "--mode=block", cat,
         ])
     if sys.platform == "win32":

@@ -597,10 +597,7 @@ class TagsWindow(ModuleWindow):
                "size": format_size(ft.size), "_sort_size": ft.size,
                "tags": str(len(ft.entries)), "_sort_tags": len(ft.entries),
                "state": ft.error or (self.tr("Non modifiable ici") if refus else "")}
-        if ft.error:
-            row["_tag"] = "err"
-        elif refus:
-            row["_tag"] = "neutre"
+        row["_tag"] = "err" if ft.error else ("neutre" if refus else None)
         return row
 
     def _on_files_read(self, results: object) -> None:
@@ -1112,6 +1109,7 @@ class TagsWindow(ModuleWindow):
                 .format(date=quand, count=n), _Yes | _No, _No) not in (_Yes, int(_Yes)):
             return
         worker = UndoWorker(exiftool, key)
+        self._undo_key = key
         self.run_worker(worker, on_completed=self._on_undo_done,
                         on_cancelled=lambda: self._on_undo_done(worker.result),
                         lock_widgets=self._lockables, history_action="Annulation des métadonnées")
@@ -1122,7 +1120,24 @@ class TagsWindow(ModuleWindow):
         if restored:
             self._reload(restored)
         failed = res.get("failed")
+        remaining = res.get("remaining")
+        key = getattr(self, "_undo_key", None)
+        self._undo_key = None
         if isinstance(failed, int) and failed > 0:
             self.log_panel.append_log("WARN", self.tr("{count} fichier(s) non restauré(s) : voir le journal.").format(
                 count=failed))
+            if (key and isinstance(remaining, int) and remaining > 0
+                    and plain_message(
+                        self, QMessageBox.Icon.Question, self.tr("Annuler la dernière application"),
+                        self.tr("La sauvegarde d'annulation de ce lot est conservée pour réessayer plus tard. "
+                                "Voulez-vous l'abandonner pour permettre d'annuler les applications précédentes ? "
+                                "Les fichiers non restaurés ne seront pas remis dans leur état antérieur."),
+                        _Yes | _No, _No) in (_Yes, int(_Yes))):
+                try:
+                    eng.abandon_undo_batch(get_storage(), key)
+                except Exception as exc:
+                    self.log_panel.append_log("ERR", self.tr("Abandon de la sauvegarde impossible : {error}").format(
+                        error=exc))
+                else:
+                    self.log_panel.append_log("WARN", self.tr("Sauvegarde d'annulation abandonnée."))
         QTimer.singleShot(0, self._refresh_undo_button)

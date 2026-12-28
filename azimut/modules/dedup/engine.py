@@ -300,6 +300,10 @@ def build_inventory(options: ScanOptions, hooks: Hooks, stats: ScanStats) -> lis
     roots = [(SIDE_A, Path(options.folder_a), options.protect_a)]
     if options.folder_b is not None:
         roots.append((SIDE_B, Path(options.folder_b), options.protect_b))
+    # Les dossiers protégés passent en premier : un dossier protégé inclus dans l'autre
+    # (A = Photos, B = Photos/Originaux) doit garder le drapeau protected de ses fichiers.
+    # L'inventaire natif parcourt les racines dans l'ordre reçu et déduplique par inode.
+    roots.sort(key=lambda r: not r[2])
     extensions = MEDIA_EXTS if options.media_only else None
     seen: set[str] = set()
     seen_inodes: set[tuple[int, int]] = set()
@@ -401,13 +405,26 @@ def quick_digest(path: Path, size: int) -> tuple[str, bool]:
     L'extension Rust calcule la même empreinte (BLAKE2b-256 ou condensat tronqué à 16 octets) ;
     sans elle, le repli Python ci-dessous s'applique.
     """
+    def check_size(f: Any) -> None:
+        actual = os.fstat(f.fileno()).st_size
+        if actual != size:
+            raise native.SizeChanged(f"taille modifiée pendant la lecture : {path} "
+                                     f"(attendue {size}, réelle {actual})")
+
     with open_regular(path) as f:
+        check_size(f)
         accelerator = native.load()
         if accelerator is not None:
             digest, full = accelerator.quick_digest(f, size, QUICK_LIMIT, SAMPLE)
+            check_size(f)
             return digest, full
         if size <= QUICK_LIMIT:
-            h = hashlib.blake2b(f.read(size), digest_size=32)   # pas de tampon de 128 Kio pour un petit fichier
+            data = f.read(size)
+            if len(data) != size:
+                raise OSError(f"lecture incomplète : {path} "
+                              f"({size} octet(s) attendu(s), {len(data)} lu(s))")
+            check_size(f)
+            h = hashlib.blake2b(data, digest_size=32)   # pas de tampon de 128 Kio pour un petit fichier
             return h.hexdigest(), True
         h = hashlib.blake2b(size.to_bytes(8, "little"), digest_size=16)
         h.update(f.read(SAMPLE))
@@ -415,6 +432,7 @@ def quick_digest(path: Path, size: int) -> tuple[str, bool]:
         h.update(f.read(SAMPLE))
         f.seek(max(0, size - SAMPLE))
         h.update(f.read(SAMPLE))
+        check_size(f)
     return h.hexdigest(), False
 
 
@@ -499,6 +517,7 @@ def _native_digest_batch(jobs: list[tuple[FileItem, str]], hooks: Hooks, label: 
             return None
         batch_indices: list[int] = []
         batch_bytes = 0
+        large_jobs: list[tuple[int, FileItem, str]] = []
 
         def flush(batch: list[int], mode: str = mode) -> None:
             nonlocal done
@@ -513,21 +532,40 @@ def _native_digest_batch(jobs: list[tuple[FileItem, str]], hooks: Hooks, label: 
                     sizes = [max(0, int(item.size)) for item in batch_items]
                     raw = native.digest_batch(
                         paths, "quick", sizes, limit=QUICK_LIMIT, sample=SAMPLE,
-                        workers=_batch_workers(batch_items, label, hooks))
+                        workers=_batch_workers(batch_items, label, hooks),
+                        cancel=hooks.cancel)
                 else:
                     raw = native.digest_batch(
                         paths, "full", workers=_batch_workers(batch_items, label, hooks),
-                        max_full_bytes=DIGEST_BATCH_BYTES)
+                        max_full_bytes=DIGEST_BATCH_BYTES, cancel=hooks.cancel)
             except Exception:             # noqa: BLE001 - repli fichier par fichier si l'extension échoue
                 raw = None
+            if raw is None and hooks.cancel():
+                hooks.check()
             if raw is None:
                 raw = [_python_digest_outcome(item, mode, hooks) for item in batch_items]
             else:
                 # Fichier agrandi après l'inventaire : l'extension a refusé de le lire dans le
                 # lot ; le wrapper historique le lit par blocs et répond à l'annulation.
+                def retry_outcome(item: FileItem, item_mode: str) -> tuple[str | None, bool, OSError | None]:
+                    if item_mode == "quick":
+                        # La taille d'inventaire ne vaut plus : une empreinte complète reste
+                        # sûre (elle couvre tout le contenu actuel) et le moteur garde le fichier.
+                        try:
+                            digest = full_digest(item.path, hooks.cancel)
+                        except OSError as exc:
+                            return None, False, exc
+                        if digest is None:
+                            return None, False, OSError(f"lecture incomplète : {item.path}")
+                        return digest, True, None
+                    return _python_digest_outcome(item, item_mode, hooks)
+
+                def needs_retry(outcome: tuple[str | None, bool, OSError | None]) -> bool:
+                    error = outcome[2]
+                    return isinstance(error, (native.BatchRetry, native.SizeChanged))
+
                 raw = [
-                    _python_digest_outcome(batch_items[pos], mode, hooks)
-                    if isinstance(outcome[2], native.BatchRetry) else outcome
+                    retry_outcome(batch_items[pos], mode) if needs_retry(outcome) else outcome
                     for pos, outcome in enumerate(raw)
                 ]
             hooks.check()
@@ -543,16 +581,13 @@ def _native_digest_batch(jobs: list[tuple[FileItem, str]], hooks: Hooks, label: 
             except (TypeError, ValueError):
                 size = 0
             if size > DIGEST_BATCH_BYTES:
+                # Gros fichier : hachage Python (annulable pendant la lecture) mais en
+                # parallèle via le pool de la phase, comme le repli sans extension.
                 if batch_indices:
                     flush(batch_indices)
                     batch_indices = []
                     batch_bytes = 0
-                hooks.memory_gate()
-                hooks.check()
-                outcomes[index] = _python_digest_outcome(item, mode, hooks)
-                hooks.check()
-                done += 1
-                hooks.progress(done, total, label)
+                large_jobs.append((index, item, mode))
                 continue
             if batch_indices and (len(batch_indices) >= DIGEST_BATCH_FILES
                                   or batch_bytes + size > DIGEST_BATCH_BYTES):
@@ -562,6 +597,30 @@ def _native_digest_batch(jobs: list[tuple[FileItem, str]], hooks: Hooks, label: 
             batch_indices.append(index)
             batch_bytes += size
         flush(batch_indices)
+        if large_jobs:
+            # Pool local de ce sous-lot (map_parallel=None) : sa progression porterait sur
+            # le sous-lot, pas sur le total, et le pmap du worker lèverait CancelledError
+            # au socle au lieu de ScanCancelled. La garde mémoire et l'annulation restent
+            # branchées sur le Hooks d'origine.
+            large_items = [item for _index, item, _mode in large_jobs]
+            pool_size = (hooks.workers if hooks.workers is not None
+                         else _batch_workers(large_items, label, hooks))
+            runner = Hooks(cancel=hooks.cancel, log=hooks.log, progress=_no_progress,
+                           status=hooks.status, map_parallel=None,
+                           workers=pool_size, wait_memory=hooks.wait_memory)
+
+            def run_large(job: tuple[int, FileItem, str]) -> tuple[str | None, bool, OSError | None]:
+                _index, item, item_mode = job
+                return _python_digest_outcome(item, item_mode, hooks)
+
+            results = runner.pmap(run_large, large_jobs, label)
+            hooks.check()
+            for (index, item, _mode), outcome in zip(large_jobs, results, strict=True):
+                if outcome is None:
+                    outcome = (None, False, OSError(f"lecture incomplète : {item.path}"))
+                outcomes[index] = outcome
+                done += 1
+                hooks.progress(done, total, label)
     return outcomes
 
 
@@ -577,23 +636,38 @@ def _guarded(hooks: Hooks, fn: Callable[[FileItem], Any]) -> Callable[[FileItem]
 
 
 def _native_batch_cache(items: Sequence[FileItem],
-                        batch: Callable[[list[Path]], Sequence[Any] | None],
-                        hooks: Hooks, *, chunk_size: int) -> dict[int, Any]:
+                        batch: Callable[..., Sequence[Any] | None],
+                        hooks: Hooks, *, chunk_size: int,
+                        with_cancel: bool = False) -> dict[int, Any]:
     """Valeurs non None des sondes par lot ; un lot en échec laisse le repli fichier par fichier."""
     known: dict[int, Any] = {}
     for start in range(0, len(items), chunk_size):
         hooks.memory_gate()
         hooks.check()
         chunk = list(items[start:start + chunk_size])
+        paths = [it.path for it in chunk]
         try:
-            results = batch([it.path for it in chunk])
+            if with_cancel:
+                try:
+                    results = batch(paths, cancel=hooks.cancel)
+                except TypeError as exc:     # ancien espion ou API sans cancel
+                    if "cancel" not in str(exc):
+                        raise
+                    results = batch(paths)
+            else:
+                results = batch(paths)
             if results is None:
+                if hooks.cancel():
+                    hooks.check()
                 continue
             if len(results) != len(chunk):
                 raise RuntimeError(f"résultat de lot incomplet ({len(results)}/{len(chunk)})")
             for it, value in zip(chunk, results, strict=True):
                 if value is not None:
                     known[id(it)] = value
+        except native.BatchCancelled:
+            hooks.check()
+            continue
         except Exception as exc:  # noqa: BLE001 - le repli fichier par fichier garde la main
             hooks.log("WARN", f"Sonde par lot ignorée, repli fichier par fichier : {exc}")
             break
@@ -959,7 +1033,7 @@ def find_live_groups(items: list[FileItem], options: ScanOptions, hooks: Hooks,
     if ffprobe is not None:
         hooks.status("Durée des vidéos…")
         known_durations: dict[int, float] = _native_batch_cache(
-            videos, native.media_duration_many, hooks, chunk_size=64)
+            videos, native.media_duration_many, hooks, chunk_size=64, with_cancel=True)
 
         def duration(item: FileItem) -> float | None:
             known = known_durations.get(id(item))

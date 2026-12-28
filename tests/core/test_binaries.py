@@ -257,6 +257,55 @@ def test_require(env, tmp_prefs):
     assert isinstance(exc.value, RuntimeError)
 
 
+def test_require_refuses_outdated_binary(env, tmp_prefs, monkeypatch):
+    """Un ExifTool sous la version de sécurité connue ne doit pas être exécuté sur des fichiers reçus."""
+    monkeypatch.setattr(binaries, "probe_version", lambda name, path: "12.20")
+    env.system["exiftool"] = "/usr/bin/exiftool"
+    with pytest.raises(BinaryNotFoundError) as exc:
+        require("exiftool", tmp_prefs)
+    assert "trop ancien" in str(exc.value) and "12.20" in str(exc.value)
+
+
+def test_windows_system_lookup_ignores_current_directory(env, tmp_prefs, tmp_path, monkeypatch):
+    """Sous Windows, shutil.which chercherait aussi dans le dossier courant malgré path=."""
+    cwd = tmp_path / "courant"
+    cwd.mkdir()
+    make_exe(cwd / "ffmpeg.exe")
+    empty = tmp_path / "vide"
+    empty.mkdir()
+    monkeypatch.chdir(cwd)
+    monkeypatch.setenv("PATH", str(empty))
+    monkeypatch.setattr(sys, "platform", "win32")
+    # Même si shutil.which renvoyait le faux binaire du dossier courant, il ne doit pas servir.
+    monkeypatch.setattr(binaries.shutil, "which", lambda name, *a, **k: str(cwd / "ffmpeg.exe"))
+    assert binaries._locate("ffmpeg", tmp_prefs, skip_bundled=True) == (None, "missing")
+
+    bin_dir = tmp_path / "bin"
+    make_exe(bin_dir / "ffmpeg.exe")
+    monkeypatch.setenv("PATH", str(bin_dir))
+    assert binaries._locate("ffmpeg", tmp_prefs, skip_bundled=True) == (bin_dir / "ffmpeg.exe", "system")
+
+
+def test_windows_system_lookup_honors_the_cached_platform_flag(env, tmp_prefs, tmp_path, monkeypatch):
+    """Un test hors Windows peut simuler la plateforme via ``_IS_WINDOWS`` sans shutil.which."""
+    cwd = tmp_path / "courant"
+    cwd.mkdir()
+    (cwd / "ffmpeg.exe").write_bytes(b"fake")
+    empty = tmp_path / "vide"
+    empty.mkdir()
+    monkeypatch.chdir(cwd)
+    monkeypatch.setenv("PATH", str(empty))
+    monkeypatch.setattr(binaries, "_IS_WINDOWS", True)
+    monkeypatch.setattr(binaries.shutil, "which", lambda name, *a, **k: str(cwd / "ffmpeg.exe"))
+    assert binaries._locate("ffmpeg", tmp_prefs, skip_bundled=True) == (None, "missing")
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "ffmpeg.exe").write_bytes(b"fake")       # pas besoin du bit exécutable ici
+    monkeypatch.setenv("PATH", str(bin_dir))
+    assert binaries._locate("ffmpeg", tmp_prefs, skip_bundled=True) == (bin_dir / "ffmpeg.exe", "system")
+
+
 def test_cache_and_refresh(env, tmp_prefs, monkeypatch):
     calls: list[str] = []
     monkeypatch.setattr(binaries, "probe_version", lambda name, path: calls.append(name) or "1.0")

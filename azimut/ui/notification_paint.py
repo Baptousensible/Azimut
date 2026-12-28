@@ -35,7 +35,7 @@ def paint_pill(painter: QPainter, rect: QRectF, radius: float, start: QColor, en
         gradient.setColorAt(1.0, end)
     if halo is not None or shadow is not None:
         if neu.is_active():
-            # Neuromorphism : double ombre douce (ombre bas-droite, lumière haut-gauche).
+            # Neumorphism : double ombre douce (ombre bas-droite, lumière haut-gauche).
             neu.paint_shadows(painter, rect, radius,
                               strength=0.95 if halo is not None else 0.65)
         else:

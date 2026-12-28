@@ -446,3 +446,27 @@ def test_render_summary_spec_tolerates_bad_format_references():
         ["Essai {v[0]}", {}],
     ]}
     assert render_summary_spec(without_params) == ""
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="FIFO POSIX")
+def test_storage_refuses_fifo_document(tmp_path):
+    import time
+
+    st = LocalJsonStorage(tmp_path)
+    path = st.path_for("col", "fifo")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    os.mkfifo(path)
+    started = time.monotonic()
+    assert st.load("col", "fifo") is None
+    assert time.monotonic() - started < 1.0
+
+
+def test_translation_generation_changes_on_install_and_uninstall(qapp):
+    from azimut.core import i18n as i18n_mod
+
+    before = i18n_mod.translation_generation()
+    i18n.install(qapp, "en")
+    installed = i18n_mod.translation_generation()
+    assert installed != before
+    i18n.uninstall(qapp)
+    assert i18n_mod.translation_generation() != installed

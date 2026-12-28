@@ -32,6 +32,11 @@ REQUIRED = ("windows-x64-installer", "windows-x64-portable", "macos-arm64-dmg",
             "linux-x64-appimage", "linux-x64-deb", "linux-x64-rpm", "linux-x64-tar")
 
 
+def _register_key(monkeypatch, key: Ed25519PrivateKey) -> None:
+    public = sign.public_b64(key)
+    monkeypatch.setitem(sign.PUBLIC_KEYS, sign.key_id(public), public)
+
+
 @pytest.fixture
 def release_dir(tmp_path):
     for key in REQUIRED:
@@ -104,10 +109,11 @@ def test_signing_key_is_private_from_its_creation(tmp_path):
     assert [entry.name for entry in path.parent.iterdir()] == ["update-signing.key"]
 
 
-def test_sign_manifest_produces_a_verifiable_detached_signature(release_dir):
+def test_sign_manifest_produces_a_verifiable_detached_signature(release_dir, monkeypatch):
     data = make.build_manifest(release_dir, VERSION)
     raw = json.dumps(data, sort_keys=True).encode()
     key = Ed25519PrivateKey.generate()
+    _register_key(monkeypatch, key)
     payload = sign.sign_manifest(raw, key)
     public = base64.b64decode(sign.public_b64(key))
     Ed25519PublicKey.from_public_bytes(public).verify(
@@ -115,8 +121,9 @@ def test_sign_manifest_produces_a_verifiable_detached_signature(release_dir):
     assert payload["key_id"] == sign.key_id(sign.public_b64(key))
 
 
-def test_sign_manifest_refuses_a_different_expected_key_id():
+def test_sign_manifest_refuses_a_different_expected_key_id(monkeypatch):
     key = Ed25519PrivateKey.generate()
+    _register_key(monkeypatch, key)
     with pytest.raises(sign.SigningError):
         sign.sign_manifest(b"{}", key, expected_key_id="0000000000000000")
 
@@ -150,10 +157,12 @@ def test_min_client_cannot_exceed_the_release_version(release_dir):
     assert data["min_client"] == VERSION
 
 
-def test_sign_manifest_many_keeps_the_legacy_fields_for_old_clients(release_dir):
+def test_sign_manifest_many_keeps_the_legacy_fields_for_old_clients(release_dir, monkeypatch):
     raw = json.dumps(make.build_manifest(release_dir, VERSION), sort_keys=True).encode()
     old_key = Ed25519PrivateKey.generate()
     new_key = Ed25519PrivateKey.generate()
+    _register_key(monkeypatch, old_key)
+    _register_key(monkeypatch, new_key)
     payload = sign.sign_manifest_many(raw, [old_key, new_key])
     # Les clients ≤ 0.3.3 ne lisent que key_id/signature à la racine.
     assert payload["key_id"] == sign.key_id(sign.public_b64(old_key))
@@ -167,10 +176,12 @@ def test_sign_manifest_many_keeps_the_legacy_fields_for_old_clients(release_dir)
             base64.b64decode(entry["signature"]), raw)
 
 
-def test_sign_manifest_many_requires_a_known_key_id_and_unique_keys():
+def test_sign_manifest_many_requires_a_known_key_id_and_unique_keys(monkeypatch):
     raw = b"{}"
     primary = Ed25519PrivateKey.generate()
     other = Ed25519PrivateKey.generate()
+    _register_key(monkeypatch, primary)
+    _register_key(monkeypatch, other)
     with pytest.raises(sign.SigningError):
         sign.sign_manifest_many(raw, [primary, other], expected_key_id="0000000000000000")
     # Le garde-fou accepte la clé primaire même si elle est en second (rotation).
@@ -189,6 +200,8 @@ def test_cli_signs_with_two_environment_keys(tmp_path, monkeypatch):
     output = tmp_path / "update.json.sig"
     first = Ed25519PrivateKey.generate()
     second = Ed25519PrivateKey.generate()
+    _register_key(monkeypatch, first)
+    _register_key(monkeypatch, second)
     for name, key in (("AZIMUT_PRIMARY", first), ("AZIMUT_PREVIOUS", second)):
         seed = key.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw,
                                  serialization.NoEncryption())
@@ -199,3 +212,23 @@ def test_cli_signs_with_two_environment_keys(tmp_path, monkeypatch):
     assert payload["key_id"] == sign.key_id(sign.public_b64(first))
     assert [entry["key_id"] for entry in payload["signatures"]] == [
         sign.key_id(sign.public_b64(second))]
+
+
+def test_cli_refuses_a_key_that_clients_do_not_know(tmp_path, monkeypatch, capsys):
+    manifest = tmp_path / "update.json"
+    manifest.write_bytes(b'{"schema": 1}')
+    output = tmp_path / "update.json.sig"
+    key = Ed25519PrivateKey.generate()
+    seed = key.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw,
+                             serialization.NoEncryption())
+    monkeypatch.setenv("AZIMUT_UNKNOWN_KEY", base64.b64encode(seed).decode("ascii"))
+    assert sign.main(["--manifest", str(manifest), "--output", str(output),
+                      "--key-env", "AZIMUT_UNKNOWN_KEY"]) == 1
+    assert "keys.py" in capsys.readouterr().err
+    assert not output.exists()
+
+
+def test_build_manifest_refuses_an_asset_above_the_client_limit(release_dir, monkeypatch):
+    monkeypatch.setattr(make, "MAX_ASSET_BYTES", 4)
+    with pytest.raises(make.ManifestBuildError, match="trop volumineux"):
+        make.build_manifest(release_dir, VERSION)

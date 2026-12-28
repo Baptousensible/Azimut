@@ -13,7 +13,7 @@ import os
 import re
 import unicodedata
 import uuid
-from collections import defaultdict
+from collections import defaultdict, deque
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -338,7 +338,37 @@ def _effective_prefix(r: RenameRow, fmt: str, cache: dict[str, str]) -> str:
     return cache[source]
 
 
-def compute_names(rows: Sequence[RenameRow], entries: dict[str, set[str]], options: Options) -> None:
+def _entry_counts(raw: object, folder: str) -> dict[str, int]:
+    """Noms présents dans un dossier, en minuscules, avec leur multiplicité.
+
+    Accepte l'ancien format ``set`` (minuscules) et le nouveau ``dict`` nom → nombre.
+    Pour un ancien ensemble, un homonyme différant seulement par la casse aurait été
+    fusionné : on relit alors le dossier réel pour retrouver le compte exact.
+    """
+    counts: dict[str, int] = {}
+    if isinstance(raw, dict):
+        for name, count in raw.items():
+            if isinstance(count, int) and not isinstance(count, bool) and count > 0:
+                key = str(name).lower()
+                counts[key] = counts.get(key, 0) + count
+        return counts
+    for name in raw or ():
+        key = str(name).lower()
+        counts[key] = counts.get(key, 0) + 1
+    try:
+        actual: dict[str, int] = {}
+        for disk_name in os.listdir(folder):
+            key = disk_name.lower()
+            actual[key] = actual.get(key, 0) + 1
+        for key in list(counts):
+            if actual.get(key, 0) > counts[key]:
+                counts[key] = actual[key]
+    except OSError as exc:
+        _log.debug("Noms du dossier non relus (%s) : %s", folder, exc)
+    return counts
+
+
+def compute_names(rows: Sequence[RenameRow], entries: dict[str, Any], options: Options) -> None:
     """Met à jour en place date, source, new_name et status de chaque ligne.
 
     Les collisions (même nom dans le même dossier) reçoivent un compteur _2, _3… ; un nom déjà pris par un
@@ -383,9 +413,14 @@ def compute_names(rows: Sequence[RenameRow], entries: dict[str, set[str]], optio
             by_folder[str(r.path.parent)].append(r)
 
     for folder, todo in by_folder.items():
-        taken = set(entries.get(folder, ()))
+        taken = _entry_counts(entries.get(folder, ()), folder)
         for r in todo:                              # ces fichiers vont libérer leur nom
-            taken.discard(r.old_name.lower())
+            old_key = r.old_name.lower()
+            count = taken.get(old_key, 0)
+            if count > 1:
+                taken[old_key] = count - 1          # un homonyme immobile (casse) garde le nom
+            elif count == 1:
+                del taken[old_key]
         ordered = sorted(todo, key=lambda x: (x.date or datetime.min, x.old_name.lower()))
         next_suffix: dict[tuple[str, str], int] = {}
         for position, r in enumerate(ordered, 1):
@@ -399,7 +434,7 @@ def compute_names(rows: Sequence[RenameRow], entries: dict[str, set[str]], optio
             key = (r.base, r.ext)
             n = next_suffix.get(key, 1)
             name = r.base + r.ext if n == 1 else f"{r.base}_{n}{r.ext}"
-            while name.lower() in taken:
+            while taken.get(name.lower(), 0) > 0:
                 n += 1
                 name = f"{r.base}_{n}{r.ext}"
             next_suffix[key] = n + 1
@@ -408,7 +443,8 @@ def compute_names(rows: Sequence[RenameRow], entries: dict[str, set[str]], optio
             if problem:
                 r.status, r.issue = STATUS_INVALID, problem
                 continue
-            taken.add(name.lower())
+            lower_name = name.lower()
+            taken[lower_name] = taken.get(lower_name, 0) + 1
             if name == r.old_name:
                 r.status = STATUS_OK
 
@@ -610,16 +646,20 @@ def common_base(paths: Iterable[Path | str]) -> Path | None:
         return None
 
 
-def folder_entries(rows: Iterable[RenameRow]) -> dict[str, set[str]]:
-    """Noms (minuscules) présents dans chaque dossier concerné, tous types de fichiers confondus."""
-    entries: dict[str, set[str]] = {}
+def folder_entries(rows: Iterable[RenameRow]) -> dict[str, dict[str, int]]:
+    """Noms (minuscules) présents dans chaque dossier, avec leur nombre, tous types confondus."""
+    entries: dict[str, dict[str, int]] = {}
     for r in rows:
         key = str(r.folder)
         if key not in entries:
+            counts: dict[str, int] = {}
             try:
-                entries[key] = {n.lower() for n in os.listdir(r.folder)}
-            except OSError:
-                entries[key] = set()
+                for name in os.listdir(r.folder):
+                    low = name.lower()
+                    counts[low] = counts.get(low, 0) + 1
+            except OSError as exc:
+                _log.debug("Noms du dossier non listés (%s) : %s", r.folder, exc)
+            entries[key] = counts
     return entries
 
 
@@ -672,15 +712,11 @@ def _recovery_path(original: Path) -> Path | None:
     return None
 
 
-def _restore_name(src: Path, original: Path) -> str:
-    """Remet ``src`` sous ``original`` ; en cas d'échec, le place sous un nom de récupération visible.
-
-    Retourne une chaîne vide si le nom d'origine est rétabli, sinon un message qui indique où
-    se trouve désormais le fichier (jamais un fichier caché introuvable).
-    """
+def _relocate_name(src: Path, original: Path) -> tuple[Path | None, str]:
+    """Remet ``src`` sous ``original`` ou sous un nom de récupération ; renvoie son emplacement réel."""
     try:
         move_no_replace(src, original)
-        return ""
+        return original, ""
     except OSError as exc:
         detail = str(exc)
         recovery = _recovery_path(original)
@@ -690,20 +726,25 @@ def _restore_name(src: Path, original: Path) -> str:
             except OSError as exc2:
                 detail = str(exc2)
             else:
-                return f"nom d'origine non rétabli ({detail}) ; fichier conservé sous « {recovery.name} »"
-        return f"nom d'origine non rétabli ({detail}) ; fichier laissé sous « {src.name} »"
+                return recovery, f"nom d'origine non rétabli ({detail}) ; fichier conservé sous « {recovery.name} »"
+        return (src if os.path.lexists(src) else None,
+                f"nom d'origine non rétabli ({detail}) ; fichier laissé sous « {src.name} »")
 
 
 def execute_renames(pairs: Sequence[tuple[int, Path, Path]], *, cancel: Callable[[], bool] = lambda: False,
                     log: Callable[[str, str], None] = _noop_log,
-                    progress: Callable[[int, int, str], None] = _noop_progress) -> dict[int, tuple[bool, str]]:
+                    progress: Callable[[int, int, str], None] = _noop_progress,
+                    restore: bool = False,
+                    locations: dict[int, Path] | None = None) -> dict[int, tuple[bool, str]]:
     """Renomme sans jamais écraser. ``pairs`` : (id, source, destination), destination dans le même dossier.
 
     Si la destination est occupée par un fichier qui doit lui-même être renommé (chaîne, permutation), on passe
-    par un nom temporaire ; une situation sans issue remet les noms d'origine. Retourne {id: (ok, erreur)}.
+    par un nom temporaire ; une situation sans issue remet les noms d'origine. ``restore=True`` (annulation)
+    saute les règles de portabilité pour rendre un nom d'origine pourtant valide sur ce système.
+    Retourne {id: (ok, erreur)}.
     """
     results: dict[int, tuple[bool, str]] = {}
-    waiting: list[list] = []                       # [id, source, destination, passé par un temporaire ?, origine]
+    items: list[list] = []                        # [id, source, destination, passé par un temporaire ?, origine]
     for idx, src, dst in pairs:
         resolved = resolve_path(src)
         if resolved is None or not resolved.is_file():
@@ -714,11 +755,16 @@ def execute_renames(pairs: Sequence[tuple[int, Path, Path]], *, cancel: Callable
             dst = Path(dst)
             dst_parent = path_key(dst.parent)
             src_parent = path_key(resolved.parent)
+            name = dst.name
         except (OSError, TypeError, ValueError) as exc:
             results[idx] = (False, f"destination invalide : {exc}")
             log("ERR", f"Destination invalide pour {src} : {exc}")
             continue
-        problem = filename_problem(str(dst.name))
+        if restore:
+            problem = ("nom de destination invalide"
+                       if not name or name in (".", "..") or "\x00" in name else None)
+        else:
+            problem = filename_problem(name)
         if problem:
             results[idx] = (False, f"destination invalide : {problem}")
             log("ERR", f"Destination invalide pour {src} : {problem}")
@@ -728,85 +774,248 @@ def execute_renames(pairs: Sequence[tuple[int, Path, Path]], *, cancel: Callable
             results[idx] = (False, message)
             log("ERR", f"{src.name} : {message}")
             continue
-        waiting.append([idx, resolved, dst, False, resolved])
-    total, done = len(waiting), 0
+        items.append([idx, resolved, dst, False, resolved])
+        if locations is not None:
+            locations[idx] = resolved
+    total, done = len(items), 0
+    pending: set[int] = set(range(total))
+    finished: set[int] = set()
 
-    def finish(idx: int, ok: bool, err: str, name: str) -> None:
+    def finish_slot(slot: int, ok: bool, err: str, name: str) -> None:
         nonlocal done
-        results[idx] = (ok, err)
+        if slot in finished:
+            return
+        finished.add(slot)
+        pending.discard(slot)
+        results[items[slot][0]] = (ok, err)
+        if ok and locations is not None:
+            locations[items[slot][0]] = items[slot][2]
         done += 1
         progress(done, total, name)
 
-    while waiting and not cancel():
-        remaining, advanced = [], False
-        for it in waiting:
-            if cancel():
-                remaining.append(it)
+    def move_to_temp(item: list) -> tuple[Path | None, str | None]:
+        src = item[1]
+        suffix = _short_suffix(src)
+        for _attempt in range(6):
+            trial = src.with_name(f"{TEMP_PREFIX}{uuid.uuid4().hex[:12]}{suffix}")
+            if os.path.lexists(trial):
                 continue
-            idx, src, dst = it[0], it[1], it[2]
-            if os.path.lexists(dst) or str(src).lower() == str(dst).lower():
-                remaining.append(it)               # destination occupée / simple changement de casse
+            try:
+                move_no_replace(src, trial)
+            except FileExistsError:            # nom temporaire apparu entre-temps : on réessaie
+                continue
+            except OSError as exc:
+                return None, str(exc)
+            if locations is not None:
+                locations[item[0]] = trial
+            return trial, None
+        return None, "impossible de créer un nom temporaire"
+
+    queue: deque[int] = deque(range(total))
+    in_queue: set[int] = set(queue)
+    waiters: dict[str, set[int]] = defaultdict(set)
+
+    def enqueue(slot: int) -> None:
+        if slot in pending and slot not in finished and slot not in in_queue:
+            queue.append(slot)
+            in_queue.add(slot)
+
+    def wake(path: Path) -> None:
+        for slot in sorted(waiters.pop(path_key(path), set())):
+            enqueue(slot)
+
+    def restore_after_temp(slot: int, src: Path, origin: Path, exc: OSError) -> None:
+        final, detail = _relocate_name(src, origin)
+        if locations is not None and final is not None:
+            locations[items[slot][0]] = final
+        message = str(exc) + (f" — {detail}" if detail else "")
+        log("ERR", f"{origin.name} : {message}")
+        finish_slot(slot, False, message, origin.name)
+
+    def case_only(slot: int) -> None:
+        it = items[slot]
+        src, dst, origin = it[1], it[2], it[4]
+        if os.path.lexists(dst):
+            try:
+                same = os.path.samefile(src, dst)
+            except OSError:
+                same = False
+            if not same:
+                waiters[path_key(dst)].add(slot)
+                return
+        tmp, error = move_to_temp(it)
+        if tmp is None:
+            message = error or "impossible de créer un nom temporaire"
+            log("ERR", f"{origin.name} : {message}")
+            finish_slot(slot, False, message, origin.name)
+            return
+        it[1], it[3] = tmp, True
+        try:
+            move_no_replace(tmp, dst)
+        except OSError as exc:
+            restore_after_temp(slot, tmp, origin, exc)
+            return
+        log("OK", f"{origin.name}  →  {dst.name}")
+        finish_slot(slot, True, "", dst.name)
+        wake(src)
+
+    # Un maillon dont la destination est tenue par un fichier hors lot ne doit pas partir
+    # en temporaire : le reste de la chaîne bloquée derrière lui serait perdu.
+    source_slots: dict[str, int] = {}
+    for slot, it in enumerate(items):
+        source_slots.setdefault(path_key(it[1]), slot)
+    blocked_slots: set[int] = set()
+    dependencies: dict[int, int] = {}
+    for slot, it in enumerate(items):
+        dst = it[2]
+        if not os.path.lexists(dst):
+            continue
+        holder = source_slots.get(path_key(dst))
+        if holder is None:
+            try:
+                same = os.path.samefile(it[1], dst)
+            except OSError:
+                same = False
+            if not same:                 # un changement de casse sur FS insensible reste traité
+                blocked_slots.add(slot)
+        elif holder != slot:
+            dependencies[slot] = holder
+    changed = True
+    while changed:
+        changed = False
+        for slot, holder in dependencies.items():
+            if slot not in blocked_slots and holder in blocked_slots:
+                blocked_slots.add(slot)
+                changed = True
+    for slot in sorted(blocked_slots):
+        it = items[slot]
+        message = "destination déjà occupée"
+        log("ERR", f"{it[4].name} : {message}")
+        finish_slot(slot, False, message, it[4].name)
+
+    while pending and not cancel():
+        while queue and not cancel():
+            slot = queue.popleft()
+            in_queue.discard(slot)
+            if slot not in pending or slot in finished:
+                continue
+            it = items[slot]
+            src, dst, used_temp, origin = it[1], it[2], it[3], it[4]
+            if (not used_temp and str(src) != str(dst)
+                    and str(src).lower() == str(dst).lower()):
+                case_only(slot)
+                continue
+            if os.path.lexists(dst):
+                waiters[path_key(dst)].add(slot)
                 continue
             try:
                 move_no_replace(src, dst)       # os.rename écraserait sous POSIX (AZ-010)
-                log("OK", f"{it[4].name}  →  {dst.name}")
-                finish(idx, True, "", dst.name)
-            except OSError as exc:
-                log("ERR", f"{it[4].name} : {exc}")
-                finish(idx, False, str(exc), it[4].name)
-            advanced = True
-        waiting = remaining
-        if waiting and not advanced and not cancel():
-            candidate = next((it for it in waiting if not it[3]), None)
-            if candidate is None:                  # tout est déjà passé par un temporaire : situation bloquée
-                for it in waiting:
-                    detail = _restore_name(it[1], it[4])    # on remet le nom d'origine
-                    message = "destination déjà occupée" + (f" — {detail}" if detail else "")
-                    log("ERR", f"{it[4].name} : {message}")
-                    finish(it[0], False, message, it[4].name)
-                waiting = []
-                break
-            suffix = _short_suffix(candidate[1])
-            tmp = None
-            failed = False
-            for _attempt in range(6):
-                trial = candidate[1].with_name(f"{TEMP_PREFIX}{uuid.uuid4().hex[:12]}{suffix}")
-                if os.path.lexists(trial):
-                    continue
-                try:
-                    move_no_replace(candidate[1], trial)
-                except FileExistsError:            # nom temporaire apparu entre-temps : on réessaie
-                    continue
-                except OSError as exc:
-                    waiting.remove(candidate)
-                    log("ERR", f"{candidate[4].name} : {exc}")
-                    finish(candidate[0], False, str(exc), candidate[4].name)
-                    failed = True
-                    break
-                tmp = trial
-                break
-            if tmp is None:
-                if not failed and candidate in waiting:
-                    waiting.remove(candidate)
-                    message = "impossible de créer un nom temporaire"
-                    log("ERR", f"{candidate[4].name} : {message}")
-                    finish(candidate[0], False, message, candidate[4].name)
+            except FileExistsError:
+                waiters[path_key(dst)].add(slot)
                 continue
-            candidate[1], candidate[3] = tmp, True
-    for it in waiting:                             # arrêt demandé ou sortie : on remet les temporaires
-        if it[3]:
-            detail = _restore_name(it[1], it[4])
-            if detail:
-                log("ERR", f"{it[4].name} : {detail}")
-                results[it[0]] = (False, detail)
+            except OSError as exc:
+                if used_temp:
+                    restore_after_temp(slot, src, origin, exc)
+                else:
+                    log("ERR", f"{origin.name} : {exc}")
+                    finish_slot(slot, False, str(exc), origin.name)
+                continue
+            log("OK", f"{origin.name}  →  {dst.name}")
+            finish_slot(slot, True, "", dst.name)
+            wake(src)
+        if not pending or cancel():
+            break
+        # File vide mais éléments bloqués : on dégage le premier maillon non temporaire.
+        candidate = next((slot for slot in sorted(pending) if not items[slot][3]), None)
+        if candidate is None:                  # tout est déjà passé par un temporaire : situation bloquée
+            for slot in sorted(pending):
+                it = items[slot]
+                origin = it[4]
+                if it[3] and not os.path.lexists(it[2]):
+                    try:
+                        move_no_replace(it[1], it[2])
+                    except OSError as exc:
+                        _log.debug("Dernier déplacement impossible (%s → %s) : %s",
+                                   it[1], it[2], exc)
+                    else:
+                        log("OK", f"{origin.name}  →  {it[2].name}")
+                        finish_slot(slot, True, "", it[2].name)
+                        continue
+                if it[3]:
+                    final, detail = _relocate_name(it[1], origin)
+                    if locations is not None and final is not None:
+                        locations[it[0]] = final
+                else:
+                    detail = ""
+                message = "destination déjà occupée" + (f" — {detail}" if detail else "")
+                log("ERR", f"{origin.name} : {message}")
+                finish_slot(slot, False, message, origin.name)
+            break
+        it = items[candidate]
+        old_src = it[1]
+        tmp, error = move_to_temp(it)
+        if tmp is None:
+            message = error or "impossible de créer un nom temporaire"
+            log("ERR", f"{it[4].name} : {message}")
+            finish_slot(candidate, False, message, it[4].name)
+            continue
+        it[1], it[3] = tmp, True
+        wake(old_src)
+        enqueue(candidate)
+    # Arrêt demandé : terminer un temporaire vers sa destination si elle est libre, sinon le restaurer.
+    for slot in sorted(pending):
+        it = items[slot]
+        if not it[3]:
+            finish_slot(slot, False, "annulé", it[4].name)
+            continue
+        origin, dst = it[4], it[2]
+        if not os.path.lexists(dst):
+            try:
+                move_no_replace(it[1], dst)
+            except OSError as exc:
+                restore_after_temp(slot, it[1], origin, exc)
+                continue
+            log("OK", f"{origin.name}  →  {dst.name}")
+            finish_slot(slot, True, "", dst.name)
+            continue
+        final, detail = _relocate_name(it[1], origin)
+        if locations is not None and final is not None:
+            locations[it[0]] = final
+        if detail:
+            log("ERR", f"{origin.name} : {detail}")
+            finish_slot(slot, False, detail, origin.name)
+        else:
+            finish_slot(slot, False, "annulé", origin.name)
     return results
-
 
 # ── Journal d'annulation ──────────────────────────────────────────────
 
-def undo_record(pairs: Sequence[tuple[Path, Path]], timestamp: str) -> dict:
-    """Enregistrement stockable : (ancien chemin, nouveau chemin) de chaque renommage prévu ou effectué."""
-    return {"timestamp": timestamp, "pairs": [{"old": str(o), "new": str(n)} for o, n in pairs]}
+def _file_identity(path: Path) -> dict[str, int] | None:
+    """Taille et date de modification d'un fichier, pour vérifier une paire au moment d'annuler."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return {"size": int(st.st_size), "mtime_ns": int(st.st_mtime_ns)}
+
+
+def undo_record(pairs: Sequence[tuple[Path, Path]], timestamp: str, *, after: bool = False) -> dict:
+    """Enregistrement stockable : (ancien chemin, nouveau chemin) et identité du fichier renommé.
+
+    ``after=False`` (journal écrit avant le renommage) lit l'identité de l'ancien chemin ;
+    ``after=True`` (journal final après renommage) lit celle du nouveau chemin.
+    """
+    entries: list[dict] = []
+    for old, new in pairs:
+        entry: dict[str, object] = {"old": str(old), "new": str(new)}
+        primary, fallback = (new, old) if after else (old, new)
+        identity = _file_identity(primary)
+        if identity is None and fallback != primary:
+            identity = _file_identity(fallback)
+        if identity is not None:
+            entry.update(identity)
+        entries.append(entry)
+    return {"timestamp": timestamp, "pairs": entries}
 
 
 def undo_entries(record: object) -> list[dict]:
@@ -829,29 +1038,79 @@ def undo_entries(record: object) -> list[dict]:
     return out
 
 
-def undo_remaining_entries(record: object, restored_ids: Iterable[int]) -> list[dict]:
+def undo_remaining_entries(record: object, restored_ids: Iterable[int],
+                           locations: dict[int, Path] | None = None) -> list[dict]:
     """Paires de l'enregistrement dont l'annulation n'a pas encore réussi (ordre d'origine)."""
     entries = undo_entries(record)
     restored = set(restored_ids)
-    remaining = [entry for i, entry in enumerate(reversed(entries)) if i not in restored]
+    remaining: list[dict] = []
+    for i, entry in enumerate(reversed(entries)):
+        if i in restored:
+            continue
+        if locations is not None and i in locations:
+            actual = Path(locations[i])
+            if str(actual) != entry.get("new") and os.path.lexists(actual):
+                entry = dict(entry)
+                entry["new"] = str(actual)
+        remaining.append(entry)
     remaining.reverse()
     return remaining
+
+
+def _temp_recovery_source(folder: Path, size: int, mtime_ns: int) -> Path | None:
+    """Cherche un unique temporaire caché correspondant à l'identité enregistrée."""
+    candidates: list[Path] = []
+    try:
+        entries = list(os.scandir(folder))
+    except OSError:
+        return None
+    for entry in entries:
+        if not entry.name.startswith(TEMP_PREFIX):
+            continue
+        try:
+            if not entry.is_file(follow_symlinks=False):
+                continue
+            st = entry.stat(follow_symlinks=False)
+        except OSError:
+            continue
+        if st.st_size == size and st.st_mtime_ns == mtime_ns:
+            candidates.append(Path(entry.path))
+    if len(candidates) != 1:
+        return None
+    return resolve_path(candidates[0])
 
 
 def plan_undo(record: object) -> tuple[list[tuple[int, Path, Path]], list[str]]:
     """Renommages inverses (id, nouveau → ancien), du dernier au premier, et liste des paires ignorées.
 
     Une paire est ignorée quand le « nouveau » fichier n'existe pas (le renommage n'a pas eu lieu, ou le fichier
-    a été déplacé depuis) : on ne touche jamais à ce qui n'est pas là. Un document mal formé ne lève pas.
+    a été déplacé depuis) : on ne touche jamais à ce qui n'est pas là. Si un temporaire caché porte
+    l'identité enregistrée du fichier et que son ancien nom est libre, il est remis à sa place.
+    Un document mal formé ne lève pas.
     """
     plan: list[tuple[int, Path, Path]] = []
     skipped: list[str] = []
     for i, entry in enumerate(reversed(undo_entries(record))):
         try:
             old, new = Path(entry["old"]), Path(entry["new"])
+            valid_identity = ("size" in entry or "mtime_ns" in entry)
+            size, mtime_ns = entry.get("size"), entry.get("mtime_ns")
+            if valid_identity:
+                valid_identity = (isinstance(size, int) and not isinstance(size, bool)
+                                  and isinstance(mtime_ns, int) and not isinstance(mtime_ns, bool))
             resolved = resolve_path(new)
             valid = (resolved is not None and resolved.is_file() and old.is_absolute() and new.is_absolute()
                      and path_key(old.parent) == path_key(new.parent))
+            if valid and valid_identity:
+                st = os.stat(resolved)
+                valid = st.st_size == size and st.st_mtime_ns == mtime_ns
+            if not valid and valid_identity and old.is_absolute() and new.is_absolute() \
+                    and path_key(old.parent) == path_key(new.parent) \
+                    and not os.path.lexists(old):
+                temp = _temp_recovery_source(old.parent, size, mtime_ns)
+                if temp is not None:
+                    plan.append((i, temp, old))
+                    continue
         except (OSError, ValueError):
             skipped.append(str(entry.get("new", ""))[:200])
             continue

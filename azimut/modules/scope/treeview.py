@@ -1487,11 +1487,17 @@ class ComparisonTree(QWidget):
         :data:`OPENABLE_EXTS` s'ouvrent directement ; pour les autres, le dossier
         est affiché, comme dans Dedup et Rename (AZ-006).
         """
-        target = Path(path)
-        media = eng.file_category(target.name) in (eng.FILE_KIND_IMAGES, eng.FILE_KIND_VIDEOS,
-                                                   eng.FILE_KIND_AUDIO)
-        if not (target.is_file() and (media or target.suffix.lower() in OPENABLE_EXTS)):
-            target = target.parent
+        original = Path(path)
+        target = original.parent
+        try:
+            real = original.resolve(strict=True)
+        except (OSError, RuntimeError):
+            real = None
+        if real is not None and real.is_file():
+            media = eng.file_category(real.name) in (eng.FILE_KIND_IMAGES, eng.FILE_KIND_VIDEOS,
+                                                     eng.FILE_KIND_AUDIO)
+            if media or real.suffix.lower() in OPENABLE_EXTS:
+                target = real
         if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(target))):
             self.file_open_failed.emit(str(target))
 
@@ -1508,9 +1514,13 @@ class ComparisonTree(QWidget):
             else QCoreApplication.translate("ScopeTree", "dossiers")
         fichiers = QCoreApplication.translate("ScopeTree", "fichier") if abs(cmp.file_delta) == 1 \
             else QCoreApplication.translate("ScopeTree", "fichiers")
-        summary = eng.content_summary(cmp) if cmp.compare_content else None
-        file_diffs = summary.different_files if summary is not None else 0
-        unverified = summary.unverified_files if summary is not None else 0
+        summary = eng.content_summary(cmp)
+        file_diffs = summary.different_files if cmp.compare_content else 0
+        unverified = summary.unverified_files if cmp.compare_content else 0
+        links = summary.links
+        link_text = _plural(links, QCoreApplication.translate("ScopeTree", "lien symbolique non vérifié"),
+                            QCoreApplication.translate("ScopeTree", "liens symboliques non vérifiés")) \
+            if links else ""
         if cmp.identical:
             if cmp.compare_content:
                 text = (QCoreApplication.translate(
@@ -1559,6 +1569,11 @@ class ComparisonTree(QWidget):
                 text += " · " + _plural(
                     unverified, QCoreApplication.translate("ScopeTree", "non vérifié"),
                     QCoreApplication.translate("ScopeTree", "non vérifiés"))
+        if links and "lien symbolique" not in text:
+            if cmp.folder_delta == 0 and cmp.file_delta == 0 and not file_diffs:
+                text = QCoreApplication.translate("ScopeTree", "Écart : {links}").format(links=link_text)
+            else:
+                text += " · " + link_text
         self.gap.set_state(text, level)
         self.gap.show()
 
@@ -1586,19 +1601,25 @@ class ComparisonTree(QWidget):
                                  "warn" if different else "neutre")
         self.chip_absent.set_state(_plural(absent, QCoreApplication.translate("ScopeTree", "absent"), QCoreApplication.translate("ScopeTree", "absents")),
                                    "err" if absent else "neutre")
-        summary = eng.content_summary(self._cmp) if content else None
-        files = summary.different_files if summary is not None else 0
-        unverified = summary.unverified_files if summary is not None else 0
-        if files and unverified == files:
-            file_label = (QCoreApplication.translate("ScopeTree", "fichier non vérifié")
-                          if files == 1 else QCoreApplication.translate("ScopeTree", "fichiers non vérifiés"))
+        summary = eng.content_summary(self._cmp) if self._cmp is not None else None
+        files = summary.different_files if content and summary is not None else 0
+        unverified = summary.unverified_files if content and summary is not None else 0
+        links = summary.links if summary is not None else 0
+        if content and files and unverified == files:
+            chip_text = _plural(files, QCoreApplication.translate("ScopeTree", "fichier non vérifié"),
+                                QCoreApplication.translate("ScopeTree", "fichiers non vérifiés"))
+            level = "warn"
+        elif links and not files:
+            chip_text = _plural(links, QCoreApplication.translate("ScopeTree", "lien symbolique non vérifié"),
+                                QCoreApplication.translate("ScopeTree", "liens symboliques non vérifiés"))
             level = "warn"
         else:
             file_label = (QCoreApplication.translate("ScopeTree", "fichier différent")
                           if files == 1 else QCoreApplication.translate("ScopeTree", "fichiers différents"))
+            chip_text = f"{_num(files)} {file_label}"
             level = "err" if files else "neutre"
-        self.chip_files.set_state(f"{_num(files)} {file_label}", level)
-        self.chip_files.setVisible(content)
+        self.chip_files.set_state(chip_text, level)
+        self.chip_files.setVisible(content or bool(links))
         equal_tip = (QCoreApplication.translate(
             "ScopeTree",
             "Dossiers présents des deux côtés dont les fichiers vérifiés ont le même contenu ; "
@@ -1615,6 +1636,9 @@ class ComparisonTree(QWidget):
             "ScopeTree", "Dossiers présents des deux côtés, mais avec une répartition par type différente."))
         if content and videos:
             diff_tip += " " + QCoreApplication.translate("ScopeTree", "Les vidéos ne sont pas comparées.")
+        if links:
+            diff_tip += " " + QCoreApplication.translate(
+                "ScopeTree", "Les liens symboliques ne sont pas suivis et restent non vérifiés.")
         self.chip_diff.setToolTip(diff_tip)
         tip_files = QCoreApplication.translate(
             "ScopeTree",
@@ -1627,6 +1651,10 @@ class ComparisonTree(QWidget):
             tip_files += "\n" + _plural(
                 unverified, QCoreApplication.translate("ScopeTree", "fichier non vérifié"),
                 QCoreApplication.translate("ScopeTree", "fichiers non vérifiés")) + "."
+        if links:
+            tip_files += "\n" + _plural(
+                links, QCoreApplication.translate("ScopeTree", "lien symbolique non vérifié"),
+                QCoreApplication.translate("ScopeTree", "liens symboliques non vérifiés")) + "."
         self.chip_files.setToolTip(tip_files)
         visible = self._model.nodes() if self._model is not None else []
         has_differences = any(

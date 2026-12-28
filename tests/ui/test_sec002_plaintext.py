@@ -165,3 +165,20 @@ def test_plain_tooltip_escapes_html(qapp):
     from azimut.ui.widgets import plain_tooltip
 
     assert plain_tooltip("<b>x</b>.jpg") == "<qt>&lt;b&gt;x&lt;/b&gt;.jpg</qt>"
+
+
+def test_row_table_model_tooltip_escapes_html(qapp):
+    from PySide6.QtCore import Qt
+    from azimut.ui.widgets import Column, RowTableModel
+
+    headed = RowTableModel([Column("name", "<b>Nom</b>")])
+    assert headed.headerData(0, Qt.Orientation.Horizontal) == "<b>Nom</b>"
+    assert headed.headerData(0, Qt.Orientation.Horizontal, Qt.ItemDataRole.ToolTipRole) == (
+        "<qt>&lt;b&gt;Nom&lt;/b&gt;</qt>")
+    model = RowTableModel([Column("name", "Nom")])
+    model.set_rows([{"name": "<b>x</b>.jpg", "label": "<img src=x>.jpg", "_tip_name": "<i>nom</i>"}])
+    tip = model.data(model.index(0, 0), Qt.ItemDataRole.ToolTipRole)
+    assert tip == "<qt>&lt;i&gt;nom&lt;/i&gt;</qt>"
+    # Sans clé _tip, la valeur reste échappée elle aussi.
+    model.set_rows([{"name": "<b>x</b>.jpg"}])
+    assert model.data(model.index(0, 0), Qt.ItemDataRole.ToolTipRole) == "<qt>&lt;b&gt;x&lt;/b&gt;.jpg</qt>"

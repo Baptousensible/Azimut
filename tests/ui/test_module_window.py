@@ -1853,18 +1853,128 @@ def test_cancel_appears_only_while_an_external_worker_runs(make_window, qt_app):
         assert worker.started.wait(5)
         qt_app.processEvents()
         assert cancel.isVisible() and not cancel.isHidden() and cancel.isEnabled()
+        assert cancel.property("kind") == "danger"
         assert cancel.geometry().left() > win.run_button.geometry().right()
         assert extra.geometry().x() == idle.x() + cancel.width() + 8
         worker.release.set()
         assert wait_until(qt_app, lambda: not win.is_busy())
         qt_app.processEvents()
         assert cancel.isHidden() and not cancel.isEnabled()
+        assert cancel.property("kind") == "secondary"
         assert extra.geometry() == idle
         assert win.action_layout.reveal_progress(cancel) == 0.0
     finally:
         if worker.isRunning():
             worker.release.set()
             worker.wait(3000)
+
+
+def test_external_cancel_replays_the_cancelling_capsule(make_window, qt_app, monkeypatch):
+    """Annuler un traitement hors décompte (ex. « Appliquer les modifications ») rejoue la capsule."""
+    win = make_window(MorphActionsWindow)
+    _speed_up_morph(win)
+    win.resize(1200, 700)
+    win.show()
+    qt_app.processEvents()
+    morph = win._action_morph
+    run, cancel, extra = win.run_button, win.cancel_button, win.extra_button
+    idle_width = run.idle_width()
+    idle_extra_x = extra.geometry().x()
+    worker = BlockingWorker()
+    win.run_worker(worker)
+    try:
+        assert worker.started.wait(5)
+        qt_app.processEvents()
+        assert cancel.isVisible() and cancel.isEnabled()
+        assert cancel.property("kind") == "danger"
+        assert not morph.isVisible() and morph.state() == "idle"
+        long_label = "Annulation demandée par l'utilisateur, merci de patienter…"
+        monkeypatch.setattr(morph, "_cancelling_text", lambda: long_label)
+        win.cancel_current()
+        assert worker.is_cancelled()
+        assert morph.state() == "cancel_merge" and morph.isVisible()
+        morph._anim.stop()
+        morph._done_cb = None
+        target = morph._run_cancel_width
+        assert target > idle_width
+        # La largeur part de celle du bouton au repos, sans saut, puis atteint la cible.
+        morph._progress = 0.0
+        morph._on_anim(0.0)
+        qt_app.processEvents()
+        assert run.width() == idle_width
+        morph._progress = morph.CANCEL_GROW_END * 0.5
+        morph._on_anim(morph._progress)
+        qt_app.processEvents()
+        assert idle_width < run.width() < target
+        morph._progress = 1.0
+        morph._on_anim(1.0)
+        morph._finish_cancel_merge()
+        qt_app.processEvents()
+        assert morph.state() == "cancelling"
+        assert run.width() == target
+        _run, _cancel, combined = morph._local_rects()
+        _spinner_x, text_x = morph._cancel_group_layout(combined)
+        advance = QFontMetricsF(morph._font()).horizontalAdvance(long_label)
+        assert text_x + advance <= combined.left() + combined.width() - 2
+        assert morph._cancel_group_width(run.height()) <= combined.width()
+        assert _hidden_by_morph(run) and _hidden_by_morph(cancel)
+        worker.release.set()
+        assert wait_until(qt_app, lambda: not win.is_busy() and morph.state() == "idle", timeout=3)
+        qt_app.processEvents()
+        assert run.width() == idle_width and run.fit_width() is None
+        assert not _hidden_by_morph(run)
+        assert cancel.isHidden() and not cancel.isEnabled()
+        assert cancel.property("kind") == "secondary"
+        assert extra.geometry().x() == idle_extra_x
+        assert not morph.isVisible()
+    finally:
+        if worker.isRunning():
+            worker.release.set()
+            worker.wait(3000)
+
+
+def test_external_restart_during_cancel_capsule_keeps_cancel_available(make_window, qt_app):
+    """Un travail externe lancé pendant la capsule d'annulation garde Annuler actif."""
+    win = make_window(MorphActionsWindow)
+    _speed_up_morph(win)
+    win.resize(1200, 700)
+    win.show()
+    qt_app.processEvents()
+    morph = win._action_morph
+    cancel = win.cancel_button
+    first = BlockingWorker()
+    win.run_worker(first)
+    second = None
+    try:
+        assert first.started.wait(5)
+        qt_app.processEvents()
+        win.cancel_current()
+        first.release.set()
+        assert wait_until(qt_app, lambda: not win.is_busy())
+        qt_app.processEvents()
+        # Fige la capsule d'annulation du premier travail avant sa fin.
+        morph._anim.stop()
+        morph._done_cb = None
+        morph._delay.stop()
+        assert morph.state() in ("cancel_merge", "cancelling", "cancel_exit")
+        second = BlockingWorker()
+        win.run_worker(second)
+        assert second.started.wait(5)
+        qt_app.processEvents()
+        assert morph.state() == "idle" and not morph.isVisible() and morph._external_work
+        assert cancel.isVisible() and not cancel.isHidden() and cancel.isEnabled()
+        assert cancel.property("kind") == "danger"
+        assert not _hidden_by_morph(cancel)
+        second.release.set()
+        assert wait_until(qt_app, lambda: not win.is_busy() and morph.state() == "idle")
+        qt_app.processEvents()
+        assert cancel.isHidden() and cancel.property("kind") == "secondary"
+        assert not morph._external_work
+    finally:
+        for worker in (first, second):
+            if worker is not None and worker.isRunning():
+                worker.release.set()
+                worker.wait(3000)
 
 
 def test_before_run_false_blocks_the_countdown(make_window):

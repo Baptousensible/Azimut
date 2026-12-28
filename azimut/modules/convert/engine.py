@@ -15,7 +15,8 @@ from typing import Callable, Collection, NamedTuple, Sequence
 
 from azimut.core.ffmpeg_args import SAFE_INPUT_FLAGS, drop_neutral_input, neutral_input  # noqa: F401 - ré-exportés
 from azimut.core.fsutil import (
-    NonRegularFileError, atomic_write_text, iter_files, open_regular, path_key as _fs_path_key, safe_relative,
+    FolderLockError, NonRegularFileError, _is_junction, atomic_write_text, folder_lock, iter_files, open_regular,
+    path_key as _fs_path_key, safe_relative,
 )
 from azimut.core.logs import get_logger
 from azimut.modules.convert import imaging
@@ -52,7 +53,7 @@ STATE_TAGS = {
 }
 
 MANIFEST_NAME = ".azimut_convert_state.json"   # état de reprise, à côté des sorties
-MAX_MANIFEST_BYTES = 8 * 1024 * 1024           # un manifeste réel tient en quelques centaines de Ko
+MAX_MANIFEST_BYTES = 32 * 1024 * 1024          # un manifeste réel tient en quelques centaines de Ko
 MANIFEST_MTIME_TOLERANCE = 2.0
 # La géométrie et l'orientation du PNG préparé ne doivent pas écraser celles du fichier produit.
 METADATA_EXCLUDED = (
@@ -131,8 +132,8 @@ def load_manifest(base: Path) -> dict:
     path = Path(base) / MANIFEST_NAME
     text = _read_regular_text_bounded(path, MAX_MANIFEST_BYTES)
     if text is None:
-        if path.is_symlink() or (os.path.lexists(path) and not path.is_file()):
-            _log.warning("Manifeste de reprise ignoré (non régulier ou trop volumineux) : %s", path)
+        if os.path.lexists(path):
+            _log.warning("Manifeste de reprise ignoré (non régulier, illisible ou trop volumineux) : %s", path)
         return {}
     try:
         data = json.loads(text)
@@ -141,9 +142,29 @@ def load_manifest(base: Path) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def save_manifest(base: Path, data: dict) -> None:
-    """Écrit le manifeste atomiquement ; une erreur d'écriture ne doit pas invalider le lot."""
-    atomic_write_text(Path(base) / MANIFEST_NAME, json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False))
+def save_manifest(base: Path, data: dict, *, locked: bool = False) -> None:
+    """Écrit le manifeste atomiquement ; une erreur d'écriture ne doit pas invalider le lot.
+
+    Sans ``locked``, le verrou du dossier est pris pendant l'écriture : une autre instance en
+    conversion ne peut pas se retrouver avec un manifeste modifié sous elle. Si le dossier est
+    occupé, l'écriture est ignorée (le lot en cours écrira son propre état).
+    """
+    # ensure_ascii=True : une clé issue d'un nom non UTF-8 (surrogate POSIX) reste sérialisable.
+    text = json.dumps(data, indent=2, sort_keys=True, ensure_ascii=True)
+    if len(text) > MAX_MANIFEST_BYTES:
+        raise OSError("Manifeste de reprise trop volumineux : écriture refusée.")
+
+    def write() -> None:
+        atomic_write_text(Path(base) / MANIFEST_NAME, text)
+
+    if locked:
+        write()
+        return
+    try:
+        with folder_lock(Path(base)):
+            write()
+    except FolderLockError as exc:
+        _log.debug("Manifeste non écrit (dossier occupé) : %s", exc)
 
 
 # ── Vérification de la sortie (arrêt forcé, plantage) ────────────────────────
@@ -171,87 +192,148 @@ def _is_stale_manifest_tmp(path: Path) -> bool:
     return path.name.startswith(MANIFEST_NAME + ".") and path.name.endswith(".tmp")
 
 
-def find_incomplete_files(base: Path, cancel: Callable[[], bool] | None = None) -> list[Path]:
+def find_incomplete_files(base: Path, cancel: Callable[[], bool] | None = None, *,
+                          locked: bool = False) -> list[Path]:
     """Temporaires laissés par une conversion interrompue, sous `base` (récursif).
 
     Leur nom commence par un point : `iter_files` les ignore et le manifeste n'en parle pas. On les
     parcourt donc directement. Les liens symboliques ne sont pas suivis (pas de boucle).
+    Le verrou du dossier est tenu pendant le parcours ; s'il est déjà pris (conversion en cours
+    dans une autre instance), aucun temporaire n'est proposé. ``locked`` sert à l'appelant qui
+    tient déjà ce verrou.
     """
-    found: list[Path] = []
-    stack: list[Path] = [Path(base)]
-    while stack:
-        if cancel is not None and cancel():
-            break
-        folder = stack.pop()
-        try:
-            with os.scandir(folder) as it:
-                entries = list(it)
-        except OSError:
-            continue
-        for entry in entries:
+    def scan() -> list[Path]:
+        found: list[Path] = []
+        stack: list[Path] = [Path(base)]
+        while stack:
+            if cancel is not None and cancel():
+                break
+            folder = stack.pop()
             try:
-                if entry.is_dir(follow_symlinks=False):
-                    stack.append(Path(entry.path))
-                elif entry.is_file(follow_symlinks=False) and (
-                        is_partial_file(entry.name) or _is_stale_manifest_tmp(Path(entry.name))):
-                    found.append(Path(entry.path))
+                with os.scandir(folder) as it:
+                    entries = list(it)
             except OSError:
                 continue
-    return sorted(found)
+            for entry in entries:
+                try:
+                    if entry.is_dir(follow_symlinks=False):
+                        if _is_junction(entry):
+                            continue                           # jonction NTFS : ne pas sortir de la sortie
+                        stack.append(Path(entry.path))
+                    elif entry.is_file(follow_symlinks=False) and (
+                            is_partial_file(entry.name) or _is_stale_manifest_tmp(Path(entry.name))):
+                        found.append(Path(entry.path))
+                except OSError:
+                    continue
+        return sorted(found)
+
+    if locked:
+        return scan()
+    try:
+        with folder_lock(Path(base)):
+            return scan()
+    except FolderLockError as exc:
+        _log.debug("Temporaires non listés (dossier occupé) : %s", exc)
+        return []
 
 
-def _manifest_entry_path(base: Path, key: str) -> Path | None:
+def _manifest_entry_path(base: Path, key: str, *, base_resolved: Path | None = None) -> Path | None:
     """Chemin d'une entrée de manifeste, confiné au dossier de sortie, ou None.
 
     Le manifeste est un fichier du dossier de sortie : un dossier reçu ou extrait peut en fournir
-    un. Une clé absolue (« /etc/… ») ou remontante (« ../… ») ferait proposer puis supprimer un
-    fichier hors de la sortie ; elle est donc ignorée, comme un lien qui en sort.
+    un. Une clé absolue (« /etc/… »), remontante (« ../… »), vide, « . » ou contenant un octet
+    nul ferait proposer puis supprimer un fichier hors de la sortie ou lèverait une exception ;
+    elle est donc ignorée, comme un lien qui en sort.
     """
-    if not key or Path(key).is_absolute() or ".." in Path(key).parts:
+    if not key or "\x00" in key:
+        return None
+    try:
+        relative = Path(key)
+        if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+            return None
+    except (OSError, RuntimeError, ValueError):
         return None
     path = Path(base) / key
     try:
-        if not path.resolve().is_relative_to(Path(base).resolve()):
+        root = base_resolved if base_resolved is not None else Path(base).resolve()
+        if not path.resolve().is_relative_to(root):
             return None
-    except (OSError, RuntimeError):
+    except (OSError, RuntimeError, ValueError):
         return None
     return path
 
 
-def manifest_size_problems(base: Path, manifest: dict | None = None) -> list[DamagedFile]:
+def manifest_size_problems(base: Path, manifest: dict | None = None,
+                           cancel: Callable[[], bool] | None = None) -> list[DamagedFile]:
     """Sorties dont la taille ne correspond plus à celle qu'avait enregistrée le manifeste.
 
     Un fichier tronqué (arrêt brutal, disque plein, copie interrompue) garde son nom mais plus son contenu.
     Une sortie absente n'est pas signalée ici : le contrôle final de la conversion s'en charge déjà.
-    Seules les entrées réellement sous le dossier de sortie sont examinées.
+    Seules les entrées réellement sous le dossier de sortie sont examinées ; les dossiers, liens et
+    autres fichiers non réguliers sont ignorés. La base est résolue une seule fois pour tout le lot.
     """
-    data = load_manifest(base) if manifest is None else manifest
+    if cancel is not None and cancel():
+        return []
+    base_path = Path(base)
+    try:
+        base_resolved = base_path.resolve()
+    except (OSError, RuntimeError, ValueError):
+        return []
+    data = load_manifest(base_path) if manifest is None else manifest
     problems: list[DamagedFile] = []
     for key, rec in data.items():
+        if cancel is not None and cancel():
+            break
         if not isinstance(key, str) or not isinstance(rec, dict):
             continue
         expected = rec.get("dest_size")
         if not isinstance(expected, int) or isinstance(expected, bool) or expected < 0:
             continue
-        path = _manifest_entry_path(Path(base), key)
+        path = _manifest_entry_path(base_path, key, base_resolved=base_resolved)
         if path is None:
             continue
         try:
-            actual = path.stat().st_size
+            st = path.lstat()
         except OSError:
             continue
+        if not stat.S_ISREG(st.st_mode):
+            continue
+        actual = st.st_size
         if actual != expected:
             problems.append(DamagedFile(path, "taille", f"{actual} ≠ {expected} octets"))
     return sorted(problems, key=lambda p: str(p.path).lower())
+
+
+def output_parent_confined(base: Path | None, dest: Path) -> bool:
+    """Vrai si le dossier parent de ``dest`` reste (liens résolus) dans ``base``.
+
+    Refuse un sous-dossier de sortie remplacé par un lien vers l'extérieur : sans ce contrôle,
+    une archive piégée ferait écrire hors du dossier de sortie.
+    """
+    if base is None:
+        return True
+    try:
+        return Path(dest).parent.resolve().is_relative_to(Path(base).resolve())
+    except (OSError, RuntimeError, ValueError):
+        return False
+
+
+def _tags_source_arg(source: Path) -> str:
+    """Argument source d'ExifTool sans « % » (sinon ExifTool développe %d, %f, %e)."""
+    text = str(source)
+    if "%" in text:
+        raise ValueError("chemin source contenant « % » : utiliser un alias sans « % » pour ExifTool")
+    return text
 
 
 def metadata_copy_args(source: Path, target: Path) -> list[str]:
     """Arguments ExifTool pour recopier les métadonnées de la source vers une sortie image.
 
     L'orientation et les dimensions sont exclues : les pixels ont déjà été mis dans le bon sens
-    (Pillow) et FFmpeg a écrit la taille réelle du fichier produit.
+    (Pillow) et FFmpeg a écrit la taille réelle du fichier produit. La source doit être un alias
+    sans « % » (voir `neutral_input`) car ExifTool interprète les motifs %d, %f et %e.
     """
-    return ["-overwrite_original", "-m", "-TagsFromFile", str(source), "-all:all",
+    return ["-overwrite_original", "-m", "-TagsFromFile", _tags_source_arg(source), "-all:all",
             *[f"--{tag}" for tag in METADATA_EXCLUDED], str(target)]
 
 
@@ -279,9 +361,11 @@ def location_copy_args(source: Path, target: Path) -> list[str]:
 
     ExifTool lit les coordonnées QuickTime (ItemList), Keys ou UserData de la source et les
     réécrit dans le MP4/MOV cible avec la forme lisible par les lecteurs. Les autres balises
-    (date, appareil) ne sont pas touchées : FFmpeg les a déjà recopiées.
+    (date, appareil) ne sont pas touchées : FFmpeg les a déjà recopiées. La source doit être un
+    alias sans « % » (voir `neutral_input`) car ExifTool interprète les motifs %d, %f et %e.
     """
-    return ["-overwrite_original", "-m", "-TagsFromFile", str(source), *LOCATION_COPY_TAGS, str(target)]
+    return ["-overwrite_original", "-m", "-TagsFromFile", _tags_source_arg(source), *LOCATION_COPY_TAGS,
+            str(target)]
 
 
 def location_unchanged(stdout: str) -> bool:
@@ -612,6 +696,7 @@ class Job:
     passthrough: bool = False       # déjà au format final (AVIF / WebM) : copié sans recompression
     mono_repair: bool = False       # vidéo à convertir avec les passages sur un côté recentrés en mono
     final: Path | None = None       # fichier réellement produit (dest, ou copie de la source)
+    output_base: Path | None = None # dossier de sortie analysé (confinement des parents à la publication)
     replace_existing: bool = False  # sortie créée par un passage précédent : remplacement atomique permis
     replace_size: int | None = None # taille attendue de cette sortie avant remplacement
 
@@ -676,14 +761,29 @@ MAX_NAME_BYTES = 255
 MAX_PART_SUFFIX_BYTES = 64
 
 
+def _encode_name(text: str) -> bytes:
+    """Octets d'un nom de fichier : les octets non UTF-8 (surrogates POSIX) restent tels quels."""
+    try:
+        return os.fsencode(text)
+    except (UnicodeEncodeError, TypeError):
+        return text.encode("utf-8", errors="surrogatepass")
+
+
 def _truncate_utf8(text: str, max_bytes: int) -> str:
-    """Tronque au plus long préfixe UTF-8 valide tenant dans ``max_bytes`` octets."""
+    """Tronque au plus long préfixe UTF-8 (ou octets bruts POSIX) tenant dans ``max_bytes`` octets."""
     if max_bytes <= 0:
         return ""
-    raw = text.encode("utf-8")
-    if len(raw) <= max_bytes:
+    if len(_encode_name(text)) <= max_bytes:
         return text
-    return raw[:max_bytes].decode("utf-8", errors="ignore")
+    kept: list[str] = []
+    used = 0
+    for char in text:
+        size = len(_encode_name(char))
+        if used + size > max_bytes:
+            break
+        kept.append(char)
+        used += size
+    return "".join(kept)
 
 
 def fit_filename(stem: str, suffix: str, *, hash_source: str | None = None) -> str:
@@ -693,16 +793,16 @@ def fit_filename(stem: str, suffix: str, *, hash_source: str | None = None) -> s
     d'origine) est inséré avant l'extension : deux noms longs qui ne diffèrent que par la fin ne
     deviennent pas une collision, et un second passage retrouve exactement le même nom.
     """
-    suffix_bytes = len(suffix.encode("utf-8"))
+    suffix_bytes = len(_encode_name(suffix))
     if suffix_bytes > MAX_NAME_BYTES:
         suffix = _truncate_utf8(suffix, MAX_NAME_BYTES)
-        suffix_bytes = len(suffix.encode("utf-8"))
+        suffix_bytes = len(_encode_name(suffix))
     budget = MAX_NAME_BYTES - suffix_bytes
     full = stem + suffix
-    if len(full.encode("utf-8")) <= MAX_NAME_BYTES:
+    if len(_encode_name(full)) <= MAX_NAME_BYTES:
         return full
     source = stem if hash_source is None else hash_source
-    digest = hashlib.sha256(source.encode("utf-8", errors="surrogatepass")).hexdigest()[:8]
+    digest = hashlib.sha256(_encode_name(source)).hexdigest()[:8]
     marker = f"~{digest}"
     keep = budget - len(marker)
     if keep < 1:
@@ -731,17 +831,17 @@ def part_path(dest: Path) -> Path:
     # le fichier temporaire serait introuvable. Le nom publié, lui, garde son « % » (il ne passe pas par FFmpeg).
     stem = dest.stem.replace("%", "_")
     suffix = dest.suffix
-    if len(suffix.encode("utf-8")) > MAX_PART_SUFFIX_BYTES:
+    if len(_encode_name(suffix)) > MAX_PART_SUFFIX_BYTES:
         suffix = _truncate_utf8(suffix, MAX_PART_SUFFIX_BYTES)
         if not suffix.startswith("."):
             suffix = "." + suffix
     marker = f".part{suffix}"
-    fixed = 1 + 1 + 12 + len(marker.encode("utf-8"))          # « . » + « . » + aléa + suffixe
+    fixed = 1 + 1 + 12 + len(_encode_name(marker))            # « . » + « . » + aléa + suffixe
     budget = MAX_NAME_BYTES - fixed
     if budget < 1:
         suffix = ""
         marker = ".part"
-        budget = MAX_NAME_BYTES - (1 + 1 + 12 + len(marker))
+        budget = MAX_NAME_BYTES - (1 + 1 + 12 + len(_encode_name(marker)))
     stem = _truncate_utf8(stem, budget) or "_"
     return dest.with_name(f".{stem}.{uuid.uuid4().hex[:12]}{marker}")
 
@@ -785,26 +885,41 @@ def output_inside_source(out_dir: Path | None, items: list[SourceItem]) -> Path 
     Écrire les sorties dans un dossier déjà scanné fait grossir la file au prochain passage et peut
     produire des conversions en chaîne. L'interface demande confirmation quand ce cas se présente.
     """
-    if out_dir is None:
+    def contains(out_key: str, root: Path) -> bool:
+        root_key = _resolved_key(root).rstrip(os.sep)
+        if not root_key:
+            return True                                   # racine POSIX : tout est dedans
+        return out_key == root_key or out_key.startswith(root_key + os.sep)
+
+    roots = list(dict.fromkeys(item.root for item in items if item.root is not None))
+    if not roots:
         return None
-    out_key = _resolved_key(out_dir)
-    for item in items:
-        if item.root is None:
-            continue
-        root_key = _resolved_key(item.root).rstrip(os.sep)
-        if out_key == root_key or out_key.startswith(root_key + os.sep):
-            return item.root
+    if out_dir is None:
+        # Sortie par défaut : pour une racine de lecteur (D:\), « D:\_Converted » est dans la source.
+        for root in roots:
+            out_key = _resolved_key(default_output_dir(root)).rstrip(os.sep)
+            if contains(out_key, root):
+                return root
+        return None
+    out_key = _resolved_key(out_dir).rstrip(os.sep)
+    for root in roots:
+        if contains(out_key, root):
+            return root
     return None
 
 
-def _estimate_output_size(item: SourceItem, profile: Profile | None) -> int:
+def _estimate_output_size(item: SourceItem, profile: Profile | None,
+                          image_dims: Callable[[], tuple[int, int] | None] | None = None) -> int:
     """Estimation prudente de la taille produite pour un fichier (format, expansion, garde-fou)."""
     size = max(0, int(item.size))
     if profile is None or item.kind == OTHER_KIND or item.kind == "file" or profile.file_copy:
         return size
     if profile.kind == "image":
         fam = family(profile)
-        dims = imaging.image_size(item.path) if fam in ("png", "tiff", "bmp", "qoi", "jp2") else None
+        if fam in ("png", "tiff", "bmp", "qoi", "jp2"):
+            dims = image_dims() if image_dims is not None else imaging.image_size(item.path)
+        else:
+            dims = None
         if dims is not None:
             pixels = max(1, dims[0] * dims[1])
             return max(size, int(pixels * 4.5) + 1_048_576)
@@ -827,20 +942,26 @@ def _estimate_output_size(item: SourceItem, profile: Profile | None) -> int:
     return max(size * 2, 65_536)
 
 
-def _temp_estimate(item: SourceItem, profile: Profile | None = None) -> int:
+def _temp_estimate(item: SourceItem, profile: Profile | None = None,
+                   image_dims: Callable[[], tuple[int, int] | None] | None = None,
+                   needs_pillow: Callable[[], bool] | None = None) -> int:
     """Pic du PNG temporaire de Pillow (RAW, HEIC, TIFF, orientation EXIF), en octets."""
     if item.kind != "image" or (profile is not None and profile.file_copy):
         return 0
-    if item.path.suffix.lower() not in (imaging.HEIF_EXTS | {'.tif', '.tiff'}) and not imaging.needs_pillow(item.path):
-        return 0
-    dims = imaging.image_size(item.path)
+    ext = item.path.suffix.lower()
+    if ext not in (imaging.HEIF_EXTS | {".tif", ".tiff"}):
+        required = needs_pillow() if needs_pillow is not None else imaging.needs_pillow(item.path)
+        if not required:
+            return 0
+    dims = image_dims() if image_dims is not None else imaging.image_size(item.path)
     if dims is None:
         return 0
     return max(0, dims[0] * dims[1] * 4)
 
 
 def disk_shortfalls(items: list[SourceItem], out_dir: Path | None,
-                    profiles: dict[str, Profile] | None = None) -> list[tuple[Path, int, int]]:
+                    profiles: dict[str, Profile] | None = None,
+                    cancel: Callable[[], bool] | None = None) -> list[tuple[Path, int, int]]:
     """Dossiers de sortie où l'espace libre ne couvre pas les sorties estimées plus une marge.
 
     Retourne ``(dossier, espace requis, espace libre)``. Sans ``profiles``, l'ancienne estimation
@@ -853,15 +974,38 @@ def disk_shortfalls(items: list[SourceItem], out_dir: Path | None,
     needed: dict[Path, int] = {}
     temp_peak: dict[Path, int] = {}
     for item in items:
+        if cancel is not None and cancel():
+            return []
         base = _output_base(item, out_dir, multi)
         if base is None:
             continue
         profile = None
         if profiles is not None:
             profile = profiles.get(item.kind, COPY_PROFILE)
-        needed[base] = needed.get(base, 0) + _estimate_output_size(item, profile)
+        cached_info: list[tuple[tuple[int, int] | None, bool]] = []
+
+        def image_info(item: SourceItem = item,
+                       cached_info: list[tuple[tuple[int, int] | None, bool]] = cached_info
+                       ) -> tuple[tuple[int, int] | None, bool]:
+            if not cached_info:
+                try:
+                    cached_info.append(imaging.image_info(item.path))
+                except Exception:  # noqa: BLE001 - image au-delà de la borne : estimation de repli
+                    cached_info.append((None, False))
+            return cached_info[0]
+
+        def image_dims() -> tuple[int, int] | None:
+            return image_info()[0]
+
+        def needs_pillow() -> bool:
+            return image_info()[1]
+
+        needed[base] = needed.get(base, 0) + _estimate_output_size(item, profile, image_dims=image_dims)
         if profiles is not None:
-            temp_peak[base] = max(temp_peak.get(base, 0), _temp_estimate(item, profile))
+            temp_peak[base] = max(temp_peak.get(base, 0), _temp_estimate(
+                item, profile, image_dims=image_dims, needs_pillow=needs_pillow))
+    if cancel is not None and cancel():
+        return []
     shortfalls: list[tuple[Path, int, int]] = []
     for base, size in needed.items():
         probe = base
@@ -905,12 +1049,23 @@ def _manifest_verdict(job: Job, base: Path | None, manifest: dict | None, path: 
         same_source = (rec.get("source_size") == job.item.size
                        and abs(float(rec.get("source_mtime", 0)) - job.item.mtime)
                        <= MANIFEST_MTIME_TOLERANCE)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
     if not same_dest:
         return None
     if same_source and rec.get("profile") == fingerprint_for(job, deinterlace, strip_metadata):
         return "done"
+    # Remplacer exige aussi que la sortie n'ait pas été retouchée depuis : une même taille ne
+    # prouve rien (gain dans un WAV, pixels dans un BMP). Sans date enregistrée, on ne remplace pas.
+    recorded_mtime = rec.get("dest_mtime_ns")
+    if not isinstance(recorded_mtime, int) or isinstance(recorded_mtime, bool):
+        return None
+    try:
+        current = path.lstat()
+    except OSError:
+        return None
+    if not stat.S_ISREG(current.st_mode) or current.st_mtime_ns != recorded_mtime:
+        return None
     return "replace"
 
 
@@ -988,20 +1143,47 @@ def plan_jobs(items: list[SourceItem], profiles: dict[str, Profile], out_dir: Pa
         base = _output_base(job.item, out_dir, multi)
         if base is None:
             continue
+        job.output_base = base
+        try:
+            base_real = base.resolve()
+        except (OSError, RuntimeError, ValueError):
+            job.state = STATE_ERROR
+            job.message = "Dossier de sortie non résolvable."
+            _log.warning("%s : %s", job.item.path, job.message)
+            continue
         job.passthrough = (not job.mono_repair
                            and is_passthrough(job.item, job.profile, strip_metadata=strip_metadata))
         desired = base / output_name(job.item, job.profile, name_ext=name_ext, passthrough=job.passthrough)
+        try:
+            confined = desired.parent.resolve().is_relative_to(base_real)
+        except (OSError, RuntimeError, ValueError):
+            confined = False
+        if not confined:
+            job.state = STATE_ERROR
+            job.message = "Dossier de sortie hors de la sortie (lien symbolique)."
+            _log.warning("%s : %s (%s)", job.item.path, job.message, desired.parent)
+            continue
         manifest = (manifests or {}).get(base) if check_disk else None
         chosen = False
         for attempt in range(1, 100_000):
             cand = desired if attempt == 1 else numbered_path(desired, attempt - 1)
+            try:
+                confined = cand.parent.resolve().is_relative_to(base_real)
+            except (OSError, RuntimeError, ValueError):
+                confined = False
+            if not confined:
+                job.state = STATE_ERROR
+                job.message = "Dossier de sortie hors de la sortie (lien symbolique)."
+                _log.warning("%s : %s (%s)", job.item.path, job.message, cand.parent)
+                break
             if path_key(cand) in taken:
                 continue
             status, size = _classify_existing(job, base, manifest, cand,
                                               deinterlace=deinterlace,
                                               strip_metadata=strip_metadata)
             cp = cand.with_name(job.item.path.name)
-            if status == "free" and check_disk and job.profile.guard_growth and cp != job.item.path:
+            if (status == "free" and check_disk and not strip_metadata
+                    and guards_growth(job.profile) and cp != job.item.path):
                 # La source a déjà été conservée dans la sortie (anti-grossissement) : le manifeste doit
                 # décrire cette copie, sinon un fichier homonyme inconnu n'est jamais pris pour « fait ».
                 cp_size = _regular_size(cp)
@@ -1029,7 +1211,7 @@ def plan_jobs(items: list[SourceItem], profiles: dict[str, Profile], out_dir: Pa
                 job.replace_size = size
             chosen = True
             break
-        if not chosen:
+        if not chosen and job.state != STATE_ERROR:
             job.state = STATE_ERROR
             job.message = "Aucun nom de sortie libre dans le dossier (limite de collisions atteinte)."
             _log.warning("%s : %s", job.item.path, job.message)
@@ -1164,18 +1346,48 @@ CHANNEL_LAYOUT_ERRORS = ("channel layout", "error while filtering", "failed to i
 ENCODER_OPEN_ERRORS = ("could not open encoder", "error while opening encoder")
 
 
+def _stderr_error_lines(stderr: str) -> list[str]:
+    """Lignes utiles de stderr, sans les chemins de fichiers qui pourraient contenir des mots-clés."""
+    lines: list[str] = []
+    for raw in (stderr or "").lower().splitlines():
+        line = raw.strip()
+        if not line or line.startswith(("input #", "output #", "stream mapping:")):
+            continue
+        if "error opening input" in line:
+            continue                                # erreur d'ouverture : ni filtre ni paramètre en cause
+        line = re.sub(r"'[^']*'|\"[^\"]*\"", " ", line)
+        line = re.sub(r"(?<![\w:/])(?:[a-z]:\\|/)[^\s'\"]*", " ", line)
+        line = re.sub(r"(?<!\S)\S+\.[a-z][a-z0-9]{0,4}\b\.?", " ", line)
+        line = " ".join(line.split())
+        if line:
+            lines.append(line)
+    return lines
+
+
 def needs_plain_audio(stderr: str, *, audio_only: bool = False) -> bool:
     """Vrai si l'échec ressemble à un refus de la liste de dispositions de canaux (reprise sans filtre).
 
     « Could not open encoder » ne compte que pour un fichier audio ou une ligne qui vise un flux audio : sur une
     vidéo, c'est le plus souvent l'encodeur vidéo (résolution refusée) et retirer le filtre audio n'y changerait rien.
+    Les échos de chemins (« Input #0, ... from '/tmp/...' ») sont ignorés : un nom de fichier ne doit pas
+    déclencher une reprise sans filtre.
     """
-    low = (stderr or "").lower()
-    if any(marker in low for marker in CHANNEL_LAYOUT_ERRORS):
+    lines = _stderr_error_lines(stderr)
+    if any(marker in line for line in lines for marker in CHANNEL_LAYOUT_ERRORS):
         return True
-    for line in low.splitlines():
+    for line in lines:
         if any(marker in line for marker in ENCODER_OPEN_ERRORS) and (audio_only or "aost" in line
                                                                        or "audio" in line):
+            return True
+    return False
+
+
+def svt_lp_refused(stderr: str) -> bool:
+    """Vrai si stderr signale un refus du paramètre SVT-AV1 « lp » (pas un simple nom de fichier)."""
+    for line in _stderr_error_lines(stderr):
+        if ("svt" in line and "param" in line
+                and any(marker in line for marker in ("error", "failed", "invalid", "unknown",
+                                                      "not found", "unrecognized", "unsupported", "option"))):
             return True
     return False
 
@@ -1449,7 +1661,8 @@ def build_command(profile: Profile, source: Path, output: Path | str, *, ffmpeg:
     cmd = [str(ffmpeg), "-y", "-hide_banner", "-loglevel", "error", "-nostdin",
            *_hardware_setup_args(profile), *input_flags(attempt, source), "-i", input_spec(source)]
     if profile.kind == "image":
-        cmd += ["-map", "0:v:0", "-frames:v", "1"]
+        # -update 1 : sans lui, un dossier « lot%03d » du chemin est lu comme un motif de séquence.
+        cmd += ["-map", "0:v:0", "-frames:v", "1", "-update", "1"]
         if profile.even_dims:
             cmd += ["-vf", EVEN_VF]
         cmd += ["-c:v", venc, *_video_quality_args(profile, venc, still=True, lp_ok=lp_ok)]
@@ -1489,7 +1702,7 @@ def build_command(profile: Profile, source: Path, output: Path | str, *, ffmpeg:
             # Flux filtré mappé par étiquette : ses balises source (langue, titre) ne suivent pas seules.
             # `0:s:<index>` vise la piste décodable choisie, même si une piste illisible la précède.
             cmd += ["-map_metadata:s:a:0", f"0:s:{int(audio[0]['index'])}"]
-        if probe.subs and profile.sub_codec:
+        if probe.subs and profile.sub_codec and not strip_metadata:
             for s in probe.subs:
                 cmd += ["-map", f"0:{s['index']}"]
             if profile.sub_codec == "copy" and profile.out_ext.lower() == ".mkv":
@@ -1592,6 +1805,8 @@ def stderr_digest(text: str, limit: int = 700) -> str:
     dans les dernières. Ne garder que la fin cachait la cause : on garde donc les deux extrémités. Les adresses mémoire (« 0x55a47b2aa700 ») varient d'un appel à l'autre et rendaient les
     répétitions invisibles : elles sont neutralisées avant le regroupement.
     """
+    if limit <= 0:
+        return ""
     lines: list[str] = []
     counts: list[int] = []
     for raw in (text or "").splitlines():
@@ -1604,29 +1819,48 @@ def stderr_digest(text: str, limit: int = 700) -> str:
             lines.append(line)
             counts.append(1)
     merged = [f"{ln} (×{n})" if n > 1 else ln for ln, n in zip(lines, counts, strict=True)]
+    max_line = max(1, limit // 3)
+    merged = [ln if len(ln) <= max_line else ln[:max_line - 1] + "…" for ln in merged]
     out = " | ".join(merged)
     if len(out) <= limit:
         return out
-    head_budget = limit // 2
-    tail_budget = limit - head_budget
-    head: list[str] = []
-    used = 0
-    for ln in merged:
-        if used + len(ln) > head_budget and head:
+    if len(merged) == 1:
+        return merged[0][:limit]
+    sep = " | "
+    placeholder = f"[… {len(merged)} ligne(s) omise(s) …]"
+
+    def assemble(first: list[str], last: list[str], middle: str | None) -> str:
+        parts = [*first]
+        if middle is not None:
+            parts.append(middle)
+        parts.extend(last)
+        return sep.join(parts)
+
+    head = [merged[0]]
+    tail = [merged[-1]]
+    head_idx = 1
+    while head_idx < len(merged) - 1:
+        candidate = [*head, merged[head_idx]]
+        if len(assemble(candidate, tail, placeholder)) > limit:
             break
-        head.append(ln)
-        used += len(ln) + 3
-    tail: list[str] = []
-    used = 0
-    for ln in reversed(merged[len(head):]):
-        if used + len(ln) > tail_budget and tail:
+        head = candidate
+        head_idx += 1
+    tail_idx = len(merged) - 2
+    while tail_idx >= head_idx:
+        candidate = [merged[tail_idx], *tail]
+        if len(assemble(head, candidate, placeholder)) > limit:
             break
-        tail.append(ln)
-        used += len(ln) + 3
-    tail.reverse()
+        tail = candidate
+        tail_idx -= 1
     omitted = len(merged) - len(head) - len(tail)
-    middle = [f"[… {omitted} ligne(s) omise(s) …]"] if omitted > 0 else []
-    return " | ".join([*head, *middle, *tail])
+    middle = f"[… {omitted} ligne(s) omise(s) …]" if omitted > 0 else None
+    out = assemble(head, tail, middle)
+    if len(out) <= limit:
+        return out
+    # Limite minuscule : garder au moins un début et une fin, bornés.
+    tail_part = merged[-1][-(limit // 4):] if limit >= 4 else ""
+    head_part = merged[0][:max(0, limit - len(tail_part) - 1)]
+    return (head_part + "…" + tail_part)[:limit]
 
 
 NO_FRAME_MARKERS = ("could not open encoder before eof", "nothing was written into output file",

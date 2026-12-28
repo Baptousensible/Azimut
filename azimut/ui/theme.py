@@ -480,7 +480,7 @@ def glass_style(theme: str, reduce_transparency: bool = False, kit: str = "azimu
 
 @lru_cache(maxsize=64)
 def _neu_style_cached(theme: str, high_contrast: bool, kit: str) -> dict[str, str]:
-    """Jetons du style Neuromorphism, dérivés de la palette (compatibles tous kits)."""
+    """Jetons du style Neumorphism, dérivés de la palette (compatibles tous kits)."""
     if theme not in THEMES:
         raise ValueError(f"Thème inconnu : {theme!r}")
     if kit not in KITS:
@@ -582,7 +582,7 @@ def kit_display_name(kit: str) -> str:
 # Noms affichés des styles d'interface, dans l'ordre de STYLES.
 _STYLE_LABELS: dict[str, str] = {
     "basic": QT_TRANSLATE_NOOP("PreferencesPage", "Basic"),
-    "neumorphism": QT_TRANSLATE_NOOP("PreferencesPage", "Neuromorphism"),
+    "neumorphism": QT_TRANSLATE_NOOP("PreferencesPage", "Neumorphism"),
 }
 
 
@@ -893,7 +893,7 @@ def _kind_rules(p: dict[str, str], g: dict[str, str], *, legacy_ink: bool = Fals
 
 def _neu_kind_rules(p: dict[str, str], g: dict[str, str], neu: dict[str, str], *,
                     pad_v: int = 5, pad_h: int = 11) -> str:
-    """Variantes de boutons pleins et secondaires en style Neuromorphism."""
+    """Variantes de boutons pleins et secondaires en style Neumorphism."""
     out: list[str] = []
     colors = {**p, **g}
     dark = QColor(neu["neu_base"]).lightnessF() < 0.5
@@ -1620,7 +1620,7 @@ def token(name: str) -> str:
 
 
 def use_neumorphism() -> bool:
-    """Vrai quand le style d'interface appliqué est Neuromorphism (sinon Basic)."""
+    """Vrai quand le style d'interface appliqué est Neumorphism (sinon Basic)."""
     return ThemeManager.instance().style() == "neumorphism"
 
 

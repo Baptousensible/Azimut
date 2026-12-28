@@ -7,8 +7,10 @@ Python, avec le même résultat pour les cas pris en charge.
 """
 from __future__ import annotations
 
+import importlib
 import math
 import os
+import threading
 from typing import Any
 
 # Fonctions que l'extension doit exposer pour être utilisée (garde-fou contre une
@@ -18,6 +20,10 @@ REQUIRED_FUNCTIONS = ("blake2b_file", "quick_digest", "similar_groups",
                       "media_duration", "dedup_inventory")
 
 RETRY_MARKER = "__azimut_lot_trop_gros__"
+# Version de l'API native attendue : une extension d'une autre version est refusée.
+REQUIRED_API_VERSION = 1
+# Durée maximale plausible (10 ans) : au-delà, la valeur est jugée forgée et ignorée.
+MAX_MEDIA_SECONDS = 10 * 365.25 * 24 * 3600.0
 # Constante pour tester le repli Windows sans remplacer os.name (Path dépend de os.name).
 _IS_POSIX = os.name == "posix"
 
@@ -26,44 +32,67 @@ class BatchRetry(OSError):
     """Fichier devenu trop gros pour un lot natif : à reprendre via le wrapper annulable."""
 
 
+class BatchCancelled(Exception):
+    """Lot de sondes annulé entre deux paquets : ne pas relancer le repli Python."""
+
+
+class SizeChanged(OSError):
+    """Fichier dont la taille ne correspond plus à celle attendue (inventaire ou lecture)."""
+
+
 _MODULE: Any = None
 _TRIED = False
+_LOAD_LOCK = threading.RLock()
 
 
 def load() -> Any:
     """Renvoie le module ``azimut._native`` s'il est utilisable, sinon None.
 
-    L'échec est mémorisé (une seule tentative d'import) ; AZIMUT_SANS_NATIVE=1 reste
-    vérifié à chaque appel pour que les tests puissent forcer le repli Python.
+    L'échec est mémorisé (une seule tentative d'import) ; le verrou empêche un second
+    thread d'utiliser le repli Python pendant le premier chargement. AZIMUT_SANS_NATIVE=1
+    reste vérifié à chaque appel pour que les tests puissent forcer le repli Python.
     """
+    global _MODULE, _TRIED
     if os.environ.get("AZIMUT_SANS_NATIVE", "").strip() == "1":
         return None
-    global _MODULE, _TRIED
-    if _MODULE is not None:
+    module = _MODULE
+    if module is not None:
+        return module
+    with _LOAD_LOCK:
+        if _MODULE is not None:
+            return _MODULE
+        if _TRIED:
+            return None
+        try:
+            candidate = importlib.import_module("azimut._native")
+        except ImportError:
+            candidate = None
+        if candidate is not None:
+            version = getattr(candidate, "API_VERSION", None)
+            if (type(version) is not int or version != REQUIRED_API_VERSION
+                    or not all(callable(getattr(candidate, name, None))
+                               for name in REQUIRED_FUNCTIONS)):
+                candidate = None
+        _TRIED = True
+        if candidate is None:
+            return None
+        _MODULE = candidate
         return _MODULE
-    if _TRIED:
-        return None
-    _TRIED = True
-    try:
-        from azimut import _native
-    except ImportError:
-        return None
-    if not all(callable(getattr(_native, name, None)) for name in REQUIRED_FUNCTIONS):
-        return None
-    _MODULE = _native
-    return _MODULE
 
 
 def digest_batch(paths: list[os.PathLike[str] | str], mode: str,
                  sizes: list[int] | tuple[int, ...] | None = None, *, limit: int = 0,
-                 sample: int = 0, workers: int = 1, max_full_bytes: int = 0
+                 sample: int = 0, workers: int = 1, max_full_bytes: int = 0,
+                 cancel: Any = None
                  ) -> list[tuple[str | None, bool, OSError | None]] | None:
-    """Hache un lot de fichiers en Rust ; None si l'extension ou un chemin non UTF-8 l'interdit.
+    """Hache un lot de fichiers en Rust ; None si l'extension, un chemin ou l'annulation l'exige.
 
     Chaque résultat est ``(empreinte, complète, erreur)`` : ``erreur`` est un ``OSError``
     (fichier absent, illisible, lien symbolique refusé, objet non régulier), sinon None.
     Les calculs, les codes d'erreur (`errno`) et les messages sont identiques aux replis Python
     fichier par fichier ; sous Windows, l'attribut `winerror` n'est pas renseigné.
+    Avec ``cancel``, le lot est découpé en paquets de 32 et renvoie None si l'annulation
+    est demandée entre deux paquets.
     """
     module = load()
     if module is None:
@@ -91,10 +120,25 @@ def digest_batch(paths: list[os.PathLike[str] | str], mode: str,
         if mode not in ("quick", "full"):
             raise ValueError(f"mode inconnu (attendu « quick » ou « full ») : {mode}")
         return []
-    results = module.digest_files(text_paths, mode, raw_sizes, limit, sample, wanted,
-                                  max(0, int(max_full_bytes)))
-    if len(results) != len(paths):
-        raise RuntimeError("résultat de hachage par lot incomplet")
+    if cancel is None:
+        results = module.digest_files(text_paths, mode, raw_sizes, limit, sample, wanted,
+                                      max(0, int(max_full_bytes)))
+        if len(results) != len(paths):
+            raise RuntimeError("résultat de hachage par lot incomplet")
+    else:
+        results = []
+        for start in range(0, len(text_paths), 32):
+            if cancel():
+                return None
+            chunk = text_paths[start:start + 32]
+            chunk_sizes = raw_sizes[start:start + 32] if raw_sizes is not None else None
+            part = module.digest_files(chunk, mode, chunk_sizes, limit, sample, wanted,
+                                       max(0, int(max_full_bytes)))
+            if len(part) != len(chunk):
+                raise RuntimeError("résultat de hachage par lot incomplet")
+            results.extend(part)
+        if cancel():
+            return None
     outcomes: list[tuple[str | None, bool, OSError | None]] = []
     for raw, (digest, full, code, message) in zip(paths, results, strict=True):
         error: OSError | None = None
@@ -107,7 +151,8 @@ def digest_batch(paths: list[os.PathLike[str] | str], mode: str,
         elif message == RETRY_MARKER:
             error = BatchRetry(f"fichier trop gros pour un lot natif : {os.fspath(raw)}")
         elif message:
-            error = OSError(message)
+            error = (SizeChanged(message) if message.startswith("taille modifiée")
+                     else OSError(message))
         elif digest is None:
             error = OSError(f"lecture incomplète : {os.fspath(raw)}")
         outcomes.append((digest, full, error))
@@ -176,11 +221,11 @@ def _batch_workers(workers: Any) -> int:
 
 def _batch_call(name: str, paths: Any, workers: Any, label: str,
                 cancel: Any = None) -> list[Any] | None:
-    """Appelle une sonde par lot ; None si l'extension, l'API ou l'annulation l'exige.
+    """Appelle une sonde par lot ; None si l'extension ou l'API manque.
 
     Quand ``cancel`` est fourni, le lot est découpé en paquets de 32 et l'annulation est
-    vérifiée entre chaque paquet : un lot natif ne bloque plus l'interface ni l'arrêt
-    pendant toute la durée d'une longue liste de fichiers.
+    vérifiée entre chaque paquet. Une annulation lève :class:`BatchCancelled` pour ne jamais
+    être confondue avec l'absence de l'extension ni déclencher le repli Python.
     """
     module = load()
     function = getattr(module, name, None) if module is not None else None
@@ -198,26 +243,26 @@ def _batch_call(name: str, paths: Any, workers: Any, label: str,
     results: list[Any] = []
     for start in range(0, len(text_paths), 32):
         if cancel():
-            return None
+            raise BatchCancelled(f"sonde {label} annulée")
         chunk = text_paths[start:start + 32]
         part = function(chunk, worker_count)
         if len(part) != len(chunk):
             raise RuntimeError(f"résultat de sonde {label} par lot incomplet")
         results.extend(part)
     if cancel():
-        return None
+        raise BatchCancelled(f"sonde {label} annulée")
     return results
 
 
 def image_probe_many(paths: Any, workers: int = 0, cancel: Any = None
                      ) -> list[tuple[int, int, int, bool | None] | None] | None:
-    """Sonde un lot d'images en parallèle ; None si l'extension, l'API ou l'annulation manque.
+    """Sonde un lot d'images en parallèle ; None si l'extension ou l'API manque.
 
     Chaque élément vaut le même résultat que :func:`image_probe`, ou None pour laisser
     l'appelant utiliser Pillow fichier par fichier. Un seul chemin non UTF-8 renvoie
     None pour tout le lot : le repli Python garde alors la main sans mélange d'ordres.
     ``cancel`` est appelé entre des paquets de 32 fichiers ; s'il devient vrai, la sonde
-    rend la main sans attendre la fin du lot.
+    lève ``BatchCancelled`` sans attendre la fin du lot.
     """
     results = _batch_call("image_probe_many", paths, workers, "d'images", cancel=cancel)
     if results is None:
@@ -232,7 +277,7 @@ def _normalize_duration(value: Any) -> float | None:
         seconds = float(value)
     except (TypeError, ValueError):
         return None
-    return seconds if math.isfinite(seconds) and seconds >= 0.0 else None
+    return seconds if (math.isfinite(seconds) and 0.0 <= seconds <= MAX_MEDIA_SECONDS) else None
 
 
 def media_duration(path: os.PathLike[str] | str) -> float | None:
@@ -246,13 +291,16 @@ def media_duration(path: os.PathLike[str] | str) -> float | None:
     return _normalize_duration(module.media_duration(text))
 
 
-def media_duration_many(paths: Any, workers: int = 0) -> list[float | None] | None:
+def media_duration_many(paths: Any, workers: int = 0, cancel: Any = None
+                        ) -> list[float | None] | None:
     """Sonde la durée d'un lot de médias en parallèle ; None si l'API par lot manque.
 
     Chaque élément vaut la durée en secondes, ou None pour laisser ffprobe trancher.
     Un seul chemin non UTF-8 renvoie None pour tout le lot (repli fichier par fichier).
+    ``cancel`` est appelé entre des paquets de 32 fichiers ; s'il devient vrai, le lot
+    lève ``BatchCancelled`` sans attendre la fin.
     """
-    results = _batch_call("media_duration_many", paths, workers, "de durée")
+    results = _batch_call("media_duration_many", paths, workers, "de durée", cancel=cancel)
     if results is None:
         return None
     return [_normalize_duration(value) for value in results]

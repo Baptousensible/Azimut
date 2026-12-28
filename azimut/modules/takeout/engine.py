@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import bisect
 import json
+import math
 import os
 import re
 import shutil
 import stat
 import unicodedata
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Iterable, Sequence
 
@@ -24,7 +25,7 @@ from PySide6.QtCore import QCoreApplication
 from azimut.core.fsutil import iter_files, path_key
 from azimut.modules.tags import api as tags
 
-UNDO_COLLECTION = "takeout_undo"
+UNDO_COLLECTION = tags.TAKEOUT_UNDO_COLLECTION
 
 IMAGE_EXTS = frozenset({
     ".jpg", ".jpeg", ".png", ".gif", ".tif", ".tiff", ".bmp", ".webp", ".heic", ".heif", ".avif", ".jxl",
@@ -37,6 +38,7 @@ VIDEO_EXTS = frozenset({
 MEDIA_EXTS = IMAGE_EXTS | VIDEO_EXTS
 RAW_EXTENSIONS = frozenset({".dng", ".nef", ".cr2", ".cr3", ".arw", ".orf", ".raf", ".rw2", ".pef", ".srw"})
 MAX_SIDECAR_BYTES = 8 * 1024 * 1024       # un JSON Takeout normal fait quelques Kio ; au-delà : illisible
+MAX_TITLE_CHARS = 1024                    # un titre plus long est une entrée hostile : ne pas le retenir
 
 # États du tableau
 STATE_READY = "Prêt"
@@ -103,6 +105,8 @@ def _timestamp(block: object) -> datetime | None:
         return None
     if dt.year < 1000:                                 # date EXIF à quatre chiffres, sinon invalide
         return None
+    if dt > datetime.now(timezone.utc) + timedelta(days=2):
+        return None                                    # date future aberrante (ex. an 9999)
     return dt
 
 
@@ -111,7 +115,9 @@ def _gps(block: object) -> tuple[float, float, float | None] | None:
         return None
     try:
         lat, lon = float(block.get("latitude")), float(block.get("longitude"))       # type: ignore[arg-type]
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not (math.isfinite(lat) and math.isfinite(lon)):
         return None
     if lat == 0.0 and lon == 0.0:                       # Google écrit 0,0 quand la position est inconnue
         return None
@@ -119,10 +125,10 @@ def _gps(block: object) -> tuple[float, float, float | None] | None:
         return None
     try:
         alt: float | None = float(block.get("altitude"))                              # type: ignore[arg-type]
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         alt = None
-    if alt is not None and alt != alt:
-        alt = None
+    if alt is not None and (not math.isfinite(alt) or not -12000.0 <= alt <= 100000.0):
+        alt = None                                      # altitude aberrante : ignorer sans perdre la date
     return lat, lon, alt
 
 
@@ -133,7 +139,9 @@ def parse_sidecar(data: object, path: Path) -> Sidecar | None:
     taken = _timestamp(data.get("photoTakenTime")) or _timestamp(data.get("creationTime"))
     gps = _gps(data.get("geoData")) or _gps(data.get("geoDataExif"))
     title = data.get("title")
-    return Sidecar(path=path, title=title if isinstance(title, str) else "", taken=taken,
+    if not isinstance(title, str) or len(title) > MAX_TITLE_CHARS:
+        title = ""
+    return Sidecar(path=path, title=title, taken=taken,
                    lat=gps[0] if gps else None, lon=gps[1] if gps else None, alt=gps[2] if gps else None)
 
 
@@ -230,6 +238,7 @@ class DirIndex:
         self.by_title_exact: dict[str, list[_JsonName]] = {}
         self.by_stem_exact: dict[str, list[_JsonName]] = {}
         self.used: set[Path] = set()
+        self._uncertain: set[Path] = set()
         self._content_titles: dict[Path, str] = {}
         if names is None:
             listing = _listdir(folder)                      # un seul parcours : JSON et médias du dossier
@@ -328,6 +337,17 @@ class DirIndex:
             self._content_titles[js] = sc.title if sc is not None else ""
         return self._content_titles[js]
 
+    def is_uncertain(self, js: Path) -> bool:
+        """Vrai si ce JSON a été apparié par préfixe tronqué sans que son titre confirme le média."""
+        return js in self._uncertain
+
+    def _title_differs_from_candidates(self, js: Path, media_name: str) -> bool:
+        title = self._content_title(js)
+        if not title:
+            return False
+        own = {name_key(t) for t, _dup in candidates(media_name)}
+        return name_key(title) not in own
+
     def _belongs_to_sibling(self, js: Path, media_name: str) -> bool:
         """Vrai si le titre complet écrit dans `js` désigne un AUTRE média du dossier que `media_name`.
 
@@ -361,11 +381,14 @@ class DirIndex:
             exact_title = _nfc(title)
             prefixes = sorted({(low[:cut], exact_title[:cut])
                                for cut in range(_MIN_TRUNCATED_TITLE, len(low))
-                               if low[:cut] in self.by_title})
+                               if low[:cut] in self.by_title},
+                              key=lambda pair: len(pair[0]), reverse=True)
             for folded, exact in prefixes:
                 hit = self._pick(self.by_title_exact, self.by_title, exact, folded, dup, media.name,
                                  truncated=True)
                 if hit and not self._belongs_to_sibling(hit, media.name):
+                    if self._title_differs_from_candidates(hit, media.name):
+                        self._uncertain.add(hit)
                     return hit
         # fichier converti sans extension d'origine (« photo.avif », « clip.webm »)
         stem = media.stem
@@ -430,6 +453,7 @@ class TakeoutItem:
     sidecar: Sidecar | None = None
     state: str = STATE_NO_JSON
     message: str = ""
+    uncertain: bool = False
 
 
 @dataclass
@@ -460,6 +484,10 @@ def _describe_media(index: DirIndex, media: Path) -> tuple[TakeoutItem, Path | N
             "TakeoutEngine", "Le JSON ne contient ni date ni position.")
     else:
         item.sidecar, item.state = sc, STATE_READY
+        if index.is_uncertain(js):
+            item.uncertain = True
+            item.message = QCoreApplication.translate(
+                "TakeoutEngine", "Appariement incertain : le titre du JSON ne correspond pas au média.")
     return item, js
 
 

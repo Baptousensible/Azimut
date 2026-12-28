@@ -111,3 +111,20 @@ def test_known_layout_still_uses_the_filter_and_converts(tmp_path):
                          capture_output=True, text=True)
     assert res.returncode == 0, res.stderr
     assert _probe(out)["streams"][0]["channels"] == 2
+
+
+def test_file_path_echo_does_not_trigger_fallbacks():
+    from azimut.modules.convert import engine
+
+    stderr = ("Input #0, mov,mp4,m4a,3gp,3g2,mj2, from '/tmp/svt_param_aost_channel layout.mp4':\n"
+              "  Duration: 00:00:01.00\nConversion failed!\n")
+    assert not engine.needs_plain_audio(stderr, audio_only=True)
+    assert not engine.svt_lp_refused(stderr)
+    assert engine.svt_lp_refused("Svt[error]: Parameter lp not found\n")
+
+    opening = "Error opening input file /tmp/svt_param_movie.mp4.\n"
+    assert not engine.svt_lp_refused(opening)
+    assert not engine.needs_plain_audio("Error opening input file /tmp/channel layout aost.mp4.\n",
+                                        audio_only=True)
+    relative = "Error opening input file svt_param_movie.mp4.\n"
+    assert not engine.svt_lp_refused(relative)

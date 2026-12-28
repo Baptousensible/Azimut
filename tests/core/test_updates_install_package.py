@@ -82,7 +82,7 @@ def test_deb_uses_apt_get_with_lock_wait_and_pkexec(monkeypatch, tmp_path):
         pkg.package_install_command(InstallKind.DEB, package, **_expected(package)),
         "/usr/bin/apt-get", package, kind=InstallKind.DEB, prefix=["/usr/bin/pkexec"],
         manager_tail=["/usr/bin/apt-get", "-o", "DPkg::Lock::Timeout=60",
-                      "install", "-y", "--allow-downgrades"])
+                      "install", "-y"])
 
 
 def test_downgrade_commands_use_explicit_rollback_flags(monkeypatch, tmp_path):
@@ -416,3 +416,128 @@ def test_timeout_kills_the_whole_process_group(monkeypatch, tmp_path):
                                    expected_sha256=digest)
     assert error.value.code == "apply_package_timeout"
     assert killed == [("killpg", 4321, pkg.signal.SIGKILL)]
+
+
+def test_timeout_waits_for_an_unsignalable_root_transaction(monkeypatch, tmp_path):
+    package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
+    package.write_bytes(b"paquet rpm")
+    digest = hashlib.sha256(package.read_bytes()).hexdigest()
+    _tools(monkeypatch, ["pkexec", "dnf"])
+    calls: list[str] = []
+
+    class FakeProcess:
+        pid = 4321
+        returncode = 0
+
+        def poll(self):
+            return None
+
+        def communicate(self, timeout=None):
+            calls.append("timeout" if timeout is not None else "wait")
+            if timeout is not None:
+                raise subprocess.TimeoutExpired("commande", timeout)
+            return ("", "")
+
+        def kill(self):
+            calls.append("kill")
+            raise PermissionError("processus root")
+
+    monkeypatch.setattr(pkg.subprocess, "Popen", lambda *_a, **_k: FakeProcess())
+
+    def refuse_killpg(_pid, _sig):
+        calls.append("killpg")
+        raise PermissionError("processus root")
+
+    monkeypatch.setattr(pkg.os, "killpg", refuse_killpg)
+    pkg.install_system_package(package, InstallKind.RPM,
+                               expected_size=package.stat().st_size,
+                               expected_sha256=digest)
+    assert calls == ["timeout", "killpg", "kill", "timeout", "wait"]
+
+
+def test_timeout_waits_after_a_second_expired_communicate(monkeypatch, tmp_path):
+    package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
+    package.write_bytes(b"paquet rpm")
+    digest = hashlib.sha256(package.read_bytes()).hexdigest()
+    _tools(monkeypatch, ["pkexec", "dnf"])
+    calls: list[str] = []
+
+    class FakeProcess:
+        pid = 4321
+        returncode = 0
+
+        def poll(self):
+            return None
+
+        def communicate(self, timeout=None):
+            calls.append("timeout" if timeout is not None else "wait")
+            if timeout is not None:
+                raise subprocess.TimeoutExpired("commande", timeout)
+            return ("", "")
+
+        def kill(self):
+            calls.append("kill")
+            raise PermissionError("processus root")
+
+    monkeypatch.setattr(pkg.subprocess, "Popen", lambda *_a, **_k: FakeProcess())
+
+    def refuse_killpg(_pid, _sig):
+        calls.append("killpg")
+        raise PermissionError("processus root")
+
+    monkeypatch.setattr(pkg.os, "killpg", refuse_killpg)
+    pkg.install_system_package(package, InstallKind.RPM,
+                               expected_size=package.stat().st_size,
+                               expected_sha256=digest)
+    assert calls == ["timeout", "killpg", "kill", "timeout", "wait"]
+
+
+def test_installed_package_version_queries_dpkg_and_rpm(monkeypatch):
+    _tools(monkeypatch, ["dpkg-query", "rpm"])
+    seen: list[list[str]] = []
+
+    def runner(command, **_kwargs):
+        seen.append(list(command))
+        version = "0.3.0" if command[0].endswith("dpkg-query") else "0.3.0-1"
+        return SimpleNamespace(returncode=0, stdout=version + "\n", stderr="")
+
+    assert pkg.installed_package_version(InstallKind.DEB, runner=runner) == "0.3.0"
+    assert pkg.installed_package_version(InstallKind.RPM, runner=runner) == "0.3.0-1"
+    assert seen[0][1:3] == ["-W", "-f=${Version}\n"]
+    assert seen[1][1:4] == ["-q", "--qf", "%{VERSION}-%{RELEASE}\n"]
+    assert pkg.installed_package_version(InstallKind.APPIMAGE, runner=runner) is None
+    assert pkg.installed_package_version(InstallKind.DEB, "../azimut", runner=runner) is None
+    failed = lambda command, **_kwargs: SimpleNamespace(returncode=1, stdout="", stderr="")
+    assert pkg.installed_package_version(InstallKind.RPM, runner=failed) is None
+
+
+def test_zypper_informational_codes_count_as_success(monkeypatch, tmp_path):
+    package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
+    package.write_bytes(b"paquet rpm")
+    digest = hashlib.sha256(package.read_bytes()).hexdigest()
+    _tools(monkeypatch, ["pkexec", "zypper"])
+    for code in (102, 103, 106):
+        pkg.install_system_package(
+            package, InstallKind.RPM, expected_size=package.stat().st_size,
+            expected_sha256=digest,
+            runner=lambda *_a, _c=code, **_k: SimpleNamespace(
+                returncode=_c, stdout="", stderr=""))
+        pkg.remove_system_package(
+            InstallKind.RPM, "azimut",
+            runner=lambda *_a, _c=code, **_k: SimpleNamespace(
+                returncode=_c, stdout="", stderr=""))
+    with pytest.raises(UpdateApplyError) as error:
+        pkg.install_system_package(
+            package, InstallKind.RPM, expected_size=package.stat().st_size,
+            expected_sha256=digest,
+            runner=lambda *_a, **_k: SimpleNamespace(
+                returncode=104, stdout="", stderr=""))
+    assert error.value.code == "apply_package_failed"
+    _tools(monkeypatch, ["pkexec", "dnf"])
+    with pytest.raises(UpdateApplyError) as error:
+        pkg.install_system_package(
+            package, InstallKind.RPM, expected_size=package.stat().st_size,
+            expected_sha256=digest,
+            runner=lambda *_a, **_k: SimpleNamespace(
+                returncode=102, stdout="", stderr=""))
+    assert error.value.code == "apply_package_failed"

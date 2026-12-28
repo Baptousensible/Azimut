@@ -5,6 +5,7 @@ import html
 import os
 import sys
 import time
+from functools import partial
 from typing import Callable, Iterable
 
 from PySide6.QtCore import (
@@ -176,6 +177,7 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         self._content_widget: QWidget | None = None
         self._embedded = False
         self._global_shortcuts: dict[QPushButton, QKeySequence] = {}
+        self._extra_countdown_buttons: list[CountdownButton] = []
 
         self.setWindowTitle(spec.name)
         if icons.available(spec.icon):
@@ -366,6 +368,12 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         self.run_button.countdownCancelled.connect(self._on_countdown_cancelled)
         self.run_button.countdownFinished.connect(self._on_countdown_finished)
         QShortcut(QKeySequence("Ctrl+Enter"), self, activated=lambda: self.run_button.click())
+        # Échap annule aussi le décompte en cours : le bouton Annuler est masqué
+        # pendant la capsule, son raccourci habituel ne serait pas actif.
+        self._countdown_cancel_shortcut = QShortcut(QKeySequence("Esc"), self)
+        self._countdown_cancel_shortcut.setContext(Qt.ShortcutContext.WindowShortcut)
+        self._countdown_cancel_shortcut.setEnabled(False)
+        self._countdown_cancel_shortcut.activated.connect(self._cancel_countdown)
 
     def _build_toolbar(self) -> None:
         tb = QToolBar(self.tr("Principale"), self)
@@ -714,7 +722,16 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         """Ajoute une action métier à gauche, avant la zone extensible de la barre d'actions."""
         btn = self._make_button(text, callback, kind, shortcut, tooltip, button_class)
         self.action_layout.addWidget(btn)
+        if isinstance(btn, CountdownButton):
+            self._register_action_countdown(btn)
         return btn
+
+    def _register_action_countdown(self, button: CountdownButton) -> None:
+        """Branche le décompte d'une action secondaire sur la capsule partagée avec Annuler."""
+        self._extra_countdown_buttons.append(button)
+        button.countdownStarted.connect(partial(self._on_action_countdown_started, button))
+        button.countdownCancelled.connect(partial(self._on_action_countdown_cancelled, button))
+        button.countdownFinished.connect(partial(self._on_action_countdown_finished, button))
 
     def set_run_label(self, text: str) -> None:
         self._set_text_keep_shortcut(self.run_button, text)
@@ -884,11 +901,17 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
             self.busyChanged.emit(True)
         worker.start()
 
+    def _cancel_countdown(self) -> None:
+        """Annule le décompte actif (Démarrer ou action secondaire), s'il y en a un."""
+        for button in (self.run_button, *self._extra_countdown_buttons):
+            if button.is_counting_down():
+                button.cancel_countdown()
+                return
+
     def cancel_current(self) -> None:
         worker = self._worker
         if worker is None:
-            if self.run_button.is_counting_down():
-                self.run_button.cancel_countdown()
+            self._cancel_countdown()
             return
         if self._cancel_requested:
             return
@@ -1115,19 +1138,32 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         """
         return True
 
+    def _is_counting_down(self) -> bool:
+        """Vrai si Démarrer ou une action secondaire de la barre est en décompte."""
+        return (self.run_button.is_counting_down()
+                or any(button.is_counting_down() for button in self._extra_countdown_buttons))
+
     def _update_buttons(self) -> None:
         busy = self.is_busy()
-        counting = self.run_button.is_counting_down()
+        counting = self._is_counting_down()
         can_run = self._run_enabled and not busy
         can_cancel = not self._cancel_requested and (busy or counting)
         self.run_button.setEnabled(can_run)
         self.cancel_button.setEnabled(can_cancel)
+        if hasattr(self, "_countdown_cancel_shortcut"):
+            self._countdown_cancel_shortcut.setEnabled(counting)
         if hasattr(self, "_run_action"):
             self._run_action.setEnabled(can_run)
         if hasattr(self, "_cancel_action"):
             self._cancel_action.setEnabled(can_cancel)
 
+    def _cancel_extra_countdowns(self, keep: QPushButton | None = None) -> None:
+        for button in self._extra_countdown_buttons:
+            if button is not keep and button.is_counting_down():
+                button.cancel_countdown()
+
     def _on_countdown_started(self) -> None:
+        self._cancel_extra_countdowns()
         self._update_buttons()
         self._action_morph.on_countdown_started()
 
@@ -1137,15 +1173,30 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
 
     def _on_countdown_finished(self) -> None:
         self._update_buttons()
-        QTimer.singleShot(0, self._revert_countdown_if_idle)
+        QTimer.singleShot(0, partial(self._revert_countdown_if_idle, self.run_button))
 
-    def _revert_countdown_if_idle(self) -> None:
+    def _on_action_countdown_started(self, button: CountdownButton) -> None:
+        if self.run_button.is_counting_down():
+            self.run_button.cancel_countdown()
+        self._cancel_extra_countdowns(keep=button)
+        self._update_buttons()
+        self._action_morph.on_countdown_started(button)
+
+    def _on_action_countdown_cancelled(self, button: CountdownButton) -> None:
+        self._update_buttons()
+        self._action_morph.on_countdown_cancelled(button)
+
+    def _on_action_countdown_finished(self, button: CountdownButton) -> None:
+        self._update_buttons()
+        QTimer.singleShot(0, partial(self._revert_countdown_if_idle, button))
+
+    def _revert_countdown_if_idle(self, button: QPushButton) -> None:
         """Le décompte a fini sans lancer de traitement : la capsule se referme."""
         if QApplication.activeModalWidget() is not None:
-            QTimer.singleShot(80, self._revert_countdown_if_idle)
+            QTimer.singleShot(80, partial(self._revert_countdown_if_idle, button))
             return
         if not self.is_busy():
-            self._action_morph.on_run_aborted()
+            self._action_morph.on_run_aborted(button)
 
     def _toggle_log(self) -> None:
         self.log_dock.setVisible(self.log_dock.isHidden())

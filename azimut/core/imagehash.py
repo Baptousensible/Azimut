@@ -62,7 +62,8 @@ def native_dimensions_many(paths: Sequence[Path | str], *,
     Chaque case vaut ``(largeur, hauteur)`` avec l'orientation EXIF appliquée, ou None
     pour laisser ``read_dimensions`` (Pillow) trancher fichier par fichier. Une image
     au-dessus de la limite de pixels reste aussi au repli, comme pour la sonde unitaire.
-    ``cancel`` interrompt le lot entre deux paquets de fichiers.
+    ``cancel`` interrompt le lot entre deux paquets de fichiers et lève
+    ``native.BatchCancelled``.
     """
     probes = native.image_probe_many(paths, workers=workers, cancel=cancel)
     if probes is None:

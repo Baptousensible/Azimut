@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import csv
+import errno
 import hashlib
 import hmac
+import io
 import json
 import os
 import stat
@@ -15,7 +17,15 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 
 from azimut.core.csvutil import csv_safe, csv_unescape
-from azimut.core.fsutil import atomic_write_text, move_no_replace, open_regular_fd, unique_path
+from azimut.core.fsutil import (
+    MoveCancelled,
+    atomic_write_text,
+    document_lock,
+    folder_lock,
+    move_no_replace,
+    open_regular_fd,
+    unique_path,
+)
 from azimut.core.logs import get_logger
 from azimut.core.paths import user_data_dir
 from azimut.core.system_tools import find_system_tool
@@ -36,11 +46,14 @@ MODE_DELETE = "delete"
 
 JOURNAL_NAME = "journal.csv"
 JOURNAL_META_NAME = "journal.meta.json"      # dossiers réellement analysés (confiance à la restauration)
-JOURNAL_COLUMNS = ("chemin_original", "chemin_quarantaine", "cote", "taille", "empreinte", "chemin_relatif")
+JOURNAL_COLUMNS = ("chemin_original", "chemin_quarantaine", "cote", "taille", "empreinte", "chemin_relatif",
+                   "signature")
 MAX_JOURNAL_BYTES = 64 * 1024 * 1024        # un journal de quarantaine tient largement en dessous
 MAX_JOURNAL_ROWS = 200_000
 MAX_JOURNAL_META_BYTES = 64 * 1024            # journal.meta.json : quelques centaines d'octets
-JOURNAL_META_VERSION = 2                    # 2 = racines signées par une clé locale
+MAX_JOURNAL_FIELDS = 1024                   # virgules tolérées sur une ligne physique (noms avec virgules)
+MAX_JOURNAL_LINE_CHARS = 64 * 1024          # caractères d'une ligne logique, bornés avant csv
+JOURNAL_META_VERSION = 3                    # 3 = racines, identifiant et lignes signés par une clé locale
 JOURNAL_KEY_NAME = "dedup_journal.key"      # clé HMAC, dans les données utilisateur uniquement
 REPORT_COLUMNS = ("groupe", "type", "cote", "chemin", "taille", "date", "dimensions", "empreinte", "action")
 MTIME_TOLERANCE = 2.0   # secondes
@@ -170,6 +183,8 @@ class ApplyReport:
     removed_dirs: int = 0
     quarantine_dir: Path | None = None
     journal: Path | None = None
+    quarantine_dirs: list[Path] = field(default_factory=list)   # un dossier par journal (lot très long)
+    journals: list[Path] = field(default_factory=list)
     cancelled: bool = False
 
     @property
@@ -190,65 +205,122 @@ def _open_regular(path: Path, limit: int) -> int:
     return open_regular_fd(path, max_bytes=limit)
 
 
-def _journal_key() -> bytes | None:
-    """Clé locale qui authentifie les racines d'un journal de quarantaine.
-
-    Le journal et ``journal.meta.json`` vivent dans le même dossier : un dossier reçu (archive,
-    clé USB, partage) peut fournir les deux. La clé, elle, reste dans les données utilisateur :
-    les racines annoncées ne sont crues que si la signature HMAC correspond. Un dossier déplacé
-    sur la même machine reste donc vérifiable ; un dossier venu d'ailleurs demande confirmation.
-    """
-    path = user_data_dir() / JOURNAL_KEY_NAME
+def _read_journal_key(path: Path) -> bytes | None:
     try:
-        try:
-            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0),
-                         0o600)
-        except FileExistsError:
-            _log.debug("Clé du journal déjà créée : %s", path)
-        else:
-            try:
-                os.write(fd, os.urandom(32))
-                os.fsync(fd)
-            finally:
-                os.close(fd)
         fd = _open_regular(path, 64)
         try:
             key = os.read(fd, 64)
         finally:
             os.close(fd)
-    except OSError as exc:
-        _log.debug("Clé du journal de quarantaine indisponible : %s", exc)
+    except OSError:
         return None
     return key[:32] if len(key) >= 32 else None
 
 
-def _meta_signature(key: bytes, roots: Iterable[str]) -> str:
-    """Signature stable des racines (même liste, même ordre, même encodage)."""
-    payload = json.dumps(sorted(roots), ensure_ascii=False,
+def _journal_key() -> bytes | None:
+    """Clé locale qui authentifie les journaux de quarantaine.
+
+    Le journal et ``journal.meta.json`` vivent dans le même dossier : un dossier reçu (archive,
+    clé USB, partage) peut fournir les deux. La clé, elle, reste dans les données utilisateur :
+    les racines annoncées et les lignes ne sont crues que si la signature HMAC correspond.
+    Une clé absente ou tronquée (disque plein, arrêt brutal) est recréée par publication atomique.
+    """
+    path = user_data_dir() / JOURNAL_KEY_NAME
+    with document_lock(path):
+        key = _read_journal_key(path)
+        if key is not None:
+            return key
+        try:
+            st = os.lstat(path)
+        except FileNotFoundError:
+            st = None                          # clé absente : à créer
+        except OSError as exc:
+            _log.debug("Clé du journal inaccessible (%s) : %s", path, exc)
+            return None
+        if st is not None:
+            if not stat.S_ISREG(st.st_mode) or st.st_size >= 32:
+                # Lecture impossible alors que le fichier semble valide : ne jamais le détruire
+                # sur une erreur transitoire (droits, verrou, E/S).
+                _log.debug("Clé du journal illisible ou invalide, non remplacée : %s", path)
+                return None
+            try:
+                os.unlink(path)            # clé vide ou tronquée : remplacée sous verrou
+            except OSError as exc:
+                _log.debug("Ancienne clé non supprimée (%s) : %s", path, exc)
+                return None
+        tmp: Path | None = None
+        try:
+            fd, tmp_name = tempfile.mkstemp(dir=str(path.parent), prefix=path.name + ".", suffix=".tmp")
+            tmp = Path(tmp_name)
+            try:
+                with os.fdopen(fd, "wb") as fh:
+                    fd = -1
+                    fh.write(os.urandom(32))
+                    fh.flush()
+                    os.fsync(fh.fileno())
+            except BaseException:
+                if fd >= 0:
+                    os.close(fd)
+                raise
+            if os.name == "posix":
+                os.chmod(tmp, 0o600)
+            try:
+                move_no_replace(tmp, path)
+                tmp = None
+            except FileExistsError:
+                _log.debug("Clé créée par un autre processus : %s", path)
+        except OSError as exc:
+            _log.debug("Clé du journal de quarantaine indisponible : %s", exc)
+            return None
+        finally:
+            if tmp is not None:
+                try:
+                    if tmp.exists():
+                        tmp.unlink()
+                except OSError as exc:
+                    _log.debug("Temporaire de clé non supprimé (%s) : %s", tmp, exc)
+        key = _read_journal_key(path)
+        if key is None:
+            _log.debug("Clé du journal de quarantaine invalide : %s", path)
+        return key
+
+
+def _meta_signature(key: bytes, roots: Iterable[str], journal_id: str) -> str:
+    """Signature stable des racines, de leur ordre et de l'identifiant du journal."""
+    payload = json.dumps({"journal_id": journal_id, "roots": sorted(roots)}, ensure_ascii=False,
+                         sort_keys=True, separators=(",", ":")).encode("utf-8", "surrogatepass")
+    return hmac.new(key, payload, hashlib.sha256).hexdigest()
+
+
+def _row_signature(key: bytes, journal_id: str, values: Iterable[str]) -> str:
+    """Signature d'une ligne du journal, liée à l'identifiant signé du journal."""
+    payload = json.dumps([journal_id, list(values)], ensure_ascii=False,
                          separators=(",", ":")).encode("utf-8", "surrogatepass")
     return hmac.new(key, payload, hashlib.sha256).hexdigest()
 
 
-def _write_journal_meta(qdir: Path, items: Iterable[FileItem]) -> None:
-    """Enregistre les dossiers analysés à côté du journal (base du confinement à la restauration)."""
+def _write_journal_meta(qdir: Path, items: Iterable[FileItem], journal_id: str | None = None) -> str:
+    """Enregistre les dossiers analysés et l'identifiant du journal (base du confinement)."""
     resolved: dict[str, str] = {}
     for it in items:
         root = str(it.root)
         if root not in resolved:
             resolved[root] = str(Path(it.root).resolve())   # une résolution par racine, pas par fichier
     roots = sorted(set(resolved.values()))
-    meta: dict = {"version": JOURNAL_META_VERSION, "roots": roots}
+    journal_id = journal_id or os.urandom(16).hex()
+    meta: dict = {"version": JOURNAL_META_VERSION, "roots": roots, "journal_id": journal_id}
     key = _journal_key()
     if key is not None:
-        meta["signature"] = _meta_signature(key, roots)
+        meta["signature"] = _meta_signature(key, roots, journal_id)
     try:
         atomic_write_text(qdir / JOURNAL_META_NAME, json.dumps(meta, indent=2))
     except OSError as exc:
         _log.debug("Métadonnées du journal non écrites : %s", exc)
+    return journal_id
 
 
-def _journal_roots(journal: Path) -> list[Path] | None:
-    """Racines analysées authentiques, ou None si le journal n'est pas vérifiable.
+def _journal_meta(journal: Path, key: bytes | None = None) -> tuple[list[Path], str] | None:
+    """Racines analysées et identifiant du journal, ou None si les métadonnées ne sont pas vérifiables.
 
     Le fichier de métadonnées est une entrée non fiable au même titre que le journal : il n'est
     accepté que si sa signature correspond à la clé locale. Un journal d'une autre machine, ou
@@ -269,13 +341,16 @@ def _journal_roots(journal: Path) -> list[Path] | None:
         return None
     roots = data.get("roots")
     signature = data.get("signature")
-    if not isinstance(roots, list) or not isinstance(signature, str):
+    journal_id = data.get("journal_id")
+    if (not isinstance(roots, list) or not isinstance(signature, str)
+            or not isinstance(journal_id, str) or not journal_id):
         return None
     values = [value for value in roots if isinstance(value, str) and value]
     if len(values) != len(roots) or not values:
         return None
-    key = _journal_key()
-    if key is None or not hmac.compare_digest(_meta_signature(key, values), signature):
+    entry_key = _journal_key() if key is None else key
+    if entry_key is None or not hmac.compare_digest(
+            _meta_signature(entry_key, values, journal_id), signature):
         return None
     found: list[Path] = []
     for value in values:
@@ -283,12 +358,34 @@ def _journal_roots(journal: Path) -> list[Path] | None:
             found.append(Path(value).resolve())
         except (OSError, RuntimeError, ValueError):
             continue
-    return found or None
+    return (found, journal_id) if found else None
+
+
+def _journal_roots(journal: Path) -> list[Path] | None:
+    """Racines analysées authentiques, ou None si le journal n'est pas vérifiable."""
+    meta = _journal_meta(journal)
+    return meta[0] if meta is not None else None
 
 
 def journal_is_trusted(journal: Path) -> bool:
-    """Vrai si les métadonnées de ce journal sont authentiques sur cette machine."""
-    return _journal_roots(Path(journal)) is not None
+    """Vrai si les métadonnées et toutes les lignes de ce journal sont authentiques.
+
+    Un ``journal.meta.json`` recopié à côté d'un autre journal.csv ne suffit donc pas :
+    chaque ligne doit porter la signature HMAC de l'identifiant signé dans les métadonnées.
+    """
+    path = Path(journal)
+    key = _journal_key()
+    if key is None:
+        return False
+    meta = _journal_meta(path, key)
+    if meta is None:
+        return False
+    _roots, journal_id = meta
+    try:
+        rows = _read_journal_rows(path)
+    except ValueError:
+        return False
+    return bool(rows) and all(_row_signature_valid(row, journal_id, key) for row in rows)
 
 
 def journal_roots(journal: Path) -> list[Path] | None:
@@ -307,17 +404,37 @@ def _is_sensitive_target(path: Path) -> bool:
                for index in range(len(lowered) - 1))
 
 
-def _undo_refusal_reason(stored: Path, dest: Path, quarantine_root: Path, roots: list[Path] | None,
+def _is_unc(path: Path | str) -> bool:
+    """Chemin UNC ou lecteur réseau, à ne jamais sonder sans confinement préalable."""
+    text = os.fspath(path)
+    return text.startswith(("\\\\", "//"))
+
+
+def _undo_refusal_reason(stored: Path | None, dest: Path, quarantine_root: Path, roots: list[Path] | None,
                          expected_size: int | None = None, expected_digest: str | None = None,
-                         cancel: Callable[[], bool] | None = None) -> str | None:
+                         cancel: Callable[[], bool] | None = None,
+                         quarantine_dir: Path | None = None) -> str | None:
     """Pourquoi refuser cette ligne de journal (None si la restauration est acceptable).
 
     Le journal est une entrée non fiable : la source doit être un fichier régulier **dans** le dossier de
     quarantaine du journal, et la destination doit rester dans un dossier réellement analysé.
-    L'empreinte n'est vérifiée qu'après le confinement : un chemin hors quarantaine n'est jamais lu.
+    Aucun chemin hors de la quarantaine n'est sondé ; une destination réseau hors racines est refusée
+    avant toute résolution. L'empreinte n'est vérifiée qu'après le confinement.
     """
+    if stored is None:
+        return "source hors du dossier de quarantaine"
+    if not Path(dest).is_absolute():
+        return "destination non absolue"
     try:
-        st = os.lstat(stored)
+        stored_abs = Path(os.path.abspath(str(stored)))
+        lexical_root = Path(os.path.abspath(str(quarantine_dir if quarantine_dir is not None
+                                                  else quarantine_root)))
+        if not stored_abs.is_relative_to(lexical_root):
+            return "source hors du dossier de quarantaine"
+    except (OSError, ValueError):
+        return "chemin invalide"
+    try:
+        st = os.lstat(stored_abs)
     except OSError:
         st = None
     except ValueError:
@@ -330,13 +447,22 @@ def _undo_refusal_reason(stored: Path, dest: Path, quarantine_root: Path, roots:
         if expected_size is not None and st.st_size != expected_size:
             return "taille différente de celle du journal"
     try:
-        inside = Path(stored).resolve().is_relative_to(quarantine_root)
+        inside = stored_abs.resolve().is_relative_to(quarantine_root)
     except (OSError, RuntimeError, ValueError):
         inside = False
     if not inside:
         return "source hors du dossier de quarantaine"
     try:
-        dest = Path(dest).resolve()
+        dest_abs = Path(os.path.abspath(str(dest)))
+    except (OSError, ValueError):
+        return "destination non résolvable"
+    # Refuse une destination réseau qui n'est pas explicitement sous une racine autorisée
+    # avant de la résoudre : resolve() contacterait le serveur (fuite d'identifiants Windows).
+    if _is_unc(dest_abs) and (roots is None
+                              or not any(dest_abs.is_relative_to(root) for root in roots)):
+        return "destination hors des dossiers analysés"
+    try:
+        dest = dest_abs.resolve()
     except (OSError, RuntimeError, ValueError):
         return "destination non résolvable"
     if roots is not None and not any(dest.is_relative_to(root) for root in roots):
@@ -347,7 +473,7 @@ def _undo_refusal_reason(stored: Path, dest: Path, quarantine_root: Path, roots:
         if cancel is not None and cancel():
             return "vérification annulée"
         try:
-            current = full_digest(stored, cancel) if cancel is not None else full_digest(stored)
+            current = full_digest(stored_abs, cancel) if cancel is not None else full_digest(stored_abs)
         except OSError:
             return "fichier illisible en quarantaine"
         if current is None:
@@ -373,7 +499,7 @@ def _has_full_digest(item: FileItem) -> bool:
 
 def check_item(group: Group, item: FileItem, tolerance: int = MAX_TOLERANCE, *,
                verify_content: bool = False, cancel: Callable[[], bool] | None = None,
-               allow_keeperless: bool = False) -> str | None:
+               allow_keeperless: bool = False, kept_items: list[FileItem] | None = None) -> str | None:
     """Raison de ne pas toucher `item` (None si tout est en ordre).
 
     `verify_content` revérifie le contenu de l'exemplaire à supprimer et de son gardien avant chaque
@@ -401,12 +527,14 @@ def check_item(group: Group, item: FileItem, tolerance: int = MAX_TOLERANCE, *,
             return "vérification annulée"
         if not matches:
             return "contenu modifié depuis l'analyse"
-    for kept in group.kept():
+    for kept in (group.kept() if kept_items is None else kept_items):
         if kept is item or kept.path == item.path:
             continue
         kst = _regular_stat(kept.path)
         if kst is None or kst.st_size != kept.size or abs(kst.st_mtime - kept.mtime) > MTIME_TOLERANCE:
             continue                              # exemplaire disparu ou réécrit depuis l'analyse : plus fiable
+        if os.path.samestat(kst, st):
+            continue                              # même fichier que l'élément (lien, jonction, double montage)
         if group.kind == KIND_EXACT and kst.st_size != item.size:
             continue
         if (group.kind == KIND_SIMILAR and item.similar_hash is not None
@@ -428,12 +556,88 @@ def check_item(group: Group, item: FileItem, tolerance: int = MAX_TOLERANCE, *,
     return None if allow_keeperless else "aucun exemplaire conservé valide"
 
 
+def _guard_identity_conflict(group: Group, item: FileItem,
+                             kept_items: list[FileItem] | None) -> str | None:
+    """F6 : deux montages d'un même fichier peuvent avoir des ``st_dev`` différents.
+
+    Si le gardien et l'élément partagent un numéro d'inode sans partager ``st_dev``, on
+    renomme brièvement l'élément puis on vérifie que le gardien subsiste avec les mêmes
+    inode, taille et date. Un même fichier vu par deux montages disparaît sous le gardien
+    au renommage : l'élément est alors restitué et refusé. Un vrai doublon reste intact.
+    """
+    try:
+        item_stat = _regular_stat(item.path)
+    except OSError:
+        return None
+    if item_stat is None or not item_stat.st_ino:
+        return None
+    keepers = group.kept() if kept_items is None else kept_items
+    suspects: list[tuple[FileItem, os.stat_result]] = []
+    for keeper in keepers:
+        if keeper is item or keeper.path == item.path:
+            continue
+        try:
+            kst = _regular_stat(keeper.path)
+        except OSError:
+            kst = None
+        if (kst is not None and kst.st_ino == item_stat.st_ino
+                and kst.st_dev != item_stat.st_dev):
+            suspects.append((keeper, kst))
+    if not suspects:
+        return None
+    temp = unique_path(Path(item.path).parent
+                       / f".azimut-ident-{os.getpid():x}-{id(item):x}.tmp")
+    try:
+        os.rename(item.path, temp)
+    except OSError as exc:
+        _log.debug("Renommage de contrôle impossible (%s) : %s", item.path, exc)
+        return "contrôle du gardien impossible"
+    restored = False
+    try:
+        surviving = False
+        for keeper, kst in suspects:
+            current = _regular_stat(keeper.path)
+            if current is None:
+                continue
+            if (current.st_dev == kst.st_dev and current.st_ino == kst.st_ino
+                    and current.st_size == kst.st_size
+                    and abs(current.st_mtime - kst.st_mtime) <= MTIME_TOLERANCE):
+                surviving = True
+                break
+        reason = None if surviving else "gardien identique à l'élément"
+        os.rename(temp, item.path)
+        restored = True
+        return reason
+    finally:
+        if not restored:
+            try:
+                if os.path.lexists(temp) and not os.path.lexists(item.path):
+                    os.rename(temp, item.path)
+            except OSError as exc:
+                _log.error("Élément non restitué après contrôle (%s) : %s", temp, exc)
+
+
 def _fsync(fh) -> None:
+    """Synchronise le journal ; seules les erreurs « non prises en charge » sont tolérées."""
     fh.flush()
     try:
         os.fsync(fh.fileno())
     except OSError as exc:
-        _log.debug("fsync du journal ignoré : %s", exc)
+        unsupported = {errno.EINVAL, getattr(errno, "ENOTSUP", errno.EINVAL),
+                       getattr(errno, "EOPNOTSUPP", errno.EINVAL),
+                       getattr(errno, "ENOSYS", errno.EINVAL)}
+        if exc.errno in unsupported:
+            _log.debug("fsync du journal non pris en charge : %s", exc)
+            return
+        _log.debug("fsync du journal impossible : %s", exc)
+        raise
+
+
+def _csv_line(values: Iterable[object]) -> str:
+    """Sérialise une ligne CSV exactement comme le journal (pour mesurer sa taille)."""
+    buffer = io.StringIO(newline="")
+    csv.writer(buffer).writerow(values)
+    return buffer.getvalue()
 
 
 def _remove_empty_dirs(parents: Iterable[Path], roots: Iterable[Path]) -> int:
@@ -464,9 +668,23 @@ def _remove_empty_dirs(parents: Iterable[Path], roots: Iterable[Path]) -> int:
 
 
 def apply_groups(groups: Iterable[Group], options: ApplyOptions, hooks: Hooks | None = None) -> ApplyReport:
+    """Applique les suppressions sous un verrou unique par utilisateur (F10).
+
+    Le verrou couvre toute l'application : deux instances qui analysent des dossiers
+    différents ne peuvent pas supprimer chacune la copie que l'autre garde.
+    """
+    with folder_lock(user_data_dir() / "dedup-apply"):
+        return _apply_groups_unlocked(groups, options, hooks)
+
+
+def _apply_groups_unlocked(groups: Iterable[Group], options: ApplyOptions,
+                           hooks: Hooks | None = None) -> ApplyReport:
     """Retire les fichiers « Supprimer » selon le mode. Chaque fichier est revérifié juste avant.
     Un groupe sans exemplaire gardé est ignoré sauf si `options.allow_keeperless` est demandé.
-    Annulation : arrêt entre deux fichiers (`report.cancelled`), rien d'autre n'est touché."""
+    En quarantaine, un fichier situé dans un emplacement d'exécution automatique est ignoré
+    (l'annulation le refuserait) et le lot s'arrête avant les bornes du journal en comptant
+    le reste comme ignoré.
+    Annulation : arrêt entre deux fichiers ou pendant une copie (`report.cancelled`)."""
     hooks = hooks or Hooks()
     report = ApplyReport(mode=options.mode)
     if options.mode not in (MODE_QUARANTINE, MODE_TRASH, MODE_DELETE):
@@ -475,12 +693,19 @@ def apply_groups(groups: Iterable[Group], options: ApplyOptions, hooks: Hooks | 
         raise RuntimeError("Le mode Corbeille nécessite le module send2trash.")
 
     todo: list[tuple[Group, FileItem]] = []
+    kept_by_group: dict[int, list[FileItem]] = {}
+    keeperless_by_group: dict[int, bool] = {}
     for g in groups:
         pending = [i for i in g.items if i.action == ACTION_DELETE]
-        if pending and not g.kept() and not options.allow_keeperless:
+        kept = g.kept()
+        keeperless = not kept
+        if pending and keeperless and not options.allow_keeperless:
             hooks.log("ERR", f"Groupe {g.id} sans exemplaire gardé : {len(pending)} fichier(s) ignoré(s).")
             report.skipped.extend(pending)
             continue
+        if pending:
+            kept_by_group[id(g)] = kept
+            keeperless_by_group[id(g)] = keeperless
         todo.extend((g, i) for i in pending)
     total = len(todo)
     if total == 0:
@@ -490,11 +715,25 @@ def apply_groups(groups: Iterable[Group], options: ApplyOptions, hooks: Hooks | 
     fh = None
     writer = None
     qdir: Path | None = None
+    journal_key: bytes | None = None
+    journal_id: str | None = None
+    journal_rows = 0
+    journal_bytes = 0
     moved_from: list[Path] = []
     if options.mode == MODE_QUARANTINE:
         if options.quarantine_parent is None:
             raise ValueError("Dossier de quarantaine non défini.")
-        qdir = unique_path(Path(options.quarantine_parent) / quarantine_dir_name())
+        journal_key = _journal_key()
+
+    def open_quarantine() -> None:
+        nonlocal fh, writer, qdir, journal_id, journal_rows, journal_bytes
+        if fh is not None:
+            fh.close()
+            fh = None
+            writer = None
+        if options.quarantine_parent is None:
+            raise ValueError("Dossier de quarantaine non défini.")
+        qdir = unique_path(Path(options.quarantine_parent).absolute() / quarantine_dir_name())
         # Quarantaine privée : elle contient les fichiers personnels retirés du lot. Un mode
         # 0755 laisserait un autre compte local les lire si le dossier parent est partagé.
         qdir.mkdir(parents=True, exist_ok=False, mode=0o700)
@@ -503,12 +742,28 @@ def apply_groups(groups: Iterable[Group], options: ApplyOptions, hooks: Hooks | 
         _restrict_windows_acl(qdir)
         report.quarantine_dir = qdir
         report.journal = qdir / JOURNAL_NAME
-        _write_journal_meta(qdir, [item for _group, item in todo])
+        report.quarantine_dirs.append(qdir)
+        report.journals.append(report.journal)
+        journal_id = _write_journal_meta(qdir, [it for _g, it in todo], None)
         fh = open(report.journal, "w", newline="", encoding="utf-8", errors="surrogatepass")
         writer = csv.writer(fh)
         writer.writerow(JOURNAL_COLUMNS)
         _fsync(fh)
+        journal_rows = 0
+        journal_bytes = len(_csv_line(JOURNAL_COLUMNS).encode("utf-8", "surrogatepass"))
         hooks.log("INFO", f"Quarantaine : {qdir}")
+
+    if options.mode == MODE_QUARANTINE:
+        try:
+            open_quarantine()
+        except OSError as exc:
+            if fh is not None:
+                fh.close()
+                fh = None
+                writer = None
+            report.errors += 1
+            hooks.log("ERR", f"Journal de quarantaine impossible : {exc}")
+            return report
 
     try:
         for n, (group, item) in enumerate(todo, start=1):
@@ -522,7 +777,25 @@ def apply_groups(groups: Iterable[Group], options: ApplyOptions, hooks: Hooks | 
             reason = check_item(group, item, options.tolerance,
                                 verify_content=options.mode == MODE_DELETE,
                                 cancel=hooks.cancel,
-                                allow_keeperless=options.allow_keeperless and not group.kept())
+                                allow_keeperless=(options.allow_keeperless
+                                                  and keeperless_by_group.get(id(group), False)),
+                                kept_items=kept_by_group.get(id(group)))
+            if reason is None and options.mode == MODE_QUARANTINE:
+                # Même contrôle que l'annulation (chemin résolu) : tout ce qui part en
+                # quarantaine doit pouvoir en revenir, y compris via un lien vers Startup.
+                try:
+                    resolved_item = Path(item.path).resolve()
+                except (OSError, RuntimeError, ValueError):
+                    reason = "destination non résolvable"
+                else:
+                    if _is_sensitive_target(item.path) or _is_sensitive_target(resolved_item):
+                        reason = "emplacement d'exécution automatique"
+            if reason is None:
+                try:
+                    reason = _guard_identity_conflict(group, item, kept_by_group.get(id(group)))
+                except OSError as exc:
+                    hooks.log("WARN", f"Contrôle du gardien impossible sur {item.path} : {exc}")
+                    reason = "contrôle du gardien impossible"
             if reason:
                 report.skipped.append(item)
                 hooks.log("WARN", f"Ignoré ({reason}) : {item.path}")
@@ -531,10 +804,17 @@ def apply_groups(groups: Iterable[Group], options: ApplyOptions, hooks: Hooks | 
                     hooks.log("WARN", "Application annulée : les fichiers restants n'ont pas été touchés.")
                     break
             else:
+                pending_row_bytes = 0
                 try:
                     if options.mode == MODE_QUARANTINE:
                         if qdir is None or writer is None or fh is None:
                             raise RuntimeError("Quarantaine non initialisée : fichier non déplacé.")
+                        # État relevé avant l'empreinte (F8) : move_no_replace refusera
+                        # toute modification de la source avant de la retirer.
+                        try:
+                            source_state = os.lstat(item.path)
+                        except OSError:
+                            source_state = None
                         digest = ""
                         try:
                             computed = full_digest(item.path, hooks.cancel)
@@ -550,17 +830,43 @@ def apply_groups(groups: Iterable[Group], options: ApplyOptions, hooks: Hooks | 
                         else:
                             digest = computed
                         side = item.side if item.side in ("A", "B") else "A"
-                        dest = unique_path(qdir / side / item.relative_path)
-                        try:
-                            relative = dest.relative_to(qdir).as_posix()
-                        except ValueError:
-                            dest = unique_path(qdir / side / item.name)
-                            relative = dest.relative_to(qdir).as_posix()
+
+                        def prepare_destination(current_qdir: Path, side_name: str, file_item: FileItem,
+                                                file_digest: str, jkey: bytes | None,
+                                                jid: str | None, file_size: int) -> tuple[Path, list[str], str, int]:
+                            target = unique_path(current_qdir / side_name / file_item.relative_path)
+                            try:
+                                rel_name = target.relative_to(current_qdir).as_posix()
+                            except ValueError:
+                                target = unique_path(current_qdir / side_name / file_item.name)
+                                rel_name = target.relative_to(current_qdir).as_posix()
+                            original_path = os.path.abspath(os.fspath(file_item.path))
+                            values = [csv_safe(original_path), csv_safe(str(target)), side_name,
+                                      str(file_size), file_digest, csv_safe(rel_name)]
+                            sig = ("" if jkey is None or jid is None
+                                   else _row_signature(jkey, jid, values))
+                            line = _csv_line([*values, sig])
+                            return target, values, sig, len(line.encode("utf-8", "surrogatepass"))
+
+                        assert qdir is not None
+                        dest, row_values, signature, row_bytes = prepare_destination(
+                            qdir, side, item, digest, journal_key, journal_id,
+                            source_state.st_size if source_state is not None else item.size)
+                        if (journal_rows >= MAX_JOURNAL_ROWS
+                                or journal_bytes + row_bytes > MAX_JOURNAL_BYTES):
+                            remaining_items = [remaining for _g, remaining in todo[n - 1:]]
+                            report.skipped.extend(remaining_items)
+                            hooks.log("WARN", "Limite du journal de quarantaine atteinte : "
+                                              f"{len(remaining_items)} fichier(s) laissé(s) en place.")
+                            break
                         dest.parent.mkdir(parents=True, exist_ok=True)
-                        writer.writerow([csv_safe(str(item.path)), csv_safe(str(dest)), side,
-                                         item.size, digest, csv_safe(relative)])
+                        writer.writerow([*row_values, signature])
                         _fsync(fh)   # le journal est sur disque AVANT le déplacement
-                        move_no_replace(item.path, dest)
+                        journal_rows += 1
+                        journal_bytes += row_bytes
+                        pending_row_bytes = row_bytes
+                        move_no_replace(item.path, dest, expected_stat=source_state,
+                                        cancel=hooks.cancel)
                     elif options.mode == MODE_TRASH:
                         from send2trash import send2trash
                         send2trash(str(item.path))
@@ -572,6 +878,22 @@ def apply_groups(groups: Iterable[Group], options: ApplyOptions, hooks: Hooks | 
                         report.freed += item.size
                     else:
                         report.quarantined += item.size
+                except MoveCancelled:
+                    if pending_row_bytes and fh is not None:
+                        try:
+                            fh.flush()
+                            os.ftruncate(fh.fileno(), journal_bytes - pending_row_bytes)
+                            fh.seek(0, os.SEEK_END)
+                            _fsync(fh)
+                            journal_rows -= 1
+                            journal_bytes -= pending_row_bytes
+                        except OSError as rollback_exc:
+                            hooks.log("WARN", "Ligne de journal non retirée après annulation : "
+                                              f"{rollback_exc}")
+                    report.cancelled = True
+                    hooks.log("WARN", "Application annulée pendant le déplacement : "
+                                      "les fichiers restants n'ont pas été touchés.")
+                    break
                 except Exception as exc:  # noqa: BLE001 - un échec n'arrête pas le lot
                     report.errors += 1
                     hooks.log("ERR", f"Échec sur {item.path} : {exc}")
@@ -598,39 +920,76 @@ class UndoReport:
     cancelled: bool = False
 
 
+def _probe_below(qdir: Path, parts: tuple[str, ...]) -> Path | None:
+    """Sonde un candidat strictement sous ``qdir`` (aucun « .. », aucun chemin absolu)."""
+    if not parts or any(part in ("", ".", "..") for part in parts):
+        return None
+    candidate = qdir.joinpath(*parts)
+    try:
+        if not candidate.is_relative_to(qdir):
+            return None
+        if os.path.lexists(candidate):
+            return candidate
+    except (OSError, ValueError):
+        return None
+    return None
+
+
 def _locate_in_quarantine(stored: str, journal: Path, relative: str | None = None,
-                          side: str | None = None) -> Path:
-    """Chemin de quarantaine ; dossier déplacé, copié ou renommé : on le retrouve près du journal."""
-    qdir = journal.parent
+                          side: str | None = None) -> Path | None:
+    """Chemin de quarantaine, toujours lexicalement sous le dossier du journal.
+
+    Un dossier déplacé, copié ou renommé est retrouvé près du journal via ``chemin_relatif``
+    ou la partie du chemin située sous la quarantaine. Un chemin fourni par le journal qui
+    sortirait du dossier du journal n'est ni sondé ni renvoyé : aucune requête réseau ou
+    accès hors quarantaine avant le refus de confinement.
+    """
+    try:
+        qdir = Path(os.path.abspath(str(journal.parent)))
+    except (OSError, ValueError):
+        return None
     rel = _safe_relative(relative) if relative else None
     if rel is not None:
         candidate = qdir / rel
         if os.path.lexists(candidate):
             return candidate
-    path = Path(stored)
-    if stored and os.path.lexists(path):
-        return path
-    parts = path.parts
+    if not stored:
+        return None
+    stored_abs: Path | None = None
+    try:
+        candidate_abs = Path(os.path.abspath(stored))
+        if candidate_abs.is_relative_to(qdir):
+            stored_abs = candidate_abs
+            if os.path.lexists(candidate_abs):
+                return candidate_abs
+    except (OSError, ValueError) as exc:
+        _log.debug("Chemin de quarantaine non sondé (%s) : %s", stored, exc)
+    try:
+        parts = Path(stored).parts
+    except (OSError, ValueError):
+        parts = ()
     name = qdir.name
     if name in parts:
         idx = len(parts) - 1 - parts[::-1].index(name)
-        moved = qdir.joinpath(*parts[idx + 1:])
-        if os.path.lexists(moved):
+        moved = _probe_below(qdir, parts[idx + 1:])
+        if moved is not None:
             return moved
     for idx, part in enumerate(parts):
         if part.startswith("Quarantaine_"):
-            moved = qdir.joinpath(*parts[idx + 1:])
-            if os.path.lexists(moved):
+            moved = _probe_below(qdir, parts[idx + 1:])
+            if moved is not None:
                 return moved
     if side in ("A", "B"):
         for idx in range(len(parts) - 1, 0, -1):
             if parts[idx] == side:
-                moved = qdir.joinpath(*parts[idx:])
-                if os.path.lexists(moved):
+                moved = _probe_below(qdir, parts[idx:])
+                if moved is not None:
                     return moved
+    if stored_abs is None:
+        return None
     if rel is not None:
         return qdir / rel
-    return path
+    return stored_abs
 
 
 def _row_text(row: dict, key: str) -> str | None:
@@ -641,18 +1000,56 @@ def _row_text(row: dict, key: str) -> str | None:
     return csv_unescape(value)
 
 
-def undo_journal(journal: Path, hooks: Hooks | None = None, *, roots: Iterable[Path] | None = None,
-                 allow_foreign: bool = False) -> UndoReport:
-    """Remet chaque fichier du journal à sa place. Ne remplace jamais un fichier existant.
+def _row_signature_valid(row: dict, journal_id: str, key: bytes | None = None) -> bool:
+    """Vrai si la ligne porte la signature HMAC de ce journal (tous les champs couverts).
 
-    Un journal peut venir d'une archive décompressée : il est traité comme une **entrée non fiable**. La source
-    est confinée au dossier de quarantaine du journal ; la destination doit être sous l'une des racines
-    analysées, enregistrées et **signées** à la création du journal (`journal.meta.json`). Un journal dont les
-    métadonnées ne sont pas authentiques (`allow_foreign=False`) est refusé : l'appelant peut demander une
-    confirmation explicite puis passer `allow_foreign=True`.
+    ``key`` permet de charger la clé HMAC une seule fois pour tout le journal.
     """
-    hooks = hooks or Hooks()
-    journal = Path(journal)
+    signature = row.get("signature")
+    values = [row.get(column) for column in JOURNAL_COLUMNS[:-1]]
+    if not isinstance(signature, str) or not signature or not all(isinstance(v, str) for v in values):
+        return False
+    entry_key = _journal_key() if key is None else key
+    if entry_key is None:
+        return False
+    return hmac.compare_digest(_row_signature(entry_key, journal_id, values), signature)
+
+
+def _bounded_journal_lines(fh: Iterable[str]) -> Iterable[str]:
+    """Refuse une ligne logique trop longue ou trop virgulée avant que csv ne construise ses champs.
+
+    Les guillemets CSV sont suivis pour qu'une ligne logique coupée par des retours à la ligne
+    dans un champ cité soit comptée en entier ; la limite s'applique avant le prochain ``yield``
+    consommé par ``csv``.
+    """
+    chars = 0
+    commas = 0
+    in_quotes = False
+    for line in fh:
+        chars += len(line)
+        index = 0
+        while index < len(line):
+            char = line[index]
+            if char == '"':
+                if in_quotes and index + 1 < len(line) and line[index + 1] == '"':
+                    index += 2
+                    continue
+                in_quotes = not in_quotes
+            elif char == "," and not in_quotes:
+                commas += 1
+            index += 1
+        if chars > MAX_JOURNAL_LINE_CHARS:
+            raise ValueError("Journal invalide : ligne trop longue.")
+        if commas >= MAX_JOURNAL_FIELDS:
+            raise ValueError("Journal invalide : trop de champs sur une ligne.")
+        if not in_quotes:
+            chars = 0
+            commas = 0
+        yield line
+
+
+def _read_journal_rows(journal: Path) -> list[dict]:
+    """Lit et borne le journal CSV (fichier régulier, colonnes obligatoires, nombre de lignes)."""
     try:
         fd = _open_regular(journal, MAX_JOURNAL_BYTES)
     except OSError as exc:
@@ -664,7 +1061,7 @@ def undo_journal(journal: Path, hooks: Hooks | None = None, *, roots: Iterable[P
         raise
     with fh:
         try:
-            reader = csv.DictReader(fh)
+            reader = csv.DictReader(_bounded_journal_lines(fh))
             if not reader.fieldnames or not {"chemin_original", "chemin_quarantaine"} <= set(reader.fieldnames):
                 raise ValueError("Journal invalide : colonnes attendues absentes.")
             rows: list[dict] = []
@@ -672,10 +1069,35 @@ def undo_journal(journal: Path, hooks: Hooks | None = None, *, roots: Iterable[P
                 rows.append(row)
                 if len(rows) > MAX_JOURNAL_ROWS:
                     raise ValueError("Journal trop long : restauration refusée.")
+            return rows
         except ValueError:
             raise
         except (UnicodeError, csv.Error) as exc:
             raise ValueError(f"Journal illisible : {exc}") from exc
+
+
+def undo_journal(journal: Path, hooks: Hooks | None = None, *, roots: Iterable[Path] | None = None,
+                 allow_foreign: bool = False) -> UndoReport:
+    """Restaure un journal sous le verrou unique d'application/annulation (F10)."""
+    with folder_lock(user_data_dir() / "dedup-apply"):
+        return _undo_journal_unlocked(journal, hooks, roots=roots, allow_foreign=allow_foreign)
+
+
+def _undo_journal_unlocked(journal: Path, hooks: Hooks | None = None, *,
+                           roots: Iterable[Path] | None = None,
+                           allow_foreign: bool = False) -> UndoReport:
+    """Remet chaque fichier du journal à sa place. Ne remplace jamais un fichier existant.
+
+    Un journal peut venir d'une archive décompressée : il est traité comme une **entrée non fiable**. La source
+    est confinée au dossier de quarantaine du journal ; la destination doit être sous l'une des racines
+    analysées, enregistrées et **signées** à la création du journal (`journal.meta.json`), et chaque ligne
+    doit porter la signature de son journal. Un journal dont les métadonnées ne sont pas authentiques
+    (`allow_foreign=False`) est refusé : l'appelant peut demander une confirmation explicite puis passer
+    `allow_foreign=True` avec le dossier de destination choisi dans `roots`.
+    """
+    hooks = hooks or Hooks()
+    journal = Path(journal)
+    rows = _read_journal_rows(journal)
     report = UndoReport()
     total = len(rows)
     try:
@@ -683,19 +1105,37 @@ def undo_journal(journal: Path, hooks: Hooks | None = None, *, roots: Iterable[P
     except (OSError, RuntimeError) as exc:
         raise ValueError(f"Journal illisible : {exc}") from exc
     allowed: list[Path] | None
-    if roots is not None:
+    journal_id: str | None = None
+    journal_key: bytes | None = None
+    explicit_roots = roots is not None
+    journal_key = _journal_key()
+    meta = _journal_meta(journal, journal_key)
+    if explicit_roots:
         allowed = []
         for root in roots:
             try:
                 allowed.append(Path(root).resolve())
             except (OSError, RuntimeError):
                 continue
+        if meta is not None:
+            journal_id = meta[1]               # journal signé : les lignes restent vérifiées
     else:
-        allowed = _journal_roots(journal)
+        if meta is None:
+            allowed = None
+        else:
+            allowed, journal_id = meta
     touched: set[Path] = set()
     if allowed is None and not allow_foreign:
         hooks.log("ERR", "Journal sans liste de dossiers d'origine : restauration refusée par sécurité "
                           "(journal importé ou antérieur à cette version).")
+        report.skipped = total
+        return report
+    if allowed is None and not explicit_roots:
+        hooks.log("ERR", "Journal non vérifiable : choisissez un dossier de destination pour la restauration.")
+        report.skipped = total
+        return report
+    if not allowed:
+        hooks.log("ERR", "Aucun dossier de destination valide : restauration refusée.")
         report.skipped = total
         return report
     for n, row in enumerate(rows, start=1):
@@ -707,11 +1147,18 @@ def undo_journal(journal: Path, hooks: Hooks | None = None, *, roots: Iterable[P
         try:
             original_text = _row_text(row, "chemin_original")
             stored_text = _row_text(row, "chemin_quarantaine")
-            if original_text is None or stored_text is None:
+            original = Path(original_text) if original_text is not None else None
+            if journal_id is not None and (journal_key is None
+                                          or not _row_signature_valid(row, journal_id, journal_key)):
+                report.skipped += 1
+                hooks.log("ERR", f"Ligne {n} refusée : signature absente ou invalide.")
+            elif original is None or stored_text is None:
                 report.skipped += 1
                 hooks.log("ERR", f"Ligne {n} ignorée : chemin manquant ou invalide.")
+            elif not original.is_absolute():
+                report.skipped += 1
+                hooks.log("ERR", f"Ligne {n} refusée : chemin d'origine non absolu.")
             else:
-                original = Path(original_text)
                 dest = Path(os.path.abspath(str(original)))
                 label = dest.name or label
                 relative_raw = row.get("chemin_relatif")
@@ -720,6 +1167,7 @@ def undo_journal(journal: Path, hooks: Hooks | None = None, *, roots: Iterable[P
                 side_raw = row.get("cote")
                 side = side_raw if isinstance(side_raw, str) and side_raw in ("A", "B") else None
                 stored = _locate_in_quarantine(stored_text, journal, relative, side)
+                stored_state = _regular_stat(stored) if stored is not None else None
                 raw_size = row.get("taille")
                 expected_size: int | None = None
                 if isinstance(raw_size, str) and raw_size.strip():
@@ -736,7 +1184,8 @@ def undo_journal(journal: Path, hooks: Hooks | None = None, *, roots: Iterable[P
                     if stripped and "\x00" not in stripped:
                         expected_digest = stripped
                 reason = _undo_refusal_reason(stored, dest, quarantine_root, allowed,
-                                              expected_size, expected_digest, hooks.cancel)
+                                              expected_size, expected_digest, hooks.cancel,
+                                              quarantine_dir=journal.parent)
                 if reason:
                     if hooks.cancel():
                         report.cancelled = True
@@ -744,7 +1193,7 @@ def undo_journal(journal: Path, hooks: Hooks | None = None, *, roots: Iterable[P
                         break
                     report.skipped += 1
                     hooks.log("ERR", f"Refusé ({reason}) : {dest}")
-                elif not os.path.lexists(stored):
+                elif stored is None or not os.path.lexists(stored):
                     report.skipped += 1
                     if os.path.lexists(dest):
                         hooks.log("INFO", f"Déjà en place : {dest}")
@@ -756,9 +1205,14 @@ def undo_journal(journal: Path, hooks: Hooks | None = None, *, roots: Iterable[P
                 else:
                     try:
                         dest.parent.mkdir(parents=True, exist_ok=True)
-                        move_no_replace(stored, dest)
+                        move_no_replace(stored, dest, expected_stat=stored_state,
+                                        cancel=hooks.cancel)
                         report.restored += 1
                         touched.add(Path(stored).parent)
+                    except MoveCancelled:
+                        report.cancelled = True
+                        hooks.log("WARN", "Restauration annulée pendant le déplacement.")
+                        break
                     except OSError as exc:
                         report.errors += 1
                         hooks.log("ERR", f"Échec de la restauration de {dest} : {exc}")
@@ -813,10 +1267,7 @@ def export_report(groups: Iterable[Group], path: Path) -> int:
                     rows += 1
             fh.flush()
             os.fsync(fh.fileno())
-        try:                       # export choisi par l'utilisateur : droits d'un fichier ordinaire
-            os.chmod(tmp_name, 0o644)
-        except OSError as exc:
-            _log.debug("Droits du rapport exporté non modifiés (%s) : %s", tmp_name, exc)
+        # Rapport créé par mkstemp en 0600 : il reste privé (pas de chmod pour l'ouvrir aux autres).
         os.replace(tmp_name, target)
     except BaseException:
         try:

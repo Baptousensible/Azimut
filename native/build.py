@@ -96,7 +96,10 @@ def main() -> int:
         "assert full and digest == hashlib.blake2b(data, digest_size=32).hexdigest()\n"
         "print('Auto-test Rust : OK')\n"
     )
-    check = subprocess.run([sys.executable, "-c", smoke], cwd=ROOT, env=env, check=False)
+    smoke_env = env.copy()
+    smoke_env.pop("AZIMUT_SANS_NATIVE", None)
+    check = subprocess.run([sys.executable, "-c", smoke], cwd=ROOT, env=smoke_env,
+                           check=False)
     if check.returncode != 0:
         print("ERREUR : l'extension compilée ne se charge pas depuis azimut/.")
         target.unlink(missing_ok=True)

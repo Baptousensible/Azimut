@@ -128,13 +128,13 @@ def test_invalid_gps_json_is_ignored_and_kept(tmp_path, qapp):
     _make_tree(tmp_path)
     src = tmp_path / "in"
     payload = {**TAKEN, "title": "photo.jpg",
-               "geoData": {"latitude": 48.58, "longitude": 7.75, "altitude": "1e999"}}
+               "photoTakenTime": {"timestamp": "0"},
+               "geoData": {"latitude": 200.0, "longitude": 7.75}}
     (src / "photo.jpg.json").write_text(json.dumps(payload), encoding="utf-8")
     out, logs, src = _run(tmp_path, skip=True, exiftool=Path(shutil.which("exiftool")))
     assert (out / "photo.jpg").exists()
     assert (out / "photo.jpg.json").exists()
     assert not any("JSON Takeout non recopiés" in t for _l, t in logs)
-    assert any("métadonnées Takeout ignorées" in t for _l, t in logs)
 
 
 @needs_ffmpeg

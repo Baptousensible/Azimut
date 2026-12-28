@@ -72,9 +72,36 @@ def _pair_folders(pairs: Sequence[tuple[int, Path, Path]]) -> list[Path]:
 @dataclass
 class ScanResult:
     rows: list[eng.RenameRow] = field(default_factory=list)
-    entries: dict[str, set[str]] = field(default_factory=dict)
+    entries: dict[str, dict[str, int]] = field(default_factory=dict)
     base_dir: Path | None = None
     without_meta: int = 0
+
+
+def _records_for_paths(paths: Sequence[Path], records: list[dict] | None) -> list[dict] | None:
+    """Aligne les enregistrements ExifTool sur ``paths`` en vérifiant ``SourceFile``."""
+    if not isinstance(records, list) or len(records) != len(paths):
+        return None
+    if not records:
+        return []
+    keyed: dict[str, dict] = {}
+    all_named = True
+    for record in records:
+        if not isinstance(record, dict):
+            return None
+        source = record.get("SourceFile")
+        if not isinstance(source, str) or not source:
+            all_named = False
+            break
+        keyed[path_key(source)] = record
+    if not all_named:
+        return list(records)
+    matched: list[dict] = []
+    for path in paths:
+        record = keyed.get(path_key(path))
+        if record is None:
+            return None
+        matched.append(record)
+    return matched
 
 
 class ScanWorker(BaseWorker):
@@ -109,8 +136,9 @@ class ScanWorker(BaseWorker):
             return out
         paths = [batch[i] for i in indices]
         records, retry = self._run([str(p) for p in paths], self._timeout_for(len(paths)))
-        if records is not None and len(records) == len(paths):
-            for index, record in zip(indices, records, strict=True):
+        aligned = _records_for_paths(paths, records)
+        if aligned is not None:
+            for index, record in zip(indices, aligned, strict=True):
                 out[index] = eng.date_from_record(record)
             return out
         if not retry or len(paths) == 1:
@@ -120,8 +148,9 @@ class ScanWorker(BaseWorker):
         for index, path in zip(indices, paths, strict=True):
             self.check_cancelled()
             single, retry_single = self._run([str(path)], FALLBACK_TIMEOUT)
-            if single is not None and len(single) == 1:
-                out[index] = eng.date_from_record(single[0])
+            aligned_single = _records_for_paths([path], single)
+            if aligned_single is not None:
+                out[index] = eng.date_from_record(aligned_single[0])
             elif single is None and not retry_single:
                 self.emit_log("WARN", f"Lecture des dates interrompue pour ce lot après l'échec de « {path.name} ».")
                 break
@@ -242,7 +271,7 @@ class ApplyWorker(BaseWorker):
                 if key:
                     done = [(s, d) for i, s, d in self._pairs if results.get(i, (False, ""))[0]]
                     if done:
-                        self._save_undo(done, key)                    # ne garde que ce qui a réellement été renommé
+                        self._save_undo(done, key, after=True)        # ne garde que ce qui a réellement été renommé
                     else:
                         try:
                             get_storage().delete(eng.UNDO_COLLECTION, key)
@@ -263,13 +292,15 @@ class ApplyWorker(BaseWorker):
         self.check_cancelled()
         return self.result
 
-    def _save_undo(self, pairs: Sequence[tuple[Path, Path]], key: str | None = None) -> str | None:
+    def _save_undo(self, pairs: Sequence[tuple[Path, Path]], key: str | None = None,
+                   *, after: bool = False) -> str | None:
         if not pairs:
             return key
         key = key or tags.new_undo_key()
         try:
             storage = get_storage()
-            storage.save(eng.UNDO_COLLECTION, key, eng.undo_record(pairs, datetime.now().isoformat(timespec="seconds")))
+            storage.save(eng.UNDO_COLLECTION, key,
+                         eng.undo_record(pairs, datetime.now().isoformat(timespec="seconds"), after=after))
         except Exception as exc:                              # le stockage ne doit pas faire échouer le lot
             self.emit_log("WARN", f"Sauvegarde d'annulation impossible : {exc}")
             return None
@@ -302,31 +333,39 @@ class UndoWorker(BaseWorker):
         if not isinstance(record, dict):
             self.emit_log("ERR", "Enregistrement d'annulation introuvable.")
             return 0, 0
-        entries_count = len(eng.undo_entries(record))
-        plan, skipped = eng.plan_undo(record)
-        if skipped:
-            self.emit_log("WARN", f"{len(skipped)} fichier(s) absents sous leur nouveau nom (non renommés, ou "
-                                  f"déplacés depuis) : ignorés. Ex. : {', '.join(skipped[:3])}")
-        if not plan:
-            if entries_count == 0:                       # document vide ou mal formé : on le retire
-                try:
-                    storage.delete(eng.UNDO_COLLECTION, self._key)
-                except Exception as exc:                 # noqa: BLE001
-                    _log.debug("Enregistrement d'annulation mal formé non supprimé : %s", exc)
-            self.set_summary(QT_TRANSLATE_NOOP(
-                "UndoWorker", "{ok} fichier(s) restauré(s), {errors} erreur(s)"), ok=0, errors=0)
-            self.emit_log("OK", self.summary)
-            return 0, 0
-
-        folders = _pair_folders(plan)
+        initial_entries = eng.undo_entries(record)
+        folders = _pair_folders([(i, Path(entry["new"]), Path(entry["old"]))
+                                 for i, entry in enumerate(initial_entries)])
+        locations: dict[int, Path] = {}
         try:
             with ExitStack() as locks:
                 for folder in folders:
                     locks.enter_context(folder_lock(folder))
+                # Une autre instance a pu annuler ou modifier ce lot pendant l'attente du verrou.
+                record = storage.load(eng.UNDO_COLLECTION, self._key)
+                if not isinstance(record, dict):
+                    self.emit_log("ERR", "Enregistrement d'annulation introuvable.")
+                    return 0, 0
+                entries_count = len(eng.undo_entries(record))
+                plan, skipped = eng.plan_undo(record)
+                if skipped:
+                    self.emit_log("WARN", f"{len(skipped)} fichier(s) absents sous leur nouveau nom (non renommés, ou "
+                                          f"déplacés depuis) : ignorés. Ex. : {', '.join(skipped[:3])}")
+                if not plan:
+                    if entries_count == 0:                   # document vide ou mal formé : on le retire
+                        try:
+                            storage.delete(eng.UNDO_COLLECTION, self._key)
+                        except Exception as exc:             # noqa: BLE001
+                            _log.debug("Enregistrement d'annulation mal formé non supprimé : %s", exc)
+                    self.set_summary(QT_TRANSLATE_NOOP(
+                        "UndoWorker", "{ok} fichier(s) restauré(s), {errors} erreur(s)"), ok=0, errors=0)
+                    self.emit_log("OK", self.summary)
+                    return 0, 0
                 results = eng.execute_renames(plan, cancel=self.is_cancelled, log=self.emit_log,
-                                              progress=self.emit_progress)
+                                              progress=self.emit_progress, restore=True,
+                                              locations=locations)
         except FolderLockError as exc:
-            self.ok_count, self.error_count = 0, len(plan)
+            self.ok_count, self.error_count = 0, len(initial_entries)
             self.set_summary(QT_TRANSLATE_NOOP(
                 "UndoWorker", "{ok} fichier(s) restauré(s), {errors} erreur(s)"),
                 ok=0, errors=self.error_count)
@@ -340,11 +379,11 @@ class UndoWorker(BaseWorker):
         self.emit_log("OK" if not self.error_count else "WARN", self.summary)
 
         restored_ids = {i for i, (ok, _err) in results.items() if ok}
-        remaining = eng.undo_remaining_entries(record, restored_ids)
+        remaining = eng.undo_remaining_entries(record, restored_ids, locations)
         try:
             if not remaining:
                 storage.delete(eng.UNDO_COLLECTION, self._key)            # annulé : n'est plus proposé
-            elif len(remaining) != entries_count:
+            elif remaining != eng.undo_entries(record):
                 updated = dict(record)
                 updated["pairs"] = remaining
                 storage.save(eng.UNDO_COLLECTION, self._key, updated)

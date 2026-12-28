@@ -33,12 +33,15 @@ from azimut.core.updates.service import verify_file
 log = get_logger(__name__)
 
 PACKAGE_INSTALL_TIMEOUT = 600.0
+_PACKAGE_QUERY_TIMEOUT = 10.0
 _OSTREE_MARKERS = (Path("/run/ostree-booted"), Path("/usr/lib/ostree-booted"))
 _APT_LOCK_TIMEOUT = "DPkg::Lock::Timeout=60"
 _PACKAGE_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9+.-]*\Z")
 _SHA256_RE = re.compile(r"[0-9a-f]{64}\Z")
 _VERIFY_FAILED = 123          # le paquet copié ne correspond plus à l'empreinte attendue
 _SETUP_FAILED = 125           # copie ou vérification impossible
+# zypper renvoie ces codes informatifs après une installation réussie.
+_ZYPPER_INFORMATIONAL_CODES = frozenset({102, 103, 106})
 
 
 def _find_tool(name: str) -> str | None:
@@ -68,7 +71,10 @@ def _package_manager_argv(kind: InstallKind, *, downgrade: bool = False) -> list
         apt_get = _find_tool("apt-get")
         if apt_get is None:
             return None
-        return [apt_get, "-o", _APT_LOCK_TIMEOUT, "install", "-y", "--allow-downgrades"]
+        manager = [apt_get, "-o", _APT_LOCK_TIMEOUT, "install", "-y"]
+        if downgrade:
+            manager.append("--allow-downgrades")
+        return manager
     if kind is InstallKind.RPM:
         dnf = _find_tool("dnf")
         if dnf is not None:
@@ -157,8 +163,8 @@ def package_install_command(kind: InstallKind, package_path: Path, *,
     ne peut pas être remplacé entre la vérification et l'installation.
 
     ``downgrade`` choisit la commande explicite de retour arrière du gestionnaire
-    (``dnf downgrade``, ``zypper --oldpackage``, ``rpm --oldpackage`` ; ``apt-get``
-    accepte déjà ``--allow-downgrades``). Lève :class:`UpdateApplyError` avec un code
+    (``apt-get --allow-downgrades``, ``dnf downgrade``, ``zypper --oldpackage``,
+    ``rpm --oldpackage``). Lève :class:`UpdateApplyError` avec un code
     stable si le type, le suffixe, le gestionnaire ou l'outil d'élévation ne convient pas.
     """
     suffix = {InstallKind.DEB: ".deb", InstallKind.RPM: ".rpm"}.get(kind)
@@ -255,18 +261,20 @@ def package_remove_command(kind: InstallKind, package_name: str) -> list[str]:
     return [*prefix, *manager, package_name]
 
 
-def _kill_process_group(process: subprocess.Popen[str]) -> None:
-    """Tue le gestionnaire de paquets et ses enfants après un dépassement de délai."""
+def _kill_process_group(process: subprocess.Popen[str]) -> bool:
+    """Tue le gestionnaire et ses enfants ; False si le processus n'est pas signalable."""
     if os.name == "posix":
         try:
             os.killpg(process.pid, signal.SIGKILL)
-            return
+            return True
         except (OSError, AttributeError) as exc:
             log.debug("Arrêt du groupe de processus impossible : %s", exc)
     try:
         process.kill()
+        return True
     except OSError as exc:
         log.debug("Arrêt du gestionnaire de paquets impossible : %s", exc)
+        return False
 
 
 def _run_system_command(command: list[str], *, timeout: float,
@@ -288,13 +296,85 @@ def _run_system_command(command: list[str], *, timeout: float,
     try:
         stdout, stderr = process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
-        _kill_process_group(process)
+        poll = getattr(process, "poll", None)
+        already = poll() if callable(poll) else None
+        stopped = _kill_process_group(process)
+        if already is not None:
+            # Le processus venait de se terminer juste avant l'arrêt : son code fait foi.
+            try:
+                stdout, stderr = process.communicate(timeout=5)
+            except (OSError, ValueError, subprocess.TimeoutExpired):
+                raise
+            return subprocess.CompletedProcess(command, process.returncode,
+                                               stdout, stderr)
         try:
-            process.communicate(timeout=5)
-        except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+            stdout, stderr = process.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            # Transaction élevée non signalable : après la seconde attente, on attend
+            # sa fin réelle sans délai et son code fait foi, pour ne pas relancer
+            # Azimut pendant le remplacement de ses fichiers.
+            if not callable(poll) or poll() is None:
+                log.warning("Gestionnaire de paquets toujours en cours après le délai ; "
+                            "attente de sa fin réelle (processus non signalable).")
+                try:
+                    stdout, stderr = process.communicate()
+                except (OSError, ValueError) as exc:
+                    log.debug("Lecture de la sortie du gestionnaire interrompue : %s", exc)
+                    raise
+                return subprocess.CompletedProcess(command, process.returncode,
+                                                   stdout, stderr)
+            raise
+        except (OSError, ValueError) as exc:
             log.debug("Lecture de la sortie du gestionnaire interrompue : %s", exc)
+            raise
+        if not stopped:
+            # Le processus s'est terminé pendant la seconde attente : son code fait foi.
+            return subprocess.CompletedProcess(command, process.returncode,
+                                               stdout, stderr)
         raise
     return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+
+
+def _succeeded(command: list[str], returncode: int) -> bool:
+    """Vrai si la commande a réussi ; zypper signale 102/103/106 en succès informatif."""
+    if returncode == 0:
+        return True
+    return (returncode in _ZYPPER_INFORMATIONAL_CODES
+            and any(Path(part).name == "zypper" for part in command))
+
+
+def installed_package_version(kind: InstallKind, package_name: str = "azimut", *,
+                              runner=None) -> str | None:
+    """Version installée du paquet système, ou None si elle n'a pas pu être lue."""
+    if kind not in (InstallKind.DEB, InstallKind.RPM):
+        return None
+    if not isinstance(package_name, str) or not _PACKAGE_NAME_RE.fullmatch(package_name):
+        return None
+    if kind is InstallKind.DEB:
+        tool = _find_tool("dpkg-query")
+        if tool is None:
+            return None
+        command = [tool, "-W", "-f=${Version}\n", package_name]
+    else:
+        tool = _find_tool("rpm")
+        if tool is None:
+            return None
+        command = [tool, "-q", "--qf", "%{VERSION}-%{RELEASE}\n", package_name]
+    try:
+        if runner is None:
+            result = subprocess.run(command, capture_output=True, text=True,
+                                    timeout=_PACKAGE_QUERY_TIMEOUT, check=False,
+                                    env=system_tool_env())
+        else:
+            result = runner(command, capture_output=True, text=True,
+                            timeout=_PACKAGE_QUERY_TIMEOUT, check=False,
+                            env=system_tool_env())
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if getattr(result, "returncode", 1) != 0:
+        return None
+    output = str(getattr(result, "stdout", "") or "").strip()
+    return output or None
 
 
 def install_system_package(downloaded: Path, kind: InstallKind, *,
@@ -323,7 +403,7 @@ def install_system_package(downloaded: Path, kind: InstallKind, *,
         raise UpdateApplyError("Le gestionnaire de paquets n'a pas pu installer la mise à jour.",
                                code="apply_package_failed") from exc
     returncode = getattr(result, "returncode", 1)
-    if returncode == 0:
+    if _succeeded(command, returncode):
         return
     stderr = str(getattr(result, "stderr", "") or "")
     stdout = str(getattr(result, "stdout", "") or "")
@@ -356,7 +436,7 @@ def remove_system_package(kind: InstallKind, package_name: str, *,
         raise UpdateApplyError("Le gestionnaire de paquets n'a pas pu désinstaller Azimut.",
                                code="uninstall_package_failed") from exc
     returncode = getattr(result, "returncode", 1)
-    if returncode == 0:
+    if _succeeded(command, returncode):
         return
     stderr = str(getattr(result, "stderr", "") or "")
     stdout = str(getattr(result, "stdout", "") or "")
@@ -374,6 +454,7 @@ __all__: Sequence[str] = (
     "can_install_package",
     "can_remove_package",
     "install_system_package",
+    "installed_package_version",
     "package_install_command",
     "package_remove_command",
     "remove_system_package",

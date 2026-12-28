@@ -21,6 +21,13 @@ def _isolate_user_dirs(tmp_path_factory, monkeypatch):
         monkeypatch.setenv(var, str(home / sub))
     from azimut.core.prefs import Preferences
     monkeypatch.setattr(Preferences, "_instance", None)
+    # Le gestionnaire de thème garde un singleton et ses préférences : sans remise à zéro,
+    # un test hérite du zoom/style de la machine ou d'un test précédent (couleurs, tailles).
+    import contextlib
+
+    with contextlib.suppress(ImportError):
+        from azimut.ui.theme import ThemeManager
+        monkeypatch.setattr(ThemeManager, "_instance", None)
 
 
 @pytest.fixture(autouse=True)

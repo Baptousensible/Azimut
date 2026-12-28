@@ -1381,7 +1381,7 @@ class WelcomeDialog(GlassDialog):
             self.style_combo.setItemText(index, style_display_name(style))
         self.style_combo.setToolTip(QCoreApplication.translate(
             "PreferencesPage",
-            "Style de l'interface : Basic garde les surfaces actuelles ; Neuromorphism sculpte les "
+            "Style de l'interface : Basic garde les surfaces actuelles ; Neumorphism sculpte les "
             "contrôles dans des reliefs doux, à ombres claires et sombres."))
         self.selection_label.setText(
             QCoreApplication.translate("PreferencesPage", "Sélection de ligne"))

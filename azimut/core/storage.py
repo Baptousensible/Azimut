@@ -74,7 +74,7 @@ class LocalJsonStorage(StorageBackend):
             fd = -1
             try:
                 flags = (os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
-                         | getattr(os, "O_BINARY", 0))
+                         | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0))
                 fd = os.open(path, flags)
                 info = os.fstat(fd)
                 if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_DOCUMENT_BYTES:
@@ -97,6 +97,12 @@ class LocalJsonStorage(StorageBackend):
         if not isinstance(data, dict):
             raise TypeError("Le document à enregistrer doit être un dictionnaire.")
         text = json.dumps(data, indent=2, ensure_ascii=False, default=str)
+        # backslashreplace donne une borne supérieure de surrogatepass (un surrogate
+        # échappé occupe 6 octets au lieu de 3) : un seul encodage suffit.
+        size = len(text.encode("utf-8", errors="backslashreplace"))
+        if size > MAX_DOCUMENT_BYTES:
+            raise OSError(f"document JSON trop volumineux : {size} octets "
+                          f"(maximum {MAX_DOCUMENT_BYTES})")
         path = self._file(collection, key)
         with self._lock:
             with document_lock(path):

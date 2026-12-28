@@ -7,6 +7,7 @@ import os
 import random
 import struct
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -44,6 +45,7 @@ def test_extension_expose_les_fonctions_attendues():
     module = _native_or_skip()
     for name in native.REQUIRED_FUNCTIONS:
         assert callable(getattr(module, name))
+    assert module.API_VERSION == native.REQUIRED_API_VERSION
 
 
 @pytest.mark.parametrize("size", [0, 1, 65_537, 2_500_000])
@@ -729,7 +731,7 @@ def _mp4_box(kind: bytes, payload: bytes) -> bytes:
 
 def _mp4_bytes(seconds: float, *, version: int = 0, timescale: int = 1000,
                moov_first: bool = True, duration_override: int | None = None,
-               with_track: bool = True) -> bytes:
+               with_track: bool = True, with_mvex: bool = False) -> bytes:
     duration = int(round(seconds * timescale)) if duration_override is None else duration_override
     if version == 0:
         mvhd = b"\0\0\0\0" + b"\0" * 8 + struct.pack(">II", timescale, duration) + b"\0" * 80
@@ -738,6 +740,8 @@ def _mp4_bytes(seconds: float, *, version: int = 0, timescale: int = 1000,
     payload = _mp4_box(b"mvhd", mvhd)
     if with_track:
         payload += _mp4_box(b"trak", b"")
+    if with_mvex:
+        payload += _mp4_box(b"mvex", b"")
     moov = _mp4_box(b"moov", payload)
     ftyp = _mp4_box(b"ftyp", b"isom\0\0\0\0isom")
     mdat = _mp4_box(b"mdat", b"\0" * 1024)
@@ -1263,7 +1267,8 @@ def test_sondes_images_par_lot_annulation_entre_paquets(tmp_path):
         calls += 1
         return calls > 1
 
-    assert native.image_probe_many(paths, workers=1, cancel=cancel) is None
+    with pytest.raises(native.BatchCancelled):
+        native.image_probe_many(paths, workers=1, cancel=cancel)
     assert calls >= 2
 
 
@@ -1426,3 +1431,454 @@ def test_sondes_robustesse_octets_et_troncatures(tmp_path):
             if duration is not None:
                 assert duration > 0
         path.write_bytes(data)
+
+
+def test_pair_visual_images_pixel_tolerance_and_positional_check():
+    module = _native_or_skip()
+    base = 0x123456789ABCDEF0
+    # Résolution très différente : pas d'appariement malgré un dHash identique.
+    assert module.pair_visual_images([base], [4000], [3000], [base], [160], [120]) == []
+    # L'ancien appel positionnel avec check en 11e argument reste valide.
+    called = []
+    pairs = module.pair_visual_images(
+        [base], [100], [100], [base], [100], [100],
+        None, None, 3, 0.01, lambda: called.append(True))
+    assert pairs == [(0, 0)] and called
+
+
+# ── Régressions de l'audit S7 (F1–F10, P1–P5) ────────────────────────────────
+
+def _jpeg_avec_segment(segment: bytes) -> bytes:
+    import io
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (8, 6), "red").save(buffer, format="JPEG")
+    data = buffer.getvalue()
+    return data[:2] + segment + data[2:]
+
+
+def test_image_probe_borne_la_suite_de_ff_jpeg(tmp_path):
+    module = _native_or_skip()
+    jpeg = _jpeg_avec_segment(b"")
+    path = tmp_path / "remplissage.jpg"
+    path.write_bytes(b"\xff\xd8" + b"\xff" * 100_000 + jpeg[2:])
+    assert module.image_probe(str(path)) is None
+
+
+def test_image_probe_signale_mpf_multiframe(tmp_path):
+    from PIL import Image
+
+    module = _native_or_skip()
+    payload = b"MPF\0" + b"\0" * 8
+    segment = b"\xff\xe2" + struct.pack(">H", len(payload) + 2) + payload
+    path = tmp_path / "mpf.jpg"
+    path.write_bytes(_jpeg_avec_segment(segment))
+    probe = module.image_probe(str(path))
+    assert probe is not None and probe[0] > 0 and probe[1] > 0
+    assert probe[3] is not False
+
+    mpo = tmp_path / "mpo.mpo"
+    first = Image.new("RGB", (8, 6), "red")
+    second = Image.new("RGB", (8, 6), "blue")
+    first.save(mpo, format="MPO", save_all=True, append_images=[second])
+    with Image.open(mpo) as opened:
+        assert opened.n_frames == 2
+    probe = module.image_probe(str(mpo))
+    assert probe is not None and probe[:2] == (8, 6)
+    assert probe[3] is not False
+
+
+def test_media_duration_refuse_avi_a_plusieurs_riff(tmp_path):
+    module = _native_or_skip()
+    path = tmp_path / "opendml.avi"
+    path.write_bytes(_avi_bytes(2.0) + b"RIFF" + struct.pack("<I", 0) + b"AVIX")
+    assert module.media_duration(str(path)) is None
+
+
+def test_media_duration_refuse_mp4_fragmente_avec_mvex(tmp_path):
+    module = _native_or_skip()
+    path = tmp_path / "fragmente.mp4"
+    path.write_bytes(_mp4_bytes(2.5, with_mvex=True))
+    assert module.media_duration(str(path)) is None
+
+
+def test_empreinte_rapide_refuse_une_taille_modifiee(tmp_path, monkeypatch):
+    module = _native_or_skip()
+    path = tmp_path / "court.bin"
+    path.write_bytes(b"abcdef")
+    digest, full, error = native.digest_batch(
+        [path], "quick", [3], limit=128, sample=64)[0]
+    assert digest is None and full is False and error is not None
+    assert isinstance(error, native.SizeChanged)
+    digest, full, error = native.digest_batch([path], "full", [3])[0]
+    assert digest is None and full is False and isinstance(error, native.SizeChanged)
+    with open(path, "rb") as handle:
+        with pytest.raises(OSError):
+            module.quick_digest(handle, 3, 128, 64)
+    with pytest.raises(OSError):
+        dedup_engine.quick_digest(path, 3)
+    with monkeypatch.context() as patch:
+        patch.setattr(native, "load", lambda: None)
+        with pytest.raises(OSError):
+            dedup_engine.quick_digest(path, 3)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="liens et identités POSIX")
+def test_inventaire_refuse_sous_dossier_remplace_par_lien(tmp_path):
+    _native_or_skip()
+    root = tmp_path / "A"
+    sub = root / "sub"
+    sub.mkdir(parents=True)
+    (sub / "interne.bin").write_bytes(b"x" * 10)
+    outside = tmp_path / "prive"
+    outside.mkdir()
+    (outside / "secret.bin").write_bytes(b"y" * 10)
+    calls = {"count": 0}
+
+    def cancel() -> bool:
+        calls["count"] += 1
+        if calls["count"] == 4:
+            os.unlink(sub / "interne.bin")
+            sub.rmdir()
+            os.symlink(str(outside), str(sub), target_is_directory=True)
+        return False
+
+    result = native.dedup_inventory([str(root)], True, None, True, 0, cancel)
+    assert result is not None
+    items, _counts, _errors, cancelled = result
+    assert cancelled is False and calls["count"] >= 4
+    rels = [rel for _side, rel, _size, _mtime in items]
+    assert rels == []
+    assert not any("secret" in rel or rel.startswith("sub/") for rel in rels)
+
+
+def test_load_refuse_une_extension_sans_bonne_version(monkeypatch):
+    from types import SimpleNamespace
+
+    def fake_module(version_marker: object, present: bool) -> SimpleNamespace:
+        fake = SimpleNamespace(**{
+            name: (lambda *_args, **_kwargs: None) for name in native.REQUIRED_FUNCTIONS
+        })
+        if present:
+            fake.API_VERSION = version_marker
+        return fake
+
+    for fake in (fake_module(None, False), fake_module(99, True), fake_module(True, True)):
+        with monkeypatch.context() as patch:
+            patch.setattr(native, "_MODULE", None)
+            patch.setattr(native, "_TRIED", False)
+            patch.setitem(sys.modules, "azimut._native", fake)
+            assert native.load() is None
+
+    good = fake_module(native.REQUIRED_API_VERSION, True)
+    with monkeypatch.context() as patch:
+        patch.setattr(native, "_MODULE", None)
+        patch.setattr(native, "_TRIED", False)
+        patch.setitem(sys.modules, "azimut._native", good)
+        assert native.load() is good
+
+
+def test_load_charge_sous_verrou_sans_repli_premature(monkeypatch):
+    from types import SimpleNamespace
+
+    fake = SimpleNamespace(**{
+        name: (lambda *_args, **_kwargs: None) for name in native.REQUIRED_FUNCTIONS
+    })
+    fake.API_VERSION = native.REQUIRED_API_VERSION
+    entered = threading.Event()
+    release = threading.Event()
+    real_import = native.importlib.import_module
+
+    def fake_import(name: str):
+        if name == "azimut._native":
+            entered.set()
+            assert release.wait(2)
+            return fake
+        return real_import(name)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(native, "_MODULE", None)
+        patch.setattr(native, "_TRIED", False)
+        patch.setattr(native.importlib, "import_module", fake_import)
+        first: list[object] = []
+        second: list[object] = []
+        thread1 = threading.Thread(target=lambda: first.append(native.load()))
+        thread1.start()
+        assert entered.wait(2)
+        thread2 = threading.Thread(target=lambda: second.append(native.load()))
+        thread2.start()
+        thread2.join(0.05)
+        assert thread2.is_alive() and second == []
+        release.set()
+        thread1.join(2)
+        thread2.join(2)
+        assert first == [fake] and second == [fake]
+
+
+def test_pair_visual_images_plafonne_les_aretes(monkeypatch):
+    module = _native_or_skip()
+    base = 0x123456789ABCDEF0
+    count = 2300
+    hashes = [base] * count
+    with pytest.raises(ValueError, match="plafond"):
+        module.pair_visual_images(
+            hashes, [100] * count, [100] * count,
+            hashes, [100] * count, [100] * count,
+            tolerance=3, aspect_tolerance=0.01)
+
+
+def test_pair_visual_images_verifie_annulation_sur_recherches_lancees():
+    module = _native_or_skip()
+    base = 0x123456789ABCDEF0
+    hashes = [0 if index % 128 == 0 else base for index in range(1024)]
+    calls = {"count": 0}
+
+    def check() -> None:
+        calls["count"] += 1
+
+    pairs = module.pair_visual_images(
+        hashes, [100] * 1024, [100] * 1024,
+        [base], [100], [100], check=check)
+    assert pairs == [(1, 0)]
+    assert calls["count"] > 11
+
+
+def test_pair_visual_images_libere_le_gil_sans_annulation():
+    module = _native_or_skip()
+    base = 0x123456789ABCDEF0
+    count_a, count_b = 1800, 1200
+    progress = {"count": 0}
+    started = threading.Event()
+    stop = threading.Event()
+
+    def counter() -> None:
+        started.set()
+        while not stop.is_set():
+            progress["count"] += 1
+
+    thread = threading.Thread(target=counter, daemon=True)
+    thread.start()
+    assert started.wait(1)
+    progress["count"] = 0
+    pairs = module.pair_visual_images(
+        [base] * count_a, [100] * count_a, [100] * count_a,
+        [base] * count_b, [100] * count_b, [100] * count_b)
+    during = progress["count"]
+    stop.set()
+    thread.join(1)
+    assert len(pairs) == count_b
+    assert during > 0
+
+
+def test_media_duration_many_annulable_entre_paquets(monkeypatch):
+    from types import SimpleNamespace
+
+    calls: list[int] = []
+    cancel_calls = {"count": 0}
+
+    def fake_many(paths, workers):
+        calls.append(len(paths))
+        return [1.0] * len(paths)
+
+    def cancel() -> bool:
+        cancel_calls["count"] += 1
+        return cancel_calls["count"] > 1
+
+    monkeypatch.setattr(native, "load",
+                        lambda: SimpleNamespace(media_duration_many=fake_many))
+    paths = [f"media{index}.mov" for index in range(40)]
+    with pytest.raises(native.BatchCancelled):
+        native.media_duration_many(paths, workers=1, cancel=cancel)
+    assert calls == [32]
+
+
+def test_digest_batch_annulable_entre_paquets(monkeypatch):
+    from types import SimpleNamespace
+
+    calls: list[int] = []
+    cancel_calls = {"count": 0}
+
+    def fake_digest_files(paths, mode, sizes, limit, sample, workers, max_full_bytes):
+        calls.append(len(paths))
+        return [("0" * 64, True, 0, None) for _ in paths]
+
+    def cancel() -> bool:
+        cancel_calls["count"] += 1
+        return cancel_calls["count"] > 1
+
+    monkeypatch.setattr(native, "load",
+                        lambda: SimpleNamespace(digest_files=fake_digest_files))
+    paths = [f"fichier{index}.bin" for index in range(40)]
+    assert native.digest_batch(paths, "full", cancel=cancel) is None
+    assert calls == [32]
+
+
+def test_normalise_borne_les_durees():
+    assert native._normalize_duration(native.MAX_MEDIA_SECONDS + 1) is None
+    assert native._normalize_duration(float("inf")) is None
+    assert native._normalize_duration(2.5) == 2.5
+
+
+def test_sonde_par_lot_leve_batch_cancelled_sans_repli(monkeypatch):
+    from types import SimpleNamespace
+
+    called: list[int] = []
+
+    def fake_many(paths, workers):
+        called.append(len(paths))
+        return [None] * len(paths)
+
+    monkeypatch.setattr(native, "load", lambda: SimpleNamespace(
+        image_probe_many=fake_many, media_duration_many=fake_many))
+    with pytest.raises(native.BatchCancelled):
+        native.image_probe_many(["a.jpg", "b.jpg"], cancel=lambda: True)
+    with pytest.raises(native.BatchCancelled):
+        native.media_duration_many(["a.mov", "b.mov"], cancel=lambda: True)
+    assert called == []
+
+    calls = {"count": 0}
+
+    def cancel_after_first_packet() -> bool:
+        calls["count"] += 1
+        return calls["count"] > 1
+
+    with pytest.raises(native.BatchCancelled):
+        native.image_probe_many([f"{index}.jpg" for index in range(40)],
+                                cancel=cancel_after_first_packet)
+    assert called == [32]
+
+
+def test_dedup_cache_intercepte_batch_cancelled_sans_repli(tmp_path):
+    item = FileItem(tmp_path / "x.mov", "A", tmp_path, 1, 0.0)
+    calls: list[int] = []
+    cancelled = {"value": False}
+
+    def batch(paths, cancel=None):
+        calls.append(len(paths))
+        cancelled["value"] = True
+        raise native.BatchCancelled("annulé")
+
+    hooks = dedup_engine.Hooks(cancel=lambda: cancelled["value"])
+    with pytest.raises(dedup_engine.ScanCancelled):
+        dedup_engine._native_batch_cache(
+            [item], batch, hooks, chunk_size=64, with_cancel=True)
+    assert calls == [1]
+
+
+def test_image_probe_refuse_un_jpeg_sans_sos(tmp_path):
+    module = _native_or_skip()
+    data = _jpeg_avec_segment(b"")
+    marker = data.rfind(b"\xff\xda")
+    assert marker > 0
+    path = tmp_path / "sans-sos.jpg"
+    path.write_bytes(data[:marker])
+    assert module.image_probe(str(path)) is None
+    path.write_bytes(data)
+    probe = module.image_probe(str(path))
+    assert probe is not None and probe[:2] == (8, 6)
+
+
+def test_quick_digest_refuse_un_octet_de_trop_pendant_la_lecture():
+    module = _native_or_skip()
+
+    class TransientGrowthHandle:
+        """Taille logique 6 avant et après, mais 7 octets lisibles pendant la lecture."""
+
+        def __init__(self) -> None:
+            self._position = 0
+
+        def __enter__(self) -> "TransientGrowthHandle":
+            return self
+
+        def __exit__(self, *_args) -> None:
+            return None
+
+        def read(self, amount: int = -1) -> bytes:
+            if amount < 0:
+                amount = 7
+            chunk = b"abcdefg"[self._position:self._position + amount]
+            self._position += len(chunk)
+            return chunk
+
+        def tell(self) -> int:
+            return self._position
+
+        def seek(self, offset: int, whence: int = 0) -> int:
+            self._position = 6 if whence == 2 else offset
+            return self._position
+
+    with TransientGrowthHandle() as handle:
+        with pytest.raises(OSError, match="taille"):
+            module.quick_digest(handle, 6, 128, 64)
+
+
+def test_quick_digest_verifie_la_taille_apres_lecture(tmp_path):
+    module = _native_or_skip()
+    path = tmp_path / "grandit.bin"
+    path.write_bytes(b"abcdef")
+
+    class GrowingHandle:
+        def __init__(self) -> None:
+            self._handle = open(path, "rb")
+            self._grown = False
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args) -> None:
+            self._handle.close()
+
+        def read(self, amount: int = -1) -> bytes:
+            data = self._handle.read(amount)
+            if not self._grown:
+                self._grown = True
+                with open(path, "ab") as output:
+                    output.write(b"x")
+            return data
+
+        def tell(self) -> int:
+            return self._handle.tell()
+
+        def seek(self, offset: int, whence: int = 0) -> int:
+            return self._handle.seek(offset, whence)
+
+    with GrowingHandle() as handle:
+        with pytest.raises(OSError):
+            module.quick_digest(handle, 6, 128, 64)
+
+
+def test_retry_taille_modifiee_fichier_disparu_reste_une_erreur(tmp_path, monkeypatch):
+    a = tmp_path / "A"
+    a.mkdir()
+    path = a / "disparu.bin"
+    path.write_bytes(b"abcdef")
+    item = FileItem(path, "A", a, 6, 0.0)
+
+    def fake_batch(paths, mode, sizes=None, **kwargs):
+        return [(None, False, native.SizeChanged("taille modifiée")) for _ in paths]
+
+    monkeypatch.setattr(native, "load", lambda: object())
+    monkeypatch.setattr(native, "digest_batch", fake_batch)
+    path.unlink()
+    outcomes = dedup_engine._native_digest_batch([(item, "quick")],
+                                                  dedup_engine.Hooks(), "Test")
+    assert outcomes is not None
+    digest, full, error = outcomes[0]
+    assert digest is None and full is False and isinstance(error, OSError)
+
+
+def test_cache_lot_durees_transmet_annulation(tmp_path):
+    item = FileItem(tmp_path / "x.mov", "A", tmp_path, 1, 0.0)
+    hooks = dedup_engine.Hooks()
+    seen = {}
+
+    def batch(paths, cancel=None):
+        seen["cancel"] = cancel
+        return [1.0 for _ in paths]
+
+    known = dedup_engine._native_batch_cache(
+        [item], batch, hooks, chunk_size=64, with_cancel=True)
+    assert known == {id(item): 1.0}
+    assert seen["cancel"] is hooks.cancel

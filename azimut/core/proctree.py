@@ -21,6 +21,7 @@ import time
 from collections.abc import Iterable
 
 from azimut.core.logs import get_logger
+from azimut.core.system_tools import find_system_tool
 
 log = get_logger("proctree")
 IS_WINDOWS = sys.platform == "win32"
@@ -33,6 +34,16 @@ def _no_window_kwargs(is_windows: bool) -> dict[str, object]:
     """``CREATE_NO_WINDOW`` uniquement quand il existe réellement (Windows)."""
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if is_windows else 0
     return {"creationflags": flags} if flags else {}
+
+
+def remember_group(proc: subprocess.Popen) -> None:
+    """Mémorise le groupe POSIX du sous-arbre juste après ``Popen(start_new_session=True)``."""
+    if os.name != "posix":
+        return
+    try:
+        proc._azimut_pgid = proc.pid        # type: ignore[attr-defined]
+    except (AttributeError, TypeError) as exc:
+        log.debug("Groupe du processus %s non mémorisable : %s", getattr(proc, "pid", "?"), exc)
 
 
 def _group_of(proc: subprocess.Popen) -> int | None:
@@ -102,10 +113,22 @@ def _wait_tree_end(proc: subprocess.Popen, pgid: int | None, delay: float) -> bo
             time.sleep(min(_POLL_STEP, remaining))
 
 
+def tree_alive(proc: subprocess.Popen) -> bool:
+    """Vrai si le processus ou un membre de son groupe POSIX mémorisé vit encore."""
+    if proc.poll() is None:
+        return True
+    pgid = getattr(proc, "_azimut_pgid", None)
+    return isinstance(pgid, int) and pgid > 1 and _group_alive(pgid)
+
+
 def taskkill(proc: subprocess.Popen, *, force: bool,
              is_windows: bool = IS_WINDOWS, timeout: float = TASKKILL_TIMEOUT) -> bool:
     """Tue le sous-arbre Windows (``taskkill /T``) ; True si la commande a réussi."""
-    args = ["taskkill", "/T", "/PID", str(proc.pid)]
+    exe = find_system_tool("taskkill")
+    if exe is None:
+        log.debug("taskkill introuvable pour le processus %s", proc.pid)
+        return False
+    args = [exe, "/T", "/PID", str(proc.pid)]
     if force:
         args.insert(2, "/F")
     try:
@@ -120,22 +143,30 @@ def taskkill(proc: subprocess.Popen, *, force: bool,
 
 
 def terminate_tree(proc: subprocess.Popen, *, is_windows: bool = IS_WINDOWS) -> bool:
-    """Arrêt doux du sous-arbre : SIGTERM au groupe (POSIX), ``taskkill /T`` (Windows).
+    """Arrêt du sous-arbre : SIGTERM au groupe (POSIX), ``taskkill /T /F`` (Windows).
 
-    False si le processus est déjà terminé.
+    Sous POSIX, le groupe mémorisé est visé même si le leader est déjà terminé.
+    False si le processus et son groupe sont déjà terminés.
     """
+    if is_windows:
+        if proc.poll() is not None:
+            return False
+        if taskkill(proc, force=True, is_windows=True):
+            return True
+        try:
+            proc.terminate()
+        except OSError:
+            return False
+        return True
+    pgid = _group_of(proc)
+    if pgid is not None:
+        try:
+            os.killpg(pgid, signal.SIGTERM)       # petit-fils d'un script compris
+            return True
+        except OSError as exc:                   # groupe déjà disparu : viser le processus
+            log.debug("SIGTERM au groupe impossible (groupe déjà disparu ?) : %s", exc)
     if proc.poll() is not None:
         return False
-    if is_windows and taskkill(proc, force=False, is_windows=is_windows):
-        return True
-    if not is_windows:
-        pgid = _group_of(proc)
-        if pgid is not None:
-            try:
-                os.killpg(pgid, signal.SIGTERM)   # petit-fils d'un script compris
-                return True
-            except OSError as exc:               # groupe déjà disparu : viser le processus
-                log.debug("SIGTERM au groupe impossible (groupe déjà disparu ?) : %s", exc)
     try:
         proc.terminate()
     except OSError:

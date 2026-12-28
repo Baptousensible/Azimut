@@ -32,7 +32,10 @@ CRF_RANGE = {"av1": (0, 63), "h264": (0, 51), "h265": (0, 51), "vp9": (0, 63)}
 QUALITY_RANGE = {"mjpeg": (2, 31), "webp": (0, 100), "jxl": (0, 15), "mpeg4": (1, 31), "mpeg2": (1, 31),
                  "theora": (0, 10), "heic": (0, 100), "videotoolbox": (0, 100)}
 REVERSED_QUALITY = frozenset({"mjpeg", "jxl", "mpeg4", "mpeg2"})
-REVERSED_PRESETS = frozenset({"av1", "vp9"})               # 0 = lent : le curseur va de droite à gauche
+REVERSED_PRESETS = frozenset({"av1", "vp9"})               # 0 = lent : valeurs décroissantes sur le curseur
+# Meilleur compromis quand il diffère de la valeur de départ du profil : pour TIFF, LZW est équilibré
+# alors que Deflate vise la plus petite taille au prix d'un encodage plus lent.
+PRESET_COMPROMISE = {"tiff": "lzw"}
 BITRATE_RANGE = {"mp3": (32, 320), "aac": (32, 320), "opus": (16, 512), "vorbis": (32, 512),
                  "ac3": (64, 512), "mp2": (32, 384)}                      # kbit/s
 BITRATE_STEPS: tuple[int, ...] = (16, 24, 32, 48, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 448, 512)
@@ -158,6 +161,11 @@ def bitrate_range(profile: Profile) -> tuple[int, int] | None:
     if bitrate_kbps(profile) is None:
         return None
     return BITRATE_RANGE.get(audio_family(profile))
+
+
+def format_bitrate(kbps: int) -> str:
+    """Débit audio affiché dans les curseurs et les infobulles (« 192 kbit/s »)."""
+    return f"{kbps} kbit/s"
 
 
 def crf_range(profile: Profile) -> tuple[int, int] | None:

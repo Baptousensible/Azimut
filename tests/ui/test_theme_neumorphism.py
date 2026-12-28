@@ -1,4 +1,4 @@
-"""Tests : style d'interface Neuromorphism (préférence, QSS, jetons, sélecteurs, rendu)."""
+"""Tests : style d'interface Neumorphism (préférence, QSS, jetons, sélecteurs, rendu)."""
 from __future__ import annotations
 
 import os
@@ -23,7 +23,7 @@ from azimut.launcher.welcome_dialog import WelcomeDialog
 from azimut.ui import neumorphism
 from azimut.ui.action_morph import ActionMorphOverlay
 from azimut.ui.appearance_preview import AppearancePreview
-from azimut.ui.controls import CountdownButton, SegmentedControl, ValueBubble
+from azimut.ui.controls import CountdownButton, HoldConfirmButton, SegmentedControl, ValueBubble
 from azimut.ui.preferences_dialog import PreferencesPage
 from azimut.ui.theme import (
     ThemeManager, action_color, build_qss, contrast_ratio, glass_style, ink_on, neu_style,
@@ -87,7 +87,7 @@ def test_style_preference_defaults_and_normalization(prefs):
     prefs.set("style", "klingon")
     assert prefs.get("style") == "basic"
     assert style_display_name("basic") == "Basic"
-    assert style_display_name("neumorphism") == "Neuromorphism"
+    assert style_display_name("neumorphism") == "Neumorphism"
     assert style_display_name("inconnu") == "Basic"
 
 
@@ -97,7 +97,7 @@ def test_theme_manager_applies_and_persists_style(manager, qt_app, prefs):
     assert manager.style() == "basic"
     assert not neumorphism.is_active()
     basic_sheet = qt_app.styleSheet()
-    assert "/* ══════════════════ Neuromorphism ══════════════════ */" not in basic_sheet
+    assert "/* ══════════════════ Neumorphism ══════════════════ */" not in basic_sheet
 
     seen: list[tuple] = []
     manager.changed.connect(lambda *args: seen.append(args))
@@ -106,7 +106,7 @@ def test_theme_manager_applies_and_persists_style(manager, qt_app, prefs):
     assert prefs.get("style") == "neumorphism"
     assert neumorphism.is_active()
     assert len(seen) == 1
-    assert "/* ══════════════════ Neuromorphism ══════════════════ */" in qt_app.styleSheet()
+    assert "/* ══════════════════ Neumorphism ══════════════════ */" in qt_app.styleSheet()
     assert qt_app.styleSheet() != basic_sheet
     assert Preferences(prefs.path).get("style") == "neumorphism"
 
@@ -136,7 +136,7 @@ def test_qss_basic_is_untouched_and_neu_appends_its_section(theme):
     neu = build_qss(theme, style="neumorphism")
     assert neu != basic
     assert neu.startswith(basic)
-    marker = "/* ══════════════════ Neuromorphism ══════════════════ */"
+    marker = "/* ══════════════════ Neumorphism ══════════════════ */"
     assert marker not in basic and marker in neu
     assert "$" not in neu and "__" not in neu
     assert "[kind=\"primary\"]" in neu
@@ -227,7 +227,7 @@ def test_neu_tooltip_outline_is_one_rounded_border(kit, theme):
     rule = (f"QToolTip {{ background-color: {n['neu_top']}; "
             f"border: 1px solid {n['neu_edge_dark']}; border-radius: 8px; }}")
     assert rule in qss, (kit, theme)
-    section = qss.split("/* ══════════════════ Neuromorphism ══════════════════ */", 1)[1]
+    section = qss.split("/* ══════════════════ Neumorphism ══════════════════ */", 1)[1]
     tooltip = re.search(r"QToolTip \{[^}]*\}", section)
     assert tooltip is not None
     assert "border-top" not in tooltip.group(0)
@@ -344,6 +344,39 @@ def test_value_bubble_takes_the_neu_bevel(manager, qt_app):
         qt_app.processEvents()
 
 
+def test_hold_hint_bubble_takes_the_neu_bevel(manager, qt_app):
+    """Le rappel d'un bouton à maintien suit le style neu : biseau clair/foncé et encre du kit."""
+    manager.set_theme("light")
+    manager.apply(qt_app)
+    manager.set_style("neumorphism")
+    host = QWidget()
+    layout = QVBoxLayout(host)
+    layout.setContentsMargins(40, 70, 40, 40)
+    button = HoldConfirmButton("Effacer", hold_ms=260)
+    button.HOLD_HINT_MS = 150
+    layout.addWidget(button)
+    host.resize(520, 220)
+    try:
+        host.show()
+        qt_app.processEvents()
+        QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=button.rect().center())
+        QTest.qWait(20)
+        QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=button.rect().center())
+        qt_app.processEvents()
+        assert button.is_hold_hint_visible()
+        bubble = host.findChild(QLabel, "HoldHintBubble")
+        assert bubble is not None and bubble.isVisible()
+        sheet = bubble.styleSheet()
+        assert token("accent") in sheet
+        assert ink_on(token("accent")) in sheet
+        assert "border-top: 1px solid" in sheet
+        assert "border-right: 1px solid" in sheet
+    finally:
+        host.close()
+        host.deleteLater()
+        qt_app.processEvents()
+
+
 # ── Tailles conservées ────────────────────────────────────────────────────────
 def test_control_size_hints_match_basic(manager, qt_app):
     """Mêmes gabarits qu'en Basic : la navigation et les manipulations restent identiques."""
@@ -372,7 +405,7 @@ def test_control_size_hints_match_basic(manager, qt_app):
             if name == "segmented":
                 segment = widget
                 segment.addItem("Basic", "basic")
-                segment.addItem("Neuromorphism", "neumorphism")
+                segment.addItem("Neumorphism", "neumorphism")
             layout.addWidget(widget)
             widgets[name] = widget
         host.resize(360, 520)
@@ -392,7 +425,7 @@ def test_control_size_hints_match_basic(manager, qt_app):
     assert measure() == basic
 
 
-def test_import_zones_keep_basic_geometry_in_neuromorphism(manager, qt_app):
+def test_import_zones_keep_basic_geometry_in_neumorphism(manager, qt_app):
     """Zones de dépôt (fichiers ou dossier) : même gabarit qu'en Basic, en Dedup aussi."""
     from azimut.modules.dedup import MODULE
     from azimut.modules.dedup.window import DedupWindow
@@ -514,7 +547,7 @@ def test_drop_zone_uses_a_shallow_neu_well(manager, qt_app, monkeypatch):
 
 @pytest.mark.parametrize("theme", THEMES)
 def test_neu_drop_zone_paints_a_dashed_outline_and_a_visible_well(manager, qt_app, theme):
-    """En Neuromorphism, la zone garde un creux lisible et un contour en tirets (absent du QSS)."""
+    """En Neumorphism, la zone garde un creux lisible et un contour en tirets (absent du QSS)."""
     manager.set_theme(theme)
     manager.apply(qt_app)
     manager.set_style("neumorphism")
@@ -597,7 +630,7 @@ def _mirror_diff(image: QImage) -> int:
 @pytest.mark.parametrize("kit", ALL_KITS)
 @pytest.mark.parametrize("theme", THEMES)
 def test_neu_segmented_control_has_the_same_ends(manager, qt_app, theme, kit):
-    """Le sélecteur Neuromorphism n'épaissit plus le côté gauche.
+    """Le sélecteur Neumorphism n'épaissit plus le côté gauche.
 
     Un seul segment vide centre la piste et le pouce : chaque pixel doit se retrouver
     identique de l'autre côté. L'ancien éclairage diagonal (paint_inset / paint_raised)
@@ -741,7 +774,7 @@ def test_preferences_page_style_selector_previews_saves_and_resets(manager, pref
         assert isinstance(page.theme_combo, SegmentedControl)
         assert isinstance(page.kit_combo, SegmentedControl)
         assert page.style_combo.count() == 2
-        assert [page.style_combo.itemText(i) for i in range(2)] == ["Basic", "Neuromorphism"]
+        assert [page.style_combo.itemText(i) for i in range(2)] == ["Basic", "Neumorphism"]
         assert page.style_combo.findData("basic") == 0
         assert page.style_combo.findData("neumorphism") == 1
         assert page.style_combo.currentData() == "basic"
@@ -767,7 +800,7 @@ def test_preferences_page_style_selector_previews_saves_and_resets(manager, pref
         assert prefs.get("style") == "neumorphism"
         assert page.appearance_preview.style() == "neumorphism"
         assert not page.save_button.isEnabled()
-        assert "/* ══════════════════ Neuromorphism ══════════════════ */" in qt_app.styleSheet()
+        assert "/* ══════════════════ Neumorphism ══════════════════ */" in qt_app.styleSheet()
 
         manager.set_style("basic")
         page.refresh()
@@ -794,7 +827,7 @@ def test_welcome_selector_applies_style_immediately_and_refreshes_preview(
         assert isinstance(combo, SegmentedControl)
         assert isinstance(dlg.kit_combo, SegmentedControl)
         assert combo.count() == 2
-        assert [combo.itemText(i) for i in range(2)] == ["Basic", "Neuromorphism"]
+        assert [combo.itemText(i) for i in range(2)] == ["Basic", "Neumorphism"]
         assert combo.currentData() == "basic"
         assert combo.accessibleName() == "Style"
         assert dlg.style_label.text() == "Style"

@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from azimut.core import binaries
+from azimut.core.fsutil import open_regular
 from azimut.core.history import HistoryEntry, HistoryStore, history_texts
 from azimut.core.logs import get_logger
 from azimut.core.module_spec import ModuleSpec
@@ -58,11 +59,17 @@ def safe_resolve(name: str) -> binaries.BinaryInfo | None:
 
 def tail_lines(path: Path, max_lines: int = LOG_LINES) -> list[str]:
     """Dernières lignes d'un fichier texte ; liste vide si illisible."""
+    if max_lines <= 0:
+        return []
     try:
-        with open(path, "r", encoding="utf-8", errors="replace") as fh:
-            return [line.rstrip("\r\n") for line in deque(fh, maxlen=max_lines)]
+        with open_regular(path, max_bytes=16 * 1024 * 1024) as fh:
+            raw = fh.read(16 * 1024 * 1024 + 1)
     except OSError:
         return []
+    if len(raw) > 16 * 1024 * 1024:
+        return []
+    lines = raw.decode("utf-8", errors="replace").splitlines()
+    return list(deque(lines, maxlen=max_lines))
 
 
 # ── Historique ───────────────────────────────────────────────────────────

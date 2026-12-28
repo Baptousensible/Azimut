@@ -239,7 +239,8 @@ def set_actions(group: Group, items: Iterable[FileItem], action: str) -> tuple[b
     """
     from PySide6.QtCore import QCoreApplication
 
-    chosen = [i for i in items if i in group.items]
+    members = {id(i) for i in group.items}
+    chosen = [i for i in items if id(i) in members]
     if not chosen:
         return False, QCoreApplication.translate("DedupModel", "Aucun fichier à modifier.")
     if action == ACTION_DELETE:

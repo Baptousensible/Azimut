@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from azimut.core.fsutil import atomic_write_text
 from azimut.core.logs import get_logger
 
 _log = get_logger("selftest")
@@ -207,8 +208,7 @@ def run(args: list[str] | None = None) -> int:
     text = json.dumps(report, indent=2, ensure_ascii=False)
     if target is not None:
         try:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(text, encoding="utf-8")
+            atomic_write_text(target, text)
         except OSError:
             target = None
     if target is None and sys.stdout is not None:

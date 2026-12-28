@@ -29,7 +29,7 @@ from azimut.core.binaries import BinaryInfo
 from azimut.core.logs import get_logger
 from azimut.core.prefs import KITS, STYLES, Preferences
 from azimut.ui.appearance_preview import AppearancePreview
-from azimut.ui.controls import NoWheelComboBox, SegmentedControl, SwitchRow
+from azimut.ui.controls import HoldConfirmButton, NoWheelComboBox, SegmentedControl, SwitchRow
 from azimut.ui.glass import GlassDialog, GlassTabBar
 from azimut.ui.theme import (ZOOM_STEPS, ThemeManager, connect_weak, kit_display_name, repolish, scaled,
                              style_display_name)
@@ -187,7 +187,7 @@ class PreferencesPage(QWidget):
             self.style_combo.addItem(style_display_name(style), style)
         self.style_combo.setCurrentIndex(max(0, self.style_combo.findData(self._theme.style())))
         self.style_combo.setToolTip(self.tr(
-            "Style de l'interface : Basic garde les surfaces actuelles ; Neuromorphism sculpte les "
+            "Style de l'interface : Basic garde les surfaces actuelles ; Neumorphism sculpte les "
             "contrôles dans des reliefs doux, à ombres claires et sombres."))
         style_label = QLabel(self.tr("Style"))
         style_label.setBuddy(self.style_combo)
@@ -306,7 +306,9 @@ class PreferencesPage(QWidget):
         self.old_version_button.setProperty("kind", "secondary")
         self.old_version_button.clicked.connect(self._choose_old_version)
         updates_card.body_layout.addWidget(self.old_version_button, 0, Qt.AlignmentFlag.AlignLeft)
-        self.uninstall_button = QPushButton(self.tr("Désinstaller Azimut…"))
+        # Action destructive : un maintien complet confirme, comme les autres actions
+        # d'annulation. Un clic bref ne fait rien.
+        self.uninstall_button = HoldConfirmButton(self.tr("Désinstaller Azimut…"))
         self.uninstall_button.setProperty("kind", "secondary")
         self.uninstall_button.clicked.connect(self._uninstall_azimut)
         updates_card.body_layout.addWidget(self.uninstall_button, 0, Qt.AlignmentFlag.AlignLeft)

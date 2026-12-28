@@ -66,7 +66,7 @@ def test_linux_uses_systemd_inhibit(monkeypatch):
     monkeypatch.setattr(power, "_ProcessBackend", lambda command: commands.append(command) or FakeBackend())
     assert power._start_backend() is not None
     command = commands[0]
-    assert command[:2] == ["/usr/bin/systemd-inhibit", "--what=sleep"]
+    assert command[:2] == ["/usr/bin/systemd-inhibit", "--what=idle"]
     assert command[-1] == "/usr/bin/cat" and "--mode=block" in command
 
 

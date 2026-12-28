@@ -10,6 +10,10 @@ Vadivam est un jeu au trait : contours arrondis de 2 px sur une grille de 24 × 
 renomme les fichiers aux noms d'icônes internes (les mêmes que Papicons) sans modifier les
 dessins ; `currentColor` est remplacé par la couleur du thème à l'exécution.
 
+À l'affichage, Azimut réduit le dessin Vadivam à 86 % (`_PACK_DRAW_SCALE` dans
+`azimut/ui/icons.py`) : les tracés occupent presque toute la grille 24 × 24 et, sans ce
+facteur, ils paraissaient plus gros que Papicons à côté du texte.
+
 Le dossier entier (SVG, ce README et la licence) est déclaré dans `pyproject.toml` et embarqué
 par PyInstaller : il fait partie du wheel, de la sdist et des paquets de bureau.
 

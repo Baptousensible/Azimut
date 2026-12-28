@@ -9,6 +9,7 @@ import sys
 import threading
 import time
 import traceback
+from collections import deque
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import nullcontext
 from dataclasses import dataclass
@@ -35,12 +36,17 @@ _STDERR_MAX = 64 * 1024         # octets conservés de stderr
 _STDOUT_MAX = 64 * 1024 * 1024   # octets conservés de stdout (au-delà : arrêt de la commande)
 _STDOUT_LINE_MAX = 8 * 1024 * 1024  # longueur maximale d'une ligne stdout (drainage sans accumulation)
 _QUEUE_MAX = 1024               # lignes en attente entre le lecteur et le worker
+# La file est aussi bornée en volume (octets UTF-8) pour ne jamais accumuler
+# 1024 lignes de 8 Mio avant que le consommateur ne les traite.
+_QUEUE_MAX_BYTES = _STDOUT_MAX
 _LINE_OVERFLOW = object()       # sentinelle : ligne trop longue, le flux doit être arrêté
 _KILL_DELAY = 2.0               # terminate → kill
+_MEMORY_MAX_WAIT = 30.0          # attente mémoire maximale par défaut (secondes)
 _POLL = 0.1
 _NOTHING = object()
 _IS_WINDOWS = sys.platform == "win32"
 _TASKKILL_TIMEOUT = 5.0         # délai laissé à taskkill pour tuer le sous-arbre Windows
+_FAILURE_LOG_LIMIT = 100        # échecs détaillés dans le journal avant le compteur final
 
 
 class CancelledError(Exception):
@@ -63,6 +69,73 @@ def _close_quietly(stream) -> None:
             stream.close()
     except (OSError, ValueError) as exc:
         _log.debug("Fermeture de flux ignorée : %s", exc)
+
+
+def _line_bytes(text: str) -> int:
+    """Coût en octets UTF-8 d'une ligne, avec le séparateur de ligne."""
+    return len(text.encode("utf-8", errors="replace")) + 1
+
+
+class _BoundedLineQueue:
+    """File FIFO bornée en nombre de lignes et en volume (octets UTF-8)."""
+
+    def __init__(self, max_lines: int = _QUEUE_MAX, max_bytes: int = _QUEUE_MAX_BYTES) -> None:
+        self._max_lines = max(1, int(max_lines))
+        self._max_bytes = max(1, int(max_bytes))
+        self._items: deque = deque()
+        self._bytes = 0
+        self._cond = threading.Condition()
+
+    @staticmethod
+    def _cost(item) -> int:
+        return _line_bytes(item) if isinstance(item, str) else 0
+
+    def _can_put(self, cost: int) -> bool:
+        if not self._items:
+            return True
+        return len(self._items) < self._max_lines and self._bytes + cost <= self._max_bytes
+
+    def put(self, item, block: bool = True, timeout: float | None = None) -> None:
+        cost = self._cost(item)
+        deadline = None if timeout is None else time.monotonic() + timeout
+        with self._cond:
+            while not self._can_put(cost):
+                if not block:
+                    raise queue.Full
+                if deadline is None:
+                    self._cond.wait()
+                    continue
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise queue.Full
+                self._cond.wait(remaining)
+            self._items.append(item)
+            self._bytes += cost
+            self._cond.notify_all()
+
+    def put_nowait(self, item) -> None:
+        self.put(item, block=False)
+
+    def get(self, block: bool = True, timeout: float | None = None):
+        deadline = None if timeout is None else time.monotonic() + timeout
+        with self._cond:
+            while not self._items:
+                if not block:
+                    raise queue.Empty
+                if deadline is None:
+                    self._cond.wait()
+                    continue
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise queue.Empty
+                self._cond.wait(remaining)
+            item = self._items.popleft()
+            self._bytes -= self._cost(item)
+            self._cond.notify_all()
+            return item
+
+    def get_nowait(self):
+        return self.get(block=False)
 
 
 def _put_line(lines: queue.Queue, item, stop_event: threading.Event | None) -> bool:
@@ -293,7 +366,16 @@ class BaseWorker(QThread):
         self._pause_gate.set()                 # une pause ne doit pas retarder l'annulation
         with self._procs_lock:
             procs = list(self._procs)
-        self._terminate(procs)
+        if not procs:
+            return
+
+        def terminate() -> None:
+            try:
+                self._terminate(procs)
+            except Exception:                # noqa: BLE001 - l'annulation ne doit jamais bloquer ni lever
+                _log.exception("Arrêt des processus du worker impossible")
+
+        threading.Thread(target=terminate, name="azimut-cancel", daemon=True).start()
 
     def is_cancelled(self) -> bool:
         return self._cancel_flag.is_set()
@@ -388,6 +470,7 @@ class BaseWorker(QThread):
             self.emit_log("ERR", message)
             return ProcessResult(-1, "", message)
 
+        proctree.remember_group(proc)
         with self._procs_lock:
             self._procs.add(proc)
         if nice and sys.platform != "win32":
@@ -401,7 +484,7 @@ class BaseWorker(QThread):
         try:
             if self.is_cancelled():                      # cancel() passé entre le contrôle et l'enregistrement
                 self._terminate([proc])
-            lines: queue.Queue = queue.Queue(maxsize=_QUEUE_MAX)
+            lines = _BoundedLineQueue(_QUEUE_MAX, _STDOUT_MAX)
             err_buf = bytearray()
             t_out = threading.Thread(target=_pump_stdout, args=(proc.stdout, lines), daemon=True,
                                      kwargs={"stop_event": stop_event})
@@ -417,7 +500,7 @@ class BaseWorker(QThread):
             def handle(line: str) -> None:
                 nonlocal out_chars
                 if capture_stdout:
-                    out_chars += len(line) + 1
+                    out_chars += _line_bytes(line)
                     if out_chars > _STDOUT_MAX:
                         overflow.append("sortie trop volumineuse")
                         return
@@ -433,6 +516,12 @@ class BaseWorker(QThread):
             last_key: object = _NOTHING
             last_change = time.monotonic()
             while True:
+                if self.is_cancelled():
+                    if proc.poll() is not None:
+                        # Le leader est déjà sorti (souvent 0) mais un descendant peut tenir
+                        # encore les tubes : signaler l'annulation et laisser le finally nettoyer.
+                        return ProcessResult(-1, "", "", cancelled=True)
+                    break
                 try:
                     item = lines.get(timeout=_POLL)
                 except queue.Empty:
@@ -449,6 +538,8 @@ class BaseWorker(QThread):
                         stdout_overflow = True
                         break
                 if item is _NOTHING and proc.poll() is not None:
+                    if proctree.tree_alive(proc):         # leader fini mais sous-arbre vivant
+                        _stop_and_reap(proc)
                     t_out.join(1.0)                       # processus fini : dernières lignes
                     while True:
                         try:
@@ -511,7 +602,7 @@ class BaseWorker(QThread):
                 stalled=stalled)
         finally:
             stop_event.set()
-            if proc.poll() is None:                      # sortie anormale (exception du rappel…)
+            if proctree.tree_alive(proc):                # petit-fils encore vivant même leader terminé
                 _stop_and_reap(proc)
             for thread, stream in readers or [(None, stream) for stream in (proc.stdout, proc.stderr)]:
                 if thread is not None and thread.is_alive():
@@ -522,10 +613,10 @@ class BaseWorker(QThread):
 
     # ── Mémoire ──────────────────────────────────────────────────────────
     def wait_for_memory(self, threshold_pct: float = 75.0, reserve_pct: float = 20.0,
-                        max_wait: float | None = None) -> None:
+                        max_wait: float | None = _MEMORY_MAX_WAIT) -> None:
         """Attend que la pression mémoire redevienne raisonnable (annulable). Sans mesure possible : ne bloque pas.
 
-        ``max_wait`` borne l'attente en secondes (``None`` : illimité). Si la pression persiste
+        ``max_wait`` borne l'attente en secondes (par défaut 30 s ; ``None`` : illimité). Si la pression persiste
         au-delà, la garde est suspendue pour la suite du lot avec un avertissement, puis réarmée
         dès que la mémoire redevient disponible : une machine durablement chargée ne bloque
         jamais la tâche indéfiniment.
@@ -591,6 +682,7 @@ class BaseWorker(QThread):
         window = pool_size * 2
         executor = ThreadPoolExecutor(max_workers=pool_size)
         done_count = 0
+        failure_count = 0
         pending: dict = {}
         next_index = 0
 
@@ -615,13 +707,20 @@ class BaseWorker(QThread):
                     except CancelledError:
                         raise
                     except Exception as e:
-                        prefix = f"{label} : " if label else ""
-                        self.emit_log("WARN", f"{prefix}élément {i + 1}/{total} en échec "
-                                              f"({type(e).__name__} : {e})")
+                        failure_count += 1
+                        if failure_count <= _FAILURE_LOG_LIMIT:
+                            prefix = f"{label} : " if label else ""
+                            self.emit_log("WARN", f"{prefix}élément {i + 1}/{total} en échec "
+                                                  f"({type(e).__name__} : {e})")
                     done_count += 1
                     if report_progress:
                         self.emit_progress(base + done_count, span, label)
                 submit_more()
         finally:
             executor.shutdown(wait=True, cancel_futures=True)
+        if failure_count > _FAILURE_LOG_LIMIT:
+            prefix = f"{label} : " if label else ""
+            self.emit_log("WARN", f"{prefix}{failure_count - _FAILURE_LOG_LIMIT} autre(s) "
+                                  f"élément(s) en échec non détaillé(s) "
+                                  f"({failure_count} échec(s) au total)")
         return results

@@ -25,7 +25,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use blake2b_simd::Params;
-use pyo3::exceptions::{PyRuntimeError, PyValueError};
+use pyo3::exceptions::{PyOSError, PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 
@@ -39,6 +39,10 @@ const RETRY_MARKER: &str = "__azimut_lot_trop_gros__";
 const MAX_TOLERANCE: u32 = 7;
 /// Au-delà, l'arbre BK remplace la comparaison deux à deux (`BKTREE_THRESHOLD`).
 const BK_TREE_THRESHOLD: usize = 256;
+/// Plafond du nombre total d'arêtes d'appariement visuel (mémoire bornée).
+const MAX_VISUAL_EDGES: usize = 5_000_000;
+/// Version de l'API native ; le pont Python refuse une extension d'une autre version.
+const API_VERSION: u32 = 1;
 
 /// Nombre de threads effectifs pour un lot de `count` éléments.
 ///
@@ -87,13 +91,65 @@ fn update_from_read(
     py: Python<'_>,
     handle: &Bound<'_, PyAny>,
     amount: u64,
+    exact: bool,
 ) -> PyResult<()> {
     let data = handle.call_method1("read", (amount,))?;
     let bytes = data.cast::<PyBytes>()?;
     let slice = bytes.as_bytes();
+    if exact && slice.len() as u64 != amount {
+        return Err(PyOSError::new_err(format!(
+            "lecture incomplète : {amount} octet(s) attendu(s), {} lu(s)",
+            slice.len()
+        )));
+    }
     py.detach(|| {
         state.update(slice);
     });
+    Ok(())
+}
+
+/// Lit tout le flux en exigeant exactement `expected` octets.
+///
+/// La lecture demande `expected + 1` octets : un octet supplémentaire disponible pendant
+/// la lecture est ainsi vu et refusé, même si la taille du flux redevient `expected`
+/// avant le contrôle final.
+fn update_complete_read(
+    state: &mut blake2b_simd::State,
+    py: Python<'_>,
+    handle: &Bound<'_, PyAny>,
+    expected: u64,
+) -> PyResult<()> {
+    let data = handle.call_method1("read", (expected.saturating_add(1),))?;
+    let bytes = data.cast::<PyBytes>()?;
+    let slice = bytes.as_bytes();
+    if slice.len() as u64 != expected {
+        return Err(PyOSError::new_err(format!(
+            "taille du fichier modifiée pendant la lecture (attendue {expected}, {} lus)",
+            slice.len()
+        )));
+    }
+    py.detach(|| {
+        state.update(slice);
+    });
+    Ok(())
+}
+
+/// Taille réelle d'un flux Python positionnable, sans changer sa position courante.
+fn stream_len(handle: &Bound<'_, PyAny>) -> PyResult<u64> {
+    let current = handle.call_method0("tell")?.extract::<u64>()?;
+    handle.call_method1("seek", (0, 2))?;
+    let end = handle.call_method0("tell")?.extract::<u64>()?;
+    handle.call_method1("seek", (current, 0))?;
+    Ok(end)
+}
+
+fn check_stream_size(handle: &Bound<'_, PyAny>, expected: u64) -> PyResult<()> {
+    let actual = stream_len(handle)?;
+    if actual != expected {
+        return Err(PyOSError::new_err(format!(
+            "taille du fichier modifiée pendant la lecture (attendue {expected}, réelle {actual})"
+        )));
+    }
     Ok(())
 }
 
@@ -142,27 +198,33 @@ fn quick_digest(
     limit: u64,
     sample: u64,
 ) -> PyResult<(String, bool)> {
+    check_stream_size(handle, size)?;
     if size <= limit {
         let mut state = Params::new().hash_length(32).to_state();
-        update_from_read(&mut state, py, handle, size)?;
+        update_complete_read(&mut state, py, handle, size)?;
+        check_stream_size(handle, size)?;
         return Ok((state.finalize().to_hex().to_string(), true));
     }
     let mut state = Params::new().hash_length(16).to_state();
     state.update(&size.to_le_bytes());
-    update_from_read(&mut state, py, handle, sample)?;
+    update_from_read(&mut state, py, handle, sample, false)?;
     let middle = (size / 2).saturating_sub(sample / 2);
     handle.call_method1("seek", (middle,))?;
-    update_from_read(&mut state, py, handle, sample)?;
+    update_from_read(&mut state, py, handle, sample, false)?;
     let end = size.saturating_sub(sample);
     handle.call_method1("seek", (end,))?;
-    update_from_read(&mut state, py, handle, sample)?;
+    update_from_read(&mut state, py, handle, sample, false)?;
+    check_stream_size(handle, size)?;
     Ok((state.finalize().to_hex().to_string(), false))
 }
 
-/// Appelle le rappel d'annulation (`hooks.check` ou `cancel`) : une exception Python remonte.
-fn checkpoint(cancel: &Option<&Bound<'_, PyAny>>) -> PyResult<()> {
+/// Appelle le rappel d'annulation (`hooks.check` ou `cancel`) en reprenant brièvement le GIL.
+fn checkpoint(cancel: &Option<Py<PyAny>>) -> PyResult<()> {
     if let Some(callback) = cancel {
-        callback.call0()?;
+        Python::attach(|py| -> PyResult<()> {
+            callback.call0(py)?;
+            Ok(())
+        })?;
     }
     Ok(())
 }
@@ -299,6 +361,7 @@ fn chunk_layout(tolerance: u32) -> Vec<(u32, u64)> {
 #[pyfunction]
 #[pyo3(signature = (hashes, tolerance, order=None, check=None))]
 fn similar_groups(
+    py: Python<'_>,
     hashes: Vec<u64>,
     tolerance: u32,
     order: Option<Vec<usize>>,
@@ -311,10 +374,12 @@ fn similar_groups(
     }
     let n = hashes.len();
     let order = validate_order(order, n, "order")?;
-    checkpoint(&check)?;
+    let check_obj: Option<Py<PyAny>> = check.map(|callback| callback.clone().unbind());
+    checkpoint(&check_obj)?;
     if n == 0 {
         return Ok((Vec::new(), Vec::new(), 0));
     }
+    py.detach(move || -> PyResult<(Vec<Vec<usize>>, Vec<usize>, usize)> {
 
     // Rang de chaque indice dans le classement des ancres (0 = meilleur).
     let mut priority = vec![0usize; n];
@@ -372,14 +437,14 @@ fn similar_groups(
             if members.len() < 2 {
                 continue;
             }
-            checkpoint(&check)?;
+            checkpoint(&check_obj)?;
             let chunk = key.0;
             if members.len() > BK_TREE_THRESHOLD {
                 // Gros paquet : l'arbre BK ne visite que les empreintes à distance <= tolérance.
                 let mut tree = BkTree::new();
                 for (pos, &position) in members.iter().enumerate() {
                     if pos.is_multiple_of(128) {
-                        checkpoint(&check)?;
+                        checkpoint(&check_obj)?;
                     }
                     let hash = rep_hashes[position];
                     for other in tree.query(hash, tolerance) {
@@ -393,7 +458,7 @@ fn similar_groups(
                     let ha = rep_hashes[ia];
                     let base_a = ia * parts;
                     if a.is_multiple_of(128) {
-                        checkpoint(&check)?;
+                        checkpoint(&check_obj)?;
                     }
                     for &ib in &members[a + 1..] {
                         if (ha ^ rep_hashes[ib]).count_ones() > tolerance {
@@ -457,7 +522,7 @@ fn similar_groups(
             if !pending[anchor] {
                 continue;
             }
-            checkpoint(&check)?;
+            checkpoint(&check_obj)?;
             let anchor_hash = hashes[component[anchor]];
             let mut cluster: Vec<usize> = Vec::new();
             match &tree {
@@ -492,22 +557,30 @@ fn similar_groups(
         }
     }
     Ok((clusters, singles, largest_bucket))
+    })
 }
 
 /// Vrai si deux signatures peuvent être rapprochées (mêmes règles que `visual_similar`).
 fn visual_similar(
     dhash_a: u64,
     aspect_a: f64,
+    pixels_a: f64,
     dhash_b: u64,
     aspect_b: f64,
+    pixels_b: f64,
     tolerance: u32,
     aspect_tolerance: f64,
+    pixel_tolerance: f64,
 ) -> bool {
     if dhash_a == 0 || dhash_a == u64::MAX || dhash_b == 0 || dhash_b == u64::MAX {
         return false;
     }
     let allowed = aspect_tolerance * aspect_a.max(aspect_b);
     if (aspect_a - aspect_b).abs() > allowed {
+        return false;
+    }
+    let pixel_limit = pixel_tolerance * pixels_a.max(pixels_b);
+    if (pixels_a - pixels_b).abs() > pixel_limit {
         return false;
     }
     (dhash_a ^ dhash_b).count_ones() <= tolerance
@@ -522,9 +595,11 @@ fn visual_similar(
 /// Retourne des couples d'indices `(indice_a, indice_b)` dans l'ordre d'insertion de `pair_a`.
 #[pyfunction]
 #[pyo3(signature = (dhashes_a, widths_a, heights_a, dhashes_b, widths_b, heights_b,
-                    order_a=None, order_b=None, tolerance=3, aspect_tolerance=0.01, check=None))]
+                    order_a=None, order_b=None, tolerance=3, aspect_tolerance=0.01,
+                    check=None, pixel_tolerance=0.02))]
 #[allow(clippy::too_many_arguments)]
 fn pair_visual_images(
+    py: Python<'_>,
     dhashes_a: Vec<u64>,
     widths_a: Vec<u64>,
     heights_a: Vec<u64>,
@@ -536,6 +611,7 @@ fn pair_visual_images(
     tolerance: u32,
     aspect_tolerance: f64,
     check: Option<&Bound<'_, PyAny>>,
+    pixel_tolerance: f64,
 ) -> PyResult<Vec<(usize, usize)>> {
     let n_a = dhashes_a.len();
     let n_b = dhashes_b.len();
@@ -559,12 +635,19 @@ fn pair_visual_images(
             "aspect_tolerance doit être fini et positif ou nul",
         ));
     }
+    if !pixel_tolerance.is_finite() || pixel_tolerance < 0.0 {
+        return Err(PyValueError::new_err(
+            "pixel_tolerance doit être fini et positif ou nul",
+        ));
+    }
     let order_a = validate_order(order_a, n_a, "order_a")?;
     let order_b = validate_order(order_b, n_b, "order_b")?;
-    checkpoint(&check)?;
+    let check_obj: Option<Py<PyAny>> = check.map(|callback| callback.clone().unbind());
+    checkpoint(&check_obj)?;
     if n_a == 0 || n_b == 0 {
         return Ok(Vec::new());
     }
+    py.detach(move || -> PyResult<Vec<(usize, usize)>> {
 
     let aspects_a: Vec<f64> = (0..n_a)
         .map(|i| {
@@ -611,12 +694,13 @@ fn pair_visual_images(
     let mut adjacency: Vec<Vec<usize>> = vec![Vec::new(); n_a];
     let mut seen_b = vec![usize::MAX; n_b];
     let mut step = 0usize;
+    let mut total_edges = 0usize;
     for &idx_a in &order_a {
         if !valid_a[idx_a] {
             continue;
         }
         if step.is_multiple_of(128) {
-            checkpoint(&check)?;
+            checkpoint(&check_obj)?;
         }
         step += 1;
         let hash_a = dhashes_a[idx_a];
@@ -632,18 +716,28 @@ fn pair_visual_images(
                 if !valid_b[idx_b] {
                     continue;
                 }
+                let pixels_a = widths_a[idx_a] as f64 * heights_a[idx_a] as f64;
+                let pixels_b = widths_b[idx_b] as f64 * heights_b[idx_b] as f64;
                 if !visual_similar(
                     hash_a,
                     aspects_a[idx_a],
+                    pixels_a,
                     dhashes_b[idx_b],
                     aspects_b[idx_b],
+                    pixels_b,
                     tolerance,
                     aspect_tolerance,
+                    pixel_tolerance,
                 ) {
                     continue;
                 }
                 let distance = (hash_a ^ dhashes_b[idx_b]).count_ones();
                 let aspect_diff = (aspects_a[idx_a] - aspects_b[idx_b]).abs();
+                if edges.len() >= MAX_VISUAL_EDGES.saturating_sub(total_edges) {
+                    return Err(PyValueError::new_err(format!(
+                        "trop de paires visuelles candidates (plafond {MAX_VISUAL_EDGES})"
+                    )));
+                }
                 edges.push((distance, aspect_diff, rank_b[idx_b], idx_b));
             }
         }
@@ -656,7 +750,8 @@ fn pair_visual_images(
                 .then_with(|| left.1.total_cmp(&right.1))
                 .then_with(|| left.2.cmp(&right.2))
         });
-        adjacency[idx_a] = edges.into_iter().map(|edge| edge.3).collect();
+        total_edges += edges.len();
+        adjacency[idx_a] = edges.iter().map(|edge| edge.3).collect();
     }
 
     // Recherche de chemins augmentants : algorithme identique à `_maximum_visual_pairs`.
@@ -667,31 +762,42 @@ fn pair_visual_images(
     // remplace la remise à zéro complète en O(n_a + n_b).
     let mut parent_b: Vec<usize> = vec![usize::MAX; n_b];
     let mut visited_b: Vec<usize> = vec![0; n_b];
+    let mut dead_b: Vec<bool> = vec![false; n_b];
+    let mut touched_b: Vec<usize> = Vec::new();
     let mut queued_a: Vec<usize> = vec![0; n_a];
     let mut queue: VecDeque<usize> = VecDeque::new();
     let mut generation = 0usize;
+    let mut launched = 0usize;
+    let mut search_edges = 0usize;
     loop {
-        checkpoint(&check)?;
+        checkpoint(&check_obj)?;
         let mut progress = false;
-        for (position, &start) in order_a.iter().enumerate() {
+        for &start in &order_a {
             if pair_a[start].is_some() || adjacency[start].is_empty() {
                 continue;
             }
-            if position.is_multiple_of(128) {
-                checkpoint(&check)?;
+            launched += 1;
+            if launched.is_multiple_of(128) {
+                checkpoint(&check_obj)?;
             }
             generation += 1;
             let mark = generation;
             queue.clear();
+            touched_b.clear();
             queue.push_back(start);
             queued_a[start] = mark;
             let mut target: Option<usize> = None;
             while let Some(name_a) = queue.pop_front() {
                 for &name_b in &adjacency[name_a] {
-                    if visited_b[name_b] == mark {
+                    search_edges += 1;
+                    if search_edges.is_multiple_of(4096) {
+                        checkpoint(&check_obj)?;
+                    }
+                    if dead_b[name_b] || visited_b[name_b] == mark {
                         continue;
                     }
                     visited_b[name_b] = mark;
+                    touched_b.push(name_b);
                     parent_b[name_b] = name_a;
                     match pair_b[name_b] {
                         None => {
@@ -712,8 +818,14 @@ fn pair_visual_images(
             }
             let mut name_b = match target {
                 Some(value) => value,
-                None => continue,
+                None => {
+                    for &visited in &touched_b {
+                        dead_b[visited] = true;
+                    }
+                    continue;
+                }
             };
+            dead_b.fill(false);
             loop {
                 let name_a = parent_b[name_b];
                 let previous = pair_a[name_a];
@@ -737,6 +849,7 @@ fn pair_visual_images(
         .into_iter()
         .filter_map(|idx_a| pair_a[idx_a].map(|idx_b| (idx_a, idx_b)))
         .collect())
+    })
 }
 
 /// État d'un hachage unitaire dans `digest_files`.
@@ -854,6 +967,24 @@ mod windows_open {
     }
 
     #[cfg(windows)]
+    #[repr(C)]
+    pub(crate) struct ByHandleFileInformation {
+        pub(crate) file_attributes: u32,
+        pub(crate) creation_time_low: u32,
+        pub(crate) creation_time_high: u32,
+        pub(crate) last_access_time_low: u32,
+        pub(crate) last_access_time_high: u32,
+        pub(crate) last_write_time_low: u32,
+        pub(crate) last_write_time_high: u32,
+        pub(crate) volume_serial_number: u32,
+        pub(crate) file_size_high: u32,
+        pub(crate) file_size_low: u32,
+        pub(crate) number_of_links: u32,
+        pub(crate) file_index_high: u32,
+        pub(crate) file_index_low: u32,
+    }
+
+    #[cfg(windows)]
     extern "system" {
         pub(crate) fn GetFileInformationByHandleEx(
             file: *mut std::ffi::c_void,
@@ -861,16 +992,57 @@ mod windows_open {
             information: *mut std::ffi::c_void,
             buffer_size: u32,
         ) -> i32;
+        pub(crate) fn GetFileInformationByHandle(
+            file: *mut std::ffi::c_void,
+            information: *mut ByHandleFileInformation,
+        ) -> i32;
+    }
+
+    #[cfg(windows)]
+    pub(crate) fn handle_identity(
+        file: &std::fs::File,
+    ) -> std::io::Result<(u32, u32, u32, u32, u32)> {
+        use std::os::windows::io::AsRawHandle;
+        let mut info = ByHandleFileInformation {
+            file_attributes: 0,
+            creation_time_low: 0,
+            creation_time_high: 0,
+            last_access_time_low: 0,
+            last_access_time_high: 0,
+            last_write_time_low: 0,
+            last_write_time_high: 0,
+            volume_serial_number: 0,
+            file_size_high: 0,
+            file_size_low: 0,
+            number_of_links: 0,
+            file_index_high: 0,
+            file_index_low: 0,
+        };
+        let ok = unsafe {
+            GetFileInformationByHandle(file.as_raw_handle(), std::ptr::from_mut(&mut info))
+        };
+        if ok == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        if info.file_index_high == 0 && info.file_index_low == 0 {
+            return Err(std::io::Error::other("identité de fichier indisponible"));
+        }
+        Ok((
+            info.volume_serial_number,
+            info.file_index_high,
+            info.file_index_low,
+            info.creation_time_high,
+            info.creation_time_low,
+        ))
     }
 
     pub(crate) fn check_attributes(
         path: &str,
         attributes: u32,
         reparse_tag: u32,
-    ) -> Result<(), FileOutcome> {
-        if attributes & FILE_ATTRIBUTE_REPARSE_POINT != 0
-            && reparse_tag & REPARSE_TAG_NAME_SURROGATE != 0
-        {
+    ) -> Result<bool, FileOutcome> {
+        let is_reparse = attributes & FILE_ATTRIBUTE_REPARSE_POINT != 0;
+        if is_reparse && reparse_tag & REPARSE_TAG_NAME_SURROGATE != 0 {
             return Err(FileOutcome::error(
                 0,
                 Some(format!("lien symbolique refusé : {path}")),
@@ -882,7 +1054,7 @@ mod windows_open {
                 Some(format!("n'est pas un fichier régulier : {path}")),
             ));
         }
-        Ok(())
+        Ok(is_reparse)
     }
 }
 
@@ -949,7 +1121,7 @@ fn open_regular(path: &str) -> Result<(File, u64), FileOutcome> {
         }
     };
     #[cfg(windows)]
-    let file_len = {
+    let (file, file_len) = {
         use std::os::windows::io::AsRawHandle;
         let mut info = windows_open::FileAttributeTagInfo {
             file_attributes: 0,
@@ -966,11 +1138,39 @@ fn open_regular(path: &str) -> Result<(File, u64), FileOutcome> {
         if ok == 0 {
             return Err(io_failure(std::io::Error::last_os_error()));
         }
-        windows_open::check_attributes(path, info.file_attributes, info.reparse_tag)?;
-        match file.metadata() {
+        let is_reparse =
+            windows_open::check_attributes(path, info.file_attributes, info.reparse_tag)?;
+        let file = if is_reparse {
+            // Un point de réanalyse non-lien (déduplication, cloud) ne doit pas être lu à
+            // travers le handle ouvert sur le point lui-même : on rouvre sans le drapeau,
+            // puis on vérifie que le handle désigne toujours le même fichier.
+            let expected = match windows_open::handle_identity(&file) {
+                Ok(identity) => identity,
+                Err(_) => {
+                    return Err(FileOutcome::error(0, Some(RETRY_MARKER.to_string())));
+                }
+            };
+            drop(file);
+            let reopened = match OpenOptions::new().read(true).open(path) {
+                Ok(handle) => handle,
+                Err(_) => {
+                    return Err(FileOutcome::error(0, Some(RETRY_MARKER.to_string())));
+                }
+            };
+            match windows_open::handle_identity(&reopened) {
+                Ok(actual) if actual == expected => reopened,
+                _ => {
+                    return Err(FileOutcome::error(0, Some(RETRY_MARKER.to_string())));
+                }
+            }
+        } else {
+            file
+        };
+        let file_len = match file.metadata() {
             Ok(actual) => actual.len(),
             Err(error) => return Err(io_failure(error)),
-        }
+        };
+        (file, file_len)
     };
     #[cfg(not(windows))]
     let file_len = match file.metadata() {
@@ -1006,6 +1206,47 @@ fn hash_amount(
     Ok(())
 }
 
+/// Hache exactement `expected` octets, sans jamais lire au-delà.
+///
+/// Une croissance ou une troncature pendant la lecture est refusée : le hachage d'un fichier
+/// agrandi en cours de route ne peut pas consommer un flux sans fin.
+fn hash_exact_len(
+    state: &mut blake2b_simd::State,
+    reader: &mut impl Read,
+    expected: u64,
+) -> std::io::Result<()> {
+    let mut buffer = [0u8; 64 * 1024];
+    let mut total = 0u64;
+    loop {
+        let read = reader.read(&mut buffer)?;
+        if read == 0 {
+            break;
+        }
+        total = total.checked_add(read as u64).ok_or_else(|| {
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                format!("taille modifiée pendant la lecture (attendue {expected})"),
+            )
+        })?;
+        if total > expected {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                format!(
+                    "taille modifiée pendant la lecture (attendue {expected}, au moins {total} lus)"
+                ),
+            ));
+        }
+        state.update(&buffer[..read]);
+    }
+    if total != expected {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            format!("taille modifiée pendant la lecture (attendue {expected}, {total} lus)"),
+        ));
+    }
+    Ok(())
+}
+
 fn digest_one(
     path: &str,
     kind: DigestKind,
@@ -1020,20 +1261,38 @@ fn digest_one(
     };
     match kind {
         DigestKind::Full => {
+            if let Some(expected) = size {
+                if file_len != expected {
+                    return FileOutcome::error(
+                        0,
+                        Some(format!(
+                            "taille modifiée depuis l'inventaire : {path} (attendue {expected}, réelle {file_len})"
+                        )),
+                    );
+                }
+            }
             if max_full_bytes > 0 && file_len > max_full_bytes {
                 return FileOutcome::error(0, Some(RETRY_MARKER.to_string()));
             }
             let mut state = Params::new().hash_length(32).to_state();
-            let mut buffer = vec![0u8; BLOCK_SIZE];
-            loop {
-                match file.read(&mut buffer) {
-                    Ok(0) => break,
-                    Ok(read) => {
-                        let slice = &buffer[..read];
-                        state.update(slice);
-                    }
-                    Err(error) => return io_failure(error),
+            if let Err(error) = hash_exact_len(&mut state, &mut file, file_len) {
+                if error.kind() == std::io::ErrorKind::InvalidData {
+                    return FileOutcome::error(0, Some(format!("{error} : {path}")));
                 }
+                return io_failure(error);
+            }
+            match file.metadata() {
+                Ok(actual) if actual.len() != file_len => {
+                    return FileOutcome::error(
+                        0,
+                        Some(format!(
+                            "taille modifiée pendant la lecture : {path} (attendue {file_len}, réelle {})",
+                            actual.len()
+                        )),
+                    );
+                }
+                Ok(_) => {}
+                Err(error) => return io_failure(error),
             }
             FileOutcome {
                 digest: Some(state.finalize().to_hex().to_string()),
@@ -1044,7 +1303,15 @@ fn digest_one(
         }
         DigestKind::Quick => {
             let size = size.unwrap_or(0);
-            if size <= limit {
+            if file_len != size {
+                return FileOutcome::error(
+                    0,
+                    Some(format!(
+                        "taille modifiée depuis l'inventaire : {path} (attendue {size}, réelle {file_len})"
+                    )),
+                );
+            }
+            let outcome = if size <= limit {
                 let mut state = Params::new().hash_length(32).to_state();
                 if let Err(error) = hash_amount(&mut state, &mut file, size) {
                     return io_failure(error);
@@ -1081,6 +1348,17 @@ fn digest_one(
                     error_code: 0,
                     error_message: None,
                 }
+            };
+            match file.metadata() {
+                Ok(actual) if actual.len() != size => FileOutcome::error(
+                    0,
+                    Some(format!(
+                        "taille modifiée pendant la lecture : {path} (attendue {size}, réelle {})",
+                        actual.len()
+                    )),
+                ),
+                Ok(_) => outcome,
+                Err(error) => io_failure(error),
             }
         }
     }
@@ -1136,7 +1414,7 @@ fn digest_files(
                     "sizes doit avoir la même longueur que paths",
                 ));
             }
-            None
+            Some(list)
         }
         (DigestKind::Full, None) => None,
     };
@@ -1219,6 +1497,7 @@ fn digest_files(
 
 #[pymodule]
 fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add("API_VERSION", API_VERSION)?;
     module.add_function(wrap_pyfunction!(blake2b_file, module)?)?;
     module.add_function(wrap_pyfunction!(quick_digest, module)?)?;
     module.add_function(wrap_pyfunction!(similar_groups, module)?)?;
@@ -1331,6 +1610,24 @@ mod tests {
             .unwrap_or_default()
             .contains("fichier régulier"));
         assert!(windows_open::check_attributes("device", 0x40, 0).is_err());
+    }
+
+    #[test]
+    fn hash_exact_len_refuse_croissance_et_troncature() {
+        let mut state = Params::new().hash_length(32).to_state();
+        let mut growing = std::io::repeat(0u8);
+        let error = hash_exact_len(&mut state, &mut growing, 1024 * 1024)
+            .expect_err("croissance refusée");
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+
+        let mut short = &b"abc"[..];
+        let mut state = Params::new().hash_length(32).to_state();
+        let error = hash_exact_len(&mut state, &mut short, 6).expect_err("troncature refusée");
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+
+        let mut exact = &b"abcdef"[..];
+        let mut state = Params::new().hash_length(32).to_state();
+        hash_exact_len(&mut state, &mut exact, 6).expect("taille exacte acceptée");
     }
 
     #[test]

@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import os
 import time
+from contextlib import contextmanager
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, Qt
 from PySide6.QtGui import QColor, QFocusEvent, QFont, QKeyEvent, QWheelEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QHBoxLayout, QSlider, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QSlider, QVBoxLayout, QWidget
 
 from azimut.ui.controls import (
     CheckBox,
@@ -38,6 +39,31 @@ def _wait_until(condition, timeout: float = 2.0) -> bool:
         QTest.qWait(10)
     QApplication.processEvents()
     return bool(condition())
+
+
+@contextmanager
+def _hold_scene(qapp, button: HoldConfirmButton, *,
+                margins: tuple[int, int, int, int] = (40, 70, 40, 40),
+                size: tuple[int, int] = (520, 220)):
+    """Fenêtre d'essai avec le bouton, animations réduites actives puis restaurées."""
+    manager = ThemeManager.instance()
+    previous = manager.reduce_motion()
+    manager.set_reduce_motion(True)
+    host = QWidget()
+    layout = QVBoxLayout(host)
+    layout.setContentsMargins(*margins)
+    layout.addWidget(button)
+    layout.addStretch(1)
+    host.resize(*size)
+    host.show()
+    qapp.processEvents()
+    try:
+        yield host
+    finally:
+        host.close()
+        host.deleteLater()
+        manager.set_reduce_motion(previous)
+        qapp.processEvents()
 
 
 def test_switch_toggles_and_keeps_the_liquid_face(qapp) -> None:
@@ -607,6 +633,133 @@ def test_hold_confirm_button_reduced_motion_uses_steps(qapp) -> None:
         manager.set_reduce_motion(previous)
 
 
+def test_hold_confirm_button_short_click_shows_the_hold_hint(qapp) -> None:
+    """Clic bref : un rappel visible dit qu'il faut maintenir, même sans animation."""
+    button = HoldConfirmButton("Effacer", hold_ms=260)
+    button.HOLD_HINT_MS = 160
+    hits: list[bool] = []
+    button.clicked.connect(lambda _checked=False: hits.append(True))
+    with _hold_scene(qapp, button) as host:
+        assert not button.is_hold_hint_visible()
+        assert HoldConfirmButton.HOLD_HINT_MS >= 2000
+        centre = button.rect().center()
+
+        QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=centre)
+        QTest.qWait(20)
+        QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=centre)
+        qapp.processEvents()
+
+        assert not hits
+        assert button._hold_progress == 0.0
+        assert button.is_hold_hint_visible()
+        bubble = host.findChild(QLabel, "HoldHintBubble")
+        assert bubble is not None and bubble.isVisible()
+        assert bubble.text() == button.toolTip() == "Maintenez le bouton appuyé pour confirmer."
+        assert host.rect().contains(bubble.geometry())
+        origin = button.mapTo(host, QPoint(0, 0))
+        assert bubble.geometry().bottom() < origin.y()      # le rappel est posé au-dessus
+
+        assert _wait_until(lambda: not button.is_hold_hint_visible(), 1.5)
+        assert not bubble.isVisible()
+
+
+def test_hold_confirm_button_full_hold_never_shows_the_hint(qapp) -> None:
+    """Un maintien complet n'affiche pas le rappel ; un nouvel appui efface l'ancien."""
+    button = HoldConfirmButton("Effacer", hold_ms=100)
+    button.HOLD_HINT_MS = 600
+    hits: list[bool] = []
+    button.clicked.connect(lambda _checked=False: hits.append(True))
+    with _hold_scene(qapp, button, margins=(30, 60, 30, 30), size=(460, 180)) as host:
+        centre = button.rect().center()
+
+        QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=centre)
+        assert _wait_until(lambda: bool(hits), 2.0)
+        assert not button.is_hold_hint_visible()
+        QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=centre)
+        qapp.processEvents()
+        assert not button.is_hold_hint_visible()
+        assert host.findChildren(QLabel, "HoldHintBubble") == []
+
+        QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=centre)
+        QTest.qWait(20)
+        QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=centre)
+        qapp.processEvents()
+        assert button.is_hold_hint_visible()
+        bubble = host.findChild(QLabel, "HoldHintBubble")
+        assert bubble is not None and bubble.isVisible()
+
+        QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=centre)
+        qapp.processEvents()
+        assert not button.is_hold_hint_visible() and not bubble.isVisible()
+        QTest.qWait(20)
+        QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=centre)
+        qapp.processEvents()
+        assert button.is_hold_hint_visible()
+
+        button.hide()
+        qapp.processEvents()
+        assert not button.is_hold_hint_visible() and not bubble.isVisible()
+        assert hits == [True]
+
+
+def test_hold_confirm_button_short_click_outlines_the_button(qapp) -> None:
+    """Pendant le rappel, le bouton porte un contour d'accent en plus de la bulle."""
+    button = HoldConfirmButton("Effacer", hold_ms=260)
+    button.HOLD_HINT_MS = 160
+    button.setStyleSheet("QPushButton { background-color: #202020; color: #ffffff;"
+                         " border: none; border-radius: 6px; }")
+    with _hold_scene(qapp, button, margins=(30, 60, 30, 30), size=(420, 180)):
+        idle = button.grab().toImage()
+        QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=button.rect().center())
+        QTest.qWait(20)
+        QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=button.rect().center())
+        qapp.processEvents()
+        assert button.is_hold_hint_visible()
+        hint = button.grab().toImage()
+        middle = button.height() // 2
+        edge = hint.pixelColor(1, middle)
+        accent = QColor(token("accent"))
+        assert idle.pixelColor(1, middle) != edge
+        assert max(abs(edge.red() - accent.red()), abs(edge.green() - accent.green()),
+                   abs(edge.blue() - accent.blue())) <= 8
+        plain = (button.width() // 2, button.height() - 4)
+        assert idle.pixelColor(*plain) != hint.pixelColor(*plain)
+
+
+def test_hold_hint_wraps_in_a_narrow_window_and_follows_the_button(qapp) -> None:
+    """Fenêtre étroite : la bulle passe à la ligne et reste collée au bouton qui bouge."""
+    button = HoldConfirmButton("Effacer", hold_ms=260)
+    button.HOLD_HINT_MS = 900
+    with _hold_scene(qapp, button, margins=(10, 6, 10, 10), size=(220, 360)) as host:
+        QTest.mousePress(button, Qt.MouseButton.LeftButton, pos=button.rect().center())
+        QTest.qWait(20)
+        QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=button.rect().center())
+        qapp.processEvents()
+        assert button.is_hold_hint_visible()
+        bubble = host.findChild(QLabel, "HoldHintBubble")
+        assert bubble is not None and bubble.isVisible()
+        assert bubble.wordWrap() and bubble.width() <= host.width()
+        assert bubble.height() >= bubble.heightForWidth(bubble.width())
+        origin = button.mapTo(host, QPoint(0, 0))
+        assert bubble.geometry().top() > origin.y()        # pas de place au-dessus : en dessous
+        assert host.rect().contains(bubble.geometry())
+
+        before = bubble.geometry()
+        host.layout().insertSpacing(0, 150)                # le layout déplace le bouton
+        qapp.processEvents()
+        moved = button.mapTo(host, QPoint(0, 0))
+        assert moved.y() > origin.y()
+        assert bubble.geometry() != before
+        assert host.rect().contains(bubble.geometry())
+        assert (bubble.geometry().bottom() < moved.y()
+                or bubble.geometry().top() > moved.y() + button.height())
+
+        host.resize(200, 420)
+        qapp.processEvents()
+        assert bubble.wordWrap() and host.rect().contains(bubble.geometry())
+        assert button.is_hold_hint_visible()
+
+
 def test_hold_confirm_button_cancels_on_leave_focus_out_and_auto_repeat(qapp) -> None:
     button = HoldConfirmButton("Effacer", hold_ms=100)
     hits: list[bool] = []
@@ -635,6 +788,54 @@ def test_hold_confirm_button_cancels_on_leave_focus_out_and_auto_repeat(qapp) ->
     QTest.qWait(120)
     assert hits == []
     button.close()
+
+
+def test_hold_confirm_button_clears_fill_when_a_modal_takes_the_release(qapp) -> None:
+    """Le relâchement reçu par la boîte de confirmation ne laisse pas le bouton rempli."""
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QMessageBox
+
+    button = HoldConfirmButton("Effacer", hold_ms=100)
+    hits: list[bool] = []
+    state: dict[str, bool] = {"modal_seen": False, "done": False}
+
+    def confirm(_checked=False) -> None:
+        hits.append(True)
+        QMessageBox.question(button, "Confirmer", "Effacer ?",
+                             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                             QMessageBox.StandardButton.No)
+        state["done"] = True
+
+    def answer_no() -> None:
+        modal = QApplication.activeModalWidget()
+        if isinstance(modal, QMessageBox):
+            state["modal_seen"] = True
+            # Comme avec une vraie boîte modale : le relâchement ne va pas au bouton.
+            QTest.keyRelease(modal, Qt.Key.Key_Return)
+            modal.reject()
+
+    button.clicked.connect(confirm)
+    poll = QTimer()
+    poll.setInterval(10)
+    poll.timeout.connect(answer_no)
+    try:
+        button.show()
+        button.setFocus()
+        qapp.processEvents()
+        poll.start()
+        QTest.keyPress(button, Qt.Key.Key_Return)
+        assert _wait_until(lambda: state["done"], 3.0)
+        assert state["modal_seen"] is True
+        assert hits == [True]
+        assert button._hold_progress == 0.0
+        assert button._hold_origin is None
+        assert not button.isDown()
+        QTest.keyRelease(button, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert hits == [True]
+    finally:
+        poll.stop()
+        button.close()
 
 
 def test_hold_confirm_button_action_icon_follows_theme_zoom_and_direction(qapp) -> None:

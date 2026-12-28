@@ -27,6 +27,7 @@ from typing import Callable
 
 from azimut.core.logs import get_logger
 from azimut.core.system_tools import find_system_tool
+from azimut.core.updates.install import KNOWN_INSTALL_NAMES
 from azimut.core.updates.launchers import ensure_appimage_alias, rewrite_appimage_shortcuts
 from azimut.core.updates.manifest import UpdateError
 from azimut.core.updates.service import replace_with_retry as _replace_with_retry, verify_file
@@ -55,6 +56,23 @@ def _fsync_dir(path: Path) -> None:
         os.close(fd)
 
 
+def _fsync_extracted(output) -> None:
+    """Synchronise un fichier extrait ; sous Linux, un seul ``os.sync()`` suffit."""
+    if sys.platform.startswith("linux"):
+        return
+    output.flush()
+    os.fsync(output.fileno())
+
+
+def _sync_extracted_tree() -> None:
+    """Synchronise une fois les fichiers extraits sous Linux (pas un fsync par fichier)."""
+    if sys.platform.startswith("linux"):
+        sync = getattr(os, "sync", None)
+        if sync is not None:
+            with suppress(OSError):
+                sync()
+
+
 def _is_regular(path: Path) -> bool:
     try:
         return stat.S_ISREG(os.lstat(path).st_mode)
@@ -73,7 +91,8 @@ def _is_directory(path: Path) -> bool:
 def _unique_backup(target: Path) -> Path:
     parent = target.parent
     for counter in range(100):
-        candidate = parent / f".{target.name}.bak-{os.getpid()}-{time.time_ns()}-{counter}"
+        # Nom visible : une sauvegarde laissée par une coupure peut être restaurée à la main.
+        candidate = parent / f"{target.name}.bak-{os.getpid()}-{time.time_ns()}-{counter}"
         if not os.path.lexists(candidate):
             return candidate
     raise UpdateApplyError("Impossible de créer un nom de sauvegarde.",
@@ -105,11 +124,11 @@ def recover_interrupted_replace(target: Path) -> None:
     target = Path(target)
     if os.path.lexists(target):
         return
-    prefix = f".{target.name}.bak-"
+    prefixes = (f"{target.name}.bak-", f".{target.name}.bak-")  # ancien nom caché accepté
     try:
         candidates = []
         for entry in target.parent.iterdir():
-            if not entry.name.startswith(prefix):
+            if not entry.name.startswith(prefixes):
                 continue
             try:
                 info = os.lstat(entry)
@@ -187,11 +206,11 @@ def _copy_file_verified(source: Path, destination: Path, *, expected_size: int,
             os.close(dest_fd)
 
 
-def _restore_backup(backup: Path, target: Path) -> None:
+def _restore_backup(backup: Path, target: Path) -> bool:
     """Restaure une sauvegarde, en retirant d'abord une cible nouvelle invalide si besoin."""
     try:
         os.replace(backup, target)
-        return
+        return True
     except OSError as exc:
         log.debug("Restauration directe impossible, nouvel essai : %s", exc)
     with suppress(OSError):
@@ -203,6 +222,8 @@ def _restore_backup(backup: Path, target: Path) -> None:
         os.replace(backup, target)
     if os.path.lexists(backup):
         log.error("Restauration de sauvegarde impossible : %s", target)
+        return False
+    return True
 
 
 def _exchange_paths(first: Path, second: Path) -> bool:
@@ -307,9 +328,6 @@ def replace_file_transactionally(source: Path, target: Path, *, expected_size: i
                             expected_sha256=expected_sha256)
         with suppress(OSError):
             os.chmod(staged, mode)
-        if not verify_file(staged, expected_size, expected_sha256):
-            raise UpdateApplyError("La copie de mise à jour est corrompue.",
-                                   code="apply_verify_failed")
         if not renaming:
             backup = _backup_file(target)
             try:
@@ -373,6 +391,31 @@ def replace_file_transactionally(source: Path, target: Path, *, expected_size: i
                 staged.unlink()
 
 
+def _write_recovery_note(target: Path, backup: Path) -> Path | None:
+    """Écrit la consigne de restauration voisine avant un remplacement non atomique."""
+    note = target.parent / f"{target.name}.RECUPERATION.txt"
+    if os.name == "nt":
+        command = f'Move-Item -LiteralPath "{backup}" -Destination "{target}"'
+    else:
+        command = f'mv -- "{backup}" "{target}"'
+    content = (
+        "Mise à jour d'Azimut interrompue.\n"
+        f"Si le dossier « {target} » a disparu, restaurez la sauvegarde :\n"
+        f"{backup}\n"
+        f"Commande : {command}\n"
+    )
+    try:
+        with open(note, "w", encoding="utf-8") as handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        _fsync_dir(note.parent)
+    except OSError as exc:
+        log.warning("Consigne de récupération non écrite (%s) : %s", note, exc)
+        return None
+    return note
+
+
 def swap_directory_transactionally(staged_dir: Path, target_dir: Path, *,
                                    verify: Callable[[Path], bool] | None = None) -> Path:
     """Remplace un dossier (bundle macOS, archive portable) par un dossier préparé voisin."""
@@ -430,15 +473,24 @@ def swap_directory_transactionally(staged_dir: Path, target_dir: Path, *,
         _fsync_dir(target_dir.parent)
         return target_dir
     backup = _unique_backup(target_dir)
+    # Sans échange atomique, une coupure entre les deux renommages laisse la cible
+    # absente et l'application ne peut plus se relancer pour exécuter la récupération.
+    # Une consigne voisine nomme donc la sauvegarde à restaurer à la main.
+    note = _write_recovery_note(target_dir, backup)
     try:
         os.replace(target_dir, backup)
     except OSError as exc:
+        if note is not None:
+            with suppress(OSError):
+                note.unlink()
         raise UpdateApplyError("L'ancienne installation ne peut pas être sauvegardée.",
                                code="apply_backup_failed") from exc
     try:
         os.replace(staged_dir, target_dir)
     except OSError as exc:
-        _restore_backup(backup, target_dir)
+        if _restore_backup(backup, target_dir) and note is not None:
+            with suppress(OSError):
+                note.unlink()
         raise UpdateApplyError("Le nouveau dossier ne peut pas être installé.",
                                code="apply_replace_failed") from exc
     if verify is not None:
@@ -447,10 +499,15 @@ def swap_directory_transactionally(staged_dir: Path, target_dir: Path, *,
         except Exception:
             valid = False
         if not valid:
-            _restore_backup(backup, target_dir)
+            if _restore_backup(backup, target_dir) and note is not None:
+                with suppress(OSError):
+                    note.unlink()
             raise UpdateApplyError("Le dossier installé ne correspond pas au paquet vérifié.",
                                    code="apply_verify_failed")
     shutil.rmtree(backup, ignore_errors=True)
+    if note is not None:
+        with suppress(OSError):
+            note.unlink()
     _fsync_dir(target_dir.parent)
     return target_dir
 
@@ -530,8 +587,7 @@ def safe_extract_zip(archive: Path, destination: Path) -> None:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with bundle.open(info) as source, open(target, "wb") as output:
                     shutil.copyfileobj(source, output, length=1024 * 1024)
-                    output.flush()
-                    os.fsync(output.fileno())
+                    _fsync_extracted(output)
                 permissions = (info.external_attr >> 16) & 0o777
                 if permissions:
                     with suppress(OSError):
@@ -542,6 +598,41 @@ def safe_extract_zip(archive: Path, destination: Path) -> None:
             RuntimeError, NotImplementedError, zlib.error) as exc:
         raise UpdateApplyError("Archive de mise à jour illisible ou corrompue.",
                                code="apply_archive_invalid") from exc
+
+
+def _foreign_entries(folder: Path, candidate: Path) -> list[str]:
+    """Entrées de ``folder`` absentes du paquet préparé et des fichiers Azimut connus."""
+    try:
+        expected = {entry.name.casefold() for entry in candidate.iterdir()}
+        return sorted(entry.name for entry in folder.iterdir()
+                      if entry.name.casefold() not in expected
+                      and entry.name.casefold() not in KNOWN_INSTALL_NAMES)
+    except OSError as exc:
+        raise UpdateApplyError("Le dossier d'installation est inaccessible.",
+                               code="apply_target_missing") from exc
+
+
+def _check_install_root_replaceable(install_root: Path, candidate_root: Path) -> None:
+    """Refuse de remplacer un dossier qui contient des fichiers étrangers à Azimut.
+
+    Les entrées de premier niveau sont contrôlées, ainsi que celles du sous-dossier
+    « Azimut » de la disposition archive. Les sous-dossiers applicatifs (``_internal``,
+    ``usr``) ne sont pas parcourus : leurs fichiers changent d'une version à l'autre.
+    """
+    pairs = [(install_root, candidate_root)]
+    old_app = install_root / "Azimut"
+    new_app = candidate_root / "Azimut"
+    if _is_directory(old_app) and _is_directory(new_app):
+        pairs.append((old_app, new_app))
+    for folder, candidate in pairs:
+        foreign = _foreign_entries(folder, candidate)
+        if foreign:
+            shown = ", ".join(foreign[:5]) + ("…" if len(foreign) > 5 else "")
+            log.warning("Mise à jour refusée : fichiers étrangers dans %s : %s",
+                        folder, shown)
+            raise UpdateApplyError(
+                f"Le dossier d'installation contient des fichiers étrangers à Azimut ({shown}).",
+                code="apply_target_invalid")
 
 
 def apply_zip_update(downloaded: Path, target_executable: Path, install_root: Path, *,
@@ -559,6 +650,8 @@ def apply_zip_update(downloaded: Path, target_executable: Path, install_root: Pa
     except ValueError as exc:
         raise UpdateApplyError("L'exécutable est hors du dossier d'installation.",
                                code="apply_target_invalid") from exc
+    if _is_directory(install_root.parent):
+        recover_interrupted_replace(install_root)
     if not _is_directory(install_root) or not _is_directory(install_root.parent):
         raise UpdateApplyError("Le dossier d'installation est introuvable.",
                                code="apply_target_missing")
@@ -570,6 +663,7 @@ def apply_zip_update(downloaded: Path, target_executable: Path, install_root: Pa
                                code="apply_target_not_writable") from exc
     try:
         safe_extract_zip(archive, staging)
+        _sync_extracted_tree()
         entries = list(staging.iterdir())
         candidates: list[Path] = []
         if len(entries) == 1 and _is_directory(entries[0]):
@@ -588,6 +682,7 @@ def apply_zip_update(downloaded: Path, target_executable: Path, install_root: Pa
         if candidate_root is None or new_executable is None:
             raise UpdateApplyError("L'archive ne contient pas l'exécutable attendu.",
                                    code="apply_archive_invalid")
+        _check_install_root_replaceable(install_root, candidate_root)
         _check_executable_version(new_executable, expected_version)
         swap_directory_transactionally(
             candidate_root, install_root,
@@ -612,6 +707,16 @@ def _member_target(root: Path, name: str) -> Path:
         raise UpdateApplyError("Chemin d'archive hors du dossier cible.",
                                code="apply_archive_invalid")
     return target
+
+
+def _within_root(root: Path, path: Path) -> bool:
+    """Vrai si ``path`` résolu (liens symboliques suivis) reste dans ``root``."""
+    try:
+        real_root = os.path.normcase(os.path.realpath(root))
+        real_path = os.path.normcase(os.path.realpath(path))
+    except (OSError, ValueError):
+        return False
+    return real_path == real_root or real_path.startswith(real_root + os.sep)
 
 
 def _link_target(root: Path, base: Path, linkname: object, *, from_root: bool) -> Path:
@@ -641,6 +746,7 @@ def safe_extract_tar(archive: Path, destination: Path) -> None:
     members = 0
     seen: set[str] = set()                # chemins repliés en casse (Windows/macOS) : doublon détecté
     links: list[tuple[Path, str, bool]] = []
+    created_symlinks: list[Path] = []
     try:
         with tarfile.open(archive, "r:*") as tar:
             for member in tar:
@@ -685,19 +791,30 @@ def safe_extract_tar(archive: Path, destination: Path) -> None:
                                            code="apply_archive_invalid")
                 with source, open(target, "wb") as output:
                     shutil.copyfileobj(source, output, length=1024 * 1024)
-                    output.flush()
-                    os.fsync(output.fileno())
+                    _fsync_extracted(output)
                 with suppress(OSError):
                     os.chmod(target, member.mode & 0o777)
         for target, linkname, is_symlink in links:
             if os.path.lexists(target):
                 raise UpdateApplyError("Entrée d'archive en double.",
                                        code="apply_archive_invalid")
+            if not _within_root(root, target.parent):
+                raise UpdateApplyError("Lien d'archive hors du dossier cible.",
+                                       code="apply_archive_invalid")
             target.parent.mkdir(parents=True, exist_ok=True)
             if is_symlink:
                 os.symlink(linkname, target)
+                created_symlinks.append(target)
+                if not _within_root(root, target):
+                    with suppress(OSError):
+                        target.unlink()
+                    raise UpdateApplyError("Lien d'archive hors du dossier cible.",
+                                           code="apply_archive_invalid")
             else:
                 source = _link_target(root, root, linkname, from_root=True)
+                if not _within_root(root, source):
+                    raise UpdateApplyError("Lien d'archive hors du dossier cible.",
+                                           code="apply_archive_invalid")
                 try:
                     info = os.lstat(source)
                 except OSError as exc:
@@ -707,9 +824,27 @@ def safe_extract_tar(archive: Path, destination: Path) -> None:
                     raise UpdateApplyError("Lien physique d'archive invalide.",
                                            code="apply_archive_invalid")
                 os.link(source, target)
+        # Un lien créé plus tard peut changer la résolution d'un lien déjà accepté
+        # (par exemple « a -> . » puis « b -> a/.. ») : on revalide tous les liens
+        # symboliques une fois la boucle terminée.
+        for link in created_symlinks:
+            if not os.path.lexists(link):
+                continue
+            if not _within_root(root, link):
+                for created in created_symlinks:
+                    with suppress(OSError):
+                        created.unlink()
+                raise UpdateApplyError("Lien d'archive hors du dossier cible.",
+                                       code="apply_archive_invalid")
     except UpdateApplyError:
+        for created in created_symlinks:
+            with suppress(OSError):
+                created.unlink()
         raise
     except (tarfile.TarError, OSError, EOFError) as exc:
+        for created in created_symlinks:
+            with suppress(OSError):
+                created.unlink()
         raise UpdateApplyError("Archive de mise à jour illisible ou corrompue.",
                                code="apply_archive_invalid") from exc
 
@@ -752,6 +887,8 @@ def apply_tar_update(downloaded: Path, target_executable: Path, install_root: Pa
     except ValueError as exc:
         raise UpdateApplyError("L'exécutable est hors du dossier d'installation.",
                                code="apply_target_invalid") from exc
+    if _is_directory(install_root.parent):
+        recover_interrupted_replace(install_root)
     if not _is_directory(install_root) or not _is_directory(install_root.parent):
         raise UpdateApplyError("Le dossier d'installation est introuvable.",
                                code="apply_target_missing")
@@ -763,6 +900,7 @@ def apply_tar_update(downloaded: Path, target_executable: Path, install_root: Pa
                                code="apply_target_not_writable") from exc
     try:
         safe_extract_tar(archive, staging)
+        _sync_extracted_tree()
         entries = list(staging.iterdir())
         if len(entries) != 1 or not _is_directory(entries[0]):
             raise UpdateApplyError("L'archive de mise à jour n'a pas la forme attendue.",
@@ -782,6 +920,7 @@ def apply_tar_update(downloaded: Path, target_executable: Path, install_root: Pa
                 or not os.access(new_executable, os.X_OK)):
             raise UpdateApplyError("L'archive ne contient pas l'exécutable attendu.",
                                    code="apply_archive_invalid")
+        _check_install_root_replaceable(install_root, candidate_root)
         _check_executable_version(new_executable, expected_version)
         swap_directory_transactionally(
             candidate_root, install_root,
@@ -812,27 +951,27 @@ def verify_macos_bundle(bundle: Path, *, expected_version: str,
     if codesign is None:
         raise UpdateApplyError("L'outil codesign est introuvable.",
                                code="apply_tool_missing")
+    verify_command = [codesign, "--verify", "--deep", "--strict"]
+    if expected_team_id:
+        if (not isinstance(expected_team_id, str) or not expected_team_id
+                or any(char in expected_team_id for char in '"\\\r\n\x00')):
+            raise UpdateApplyError("Identifiant d'équipe macOS invalide.",
+                                   code="apply_signature_invalid")
+        requirement = (
+            '=anchor apple generic and certificate leaf[subject.OU] = '
+            f'"{expected_team_id}" and '
+            'certificate leaf[field.1.2.840.113635.100.6.1.13] exists')
+        verify_command += ["-R", requirement]
+    verify_command.append(str(bundle))
     try:
-        verify = subprocess.run([codesign, "--verify", "--deep", "--strict", str(bundle)],
-                                capture_output=True, text=True, timeout=120, check=False)
+        verify = subprocess.run(verify_command, capture_output=True, text=True,
+                                timeout=120, check=False)
     except (OSError, subprocess.SubprocessError) as exc:
         raise UpdateApplyError("La vérification de signature macOS a échoué.",
                                code="apply_signature_invalid") from exc
     if verify.returncode != 0:
         raise UpdateApplyError("La signature du bundle macOS est invalide.",
                                code="apply_signature_invalid")
-    if expected_team_id:
-        try:
-            details = subprocess.run([codesign, "-dv", "--verbose=4", str(bundle)],
-                                     capture_output=True, text=True, timeout=60, check=False)
-        except (OSError, subprocess.SubprocessError) as exc:
-            raise UpdateApplyError("La vérification de signature macOS a échoué.",
-                                   code="apply_signature_invalid") from exc
-        output = f"{details.stdout or ''}\n{details.stderr or ''}"
-        if (details.returncode != 0 or f"TeamIdentifier={expected_team_id}" not in output
-                or "Authority=Developer ID Application" not in output):
-            raise UpdateApplyError("Le bundle macOS n'est pas signé par l'équipe attendue.",
-                                   code="apply_signature_invalid")
 
 
 def _copy_bundle(source: Path, destination: Path) -> None:

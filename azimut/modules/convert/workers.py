@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import os
-import shutil
+import stat
 import tempfile
 from collections.abc import Callable, Collection, Mapping
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import threading
 import time
 from dataclasses import dataclass, field, replace
@@ -15,7 +15,9 @@ from pathlib import Path
 from PySide6.QtCore import QCoreApplication, QObject, QT_TRANSLATE_NOOP, Signal
 
 from azimut.core.fsutil import (FolderLockError, atomic_write_text, folder_lock, format_duration,
-                                format_size, iter_files, publish_no_replace, publish_replacing)
+                                format_size, iter_files, open_regular_fd, publish_no_replace,
+                                publish_replacing)
+from azimut.core.image_limits import pixels_exceed
 from azimut.core.logs import get_logger
 from azimut.core.workers import BaseWorker, CancelledError
 from azimut.modules.convert import advanced, engine, imaging, probe as probing
@@ -29,6 +31,16 @@ from azimut.modules.tags import api as tags
 from azimut.modules.takeout import api as tk
 
 _log = get_logger("convert.workers")
+
+
+@contextmanager
+def _exiftool_source(source: Path):
+    """Alias sans « % » pour -TagsFromFile, supprimé ensuite (ExifTool développe %d, %f, %e)."""
+    alias, scratch = engine.neutral_input(source)
+    try:
+        yield alias
+    finally:
+        engine.drop_neutral_input(scratch)
 
 NICE_VALUE = 10                                    # priorité abaissée des ffmpeg lancés
 IMAGE_PRESET_FALLBACKS = (5, 6, 8)                 # SVT-AV1 refuse les grandes images aux presets lents
@@ -283,8 +295,9 @@ class VerifyResult:
     bases: list[Path]
     checked: int
     damaged: list[engine.DamagedFile]
-    unverified: int = 0                 # images présentes mais non lisibles par Pillow (plugin absent)
+    unverified: int = 0                 # images non contrôlables ou médias non analysés par FFprobe
     status: str = "ok"                  # « ok », « missing » (dossier absent) ou « locked » (déjà traité)
+    unverified_media: int = 0           # médias comptés dans ``unverified`` faute de FFprobe exploitable
 
 
 class VerifyWorker(BaseWorker):
@@ -333,15 +346,19 @@ class VerifyWorker(BaseWorker):
             self.emit_status(self.tr("Recherche des conversions interrompues…"))
             for base in existing:
                 self.check_cancelled()
-                for path in engine.find_incomplete_files(base, cancel=self.is_cancelled):
+                for path in engine.find_incomplete_files(base, cancel=self.is_cancelled, locked=True):
                     damaged.append(engine.DamagedFile(path, "partiel"))
-                damaged.extend(engine.manifest_size_problems(base))
+                damaged.extend(engine.manifest_size_problems(base, cancel=self.is_cancelled))
 
             media: list[Path] = []
+            unverified_without_probe = 0
             if self._ffprobe is not None:
                 for base in existing:
                     media.extend(iter_files(base, extensions=VERIFY_PROBE_EXTS, cancel=self.is_cancelled))
             else:
+                for base in existing:
+                    for _path in iter_files(base, extensions=VERIFY_PROBE_EXTS, cancel=self.is_cancelled):
+                        unverified_without_probe += 1
                 self.emit_log("WARN", self.tr("FFprobe introuvable : le contenu des vidéos et des audios n'est "
                                               "pas contrôlé."))
             images: list[Path] = []
@@ -364,6 +381,7 @@ class VerifyWorker(BaseWorker):
                 ).format(count=skipped_images))
 
             checked = 0
+            unverified_media = unverified_without_probe
             total = len(media) + len(images)
             for n, path in enumerate(media, 1):
                 self.check_cancelled()
@@ -371,6 +389,15 @@ class VerifyWorker(BaseWorker):
                 res = self.run_process(engine.build_probe_command(self._ffprobe, path), timeout=60)
                 if res.cancelled or self.is_cancelled():
                     raise CancelledError()
+                unlaunchable = (res.returncode != 0
+                                and (res.stderr or "").startswith("Impossible de lancer"))
+                if res.timed_out or res.stalled or unlaunchable:
+                    unverified_media += 1
+                    detail = ("délai dépassé" if res.timed_out else
+                              "FFprobe n'a pas pu être lancé" if unlaunchable else "sonde interrompue")
+                    self.emit_log("WARN", f"{path.name} : {detail} ; fichier non contrôlé "
+                                          "(pas compté comme illisible).")
+                    continue
                 checked += 1
                 if res.returncode != 0:
                     damaged.append(engine.DamagedFile(path, "illisible"))
@@ -386,13 +413,18 @@ class VerifyWorker(BaseWorker):
             for item in damaged:                            # un fichier tronqué et illisible ne compte qu'une fois
                 unique.setdefault(engine.path_key(item.path), item)
             damaged = list(unique.values())
+            if unverified_media:
+                self.emit_log("WARN", self.tr(
+                    "{count} média(s) non contrôlé(s) : FFprobe n'a pas pu être lancé ou a dépassé le délai."
+                ).format(count=unverified_media))
             self.ok_count = checked
             self.error_count = len(damaged)
             self.set_summary(QT_TRANSLATE_NOOP(
                 "VerifyWorker", "{checked} fichier(s) contrôlé(s), {bad} suspect(s)."),
                 checked=checked, bad=len(damaged))
             self.emit_progress(total, total, "")
-            return VerifyResult(existing, checked, damaged, skipped_images)
+            return VerifyResult(existing, checked, damaged, skipped_images + unverified_media,
+                                unverified_media=unverified_media)
 
 
 class ConvertWorker(BaseWorker):
@@ -447,7 +479,10 @@ class ConvertWorker(BaseWorker):
         self._takeout_injected: set[int] = set()
         self._manifest_lock = threading.Lock()
         self._manifest_pending = 0
+        self._manifest_pending_jobs: list[Job] = []
         self._manifest_flush = 0.0
+        self._passthrough_lock = threading.Lock()
+        self._passthrough_cache: dict[str, tuple[int, int, str | None]] = {}
         self.ok_count = 0
         self.error_count = 0
         self.summary = ""
@@ -502,6 +537,18 @@ class ConvertWorker(BaseWorker):
         job.state = state
         self.job_updated.emit(job.index, {"state": state, "progress": progress})
 
+    def _refuse_outside_output(self, job: Job, *targets: Path | None) -> bool:
+        """Vrai (et job en erreur) si un dossier parent d'écriture sort de la sortie par un lien."""
+        paths = [Path(target) for target in targets if target is not None]
+        if not paths and job.dest is not None:
+            paths = [job.dest]
+        if all(engine.output_parent_confined(job.output_base, path) for path in paths):
+            return False
+        self.emit_log("ERR", f"{job.item.path.name} : dossier de sortie hors de la sortie "
+                              "(lien symbolique), abandon.")
+        self._set_state(job, STATE_ERROR)
+        return True
+
     @staticmethod
     def _output_path(job: Job) -> Path | None:
         """Fichier de sortie existant : résultat, destination, ou copie de la source conservée."""
@@ -535,6 +582,15 @@ class ConvertWorker(BaseWorker):
         except OSError as exc:
             _log.debug("Fichier temporaire non supprimé (%s) : %s", path, exc)
 
+    def _discard_new_output(self, job: Job) -> None:
+        """Annulation autour de la réinjection : retire la sortie tout juste publiée, jamais la source."""
+        final = job.final
+        job.final = None
+        if final is not None and engine.path_key(final) != engine.path_key(job.item.path):
+            self._discard(final)
+        if job.state in (STATE_DONE, STATE_KEPT, STATE_COPIED):
+            self._set_state(job, STATE_CANCELLED)
+
     def _nice(self) -> int | None:
         return NICE_VALUE if self._options.low_priority else None
 
@@ -549,6 +605,10 @@ class ConvertWorker(BaseWorker):
 
     def _media_probe(self, source: Path) -> probing.MediaProbe | None:
         res = self.run_process(probing.build_media_probe_command(self._ffprobe, source), timeout=60)
+        if res.cancelled or self.is_cancelled():
+            raise CancelledError()
+        if res.timed_out:
+            return None
         return probing.parse_media_probe(res.stdout) if res.returncode == 0 else None
 
     def _available_filters(self) -> frozenset[str] | None:
@@ -721,6 +781,10 @@ class ConvertWorker(BaseWorker):
         bases = {engine._output_base(i, self._out_dir, multi) for i in self._items}
         bases.discard(None)
         manifests = {base: engine.load_manifest(base) for base in bases}
+        with self._manifest_lock:
+            self._manifest_pending = 0
+            self._manifest_pending_jobs.clear()
+            self._manifest_flush = time.monotonic()
         mono_map = self._options.mono_repair if isinstance(self._options.mono_repair, Mapping) else {}
         mono_keys = {key for key, intervals in mono_map.items() if engine.clean_mono_intervals(intervals)}
         video_profile = self._profiles.get("video")
@@ -802,18 +866,25 @@ class ConvertWorker(BaseWorker):
                     stats["unsupported"] += 1
                 else:
                     self.error_count += 1
-                    self._problem("ERREUR", job.item)
+                    rel = job.item.rel.as_posix()
+                    with self._lock:
+                        probe_problem = ("SONDE", rel) in self._problems
+                    if not probe_problem:
+                        self._problem("ERREUR", job.item)
                 self._step[4]["done"] += 1
             if outcome in ("ok", "kept", "copied"):
-                with self._lock:
+                with self._manifest_lock:
+                    self._manifest_pending_jobs.append(job)
                     self._manifest_pending += 1
                     due = (self._manifest_pending >= 25
                            or time.monotonic() - self._manifest_flush >= 5.0)
                     if due:
+                        pending = list(self._manifest_pending_jobs)
+                        self._manifest_pending_jobs.clear()
                         self._manifest_pending = 0
                         self._manifest_flush = time.monotonic()
                 if due:
-                    self._save_manifests(jobs, manifests, only_job=job)
+                    self._save_manifests(jobs, manifests, only_job=pending)
             self._finish_job(job)
 
         if todo:
@@ -854,12 +925,12 @@ class ConvertWorker(BaseWorker):
                 if deferred_ids and not self.is_cancelled():
                     self._resolve_json_companions(jobs, companions, process)
                     self._save_manifests(jobs, manifests)
+            if todo:
+                self.emit_progress(100, 100, "")       # une seule traversée de 0 à 100 % pour tout le lot
+            missing = self._verify(jobs)
         finally:
             self._write_problems(jobs)
             self._save_manifests(jobs, manifests)
-        if todo:
-            self.emit_progress(100, 100, "")           # une seule traversée de 0 à 100 % pour tout le lot
-        missing = self._verify(jobs)
         gain = self._bytes_in - self._bytes_out
         omitted = self._json_omitted
         self.set_summary(
@@ -908,48 +979,71 @@ class ConvertWorker(BaseWorker):
         """Vérifie le contenu réel d'une copie « déjà au format » ; None si la copie est sûre.
 
         Le suffixe ne prouve rien : un WebM VP9 nommé ``.webm`` ne doit pas être copié sous un profil
-        AV1 + Opus, un HEIC factice ne doit pas être copié comme HEIC, ni un AVIF renommé.
+        AV1 + Opus, un HEIC factice ne doit pas être copié comme HEIC, ni un AVIF renommé. Le verdict
+        est mémorisé avec la taille et le mtime : la première passe de contrôle et la conversion ne
+        lancent qu'une seule sonde FFprobe par source inchangée.
         """
         src, profile = job.item.path, job.profile
         if job.item.kind == OTHER_KIND or profile.file_copy:
             return None
+        try:
+            st = src.stat()
+            stamp = (int(st.st_size), int(st.st_mtime_ns))
+        except OSError:
+            stamp = (int(job.item.size), int(job.item.mtime * 1_000_000_000))
+        cache_key = f"{profile.id}\0{engine.path_key(src)}"
+        with self._passthrough_lock:
+            cached = self._passthrough_cache.get(cache_key)
+            if cached is not None and cached[0] == stamp[0] and cached[1] == stamp[1]:
+                return cached[2]
+        problem: str | None = None
         if profile.id == "image_heic":
-            return None if imaging.looks_like_heif(src) else "contenu HEIC non reconnu"
-        if profile.kind == "image" and advanced.family(profile) == "av1":
+            if not imaging.looks_like_heif(src):
+                problem = "contenu HEIC non reconnu"
+        elif profile.kind == "image" and advanced.family(profile) == "av1":
             info = self._media_probe(src)
             if info is None:
-                return "contenu AVIF illisible"
-            if info.video_codec != "av1" or "avif" not in info.format_name:
-                return (f"contenu réel {info.video_codec or 'inconnu'} "
-                        f"({info.format_name or 'conteneur inconnu'}) au lieu d'AVIF")
-            if info.audio_total:
-                return "pistes audio dans un fichier AVIF"
-            return None
-        if profile.kind == "video" and profile.out_ext.lower() == ".webm":
+                problem = "contenu AVIF illisible"
+            elif info.video_codec != "av1" or "avif" not in info.format_name:
+                problem = (f"contenu réel {info.video_codec or 'inconnu'} "
+                           f"({info.format_name or 'conteneur inconnu'}) au lieu d'AVIF")
+            elif info.audio_total:
+                problem = "pistes audio dans un fichier AVIF"
+        elif profile.kind == "video" and profile.out_ext.lower() == ".webm":
             info = self._media_probe(src)
             if info is None:
-                return "contenu WebM illisible"
-            if "webm" not in info.format_name:
-                return f"conteneur réel {info.format_name or 'inconnu'} au lieu de WebM"
-            if info.video_codec != "av1":
-                return f"vidéo {info.video_codec or 'inconnue'} au lieu d'AV1"
-            if info.audio_total > len(info.audio):
-                return "piste audio illisible"
-            for stream in info.audio:
-                codec = str(stream.get("codec_name") or "").lower()
-                if codec != "opus":
-                    return f"audio {codec or 'inconnu'} au lieu d'Opus"
-                if int(stream.get("channels") or 0) == 1:
-                    return "audio mono (WebM exige la stéréo)"
-            return None
-        return None
+                problem = "contenu WebM illisible"
+            elif "webm" not in info.format_name:
+                problem = f"conteneur réel {info.format_name or 'inconnu'} au lieu de WebM"
+            elif info.video_codec != "av1":
+                problem = f"vidéo {info.video_codec or 'inconnue'} au lieu d'AV1"
+            elif info.audio_total > len(info.audio):
+                problem = "piste audio illisible"
+            else:
+                for stream in info.audio:
+                    codec = str(stream.get("codec_name") or "").lower()
+                    if codec != "opus":
+                        problem = f"audio {codec or 'inconnu'} au lieu d'Opus"
+                        break
+                    if int(stream.get("channels") or 0) == 1:
+                        problem = "audio mono (WebM exige la stéréo)"
+                        break
+        with self._passthrough_lock:
+            self._passthrough_cache[cache_key] = (stamp[0], stamp[1], problem)
+        return problem
 
     def _verify_passthrough_jobs(self, jobs: list[Job]) -> None:
         """Transforme en réencodage toute copie « déjà au format » dont le contenu réel ne convient pas."""
-        for job in jobs:
-            if job.state != STATE_PENDING or not job.passthrough:
-                continue
+        candidates = [job for job in jobs if job.state == STATE_PENDING and job.passthrough]
+        if not candidates:
+            return
+        total = len(candidates)
+        self.emit_status(self.tr("Vérification des fichiers déjà au format…"))
+        for n, job in enumerate(candidates, 1):
             self.check_cancelled()
+            if n == 1 or n == total or n % 10 == 0:
+                self.emit_status(self.tr("Vérification des fichiers déjà au format : {done}/{total}")
+                                 .format(done=n, total=total))
             problem = self._passthrough_problem(job)
             if problem is None:
                 continue
@@ -1063,30 +1157,39 @@ class ConvertWorker(BaseWorker):
         if base is None:
             return
         path = base / f"azimut_convert_{datetime.now():%Y-%m-%d_%H-%M-%S}_problemes.txt"
-        text = "TYPE\tFICHIER (relatif au dossier source)\n" + "".join(f"{k}\t{rel}\n" for k, rel in self._problems)
+
+        def clean(value: str) -> str:
+            return str(value).replace("\t", " ").replace("\r", " ").replace("\n", " ")
+
+        text = ("TYPE\tFICHIER (relatif au dossier source)\n"
+                + "".join(f"{clean(k)}\t{clean(rel)}\n" for k, rel in self._problems))
         try:
             base.mkdir(parents=True, exist_ok=True)
+            # Écriture atomique par fichier temporaire (créé en 0600) puis remplacement : jamais de
+            # droits ouverts aux autres comptes et jamais d'écriture à travers un lien substitué.
             atomic_write_text(path, text)
-            try:                   # liste destinée à l'utilisateur : droits d'un fichier ordinaire
-                os.chmod(path, 0o644)
-            except OSError as exc:
-                _log.debug("Droits de la liste des problèmes non modifiés (%s) : %s", path, exc)
             self.emit_log("WARN", f"Fichiers à vérifier : {path}")
         except OSError as exc:
             self.emit_log("WARN", f"Liste des problèmes non enregistrée ({exc}).")
 
     # ── Un fichier ──
     def _save_manifests(self, jobs: list[Job], manifests: dict[Path, dict], *,
-                        only_job: Job | None = None) -> None:
+                        only_job: Job | Collection[Job] | None = None) -> None:
         """Enregistre l'état des sorties réellement produites (profil, source, taille).
 
-        Appelé par petits lots depuis les threads de conversion (``only_job``) et complété en
-        fin de famille et dans ``finally`` : un plantage ne perd pas tout le lot. Le verrou
-        sérialise les écritures du manifeste ; l'écriture du fichier reste atomique.
+        Appelé par lots depuis les threads de conversion (``only_job`` : travail ou liste de
+        travaux terminés en attente) et complété en fin de famille et dans ``finally`` : un plantage
+        ne perd pas tout le lot. Le verrou sérialise les écritures du manifeste ; l'écriture du
+        fichier reste atomique.
         """
         if not manifests:
             return
-        targets = [only_job] if only_job is not None else jobs
+        if only_job is None:
+            targets = jobs
+        elif isinstance(only_job, Job):
+            targets = [only_job]
+        else:
+            targets = list(only_job)
         with self._manifest_lock:
             for base, current in list(manifests.items()):
                 updated = dict(current)
@@ -1101,20 +1204,22 @@ class ConvertWorker(BaseWorker):
                     except ValueError:
                         continue                                   # sortie d'une autre racine de sortie
                     try:
-                        size = job.final.stat().st_size
+                        st = job.final.stat()
                     except OSError:
                         continue
+                    size = st.st_size
                     key = engine.manifest_key(job.final, base)
                     rec = {"profile": engine.fingerprint_for(job, self._deinterlace,
                                                              self._options.strip_metadata),
                            "source": str(job.item.path),
-                           "source_size": job.item.size, "source_mtime": job.item.mtime, "dest_size": size}
+                           "source_size": job.item.size, "source_mtime": job.item.mtime,
+                           "dest_size": size, "dest_mtime_ns": st.st_mtime_ns}
                     if updated.get(key) != rec:
                         updated[key] = rec
                         changed = True
                 if changed:
                     try:
-                        engine.save_manifest(base, updated)
+                        engine.save_manifest(base, updated, locked=True)
                         manifests[base] = updated
                     except OSError as exc:
                         self.emit_log("WARN", f"État de reprise non enregistré ({base}) : {exc}")
@@ -1124,6 +1229,19 @@ class ConvertWorker(BaseWorker):
         src, dest, profile = job.item.path, job.dest, job.profile
         if dest is None:
             self.emit_log("ERR", f"{src.name} : dossier de sortie non défini.")
+            self._set_state(job, STATE_ERROR)
+            return "error"
+        if self._refuse_outside_output(job, dest):
+            return "error"
+        try:
+            source_mode = os.lstat(src).st_mode
+        except OSError as exc:
+            self.emit_log("ERR", f"{src.name} : source illisible ({exc}).")
+            self._set_state(job, STATE_ERROR)
+            return "error"
+        if not stat.S_ISREG(source_mode):
+            # Un lien symbolique ou un objet spécial (FIFO, périphérique) n'est jamais converti.
+            self.emit_log("ERR", f"{src.name} : lien symbolique ou fichier spécial refusé.")
             self._set_state(job, STATE_ERROR)
             return "error"
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -1154,9 +1272,19 @@ class ConvertWorker(BaseWorker):
         if outcome in ("ok", "kept", "copied") and job.final is not None:
             if (self._options.takeout and not is_other and not profile.file_copy
                     and not self._options.strip_metadata):
-                if self._inject(job, sidecar):
+                if self._refuse_outside_output(job, job.final):
+                    return "error"
+                try:
+                    injected = self._inject(job, sidecar)
+                    self.check_cancelled()
+                except CancelledError:
+                    self._discard_new_output(job)
+                    raise
+                if injected:
                     with self._lock:
                         self._takeout_injected.add(job.index)
+                elif job.state == STATE_ERROR:
+                    return "error"
             # Après la réinjection : ExifTool peut changer la taille du fichier final.
             self._publish_output_size(job)
         return outcome
@@ -1164,31 +1292,57 @@ class ConvertWorker(BaseWorker):
     @staticmethod
     def _is_empty_file(path: Path) -> bool:
         try:
-            return path.stat().st_size == 0
+            return path.lstat().st_size == 0
         except OSError:
             return False                                    # illisible : laisser FFmpeg donner le vrai diagnostic
 
     def _copy_file(self, src: Path, dst: Path, *, on_progress: Callable[[float], None] | None = None,
                    total: int | None = None) -> None:
-        """Copie par blocs : « Annuler » répond et la progression avance même sur plusieurs Go."""
-        written = 0
-        with open(src, "rb") as fin, open(dst, "wb") as fout:
-            while True:
+        """Copie par blocs : « Annuler » répond et la progression avance même sur plusieurs Go.
+
+        La source est ouverte comme fichier régulier (ni lien ni FIFO) et la lecture est bornée
+        à la taille constatée à l'ouverture : une source qui grandit ou rétrécit est refusée.
+        """
+        fd = open_regular_fd(src)
+        try:
+            fin = os.fdopen(fd, "rb")
+        except BaseException:
+            os.close(fd)
+            raise
+        with fin, open(dst, "wb") as fout:
+            st = os.fstat(fin.fileno())
+            expected = st.st_size
+            written = 0
+            while written <= expected:
                 self.check_cancelled()
-                chunk = fin.read(1024 * 1024)
+                chunk = fin.read(min(1024 * 1024, expected - written + 1))
                 if not chunk:
                     break
                 fout.write(chunk)
                 written += len(chunk)
+                if written > expected:
+                    raise OSError(f"fichier modifié pendant la copie : {src.name}")
                 if on_progress is not None and total and total > 0:
                     on_progress(min(1.0, written / total))
-        shutil.copystat(src, dst)
+            if written != expected:
+                raise OSError(f"fichier tronqué pendant la copie : {src.name}")
+        os.utime(dst, ns=(st.st_atime_ns, st.st_mtime_ns))
+        try:
+            # Droits ordinaires seulement : jamais setuid/setgid/sticky, et la copie reste modifiable
+            # (ExifTool ou un remplacement doit pouvoir y écrire même si la source est en lecture seule).
+            mode = (stat.S_IMODE(st.st_mode) & 0o777) | stat.S_IWUSR
+            if stat.S_IMODE(os.stat(dst).st_mode) != mode:
+                os.chmod(dst, mode)
+        except OSError as exc:
+            _log.debug("Droits de la copie non ajustés (%s) : %s", dst, exc)
         if on_progress is not None:
             on_progress(1.0)
 
     def _copy(self, job: Job, target: Path, why: str) -> str:
         """Copie la source telle quelle (déjà au bon format, multi-images…)."""
         src = job.item.path
+        if self._refuse_outside_output(job, target):
+            return "error"
         part = engine.part_path(target)
         last = [-1]
 
@@ -1197,7 +1351,7 @@ class ConvertWorker(BaseWorker):
             if pct != last[0]:
                 last[0] = pct
                 self.job_updated.emit(job.index, {"progress": pct})
-            self._publish_progress(job, fraction * 0.99)
+                self._publish_progress(job, fraction * 0.99)
 
         try:
             self._copy_file(src, part, on_progress=progress, total=job.item.size)
@@ -1221,7 +1375,14 @@ class ConvertWorker(BaseWorker):
         src, dest, profile = job.item.path, job.dest, job.profile
         if dest is None:
             raise RuntimeError(f"{src.name} : dossier de sortie non défini.")
+        if self._refuse_outside_output(job, dest):
+            return "error"
         if imaging.is_multiframe(src):                         # GIF animé / TIFF multi-pages : rien ne doit se perdre
+            if self._options.strip_metadata:
+                self.emit_log("ERR", f"{src.name} : image à plusieurs vues ; retrait des métadonnées "
+                                     "impossible sans perte, fichier non copié.")
+                self._set_state(job, STATE_ERROR)
+                return "error"
             return self._copy(job, job.copy_dest or dest.with_name(src.name), "images multiples")
         if profile.id == "image_heic":
             return self._convert_heic(job)
@@ -1234,11 +1395,16 @@ class ConvertWorker(BaseWorker):
             inp = src
             if imaging.needs_pillow(src):
                 try:
-                    prepared = imaging.prepare_png(src, tmp.parent)
+                    prepared = imaging.prepare_png(src, tmp.parent,
+                                                   strip_metadata=self._options.strip_metadata)
                     inp = prepared
                     self.job_updated.emit(job.index, {"progress": 20})
                     self._publish_progress(job, 0.20)
                 except RuntimeError as exc:
+                    if "trop grande" in str(exc):
+                        self.emit_log("ERR", f"{src.name} : {exc}.")
+                        self._set_state(job, STATE_ERROR)
+                        return "error"
                     self.emit_log("WARN", f"{src.name} : {exc}.")
                     self._set_state(job, STATE_UNSUPPORTED)
                     return "unsupported"
@@ -1255,7 +1421,28 @@ class ConvertWorker(BaseWorker):
                     return "error"
             self.job_updated.emit(job.index, {"progress": 25})
             self._publish_progress(job, 0.25)
-            size = imaging.image_size(inp)
+            try:
+                size = imaging.image_size(inp)
+            except Exception as exc:  # noqa: BLE001 - image au-delà de la borne de décodage
+                self.emit_log("ERR", f"{src.name} : image trop grande pour être convertie ({exc}).")
+                self._set_state(job, STATE_ERROR)
+                return "error"
+            if size is None:
+                # Format que ce Pillow ne sait pas ouvrir (JXL, AVIF sans plugin…) : FFprobe lit encore
+                # les dimensions d'en-tête sans décoder l'image, pour appliquer la même borne de pixels.
+                try:
+                    info_probe = self._media_probe(inp)
+                except CancelledError:
+                    raise
+                except Exception:  # noqa: BLE001 - sonde indisponible : FFmpeg reste seul juge
+                    info_probe = None
+                if info_probe is not None and info_probe.width > 0 and info_probe.height > 0:
+                    size = (info_probe.width, info_probe.height)
+            if size is not None and pixels_exceed(*size):
+                self.emit_log("ERR", f"{src.name} : image trop grande pour être convertie "
+                                     f"({size[0]}×{size[1]} pixels).")
+                self._set_state(job, STATE_ERROR)
+                return "error"
             if size is not None:
                 small = engine.av1_small_media_encoder(profile, self._encoders, *size)
                 if small:
@@ -1320,7 +1507,7 @@ class ConvertWorker(BaseWorker):
                 if res.returncode == 0 and not res.timed_out:
                     # Avant la publication : la taille contrôlée et comptée inclut les métadonnées.
                     if not self._options.strip_metadata and (prepared is not None or engine.carries_exif(tmp)):
-                        self._copy_metadata(src, tmp, job.dest.name if job.dest else None)
+                        self._copy_metadata(src, tmp, job.dest.name if job.dest else None, job=job)
                     return self._finish(job, tmp, t0)
                 self._discard(tmp)
                 if not any(k in res.stderr.lower() for k in RESOLUTION_ERRORS):
@@ -1337,6 +1524,8 @@ class ConvertWorker(BaseWorker):
         src, dest, profile = job.item.path, job.dest, job.profile
         if dest is None:
             raise RuntimeError(f"{src.name} : dossier de sortie non défini.")
+        if self._refuse_outside_output(job, dest):
+            return "error"
         if not imaging.heif_available():
             message = engine.missing_encoder_message(profile, self._encoders or (), self._hardware_failed)
             self.emit_log("ERR", message or f"{src.name} : pillow-heif non installé.")
@@ -1349,8 +1538,13 @@ class ConvertWorker(BaseWorker):
         try:
             self.check_cancelled()
             try:
-                prepared = imaging.prepare_png(src, tmp.parent)
+                prepared = imaging.prepare_png(src, tmp.parent,
+                                               strip_metadata=self._options.strip_metadata)
             except RuntimeError as exc:
+                if "trop grande" in str(exc):
+                    self.emit_log("ERR", f"{src.name} : {exc}.")
+                    self._set_state(job, STATE_ERROR)
+                    return "error"
                 self.emit_log("WARN", f"{src.name} : {exc}.")
                 self._set_state(job, STATE_UNSUPPORTED)
                 return "unsupported"
@@ -1363,7 +1557,8 @@ class ConvertWorker(BaseWorker):
             self._publish_progress(job, 0.45)
             t0 = time.monotonic()
             try:
-                imaging.save_heic(prepared, tmp, profile.quality if profile.quality is not None else 80)
+                imaging.save_heic(prepared, tmp, profile.quality if profile.quality is not None else 80,
+                                  strip_metadata=self._options.strip_metadata)
             except Exception as exc:  # noqa: BLE001 - encodeur HEIC absent ou image refusée
                 self.emit_log("ERR", f"{src.name} : écriture HEIC impossible ({exc}).")
                 self._set_state(job, STATE_ERROR)
@@ -1371,7 +1566,7 @@ class ConvertWorker(BaseWorker):
             self.job_updated.emit(job.index, {"progress": 90})
             self._publish_progress(job, 0.90)
             if not self._options.strip_metadata:
-                self._copy_metadata(src, tmp, job.dest.name if job.dest else None)
+                self._copy_metadata(src, tmp, job.dest.name if job.dest else None, job=job)
             return self._finish(job, tmp, t0)
         finally:
             if prepared is not None:
@@ -1390,9 +1585,23 @@ class ConvertWorker(BaseWorker):
         src, dest, profile = job.item.path, job.dest, job.profile
         if dest is None:
             raise RuntimeError(f"{src.name} : dossier de sortie non défini.")
+        if self._refuse_outside_output(job, dest):
+            return "error"
         tmp = engine.part_path(dest)
         is_video = profile.kind == "video"
         info = self._media_probe(src)
+        if info is None:
+            self._problem("SONDE", job.item)
+            if profile.video_copy or profile.audio_copy:
+                self.emit_log("WARN", f"{src.name} : sonde FFprobe en échec ; contrôles de compatibilité "
+                                      "impossibles.")
+                self.emit_log("ERR", f"{src.name} : copie de flux refusée sans sonde valide "
+                                     "(compatibilité du conteneur impossible à vérifier) ; "
+                                     "choisissez un profil qui réencode.")
+                self._set_state(job, STATE_ERROR)
+                return "error"
+            self.emit_log("WARN", f"{src.name} : sonde FFprobe en échec ; contrôles HDR, audio et sous-titres "
+                                  "ignorés, conversion poursuivie sans garantie.")
         if info is not None:
             problem = engine.copy_incompatibility(profile, info)
             if problem is not None:
@@ -1427,7 +1636,8 @@ class ConvertWorker(BaseWorker):
                 self.emit_log("WARN", f"{src.name} : {extra} piste(s) audio ignorée(s) ; "
                                       "un profil audio ne garde que la première.")
             if is_video:
-                ignored_text = len(info.subs) if not profile.sub_codec else 0
+                ignored_text = (len(info.subs)
+                                if (not profile.sub_codec or self._options.strip_metadata) else 0)
                 ignored_subs = info.bitmap_subs + ignored_text
                 if ignored_subs:
                     with self._lock:
@@ -1465,6 +1675,7 @@ class ConvertWorker(BaseWorker):
         res = None
         prev_res = None
         empty_output: str | None = None
+        short_duration_failures = 0
         last_pct = {"v": -1, "key": None}
 
         def on_line(line: str) -> None:
@@ -1549,15 +1760,19 @@ class ConvertWorker(BaseWorker):
                     self._set_state(job, STATE_ERROR)
                     return "error"
                 if res.returncode == 0:
-                    verdict = self._check_output(src.name, tmp, duration)
+                    verdict = self._check_output(src.name, tmp, duration, job=job)
                     if verdict is None:
                         if is_video and not self._options.strip_metadata:
                             # Avant la publication : la taille finale inclut la position GPS recopiée.
-                            self._copy_location(src, tmp, job.dest.name if job.dest else None)
+                            self._copy_location(src, tmp, job.dest.name if job.dest else None, job=job)
                         return self._finish(job, tmp, t0, attempt + 1 if attempts > 1 else None)
                     empty_output = verdict                  # code retour 0 mais fichier inutilisable
                     self._discard(tmp)
                     prev_res = res
+                    if is_video and verdict.startswith("durée trop courte"):
+                        short_duration_failures += 1
+                        if short_duration_failures >= 2:
+                            break                          # source tronquée ou durée annoncée fausse
                     if attempt + 1 < attempts:
                         self.emit_log("WARN", f"{src.name} : tentative {attempt + 1}/{attempts} sans contenu "
                                               f"exploitable ({verdict}) ; nouvelle tentative.")
@@ -1584,16 +1799,21 @@ class ConvertWorker(BaseWorker):
                     if attempt + 1 < attempts:
                         self.emit_log("INFO", f"{src.name} : disposition des canaux non reconnue ; nouvelle "
                                               "tentative sans filtre de canaux.")
-                if "svt" in low and "param" in low and self._disable_lp():
+                if engine.svt_lp_refused(res.stderr) and self._disable_lp():
                     self.emit_log("WARN", "Paramètre SVT-AV1 « lp » refusé par ce ffmpeg : désactivé.")
                 if info is not None and len(info.audio) > 1 and (
                         "no decoder found" in low or "could not find codec parameters" in low):
                     first_audio_only = True                    # filet de sécurité : première piste audio seule
             if empty_output is not None and res is not None and res.returncode == 0:
-                self.emit_log("ERR", f"{src.name} : FFmpeg n'a produit aucun contenu exploitable "
-                                     f"({empty_output}) malgré {attempts} tentative(s) ; la source est peut-être "
-                                     "vide, tronquée ou dans un codec que ce FFmpeg ne décode pas. "
-                                     "L'original est conservé, rien n'a été écrit.")
+                if short_duration_failures >= 2:
+                    self.emit_log("ERR", f"{src.name} : sortie trop courte à deux reprises "
+                                         f"({empty_output}) ; reprises arrêtées (source tronquée ou durée "
+                                         "annoncée erronée). L'original est conservé, rien n'a été écrit.")
+                else:
+                    self.emit_log("ERR", f"{src.name} : FFmpeg n'a produit aucun contenu exploitable "
+                                         f"({empty_output}) malgré {attempts} tentative(s) ; la source est peut-être "
+                                         "vide, tronquée ou dans un codec que ce FFmpeg ne décode pas. "
+                                         "L'original est conservé, rien n'a été écrit.")
                 self._set_state(job, STATE_ERROR)
                 return "error"
             return self._fail(job, res)
@@ -1604,19 +1824,29 @@ class ConvertWorker(BaseWorker):
 
     def _probe_duration(self, source: Path) -> float | None:
         res = self.run_process(engine.build_probe_command(self._ffprobe, source), timeout=30)
+        if res.cancelled or self.is_cancelled():
+            raise CancelledError()
+        if res.timed_out:
+            return None
         return engine.parse_duration(res.stdout) if res.returncode == 0 else None
 
-    def _check_output(self, name: str, tmp: Path, src_duration: float | None) -> str | None:
+    def _check_output(self, name: str, tmp: Path, src_duration: float | None,
+                      job: Job | None = None) -> str | None:
         """Contrôle un fichier que ffmpeg dit avoir écrit. None = utilisable ; sinon, le motif du rejet.
 
         Un média dont la liste d'édition masque tous les échantillons peut ressortir en « succès » (code 0)
         avec un fichier de quelques centaines d'octets, sans aucun paquet : ffprobe ne sait même pas
         l'ouvrir. On ne se fie donc pas au seul code de retour. Si ffprobe est introuvable, on ne bloque rien.
+        Une sortie acceptée dont la durée diffère de plus de max(2 s, 2 %) ou dont une durée est inconnue
+        est signalée « à vérifier » dans la liste des problèmes.
         """
         res = self.run_process(engine.build_probe_command(self._ffprobe, tmp), timeout=60)
         if res.cancelled or self.is_cancelled():
             raise CancelledError()
         if res.returncode == -1 and (res.stderr or "").startswith("Impossible de lancer"):
+            if job is not None:
+                self._problem("DUREE_INCONNUE", job.item)
+                self.emit_log("WARN", f"{name} : FFprobe introuvable, durée non contrôlée ; à vérifier.")
             return None                                           # pas de ffprobe : contrôle impossible, pas bloquant
         if res.returncode != 0:
             return "fichier de sortie illisible"
@@ -1624,6 +1854,17 @@ class ConvertWorker(BaseWorker):
         if out is not None and src_duration and src_duration > 0 and out < 0.5 * src_duration:
             return (f"durée trop courte ({format_duration(out)} pour une source de "
                     f"{format_duration(src_duration)})")
+        if job is not None:
+            if not src_duration or src_duration <= 0:
+                self._problem("DUREE_INCONNUE", job.item)
+                self.emit_log("WARN", f"{name} : durée de la source inconnue, sortie non vérifiable ; à vérifier.")
+            elif out is None:
+                self._problem("DUREE_INCONNUE", job.item)
+                self.emit_log("WARN", f"{name} : durée de la sortie inconnue ; à vérifier.")
+            elif src_duration - out > max(2.0, 0.02 * src_duration):
+                self._problem("DUREE_COURTE", job.item)
+                self.emit_log("WARN", f"{name} : sortie plus courte que la source "
+                                      f"({format_duration(out)} pour {format_duration(src_duration)}) ; à vérifier.")
         return None
 
     # ── Fin d'un encodage ──
@@ -1658,6 +1899,8 @@ class ConvertWorker(BaseWorker):
         manifeste a décrite (même taille). Une copie obsolète peut ainsi être remplacée au lieu
         de produire un doublon « __1 » quand on revient aux réglages par défaut.
         """
+        if not engine.output_parent_confined(job.output_base, dest):
+            raise OSError("dossier de sortie hors de la sortie (lien symbolique)")
         same = job.dest is not None and engine.path_key(dest) == engine.path_key(job.dest)
         if same and job.replace_existing:
             return publish_replacing(part, dest, job.replace_size)
@@ -1667,13 +1910,17 @@ class ConvertWorker(BaseWorker):
         src, dest, profile = job.item.path, job.dest, job.profile
         if dest is None:
             raise RuntimeError(f"{src.name} : dossier de sortie non défini.")
+        if self._refuse_outside_output(job, dest):
+            self._discard(tmp)
+            return "error"
         size_in = job.item.size
         size_out = tmp.stat().st_size if tmp.exists() else 0
         if size_out <= 0:
             self.emit_log("ERR", f"{src.name} : fichier de sortie vide.")
             self._set_state(job, STATE_ERROR)
             return "error"
-        if engine.guards_growth(profile) and engine.grew(size_in, size_out):
+        if (not self._options.strip_metadata and engine.guards_growth(profile)
+                and engine.grew(size_in, size_out)):
             self._discard(tmp)
             self._add_bytes(size_in, size_in)
             self.emit_log("WARN", f"{src.name} : le résultat ({format_size(size_out)}) est plus gros que la "
@@ -1709,6 +1956,8 @@ class ConvertWorker(BaseWorker):
             self._set_state(job, STATE_KEPT, 100)
             return "kept"
         target = Path(target)
+        if self._refuse_outside_output(job, target):
+            return "error"
         part = engine.part_path(target)
         last = [-1]
 
@@ -1754,7 +2003,8 @@ class ConvertWorker(BaseWorker):
             self._problem("SANS_DATE", item)
         return sc
 
-    def _copy_metadata(self, source: Path, target: Path, label: str | None = None) -> None:
+    def _copy_metadata(self, source: Path, target: Path, label: str | None = None, *,
+                       job: Job | None = None) -> None:
         """Recopie les métadonnées de la source sur une image produite (Pillow ou FFmpeg).
 
         `label` nomme la sortie dans les messages : la cible est souvent le fichier temporaire.
@@ -1769,18 +2019,33 @@ class ConvertWorker(BaseWorker):
                 self.emit_log("WARN", "ExifTool introuvable : les métadonnées des images (date, appareil, GPS) "
                                       "ne peuvent pas être recopiées.")
             return
+        if job is not None and not engine.output_parent_confined(job.output_base, target):
+            with self._lock:
+                self._metadata_skipped += 1
+            self.emit_log("ERR", f"{name} : dossier de sortie hors de la sortie (lien symbolique), "
+                                  "métadonnées non recopiées.")
+            return
         source, target = Path(source).absolute(), Path(target).absolute()
         try:
-            argfile = tags.write_argfile(engine.metadata_copy_args(source, target))
-        except (OSError, ValueError) as exc:
+            with _exiftool_source(source) as source_arg:
+                try:
+                    argfile = tags.write_argfile(engine.metadata_copy_args(source_arg, target))
+                except (OSError, ValueError) as exc:
+                    with self._lock:
+                        self._metadata_skipped += 1
+                    self.emit_log("WARN", f"{name} : copie des métadonnées impossible ({exc}).")
+                    return
+                try:
+                    res = self.run_process(tags.write_command(self._exiftool, argfile), timeout=120.0)
+                finally:
+                    self._discard(argfile)
+        except OSError as exc:
             with self._lock:
                 self._metadata_skipped += 1
             self.emit_log("WARN", f"{name} : copie des métadonnées impossible ({exc}).")
             return
-        try:
-            res = self.run_process(tags.write_command(self._exiftool, argfile), timeout=120.0)
-        finally:
-            self._discard(argfile)
+        if res.cancelled or self.is_cancelled():
+            raise CancelledError()
         ok, msg = tags.parse_write_result(res.returncode, res.stdout, res.stderr)
         if ok:
             with self._lock:
@@ -1790,7 +2055,8 @@ class ConvertWorker(BaseWorker):
                 self._metadata_skipped += 1
             self.emit_log("WARN", f"{name} : métadonnées d'origine non recopiées ({msg}).")
 
-    def _copy_location(self, source: Path, target: Path, label: str | None = None) -> None:
+    def _copy_location(self, source: Path, target: Path, label: str | None = None, *,
+                       job: Job | None = None) -> None:
         """Recopie la position GPS d'une vidéo produite (CVT-14), sans jamais bloquer la conversion.
 
         FFmpeg garde la date mais perd l'atome de position QuickTime en réencodant. ExifTool le
@@ -1800,18 +2066,31 @@ class ConvertWorker(BaseWorker):
         if self._exiftool is None or not engine.carries_location(target):
             return
         name = label or target.name
+        if job is not None and not engine.output_parent_confined(job.output_base, target):
+            with self._lock:
+                self._metadata_skipped += 1
+            self.emit_log("ERR", f"{name} : dossier de sortie hors de la sortie (lien symbolique), "
+                                  "position GPS non recopiée.")
+            return
         source, target = Path(source).absolute(), Path(target).absolute()
         try:
-            argfile = tags.write_argfile(engine.location_copy_args(source, target))
-        except (OSError, ValueError) as exc:
+            with _exiftool_source(source) as source_arg:
+                try:
+                    argfile = tags.write_argfile(engine.location_copy_args(source_arg, target))
+                except (OSError, ValueError) as exc:
+                    with self._lock:
+                        self._metadata_skipped += 1
+                    self.emit_log("WARN", f"{name} : position GPS non recopiée ({exc}).")
+                    return
+                try:
+                    res = self.run_process(tags.write_command(self._exiftool, argfile), timeout=120.0)
+                finally:
+                    self._discard(argfile)
+        except OSError as exc:
             with self._lock:
                 self._metadata_skipped += 1
             self.emit_log("WARN", f"{name} : position GPS non recopiée ({exc}).")
             return
-        try:
-            res = self.run_process(tags.write_command(self._exiftool, argfile), timeout=120.0)
-        finally:
-            self._discard(argfile)
         if res.cancelled or self.is_cancelled():
             raise CancelledError()
         if res.returncode == 0 and engine.location_unchanged(res.stdout):
@@ -1862,15 +2141,30 @@ class ConvertWorker(BaseWorker):
         final = job.final
         if sidecar is None or final is None:
             return False
+        if not engine.output_parent_confined(job.output_base, final):
+            self.emit_log("ERR", f"{final.name} : dossier de sortie hors de la sortie (lien symbolique), "
+                                  "métadonnées Takeout non écrites.")
+            self._set_state(job, STATE_ERROR)
+            return False
         if engine.path_key(final) == engine.path_key(job.item.path):
             self.emit_log("INFO", f"{final.name} : source conservée, métadonnées Takeout non écrites dans l'original.")
             return False
+        self.check_cancelled()
         entries = None
         if sidecar.has_gps and self._exiftool is not None:
             entries = self._read_entries(final)
+
+        def run_inject(cmd: list[str]):
+            res = self.run_process(cmd, timeout=120.0)
+            if res.cancelled or self.is_cancelled():
+                raise CancelledError()
+            return res
+
         outcome = tk.inject_sidecar(
             final, sidecar, tz=self._options.tz, entries=entries, exiftool=self._exiftool,
-            run=lambda cmd: self.run_process(cmd, timeout=120.0), log=self.emit_log)
+            run=run_inject, log=self.emit_log)
+        if self.is_cancelled():
+            raise CancelledError()
         if outcome.written:
             with self._lock:
                 self._meta_ok += 1

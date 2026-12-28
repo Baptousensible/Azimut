@@ -57,22 +57,34 @@ class CompareWorker(BaseWorker):
         self.check_cancelled()
         if self._compare_content:
             self._fingerprint(a, b)
-        cmp = eng.compare(a, b, compare_content=self._compare_content)
+        cmp = eng.compare(a, b, compare_content=self._compare_content,
+                          cancel=self.is_cancelled)
         diffs = len(cmp.differences())
         self.ok_count, self.error_count = len(cmp.rows) - diffs, diffs
         audit_spec: dict = {"context": "CompareWorker", "parts": []}
+        content = eng.content_summary(cmp)
+        link_parts: list = []
+        if content.links:
+            link_parts.append([
+                QT_TRANSLATE_NOOP("CompareWorker", " · {count} lien(s) symbolique(s) non vérifié(s)"),
+                {"count": content.links}])
         if self._compare_content:
-            content = eng.content_summary(cmp)
+            parts: list = []
             if content.unverified_files:
-                audit_spec = {"context": "CompareWorker", "parts": [[
+                parts.append([
                     QT_TRANSLATE_NOOP("CompareWorker", " · contenu non vérifié pour {count} fichier(s)"),
-                    {"count": content.unverified_files}]]}
+                    {"count": content.unverified_files}])
+            parts.extend(link_parts)
+            if parts:
+                audit_spec = {"context": "CompareWorker", "parts": parts}
             elif cmp.has_videos:
                 audit_spec = {"context": "CompareWorker", "parts": [[
                     QT_TRANSLATE_NOOP("CompareWorker", " · contenu vérifié (hors vidéos)"), {}]]}
             else:
                 audit_spec = {"context": "CompareWorker", "parts": [[
                     QT_TRANSLATE_NOOP("CompareWorker", " · contenu vérifié"), {}]]}
+        elif link_parts:
+            audit_spec = {"context": "CompareWorker", "parts": link_parts}
         self.set_summary(
             QT_TRANSLATE_NOOP(
                 "CompareWorker",
@@ -187,9 +199,11 @@ class CompareWorker(BaseWorker):
             try:
                 outcomes = native.digest_batch(
                     batch_paths, "full", workers=min(HASH_WORKERS, len(batch_indices)),
-                    max_full_bytes=BATCH_BYTES)
+                    max_full_bytes=BATCH_BYTES, cancel=self.is_cancelled)
             except Exception:               # noqa: BLE001 - l'extension ne doit jamais bloquer l'audit
                 outcomes = None
+            if outcomes is None and self.is_cancelled():
+                self.check_cancelled()
             if outcomes is None:
                 for task_index in batch_indices:
                     results[task_index] = self._hash_task(tasks[task_index])
@@ -257,11 +271,24 @@ class CompareWorker(BaseWorker):
                     continue
                 key = (folder, kind, digest)
                 bucket[key] = bucket.get(key, 0) + 1
+        # Un dossier sans image en surnombre d'un côté ne peut produire aucune paire :
+        # inutile de décoder ses images. Le vis-à-vis doit être en surnombre des deux côtés.
+        surplus_folders: list[set[str]] = [set(), set()]
+        for index in (0, 1):
+            mine, theirs = counts[index], counts[1 - index]
+            by_folder: dict[str, list[tuple[tuple[str, str, str], int]]] = {}
+            for key, amount in mine.items():
+                by_folder.setdefault(key[0], []).append((key, amount))
+            for folder, entries in by_folder.items():
+                surplus = sum(max(0, amount - theirs.get(key, 0)) for key, amount in entries)
+                if surplus > 0:
+                    surplus_folders[index].add(folder)
+        shared_folders = surplus_folders[0] & surplus_folders[1]
         candidates: list[tuple[eng.Structure, str, str, str]] = []
         for index, structure in enumerate((a, b)):
             mine, theirs = counts[index], counts[1 - index]
             for folder, kind, name in eng.iter_files(structure):
-                if kind != eng.FILE_KIND_IMAGES:
+                if kind != eng.FILE_KIND_IMAGES or folder not in shared_folders:
                     continue
                 digest = (structure.digests or {}).get(folder, {}).get(kind, {}).get(name)
                 if not digest or digest.startswith("\x00"):

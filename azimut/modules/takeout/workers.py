@@ -38,17 +38,21 @@ def _unique_paths(paths: Sequence[Path]) -> list[Path]:
 
 
 def _common_roots(paths: Sequence[Path]) -> list[Path]:
-    """Ancêtre commun par volume (au mieux) : verrouillage des anciens lots sans racines."""
-    by_anchor: dict[str, list[str]] = {}
-    for path in paths:
-        by_anchor.setdefault(path.anchor, []).append(str(path.parent))
-    roots: list[Path] = []
-    for parts in by_anchor.values():
-        try:
-            roots.append(Path(os.path.commonpath(parts)))
-        except ValueError:                              # volumes différents : verrou par dossier
-            roots.extend(Path(p) for p in parts)
-    return _unique_paths(roots)
+    """Dossiers parents à verrouiller quand un lot n'a pas de racines mémorisées.
+
+    Ne jamais remonter jusqu'à « / » (ou la racine d'un volume) : sur POSIX, deux fichiers
+    sous /home et /media partageraient sinon le verrou de la racine du système.
+    """
+    return _unique_paths([Path(path).parent for path in paths])
+
+
+def _record_problem(path: Path, rec: dict) -> str | None:
+    """Erreur de format signalée par ExifTool pour ce fichier, ou None si lisible."""
+    if not isinstance(rec, dict):
+        return "Lecture impossible."
+    if any(k in rec for k in ("Error", "ExifTool:Error", "File:FileType", "File:FileTypeExtension")):
+        return tags.record_error(path, rec)
+    return None
 
 
 @dataclass
@@ -72,6 +76,7 @@ class _PendingOp:
     before: dict
     unrestorable: list[str]
     record: dict
+    force_backup: bool = False
 
 
 class AnalyzeWorker(BaseWorker):                          # pas besoin d'ExifTool pour analyser
@@ -230,7 +235,7 @@ class ApplyWorker(ExifToolWorker):
         return self.result
 
     def _lock_roots(self, todo: Sequence[tuple[int, eng.TakeoutItem]]) -> list[Path]:
-        """Dossiers verrouillés : les racines analysées, sinon un ancêtre commun par volume."""
+        """Dossiers verrouillés : les racines analysées, sinon les dossiers parents des fichiers."""
         if self._roots:
             return _unique_paths(self._roots)
         return _common_roots([item.path for _i, item in todo])
@@ -291,12 +296,17 @@ class ApplyWorker(ExifToolWorker):
                 return prepared
             self.emit_log("WARN", "Lecture groupée impossible : lecture fichier par fichier.")
             records = [self._read_one_record(path) for _i, path, _s in to_read]
-        for (idx, _path, state), rec in zip(to_read, records, strict=False):
+        for (idx, path, state), rec in zip(to_read, records, strict=False):
             if not rec:
                 prepared[idx] = None
             else:
-                state.entries = tags.parse_entries(rec)
-                prepared[idx] = state
+                problem = _record_problem(path, rec)
+                if problem:
+                    state.problem = problem
+                    prepared[idx] = state
+                else:
+                    state.entries = tags.parse_entries(rec)
+                    prepared[idx] = state
         return prepared
 
     def _read_one_record(self, path: Path) -> dict | None:
@@ -345,6 +355,11 @@ class ApplyWorker(ExifToolWorker):
                 self.error_count += 1
                 self.emit_log("ERR", f"{path.name} : modifié pendant le traitement, relecture impossible.")
                 return eng.STATE_ERROR, "Fichier modifié pendant le traitement : relecture impossible."
+            problem = _record_problem(path, rec)
+            if problem:
+                self.error_count += 1
+                self.emit_log("ERR", f"{path.name} : {problem}")
+                return eng.STATE_ERROR, problem
             self.emit_log("WARN", f"{path.name} : modifié entre la lecture et l'écriture, relu.")
             state = _ReadState(tags.parse_entries(rec), st.st_mtime, st.st_atime,
                                pre=tags.fingerprint_from_stat(st))
@@ -371,12 +386,14 @@ class ApplyWorker(ExifToolWorker):
                 self.error_count += 1
                 self.emit_log("ERR", f"{path.name} : {problem}")
                 return eng.STATE_ERROR, problem
-            before, unrestorable = tags.snapshot_before(state.entries, resolved)
+            snapshot_entries = self.snapshot_entries_for(path, state.entries, resolved)
+            before, unrestorable = tags.snapshot_before(snapshot_entries, resolved)
+            force_backup = tags.deletes_structured_xmp(snapshot_entries, resolved)
         else:
-            before, unrestorable = {}, []
+            before, unrestorable, force_backup = {}, [], False
         record = tags.snapshot_record(path, state.mtime, before, unrestorable,
                                        atime=state.atime, pre=state.pre)
-        return _PendingOp(idx, item, state, plan, args, before, unrestorable, record)
+        return _PendingOp(idx, item, state, plan, args, before, unrestorable, record, force_backup)
 
     def _execute(self, op: _PendingOp, records: list[dict],
                  lock_roots: Sequence[Path]) -> tuple[str, str]:
@@ -404,6 +421,11 @@ class ApplyWorker(ExifToolWorker):
                 self.error_count += 1
                 self.emit_log("ERR", f"{path.name} : modifié pendant le traitement, relecture impossible.")
                 return eng.STATE_ERROR, "Fichier modifié pendant le traitement : relecture impossible."
+            problem = _record_problem(path, rec)
+            if problem:
+                self.error_count += 1
+                self.emit_log("ERR", f"{path.name} : {problem}")
+                return eng.STATE_ERROR, problem
             self.emit_log("WARN", f"{path.name} : modifié entre la lecture et l'écriture, relu.")
             new_state = _ReadState(tags.parse_entries(rec), st.st_mtime, st.st_atime,
                                    pre=tags.fingerprint_from_stat(st))
@@ -423,7 +445,7 @@ class ApplyWorker(ExifToolWorker):
         records.append(op.record)
         if op.args:
             try:
-                ok, msg = self.write_tags(path, op.args, backup=self._options.backup)
+                ok, msg = self.write_tags(path, op.args, backup=self._options.backup or op.force_backup)
             except CancelledError:
                 after = tags.file_fingerprint(path)
                 if after is not None and not tags.fingerprint_matches(op.state.pre, after):
@@ -568,7 +590,7 @@ class TakeoutUndoWorker(UndoWorker):
             paths = [Path(raw) for raw in roots if isinstance(raw, str) and raw]
             if paths:
                 return _unique_paths(paths)
-        # Ancien enregistrement sans racines : ancêtre commun par volume (au mieux).
+        # Ancien enregistrement sans racines : verrouillage des dossiers parents.
         paths = [Path(item["path"]) for item in rec.get("files", [])
                  if isinstance(item, dict) and isinstance(item.get("path"), str) and item["path"]]
         return _common_roots(paths)

@@ -107,6 +107,7 @@ def test_apply_update_rechecks_the_installer_after_the_wait(tmp_path, monkeypatc
 
     def replace_during_wait(_pid):
         installer.write_bytes(b"replace pendant la fermeture")
+        return True
 
     monkeypatch.setattr(cli, "_wait_for_process_exit", replace_during_wait)
     monkeypatch.setattr(os, "startfile", lambda path: launched.append(path), raising=False)
@@ -135,7 +136,7 @@ def test_apply_portable_update_replaces_after_wait(tmp_path, monkeypatch):
     size = archive.stat().st_size
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     monkeypatch.setattr("azimut.core.paths.update_cache_dir", lambda: cache)
-    monkeypatch.setattr(cli, "_wait_for_process_exit", lambda _pid: None)
+    monkeypatch.setattr(cli, "_wait_for_process_exit", lambda _pid: True)
     launched: list[str] = []
     monkeypatch.setattr(os, "startfile", lambda path: launched.append(path), raising=False)
     assert cli.main([
@@ -147,6 +148,170 @@ def test_apply_portable_update_replaces_after_wait(tmp_path, monkeypatch):
     assert not archive.parent.exists()
     outcome = read_update_outcome(cache)
     assert outcome is not None and outcome["status"] == "done"
+
+
+def test_apply_portable_update_aborts_when_azimut_does_not_exit(tmp_path, monkeypatch):
+    cache = tmp_path / "cache updates"
+    archive = cache / "0.3.0" / "update.zip"
+    archive.parent.mkdir(parents=True)
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("Azimut/Azimut.exe", b"x")
+    install_root = tmp_path / "Azimut"
+    install_root.mkdir()
+    target = install_root / "Azimut.exe"
+    target.write_bytes(b"ancien")
+    size = archive.stat().st_size
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    monkeypatch.setattr("azimut.core.paths.update_cache_dir", lambda: cache)
+    monkeypatch.setattr(cli, "_wait_for_process_exit", lambda _pid: False)
+    calls: list[object] = []
+    monkeypatch.setattr(updates, "apply_zip_update", lambda *a, **k: calls.append(a))
+    assert cli.main([
+        "--apply-portable-update", str(archive), str(os.getpid()), str(size), digest,
+        "0.3.0", str(target), str(install_root),
+    ]) == 1
+    assert calls == []
+    assert archive.is_file() and target.read_bytes() == b"ancien"
+
+
+def test_apply_package_update_aborts_when_azimut_does_not_exit(tmp_path, monkeypatch):
+    cache, package, args, launched, executable = _package_update_args(tmp_path, monkeypatch)
+    monkeypatch.setattr(cli, "_wait_for_process_exit", lambda _pid: False)
+    called: list[object] = []
+    monkeypatch.setattr(updates, "install_system_package", lambda *a, **k: called.append(a))
+    assert cli.main(args) == 1
+    assert called == []
+    assert launched == []
+    assert package.is_file()
+
+
+def test_apply_package_update_does_not_relaunch_before_wait_returns(tmp_path, monkeypatch):
+    cache, package, args, launched, executable = _package_update_args(tmp_path, monkeypatch)
+    package.write_bytes(b"paquet altere")
+    events: list[str] = []
+
+    def wait_then_return(_pid):
+        assert launched == []
+        events.append("wait")
+        return True
+
+    monkeypatch.setattr(cli, "_wait_for_process_exit", wait_then_return)
+    assert cli.main(args) == 2
+    assert events == ["wait"]
+    assert launched == [executable]
+
+
+def test_apply_package_update_abandons_when_instance_lock_is_held(tmp_path, monkeypatch):
+    from PySide6.QtCore import QLockFile
+
+    from azimut.core.paths import user_cache_dir
+
+    cache, package, args, launched, executable = _package_update_args(tmp_path, monkeypatch)
+    lock = QLockFile(str(user_cache_dir() / "azimut.lock"))
+    assert lock.tryLock(100)
+    called: list[object] = []
+    monkeypatch.setattr(updates, "install_system_package", lambda *a, **k: called.append(a))
+    try:
+        assert cli.main(args) == 1
+    finally:
+        lock.unlock()
+    assert called == []
+    assert launched == []
+    assert package.is_file()
+
+
+def test_apply_package_update_releases_instance_lock_before_relaunch(tmp_path, monkeypatch):
+    from PySide6.QtCore import QLockFile
+
+    from azimut.core.paths import user_cache_dir
+
+    cache, package, args, launched, executable = _package_update_args(tmp_path, monkeypatch)
+    available: list[bool] = []
+
+    def launch(path):
+        probe = QLockFile(str(user_cache_dir() / "azimut.lock"))
+        got = probe.tryLock(100)
+        available.append(got)
+        if got:
+            probe.unlock()
+        launched.append(Path(path))
+        return True
+
+    monkeypatch.setattr(cli, "_launch_detached", launch)
+    monkeypatch.setattr(updates, "install_system_package", lambda *a, **k: None)
+    assert cli.main(args) == 0
+    assert available == [True]
+    assert launched == [executable]
+
+
+def test_apply_package_update_releases_instance_lock_before_relaunch_on_failure(
+        tmp_path, monkeypatch):
+    from PySide6.QtCore import QLockFile
+
+    from azimut.core.paths import user_cache_dir
+
+    cache, package, args, launched, executable = _package_update_args(tmp_path, monkeypatch)
+    package.write_bytes(b"paquet altere")
+    available: list[bool] = []
+
+    def launch(path):
+        probe = QLockFile(str(user_cache_dir() / "azimut.lock"))
+        got = probe.tryLock(100)
+        available.append(got)
+        if got:
+            probe.unlock()
+        launched.append(Path(path))
+        return True
+
+    monkeypatch.setattr(cli, "_launch_detached", launch)
+    assert cli.main(args) == 2
+    assert available == [True]
+    assert launched == [executable]
+
+
+def test_run_module_is_refused_while_another_instance_holds_the_lock(monkeypatch):
+    from PySide6.QtCore import QLockFile
+
+    from azimut.core.paths import user_cache_dir
+    from azimut.ui import app as app_module
+
+    lock = QLockFile(str(user_cache_dir() / "azimut.lock"))
+    assert lock.tryLock(100)
+    called: list[object] = []
+    monkeypatch.setattr(app_module, "run_module", lambda *a: called.append(a) or 0)
+    try:
+        assert cli._run_module("convert", []) == 0
+    finally:
+        lock.unlock()
+    assert called == []
+
+
+def test_wait_for_process_exit_windows_uses_wait_object_result(monkeypatch):
+    import ctypes
+
+    class FakeKernel:
+        @staticmethod
+        def OpenProcess(_access, _inherit, _pid):
+            return 7
+
+        @staticmethod
+        def WaitForSingleObject(_handle, _milliseconds):
+            return 0x102                                 # WAIT_TIMEOUT
+
+        @staticmethod
+        def CloseHandle(_handle):
+            return 1
+
+    monkeypatch.setattr(ctypes, "windll", SimpleNamespace(kernel32=FakeKernel),
+                        raising=False)
+    monkeypatch.setattr(cli.sys, "platform", "win32")
+    assert cli._wait_for_process_exit(42, timeout=0.01) is False
+    monkeypatch.setattr(FakeKernel, "WaitForSingleObject", staticmethod(lambda _h, _ms: 0))
+    assert cli._wait_for_process_exit(42, timeout=0.01) is True
+
+
+def test_wait_for_process_exit_reports_a_live_process():
+    assert cli._wait_for_process_exit(os.getpid(), timeout=0.05) is False
 
 
 def test_check_updates_does_not_claim_up_to_date_for_an_ignored_release(
@@ -174,7 +339,8 @@ def _package_update_args(tmp_path, monkeypatch, kind: str = "rpm", *, downgrade:
     executable = tmp_path / "Azimut"
     executable.write_bytes(b"binaire")
     monkeypatch.setattr("azimut.core.paths.update_cache_dir", lambda: cache)
-    monkeypatch.setattr(cli, "_wait_for_process_exit", lambda _pid: None)
+    monkeypatch.setattr(cli, "_wait_for_process_exit", lambda _pid: True)
+    monkeypatch.setattr(updates, "installed_package_version", lambda _kind: None)
     launched: list[Path] = []
     monkeypatch.setattr(cli, "_launch_detached",
                         lambda path: launched.append(Path(path)) or True)
@@ -219,6 +385,67 @@ def test_apply_package_update_passes_the_downgrade_flag(tmp_path, monkeypatch, c
     assert launched == [executable]
     outcome = read_update_outcome(cache)
     assert outcome is not None and outcome["status"] == "done"
+
+
+def test_apply_package_update_verifies_package_once(tmp_path, monkeypatch):
+    cache, package, args, launched, executable = _package_update_args(tmp_path, monkeypatch)
+    calls: list[Path] = []
+    original = updates.verify_file
+
+    def counting(path, size, digest):
+        calls.append(Path(path))
+        return original(path, size, digest)
+
+    monkeypatch.setattr(updates, "verify_file", counting)
+    monkeypatch.setattr(updates, "install_system_package", lambda *a, **k: None)
+    assert cli.main(args) == 0
+    assert calls == [package.resolve()]
+
+
+def test_apply_portable_update_verifies_archive_once(tmp_path, monkeypatch):
+    cache = tmp_path / "cache updates"
+    archive = cache / "0.3.0" / "update.zip"
+    archive.parent.mkdir(parents=True)
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("Azimut/Azimut.exe", b"x")
+    install_root = tmp_path / "Azimut"
+    install_root.mkdir()
+    target = install_root / "Azimut.exe"
+    target.write_bytes(b"ancien")
+    size = archive.stat().st_size
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    monkeypatch.setattr("azimut.core.paths.update_cache_dir", lambda: cache)
+    monkeypatch.setattr(cli, "_wait_for_process_exit", lambda _pid: True)
+    calls: list[Path] = []
+    original = updates.verify_file
+
+    def counting(path, size, digest):
+        calls.append(Path(path))
+        return original(path, size, digest)
+
+    monkeypatch.setattr(updates, "verify_file", counting)
+    monkeypatch.setattr(updates, "apply_zip_update",
+                        lambda *a, **k: install_root / "Azimut.exe")
+    monkeypatch.setattr(os, "startfile", lambda _path: None, raising=False)
+    assert cli.main([
+        "--apply-portable-update", str(archive), str(os.getpid()), str(size), digest,
+        "0.3.0", str(target), str(install_root),
+    ]) == 0
+    assert calls == [archive.resolve()]
+
+
+def test_apply_package_update_rejects_an_unexpected_installed_version(tmp_path, monkeypatch):
+    cache, package, args, launched, executable = _package_update_args(tmp_path, monkeypatch)
+    monkeypatch.setattr(updates, "installed_package_version", lambda _kind: "9.9.9")
+    monkeypatch.setattr(updates, "install_system_package", lambda *a, **k: None)
+    from azimut.core.updates import write_update_outcome
+
+    write_update_outcome(cache, "0.3.0", "started")
+    assert cli.main(args) == 1
+    assert launched == [executable]
+    outcome = read_update_outcome(cache)
+    assert outcome is not None and outcome["status"] == "failed"
+    assert outcome["message"] == "apply_version_mismatch"
 
 
 def test_apply_package_update_rejects_an_unknown_trailing_flag(tmp_path, monkeypatch, capsys):

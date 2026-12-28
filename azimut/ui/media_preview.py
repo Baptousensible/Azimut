@@ -4,6 +4,7 @@ from __future__ import annotations
 import os  # noqa: F401 - les tests peuvent remplacer media_preview.os
 import subprocess
 import sys
+import threading
 import time
 import uuid
 import warnings
@@ -171,6 +172,8 @@ def _load_image_file(path: Path, size: int) -> QImage | None:
 _PREVIEW_POLL = 0.1                                  # granularité d'annulation
 _PREVIEW_KILL_GRACE = 1.0                            # délai après SIGTERM avant SIGKILL
 _PREVIEW_TASKKILL_TIMEOUT = 5.0                      # délai laissé à taskkill sous Windows
+_RELEASE_TIMEOUT = 2.0                               # attente bornée de libération du fichier
+_FRAME_MIN_INTERVAL = 0.033                          # ~30 images/s pendant la lecture
 
 
 def _kill_preview_tree(proc: subprocess.Popen) -> None:
@@ -197,6 +200,7 @@ def _run_preview(cmd: list[str], *, timeout: float = 20.0,
     except OSError as exc:
         log.debug("Aperçu : lancement impossible (%s)", exc)
         return False
+    proctree.remember_group(proc)
     deadline = time.monotonic() + timeout
     try:
         while proc.poll() is None:
@@ -290,24 +294,43 @@ def _render_pdf_qtpdf(path: Path, size: int) -> QImage | None:
         doc.close()
 
 
+def _has_pdf_header(path: Path) -> bool:
+    """Vrai si le fichier commence réellement par l'en-tête PDF ``%PDF-``."""
+    try:
+        with open(path, "rb") as handle:
+            return handle.read(5) == b"%PDF-"
+    except OSError:
+        return False
+
+
 def _render_pdf_external(path: Path, size: int,
                          is_current: Callable[[], bool] = lambda: True) -> QImage | None:
     """Première page via un outil système : QtPdf n'est pas livré avec PySide6-Essentials.
 
-    Poppler puis Ghostscript puis ImageMagick, dans cet ordre ; le premier outil disponible
-    qui produit une image gagne. Aucun n'est requis pour le reste de l'application.
+    Poppler puis Ghostscript, dans cet ordre ; le premier outil disponible qui produit une
+    image gagne. Aucun n'est requis pour le reste de l'application. Un faux PDF (SVG/MVG
+    renommé) ne doit jamais atteindre ces outils, et tous rendent une image bornée à ``size``.
     """
+    if not _has_pdf_header(path):
+        log.debug("Aperçu PDF refusé (en-tête absent) : %s", path)
+        return None
     tmp_png = user_cache_dir() / f"preview_{uuid.uuid4().hex}.png"
     prefix = tmp_png.with_suffix("")
-    commands: tuple[tuple[str, list[str]], ...] = (
+    gs_args = ["-q", "-dNOPAUSE", "-dBATCH", "-dSAFER", "-sDEVICE=png16m", "-dFirstPage=1",
+               "-dLastPage=1", "-r96", f"-g{size}x{size}", "-dFIXEDMEDIA", "-dPDFFitPage",
+               f"-sOutputFile={tmp_png}", str(path)]
+    commands: list[tuple[str, list[str]]] = [
         ("pdftoppm", ["-f", "1", "-l", "1", "-scale-to", str(size), "-png", "-singlefile",
                       str(path), str(prefix)]),
         ("pdftocairo", ["-f", "1", "-l", "1", "-scale-to", str(size), "-png", "-singlefile",
                         str(path), str(prefix)]),
-        ("gs", ["-q", "-dNOPAUSE", "-dBATCH", "-dSAFER", "-sDEVICE=png16m", "-dFirstPage=1",
-                "-dLastPage=1", "-r96", f"-sOutputFile={tmp_png}", str(path)]),
-        ("magick", ["-density", "96", f"{path}[0]", "-background", "white", "-flatten", str(tmp_png)]),
-    )
+    ]
+    if sys.platform == "win32":
+        commands.append(("gswin64c", gs_args))
+    else:
+        # ImageMagick peut déléguer un PDF à un Ghostscript sans borne de dimensions :
+        # on ne l'emploie pas du tout pour les PDF, gs étant borné ci-dessus.
+        commands.append(("gs", gs_args))
     try:
         for name, args in commands:
             if not is_current():
@@ -331,15 +354,23 @@ def _render_pdf_external(path: Path, size: int,
     return None
 
 
+def _pdf_unavailable_text(path: Path) -> str:
+    return QCoreApplication.translate(
+        "Widgets", "PDF\n{name}\n(aperçu indisponible : installez poppler ou Ghostscript)").format(
+            name=path.name)
+
+
 def _load_pdf_page(path: Path, size: int,
                    is_current: Callable[[], bool] = lambda: True) -> tuple[QImage | None, str]:
     """Première page d'un PDF : QtPdf si présent, sinon un moteur système."""
+    if not _has_pdf_header(path):
+        log.debug("Aperçu PDF refusé (en-tête absent) : %s", path)
+        return None, _pdf_unavailable_text(path)
     image = _render_pdf_qtpdf(path, size)
     if image is None or image.isNull():
         image = _render_pdf_external(path, size, is_current)
     if image is None or image.isNull():
-        return None, QCoreApplication.translate("Widgets", "PDF\n{name}\n(aperçu indisponible : installez poppler ou Ghostscript)").format(
-            name=path.name)
+        return None, _pdf_unavailable_text(path)
     flat = QImage(image.size(), QImage.Format.Format_ARGB32)
     flat.fill(Qt.GlobalColor.white)                      # les PDF sont transparents : fond blanc
     painter = QPainter(flat)
@@ -371,7 +402,7 @@ def _load_text_snippet(path: Path) -> tuple[QImage | None, str]:
         try:
             import json
             text = json.dumps(json.loads(text), indent=2, ensure_ascii=False)
-        except ValueError as exc:                      # JSON invalide : on montre le texte tel quel
+        except (ValueError, RecursionError) as exc:   # JSON invalide : on montre le texte tel quel
             log.debug("JSON d'aperçu invalide, texte brut conservé : %s", exc)
     lines = text.splitlines()
     shown = lines[:TEXT_PREVIEW_LINES]
@@ -445,24 +476,53 @@ class _PreviewSignals(QObject):
     done = Signal(int, object, str)                   # (jeton, QImage | None, texte)
 
 
+def _start_tracked_task(tasks: list["_PreviewTask"], task: "_PreviewTask") -> None:
+    tasks[:] = [item for item in tasks if not item.finished.is_set()]
+    tasks.append(task)
+
+
+def _wait_tracked_tasks(tasks: list["_PreviewTask"], timeout: float) -> None:
+    deadline = time.monotonic() + max(0.0, timeout)
+    for task in [item for item in tasks if item.started.is_set()]:
+        task.finished.wait(max(0.0, deadline - time.monotonic()))
+    tasks[:] = [item for item in tasks if not item.finished.is_set()]
+
+
 class _PreviewTask(QRunnable):
     def __init__(self, token_: int, path: Path, size: int, signals: _PreviewSignals,
-                 is_current: Callable[[], bool]) -> None:
+                 is_current: Callable[[], bool],
+                 finished: threading.Event | None = None) -> None:
         super().__init__()
         self.setAutoDelete(True)
         self._token, self._path, self._size = token_, path, size
         self._signals, self._is_current = signals, is_current
+        self.started = threading.Event()
+        self.finished = finished if finished is not None else threading.Event()
 
     def run(self) -> None:
-        if not self._is_current():
-            return
-        image, text = load_preview(self._path, self._size, self._is_current)
-        if not self._is_current():
-            return
+        self.started.set()
         try:
-            self._signals.done.emit(self._token, image, text)
-        except RuntimeError as exc:                    # widget détruit entre-temps
-            log.debug("Émission d'aperçu ignorée : %s", exc)
+            if not self._is_current():
+                return
+            try:
+                image, text = load_preview(self._path, self._size, self._is_current)
+            except Exception:                          # une tâche ne doit jamais rester muette
+                log.exception("Chargement d'aperçu impossible : %s", self._path)
+                image, text = None, _unavailable()
+            if not self._is_current():
+                return
+            try:
+                self._signals.done.emit(self._token, image, text)
+            except RuntimeError as exc:                # widget détruit entre-temps
+                log.debug("Émission d'aperçu ignorée : %s", exc)
+        except Exception:                              # dernier rempart : always emit/hide failure
+            log.exception("Aperçu impossible : %s", self._path)
+            try:
+                self._signals.done.emit(self._token, None, _unavailable())
+            except Exception as exc:                   # widget détruit entre-temps
+                log.debug("Émission d'aperçu ignorée : %s", exc)
+        finally:
+            self.finished.set()
 
 
 def _clock(ms: int) -> str:
@@ -585,6 +645,9 @@ class VideoPreview(QWidget):
         self._failed = False
         self._cover_token = 0
         self._fallback_token = 0
+        self._last_frame_time = 0.0
+        self._force_next_frame = True
+        self._tasks: list[_PreviewTask] = []
         self._player = self._audio = self._sink = None
         # Image fixe de repli quand Qt ne décode aucune image (AV1 notamment).
         self._poster_signals = _PreviewSignals(self)
@@ -711,6 +774,8 @@ class VideoPreview(QWidget):
         self._style()
         # Méthode liée : la connexion tombe avec le widget, sans garder un lambda en vie.
         connect_theme(self, self._style)
+        # Une méthode liée serait coupée avec le récepteur avant l'émission du signal.
+        self.destroyed.connect(lambda *_args, widget=self: widget._invalidate_on_destroy())
         self._place()
 
     # ── API ──────────────────────────────────────────────────────────────────
@@ -741,6 +806,8 @@ class VideoPreview(QWidget):
         self._fallback_token += 1
         self._cover_token += 1
         self._got_frame = False
+        self._last_frame_time = 0.0
+        self._force_next_frame = True
         self._frame_timer.stop()
         self._notice.hide()
         self.play_btn.setEnabled(True)
@@ -754,8 +821,8 @@ class VideoPreview(QWidget):
         self._player.pause()
         if self._is_audio:
             token = self._cover_token                     # pochette intégrée, chargée sans bloquer l'interface
-            _pool().start(_PreviewTask(token, self._source, self._size, self._cover_signals,
-                                       lambda t=token: self._cover_token == t))
+            self._start_task(token, self._source, self._cover_signals,
+                             lambda t=token: self._cover_token == t)
         else:
             # Laisse le temps à Qt de produire une première image ; sinon on passe au repli ffmpeg.
             self._frame_timer.start(2000)
@@ -785,6 +852,8 @@ class VideoPreview(QWidget):
         self._got_frame = False
         self._fallback_token += 1
         self._cover_token += 1                            # une pochette en cours de chargement devient périmée
+        self._last_frame_time = 0.0
+        self._force_next_frame = True
         self._frame_timer.stop()
         self._notice.hide()
         self.view.setPixmap(QPixmap())
@@ -878,9 +947,33 @@ class VideoPreview(QWidget):
             self.view.setPixmap(QPixmap.fromImage(fitted))
         # sans pochette : le nom du fichier reste affiché
 
+    def _start_task(self, token_: int, path: Path, signals: _PreviewSignals,
+                    is_current: Callable[[], bool]) -> None:
+        """Lance une tâche d'aperçu et garde son événement de fin pour ``release()``."""
+        task = _PreviewTask(token_, path, self._size, signals, is_current)
+        _start_tracked_task(self._tasks, task)
+        _pool().start(task)
+
+    def wait_for_tasks(self, timeout: float = _RELEASE_TIMEOUT) -> None:
+        """Attend (au plus ``timeout`` s) les seules tâches déjà démarrées, pour libérer le fichier."""
+        self._fallback_token += 1
+        self._cover_token += 1
+        _wait_tracked_tasks(self._tasks, timeout)
+
+    def _invalidate_on_destroy(self, *_args) -> None:
+        self._fallback_token += 1
+        self._cover_token += 1
+
     def _on_frame(self, frame: object) -> None:
         if self._is_audio:
             return                                        # la pochette reste affichée
+        playing = self.is_playing()
+        now = time.monotonic()
+        if (playing and not self._force_next_frame
+                and now - self._last_frame_time < _FRAME_MIN_INTERVAL):
+            return                                        # cadence bornée ~30 i/s pendant la lecture
+        self._force_next_frame = False
+        self._last_frame_time = now
         image = frame.toImage()
         if image.isNull():
             return
@@ -889,8 +982,10 @@ class VideoPreview(QWidget):
         self._notice.hide()
         # Même largeur que la vignette d'une photo : l'image remplit la case (letterbox 16:9),
         # sans marge interne qui la faisait paraître plus petite que la photo.
+        transform = (Qt.TransformationMode.FastTransformation if playing
+                     else Qt.TransformationMode.SmoothTransformation)
         scaled = image.scaled(self.view.width(), self.view.height(),
-                              Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+                              Qt.AspectRatioMode.KeepAspectRatio, transform)
         self.view.setPixmap(QPixmap.fromImage(scaled))
 
     def _check_video_frames(self) -> None:
@@ -901,9 +996,8 @@ class VideoPreview(QWidget):
         # On retire tout de suite « Chargement… » : au pire l'extraction échoue et ce texte reste.
         self.view.setText(_unavailable())
         token = self._fallback_token
-        task = _PreviewTask(token, self._source, self._size, self._poster_signals,
-                            lambda: token == self._fallback_token and not self._got_frame)
-        _pool().start(task)
+        self._start_task(token, self._source, self._poster_signals,
+                         lambda: token == self._fallback_token and not self._got_frame)
 
     def _on_poster_loaded(self, token_: int, image: object, text: str) -> None:
         """Repli : image fixe ffmpeg + explication, au lieu d'un « Chargement… » sans fin."""
@@ -937,6 +1031,7 @@ class VideoPreview(QWidget):
         playing = state == QMediaPlayer.PlaybackState.PlayingState
         self._set_play_icon(playing)
         self.play_btn.setToolTip(self.tr("Mettre en pause") if playing else self.tr("Lire"))
+        self._force_next_frame = True
         if playing:
             self.playbackStarted.emit()
 
@@ -951,13 +1046,16 @@ class VideoPreview(QWidget):
 
     def _drag_start(self) -> None:
         self._dragging = True
+        self._force_next_frame = True
 
     def _drag_end(self) -> None:
         self._dragging = False
+        self._force_next_frame = True
         if self._player is not None:
             self._player.setPosition(self.slider.value())
 
     def _seek(self, value: int) -> None:
+        self._force_next_frame = True
         self.time_label.setText(f"{_clock(value)} / {_clock(self.slider.maximum())}")
 
 
@@ -975,6 +1073,7 @@ class OpenFileButton(QPushButton):
         super().__init__(parent)
         self._path: Path | None = None
         self._target: Path | None = None
+        self._reveal = False
         self.setToolTip(self.tr("Ouvre le fichier sélectionné dans l'application associée du système "
                                 "(lecteur vidéo, visionneuse d'images, lecteur PDF…)."))
         self.clicked.connect(self._open)
@@ -986,30 +1085,93 @@ class OpenFileButton(QPushButton):
     def set_path(self, path: Path | str | None) -> None:
         """Fichier à ouvrir ; `None` grise le bouton."""
         self._path = Path(path) if path else None
-        self._target = self._resolve(self._path)
-        self.setEnabled(self._target is not None)
-        if self._target is not None and self._target != self._path:
-            self.setText(self.tr("Afficher le dossier"))
+        open_target = self._resolve_openable(self._path)
+        if open_target is not None:
+            self._target = open_target
+            self._reveal = False
         else:
-            self.setText(self.tr("Ouvrir dans une application"))
+            self._target = self._resolve_reveal(self._path)
+            self._reveal = True
+        self.setEnabled(self._target is not None)
+        self.setText(self.tr("Afficher le dossier") if self._reveal and self._target is not None
+                     else self.tr("Ouvrir dans une application"))
+
+    @staticmethod
+    def _resolve_openable(path: Path | None) -> Path | None:
+        """Cible réelle (liens résolus) à ouvrir, ou None si son type n'est pas autorisé."""
+        if path is None:
+            return None
+        try:
+            target = path.resolve(strict=True)
+        except (OSError, RuntimeError):
+            return None
+        try:
+            if target.is_file() and target.suffix.lower() in OPENABLE_EXTS:
+                return target
+        except OSError:
+            return None
+        return None
+
+    @staticmethod
+    def _resolve_reveal(path: Path | None) -> Path | None:
+        if path is None:
+            return None
+        try:
+            parent = path.parent
+            return parent if parent.is_dir() else None
+        except OSError:
+            return None
 
     @staticmethod
     def _resolve(path: Path | None) -> Path | None:
-        if path is None:
-            return None
-        if path.is_file() and path.suffix.lower() in OPENABLE_EXTS:
-            return path
-        return path.parent if path.parent.is_dir() else None
+        """Cible réelle ouvrable, sinon dossier parent à révéler (jamais un lien non autorisé)."""
+        target = OpenFileButton._resolve_openable(path)
+        if target is not None:
+            return target
+        return OpenFileButton._resolve_reveal(path)
+
+    @staticmethod
+    def _reveal_in_finder(path: Path) -> bool:
+        """Révèle le fichier dans le Finder sans jamais ouvrir son dossier parent (paquet .app)."""
+        exe = find_system_tool("open", allow_local=True) or "/usr/bin/open"
+        try:
+            result = subprocess.run(
+                [exe, "-R", str(path)], timeout=5, stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        except (OSError, subprocess.SubprocessError) as exc:
+            log.debug("Révélation Finder impossible (%s) : %s", path, exc)
+            return False
+        return getattr(result, "returncode", 0) == 0
 
     def _open(self) -> None:
-        if self._target is None:
+        path = self._path
+        if path is None:
             return
-        if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._target))):
-            self.failed.emit(self.tr("Impossible d'ouvrir : {target}").format(target=self._target))
+        # Le fichier a pu être remplacé depuis la sélection : on refait le contrôle ici.
+        open_target = self._resolve_openable(path)
+        if open_target is not None:
+            self._target = open_target
+            self._reveal = False
+            ok = QDesktopServices.openUrl(QUrl.fromLocalFile(str(open_target)))
+            failure_path = open_target
+        else:
+            self._target = self._resolve_reveal(path)
+            self._reveal = True
+            self.setEnabled(self._target is not None)
+            if self._target is None:
+                return
+            self.setText(self.tr("Afficher le dossier"))
+            failure_path = self._target
+            if sys.platform == "darwin":
+                ok = self._reveal_in_finder(path)
+            else:
+                ok = QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._target)))
+        if not ok:
+            self.failed.emit(self.tr("Impossible d'ouvrir : {target}").format(target=failure_path))
             plain_message(self.parentWidget(), QMessageBox.Icon.Warning,
                           self.tr("Ouverture impossible"),
                           self.tr("Aucune application n'est associée à ce fichier :\n{name}").format(
-                              name=self._target.name))
+                              name=failure_path.name))
 
 
 class ImagePreview(QWidget):
@@ -1020,6 +1182,7 @@ class ImagePreview(QWidget):
         self._size = size
         self._framed = framed
         self._token = 0
+        self._tasks: list[_PreviewTask] = []
         self._signals = _PreviewSignals(self)
         self._signals.done.connect(self._on_loaded)
 
@@ -1034,6 +1197,8 @@ class ImagePreview(QWidget):
         self._apply_style()
         # Méthode liée : la connexion tombe avec le widget, sans garder un lambda en vie.
         connect_theme(self, self._apply_style)
+        # Une méthode liée serait coupée avec le récepteur avant l'émission du signal.
+        self.destroyed.connect(lambda *_args, widget=self: widget._invalidate_on_destroy())
 
     def _apply_style(self, _name: str = "") -> None:
         if not self._framed:
@@ -1058,7 +1223,16 @@ class ImagePreview(QWidget):
             return
         self.label.setText(self.tr("Chargement…"))
         task = _PreviewTask(tok, p, self._size, self._signals, lambda t=tok: self._token == t)
+        _start_tracked_task(self._tasks, task)
         _pool().start(task)
+
+    def wait_for_tasks(self, timeout: float = _RELEASE_TIMEOUT) -> None:
+        """Attend (au plus ``timeout`` s) les seules tâches déjà démarrées, pour libérer le fichier."""
+        self._token += 1
+        _wait_tracked_tasks(self._tasks, timeout)
+
+    def _invalidate_on_destroy(self, *_args) -> None:
+        self._token += 1
 
     def show_text(self, text: str) -> None:
         self._token += 1                               # invalide tout chargement en cours
@@ -1102,6 +1276,19 @@ class ImagePreview(QWidget):
 PLAYABLE_EXT = VIDEO_EXT | AUDIO_EXT                   # ce que le lecteur intégré tente de lire
 
 
+def _file_signature(path: Path) -> tuple[int, int, int, int] | None:
+    """Signature d'un fichier pour éviter de recalculer un aperçu inchangé.
+
+    La date de modification et la taille suffisent au cas courant ; l'inode et la date de
+    changement détectent aussi un remplacement ou une réécriture à taille et mtime égales.
+    """
+    try:
+        info = path.stat()
+    except OSError:
+        return None
+    return info.st_mtime_ns, info.st_size, info.st_ctime_ns, info.st_ino
+
+
 class MediaPreview(QWidget):
     """Aperçu d'un média : lecteur audio/vidéo (ou vignette) et ouverture externe.
 
@@ -1122,6 +1309,7 @@ class MediaPreview(QWidget):
                  volume_controls: bool = False) -> None:
         super().__init__(parent)
         self._current: Path | None = None
+        self._image_signature: tuple[int, int, int, int] | None = None
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(4)
@@ -1169,16 +1357,22 @@ class MediaPreview(QWidget):
 
     def show_file(self, path: str | Path) -> None:
         p = Path(path)
+        if (self._current == p and self._image_signature is not None
+                and self._stack.currentWidget() is self.image
+                and _file_signature(p) == self._image_signature):
+            return                                     # même fichier, même contenu, même aperçu
         self.open_btn.set_path(p)
         if self._player is not None and self.is_playable(p) and p.is_file():
             if self._current != p or self.video.source() != p:
                 self.video.set_source(p)
             self._current = p
+            self._image_signature = None
             self.image.clear()
             self._stack.setCurrentWidget(self.video)
             return
         self.video.stop()
         self._current = p
+        self._image_signature = _file_signature(p)
         self._stack.setCurrentWidget(self.image)
         self.image.show_image(p)
 
@@ -1187,6 +1381,7 @@ class MediaPreview(QWidget):
     def show_text(self, text: str) -> None:
         self.video.stop()
         self._current = None
+        self._image_signature = None
         self._stack.setCurrentWidget(self.image)
         self.image.show_text(text)
         self.open_btn.set_path(None)
@@ -1206,6 +1401,11 @@ class MediaPreview(QWidget):
         """Arrête la lecture et lâche le fichier (avant de le déplacer, le supprimer ou fermer la fenêtre)."""
         self.video.stop()
         self._current = None
+        self._image_signature = None
         self._stack.setCurrentWidget(self.image)
         self.image.clear()
         self.open_btn.set_path(None)
+        # Une seule échéance bornée pour les deux aperçus : pas de gel cumulé de 4 s.
+        deadline = time.monotonic() + _RELEASE_TIMEOUT
+        self.video.wait_for_tasks(max(0.0, deadline - time.monotonic()))
+        self.image.wait_for_tasks(max(0.0, deadline - time.monotonic()))

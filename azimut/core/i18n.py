@@ -233,6 +233,7 @@ _APP_TRANSLATOR: QTranslator | None = None
 _QT_TRANSLATOR: QTranslator | None = None
 _FALLBACK_TRANSLATOR: QTranslator | None = None
 _ACTIVE = SOURCE_LANGUAGE
+_TRANSLATION_GENERATION = 0
 
 
 def _load(app: QCoreApplication, prefix: str, code: str, directory: Path) -> QTranslator | None:
@@ -267,7 +268,7 @@ def install(app: QCoreApplication, preference: object = AUTO) -> TranslationStat
     libellés standard de Qt (« Oui », « Non », « OK », « Annuler ») et les formats de date
     viennent de Qt, pas des chaînes du code.
     """
-    global _APP_TRANSLATOR, _QT_TRANSLATOR, _FALLBACK_TRANSLATOR, _ACTIVE
+    global _APP_TRANSLATOR, _QT_TRANSLATOR, _FALLBACK_TRANSLATOR, _ACTIVE, _TRANSLATION_GENERATION
     uninstall(app)
     detected = detect_language()
     catalogued = available_languages()
@@ -285,6 +286,7 @@ def install(app: QCoreApplication, preference: object = AUTO) -> TranslationStat
         _APP_TRANSLATOR = _load(app, CATALOG_PREFIX, active, translations_dir())
     _apply_locale(active)
     _ACTIVE = active
+    _TRANSLATION_GENERATION += 1
     _apply_direction(app)
     if _APP_TRANSLATOR is None and active != SOURCE_LANGUAGE:
         log.warning("Catalogue introuvable pour « %s » : repli sur %s", active, fallback)
@@ -294,13 +296,14 @@ def install(app: QCoreApplication, preference: object = AUTO) -> TranslationStat
 
 def uninstall(app: QCoreApplication) -> None:
     """Retire les traducteurs précédemment installés par :func:`install`."""
-    global _APP_TRANSLATOR, _QT_TRANSLATOR, _FALLBACK_TRANSLATOR, _ACTIVE
+    global _APP_TRANSLATOR, _QT_TRANSLATOR, _FALLBACK_TRANSLATOR, _ACTIVE, _TRANSLATION_GENERATION
     for translator in (_APP_TRANSLATOR, _FALLBACK_TRANSLATOR, _QT_TRANSLATOR):
         if translator is not None:
             app.removeTranslator(translator)
             translator.deleteLater()
     _APP_TRANSLATOR = _QT_TRANSLATOR = _FALLBACK_TRANSLATOR = None
     _ACTIVE = SOURCE_LANGUAGE
+    _TRANSLATION_GENERATION += 1
     app.setLayoutDirection(Qt.LayoutDirection.LayoutDirectionAuto)
     QLocale.setDefault(QLocale.system())              # formats de date et de nombre d'origine
 
@@ -308,3 +311,8 @@ def uninstall(app: QCoreApplication) -> None:
 def active_language() -> str:
     """Langue du traducteur actuellement installé (``SOURCE_LANGUAGE`` si aucun)."""
     return _ACTIVE
+
+
+def translation_generation() -> int:
+    """Compteur incrémenté à chaque installation ou retrait de traducteur (invalidation des caches)."""
+    return _TRANSLATION_GENERATION

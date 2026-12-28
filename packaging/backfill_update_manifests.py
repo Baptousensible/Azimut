@@ -107,6 +107,27 @@ def parse_checksums(raw: bytes) -> dict[str, str]:
     return checksums
 
 
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Refuse les redirections hors HTTPS et retire le jeton vers un autre hôte."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: N802 - API urllib
+        old = urllib.parse.urlsplit(req.full_url)
+        new = urllib.parse.urlsplit(newurl)
+        if new.scheme.lower() != "https":
+            raise urllib.error.HTTPError(newurl, code, "Redirection non HTTPS refusée",
+                                         headers, fp)
+        same_origin = ((old.scheme.lower(), (old.hostname or "").lower(), old.port)
+                       == (new.scheme.lower(), (new.hostname or "").lower(), new.port))
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected is not None and not same_origin:
+            redirected.remove_header("Authorization")
+        return redirected
+
+
+def _default_opener() -> urllib.request.OpenerDirector:
+    return urllib.request.build_opener(_SafeRedirectHandler())
+
+
 class GitHubClient:
     """Accès minimal à l'API GitHub Releases (lecture, téléchargement, téléversement)."""
 
@@ -114,7 +135,7 @@ class GitHubClient:
                  opener=None) -> None:
         self.repository = repository
         self.token = token
-        self._opener = opener or urllib.request.build_opener()
+        self._opener = opener or _default_opener()
 
     def _headers(self, accept: str) -> dict[str, str]:
         headers = {
@@ -380,7 +401,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="nom du secret contenant la clé (défaut : "
                              f"{sign.DEFAULT_ENV}, répétable)")
     parser.add_argument("--key-id", default=None,
-                        help="identifiant attendu de la clé primaire dans keys.py")
+                        help="identifiant attendu de la clé active dans keys.py (garde-fou)")
     parser.add_argument("--output-dir", type=Path, default=None,
                         help="écrit update.json et sa signature dans ce dossier")
     parser.add_argument("--publish", action="store_true",

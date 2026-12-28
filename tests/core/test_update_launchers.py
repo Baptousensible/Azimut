@@ -115,6 +115,18 @@ def test_rewrite_ignores_symlinks_unrelated_files_and_invalid_text(tmp_path):
     assert text.read_text(encoding="utf-8") == f"Exec={old}\n"
 
 
+@POSIX_ONLY
+def test_rewrite_rejects_a_new_path_with_a_newline(tmp_path):
+    home = tmp_path / "home"
+    old = "/srv/old/Azimut.AppImage"
+    new = "/srv/new\n[Desktop Action]\nName=Injection/Azimut.AppImage"
+    entry = _write(home / "Desktop" / "azimut.desktop",
+                   f"[Desktop Entry]\nExec={old} %F\nTryExec={old}\n")
+    assert launchers.rewrite_appimage_shortcuts(Path(old), Path(new), home=home) == []
+    assert entry.read_text(encoding="utf-8") == (
+        f"[Desktop Entry]\nExec={old} %F\nTryExec={old}\n")
+
+
 def test_rewrite_is_a_noop_without_shortcut_folder_or_same_path(tmp_path):
     home = tmp_path / "vide"
     home.mkdir()
@@ -194,8 +206,26 @@ def test_ensure_appimage_launcher_creates_alias_at_startup(tmp_path, monkeypatch
 
     alias.unlink()
     monkeypatch.setenv("APPIMAGE", str(real))
+    monkeypatch.setenv("APPDIR", str(tmp_path))
+    monkeypatch.setattr(launchers.sys, "executable", str(real))
     assert launchers.ensure_appimage_launcher() == alias
     assert alias.is_symlink() and alias.resolve() == real.resolve()
+
+
+@POSIX_ONLY
+def test_ensure_appimage_launcher_ignores_an_inherited_appimage(tmp_path, monkeypatch):
+    other = tmp_path / "Autre.AppImage"
+    other.write_bytes(b"appimage")
+    other.chmod(0o755)
+    monkeypatch.setenv("APPIMAGE", str(other))
+    monkeypatch.delenv("APPDIR", raising=False)
+    monkeypatch.setattr(launchers.sys, "executable",
+                        str(tmp_path / "opt" / "azimut" / "Azimut"))
+    assert launchers.ensure_appimage_launcher() is None
+    mount = tmp_path / ".mount_Autre"
+    mount.mkdir()
+    monkeypatch.setenv("APPDIR", str(mount))
+    assert launchers.ensure_appimage_launcher() is None
 
 
 @POSIX_ONLY

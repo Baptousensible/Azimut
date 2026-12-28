@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 import stat
+import sys
 import tempfile
 import time
 from contextlib import suppress
@@ -215,17 +216,40 @@ def ensure_appimage_alias(old_target: Path, new_target: Path) -> Path:
     return stable
 
 
+def _appimage_belongs_to_process() -> bool:
+    """Vrai si ``$APPIMAGE`` correspond à l'AppImage du processus courant.
+
+    Le runtime AppImage définit ``APPDIR`` (dossier de montage) et y place l'exécutable.
+    Une variable ``APPIMAGE`` héritée d'une autre application n'est pas retenue.
+    """
+    appdir = os.environ.get("APPDIR", "").strip()
+    if not appdir or not os.path.isabs(appdir):
+        return False
+    try:
+        appdir_real = os.path.realpath(appdir)
+        executable_real = os.path.realpath(sys.executable)
+    except (OSError, ValueError):
+        return False
+    return (executable_real == appdir_real
+            or executable_real.startswith(appdir_real.rstrip(os.sep) + os.sep))
+
+
 def ensure_appimage_launcher(appimage_path: str | os.PathLike[str] | None = None) -> Path | None:
     """Prépare le lien fixe de l'AppImage lancée, sans jamais bloquer le démarrage.
 
-    Sans argument, lit ``$APPIMAGE``. Retourne le chemin stable (l'AppImage elle-même
-    si elle porte déjà le nom fixe), ou None hors AppImage ou si le dossier n'est pas
-    modifiable. Répare aussi les raccourcis restés sur un ancien fichier voisin disparu.
-    Ne lève jamais.
+    Sans argument, lit ``$APPIMAGE`` seulement si ``$APPDIR`` contient l'exécutable
+    courant. Retourne le chemin stable (l'AppImage elle-même si elle porte déjà le nom
+    fixe), ou None hors AppImage ou si le dossier n'est pas modifiable. Répare aussi
+    les raccourcis restés sur un ancien fichier voisin disparu. Ne lève jamais.
     """
     if os.name != "posix":
         return None
-    raw = os.environ.get("APPIMAGE", "") if appimage_path is None else str(appimage_path)
+    if appimage_path is None:
+        if not _appimage_belongs_to_process():
+            return None
+        raw = os.environ.get("APPIMAGE", "")
+    else:
+        raw = str(appimage_path)
     raw = raw.strip()
     if not raw or not os.path.isabs(raw):
         return None
@@ -372,6 +396,11 @@ def _quote_exec_argument(argument: str) -> str:
     return '"' + "".join(escaped) + '"'
 
 
+def _desktop_safe(value: str) -> bool:
+    """Un chemin réécrit ne doit jamais injecter de ligne dans un fichier .desktop."""
+    return not any(char in value for char in ("\r", "\n", "\x00"))
+
+
 def _rewrite_exec_value(value: str, redirect: Callable[[str], str | None]) -> str | None:
     tokens = _split_exec_arguments(value)
     pieces: list[str] = []
@@ -379,7 +408,7 @@ def _rewrite_exec_value(value: str, redirect: Callable[[str], str | None]) -> st
     changed = False
     for start, end, argument in tokens:
         replacement = redirect(argument)
-        if replacement is not None:
+        if replacement is not None and _desktop_safe(replacement):
             pieces.append(value[cursor:start])
             pieces.append(_quote_exec_argument(replacement))
             cursor = end
@@ -397,7 +426,7 @@ def _rewrite_tryexec_value(value: str, redirect: Callable[[str], str | None]) ->
     quoted = len(stripped) >= 2 and stripped[0] == '"' and stripped[-1] == '"'
     candidate = stripped[1:-1] if quoted else stripped
     replacement = redirect(candidate)
-    if replacement is None:
+    if replacement is None or not _desktop_safe(replacement):
         return None
     # TryExec est un simple chemin : on garde le style d'origine (guillemets ou non).
     replacement_text = f'"{replacement}"' if quoted else replacement

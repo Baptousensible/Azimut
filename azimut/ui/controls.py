@@ -18,6 +18,7 @@ from PySide6.QtCore import (
     QObject,
     QPoint,
     QPointF,
+    QRect,
     QRectF,
     QSize,
     Qt,
@@ -1785,6 +1786,22 @@ class AnimatedButtonStrip(QWidget):
 # ─────────────────────────────────────────────────────────────────────────────
 # Bulle de valeur : elle accompagne le curseur pendant le glissement
 # ─────────────────────────────────────────────────────────────────────────────
+def _accent_bubble_style(name: str, *, radius: int, pad_v: int, pad_h: int, weight: int) -> str:
+    """Feuille d'une bulle d'accent : aplat accent, encre lisible, biseau neumorphe."""
+    accent = token("accent")
+    ink = ink_on(accent)
+    if neu.is_active():
+        edge_light = mix(accent, "#ffffff", 0.34).name()
+        edge_dark = mix(accent, "#000000", 0.26).name()
+        return (f"QLabel#{name} {{ background-color: {accent}; color: {ink};"
+                f" border-radius: {radius}px;"
+                f" border-top: 1px solid {edge_light}; border-left: 1px solid {edge_light};"
+                f" border-right: 1px solid {edge_dark}; border-bottom: 1px solid {edge_dark};"
+                f" padding: {pad_v}px {pad_h}px; font-weight: {weight}; }}")
+    return (f"QLabel#{name} {{ background-color: {accent}; color: {ink};"
+            f" border-radius: {radius}px; padding: {pad_v}px {pad_h}px; font-weight: {weight}; }}")
+
+
 class ValueBubble(QLabel):
     """Petite bulle posée au-dessus du curseur, visible pendant le glissement."""
 
@@ -1800,21 +1817,44 @@ class ValueBubble(QLabel):
 
     def _apply_theme(self, *_args: object) -> None:
         """Restaure la feuille de la bulle : l'encre suit le contraste de l'accent du kit."""
-        accent = token("accent")
-        if neu.is_active():
-            edge_light = mix(accent, "#ffffff", 0.34)
-            edge_dark = mix(accent, "#000000", 0.26)
-            self.setStyleSheet(
-                f"QLabel#ValueBubble {{ background-color: {accent};"
-                f" color: {ink_on(accent)}; border-radius: {scaled(9)}px;"
-                f" border-top: 1px solid {edge_light}; border-left: 1px solid {edge_light};"
-                f" border-right: 1px solid {edge_dark}; border-bottom: 1px solid {edge_dark};"
-                f" padding: {scaled(2)}px {scaled(8)}px; font-weight: 700; }}")
+        self.setStyleSheet(_accent_bubble_style("ValueBubble", radius=scaled(9),
+                                                pad_v=scaled(2), pad_h=scaled(8), weight=700))
+
+
+class _HoldHintBubble(QLabel):
+    """Rappel flottant d'un bouton à maintien : « Maintenez le bouton appuyé… »."""
+
+    PAD_V = 5
+    PAD_H = 12
+
+    def __init__(self, parent: QWidget) -> None:
+        super().__init__(parent)
+        self.setObjectName("HoldHintBubble")
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._apply_theme()
+        manager = ThemeManager.instance()
+        connect_weak(manager.changed, self, self._apply_theme)
+        connect_weak(manager.accessibility_changed, self, self._apply_theme)
+
+    def _apply_theme(self, *_args: object) -> None:
+        self.setStyleSheet(_accent_bubble_style(
+            "HoldHintBubble", radius=scaled(9), pad_v=scaled(self.PAD_V),
+            pad_h=scaled(self.PAD_H), weight=600))
+
+    def fit(self, max_width: int) -> None:
+        """Dimensionne la bulle pour son texte, sur une ligne si la place le permet."""
+        self.setMinimumSize(0, 0)
+        self.setMaximumSize(QSize(16777215, 16777215))
+        self.setWordWrap(False)
+        hint = self.sizeHint()
+        if hint.width() <= max_width:
+            self.setFixedSize(hint)
             return
-        self.setStyleSheet(
-            f"QLabel#ValueBubble {{ background-color: {accent};"
-            f" color: {ink_on(accent)}; border-radius: {scaled(9)}px;"
-            f" padding: {scaled(2)}px {scaled(8)}px; font-weight: 700; }}")
+        self.setWordWrap(True)
+        self.setFixedWidth(max_width)
+        height = self.heightForWidth(max_width)
+        self.setFixedHeight(height if height > 0 else self.sizeHint().height())
 
 
 class _BubbleLink(QObject):
@@ -1965,6 +2005,124 @@ def _button_icon_ink(kind: str) -> QColor:
     return QColor(token("text"))
 
 
+class _HoldHint(QObject):
+    """Rappel affiché après un clic trop bref sur un bouton à maintien.
+
+    Possède la bulle, son minuteur et son placement : au-dessus du bouton, ou en dessous
+    quand la fenêtre manque de place. Le rappel suit le bouton et la fenêtre tant qu'il
+    reste visible ; le bouton ne garde que son état de peinture (``is_active``).
+    """
+
+    MARGIN = 6
+    GAP = 8
+
+    def __init__(self, button: HoldConfirmButton, text: str) -> None:
+        super().__init__(button)
+        self._button = button
+        self._text = text
+        self._bubble: _HoldHintBubble | None = None
+        self._active = False
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.timeout.connect(self.dismiss)
+        button.installEventFilter(self)
+
+    def is_active(self) -> bool:
+        return self._active
+
+    def _ensure_bubble(self) -> _HoldHintBubble | None:
+        """Crée la bulle dans la fenêtre du bouton (jamais rognée par sa propre boîte)."""
+        host = self._button.window()
+        if host is None:
+            return None
+        bubble = self._bubble
+        if bubble is not None and not isValid(bubble):
+            bubble = None
+            self._bubble = None
+        if bubble is not None and bubble.parentWidget() is not host:
+            old_host = bubble.parentWidget()
+            if old_host is not None:
+                old_host.removeEventFilter(self)
+            bubble.deleteLater()
+            bubble = None
+            self._bubble = None
+        if bubble is None:
+            bubble = _HoldHintBubble(host)
+            host.installEventFilter(self)
+            self._bubble = bubble
+        return bubble
+
+    def _fit(self, bubble: _HoldHintBubble) -> None:
+        bubble.setText(self._text)
+        bubble.ensurePolished()
+        host = bubble.parentWidget()
+        if host is None:
+            return
+        bubble.fit(max(scaled(80), host.width() - 2 * scaled(self.MARGIN)))
+
+    def _place(self, bubble: _HoldHintBubble) -> None:
+        host = bubble.parentWidget()
+        if host is None:
+            return
+        margin = scaled(self.MARGIN)
+        gap = scaled(self.GAP)
+        origin = self._button.mapTo(host, QPoint(0, 0))
+        button = QRect(origin, self._button.size())
+        x = button.center().x() - bubble.width() // 2
+        x = max(margin, min(host.width() - bubble.width() - margin, x))
+        above = button.top() - bubble.height() - gap
+        below = button.bottom() + 1 + gap
+        if above >= margin:
+            y = above
+        elif below + bubble.height() <= host.height() - margin:
+            y = below
+        else:
+            y = max(margin, min(host.height() - bubble.height() - margin, above))
+        bubble.move(x, y)
+
+    def show(self) -> bool:
+        """Affiche le rappel ; renvoie faux si le bouton ne peut pas le montrer."""
+        if not self._button.isVisible() or not self._button.isEnabled():
+            return False
+        bubble = self._ensure_bubble()
+        if bubble is None:
+            return False
+        self._active = True
+        self._fit(bubble)
+        self._place(bubble)
+        bubble.show()
+        bubble.raise_()
+        self._timer.start(self._button.HOLD_HINT_MS)
+        self._button.update()
+        return True
+
+    def dismiss(self) -> None:
+        """Retire le rappel (fin du délai, nouvel appui, masquage…)."""
+        self._timer.stop()
+        if self._bubble is not None and isValid(self._bubble):
+            self._bubble.hide()
+        if self._active:
+            self._active = False
+            self._button.update()
+
+    def refresh(self) -> None:
+        """Remesure et replace le rappel (thème, zoom, direction) sans relancer son minuteur."""
+        bubble = self._bubble
+        if not self._active or bubble is None or not isValid(bubble):
+            return
+        self._fit(bubble)
+        self._place(bubble)
+        self._button.update()
+
+    def eventFilter(self, watched: object, event: QEvent) -> bool:  # noqa: N802
+        if (self._active and event.type() in (QEvent.Type.Move, QEvent.Type.Resize)
+                and (watched is self._button
+                     or (self._bubble is not None and isValid(self._bubble)
+                         and watched is self._bubble.parentWidget()))):
+            self.refresh()
+        return super().eventFilter(watched, event)
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Bouton à maintien : un appui long confirme l'action, un clic bref l'annule
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1973,14 +2131,17 @@ class HoldConfirmButton(LiquidButton):
 
     Un clic bref ne déclenche rien : le bouton se remplit pendant ``hold_ms``
     millisecondes et émet ``clicked`` une seule fois quand le maintien est complet.
-    Relâcher avant la fin annule. Le clavier (Espace, Entrée) suit la même règle ;
-    ``click()`` reste immédiat pour les tests et les technologies d'assistance.
-    Les signaux ``pressed`` et ``released`` de QPushButton ne sont pas émis : seul
-    ``clicked`` compte après un maintien complet. Avec « Réduire les animations »,
-    la progression avance par paliers discrets au lieu d'un balayage fluide.
+    Relâcher avant la fin annule et affiche un rappel (contour d'accent et bulle
+    « Maintenez le bouton appuyé pour confirmer. ») pour montrer qu'il faut maintenir.
+    Le clavier (Espace, Entrée) suit la même règle ; ``click()`` reste immédiat pour
+    les tests et les technologies d'assistance. Les signaux ``pressed`` et ``released``
+    de QPushButton ne sont pas émis : seul ``clicked`` compte après un maintien complet.
+    Avec « Réduire les animations », la progression avance par paliers discrets au lieu
+    d'un balayage fluide, et le rappel reste fixe (sans animation).
     """
 
     HOLD_MS = 1000
+    HOLD_HINT_MS = 2600
     ICON_SIZE = 18
     _MIRRORED_ICONS = {"arrow-left": "arrow-right", "arrow-right": "arrow-left"}
 
@@ -1996,11 +2157,12 @@ class HoldConfirmButton(LiquidButton):
         self._hold_timer.setInterval(FRAME_MS)
         self._hold_timer.timeout.connect(self._tick_hold)
         self._action_icon = ""
-        connect_theme(self, self._refresh_action_icon)
-        connect_theme(self, self._refresh_action_icon, "accessibility_changed")
-        hint = self.tr("Maintenez le bouton appuyé pour confirmer.")
-        self.setToolTip(hint)
-        self.setAccessibleDescription(hint)
+        self._hold_hint_text = self.tr("Maintenez le bouton appuyé pour confirmer.")
+        self._hint = _HoldHint(self, self._hold_hint_text)
+        connect_theme(self, self._on_hold_theme)
+        connect_theme(self, self._on_hold_theme, "accessibility_changed")
+        self.setToolTip(self._hold_hint_text)
+        self.setAccessibleDescription(self._hold_hint_text)
 
     # ── Icône ──────────────────────────────────────────────────────────────
     def set_action_icon(self, name: str) -> None:
@@ -2019,10 +2181,20 @@ class HoldConfirmButton(LiquidButton):
         kind = str(self.property("kind") or "secondary")
         self.setIcon(icons.icon(name, _button_icon_ink(kind), side))
 
+    def _on_hold_theme(self, *_args: object) -> None:
+        self._refresh_action_icon()
+        self._hint.refresh()
+
+    # ── Rappel de maintien ──────────────────────────────────────────────────
+    def is_hold_hint_visible(self) -> bool:
+        """Vrai quand le rappel « maintenir le clic » est affiché après un clic bref."""
+        return self._hint.is_active()
+
     # ── Maintien ────────────────────────────────────────────────────────────
     def _start_hold(self, origin: str) -> None:
         if not self.isEnabled() or self._holding:
             return
+        self._hint.dismiss()
         if origin == "mouse" and self.focusPolicy() != Qt.FocusPolicy.NoFocus:
             self.setFocus(Qt.FocusReason.MouseFocusReason)
         self._holding = True
@@ -2053,6 +2225,7 @@ class HoldConfirmButton(LiquidButton):
         self._holding = False
         self._hold_progress = 1.0
         self.setDown(False)
+        self._hint.dismiss()
         self.update()
         self.click()
 
@@ -2066,12 +2239,21 @@ class HoldConfirmButton(LiquidButton):
         self.update()
 
     def _release_hold(self, origin: str) -> bool:
-        """Relâchement : complète si la durée est atteinte avant le prochain tick."""
+        """Relâchement : complète si la durée est atteinte, sinon montre qu'il faut maintenir."""
         if self._hold_origin != origin:
             return False
-        if self._holding and self._hold_clock.elapsed() >= self._hold_ms:
-            self._complete_hold()
-        self._cancel_hold()
+        completed = (self._hold_progress >= 1.0
+                     or (self._holding and self._hold_clock.elapsed() >= self._hold_ms))
+        if completed:
+            if self._holding:
+                self._complete_hold()
+            self._cancel_hold()
+        else:
+            self._cancel_hold()
+            if self._hint.show():
+                # Les lecteurs d'écran n'ont pas de repère visuel : on annonce le rappel.
+                QAccessible.updateAccessibility(
+                    QAccessibleAnnouncementEvent(self, self._hold_hint_text))
         return True
 
     def mousePressEvent(self, event) -> None:  # noqa: N802
@@ -2122,47 +2304,76 @@ class HoldConfirmButton(LiquidButton):
         super().keyReleaseEvent(event)
 
     def focusOutEvent(self, event) -> None:  # noqa: N802
-        if self._holding and self._hold_origin == "key":
+        # Annule aussi un maintien déjà accompli : quand l'action ouvre une boîte
+        # modale, le relâchement est reçu par la boîte et le bouton garderait sinon
+        # son remplissage complet au retour.
+        if self._holding or self._hold_progress > 0.0:
             self._cancel_hold()
+        self._hint.dismiss()
         super().focusOutEvent(event)
 
     def hideEvent(self, event) -> None:  # noqa: N802
         self._cancel_hold()
+        self._hint.dismiss()
         super().hideEvent(event)
 
     def changeEvent(self, event) -> None:  # noqa: N802
         if event.type() == QEvent.Type.EnabledChange and not self.isEnabled():
             self._cancel_hold()
-        elif event.type() == QEvent.Type.LayoutDirectionChange and self._action_icon:
-            self._refresh_action_icon()
+            self._hint.dismiss()
+        elif event.type() == QEvent.Type.LayoutDirectionChange:
+            if self._action_icon:
+                self._refresh_action_icon()
+            self._hint.refresh()
         super().changeEvent(event)
 
     # ── Peinture ────────────────────────────────────────────────────────────
     def paintEvent(self, event) -> None:  # noqa: N802
         super().paintEvent(event)
         progress = clamp01(self._hold_progress)
-        if progress <= 0.001:
+        hint = self._hint.is_active()
+        if progress <= 0.001 and not hint:
             return
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         frame = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        painter.setClipPath(_radius(frame, max(1.0, float(scaled(6)))))
-        width = frame.width() * progress
-        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
-        fill = QRectF(frame.right() - width if rtl else frame.left(),
-                      frame.top(), width, frame.height())
+        radius = max(1.0, float(scaled(6)))
+        painter.setClipPath(_radius(frame, radius))
         kind = str(self.property("kind") or "secondary")
-        painter.setPen(Qt.PenStyle.NoPen)
-        if kind in FILLED_BUTTON_KINDS:
-            painter.setBrush(QColor(255, 255, 255, 52))
-            edge = QColor(255, 255, 255, 165)
-        else:
-            painter.setBrush(color(token("accent"), 0.30))
-            edge = color(token("accent"), 0.85)
-        painter.drawRect(fill)
-        painter.setPen(QPen(edge, max(2.0, float(scaled(2)))))
-        x = fill.left() if rtl else fill.right()
-        painter.drawLine(QPointF(x, frame.top()), QPointF(x, frame.bottom()))
+        filled = kind in FILLED_BUTTON_KINDS
+        if progress > 0.001:
+            width = frame.width() * progress
+            rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+            fill = QRectF(frame.right() - width if rtl else frame.left(),
+                          frame.top(), width, frame.height())
+            painter.setPen(Qt.PenStyle.NoPen)
+            if filled:
+                painter.setBrush(QColor(255, 255, 255, 52))
+                edge = QColor(255, 255, 255, 165)
+            else:
+                painter.setBrush(color(token("accent"), 0.30))
+                edge = color(token("accent"), 0.85)
+            painter.drawRect(fill)
+            painter.setPen(QPen(edge, max(2.0, float(scaled(2)))))
+            x = fill.left() if rtl else fill.right()
+            painter.drawLine(QPointF(x, frame.top()), QPointF(x, frame.bottom()))
+        if hint:
+            stroke = max(2.0, float(scaled(2)))
+            if filled:
+                tint = QColor(255, 255, 255, 44)
+                ring = QColor(_button_icon_ink(kind))
+            else:
+                accent = token("accent")
+                tint = color(accent, 0.14)
+                ring = color(accent, 1.0)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(tint)
+            painter.drawRect(frame)
+            inset = stroke / 2.0
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(ring, stroke))
+            painter.drawRoundedRect(frame.adjusted(inset, inset, -inset, -inset),
+                                    max(1.0, radius - inset), max(1.0, radius - inset))
         painter.end()
 
 

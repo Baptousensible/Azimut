@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -171,6 +172,37 @@ def test_prepare_uninstall_tar_accepts_official_archive_and_folder_layouts(tmp_p
     assert plan2.path == folder.resolve()
 
 
+def test_prepare_uninstall_tar_refuses_user_files_in_root_and_app_folder(tmp_path):
+    root = tmp_path / "Azimut-0.5.0-linux-x86_64"
+    exe = _executable(root / "Azimut" / "Azimut")
+    (root / "LISEZMOI.txt").write_text("notice", encoding="utf-8")
+    photo = root / "photo.jpg"
+    photo.write_bytes(b"photo perso")
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(InstallTarget(InstallKind.TAR, None,
+                                        install_path=exe, install_root=root))
+    assert error.value.code == "uninstall_target_invalid"
+    assert photo.read_bytes() == b"photo perso"
+    photo.unlink()
+    plan = prepare_uninstall(InstallTarget(InstallKind.TAR, None,
+                                           install_path=exe, install_root=root))
+    assert plan.method == "tar"
+
+    folder = tmp_path / "Azimut"
+    exe2 = _executable(folder / "Azimut")
+    (folder / "_internal").mkdir()
+    (folder / "LICENSE").write_text("licence", encoding="utf-8")
+    (folder / "notes.txt").write_text("perso", encoding="utf-8")
+    with pytest.raises(UninstallError) as error:
+        prepare_uninstall(InstallTarget(InstallKind.TAR, None,
+                                        install_path=exe2, install_root=folder))
+    assert error.value.code == "uninstall_target_invalid"
+    (folder / "notes.txt").unlink()
+    plan2 = prepare_uninstall(InstallTarget(InstallKind.TAR, None,
+                                             install_path=exe2, install_root=folder))
+    assert plan2.method == "tar"
+
+
 def test_prepare_uninstall_tar_rejects_unrelated_directories(tmp_path):
     root = tmp_path / "Azimut-0.5.0-linux-x86_64"
     exe = _executable(root / "Azimut" / "Azimut")
@@ -230,6 +262,25 @@ def test_removal_command_runs_after_process_exit_for_appimage_and_tar(tmp_path):
                             timeout=5, check=False)
     assert result.returncode == 0, result.stderr
     assert not root.exists()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Script shell POSIX")
+def test_removal_command_aborts_when_process_is_still_running(tmp_path):
+    appimage = _executable(tmp_path / "Azimut.AppImage")
+    plan = prepare_uninstall(InstallTarget(InstallKind.APPIMAGE, None, install_path=appimage))
+    program, args = removal_command(plan, pid=2**31 - 1)
+    sleeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    try:
+        shortened = list(args)
+        shortened[1] = shortened[1].replace('"$i" -lt 600', '"$i" -lt 1')
+        shortened[3] = str(sleeper.pid)
+        result = subprocess.run([program, *shortened], capture_output=True, text=True,
+                                timeout=5, check=False)
+        assert result.returncode == 1
+        assert appimage.exists()
+    finally:
+        sleeper.terminate()
+        sleeper.wait(timeout=5)
 
 
 def test_clear_update_downloads_removes_packages_without_raising(tmp_path):

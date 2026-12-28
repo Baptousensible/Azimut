@@ -350,8 +350,8 @@ def _no_such_group(pid: int) -> int:
     raise OSError(f"PID factice {pid} : aucun groupe")
 
 
-def test_terminate_tree_uses_taskkill_without_force_on_windows(monkeypatch):
-    """Windows : TerminateProcess ne voit que l'enfant direct, _terminate_tree tente taskkill /T."""
+def test_terminate_tree_uses_taskkill_with_force_on_windows(monkeypatch):
+    """Windows : TerminateProcess ne voit que l'enfant direct, _terminate_tree tente taskkill /T /F."""
     calls, terminated = [], []
 
     class Proc:
@@ -369,9 +369,10 @@ def test_terminate_tree_uses_taskkill_without_force_on_windows(monkeypatch):
 
     monkeypatch.setattr(workers.os, "getpgid", _no_such_group, raising=False)
     monkeypatch.setattr(workers, "_IS_WINDOWS", True)
+    monkeypatch.setattr(workers.proctree, "find_system_tool", lambda name: "/usr/bin/taskkill")
     monkeypatch.setattr(workers.subprocess, "run", fake_run)
     assert workers._terminate_tree(Proc()) is True
-    assert calls[0][0] == ["taskkill", "/T", "/PID", "111"]
+    assert calls[0][0] == ["/usr/bin/taskkill", "/T", "/F", "/PID", "111"]
     assert terminated == []
 
 
@@ -390,6 +391,7 @@ def test_terminate_tree_falls_back_to_terminate_when_taskkill_fails(monkeypatch)
 
     monkeypatch.setattr(workers.os, "getpgid", _no_such_group, raising=False)
     monkeypatch.setattr(workers, "_IS_WINDOWS", True)
+    monkeypatch.setattr(workers.proctree, "find_system_tool", lambda name: "/usr/bin/taskkill")
     monkeypatch.setattr(workers.subprocess, "run",
                         lambda args, **kwargs: subprocess.CompletedProcess(args, 1))
     assert workers._terminate_tree(Proc()) is True
@@ -415,9 +417,10 @@ def test_kill_tree_uses_taskkill_force_on_windows(monkeypatch):
 
     monkeypatch.setattr(workers.os, "getpgid", _no_such_group, raising=False)
     monkeypatch.setattr(workers, "_IS_WINDOWS", True)
+    monkeypatch.setattr(workers.proctree, "find_system_tool", lambda name: "/usr/bin/taskkill")
     monkeypatch.setattr(workers.subprocess, "run", fake_run)
     workers._kill_tree([Proc()])
-    assert calls == [["taskkill", "/T", "/F", "/PID", "222"]]
+    assert calls == [["/usr/bin/taskkill", "/T", "/F", "/PID", "222"]]
     assert killed == [True]
 
 

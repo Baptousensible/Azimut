@@ -420,7 +420,7 @@ ferment ce cas.
 | R-08 | FFmpeg peut suivre des références locales d'une playlist fabriquée (`concat`, HLS) : `-protocol_whitelist file` autorise le protocole `file`, donc un média peut intégrer un autre fichier local au résultat. Aucun envoi réseau, aucun canal d'exfiltration automatique. | Rejeter les formats détectés `concat`/`hls` avant conversion, ou tester ce cas et le documenter. |
 | R-09 | Les fichiers de préférences et d'historique sont des JSON modifiables par l'utilisateur. | Hors périmètre : un attaquant avec les droits du compte peut aussi modifier le code. |
 | R-10 | Un journal de quarantaine antérieur à la version 2 (sans signature) demande une confirmation, mais rien ne distingue visuellement un journal forgé d'un journal ancien. La signature couvre la liste des racines, pas les lignes du journal : un `journal.meta.json` authentique copié depuis une autre quarantaine de la même machine confine un journal forgé à ces racines. | Migration assistée : signer les journaux existants au premier lancement. Étudier une signature du contenu du journal, pas seulement des racines. |
-| R-11 | Rejeu : sur un profil neuf, la préférence `updates.highest_seen` n'existe pas et `published_at` n'est pas comparé. Une compromission du canal GitHub (sans la clé) peut rejouer une ancienne release signée, plus récente que la version installée. `--min-client` n'est jamais passé par le workflow : `ManualUpdateRequired` est inopérant en production. | **Partiellement fait (16/12/2026, renforcé le 26/12/2026)** : `--min-client` câblé via `AZIMUT_MIN_CLIENT` (variable vide par défaut) et `published_at` obligatoire comparé à `updates.highest_published_at` ; une date antérieure est ignorée, et version/date sont enregistrées dès le premier contrôle valide, même si la version est ignorée ou déjà installée (détail en SEC-117). Depuis le 26/12/2026, en mode automatique, un catalogue absent, périmé ou futur n'accepte le manifeste que si sa version n'est pas antérieure à la dernière release stable lue sur le flux Atom GitHub ; les erreurs du flux ne sont plus masquées. Limites : le contrôle ne s'applique pas quand le catalogue par défaut est encore frais (fenêtre de 24 h), le flux Atom n'est pas signé (confiance TLS GitHub), et `AZIMUT_MIN_CLIENT` ne couvre pas un ancien manifeste rejoué qui porte son propre `min_client`. |
+| R-11 | Rejeu : sur un profil neuf, la préférence `updates.highest_seen` n'existe pas et `published_at` n'est pas comparé. Une compromission du canal GitHub (sans la clé) peut rejouer une ancienne release signée, plus récente que la version installée. `--min-client` n'est jamais passé par le workflow : `ManualUpdateRequired` est inopérant en production. |   **Fait (27/12/2026)** : catalogue signé de fraîcheur obligatoire et fail-closed, re-signé toutes les douze heures sur `update-catalog-data` ; `--min-client` câblé via `AZIMUT_MIN_CLIENT` (variable vide par défaut) et `published_at` obligatoire comparé à `updates.highest_published_at` ; une date antérieure est ignorée, et version/date sont enregistrées dès le premier contrôle valide, même si la version est ignorée ou déjà installée (détail en SEC-117). Depuis la relance du 27/12/2026, le catalogue signé de fraîcheur est obligatoire par défaut : catalogue ou signature absents (`catalog_missing`), catalogue périmé ou futur (`catalog_stale`/`catalog_future`) et signature/liaison invalide bloquent la vérification ; le flux Atom non signé n'est plus un repli. Les releases restant immuables, le catalogue est publié sur la branche `update-catalog-data` dès la release puis re-signé toutes les douze heures par le workflow planifié `refresh-update-catalog`. Limites : le flux Atom est encore utilisé pour lister les anciennes versions (sans décider d'une mise à jour), et `AZIMUT_MIN_CLIENT` ne couvre pas un ancien manifeste rejoué qui porte son propre `min_client`. |
 
 ---
 
@@ -519,17 +519,20 @@ Correctifs complémentaires de la revue du 26/12/2026 :
   internes 123 → `apply_source_invalid`, 125 → `apply_package_failed`).
   **Tests :** `test_verified_wrapper_copies_and_checks_before_running_manager`,
   `test_install_system_package_verifies_hash_and_maps_exit_codes`.
-- **Catalogue de fraîcheur et anti-rejeu (R-11).** En mode automatique, un catalogue absent, périmé
-  ou daté du futur reste accepté après vérification de signature et de liaison, mais le manifeste
-  n'est retenu que si sa version n'est pas antérieure à la dernière release stable lue sur le flux
-  Atom GitHub
-  (`_verify_manifest_is_latest`). Une erreur du flux est remontée telle quelle
-  (`releases_feed_invalid`, erreurs réseau) au lieu d'être déguisée en erreur de catalogue. Le mode
-  strict est inchangé.
-  **Tests :** `tests/core/test_updates_hardening.py`
-  (`test_service_rejects_a_stale_manifest_when_default_catalog_is_stale`,
-  `test_service_rejects_an_old_manifest_when_default_catalog_is_missing`,
-  `test_service_reports_an_unreadable_release_feed_without_hiding_it`, etc.).
+- **Catalogue de fraîcheur et anti-rejeu (R-11).** Le catalogue signé est obligatoire dans tous
+  les modes : un catalogue ou une signature absents lèvent `catalog_missing`, un catalogue périmé
+  ou daté du futur lève `catalog_stale`/`catalog_future`, et une signature ou liaison invalide
+  échoue aussi. Le contrôle ne se replie plus sur le flux Atom GitHub non signé (TLS seule).
+  Le job `release` pousse le catalogue sur la branche `update-catalog-data` dès la publication
+  (script partagé `packaging/publish_update_catalog.py`), puis le workflow planifié
+  `refresh-update-catalog` le re-signe toutes les douze heures depuis le dernier manifeste
+  publié ; les releases restent immuables. Le flux Atom sert encore à lister les anciennes
+  versions, avec une limite portée à 4 Mio et un contrôle préalable et post-publication à
+  512 Kio pour les anciens clients.
+  **Tests :** `tests/core/test_updates_phase2.py`,
+  `tests/core/test_updates_hardening.py` (`test_service_rejects_a_stale_default_catalog`,
+  `test_service_rejects_a_missing_default_catalog`, etc.),
+  `tests/packaging/test_update_catalog.py`.
 - **Cache privé.** `user_cache_dir()` passe en 0700 via `_ensure_private` (qui refuse un lien
   symbolique ou un fichier), ce qui protège aussi les aperçus temporaires écrits par les outils PDF.
 - **Parseur GIF et annulation des sondes.** `native/azimut_core/src/probe.rs` lit les GIF via

@@ -640,3 +640,66 @@ def test_analyze_and_worker_report_unreadable_folder(tmp_path, qapp):
         assert any(level == "WARN" and "Dossier illisible" in text for level, text in logs)
     finally:
         os.chmod(broken, 0o755)
+
+
+# ── Lot S5 : JSON hostiles, préfixes tronqués et erreurs de format ────────────
+def test_sidecar_gps_huge_integer_and_aberrant_altitude_are_ignored():
+    sc = eng.parse_sidecar({"geoData": {"latitude": 10**400, "longitude": 1}}, Path("a.json"))
+    assert sc is not None and sc.has_gps is False
+    sc = eng.parse_sidecar({"geoData": {"latitude": 48.0, "longitude": 2.0, "altitude": 10**400}},
+                           Path("a.json"))
+    assert sc.has_gps and sc.alt is None
+    sc = eng.parse_sidecar({"geoData": {"latitude": 48.0, "longitude": 2.0, "altitude": 1e9}},
+                           Path("a.json"))
+    assert sc.has_gps and sc.alt is None
+
+
+def test_year_9999_timestamp_is_ignored():
+    assert eng._timestamp({"timestamp": "253402214400"}) is None
+
+
+def test_longest_truncated_json_prefix_wins_and_unknown_title_is_uncertain(tmp_path):
+    name = "PXL_20230101_123456789_longname_abcdefghijklmnopqrstuvwxyz.jpg"
+    media = tmp_path / name
+    media.write_bytes(b"x")
+    short = tmp_path / (name[:31] + ".json")
+    long = tmp_path / (name[:40] + ".json")
+    short.write_text(json.dumps({"title": "ghost-short.jpg", "photoTakenTime": {"timestamp": str(TAKEN)}}),
+                     encoding="utf-8")
+    long.write_text(json.dumps({"title": "ghost-long.jpg", "photoTakenTime": {"timestamp": str(TAKEN)}}),
+                    encoding="utf-8")
+    index = eng.DirIndex(tmp_path)
+    assert index.find(media) == long
+    assert index.is_uncertain(long)
+    item = eng.analyze(tmp_path).items[0]
+    assert item.uncertain and "incertain" in item.message
+
+
+@pytest.mark.skipif(os.name == "nt", reason="chemins POSIX distincts")
+def test_common_roots_uses_parent_folders_not_filesystem_root():
+    roots = tk._common_roots([Path("/home/alice/a.jpg"), Path("/media/bob/b.jpg")])
+    assert Path("/") not in roots
+    assert set(roots) == {Path("/home/alice"), Path("/media/bob")}
+    assert tk._common_roots([]) == []
+
+
+def test_oversized_sidecar_title_is_ignored():
+    sc = eng.parse_sidecar({"title": "x" * 100000}, Path("a.json"))
+    assert sc is not None and sc.title == ""
+    sc = eng.parse_sidecar({"title": "x" * 1024}, Path("a.json"))
+    assert sc is not None and sc.title == "x" * 1024
+
+
+def test_apply_worker_refuses_record_error_without_writing(tmp_path, qapp, monkeypatch):
+    items = _make_items(tmp_path, 1)
+    writes: list[Path] = []
+
+    def read(self, paths, *, numeric=False):
+        return [{"SourceFile": str(paths[0]), "File:FileType": "TXT", "File:FileTypeExtension": "txt"}
+                for _p in paths]
+
+    monkeypatch.setattr(tk.ApplyWorker, "read_records", read)
+    monkeypatch.setattr(tk.ApplyWorker, "write_tags", _fake_write(writes))
+    out, _logs = _run_worker(tk.ApplyWorker(Path("exiftool"), items, eng.Options(), roots=[tmp_path]))
+    assert out["result"]["states"][0][0] == eng.STATE_ERROR
+    assert writes == []

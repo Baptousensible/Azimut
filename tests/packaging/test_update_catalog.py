@@ -5,6 +5,7 @@ import base64
 import hashlib
 import importlib.util
 import json
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -114,3 +115,111 @@ def test_build_catalog_requires_exact_version_tag_and_manifest(signed_manifest):
         catalog_mod.build_catalog(raw, data, generated_at="2026-12-06T12:00:00Z",
                                   manifest_url=LATEST_MANIFEST_URL,
                                   max_age_seconds=90000)
+
+
+def test_feed_publication_check_uses_the_legacy_client_limit_and_requires_atom():
+    check_feed = _load("check_releases_feed")
+    assert check_feed.LEGACY_MAX_FEED_BYTES == 512 * 1024
+    feed = b'<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"></feed>'
+
+    class Response:
+        def __init__(self, data: bytes) -> None:
+            self.data = data
+
+        def read(self, amount: int) -> bytes:
+            return self.data[:amount]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_exc):
+            pass
+
+    too_big = Response(feed + b" ")
+    with pytest.raises(ValueError):
+        check_feed.check_feed("https://example.invalid/feed", len(feed),
+                              opener=lambda *_a, **_k: too_big)
+    assert check_feed.check_feed(
+        "https://example.invalid/feed", len(feed),
+        opener=lambda *_a, **_k: Response(feed)) == feed
+    with pytest.raises(ValueError):
+        check_feed.check_feed(
+            "https://example.invalid/feed", 1024,
+            opener=lambda *_a, **_k: Response(b"<html></html>"))
+    with pytest.raises(ValueError):
+        check_feed.check_projected_feed(feed, b"x" * 10, len(feed) + 100)
+    assert check_feed.check_projected_feed(feed, b"x" * 10, 100_000) == \
+        len(feed) + 10 + check_feed.FEED_ENTRY_OVERHEAD
+
+
+def test_publish_catalog_script_pushes_only_catalog_files_to_mutable_branch(tmp_path):
+    publish = _load("publish_update_catalog")
+    source = tmp_path / "release"
+    source.mkdir()
+    (source / "update-catalog.json").write_text('{"version":"0.3.0"}', encoding="utf-8")
+    (source / "update-catalog.json.sig").write_bytes(b"signature")
+    remote = tmp_path / "remote.git"
+    subprocess.run(["git", "init", "--quiet", "--bare", str(remote)], check=True)
+
+    publish.publish_catalog(source, remote_url=str(remote))
+
+    def show(name: str) -> bytes:
+        return subprocess.run(
+            ["git", "--git-dir", str(remote), "show",
+             f"{publish.CATALOG_BRANCH}:{name}"],
+            check=True, capture_output=True).stdout
+
+    assert show("update-catalog.json") == b'{"version":"0.3.0"}'
+    assert show("update-catalog.json.sig") == b"signature"
+    listing = subprocess.run(
+        ["git", "--git-dir", str(remote), "ls-tree", "--name-only",
+         publish.CATALOG_BRANCH], check=True, capture_output=True, text=True).stdout.split()
+    assert listing == ["update-catalog.json", "update-catalog.json.sig"]
+
+    # Une nouvelle publication remplace la branche avec le même ensemble de fichiers.
+    (source / "update-catalog.json").write_text('{"version":"0.4.0"}', encoding="utf-8")
+    publish.publish_catalog(source, remote_url=str(remote))
+    assert show("update-catalog.json") == b'{"version":"0.4.0"}'
+    assert publish.github_remote("owner/repo", "token") == "https://github.com/owner/repo.git"
+    with pytest.raises(ValueError):
+        publish.github_remote("owner/repo", None)
+    with pytest.raises(ValueError):
+        publish.github_remote("owner/repo/extra", "token")
+
+
+def test_catalog_signing_key_is_declared_and_release_key_stays_first():
+    """La clé du catalogue est déclarée ; la clé historique reste en tête pour le backfill."""
+    from azimut.core.updates import keys
+
+    assert keys.CATALOG_SIGNING_KEY_ID in keys.PUBLIC_KEYS
+    for identifier, public in keys.PUBLIC_KEYS.items():
+        assert key_id_for(public) == identifier
+    assert next(iter(keys.PUBLIC_KEYS)) == "dd676563a2dbf3d3"
+
+
+def test_refresh_catalog_workflow_is_scheduled_and_uses_shared_publisher():
+    workflow = (ROOT / ".github" / "workflows" / "refresh-update-catalog.yml").read_text(
+        encoding="utf-8")
+    assert "schedule:" in workflow and "*/12 * * *" in workflow
+    assert "sign_update_manifest.py" in workflow
+    assert "--key-id" in workflow
+    assert "CATALOG_SIGNING_KEY_ID" in workflow
+    assert "packaging/publish_update_catalog.py" in workflow
+    assert "git push" not in workflow
+    assert "AZIMUT_UPDATE_SIGNING_KEY" in workflow
+
+
+def test_release_workflow_publishes_catalog_branch_and_guards_feed_size():
+    workflow = (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
+    assert workflow.count("--key-id dd676563a2dbf3d3") >= 2
+    # En rotation, l'ancienne clé reste en tête des signatures pour les clients ≤ 0.3.3.
+    assert workflow.index("--key-env AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY") < \
+        workflow.index("--key-env AZIMUT_UPDATE_SIGNING_KEY",
+                       workflow.index("--key-env AZIMUT_UPDATE_PREVIOUS_SIGNING_KEY"))
+    assert "--preflight-notes notes.md" in workflow
+    assert "packaging/publish_update_catalog.py" in workflow
+    assert workflow.index("gh release edit") < workflow.index("publish_update_catalog.py")
+    assert "packaging/check_releases_feed.py" in workflow
+    marker = "- name: Publier le catalogue sur la branche update-catalog-data"
+    step = workflow[workflow.index(marker):workflow.index(marker) + 400]
+    assert "if: ${{ !contains(github.ref_name, '-') }}" in step

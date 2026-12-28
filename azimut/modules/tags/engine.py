@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import stat
+import sys
 import tempfile
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -31,6 +32,7 @@ DATE_TAGS = ("DateTimeOriginal", "CreateDate", "ModifyDate", "MediaCreateDate",
              "MediaModifyDate", "TrackCreateDate", "TrackModifyDate")
 WRITE_OPTIONS = ("-m", "-overwrite_original", "-P")
 UNDO_COLLECTION = "tags_undo"
+TAKEOUT_UNDO_COLLECTION = "takeout_undo"       # contrat partagé avec le module Takeout
 UNDO_KEEP = 20                                     # applications annulables conservées
 UNDO_VERSION = 2
 UNDO_PARTS_COLLECTION = "tags_undo_parts"
@@ -49,6 +51,16 @@ _SNAPSHOT_EXTRA_GROUPS = frozenset({"itemlist", "keys", "userdata"})  # métadon
 _EDITABLE_GROUP_RE = re.compile(
     r"^(?:exif|exififd|gps|interopifd|ifd\d+|subifd\d*|iptc\w*|xmp(?:-[\w\-]+)?)$", re.I)
 _TAG_RE = re.compile(r"^(?!-)(?:[\w\-]+:)?[\w\-\.]+$")   # un nom de tag ne commence jamais par « - »
+_PSEUDO_FILE_TAGS = frozenset({"filename", "directory", "hardlink", "symlink", "sourcefile"})
+_UNQUALIFIED_DEFAULT_GROUPS = {
+    "datetimeoriginal": "ExifIFD", "createdate": "ExifIFD", "datetimedigitized": "ExifIFD",
+    "modifydate": "IFD0", "datetime": "IFD0", "offsettime": "IFD0",
+    "offsettimeoriginal": "ExifIFD", "offsettimedigitized": "ExifIFD",
+    "make": "IFD0", "model": "IFD0", "artist": "IFD0", "copyright": "IFD0",
+    "software": "IFD0", "imagedescription": "IFD0", "orientation": "IFD0",
+    "exposuretime": "ExifIFD", "fnumber": "ExifIFD", "isospeedratings": "ExifIFD",
+    "lensmodel": "ExifIFD",
+}
 _DUP_SUFFIX = re.compile(r"\s*\(\d+\)$")
 _DT_RE = re.compile(r"^\s*(\d{4})[-:](\d{2})[-:](\d{2})[ T](\d{2}):(\d{2}):(\d{2})\s*$")
 _WRITE_OK_RE = re.compile(r"\b[1-9]\d*\s+(?:image\s+)?files?\s+updated\b", re.I)
@@ -64,6 +76,7 @@ class TagEntry:
     value: str
     writable: bool = True
     items: tuple[str, ...] = field(default=(), compare=False)   # éléments si le tag est une liste
+    structured: Any = field(default=None, compare=False)      # valeur brute d'une structure XMP (lecture -struct)
 
     @property
     def full_name(self) -> str:
@@ -106,6 +119,8 @@ def chunks(seq: Sequence[Any], size: int = READ_CHUNK) -> Iterator[Sequence[Any]
 def value_text(v: Any) -> str:
     if v is None:
         return ""
+    if isinstance(v, bool):
+        return "true" if v else "false"
     if isinstance(v, list):
         return ", ".join(value_text(x) for x in v)
     if isinstance(v, dict):
@@ -195,6 +210,10 @@ _EXT_ALIASES = {
     "mif1": "heic", "msf1": "heic", "qt": "mov", "m4b": "m4a",
     "aif": "aiff", "aifc": "aiff", "m2t": "mts",
 }
+
+
+def _is_forbidden_tag(tag: str) -> bool:
+    return ":" not in tag and tag.strip().lower() in _PSEUDO_FILE_TAGS
 
 
 def record_error(path: str | Path, record: dict) -> str | None:
@@ -417,18 +436,21 @@ def parse_entries(record: dict) -> list[TagEntry]:
         group, _, name = str(key).partition(":")
         if not name:
             group, name = "", group
-        name = _DUP_SUFFIX.sub("", name)
+        group = sys.intern(group)
+        name = sys.intern(_DUP_SUFFIX.sub("", name))
         text = value_text(val)
         items = tuple(value_text(x) for x in val) if isinstance(val, list) else ()
         writable = is_group_editable(group) and not text.startswith(BINARY_PREFIX)
-        out.append(TagEntry(group, name, text, writable, items))
+        structured = val if is_structured_value(val) else None
+        out.append(TagEntry(group, name, text, writable, items, structured))
     return out
 
 
 def parse_json_output(text: str) -> list[dict] | None:
     """Sortie `-json` d'ExifTool → liste d'enregistrements, ou None si inexploitable."""
     try:
-        data = json.loads((text or "").strip())
+        # Conserver le texte exact des nombres (1.50 ne devient pas 1.5) pour l'instantané.
+        data = json.loads((text or "").strip(), parse_float=str, parse_int=str)
     except (ValueError, RecursionError):
         return None
     if isinstance(data, list) and all(isinstance(r, dict) for r in data):
@@ -542,19 +564,32 @@ def copy_backup_exclusive(source: Path, target: Path) -> None:
 
     ExifTool écrit lui-même sa copie « nom.ext_original » ; pour un fichier mal étiqueté,
     Azimut écrit la copie. Un lien planté à cet emplacement ne doit jamais faire écrire
-    ailleurs, dans un dossier de médias partagé (CWE-59).
+    ailleurs, dans un dossier de médias partagé (CWE-59). Une copie interrompue est retirée.
     """
-    with open(target, "xb") as dst, open(source, "rb") as src:
-        shutil.copyfileobj(src, dst)
-    shutil.copystat(source, target)
+    created = False
+    try:
+        with open(target, "xb") as dst:
+            created = True
+            with open(source, "rb") as src:
+                shutil.copyfileobj(src, dst)
+        shutil.copystat(source, target)
+    except BaseException:
+        if created:
+            try:
+                target.unlink()
+            except OSError as exc:
+                _log.debug("Copie « _original » partielle non supprimée (%s) : %s", target, exc)
+        raise
 
 
-def read_args(*, numeric: bool = False) -> list[str]:
+def read_args(*, numeric: bool = False, struct: bool = False) -> list[str]:
     """Options ExifTool de lecture (sans le binaire ni le fichier d'arguments)."""
     args = ["-json", "-G1", "-a", "-s", "-charset", "exiftool=utf8",
             "-charset", "filename=utf8", "-m", "-q"]
     if numeric:                                   # valeurs brutes : instantané fidèle pour l'annulation
         args.append("-n")
+    if struct:                                    # structures XMP complètes (instantané fidèle)
+        args.append("-struct")
     return args
 
 
@@ -569,8 +604,9 @@ def write_args(*, numeric: bool = False, backup: bool = False) -> list[str]:
     return args
 
 
-def read_command(exiftool: str | Path, argfile: str | Path, *, numeric: bool = False) -> list[str]:
-    return [str(exiftool), *read_args(numeric=numeric), "-@", str(argfile)]
+def read_command(exiftool: str | Path, argfile: str | Path, *, numeric: bool = False,
+                 struct: bool = False) -> list[str]:
+    return [str(exiftool), *read_args(numeric=numeric, struct=struct), "-@", str(argfile)]
 
 
 def write_command(exiftool: str | Path, argfile: str | Path, *, numeric: bool = False,
@@ -596,7 +632,7 @@ def change_args(changes: Iterable[TagChange]) -> list[str]:
     """`-Tag=valeur` pour « set », `-Tag=` pour « delete »."""
     out: list[str] = []
     for ch in changes:
-        if not _TAG_RE.match(ch.tag):
+        if _is_forbidden_tag(ch.tag) or not _TAG_RE.match(ch.tag):
             raise ValueError(QCoreApplication.translate(
                 "TagsEngine", "Nom de tag invalide : {tag}.").format(tag=repr(ch.tag)))
         if ch.op == "delete":
@@ -632,7 +668,7 @@ def change_args_exact(changes: Iterable[TagChange], temp_files: list[Path]) -> l
     """
     out: list[str] = []
     for ch in changes:
-        if not _TAG_RE.match(ch.tag):
+        if _is_forbidden_tag(ch.tag) or not _TAG_RE.match(ch.tag):
             raise ValueError(QCoreApplication.translate(
                 "TagsEngine", "Nom de tag invalide : {tag}.").format(tag=repr(ch.tag)))
         if ch.op == "delete":
@@ -785,6 +821,9 @@ def validate_changes(changes: Iterable[TagChange]) -> list[str]:
         if ch.op not in ("set", "delete"):
             msgs.append(QCoreApplication.translate(
                 "TagsEngine", "Opération inconnue : {op}.").format(op=ch.op))
+        elif _is_forbidden_tag(ch.tag):
+            msgs.append(QCoreApplication.translate(
+                "TagsEngine", "Nom de tag interdit : {tag}.").format(tag=repr(ch.tag)))
         elif not _TAG_RE.match(ch.tag):
             msgs.append(QCoreApplication.translate(
                 "TagsEngine", "Nom de tag invalide : {tag}.").format(tag=repr(ch.tag)))
@@ -861,6 +900,11 @@ def preset_delete_all() -> list[TagChange]:
     return [TagChange("delete", "All")]
 
 
+def deletes_all(changes: Iterable[TagChange]) -> bool:
+    """Vrai si les modifications incluent « Tout supprimer » (-All=)."""
+    return any(c.op == "delete" and c.tag.strip().lower() == "all" for c in changes)
+
+
 def preset_set_date(text: str) -> list[TagChange]:
     value = parse_datetime(text).strftime(EXIF_DATE_FORMAT)
     return [TagChange("set", tag, value) for tag in DATE_TAGS]
@@ -890,15 +934,22 @@ def merge_pending(pending: Sequence[TagChange], new: Iterable[TagChange]) -> lis
 
 
 # ── Instantané et annulation ─────────────────────────────────────────────────
+def _group_matches(entry_group: str, wanted: str) -> bool:
+    """Famille de groupes ExifTool : « XMP » couvre « XMP-dc », « XMP-mwg-rs », etc."""
+    group_low = entry_group.strip().lower()
+    wanted_low = wanted.strip().lower()
+    return group_low == wanted_low or group_low.startswith(wanted_low + "-")
+
+
 def entry_matches(entry: TagEntry, tag: str) -> bool:
-    t = tag.lower()
+    t = tag.strip().lower()
     if t == "all":
         return is_group_editable(entry.group) or entry.group.lower() in _SNAPSHOT_EXTRA_GROUPS
     group, sep, name = t.partition(":")
     if not sep:
         return entry.name.lower() == t and entry.group.lower() not in _SNAPSHOT_SKIP
     if name == "all":
-        return entry.group.lower() == group
+        return _group_matches(entry.group, group)
     return entry.group.lower() == group and entry.name.lower() == name
 
 
@@ -907,13 +958,96 @@ def _is_wildcard(tag: str) -> bool:
     return t == "all" or t.endswith(":all")
 
 
+def is_structured_value(value: Any) -> bool:
+    """Vrai pour une structure XMP lue avec ``-struct`` (objet ou liste contenant des objets)."""
+    if isinstance(value, dict):
+        return True
+    return isinstance(value, list) and any(isinstance(item, (dict, list)) for item in value)
+
+
+def _struct_escape(text: str) -> str:
+    """Échappe une chaîne pour la sérialisation des structures ExifTool (pipe devant le caractère)."""
+    out: list[str] = []
+    for index, char in enumerate(text):
+        if char in "|,{}[]" or char in "\r\n" or (index == 0 and char in " \t"):
+            out.append("|")
+        out.append(char)
+    return "".join(out)
+
+
+def serialize_structured(value: Any) -> str:
+    """Sérialise une structure XMP au format texte attendu par ExifTool (« {Champ=valeur,...} »)."""
+    if isinstance(value, dict):
+        return "{" + ",".join(f"{key}={serialize_structured(item)}" for key, item in value.items()) + "}"
+    if isinstance(value, list):
+        return "[" + ",".join(serialize_structured(item) for item in value) + "]"
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(value)
+    return _struct_escape(str(value))
+
+
+def _structured_xmp_entries(entries: Sequence[TagEntry]) -> list[TagEntry]:
+    return [entry for entry in entries
+            if entry.group.lower().startswith("xmp") and is_structured_value(entry.structured)]
+
+
+def _tag_touches_group(tag: str, group: str) -> bool:
+    """Vrai si un changement peut viser ce groupe : joker, famille XMP ou tag sans groupe."""
+    text = tag.strip().lower()
+    if text == "all":
+        return True
+    wanted, sep, _name = text.partition(":")
+    if not sep:
+        # Un tag sans groupe (ex. -Title, -RegionAreaX) peut être écrit dans un groupe XMP.
+        return True
+    return _group_matches(group, wanted)
+
+
+def touched_structured_xmp(entries: Sequence[TagEntry], changes: Sequence[TagChange]) -> list[TagEntry]:
+    """Structures XMP présentes qu'un ensemble de modifications peut altérer (set ou delete)."""
+    return [entry for entry in _structured_xmp_entries(entries)
+            if any(_tag_touches_group(ch.tag, entry.group) for ch in changes)]
+
+
+def deletes_structured_xmp(entries: Sequence[TagEntry], changes: Sequence[TagChange]) -> bool:
+    """Vrai si une suppression touche une structure XMP présente dans le fichier."""
+    deletions = [ch for ch in changes if ch.op == "delete"]
+    return bool(deletions and touched_structured_xmp(entries, deletions))
+
+
+def changes_may_touch_xmp(changes: Sequence[TagChange]) -> bool:
+    """Faux seulement pour les changements qui ne peuvent pas atteindre un groupe XMP."""
+    safe_unqualified = {name.lower() for name in DATE_TAGS} | {
+        "gpscoordinates", "gpslatitude", "gpslongitude", "gpsaltitude",
+    }
+    safe_unqualified.update(_UNQUALIFIED_DEFAULT_GROUPS)
+    for ch in changes:
+        text = ch.tag.strip().lower()
+        if text == "all":
+            return True
+        group, sep, _name = text.partition(":")
+        if not sep:
+            if text not in safe_unqualified:
+                return True
+            continue
+        if group == "xmp" or group.startswith("xmp-"):
+            return True
+    return False
+
+
 def snapshot_before(entries: Sequence[TagEntry], changes: Sequence[TagChange]) -> tuple[dict, list[str]]:
     """État précédent des tags concernés : {« Groupe:Nom » : valeur | liste | None (absent)}.
 
-    `entries` doit provenir d'une lecture `-n` (valeurs brutes). Retourne aussi les tags non restaurables (binaires).
+    `entries` doit provenir d'une lecture `-n` (valeurs brutes). Retourne aussi les tags non restaurables (binaires
+    ou groupes effacés par « Tout supprimer » et absents de l'instantané).
     """
     before: dict[str, Any] = {}
     unrestorable: list[str] = []
+    delete_all = deletes_all(changes)
     for ch in changes:
         matched = [e for e in entries if entry_matches(e, ch.tag)]
         for e in matched:
@@ -922,10 +1056,34 @@ def snapshot_before(entries: Sequence[TagEntry], changes: Sequence[TagChange]) -
                 continue
             if e.value.startswith(BINARY_PREFIX):
                 unrestorable.append(spec)
+            elif is_structured_value(e.structured):
+                before[spec] = e.structured
             else:
                 before[spec] = list(e.items) if e.items else e.value
         if not matched and ch.op == "set" and not _is_wildcard(ch.tag):
             before.setdefault(ch.tag, None)           # absent à l'origine : sera supprimé à l'annulation
+        if ch.op == "set" and ":" not in ch.tag:      # ExifTool écrit aussi dans le groupe EXIF implicite
+            default_group = _UNQUALIFIED_DEFAULT_GROUPS.get(ch.tag.strip().lower())
+            if default_group:
+                spec = f"{default_group}:{ch.tag}"
+                if not any(e.full_name.lower() == spec.lower() for e in entries):
+                    before.setdefault(spec, None)
+    for e in touched_structured_xmp(entries, changes):
+        before.setdefault(e.full_name, e.structured)
+    structured_groups = {tag.partition(":")[0].lower() for tag, value in before.items()
+                         if is_structured_value(value)}
+    if structured_groups:
+        # La structure complète remplace ses sous-champs plats : ne pas les restaurer à part.
+        for tag in list(before):
+            if before[tag] is None and tag.partition(":")[0].lower() in structured_groups:
+                del before[tag]
+    if delete_all:
+        for e in entries:
+            if e.group.lower() in _SNAPSHOT_SKIP:
+                continue
+            spec = e.full_name
+            if spec not in before and spec not in unrestorable:
+                unrestorable.append(spec)
     return before, unrestorable
 
 
@@ -934,11 +1092,38 @@ def restoration_changes(before: dict) -> list[TagChange]:
     for tag, val in before.items():
         if val is None or val == []:
             out.append(TagChange("delete", tag))
+        elif is_structured_value(val):
+            out.append(TagChange("set", tag, serialize_structured(val)))
         elif isinstance(val, list):
             out.extend(TagChange("set", tag, str(v)) for v in val)
         else:
             out.append(TagChange("set", tag, str(val)))
     return out
+
+
+def restoration_mismatches(before: dict, entries: Sequence[TagEntry]) -> list[str]:
+    """Tags de `before` qui ne correspondent pas à l'état relu après restauration."""
+    bad: list[str] = []
+    for tag, expected in before.items():
+        matched = [e for e in entries if entry_matches(e, tag)]
+        if expected is None or expected == []:
+            if matched:
+                bad.append(tag)
+            continue
+        if not matched:
+            bad.append(tag)
+            continue
+        if is_structured_value(expected):
+            ok = any(e.structured is not None and e.structured == expected for e in matched)
+        elif isinstance(expected, list):
+            expected_items = [str(v) for v in expected]
+            ok = any((list(e.items) == expected_items if e.items
+                      else e.value == ", ".join(expected_items)) for e in matched)
+        else:
+            ok = any(e.value == str(expected) for e in matched)
+        if not ok:
+            bad.append(tag)
+    return bad
 
 
 def fingerprint_from_stat(st: os.stat_result) -> dict[str, int]:
@@ -1194,6 +1379,15 @@ def delete_undo_batch(storage: Any, collection: str, key: str) -> None:
             _log.debug("Partie d'annulation non supprimée (%s) : %s", pk, exc)
     if intact:
         storage.delete(collection, key)
+
+
+def abandon_undo_batch(storage: Any, key: str, collection: str = UNDO_COLLECTION) -> None:
+    """Abandonne explicitement un lot d'annulation bloqué, sans restaurer ses fichiers.
+
+    Supprime les parties puis le document principal (comme ``delete_undo_batch``) pour que
+    les lots antérieurs redeviennent accessibles dans l'interface.
+    """
+    delete_undo_batch(storage, collection, key)
 
 
 def new_undo_key(now: datetime | None = None) -> str:

@@ -28,52 +28,44 @@ def test_junction_is_detected_only_on_windows(monkeypatch):
 
 def test_old_python_without_is_junction_and_errors_are_harmless(monkeypatch):
     monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(fsutil.os.path, "isjunction", None, raising=False)
     assert fsutil._is_junction(FakeEntry(None)) is False
     assert fsutil._is_junction(FakeEntry(OSError("accès refusé"))) is False
 
 
-def test_python_311_fallback_reads_reparse_attribute(monkeypatch):
-    """Sans DirEntry.is_junction (Python 3.11), les attributs Windows prennent le relais (REV-R4)."""
+def test_python_311_fallback_reads_reparse_tag_precisely(monkeypatch):
+    """Sans DirEntry.is_junction (Python 3.11), seul le tag de jonction est retenu (REV-R4)."""
     monkeypatch.setattr(sys, "platform", "win32")
-    seen: list[str] = []
-
-    def fake_reparse(path):
-        seen.append(str(path))
-        return path.endswith("Application Data")
-
-    monkeypatch.setattr(fsutil, "_win_is_reparse_point", fake_reparse)
+    monkeypatch.setattr(fsutil.os.path, "isjunction", None, raising=False)
+    tags = {r"C:\Users\demo\Application Data": fsutil.IO_REPARSE_TAG_MOUNT_POINT}
+    monkeypatch.setattr(fsutil, "_win_reparse_tag", lambda path: tags.get(str(path), 0))
 
     class EntryNoJunction:
         path = r"C:\Users\demo\Application Data"
 
     assert fsutil._is_junction(EntryNoJunction()) is True
-    assert seen == [EntryNoJunction.path]
+    tags[EntryNoJunction.path] = 0x9000001A          # OneDrive/cloud : pas une jonction
+    assert fsutil._is_junction(EntryNoJunction()) is False
     EntryNoJunction.path = r"C:\Users\demo\Documents"
     assert fsutil._is_junction(EntryNoJunction()) is False
 
 
-def test_win_is_reparse_point_uses_get_file_attributes(monkeypatch):
-    import ctypes
-
+def test_is_junction_accepts_mount_points_only_without_os_path_isjunction(monkeypatch, tmp_path):
     monkeypatch.setattr(sys, "platform", "win32")
-    attrs = {"junction": 0x400, "plain": 0x10, "missing": 0xFFFFFFFF}
-
-    class FakeFunction:
-        argtypes = None
-        restype = None
-
-        def __call__(self, path):
-            return attrs[path]
-
-    class FakeKernel32:
-        GetFileAttributesW = FakeFunction()
-
-    monkeypatch.setattr(ctypes, "WinDLL", lambda *a, **k: FakeKernel32(), raising=False)
-    assert fsutil._win_is_reparse_point("junction") is True
-    assert fsutil._win_is_reparse_point("plain") is False
-    assert fsutil._win_is_reparse_point("missing") is False
+    monkeypatch.setattr(fsutil.os.path, "isjunction", None, raising=False)
+    monkeypatch.setattr(fsutil, "_win_reparse_tag", lambda _path: 0x9000001A)
+    assert fsutil.is_junction(tmp_path) is False
+    monkeypatch.setattr(fsutil, "_win_reparse_tag", lambda _path: fsutil.IO_REPARSE_TAG_MOUNT_POINT)
+    assert fsutil.is_junction(tmp_path) is True
     monkeypatch.setattr(sys, "platform", "linux")
-    assert fsutil._win_is_reparse_point("junction") is False
+    assert fsutil.is_junction(tmp_path) is False
+
+
+def test_win_reparse_tag_is_zero_when_absent_or_unreadable(monkeypatch, tmp_path):
+    assert fsutil._win_reparse_tag(tmp_path) == 0
+    monkeypatch.setattr(fsutil.os, "lstat",
+                        lambda _path: (_ for _ in ()).throw(OSError("refusé")))
+    assert fsutil._win_reparse_tag(tmp_path) == 0
 
 
 def test_iter_files_still_finds_nested_files(tmp_path):

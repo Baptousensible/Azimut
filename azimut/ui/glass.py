@@ -63,7 +63,7 @@ BACKDROP_SCALE = 3          # l'arrière-plan est capturé à 1/3 : flou bon mar
 BLUR_RADIUS = 6.0           # en pixels de l'image réduite (≈ 18 px à l'échelle réelle)
 _CACHE_ATTR = "_azimut_backdrop"
 _CAPTURE_DEPTH = 0          # > 0 : une capture est en cours, on ne capture pas à nouveau
-# Zone de dépôt en Neuromorphism : creux léger (grande surface à fleur de carte, gabarit
+# Zone de dépôt en Neumorphism : creux léger (grande surface à fleur de carte, gabarit
 # et finesse de Basic) et contour en tirets, que la feuille QSS ne peint pas ici.
 _ZONE_INSET_DEPTH = 0.35
 _ZONE_DASH = (4.0, 3.0)
@@ -790,7 +790,7 @@ class GlassFrame(QFrame):
     def _paint_neumorphic(self, painter: QPainter) -> None:
         """Relief doux : face modelée, double ombre, survol et dépôt animés.
 
-        Les cartes peintes ici sont celles de la feuille Neuromorphism : GlassFrame peint
+        Les cartes peintes ici sont celles de la feuille Neumorphism : GlassFrame peint
         aussi les cartes ordinaires (``flat`` mais nommées ContentCard), dont le QSS est
         devenu transparent ; les zones de dépôt sont creusées.
         """

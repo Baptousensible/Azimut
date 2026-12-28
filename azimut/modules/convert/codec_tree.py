@@ -338,21 +338,30 @@ class CodecPanel(QWidget):
     def _quality_label(self, profile: Profile) -> str:
         return self.tr("Distance") if advanced.quality_word(profile) == "distance" else self.tr("Qualité")
 
+    def _with_compromise(self, tip: str, value: object) -> str:
+        """Ajoute à une infobulle la valeur de départ conseillée comme meilleur compromis."""
+        if value is None or value == "":
+            return tip
+        suffix = self.tr("{value} = meilleur compromis.").format(value=value)
+        return f"{tip} {suffix}"
+
     def _make_rows(self, profile: Profile, *, video_audio: bool = False) -> dict[str, SliderRow]:
         """Curseurs applicables à ce codec (plages et valeurs exactes posées par ``configure``)."""
         rows: dict[str, SliderRow] = {}
         pid = profile.id
         if advanced.crf_range(profile):
-            rows["crf"] = SliderRow("CRF", self.tr(
-                "Qualité de compression. Vers la droite : meilleure qualité et fichier plus gros ; "
-                "le nombre CRF diminue."))
+            rows["crf"] = SliderRow("CRF", self._with_compromise(self.tr(
+                "Qualité de compression : plus le nombre CRF est bas, meilleure est la qualité et plus le "
+                "fichier est gros (0 = qualité maximale)."), profile.crf))
         if advanced.preset_choices(profile):
             rows["preset"] = SliderRow(self._preset_label(profile), self._preset_tip(profile))
         if advanced.quality_range(profile):
             rows["quality"] = SliderRow(self._quality_label(profile), self._quality_tip(profile))
         if profile.kind != "video" and advanced.bitrate_range(profile):
-            rows["bitrate"] = SliderRow(self.tr("Débit"), self.tr(
-                "Débit de l'audio en kbit/s. Vers la droite : meilleure qualité, fichier plus gros."))
+            kbps = advanced.bitrate_kbps(profile)
+            rows["bitrate"] = SliderRow(self.tr("Débit"), self._with_compromise(self.tr(
+                "Débit de l'audio en kbit/s : plus la valeur est haute, meilleure est la qualité et plus le "
+                "fichier est gros."), advanced.format_bitrate(kbps) if kbps is not None else ""))
         edited_key = advanced.video_audio_key(pid) if video_audio else pid
         for name, row in rows.items():
             row.valueChanged.connect(lambda value, key=edited_key, k=name: self._on_row_value(key, k, value))
@@ -360,14 +369,25 @@ class CodecPanel(QWidget):
 
     def _preset_tip(self, profile: Profile) -> str:
         fam = advanced.family(profile)
+        value = advanced.PRESET_COMPROMISE.get(fam, profile.preset)
+        return self._with_compromise(self._preset_tip_text(profile), value)
+
+    def _preset_tip_text(self, profile: Profile) -> str:
+        """Infobulle d'un preset : bornes et extrémités viennent des constantes de ``advanced``."""
+        fam = advanced.family(profile)
         if profile.kind == "audio":
-            return self.tr("Niveau de compression FLAC. Sans perte : la qualité ne change pas. Vers la droite : "
-                           "fichier plus petit, encodage plus lent.")
+            lo, hi = advanced.FLAC_LEVELS[0], advanced.FLAC_LEVELS[-1]
+            return self.tr("Niveau de compression FLAC ({lo}–{hi}). Sans perte : la qualité ne change pas. "
+                           "{lo} = le plus rapide, {hi} = le fichier le plus petit et l'encodage le plus lent."
+                           ).format(lo=lo, hi=hi)
         if fam == "png":
-            return self.tr("Niveau de compression PNG (0–9). Vers la droite : fichier plus petit, "
-                           "écriture plus lente.")
+            lo, hi = advanced.PNG_LEVELS[0], advanced.PNG_LEVELS[-1]
+            return self.tr("Niveau de compression PNG ({lo}–{hi}) : {lo} = le plus rapide, {hi} = le fichier "
+                           "le plus petit et l'écriture la plus lente.").format(lo=lo, hi=hi)
         if fam == "jxl":
-            return self.tr("Effort JPEG XL (1–9). Vers la droite : encodage plus lent, fichier plus petit.")
+            lo, hi = advanced.JXL_EFFORT[0], advanced.JXL_EFFORT[-1]
+            return self.tr("Effort JPEG XL ({lo}–{hi}) : {lo} = encodage le plus rapide, {hi} = fichier le plus "
+                           "petit et encodage le plus lent.").format(lo=lo, hi=hi)
         if fam == "tiff":
             return self.tr("Compression TIFF : PackBits (rapide), LZW (équilibré), Deflate (fichier plus petit).")
         if fam == "prores":
@@ -377,28 +397,46 @@ class CodecPanel(QWidget):
             return self.tr("Preset NVENC : p1 (plus rapide) … p7 (plus lent et plus efficace).")
         if hw == "qsv":
             return self.tr("Preset Quick Sync : veryfast (rapide) … veryslow (plus lent et plus efficace).")
+        if hw == "amf":
+            speed, balanced, quality = advanced.AMF_PRESETS
+            return self.tr("Preset AMF : {speed} (le plus rapide), {balanced} (équilibré), {quality} (le plus "
+                           "lent et le plus efficace).").format(
+                speed=speed, balanced=balanced, quality=quality)
+        if fam in ("h264", "h265"):
+            fast, slow = advanced.H264_PRESETS[0], advanced.H264_PRESETS[-1]
+            return self.tr("Vitesse d'encodage (preset) : {fast} = le plus rapide, {slow} = le plus lent "
+                           "et le plus efficace (fichier plus petit à qualité égale).").format(fast=fast, slow=slow)
         if fam == "vp9":
-            return self.tr("Vitesse d'encodage VP9 (cpu-used). Vers la droite : plus lent, compression plus efficace.")
-        return self.tr("Vitesse d'encodage. Vers la droite : plus lent, mais compression plus efficace "
-                       "(fichier plus petit à qualité égale).")
+            lo, hi = advanced.VP9_PRESETS[0], advanced.VP9_PRESETS[-1]
+            return self.tr("Vitesse d'encodage VP9 (cpu-used, {lo}–{hi}) : {hi} = le plus rapide, {lo} = le plus "
+                           "lent et le plus efficace (fichier plus petit à qualité égale).").format(lo=lo, hi=hi)
+        slow = advanced.SVTAV1_PRESETS[0]
+        return self.tr("Vitesse d'encodage (preset) : {slow} = le plus lent et le plus efficace ; plus le nombre "
+                       "est haut, plus l'encodage est rapide (fichier plus gros à qualité égale).").format(slow=slow)
+
+    _QUALITY_NAMES = {"mjpeg": "JPEG", "mpeg4": "MPEG", "mpeg2": "MPEG", "theora": "Theora",
+                      "webp": "WebP", "heic": "HEIC", "videotoolbox": "VideoToolbox"}
+    _QUALITY_FLAGS = {"mjpeg": "-q:v", "mpeg4": "-q:v", "mpeg2": "-q:v", "theora": "-q:v"}
 
     def _quality_tip(self, profile: Profile) -> str:
+        return self._with_compromise(self._quality_tip_text(profile), profile.quality)
+
+    def _quality_tip_text(self, profile: Profile) -> str:
+        """Infobulle du curseur Qualité/Distance : bornes et sens lus dans ``advanced``."""
         fam = advanced.family(profile)
+        lo, hi = advanced.quality_range(profile) or (0, 100)
+        detail = f"{lo}–{hi}"
         if fam == "jxl":
-            return self.tr("Distance JPEG XL : 0 = sans perte ; plus la valeur est basse, meilleure est la qualité.")
-        if fam == "mjpeg":
-            return self.tr("Qualité JPEG (-q:v) : l'échelle est inversée pour que la droite donne la meilleure "
-                           "qualité.")
-        if fam in ("mpeg4", "mpeg2"):
-            return self.tr("Qualité MPEG (-q:v) : l'échelle est inversée pour que la droite donne la meilleure "
-                           "qualité et le fichier le plus gros.")
-        if fam == "theora":
-            return self.tr("Qualité Theora (-q:v, 0–10). Vers la droite : meilleure qualité, fichier plus gros.")
-        if fam == "webp":
-            return self.tr("Qualité WebP, de 0 à 100. Vers la droite : meilleure qualité, fichier plus gros.")
-        if fam == "heic":
-            return self.tr("Qualité HEIC, de 0 à 100. Vers la droite : meilleure qualité, fichier plus gros.")
-        return self.tr("Qualité de l'encodeur. Vers la droite : meilleure qualité, fichier plus gros.")
+            return self.tr("Distance JPEG XL ({detail}) : {lo} = sans perte ; plus la valeur est basse, "
+                           "meilleure est la qualité.").format(detail=detail, lo=lo)
+        flag = self._QUALITY_FLAGS.get(fam)
+        if flag:
+            detail = f"{flag}, {detail}"
+        best, worst = (lo, hi) if fam in advanced.REVERSED_QUALITY else (hi, lo)
+        name = self._QUALITY_NAMES.get(fam, profile.label)
+        return self.tr("Qualité {name} ({detail}) : {best} = meilleure qualité et fichier plus gros, "
+                       "{worst} = qualité la plus basse et fichier plus léger.").format(
+            name=name, detail=detail, best=best, worst=worst)
 
     def _build_performance(self, lay: QVBoxLayout) -> None:
         lay.addWidget(self._section_label(self.tr("Performances")))
@@ -760,11 +798,11 @@ class CodecPanel(QWidget):
             return
         if "crf" in rows:
             lo, hi = advanced.crf_range(base) or (0, 0)
-            rows["crf"].set_choices(list(range(hi, lo - 1, -1)), effective.crf)     # droite = CRF bas = qualité
+            rows["crf"].set_choices(list(range(hi, lo - 1, -1)), effective.crf)     # valeurs décroissantes : CRF bas = qualité
         if "preset" in rows:
             choices = list(advanced.preset_choices(base, encoders))
             if advanced.family(base) in advanced.REVERSED_PRESETS:
-                choices.reverse()                                                   # 0 = lent : à droite
+                choices.reverse()                                                   # 0 = lent : valeurs décroissantes
             rows["preset"].set_choices(choices, effective.preset)
         if "quality" in rows:
             lo, hi = advanced.quality_range(base) or (0, 0)
@@ -774,7 +812,7 @@ class CodecPanel(QWidget):
         if "bitrate" in rows:
             lo, hi = advanced.bitrate_range(base) or (0, 0)
             rows["bitrate"].set_choices([b for b in advanced.BITRATE_STEPS if lo <= b <= hi],
-                                        advanced.bitrate_kbps(effective), lambda v: f"{v} kbit/s")
+                                        advanced.bitrate_kbps(effective), lambda v: advanced.format_bitrate(int(v)))
 
     def read_overrides(self, profile_id: str) -> advanced.Overrides:
         """Valeurs actuellement affichées par les curseurs d'un codec."""

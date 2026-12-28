@@ -946,7 +946,7 @@ def test_data_table_scrolls_rather_than_eliding_headers_when_too_narrow():
     assert header.textElideMode() == Qt.TextElideMode.ElideRight
     # Le libellé entier reste accessible, même quand la colonne est resserrée.
     assert table.model().headerData(0, Qt.Orientation.Horizontal,
-                                    Qt.ItemDataRole.ToolTipRole) == "En-tête long 0"
+                                    Qt.ItemDataRole.ToolTipRole) == "<qt>En-tête long 0</qt>"
     table.close()                              # ne pas masquer les survols des tests suivants
 
 
@@ -1223,7 +1223,7 @@ def test_pdf_preview_stops_a_stale_tool(tmp_path, monkeypatch):
     monkeypatch.setattr(media_preview, "find_system_tool",
                         lambda name, **_kw: str(bin_dir / name) if name == "pdftoppm" else None)
     pdf = tmp_path / "d.pdf"
-    pdf.write_bytes(b"x")
+    pdf.write_bytes(b"%PDF-1.4\n")
     stop = threading.Event()
     threading.Timer(0.3, stop.set).start()
     start = time.monotonic()

@@ -101,14 +101,19 @@ def bundled_dir() -> Path:
     return app_root() / "bin" / platform_tag()
 
 
+def _is_windows_platform() -> bool:
+    """Règle Windows unique : drapeau calculé au chargement ou plateforme simulée par un test."""
+    return _IS_WINDOWS or sys.platform == "win32"
+
+
 def _exe_name(name: str) -> str:
-    return f"{name}.exe" if sys.platform == "win32" else name
+    return f"{name}.exe" if _is_windows_platform() else name
 
 
 def _is_executable(path: Path) -> bool:
     if not path.is_file():
         return False
-    return sys.platform == "win32" or os.access(path, os.X_OK)
+    return _is_windows_platform() or os.access(path, os.X_OK)
 
 
 def _bundled_candidate(name: str) -> Path | None:
@@ -156,6 +161,26 @@ def _custom_candidate(name: str, prefs: Preferences) -> Path | None:
     return None
 
 
+def _system_candidate(name: str) -> Path | None:
+    """Chemin système du binaire, sans jamais chercher dans le dossier courant.
+
+    Sous Windows, ``shutil.which(name, path=...)`` ajoute quand même le dossier courant en tête :
+    on parcourt donc nous-mêmes les seuls dossiers absolus du PATH et ne testons que
+    ``<dossier>/<name>.exe``. Sous POSIX, le PATH est déjà filtré de ses entrées vides ou relatives.
+    """
+    search = _system_path()
+    if _is_windows_platform():
+        for entry in search.split(os.pathsep):
+            if not entry:
+                continue
+            candidate = Path(entry) / f"{name}.exe"
+            if candidate.is_file():
+                return candidate
+        return None
+    found = shutil.which(name, path=search)
+    return Path(found) if found else None
+
+
 def _locate(name: str, prefs: Preferences, *, skip_bundled: bool = False) -> tuple[Path | None, str]:
     """Candidat retenu et son origine ; ``skip_bundled`` écarte l'embarqué (version illisible)."""
     if not skip_bundled:
@@ -165,9 +190,9 @@ def _locate(name: str, prefs: Preferences, *, skip_bundled: bool = False) -> tup
     path = _custom_candidate(name, prefs)
     if path is not None:
         return path, "custom"
-    found = shutil.which(name, path=_system_path())
-    if found:
-        return Path(found), "system"
+    found = _system_candidate(name)
+    if found is not None:
+        return found, "system"
     return None, "missing"
 
 
@@ -205,6 +230,7 @@ def probe_version(name: str, path: Path) -> str:
                                 **_NO_WINDOW)
     except OSError:
         return ""
+    proctree.remember_group(proc)
     out = bytearray()
     reader = threading.Thread(target=_read_capped, args=(proc.stdout, out), daemon=True)
     reader.start()
@@ -281,12 +307,20 @@ def resolve(name: str, prefs: Preferences | None = None) -> BinaryInfo:
 
 
 def require(name: str, prefs: Preferences | None = None) -> Path:
-    """Chemin du binaire, ou ``BinaryNotFoundError`` (message en français)."""
+    """Chemin du binaire, ou ``BinaryNotFoundError`` (message en français).
+
+    Un binaire sous la version minimale de sécurité connue est refusé : l'exécuter sur des
+    fichiers non fiables exposerait l'utilisateur (par exemple ExifTool < 12.24).
+    """
     info = resolve(name, prefs)
     if info.path is None:
         raise BinaryNotFoundError(
             f"« {name} » est introuvable. Installez-le, placez-le dans « bin/{platform_tag()} » "
             "ou indiquez son chemin dans les préférences.")
+    if info.outdated:
+        raise BinaryNotFoundError(
+            f"« {name} » est trop ancien (version {info.version or 'inconnue'}). "
+            "Mettez-le à jour pour l'utiliser en sécurité.")
     return info.path
 
 

@@ -24,13 +24,13 @@ import re
 import unicodedata
 import urllib.parse
 from collections import deque
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from azimut.core import native
 from azimut.core.csvutil import csv_safe
-from azimut.core.fsutil import blake2b_file, file_suffix, open_regular
+from azimut.core.fsutil import blake2b_file, file_suffix, is_junction, open_regular
 from azimut.core.imagehash import MAX_VISUAL_PIXELS, dhash_file
 
 EXCLUDED_EXTS = frozenset({
@@ -96,12 +96,19 @@ def clean_path(raw: str) -> str:
     p = raw.strip()
     if p.startswith("{") and p.endswith("}"):
         p = p[1:-1].strip()
-    p = p.strip('"').strip("'")
+    quoted = False
+    if len(p) >= 2 and p[0] == p[-1] and p[0] in ("'", '"'):
+        p = p[1:-1]
+        quoted = True
+    else:
+        p = p.strip('"').strip("'")
     if p.lower().startswith("file://"):
         p = urllib.parse.unquote(p[7:])
         if platform.system() == "Windows" and len(p) > 2 and p[0] == "/" and p[2] == ":":
             p = p[1:]
-    return p.strip()
+        return p
+    # Un espace final entre guillemets ou dans une URL file:// est significatif.
+    return p if quoted else p.strip()
 
 
 def normalize_file_kinds(file_kind: str | Iterable[str]) -> frozenset[str]:
@@ -193,7 +200,7 @@ def _natural_key(name: str) -> tuple:
     else:
         folded = "".join(char for char in unicodedata.normalize("NFKD", name)
                          if not unicodedata.combining(char)).lower()
-    return tuple((1, int(part)) if part.isdigit() else (0, part)
+    return tuple((1, int(part)) if part.isdecimal() else (0, part)
                  for part in _DIGITS.split(folded) if part)
 
 
@@ -225,6 +232,9 @@ class Structure:
     paths: dict[str, str] | None = None
     # Clé d'affichage -> clé du dossier parent (None pour la racine).
     parents: dict[str, str | None] | None = None
+    # Liens symboliques (fichiers ou dossiers) rencontrés, par dossier : jamais suivis
+    # ni comptés comme fichiers, mais signalés comme non vérifiés.
+    links: dict[str, tuple[str, ...]] | None = None
 
     def __post_init__(self) -> None:
         if self.counts is None:
@@ -233,6 +243,8 @@ class Structure:
             self.kinds = {}
         if self.file_names is None:
             self.file_names = {}
+        if self.links is None:
+            self.links = {}
 
 
 def scan_structure(root: Path | str, cancel: Callable[[], bool] | None = None,
@@ -248,7 +260,12 @@ def scan_structure(root: Path | str, cancel: Callable[[], bool] | None = None,
     n'est jamais compté comme vide.
     """
     kinds = normalize_file_kinds(file_kinds if file_kinds is not None else file_kind)
-    base = Path(clean_path(str(root)))
+    raw_root = str(root)
+    candidate = Path(raw_root)
+    try:
+        base = candidate if candidate.is_dir() else Path(clean_path(raw_root))
+    except OSError:
+        base = Path(clean_path(raw_root))
     if not base.exists():
         raise ValueError(f"Dossier introuvable : {base}")
     if not base.is_dir():
@@ -259,6 +276,7 @@ def scan_structure(root: Path | str, cancel: Callable[[], bool] | None = None,
     parents: dict[str, str | None] = {}
     paths: dict[str, str] = {}
     errors: dict[str, str] = {}
+    links: dict[str, tuple[str, ...]] = {}
 
     def _relative(filename: object) -> str | None:
         if not filename:
@@ -319,9 +337,19 @@ def scan_structure(root: Path | str, cancel: Callable[[], bool] | None = None,
     for current, dirs, files in os.walk(base, followlinks=False, onerror=_on_error):
         if cancel is not None and cancel():
             break
+        # Les liens de dossier ne sont jamais parcourus : ils sont signalés à part.
+        real_dirs: list[str] = []
+        link_names: list[str] = []
+        for d in dirs:
+            if d.startswith("."):
+                continue
+            if os.path.islink(os.path.join(current, d)) or is_junction(os.path.join(current, d)):
+                link_names.append(d)
+            else:
+                real_dirs.append(d)
         # La forme NFC passe avant la forme décomposée (NFD) : en cas de collision,
         # le dossier canonique garde la clé normalisée et le doublon reçoit sa propre clé.
-        dirs[:] = sorted((d for d in dirs if not d.startswith(".")),
+        dirs[:] = sorted(real_dirs,
                          key=lambda d: (unicodedata.normalize("NFC", d) != d, d))
         try:
             rel = Path(current).relative_to(base).as_posix()
@@ -329,10 +357,18 @@ def scan_structure(root: Path | str, cancel: Callable[[], bool] | None = None,
             continue
         key = _register(rel)
         names_by_kind: dict[str, list[str]] = {}
-        for name in files:
+        for name in sorted(files):
+            if name.startswith(".") or name.lower() in SYSTEM_FILES:
+                continue
+            full = os.path.join(current, name)
+            if os.path.islink(full):
+                link_names.append(name)
+                continue
             if _matches_kinds(name, kinds):
                 category = file_category(name)
                 names_by_kind.setdefault(category, []).append(name)
+        if link_names:
+            links[key] = tuple(sorted(link_names, key=_natural_key))
         by_kind = {category: len(names) for category, names in names_by_kind.items()}
         valid = sum(by_kind.values())
         result.counts[key] = valid
@@ -347,6 +383,7 @@ def scan_structure(root: Path | str, cancel: Callable[[], bool] | None = None,
     result.inaccessible = errors
     result.paths = paths
     result.parents = parents
+    result.links = links
     return result
 
 
@@ -358,6 +395,9 @@ def scan_structure(root: Path | str, cancel: Callable[[], bool] | None = None,
 # signature et ne sont volontairement pas reconnus.
 VISUAL_HASH_TOLERANCE = 3
 VISUAL_ASPECT_TOLERANCE = 0.01
+VISUAL_PIXEL_TOLERANCE = 0.02          # écart relatif maximal du nombre de pixels
+_VISUAL_DENSE_THRESHOLD = 200_000      # au-delà : appariement borné, sans graphe complet
+_VISUAL_CANDIDATE_LIMIT = 32           # candidats examinés par image en mode dense
 _FULL64 = (1 << 64) - 1
 
 
@@ -408,6 +448,9 @@ def visual_similar(a: ImageSignature | None, b: ImageSignature | None) -> bool:
         return False
     tolerance = VISUAL_ASPECT_TOLERANCE * max(a.aspect, b.aspect)
     if abs(a.aspect - b.aspect) > tolerance:
+        return False
+    pixels_a, pixels_b = a.width * a.height, b.width * b.height
+    if abs(pixels_a - pixels_b) > VISUAL_PIXEL_TOLERANCE * max(pixels_a, pixels_b):
         return False
     return (a.dhash ^ b.dhash).bit_count() <= VISUAL_HASH_TOLERANCE
 
@@ -492,6 +535,12 @@ class Row:
     count_b: int | None
     inaccessible_a: bool = False
     inaccessible_b: bool = False
+    links_a: tuple[str, ...] = ()
+    links_b: tuple[str, ...] = ()
+
+    @property
+    def has_links(self) -> bool:
+        return bool(self.links_a or self.links_b)
 
     @property
     def state(self) -> str:
@@ -502,6 +551,8 @@ class Row:
         if self.count_b is None:
             return STATE_ONLY_A
         if self.count_a != self.count_b:
+            return STATE_DIFF
+        if self.has_links:
             return STATE_DIFF
         return STATE_EQUAL
 
@@ -576,7 +627,7 @@ class FileRow:
     def renamed(self) -> bool:
         """Deux fichiers présents, même contenu vérifié, mais des noms différents."""
         return bool(self.content and not self.unverified and self.present_a and self.present_b
-                    and self.name_a != self.name_b)
+                    and _nfc_name(self.name_a or "") != _nfc_name(self.name_b or ""))
 
     @property
     def count_a(self) -> int | None:
@@ -608,6 +659,7 @@ class Comparison:
     # redemande souvent pour les mêmes dossiers ; elles ne changent pas après l'analyse.
     _kind_cache: dict[tuple[str, bool, bool, bool], list["KindRow"]] = field(
         default_factory=dict, init=False, repr=False, compare=False)
+    _cancel: Callable[[], bool] | None = field(default=None, init=False, repr=False, compare=False)
 
     @property
     def folder_delta(self) -> int:
@@ -623,6 +675,12 @@ class Comparison:
         return any(counts.get(FILE_KIND_VIDEOS, 0)
                    for structure in (self.a, self.b)
                    for counts in (structure.kinds or {}).values())
+
+    @property
+    def links_total(self) -> int:
+        """Nombre total de liens symboliques rencontrés des deux côtés."""
+        return sum(len(names) for structure in (self.a, self.b)
+                   for names in (structure.links or {}).values())
 
     @property
     def identical(self) -> bool:
@@ -646,40 +704,62 @@ class Comparison:
         return [row for row in self.rows if row_has_differences(self, row)]
 
 
-def compare(a: Structure, b: Structure, *, compare_content: bool = False) -> Comparison:
+def compare(a: Structure, b: Structure, *, compare_content: bool = False,
+            cancel: Callable[[], bool] | None = None) -> Comparison:
     """Compare deux structures ; l'audit du contenu exige des empreintes déjà calculées."""
     if compare_content and (a.digests is None or b.digests is None):
         raise ValueError("Empreintes absentes : relancez l'analyse avec « Vérifier le contenu ».")
     inaccessible_a = a.inaccessible or {}
     inaccessible_b = b.inaccessible or {}
-    keys = sorted(set(a.counts) | set(b.counts) | set(inaccessible_a) | set(inaccessible_b))
-    rows = [Row(k, a.counts.get(k), b.counts.get(k), k in inaccessible_a, k in inaccessible_b)
+    links_a = a.links or {}
+    links_b = b.links or {}
+    keys = sorted(set(a.counts) | set(b.counts) | set(inaccessible_a) | set(inaccessible_b)
+                  | set(links_a) | set(links_b))
+    rows = [Row(k, a.counts.get(k), b.counts.get(k), k in inaccessible_a, k in inaccessible_b,
+                tuple(links_a.get(k, ())), tuple(links_b.get(k, ())))
             for k in keys]
-    return Comparison(a, b, rows, compare_content)
+    comparison = Comparison(a, b, rows, compare_content)
+    comparison._cancel = cancel
+    return comparison
 
 
-def _maximum_visual_pairs(adj: dict[str, list[str]]) -> dict[str, str]:
+def _check_cancel(cancel: Callable[[], bool] | None) -> None:
+    if cancel is not None and cancel():
+        from azimut.core.workers import CancelledError
+        raise CancelledError()
+
+
+def _maximum_visual_pairs(adj: dict[str, list[str]],
+                          cancel: Callable[[], bool] | None = None) -> dict[str, str]:
     """Appariement biparti maximal (chemins augmentants, sans récursion).
 
     Un simple glouton par image A peut laisser une image A2 sans partenaire
     alors qu'une permutation A1–B2 / A2–B1 existe. Les listes de candidats sont
-    triées par distance avant la recherche, qui reste linéaire en pratique.
+    triées par distance avant la recherche. Les sommets B visités par une
+    recherche infructueuse sont réutilisés tant que l'appariement ne change pas.
     """
     pair_a: dict[str, str] = {}
     pair_b: dict[str, str] = {}
+    starts = sorted(adj, key=_natural_key)
+    dead_b: set[str] = set()
     while True:
         progress = False
-        for start in sorted(adj, key=_natural_key):
+        for start in starts:
+            _check_cancel(cancel)
             if start in pair_a:
                 continue
             parent_b: dict[str, str] = {}
             queue: deque[str] = deque([start])
             queued_a = {start}
             target: str | None = None
+            steps = 0
             while queue and target is None:
                 name_a = queue.popleft()
+                steps += 1
+                if steps % 32 == 0:
+                    _check_cancel(cancel)
                 for name_b in adj[name_a]:
-                    if name_b in parent_b:
+                    if name_b in parent_b or name_b in dead_b:
                         continue
                     parent_b[name_b] = name_a
                     other_a = pair_b.get(name_b)
@@ -690,28 +770,119 @@ def _maximum_visual_pairs(adj: dict[str, list[str]]) -> dict[str, str]:
                         queued_a.add(other_a)
                         queue.append(other_a)
             if target is None:
+                dead_b.update(parent_b)
                 continue
-            name_b: str | None = target
+            name_b = target
             while name_b is not None:
                 name_a = parent_b[name_b]
                 previous = pair_a.get(name_a)
                 pair_a[name_a] = name_b
                 pair_b[name_b] = name_a
                 name_b = previous
+            dead_b.clear()
             progress = True
         if not progress:
             return pair_a
 
 
+def _visual_pairs_dense(sigs_a: dict[str, ImageSignature],
+                        sigs_b: dict[str, ImageSignature],
+                        cancel: Callable[[], bool] | None = None) -> dict[str, str]:
+    """Appariement borné pour les grands ensembles d'images proches.
+
+    Apparie d'abord les dHash identiques, puis n'examine qu'un nombre borné de
+    candidats par image, répartis circulairement dans les groupes d'octets.
+    """
+    def sort_key(name: str) -> tuple:
+        return (_natural_key(name), name)
+
+    by_hash_b: dict[int, deque[str]] = {}
+    for name in sorted(sigs_b, key=sort_key):
+        by_hash_b.setdefault(sigs_b[name].dhash, deque()).append(name)
+    pairs: dict[str, str] = {}
+    used_b: set[str] = set()
+    remaining_a: list[str] = []
+    for name_a in sorted(sigs_a, key=sort_key):
+        _check_cancel(cancel)
+        sig_a = sigs_a[name_a]
+        group = by_hash_b.get(sig_a.dhash)
+        chosen: str | None = None
+        if group:
+            # Groupe borné : au-delà de quelques essais, la différence vient des
+            # dimensions et non du dHash ; la phase de candidats prend le relais.
+            for _ in range(min(len(group), 8)):
+                candidate = group.popleft()
+                if visual_similar(sig_a, sigs_b[candidate]):
+                    chosen = candidate
+                    break
+                group.append(candidate)
+        if chosen is None:
+            remaining_a.append(name_a)
+        else:
+            pairs[name_a] = chosen
+            used_b.add(chosen)
+    remaining_b = [name for name in sorted(sigs_b, key=sort_key) if name not in used_b]
+    if not remaining_a or not remaining_b:
+        return pairs
+    by_byte: dict[tuple[int, int], list[str]] = {}
+    for name in remaining_b:
+        sig = sigs_b[name]
+        for chunk in range(8):
+            by_byte.setdefault((chunk, (sig.dhash >> (8 * chunk)) & 0xFF), []).append(name)
+    for rank, name_a in enumerate(remaining_a):
+        _check_cancel(cancel)
+        sig_a = sigs_a[name_a]
+        seen: set[str] = set()
+        edges: list[tuple[int, float, tuple, str]] = []
+        examined = 0
+        for chunk in range(8):
+            bucket = by_byte.get((chunk, (sig_a.dhash >> (8 * chunk)) & 0xFF))
+            if not bucket:
+                continue
+            start = (rank * 7 + chunk * 3) % len(bucket)
+            for offset in range(min(len(bucket), 8)):
+                if examined >= _VISUAL_CANDIDATE_LIMIT:
+                    break
+                candidate = bucket[(start + offset) % len(bucket)]
+                examined += 1
+                if candidate in seen or candidate in used_b:
+                    continue
+                seen.add(candidate)
+                if examined % 8 == 0:
+                    _check_cancel(cancel)
+                sig_b = sigs_b[candidate]
+                if visual_similar(sig_a, sig_b):
+                    edges.append(((sig_a.dhash ^ sig_b.dhash).bit_count(),
+                                  abs(sig_a.aspect - sig_b.aspect),
+                                  sort_key(candidate), candidate))
+            if examined >= _VISUAL_CANDIDATE_LIMIT:
+                break
+        if edges:
+            edges.sort()
+            for edge in edges:
+                candidate = edge[-1]
+                if candidate not in used_b:
+                    pairs[name_a] = candidate
+                    used_b.add(candidate)
+                    break
+    return pairs
+
+
 def _visual_pairs_python(sigs_a: dict[str, ImageSignature],
-                         sigs_b: dict[str, ImageSignature]) -> dict[str, str]:
+                         sigs_b: dict[str, ImageSignature],
+                         cancel: Callable[[], bool] | None = None) -> dict[str, str]:
     """Repli Python de l'appariement visuel : mêmes candidats, tri et affectation globale."""
+    _check_cancel(cancel)
+    if len(sigs_a) * len(sigs_b) > _VISUAL_DENSE_THRESHOLD:
+        return _visual_pairs_dense(sigs_a, sigs_b, cancel=cancel)
     by_byte: dict[tuple[int, int], list[str]] = {}
     for name, sig in sigs_b.items():
         for chunk in range(8):
             by_byte.setdefault((chunk, (sig.dhash >> (8 * chunk)) & 0xFF), []).append(name)
     adjacency: dict[str, list[str]] = {}
-    for name_a, sig_a in sigs_a.items():
+    for position, (name_a, sig_a) in enumerate(sigs_a.items()):
+        if position % 32 == 0:
+            _check_cancel(cancel)
         candidates: set[str] = set()
         for chunk in range(8):
             candidates.update(by_byte.get((chunk, (sig_a.dhash >> (8 * chunk)) & 0xFF), ()))
@@ -723,15 +894,19 @@ def _visual_pairs_python(sigs_a: dict[str, ImageSignature],
         if edges:
             edges.sort()
             adjacency[name_a] = [edge[-1] for edge in edges]
-    return _maximum_visual_pairs(adjacency)
+    return _maximum_visual_pairs(adjacency, cancel=cancel)
 
 
 def _visual_pairs(sigs_a: dict[str, ImageSignature],
-                  sigs_b: dict[str, ImageSignature]) -> dict[str, str]:
+                  sigs_b: dict[str, ImageSignature],
+                  cancel: Callable[[], bool] | None = None) -> dict[str, str]:
     """Appariement visuel global : extension Rust si disponible, sinon repli Python."""
+    _check_cancel(cancel)
+    if len(sigs_a) * len(sigs_b) > _VISUAL_DENSE_THRESHOLD:
+        return _visual_pairs_dense(sigs_a, sigs_b, cancel=cancel)
     accelerator = native.load()
     if accelerator is None:
-        return _visual_pairs_python(sigs_a, sigs_b)
+        return _visual_pairs_python(sigs_a, sigs_b, cancel=cancel)
     names_a = list(sigs_a)
     names_b = list(sigs_b)
     values_a = [sigs_a[name] for name in names_a]
@@ -743,18 +918,24 @@ def _visual_pairs(sigs_a: dict[str, ImageSignature],
            or not isinstance(sig.dhash, int)
            or not 0 <= sig.width <= limit or not 0 <= sig.height <= limit
            or not 0 <= sig.dhash <= limit for sig in (*values_a, *values_b)):
-        return _visual_pairs_python(sigs_a, sigs_b)
+        return _visual_pairs_python(sigs_a, sigs_b, cancel=cancel)
     order_a = sorted(range(len(names_a)), key=lambda idx: _natural_key(names_a[idx]))
     order_b = sorted(range(len(names_b)), key=lambda idx: (_natural_key(names_b[idx]), names_b[idx]))
+    options: dict = {}
+    if cancel is not None:
+        def rust_check() -> None:
+            _check_cancel(cancel)
+        options["check"] = rust_check
     try:
         pairs = accelerator.pair_visual_images(
             [sig.dhash for sig in values_a], [sig.width for sig in values_a],
             [sig.height for sig in values_a],
             [sig.dhash for sig in values_b], [sig.width for sig in values_b],
             [sig.height for sig in values_b], order_a, order_b,
-            VISUAL_HASH_TOLERANCE, VISUAL_ASPECT_TOLERANCE)
+            VISUAL_HASH_TOLERANCE, VISUAL_ASPECT_TOLERANCE,
+            pixel_tolerance=VISUAL_PIXEL_TOLERANCE, **options)
     except (TypeError, OverflowError):
-        return _visual_pairs_python(sigs_a, sigs_b)
+        return _visual_pairs_python(sigs_a, sigs_b, cancel=cancel)
     return {names_a[idx_a]: names_b[idx_b] for idx_a, idx_b in pairs}
 
 
@@ -778,13 +959,59 @@ def _pair_visual_images(cmp: Comparison, folder: str, kind: str, names_a: list[s
     sigs_b = {name: sig for name, sig in sigs_b.items() if sig is not None}
     if not sigs_a or not sigs_b:
         return
-    matching = _visual_pairs(sigs_a, sigs_b)
+    matching = _visual_pairs(sigs_a, sigs_b, cancel=cmp._cancel)
     for name_a, name_b in sorted(matching.items(), key=lambda pair: _natural_key(pair[0])):
-        display = name_a if name_a == name_b else f"{name_a} → {name_b}"
+        display = _display_pair(name_a, name_b)
         rows.append(FileRow(folder, kind, display, True, True, name_a, name_b,
                             content=True, visual=True))
         used_a.add(name_a)
         used_b.add(name_b)
+
+
+def _nfc_name(name: str) -> str:
+    """Forme canonique d'un nom de fichier, pour apparier NFC et NFD sans changer le disque."""
+    return unicodedata.normalize("NFC", name)
+
+
+def _name_groups(names: Iterable[str]) -> dict[str, list[str]]:
+    groups: dict[str, list[str]] = {}
+    for name in names:
+        groups.setdefault(_nfc_name(name), []).append(name)
+    return groups
+
+
+def _pair_name_lists(names_a: Sequence[str], names_b: Sequence[str]) -> tuple[list[tuple[str, str]], list[str], list[str]]:
+    """Apparie les noms d'un même dossier : forme brute identique d'abord, puis NFC/NFD."""
+    remaining_b = list(names_b)
+    pairs: list[tuple[str, str]] = []
+    unmatched_a: list[str] = []
+    for name_a in names_a:
+        if name_a in remaining_b:
+            remaining_b.remove(name_a)
+            pairs.append((name_a, name_a))
+        else:
+            unmatched_a.append(name_a)
+    count = min(len(unmatched_a), len(remaining_b))
+    pairs.extend(zip(unmatched_a[:count], remaining_b[:count], strict=False))
+    pairs.sort(key=lambda pair: (_natural_key(_nfc_name(pair[0])), pair[0], pair[1]))
+    return pairs, unmatched_a[count:], remaining_b[count:]
+
+
+def _canonical_name_pairs(names_a: Sequence[str], names_b: Sequence[str]) -> list[tuple[str, str]]:
+    groups_a, groups_b = _name_groups(names_a), _name_groups(names_b)
+    pairs: list[tuple[str, str]] = []
+    for key in sorted(set(groups_a) | set(groups_b), key=_natural_key):
+        matched, _only_a, _only_b = _pair_name_lists(groups_a.get(key, ()), groups_b.get(key, ()))
+        pairs.extend(matched)
+    return pairs
+
+
+def _display_pair(name_a: str, name_b: str) -> str:
+    if name_a == name_b:
+        return name_a
+    if _nfc_name(name_a) == _nfc_name(name_b):
+        return _nfc_name(name_a)
+    return f"{name_a} → {name_b}"
 
 
 def _content_pairs(cmp: Comparison, folder: str, kind: str) -> list[FileRow]:
@@ -808,18 +1035,18 @@ def _content_pairs(cmp: Comparison, folder: str, kind: str) -> list[FileRow]:
     # ceux de l'autre côté sont comptés comme non vérifiés, jamais comme écarts prouvés.
     blocked = _folder_inaccessible(cmp, folder)
     rows: list[FileRow] = []
-    common = set(names_a) & set(names_b)
     used_a: set[str] = set()
     used_b: set[str] = set()
 
-    # 1. Même contenu : le nom n'est qu'une préférence d'affichage.
-    for name in sorted(common, key=_natural_key):
-        if digest_a[name] != digest_b[name]:
+    # 1. Même contenu : le nom n'est qu'une préférence d'affichage (NFC/NFD appariés).
+    for name_a, name_b in _canonical_name_pairs(names_a, names_b):
+        if digest_a[name_a] != digest_b[name_b]:
             continue
-        rows.append(FileRow(folder, kind, name, True, True, name, name, content=True,
-                            unverified=blocked or _unverified(digest_a[name], digest_b[name])))
-        used_a.add(name)
-        used_b.add(name)
+        rows.append(FileRow(folder, kind, _display_pair(name_a, name_b), True, True,
+                            name_a, name_b, content=True,
+                            unverified=blocked or _unverified(digest_a[name_a], digest_b[name_b])))
+        used_a.add(name_a)
+        used_b.add(name_b)
 
     # 2. Même contenu sous des noms différents : un renommage n'est pas un écart.
     # Des deques gardent l'appariement linéaire, même avec des milliers de
@@ -839,7 +1066,7 @@ def _content_pairs(cmp: Comparison, folder: str, kind: str) -> list[FileRow]:
         while candidates_a and candidates_b:
             name_a = candidates_a.popleft()
             name_b = candidates_b.popleft()
-            rows.append(FileRow(folder, kind, f"{name_a} → {name_b}", True, True,
+            rows.append(FileRow(folder, kind, _display_pair(name_a, name_b), True, True,
                                 name_a, name_b, content=True,
                                 unverified=blocked or _unverified(digest)))
             used_a.add(name_a)
@@ -851,12 +1078,12 @@ def _content_pairs(cmp: Comparison, folder: str, kind: str) -> list[FileRow]:
     # 4. Même nom restant, contenu différent : une modification sur place.
     left_a = [name for name in names_a if name not in used_a]
     left_b = [name for name in names_b if name not in used_b]
-    for name in sorted(set(left_a) & set(left_b), key=_natural_key):
-        rows.append(FileRow(folder, kind, name, True, True, name, name, content=True,
-                            same_content=False,
-                            unverified=blocked or _unverified(digest_a[name], digest_b[name])))
-        used_a.add(name)
-        used_b.add(name)
+    for name_a, name_b in _canonical_name_pairs(left_a, left_b):
+        rows.append(FileRow(folder, kind, _display_pair(name_a, name_b), True, True,
+                            name_a, name_b, content=True, same_content=False,
+                            unverified=blocked or _unverified(digest_a[name_a], digest_b[name_b])))
+        used_a.add(name_a)
+        used_b.add(name_b)
 
     # 5. Contenus sans équivalent de l'autre côté.
     for name in names_a:
@@ -931,14 +1158,19 @@ def file_rows(cmp: Comparison, folder: str, kind: str,
     if audited:
         result = _content_pairs(cmp, folder, kind)
     else:
-        names_a = set(cmp.a.file_names.get(folder, {}).get(kind, ()))
-        names_b = set(cmp.b.file_names.get(folder, {}).get(kind, ()))
-        result = [
-            FileRow(folder, kind, name, name in names_a, name in names_b,
-                    name if name in names_a else None,
-                    name if name in names_b else None)
-            for name in sorted(names_a | names_b, key=_natural_key)
-        ]
+        names_a = list(cmp.a.file_names.get(folder, {}).get(kind, ()))
+        names_b = list(cmp.b.file_names.get(folder, {}).get(kind, ()))
+        groups_a, groups_b = _name_groups(names_a), _name_groups(names_b)
+        result: list[FileRow] = []
+        for key in sorted(set(groups_a) | set(groups_b), key=_natural_key):
+            pairs, only_a, only_b = _pair_name_lists(groups_a.get(key, ()), groups_b.get(key, ()))
+            for name_a, name_b in pairs:
+                result.append(FileRow(folder, kind, _display_pair(name_a, name_b), True, True,
+                                      name_a, name_b))
+            for name in only_a:
+                result.append(FileRow(folder, kind, name, True, False, name, None))
+            for name in only_b:
+                result.append(FileRow(folder, kind, name, False, True, None, name))
     if only_differences and audited:
         result = [row for row in result if row.state != STATE_EQUAL]
     return result
@@ -954,6 +1186,8 @@ class ContentSummary:
     """
     different_files: int = 0
     unverified_files: int = 0
+    visual_pairs: int = 0
+    links: int = 0
 
     @property
     def verified_differences(self) -> int:
@@ -964,32 +1198,39 @@ def content_summaries(cmp: Comparison) -> dict[str, ContentSummary]:
     """Bilan du contenu de chaque dossier, calculé une fois pour tous ses fichiers."""
     if cmp._summary_cache is not None:
         return cmp._summary_cache
-    counts = {row.folder: [0, 0] for row in cmp.rows}
+    counts = {row.folder: [0, 0, 0, len(row.links_a) + len(row.links_b)] for row in cmp.rows}
     if cmp.compare_content:
         for row in cmp.rows:
-            different, unverified = counts[row.folder]
+            different, unverified, visual, _links = counts[row.folder]
             for kind in kind_rows(cmp, row.folder, folder_row=row):
                 if not kind.content:
                     continue                        # vidéos : contenu non vérifié
                 for file in file_rows(cmp, row.folder, kind.kind):
+                    if file.visual:
+                        visual += 1
                     if file.state == STATE_EQUAL:
                         continue
                     different += 1
                     if file.unverified:
                         unverified += 1
-            counts[row.folder] = [different, unverified]
-    cmp._summary_cache = {folder: ContentSummary(different, unverified)
-                          for folder, (different, unverified) in counts.items()}
+            counts[row.folder] = [different, unverified, visual, _links]
+    cmp._summary_cache = {folder: ContentSummary(different, unverified, visual, links)
+                          for folder, (different, unverified, visual, links) in counts.items()}
     return cmp._summary_cache
+
+
+def _sum_summaries(summaries: dict[str, ContentSummary]) -> ContentSummary:
+    return ContentSummary(
+        different_files=sum(item.different_files for item in summaries.values()),
+        unverified_files=sum(item.unverified_files for item in summaries.values()),
+        visual_pairs=sum(item.visual_pairs for item in summaries.values()),
+        links=sum(item.links for item in summaries.values()),
+    )
 
 
 def content_summary(cmp: Comparison) -> ContentSummary:
     """Bilan du contenu de toute la comparaison."""
-    summaries = content_summaries(cmp)
-    return ContentSummary(
-        different_files=sum(summary.different_files for summary in summaries.values()),
-        unverified_files=sum(summary.unverified_files for summary in summaries.values()),
-    )
+    return _sum_summaries(content_summaries(cmp))
 
 
 def file_differences(cmp: Comparison) -> int:
@@ -1090,11 +1331,19 @@ def tree_rows(cmp: Comparison, only_differences: bool = False) -> list[TreeRow]:
     return rows
 
 
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def _one_line_display(text: str) -> str:
+    """Neutralise les caractères de contrôle : un nom ne forge jamais de ligne."""
+    return _CONTROL_CHARS_RE.sub(" ", text)
+
+
 def tree_label(folder: str) -> str:
     if folder == ".":
         return "."
     p = Path(folder)
-    return "  " * (len(p.parts) - 1) + "└── " + p.name
+    return "  " * (len(p.parts) - 1) + "└── " + _one_line_display(p.name)
 
 
 def fr_count(n: int, singular: str, plural: str) -> str:
@@ -1102,13 +1351,29 @@ def fr_count(n: int, singular: str, plural: str) -> str:
     return f"{n} {singular if n == 1 else plural}"
 
 
-def _report_state(cmp: Comparison, state: str) -> str:
-    """État lisible, sans laisser croire que le contenu vidéo a été vérifié."""
+def _links_total(cmp: Comparison) -> int:
+    """Nombre total de liens symboliques rencontrés des deux côtés."""
+    return cmp.links_total
+
+
+def _report_state(cmp: Comparison, state: str, row: Row | None = None,
+                  visual: int = 0) -> str:
+    """État lisible, sans laisser croire que vidéos, liens ou images ont été vérifiés."""
     if state == STATE_INACCESSIBLE:
         return STATE_INACCESSIBLE
+    suffixes: list[str] = []
     if cmp.compare_content and cmp.has_videos and state == STATE_EQUAL:
-        return f"{state} (vidéos non comparées)"
-    return state
+        suffixes.append("vidéos non comparées")
+    if row is not None and row.has_links:
+        suffixes.append("liens symboliques non vérifiés")
+    if visual and state == STATE_EQUAL:
+        suffixes.append("appariement visuel")
+    return f"{state} ({', '.join(suffixes)})" if suffixes else state
+
+
+def _report_one_line(text: str) -> str:
+    """Un libellé de dossier ne doit jamais forger de ligne dans le rapport texte."""
+    return _one_line_display(text)
 
 
 def _export_safe(text: str) -> str:
@@ -1134,15 +1399,23 @@ def report_csv(cmp: Comparison, only_differences: bool = False) -> str:
     if cmp.compare_content:
         header.append("Non vérifiés")
     writer.writerow(header)
+    links_total = _links_total(cmp)
     for r in cmp.rows:
         state = row_state(cmp, r)
         if only_differences and state == STATE_EQUAL:
             continue
-        line = [csv_safe(r.folder), "" if r.count_a is None else r.count_a,
-                "" if r.count_b is None else r.count_b, _report_state(cmp, state)]
+        folder_summary = summaries.get(r.folder, ContentSummary())
+        line = [csv_safe(_one_line_display(r.folder)), "" if r.count_a is None else r.count_a,
+                "" if r.count_b is None else r.count_b,
+                _report_state(cmp, state, r, folder_summary.visual_pairs)]
         if cmp.compare_content:
-            line.append(summaries.get(r.folder, ContentSummary()).unverified_files)
+            line.append(folder_summary.unverified_files)
         writer.writerow(line)
+    if links_total:
+        writer.writerow([f"# Liens symboliques non vérifiés (non comptés) : {links_total}."])
+    if cmp.compare_content and (summary_visual := content_summary(cmp).visual_pairs):
+        writer.writerow([f"# Appariement visuel (dHash, résolution vérifiée) : "
+                         f"{fr_count(summary_visual, 'paire', 'paires')}."])
     if cmp.compare_content and cmp.has_videos:
         writer.writerow(["# Vidéos non comparées — vérification manuelle (double-clic dans Scope)."])
     return "\ufeff" + _export_safe(buffer.getvalue())
@@ -1158,20 +1431,19 @@ def report_html(cmp: Comparison, only_differences: bool = False) -> str:
     partial_a = " (hors dossiers inaccessibles)" if cmp.a.inaccessible else ""
     partial_b = " (hors dossiers inaccessibles)" if cmp.b.inaccessible else ""
     summaries = content_summaries(cmp) if cmp.compare_content else {}
-    summary = ContentSummary(
-        sum(item.different_files for item in summaries.values()),
-        sum(item.unverified_files for item in summaries.values()))
+    summary = _sum_summaries(summaries)
     rows = []
     columns = 5 if cmp.compare_content else 4
     for r in cmp.rows:
         state = row_state(cmp, r)
         if only_differences and state == STATE_EQUAL:
             continue
-        unverified = (summaries.get(r.folder, ContentSummary()).unverified_files
-                      if cmp.compare_content else None)
+        folder_summary = summaries.get(r.folder, ContentSummary())
+        unverified = folder_summary.unverified_files if cmp.compare_content else None
         rows.append(
             "<tr class=\"{css}\"><td class=\"folder\">{folder}</td><td>{a}</td><td>{b}</td><td>{state}</td>{extra}</tr>".format(
-                css=classes.get(state, "diff"), state=html.escape(_report_state(cmp, state)),
+                css=classes.get(state, "diff"),
+                state=html.escape(_report_state(cmp, state, r, folder_summary.visual_pairs)),
                 folder=html.escape(tree_label(r.folder)),
                 a="—" if r.count_a is None else r.count_a,
                 b="—" if r.count_b is None else r.count_b,
@@ -1188,6 +1460,14 @@ def report_html(cmp: Comparison, only_differences: bool = False) -> str:
     if summary.unverified_files:
         audit += (f"<p><strong>Contenu non vérifié :</strong> "
                   f"{fr_count(summary.unverified_files, 'fichier illisible', 'fichiers illisibles')}.</p>\n")
+    links_total = _links_total(cmp)
+    if links_total:
+        audit += (f"<p><strong>Liens symboliques non vérifiés (non comptés) :</strong> "
+                  f"{fr_count(links_total, 'lien', 'liens')}.</p>\n")
+    if summary.visual_pairs:
+        audit += (f"<p><strong>Appariement visuel :</strong> "
+                  f"{fr_count(summary.visual_pairs, 'paire', 'paires')} "
+                  "(dHash proche, résolution vérifiée).</p>\n")
     if cmp.compare_content and cmp.has_videos:
         audit += "<p><strong>Vidéos non comparées</strong> — vérification manuelle (double-clic dans Scope).</p>"
     return _export_safe(f"""<!doctype html>
@@ -1213,9 +1493,7 @@ def report_text(cmp: Comparison, only_differences: bool = False) -> str:
     """Rapport texte (copie / export)."""
     sep = "═" * 96
     summaries = content_summaries(cmp) if cmp.compare_content else {}
-    summary = ContentSummary(
-        sum(item.different_files for item in summaries.values()),
-        sum(item.unverified_files for item in summaries.values()))
+    summary = _sum_summaries(summaries)
     inaccessible = cmp.inaccessible_folders
     partial_a = "  (hors dossiers inaccessibles)" if cmp.a.inaccessible else ""
     partial_b = "  (hors dossiers inaccessibles)" if cmp.b.inaccessible else ""
@@ -1234,6 +1512,13 @@ def report_text(cmp: Comparison, only_differences: bool = False) -> str:
     if summary.unverified_files:
         unreadable = fr_count(summary.unverified_files, "fichier illisible", "fichiers illisibles")
         lines.append(f"  NON VÉRIFIÉ  →  {unreadable}")
+    links_total = _links_total(cmp)
+    if links_total:
+        lines.append(f"  LIENS SYMBOLIQUES  →  {fr_count(links_total, 'lien non vérifié', 'liens non vérifiés')}"
+                     " (hors effectifs)")
+    if summary.visual_pairs:
+        lines.append(f"  APPARIEMENT VISUEL  →  {fr_count(summary.visual_pairs, 'paire', 'paires')}"
+                     " (dHash proche, résolution vérifiée)")
     if cmp.compare_content and cmp.has_videos:
         lines.append("  VIDÉOS  →  non comparées, vérification manuelle (double-clic dans Scope)")
     lines += ["", sep, ""]
@@ -1244,7 +1529,7 @@ def report_text(cmp: Comparison, only_differences: bool = False) -> str:
         state = row_state(cmp, r)
         if only_differences and state == STATE_EQUAL:
             continue
-        label = tree_label(r.folder)
+        label = _report_one_line(tree_label(r.folder))
         if r.count_a is not None:
             left = f"{label} ({r.count_a} fich.)"
         elif r.inaccessible_a:
@@ -1257,22 +1542,27 @@ def report_text(cmp: Comparison, only_differences: bool = False) -> str:
             right = f"⚠  INACCESSIBLE  {label}"
         else:
             right = f"⚠  ABSENT  {label}"
-        note = ""
+        notes: list[str] = []
+        folder_summary = summaries.get(r.folder, ContentSummary())
         if state == STATE_INACCESSIBLE:
-            note = "  ⚠ dossier inaccessible"
+            notes.append("  ⚠ dossier inaccessible")
         elif cmp.compare_content:
-            folder_summary = summaries.get(r.folder, ContentSummary())
             if folder_summary.unverified_files and not folder_summary.verified_differences:
-                note = "  ⚠ contenu non vérifié"
-            elif state == STATE_DIFF and r.count_a == r.count_b:
-                note = ("  ⚠ répartition par type différente"
-                        if not folder_summary.different_files
-                        else "  ⚠ contenus différents")
+                notes.append("  ⚠ contenu non vérifié")
+            elif state == STATE_DIFF and r.count_a == r.count_b and not r.has_links:
+                notes.append("  ⚠ répartition par type différente"
+                             if not folder_summary.different_files
+                             else "  ⚠ contenus différents")
                 if folder_summary.unverified_files:
-                    note += " · " + fr_count(folder_summary.unverified_files, "non vérifié", "non vérifiés")
-        elif state == STATE_DIFF and r.count_a == r.count_b:
-            note = "  ⚠ fichiers différents"
-        lines.append(f"  {left.ljust(58)} │  {right}{note}")
+                    notes.append(" · " + fr_count(folder_summary.unverified_files,
+                                                  "non vérifié", "non vérifiés"))
+        elif state == STATE_DIFF and r.count_a == r.count_b and not r.has_links:
+            notes.append("  ⚠ fichiers différents")
+        if r.has_links:
+            notes.append("  ⚠ liens symboliques non vérifiés")
+        if (state == STATE_EQUAL and folder_summary.visual_pairs):
+            notes.append("  appariement visuel")
+        lines.append(f"  {left.ljust(58)} │  {right}{''.join(notes)}")
         shown += 1
     if only_differences and not shown:
         contents = ("contenus vérifiés (vidéos non comparées)."

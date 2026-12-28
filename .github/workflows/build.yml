@@ -611,65 +611,115 @@ jobs:
         run: |
           set -euo pipefail
           cat > notes.md <<'EOF'
-          ## Nouveautés de la 0.7.0
-
-          ### Interface et apparence
-
-          - **Style « Neuromorphism »** : en plus du style « Basic » (défaut), Préférences →
-            Apparence → Style (et l'accueil) propose « Neuromorphism ». Les cartes, sélecteurs,
-            interrupteurs, notifications, boutons et zones de dépôt prennent un relief doux :
-            lumière en haut à gauche, ombre en bas à droite, biseau sur le contour. Il suit le
-            thème clair ou sombre, le kit de couleurs et le contraste élevé ; l'aperçu en direct
-            le montre avant « Enregistrer ». « Basic » garde le rendu actuel.
-          - **Nouveaux packs d'icônes Solar et Vadivam** : Préférences → Apparence → Icônes (et
-            l'accueil) propose Papicons (défaut), Solar (icônes pleines, style Bold, licence
-            CC BY 4.0, attribution obligatoire à 480 Design) et Vadivam (icônes au trait, licence
-            MIT), en plus de Lucide Animées. Chaque nouveau pack livre 106 icônes et retombe sur
-            Papicons si une icône manque ; Solar et Vadivam sont crédités dans README.md et
-            THIRD_PARTY_NOTICES.md.
-          - **Cartes d'accueil** : le pictogramme est posé dans une tuile arrondie, la taille du
-            contenu suit la largeur de la carte, et le pied de carte place les binaires requis à
-            gauche et « Ouvrir » à droite ; sur une carte étroite, « Ouvrir » passe sous les
-            pastilles au lieu de les écraser. La flèche de « Ouvrir » suit le sens de lecture.
-          - **Tableaux** : le fond coloré d'une ligne (vert, rouge, ambre) reste visible quand
-            elle est survolée ou sélectionnée, et la pastille de survol reprend le retrait et
-            l'arrondi des menus déroulants.
-          - **Infobulles** : coins arrondis translucides, sans ombre rectangulaire.
-          - **Capsule de traitement** : la largeur s'ajuste au libellé complet dans chaque
-            langue (traitement et « Annulation demandée… »), l'icône du bouton de lancement est
-            conservée pendant le décompte et le traitement, et un module peut choisir cette
-            icône (le module Tags affiche une coche).
+          ## Nouveautés de la 0.8.0
 
           ### Mises à jour et sécurité
 
-          - **Outils système de confiance** : les outils lancés par Azimut (gestionnaire de
-            paquets, `pkexec`, `codesign`, `ditto`, `hdiutil`, `xattr`, veille,
-            accessibilité, aperçu PDF, permissions Windows) ne sont plus cherchés dans le
-            `PATH` ; seuls des dossiers système non modifiables par d'autres comptes sont
-            acceptés.
-          - **Installation `.deb` / `.rpm` vérifiée** : le processus administrateur copie d'abord
-            le paquet dans un dossier privé (0700, fichier 0600), revérifie sa taille et son
-            SHA-256, puis lance le gestionnaire sur cette copie. Un paquet remplacé avant ou
-            pendant la demande de mot de passe est refusé.
-          - **Anti-rejeu renforcé** : en mode automatique, un catalogue de fraîcheur absent,
-            périmé ou daté du futur n'accepte plus un manifeste signé que si sa version n'est pas
-            antérieure à la dernière release stable publiée (lue sur le flux GitHub) ; une
-            erreur du flux est signalée telle quelle. Le mode strict ne change pas.
-          - **Cache privé** : le dossier de cache utilisateur est réservé à son propriétaire
-            (0700), ce qui protège aussi les aperçus temporaires.
+          - **Catalogue de fraîcheur obligatoire** : le catalogue signé `update-catalog.json`
+            est exigé par défaut, y compris en mode automatique ; seule une désactivation
+            explicite du catalogue (`AZIMUT_UPDATE_CATALOG_URL` vide) le retire. Un catalogue
+            ou une signature absents (`catalog_missing`), un catalogue périmé ou daté du futur
+            (`catalog_stale`/`catalog_future`) ou une liaison invalide font échouer la
+            vérification : il n'y a plus de repli sur le flux GitHub non signé.
+          - **Catalogue servi depuis la branche `update-catalog-data`** : le job de release
+            publie le catalogue signé sur cette branche dès la publication, puis le workflow
+            planifié `refresh-update-catalog` le re-signe toutes les douze heures à partir du
+            dernier manifeste publié. Les releases restent immuables ; le client lit
+            `raw.githubusercontent.com`.
+          - **Retrait de clé encadré** : `MIN_ROLLBACK_VERSION` fixe la plus ancienne version
+            encore proposée au retour arrière. En cas de compromission, les versions
+            antérieures ne sont plus listées ni vérifiées ; hors compromission, l'ancienne clé
+            publique et la double signature restent en place.
+          - **Flux des releases** : les clients 0.8.0 lisent un flux Atom jusqu'à 4 Mio (contre
+            512 Kio auparavant). Avant et après la publication, le workflow contrôle que le
+            flux public reste sous 512 Kio pour les anciens clients.
+          - **Téléchargement** : lecture par blocs de 64 Kio avec échéance globale, annulation
+            pendant le hachage final SHA-256, nouvelle tentative seulement sur les erreurs
+            temporaires (408, 425, 429, 5xx), reprise conservée. Le cache est purgé : le paquet
+            de la version installée est retiré, les restes récents des autres versions et les
+            verrous sont conservés.
+          - **Application plus sûre** : le paquet est revérifié après la fermeture d'Azimut et
+            juste avant le lancement ; la version de paquet installée est contrôlée après
+            installation. Sans échange atomique, une consigne `<dossier>.RECUPERATION.txt`
+            nomme la sauvegarde à restaurer ; les sauvegardes portent un nom visible (l'ancien
+            nom caché reste reconnu).
+          - **Lanceurs et désinstallation** : les fichiers `.desktop` réécrits refusent toute
+            injection de ligne, `$APPIMAGE` n'est cru que s'il désigne le processus courant,
+            l'alias AppImage ne supprime jamais un fichier ordinaire. La désinstallation TAR
+            refuse un dossier contenant des fichiers utilisateur ou un parent non modifiable,
+            et attend la fin du processus avant de retirer les fichiers.
 
-          ### Fiabilité
+          ### Fiabilité et fichiers
 
-          - **Annulation des analyses d'images** : la sonde native découpe les lots en paquets de
-            32 fichiers et vérifie la demande d'annulation entre chaque paquet ; l'analyse des
-            images de Dedup (lecture par lot des dimensions) ne bloque plus l'interface ni
-            l'arrêt pendant toute une longue liste.
-          - **Lecture GIF bornée** : la sonde native consomme les tables de couleurs et borne les
-            blocs et sous-blocs d'un GIF (1 000 000 de blocs) pour résister à un fichier
-            malformé.
-          - **Documentation** : README.md et MANUEL.md décrivent le contrôle de la dernière release
-            et la copie vérifiée avant installation ; l'audit de sécurité (docs/AUDIT/SECURITE.md)
-            note les risques R-01 et R-05 corrigés.
+          - **Journaux** : une entrée reste sur une ligne (caractères invalides échappés) ; la
+            rotation n'a lieu que si les sauvegardes peuvent être renommées, et un journal
+            remplacé par un lien ou un FIFO est refusé. Le dossier de secours reste privé.
+          - **Données personnelles** : `redact_log` efface les chemins personnels des journaux
+            et des diagnostics, y compris avec espaces ou apostrophes, sans masquer les numéros
+            de ligne des traces ni les URL. L'archive de diagnostic est écrite atomiquement,
+            sans suivre un lien.
+          - **Historique** : un document illisible (JSON cassé ou schéma inconnu) n'est jamais
+            écrasé : il est mis de côté en `.corrupt` avant toute nouvelle écriture.
+          - **Stockage et préférences** : taille maximale appliquée, caractères invalides
+            échappés, écritures atomiques.
+          - **Processus** : arrêt de l'arbre entier par groupe même après la sortie du chef,
+            `taskkill` par chemin absolu et forcé ; « Annuler » répond vite même si `taskkill`
+            est lent ; file de sortie bornée en lignes et en octets UTF-8.
+          - **Accélérateur natif** : version d'API exigée, annulation entre paquets, hachage à
+            longueur exacte (croissance ou troncature refusée), identité des dossiers vérifiée
+            au parcours, appariement visuel plafonné, sondes GIF et JPEG durcies (JPEG sans
+            marqueur SOS refusé).
+          - **Déplacements** : déplacement entre volumes annulable, source revérifiée avant
+            retrait, publication sans écrasement par un temporaire voisin, jonctions NTFS
+            distinguées des dossiers cloud (OneDrive).
+
+          ### Modules
+
+          - **Convert** : formats d'image limités à l'extension (un EPS ou PostScript renommé
+            n'est pas décodé) ; métadonnées retirées en mémoire, profil ICC, transparence et
+            16 bits conservés ; copie annulable par blocs ; liens et fichiers spéciaux jamais
+            convertis ; temporaires 0600 et droits sans setuid ; dossier parent d'écriture
+            confiné dans la sortie ; remplacement d'une sortie existante seulement si sa date
+            correspond ; espace disque estimé selon le format ; noms bornés en octets UTF-8 ;
+            fichiers « déjà au format » vérifiés avant copie ; `%` dans un chemin source
+            neutralisé pour ExifTool ; vérification des images et des médias.
+          - **Dedup** : journaux de quarantaine authentifiés ligne par ligne (HMAC local, lié à
+            l'identifiant du journal) ; restauration confinée aux racines signées ou au dossier
+            choisi ; chemins réseau et UNC refusés avant résolution ; verrou unique par
+            utilisateur pour appliquer et annuler ; état et empreinte contrôlés avant tout
+            retrait ; dossiers protégés prioritaires.
+          - **Rename** : collisions comptées sur les fichiers et les dossiers (casse ignorée),
+            échanges de noms et changements de casse sûrs (noms temporaires et récupération),
+            annulation seulement si le fichier n'a pas changé (taille et date), enregistrements
+            ExifTool alignés sur les fichiers.
+          - **Scope** : liens symboliques non suivis et signalés, appariement des noms NFC/NFD,
+            appariement visuel borné pour les grands ensembles, progression et annulation.
+          - **Tags** : structures XMP conservées et sérialisées pour ExifTool, familles XMP
+            couvertes, tags interdits refusés, délai d'écriture adapté à la taille du fichier,
+            « Tout supprimer » force la copie `_original`, annulation plus sûre.
+          - **Takeout** : appariement incertain signalé quand le titre du JSON ne confirme pas le
+            média, sauvegarde d'annulation abandonnable, annulation protégée.
+
+          ### Interface
+
+          - **Style « Neumorphism »** : l'orthographe du style est corrigée dans l'interface,
+            l'accueil, les traductions et la documentation.
+          - **Capsule et actions secondaires** : le décompte d'une action secondaire (par
+            exemple « Appliquer les modifications » dans Dedup) utilise la capsule partagée ;
+            « Annuler » se place à côté du bouton source et Échap annule le décompte.
+          - **Boutons à maintien** : un clic trop bref affiche « Maintenez le bouton appuyé pour
+            confirmer. » près du bouton, annoncé aux lecteurs d'écran ; le maintien est remis à
+            zéro après une boîte modale.
+          - **Icônes Solar et Vadivam** : échelle calibrée sur Papicons (0,91 et 0,86) pour un
+            encombrement homogène.
+          - **Aperçus** : un PDF doit commencer par `%PDF-` et les commandes restent bornées
+            (ImageMagick écarté pour les PDF hors Windows) ; tâches d'aperçu suivies et
+            arrêtées à la libération ; lecture JSON profonde sans erreur ; image inchangée non
+            recalculée ; « Ouvrir » refuse un lien vers une cible non autorisée ; « Révéler »
+            sur macOS utilise `open -R` ; trames vidéo limitées et image en pause affichée.
+          - **Mises à jour (interface)** : une annulation confirmée pendant le marquage système
+            n'annonce plus un téléchargement terminé ; les messages d'échec sont en texte simple.
+          - **Tableaux** : le texte des infobulles reste littéral.
 
           ## Téléchargements
 
@@ -694,9 +744,11 @@ jobs:
 
           ## Traductions
 
-          Les 27 langues livrées sont complètes : chaque chaîne du code figure dans les
-          catalogues et toutes les langues sont traduites. Le contrôle de release vérifie
-          aussi que l'anglais (repli de toutes les langues) est complet.
+          Les 27 catalogues contiennent toutes les chaînes du code et le catalogue anglais
+          (repli de toutes les langues) est complet : le contrôle de release l'exige. Dans cette
+          version, 28 nouvelles chaînes restent à traduire dans les 26 autres langues ; elles
+          s'affichent en anglais en attendant, et la liste par langue est dans
+          `docs/traductions/`.
 
           ## Migration depuis les versions antérieures à 0.2.2
 
@@ -725,6 +777,8 @@ jobs:
           # Le heredoc est quoté (aucune commande exécutée) : on remplace le marqueur
           # par le dépôt réel pour que la commande publiée soit utilisable telle quelle.
           sed -i "s|@REPO@|${GITHUB_REPOSITORY}|g" notes.md
+          .release-venv/bin/python packaging/check_releases_feed.py \
+            --preflight-notes notes.md
           PRERELEASE=""
           case "$GITHUB_REF_NAME" in *-*) PRERELEASE="--prerelease" ;; esac
           TAG="$GITHUB_REF_NAME"
@@ -754,3 +808,18 @@ jobs:
           gh release upload "$TAG" release/update.json.sig --clobber
           gh release upload "$TAG" release/update.json --clobber
           gh release edit "$TAG" --draft=false $PRERELEASE
+
+      - name: Publier le catalogue sur la branche update-catalog-data
+        # Une pré-release ne doit pas devenir le catalogue « latest » servi aux clients.
+        if: ${{ !contains(github.ref_name, '-') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          .release-venv/bin/python packaging/publish_update_catalog.py \
+            --source-dir release --repository "$GITHUB_REPOSITORY"
+
+      - name: Vérifier la taille du flux public des releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .release-venv/bin/python packaging/check_releases_feed.py

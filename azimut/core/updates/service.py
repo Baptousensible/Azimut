@@ -36,6 +36,7 @@ from packaging.version import InvalidVersion, Version
 from azimut import __version__
 from azimut.core.logs import get_logger
 from azimut.core.paths import update_cache_dir
+from azimut.core.updates import keys as update_keys
 from azimut.core.updates.catalog import (
     LATEST_CATALOG_URL,
     MAX_CATALOG_BYTES,
@@ -70,12 +71,17 @@ RELEASES_FEED_URL = f"https://github.com/{REPOSITORY}/releases.atom"
 RELEASES_API_URL = f"https://api.github.com/repos/{REPOSITORY}/releases"
 RELEASES_API_PAGE_SIZE = 100
 MAX_RELEASE_PAGES = 3
-MAX_FEED_BYTES = 512 * 1024
+MAX_FEED_BYTES = 4 * 1024 * 1024
 MAX_RELEASES_API_BYTES = 4 * 1024 * 1024
 MAX_OLDER_VERSIONS = 30
 CATALOG_URL_ENV = "AZIMUT_UPDATE_CATALOG_URL"
 CHECK_INTERVAL = timedelta(hours=24)
 MAX_PUBLICATION_SKEW = timedelta(hours=24)
+# Lecture par petits blocs : l'annulation et la progression restent réactives sur une
+# connexion lente, et une échéance globale empêche une réponse distillée d'occuper le fil.
+_FETCH_CHUNK_BYTES = 64 * 1024
+_DOWNLOAD_CHUNK_BYTES = 64 * 1024
+_MIN_FETCH_DEADLINE = 60.0
 # Huit tentatives sans progrès réel mettent le téléchargement en pause ; le .part reste
 # pour reprendre plus tard. Délais exponentiels plafonnés à 30 s (comme ArtCraft).
 MAX_DOWNLOAD_ATTEMPTS = 8
@@ -103,6 +109,7 @@ _CA_FALLBACKS = (
 _ALLOWED_HOSTS = frozenset({
     "github.com",
     "api.github.com",
+    "raw.githubusercontent.com",
     "release-assets.githubusercontent.com",
     "objects.githubusercontent.com",
     # Ancien CDN S3 encore renvoyé par certains miroirs GitHub pour les assets de release.
@@ -126,6 +133,10 @@ class NetworkError(UpdateError):
     """Réseau indisponible ou réponse HTTP inattendue."""
 
 
+class _PermanentNetworkError(NetworkError):
+    """Erreur réseau définitive (statut HTTP client, URL refusée) : inutile de réessayer."""
+
+
 class DownloadError(UpdateError):
     """Téléchargement impossible ou fichier reçu corrompu."""
 
@@ -140,6 +151,11 @@ class ManualUpdateRequired(UpdateError):
     def __init__(self, manifest: Manifest) -> None:
         super().__init__("Une mise à jour manuelle est nécessaire.", code="manual_required")
         self.manifest = manifest
+
+
+def _transient_download_status(status: int) -> bool:
+    """Vrai pour un statut HTTP temporaire (délai, quota, erreur serveur) qui mérite un nouvel essai."""
+    return status in (408, 425, 429) or 500 <= status < 600
 
 
 class _HashMismatchError(DownloadError):
@@ -277,15 +293,19 @@ def _parse_utc(text: object) -> datetime | None:
         return None
     try:
         value = datetime.fromisoformat(text.replace("Z", "+00:00"))
-    except ValueError:
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
+    except (ValueError, OverflowError):
         return None
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
 
 
-def _sha256_file(path: Path) -> str:
-    """SHA-256 d'un fichier régulier, sans suivre un lien symbolique."""
+def _sha256_file(path: Path, *, cancel: threading.Event | None = None) -> str:
+    """SHA-256 d'un fichier régulier, sans suivre un lien symbolique.
+
+    L'annulation est vérifiée entre chaque bloc : un gros paquet ou un disque lent
+    ne doit pas ignorer le bouton « Annuler » pendant le hachage final.
+    """
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     fd = os.open(Path(path), flags)
     try:
@@ -294,22 +314,30 @@ def _sha256_file(path: Path) -> str:
         digest = hashlib.sha256()
         with os.fdopen(fd, "rb") as handle:
             fd = -1
-            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            while True:
+                if cancel is not None and cancel.is_set():
+                    raise CancelledError("Téléchargement annulé.", code="download_cancelled")
+                chunk = handle.read(1024 * 1024)
+                if not chunk:
+                    break
                 digest.update(chunk)
+            if cancel is not None and cancel.is_set():
+                raise CancelledError("Téléchargement annulé.", code="download_cancelled")
         return digest.hexdigest()
     finally:
         if fd >= 0:
             os.close(fd)
 
 
-def verify_file(path: Path, size: int, sha256: str) -> bool:
+def verify_file(path: Path, size: int, sha256: str, *,
+                cancel: threading.Event | None = None) -> bool:
     """Vrai si le fichier est régulier, de la taille et de l'empreinte attendues."""
     try:
         candidate = Path(path)
         info = os.lstat(candidate)
         if not stat.S_ISREG(info.st_mode) or info.st_size != size:
             return False
-        return _sha256_file(candidate) == sha256
+        return _sha256_file(candidate, cancel=cancel) == sha256
     except (OSError, TypeError, ValueError):
         return False
 
@@ -339,6 +367,77 @@ def _open_private_lock(path: Path):
     except BaseException:
         os.close(fd)
         raise
+
+
+def _lock_file_handle(handle, *, nonblocking: bool = True) -> None:
+    """Pose un verrou exclusif sur le fichier, éventuellement sans attendre."""
+    if sys.platform == "win32":
+        import msvcrt
+
+        handle.seek(0, os.SEEK_END)
+        if handle.tell() == 0:
+            handle.write(b"0")
+            handle.flush()
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(),
+                       msvcrt.LK_NBLCK if nonblocking else msvcrt.LK_LOCK, 1)
+    else:
+        import fcntl
+
+        flags = fcntl.LOCK_EX | (fcntl.LOCK_NB if nonblocking else 0)
+        fcntl.flock(handle.fileno(), flags)
+
+
+def _unlock_file_handle(handle) -> None:
+    """Libère un verrou exclusif posé par ``_lock_file_handle``."""
+    if sys.platform == "win32":
+        import msvcrt
+
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+def _try_lock_file(path: Path):
+    """Ouvre et verrouille sans attendre un fichier de verrou ; None s'il est tenu."""
+    try:
+        handle = _open_private_lock(path)
+    except OSError:
+        return None
+    try:
+        _lock_file_handle(handle)
+    except (OSError, ImportError):
+        handle.close()
+        return None
+    return handle
+
+
+def _release_lock_file(handle) -> None:
+    if handle is None:
+        return
+    try:
+        with suppress(OSError):
+            _unlock_file_handle(handle)
+    finally:
+        handle.close()
+
+
+def _has_recent_file(directory: Path, now: float, retention: float) -> bool:
+    """Vrai si le dossier contient au moins un fichier régulier récent."""
+    for root, dirs, files in os.walk(directory, followlinks=False):
+        root_path = Path(root)
+        dirs[:] = [name for name in dirs if not (root_path / name).is_symlink()]
+        for name in files:
+            try:
+                info = os.lstat(root_path / name)
+            except OSError:
+                continue
+            if stat.S_ISREG(info.st_mode) and now - info.st_mtime < retention:
+                return True
+    return False
 
 
 def _open_private_part(path: Path, *, append: bool):
@@ -418,8 +517,22 @@ def _content_length(headers: object) -> int | None:
         return None
 
 
-def _matches(path: Path, asset: Asset) -> bool:
-    return verify_file(path, asset.size, asset.sha256)
+def _parse_content_range(value: str) -> tuple[int, int, int | None] | None:
+    """Lit ``Content-Range`` sans accepter un entier démesuré (limite de conversion Python)."""
+    match = _CONTENT_RANGE_RE.match(value)
+    if match is None:
+        return None
+    try:
+        start = int(match.group(1))
+        end = int(match.group(2))
+        total = None if match.group(3) == "*" else int(match.group(3))
+    except ValueError:
+        return None
+    return start, end, total
+
+
+def _matches(path: Path, asset: Asset, *, cancel: threading.Event | None = None) -> bool:
+    return verify_file(path, asset.size, asset.sha256, cancel=cancel)
 
 
 def write_update_outcome(cache_root: Path, version_text: str, status: str,
@@ -528,23 +641,28 @@ def _checked_cache_root(cache_root: Path | None) -> Path | None:
 def remove_cached_version(cache_root: Path, version_text: str) -> None:
     """Supprime le paquet téléchargé d'une version, une fois installée.
 
-    Le résultat de mise à jour (``last-result.json``) et les autres versions restent
-    intacts. Un échec de nettoyage est seulement journalisé : il ne doit pas faire
-    échouer une installation réussie.
+    Le verrou de version n'est jamais supprimé : un autre processus pourrait le tenir
+    et une nouvelle instance créerait alors un second verrou. Le résultat de mise à jour
+    (``last-result.json``) et les autres versions restent intacts. Un échec de nettoyage
+    est seulement journalisé : il ne doit pas faire échouer une installation réussie.
     """
     if not isinstance(version_text, str) or not _VERSION_TEXT_RE.fullmatch(version_text):
         return
     root = _checked_cache_root(cache_root)
     if root is None:
         return
-    for name in (version_text, f".{version_text}.lock"):
-        entry = root / name
-        try:
-            if not os.path.lexists(entry):
-                continue
-            _remove_cache_entry(entry)
-        except OSError as exc:
-            log.debug("Cache de mise à jour non nettoyé (%s) : %s", entry, exc)
+    entry = root / version_text
+    if not os.path.lexists(entry):
+        return
+    handle = _try_lock_file(root / f".{version_text}.lock")
+    if handle is None:
+        return                                         # verrou tenu : on ne touche à rien
+    try:
+        _remove_cache_entry(entry)
+    except OSError as exc:
+        log.debug("Cache de mise à jour non nettoyé (%s) : %s", entry, exc)
+    finally:
+        _release_lock_file(handle)
 
 
 def clear_update_cache(cache_root: Path | None = None) -> None:
@@ -594,15 +712,12 @@ class UpdateService:
         self.manifest_url = manifest_url
         self.releases_feed_url = releases_feed_url
         self.releases_api_url = releases_api_url
-        # Catalogue signé de fraîcheur : interrogé par défaut sur la release courante. Une
-        # release ancienne peut ne pas en avoir ou son catalogue peut avoir expiré (24 h) :
-        # en mode automatique, la signature et la liaison au manifeste restent exigées, et si
-        # le catalogue n'est pas frais, le manifeste ne doit pas non plus être antérieur à la
-        # dernière release publiée lue sur le flux GitHub (contrôle anti-rejeu). Une URL explicite
-        # (paramètre ou AZIMUT_UPDATE_CATALOG_URL) reste stricte (fail-closed) ; une chaîne
-        # vide désactive le catalogue.
+        # Catalogue signé de fraîcheur : obligatoire par défaut (fail-closed). Un catalogue
+        # absent, périmé ou daté du futur bloque la vérification ; le flux GitHub non signé
+        # n'est plus utilisé comme repli anti-rejeu. Une URL explicite reste stricte et une
+        # chaîne vide désactive explicitement le catalogue.
         self.catalog_url: str | None
-        self._catalog_required = False
+        self._catalog_required = True
         if catalog_url is None:
             configured = os.environ.get(CATALOG_URL_ENV)
             if configured is None:
@@ -699,7 +814,7 @@ class UpdateService:
             return None
         try:
             return Version(value)
-        except InvalidVersion:
+        except (InvalidVersion, ValueError):
             return None
 
     def _raise_high_water(self, version: Version) -> None:
@@ -732,13 +847,41 @@ class UpdateService:
             "Accept-Encoding": "identity",
             "Cache-Control": "no-cache",
         }
+        effective_timeout = max(timeout, _MIN_FETCH_DEADLINE)
+        deadline = time.monotonic() + effective_timeout
         try:
-            with self._open(url, headers, timeout) as response:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise NetworkError(
+                    "Le serveur de mises à jour ne répond pas (délai dépassé).",
+                    code="net_timeout")
+            # L'attente des en-têtes est bornée par le même budget que le corps : un
+            # serveur qui distille ses en-têtes ne peut pas retenir le fil sans fin.
+            with self._open(url, headers, min(timeout, max(0.1, remaining))) as response:
+                if time.monotonic() > deadline:
+                    raise NetworkError(
+                        "Le serveur de mises à jour ne répond pas (délai dépassé).",
+                        code="net_timeout")
                 if _has_unexpected_content_encoding(getattr(response, "headers", None)):
                     raise NetworkError(
                         "Le serveur a renvoyé un contenu compressé inattendu.",
                         code="net_content_encoding")
-                data = response.read(limit + 1)
+                reader = getattr(response, "read1", None) or response.read
+                data = bytearray()
+                while True:
+                    if time.monotonic() > deadline:
+                        raise NetworkError(
+                            "Le serveur de mises à jour ne répond pas (délai dépassé).",
+                            code="net_timeout")
+                    chunk = reader(min(_FETCH_CHUNK_BYTES, limit + 1 - len(data)))
+                    if not isinstance(chunk, bytes):
+                        raise NetworkError("Réponse de mise à jour illisible.",
+                                           code="net_response_unreadable")
+                    if not chunk:
+                        break
+                    data.extend(chunk)
+                    if len(data) > limit:
+                        break
         except UpdateError:
             raise
         except http.client.IncompleteRead as exc:
@@ -774,12 +917,10 @@ class UpdateService:
             log.warning("Mise à jour : %s injoignable (%s: %s)", url,
                         type(reason).__name__, reason)
             raise _network_error(exc) from exc
-        if not isinstance(data, bytes):
-            raise NetworkError("Réponse de mise à jour illisible.", code="net_response_unreadable")
         if len(data) > limit:
             raise UpdateError("Réponse de mise à jour trop volumineuse.",
                               code="net_response_too_large")
-        return data
+        return bytes(data)
 
     def _open(self, url: str, headers: Mapping[str, str], timeout: float):
         if not is_allowed_url(url, allow_loopback=self._allow_loopback):
@@ -798,19 +939,21 @@ class UpdateService:
             raise NetworkError("Redirection de mise à jour refusée.", code="net_redirect_refused")
         return response
 
-    def _fetch_catalog(self) -> tuple[Catalog | None, UpdateError | None]:
-        """Récupère le catalogue signé et, en mode automatique, l'erreur de fraîcheur tolérée.
+    def _fetch_catalog(self) -> Catalog | None:
+        """Récupère et vérifie le catalogue signé obligatoire.
 
-        En mode explicite (URL fournie), un catalogue ou une signature absents (404) lèvent
-        ``catalog_missing``. En mode automatique, ces absences (ancienne release sans catalogue)
-        ainsi qu'un catalogue périmé ou daté du futur restent tolérés après vérification de la
-        signature et de la liaison SHA-256/version/tag, mais le manifeste devra alors ne pas
-        être antérieur à la dernière release publiée (voir ``_verify_manifest_is_latest``).
-        Une signature ou une liaison invalide échoue dans tous les modes.
+        Un catalogue ou une signature absents (404) lèvent ``catalog_missing`` ; un
+        catalogue périmé ou daté du futur lève ``catalog_stale``/``catalog_future``. Une
+        signature ou une liaison invalide échoue aussi : plus aucun repli sur le flux
+        GitHub non signé. Seule une désactivation explicite (``catalog_url`` vide à la
+        construction) autorise l'absence de catalogue.
         """
         catalog_url = self.catalog_url
         if not catalog_url:
-            return None, None
+            if self._catalog_required:
+                raise UpdateError("Le catalogue de mise à jour est obligatoire.",
+                                  code="catalog_missing")
+            return None
         signature_url = catalog_url + ".sig"
         last_error: SignatureError | None = None
         for attempt in range(2):
@@ -818,13 +961,7 @@ class UpdateService:
                 catalog_bytes = self._fetch(catalog_url, MAX_CATALOG_BYTES)
             except NetworkError as exc:
                 if exc.code == "net_http_not_found":
-                    if not self._catalog_required:
-                        log.warning("Catalogue de mise à jour introuvable (%s) : vérification du "
-                                    "manifeste et de la dernière release (mode automatique).",
-                                    catalog_url)
-                        return None, UpdateError(
-                            "Le catalogue de mise à jour est introuvable sur la release.",
-                            code="catalog_missing")
+                    log.warning("Catalogue de mise à jour introuvable (%s).", catalog_url)
                     raise UpdateError(
                         "Le catalogue de mise à jour est introuvable sur la release.",
                         code="catalog_missing") from exc
@@ -833,13 +970,7 @@ class UpdateService:
                 signature_bytes = self._fetch(signature_url, MAX_SIGNATURE_BYTES)
             except NetworkError as exc:
                 if exc.code == "net_http_not_found":
-                    if not self._catalog_required:
-                        log.warning("Signature du catalogue introuvable (%s) : vérification du "
-                                    "manifeste et de la dernière release (mode automatique).",
-                                    signature_url)
-                        return None, UpdateError(
-                            "Le catalogue de mise à jour est introuvable sur la release.",
-                            code="catalog_missing")
+                    log.warning("Signature du catalogue introuvable (%s).", signature_url)
                     raise UpdateError(
                         "Le catalogue de mise à jour est introuvable sur la release.",
                         code="catalog_missing") from exc
@@ -848,22 +979,13 @@ class UpdateService:
                 catalog = parse_catalog(catalog_bytes, signature_bytes,
                                         now=self._now_utc(),
                                         expected_manifest_url=self.manifest_url)
-                return catalog, None
+                return catalog
             except SignatureError as exc:
                 last_error = exc
                 if attempt:
                     raise
-            except UpdateError as exc:
-                if exc.code not in ("catalog_stale", "catalog_future") or self._catalog_required:
-                    raise
-                catalog = parse_catalog(catalog_bytes, signature_bytes,
-                                        now=self._now_utc(),
-                                        expected_manifest_url=self.manifest_url,
-                                        require_fresh=False)
-                log.warning("Catalogue de mise à jour %s : liaison signée vérifiée ; le manifeste "
-                            "devra ne pas être antérieur à la dernière release publiée (mode automatique).",
-                            "périmé" if exc.code == "catalog_stale" else "daté dans le futur")
-                return catalog, exc
+            except UpdateError:
+                raise
         raise last_error or SignatureError("Signature de mise à jour invalide.")
 
     @staticmethod
@@ -871,7 +993,7 @@ class UpdateService:
         """Extrait les couples (tag, date) des entrées valides du flux Atom public."""
         try:
             root = ElementTree.fromstring(payload)
-        except (ElementTree.ParseError, ValueError) as exc:
+        except (ElementTree.ParseError, ValueError, LookupError) as exc:
             raise UpdateError(message, code="releases_feed_invalid") from exc
         atom = "{http://www.w3.org/2005/Atom}"
         if root.tag not in (f"{atom}feed", "feed"):
@@ -894,23 +1016,33 @@ class UpdateService:
         return tags
 
     def _parse_latest_release_tag(self, payload: bytes) -> str | None:
-        """Tag de la release stable la plus récente du flux Atom public, ou None."""
+        """Tag de la release stable la plus récente du flux Atom public, ou None.
+
+        Le flux est trié par date de publication, pas par numéro de version : un correctif
+        de maintenance publié après une version majeure peut apparaître en premier. On
+        retient donc la version stable la plus haute, pas la première entrée.
+        """
+        best_version: Version | None = None
+        best_tag: str | None = None
         for tag, _published in self._feed_tags(
                 payload, "La liste des versions publiées est illisible."):
             try:
-                if Version(tag[1:]).is_prerelease:
-                    continue                       # /releases/latest ignore les préversions
-            except InvalidVersion:
+                version = Version(tag[1:])
+            except (InvalidVersion, ValueError):
                 continue
-            return tag
-        return None
+            if version.is_prerelease:
+                continue                       # /releases/latest ignore les préversions
+            if best_version is None or version > best_version:
+                best_version = version
+                best_tag = tag
+        return best_tag
 
     def _verify_manifest_is_latest(self, manifest: Manifest, fallback: UpdateError) -> None:
-        """Sans catalogue frais, refuse un manifeste antérieur à la dernière release publiée.
+        """Refuse un manifeste antérieur à la dernière release publiée (contrôle direct).
 
-        Le flux Atom est servi par GitHub en HTTPS. Ce contrôle empêche de rejouer un ancien
-        manifeste signé (et son ancien catalogue) sur un profil vierge lorsque le catalogue
-        par défaut a expiré. Une signature ou une liaison invalide a déjà été refusée avant.
+        Le contrôle normal exige désormais un catalogue signé frais et n'utilise plus le flux
+        Atom non signé comme repli. Cette méthode reste disponible pour un contrôle explicite
+        ou des appelants historiques ; une signature invalide est refusée avant elle.
         """
         payload = self._fetch(self.releases_feed_url, MAX_FEED_BYTES)
         latest_tag = self._parse_latest_release_tag(payload)
@@ -948,12 +1080,19 @@ class UpdateService:
         raise last_error or SignatureError("Signature de mise à jour invalide.")
 
     def _fetch_manifest(self) -> Manifest:
-        """Récupère catalogue éventuel, manifeste et signature ; retente une signature invalide."""
-        catalog, fallback = self._fetch_catalog()
-        manifest = self._fetch_manifest_at(self.manifest_url, catalog=catalog)
-        if fallback is not None:
-            self._verify_manifest_is_latest(manifest, fallback)
-        return manifest
+        """Récupère le catalogue obligatoire, le manifeste et sa signature."""
+        catalog = self._fetch_catalog()
+        return self._fetch_manifest_at(self.manifest_url, catalog=catalog)
+
+    def _rollback_floor(self) -> Version | None:
+        """Version minimale de retour arrière après une compromission de clé, ou None."""
+        raw = getattr(update_keys, "MIN_ROLLBACK_VERSION", None)
+        if not isinstance(raw, str) or not raw:
+            return None
+        try:
+            return Version(raw)
+        except (InvalidVersion, ValueError):
+            return None
 
     def _remember_older_version(self, found: dict[Version, AvailableVersion],
                                 tag: object, published: object) -> None:
@@ -963,9 +1102,12 @@ class UpdateService:
         version_text = tag[1:]
         try:
             version = Version(version_text)
-        except InvalidVersion:
+        except (InvalidVersion, ValueError):
             return
         if version >= self._current:
+            return
+        floor = self._rollback_floor()
+        if floor is not None and version < floor:
             return
         published_text = published if isinstance(published, str) else ""
         if _parse_utc(published_text) is None:
@@ -1059,12 +1201,17 @@ class UpdateService:
                                 code="manifest_version_invalid", params={"field": "version"})
         try:
             version = Version(version_text)
-        except InvalidVersion as exc:
+        except (InvalidVersion, ValueError) as exc:
             raise ManifestError("Version invalide dans « version ».",
                                 code="manifest_version_invalid", params={"field": "version"}) from exc
         if version >= self._current:
             raise UpdateError("Cette version n'est pas plus ancienne que la version installée.",
                               code="release_not_older")
+        floor = self._rollback_floor()
+        if floor is not None and version < floor:
+            raise UpdateError(
+                "Cette version est antérieure au plancher de retour arrière défini après "
+                "rotation de clé.", code="release_rollback_blocked")
         tag = f"v{version_text}"
         manifest_url = build_manifest_url(tag)
         manifest = self._fetch_manifest_at(manifest_url)
@@ -1162,21 +1309,12 @@ class UpdateService:
     @staticmethod
     def _lock_handle(handle, *, nonblocking: bool = True) -> None:
         """Pose un verrou exclusif sur le fichier, éventuellement sans attendre."""
-        if sys.platform == "win32":
-            import msvcrt
+        _lock_file_handle(handle, nonblocking=nonblocking)
 
-            handle.seek(0, os.SEEK_END)
-            if handle.tell() == 0:
-                handle.write(b"0")
-                handle.flush()
-            handle.seek(0)
-            msvcrt.locking(handle.fileno(),
-                           msvcrt.LK_NBLCK if nonblocking else msvcrt.LK_LOCK, 1)
-        else:
-            import fcntl
-
-            flags = fcntl.LOCK_EX | (fcntl.LOCK_NB if nonblocking else 0)
-            fcntl.flock(handle.fileno(), flags)
+    @staticmethod
+    def _unlock_handle(handle) -> None:
+        """Libère le verrou exclusif posé par ``_lock_handle``."""
+        _unlock_file_handle(handle)
 
     @contextmanager
     def _version_lock(self, version_text: str, *,
@@ -1218,15 +1356,7 @@ class UpdateService:
             yield
         finally:
             with suppress(OSError):
-                if sys.platform == "win32":
-                    import msvcrt
-
-                    handle.seek(0)
-                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-                else:
-                    import fcntl
-
-                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+                self._unlock_handle(handle)
             handle.close()
 
     def download_dir(self, manifest: Manifest) -> Path:
@@ -1240,10 +1370,11 @@ class UpdateService:
         """Supprime les paquets des versions déjà installées et les anciens restes.
 
         Appelé après un téléchargement vérifié (``keep`` = version à conserver) et à
-        chaque contrôle réussi. Un dossier portant un ``.part`` de moins de sept jours
-        est conservé pour la reprise ; une version future sans ``keep`` aussi (paquet
-        téléchargé en attente). Le paquet de la version courante, lui, est retiré : il
-        vient d'être installé. Seuls les noms de version validés sont touchés.
+        chaque contrôle réussi. Pour les versions autres que la courante, tout fichier
+        récent (moins de sept jours) protège le dossier ; une version future reste aussi
+        conservée (paquet téléchargé en attente). Le paquet de la version courante, lui,
+        est retiré : il vient d'être installé. Le verrou de version est pris sans attente
+        avant la suppression et n'est jamais supprimé. Seuls les noms validés sont touchés.
         """
         if self._cache_root.is_symlink():
             return
@@ -1261,40 +1392,20 @@ class UpdateService:
                 if not entry.is_dir() or entry.is_symlink():
                     continue
                 version = Version(name)
-                recent_part = False
-                for child in entry.iterdir():
-                    if child.suffix != ".part" or child.is_symlink():
-                        continue
-                    try:
-                        if now - child.stat().st_mtime < retention:
-                            recent_part = True
-                            break
-                    except OSError:
-                        continue
-                if recent_part:
+                if version != self._current and _has_recent_file(entry, now, retention):
                     continue
-                if keep is None and version > self._current:
+                if version > self._current:
                     continue
-            except (OSError, InvalidVersion):
-                continue
-            shutil.rmtree(entry, ignore_errors=True)
-        # Verrous orphelins : uniquement ceux d'une version future absente ou d'une
-        # version déjà installée, et âgés de plus de sept jours.
-        for entry in entries:
-            name = entry.name
-            if not (name.startswith(".") and name.endswith(".lock")):
-                continue
-            version_text = name[1:-5]
-            if not _VERSION_TEXT_RE.fullmatch(version_text) or version_text == keep:
-                continue
-            try:
-                if entry.is_dir() or entry.is_symlink():
+                lock_path = self._cache_root / f".{name}.lock"
+                handle = _try_lock_file(lock_path)
+                if handle is None:
                     continue
-                if now - entry.stat().st_mtime < retention:
-                    continue
-                if Version(version_text) > self._current and (self._cache_root / version_text).exists():
-                    continue
-                entry.unlink()
+                try:
+                    _remove_cache_entry(entry)
+                except OSError as exc:
+                    log.debug("Cache de mise à jour non nettoyé (%s) : %s", entry, exc)
+                finally:
+                    _release_lock_file(handle)
             except (OSError, InvalidVersion):
                 continue
 
@@ -1347,7 +1458,7 @@ class UpdateService:
         """Télécharge et vérifie le paquet, avec reprise et écriture atomique."""
         asset, _url = self._validated_download(result)
         existing = self.download_path(result)
-        if _matches(existing, asset):
+        if _matches(existing, asset, cancel=cancel):
             if progress is not None:
                 progress(asset.size, asset.size)
             return existing
@@ -1365,7 +1476,7 @@ class UpdateService:
             raise DownloadError("Le dossier de téléchargement est inaccessible.",
                                 code="download_dir_inaccessible") from exc
         dest = dest_dir / asset.name
-        if _matches(dest, asset):
+        if _matches(dest, asset, cancel=cancel):
             self._prune_cache(result.manifest.version_text)
             if progress is not None:
                 progress(asset.size, asset.size)
@@ -1378,7 +1489,7 @@ class UpdateService:
         part = dest.with_name(dest.name + ".part")
         if part.is_symlink():
             _unlink_file(part)
-        if _matches(part, asset):
+        if _matches(part, asset, cancel=cancel):
             # Un téléchargement précédent est allé au bout sans pouvoir être renommé
             # (arrêt juste avant os.replace) : inutile de refaire tout le réseau.
             try:
@@ -1433,6 +1544,9 @@ class UpdateService:
                     continue
                 raise DownloadError(str(exc), code="download_hash_mismatch") from exc
             except NetworkError as exc:
+                if (isinstance(exc, _PermanentNetworkError)
+                        or exc.code in ("net_url_refused", "net_redirect_refused")):
+                    raise
                 total_attempts += 1
                 try:
                     new_have = part.stat().st_size if part.is_file() else 0
@@ -1490,7 +1604,9 @@ class UpdateService:
                     _unlink_file(part)
                     offset = 0
                     continue
-                raise NetworkError(
+                error_class = (NetworkError if _transient_download_status(exc.code)
+                               else _PermanentNetworkError)
+                raise error_class(
                     f"Réponse HTTP {exc.code} pendant le téléchargement.",
                     code="download_http_status", params={"status": exc.code}) from exc
             except (urllib.error.URLError, TimeoutError, OSError,
@@ -1498,14 +1614,21 @@ class UpdateService:
                 raise NetworkError("Téléchargement interrompu par le réseau.",
                                    code="download_network_interrupted") from exc
             with response:
-                status = int(getattr(response, "status", 200) or 200)
+                raw_status = getattr(response, "status", 200)
+                try:
+                    status = int(raw_status or 200)
+                except (TypeError, ValueError, OverflowError) as exc:
+                    raise DownloadError("Réponse HTTP de téléchargement illisible.",
+                                        code="download_content_unreadable") from exc
                 if status == 416 and offset:
                     _unlink_file(part)
                     offset = 0
                     continue
                 if status not in (200, 206):
-                    raise NetworkError(f"Réponse HTTP {status} pendant le téléchargement.",
-                                       code="download_http_status", params={"status": status})
+                    error_class = (NetworkError if _transient_download_status(status)
+                                   else _PermanentNetworkError)
+                    raise error_class(f"Réponse HTTP {status} pendant le téléchargement.",
+                                      code="download_http_status", params={"status": status})
                 response_headers = getattr(response, "headers", None)
                 if _has_unexpected_content_encoding(response_headers):
                     raise DownloadError(
@@ -1518,20 +1641,17 @@ class UpdateService:
                         value = str(response_headers.get("Content-Range") or "")
                     except Exception:
                         value = ""
-                    match = _CONTENT_RANGE_RE.match(value)
-                    if match is None or int(match.group(1)) != offset:
+                    parsed_range = _parse_content_range(value)
+                    if parsed_range is None or parsed_range[0] != offset:
                         _unlink_file(part)
                         offset = 0
                         continue
-                    start = int(match.group(1))
-                    end = int(match.group(2))
+                    start, end, total = parsed_range
                     if end < start:
                         _unlink_file(part)
                         offset = 0
                         continue
-                    total_text = match.group(3)
-                    if total_text != "*":
-                        total = int(total_text)
+                    if total is not None:
                         if total != asset.size:
                             raise DownloadError(
                                 "Le paquet téléchargé n'a pas la taille annoncée.",
@@ -1572,11 +1692,12 @@ class UpdateService:
                 try:
                     if progress is not None:
                         progress(done, asset.size)
+                    reader = getattr(response, "read1", None) or response.read
                     while True:
                         if cancel is not None and cancel.is_set():
                             raise CancelledError("Téléchargement annulé.", code="download_cancelled")
                         try:
-                            chunk = response.read(1024 * 1024)
+                            chunk = reader(_DOWNLOAD_CHUNK_BYTES)
                         except http.client.IncompleteRead as exc:
                             partial = exc.partial
                             if isinstance(partial, bytes) and partial:
@@ -1644,7 +1765,7 @@ class UpdateService:
                     raise DownloadError("Le paquet téléchargé n'a pas la taille annoncée.",
                                         code="download_size_mismatch")
                 try:
-                    digest = _sha256_file(part)
+                    digest = _sha256_file(part, cancel=cancel)
                 except OSError as exc:
                     _unlink_file(part)
                     raise DownloadError("Le paquet téléchargé ne peut pas être relu.",
@@ -1654,6 +1775,8 @@ class UpdateService:
                     raise _HashMismatchError(
                         "L'empreinte SHA-256 du paquet ne correspond pas.",
                         code="download_hash_mismatch")
+                if cancel is not None and cancel.is_set():
+                    raise CancelledError("Téléchargement annulé.", code="download_cancelled")
                 try:
                     replace_with_retry(part, dest)
                 except OSError as exc:

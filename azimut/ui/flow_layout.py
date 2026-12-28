@@ -37,6 +37,53 @@ class FlowLayout(QLayout):
         self._items.insert(max(0, min(index, len(self._items))), QWidgetItem(widget))
         self.invalidate()
 
+    def previous_widget(self, widget: QWidget | None) -> QWidget | None:
+        """Widget placé juste avant ``widget`` dans l'ordre du flux (``None`` au début)."""
+        if widget is None:
+            return None
+        previous = None
+        for item in self._items:
+            current = item.widget() if hasattr(item, "widget") else None
+            if current is widget:
+                return previous
+            previous = current
+        return None
+
+    def move_after(self, widget: QWidget | None, anchor: QWidget | None) -> None:
+        """Place ``widget`` juste après ``anchor`` sans changer son état réservé.
+
+        Sert à déplacer la place réservée d'Annuler à côté du bouton dont le
+        décompte est en cours, pour que la capsule fusionnée reste adjacente.
+        """
+        if widget is None or widget is anchor:
+            return
+        current = next((index for index, item in enumerate(self._items)
+                        if hasattr(item, "widget") and item.widget() is widget), None)
+        if current is None:
+            return
+        item = self._items[current]
+        others = [entry for entry in self._items if entry is not item]
+        if anchor is None:
+            target = 0
+        else:
+            target = next((index + 1 for index, entry in enumerate(others)
+                           if hasattr(entry, "widget") and entry.widget() is anchor), None)
+            if target is None:
+                return
+        order = others[:target] + [item] + others[target:]
+        if order == self._items:
+            return
+        self._items = order
+        # ``invalidate()`` remet la géométrie du layout à zéro : on replace d'abord
+        # les widgets à partir de la géométrie courante, puis on laisse Qt recalculer.
+        if self.geometry().width() > 0:
+            self.relayout()
+        else:
+            self.invalidate()
+        parent = self.parentWidget()
+        if parent is not None:
+            parent.updateGeometry()
+
     def count(self) -> int:
         return len(self._items)
 
@@ -125,11 +172,21 @@ class FlowLayout(QLayout):
         widget = item.widget() if hasattr(item, "widget") else None
         return bool(widget is not None and widget.property("keep_with_next"))
 
+    def _is_reserved_item(self, item: QLayoutItem) -> bool:
+        widget = item.widget() if hasattr(item, "widget") else None
+        return widget is not None and widget in self._reserved
+
     def _group_width(self, items: list[QLayoutItem], index: int) -> int:
-        """Largeur de l'élément et des suivants qu'il ne doit pas laisser seuls à la ligne."""
+        """Largeur de l'élément et des suivants qu'il ne doit pas laisser seuls à la ligne.
+
+        Un widget réservé (Annuler) reste toujours sur la ligne du bouton qui le
+        précède : c'est son partenaire de capsule.
+        """
         total = self._item_size(items[index]).width()
         following = index
-        while following + 1 < len(items) and self._keep_with_next(items[following]):
+        while (following + 1 < len(items)
+               and (self._keep_with_next(items[following])
+                    or self._is_reserved_item(items[following + 1]))):
             following += 1
             total += self._h_spacing + self._item_size(items[following]).width()
         return total

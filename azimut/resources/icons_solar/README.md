@@ -13,6 +13,11 @@ Solar propose plusieurs styles (Linear, Bold, Outline, Broken, Duotone…). Azim
 comme Papicons, et gardent une graisse homogène avec les autres thèmes. L'option « Vadivam »
 couvre le rendu au trait.
 
+À l'affichage, Azimut réduit le dessin Solar à 91 % (`_PACK_DRAW_SCALE` dans
+`azimut/ui/icons.py`) : le style Bold occupe presque toute la grille 24 × 24 et, sans ce
+facteur, il paraissait plus gros que Papicons à côté du texte. Les fichiers SVG du dossier
+ne sont pas retouchés.
+
 ## Attribution (obligation CC BY 4.0)
 
 Icons: based on Solar by 480 Design (https://www.figma.com/community/file/1166831539721848736),
@@ -22,8 +27,8 @@ sans modifier les dessins.
 
 icons-d2 applique sa retouche « Precision » aux styles au trait (échelle 92,5 %, jointures
 arrondies) ; le style Bold garde la géométrie Solar d'origine. Azimut ne change que le nom des
-fichiers (noms d'icônes internes, identiques à ceux de Papicons) et remplace `currentColor`
-par la couleur du thème à l'exécution.
+fichiers (noms d'icônes internes, identiques à ceux de Papicons), remplace `currentColor`
+par la couleur du thème à l'exécution et réduit le dessin à 91 % à l'affichage.
 
 Le dossier entier (SVG, ce README et la licence) est déclaré dans `pyproject.toml` et embarqué
 par PyInstaller : il fait partie du wheel, de la sdist et des paquets de bureau.

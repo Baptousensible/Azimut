@@ -758,6 +758,60 @@ def test_rpm_auto_handoff_falls_back_to_software_center_without_install_path(
         dialog.deleteLater()
 
 
+def test_deb_download_cancel_does_not_start_auto_install(qapp, tmp_path, tmp_prefs, monkeypatch):
+    package = tmp_path / "Azimut-0.3.0-linux-amd64.deb"
+    package.write_bytes(b"deb")
+    asset = Asset(name=package.name, size=3, sha256="0" * 64)
+    manifest = Manifest(
+        schema=1, version=Version("0.3.0"), version_text="0.3.0", tag="v0.3.0",
+        published_at="2026-12-06T12:00:00Z",
+        notes_url="https://github.com/Baptousensible/Azimut/releases/tag/v0.3.0",
+        assets={"linux-x64-deb": asset})
+    result = CheckResult(
+        manifest=manifest,
+        target=InstallTarget(InstallKind.DEB, "linux-x64-deb", install_path=Path("/usr/bin/azimut")),
+        asset=asset,
+        url="https://github.com/Baptousensible/Azimut/releases/download/v0.3.0/x.deb",
+        current_version="0.2.1")
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    try:
+        dialog._auto_apply = True
+        started: list[bool] = []
+        monkeypatch.setattr(dialog, "_start_auto_install", lambda: started.append(True))
+        dialog._cancel.set()
+        dialog._on_download_finished(str(package))
+        for _ in range(3):
+            QApplication.processEvents()
+        assert started == []
+    finally:
+        dialog.deleteLater()
+
+
+def test_download_worker_does_not_announce_finished_after_cancel(
+        qapp, tmp_path, tmp_prefs, monkeypatch):
+    import azimut.ui.updates_ui as updates_ui
+
+    package = tmp_path / "Azimut-0.3.0-linux-amd64.deb"
+    package.write_bytes(b"deb")
+    service = _service(tmp_prefs, tmp_path)
+    monkeypatch.setattr(service, "download", lambda *_args, **_kwargs: package)
+    dialog = UpdateDialog(None, service, _result(tmp_path))
+    events: list[tuple[str, object]] = []
+
+    def mark_and_cancel(_path: Path) -> None:
+        events.append(("marked", None))
+        dialog._cancel.set()
+
+    monkeypatch.setattr(updates_ui, "mark_downloaded", mark_and_cancel)
+    dialog.downloadFinished.connect(lambda path: events.append(("finished", path)))
+    dialog.downloadCancelled.connect(lambda: events.append(("cancelled", None)))
+    try:
+        dialog._download_worker()
+        assert events == [("marked", None), ("cancelled", None)]
+    finally:
+        dialog.deleteLater()
+
+
 def test_rpm_download_automatically_starts_the_install_prompt(
         qapp, tmp_path, tmp_prefs, monkeypatch):
     import azimut.ui.updates_ui as updates_ui

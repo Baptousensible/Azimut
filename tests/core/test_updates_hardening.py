@@ -15,6 +15,7 @@ import urllib.error
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from cryptography.hazmat.primitives import serialization
@@ -418,8 +419,7 @@ def test_service_requests_default_catalog_without_env(tmp_path, signing_key, mon
         LATEST_MANIFEST_URL, LATEST_MANIFEST_URL + ".sig"]
 
 
-def test_service_accepts_stale_default_catalog_after_binding_check(tmp_path, signing_key,
-                                                                  monkeypatch):
+def test_service_rejects_a_stale_default_catalog(tmp_path, signing_key, monkeypatch):
     monkeypatch.delenv(service_mod.CATALOG_URL_ENV, raising=False)
     manifest_bytes, signature = _signed_manifest(signing_key)
     stale_raw, stale_sig = _signed_catalog(
@@ -432,15 +432,14 @@ def test_service_accepts_stale_default_catalog_after_binding_check(tmp_path, sig
         FEED_URL: _feed_bytes("v0.3.0"),
     })
     service = _service(tmp_path, routes, catalog_url=None)
-    result = service.check(manual=True)
-    assert result is not None and result.manifest.version_text == "0.3.0"
+    with pytest.raises(UpdateError) as error:
+        service.check(manual=True)
+    assert error.value.code == "catalog_stale"
     assert [url for url, _headers in routes.requests] == [
-        LATEST_CATALOG_URL, LATEST_CATALOG_URL + ".sig",
-        LATEST_MANIFEST_URL, LATEST_MANIFEST_URL + ".sig", FEED_URL]
+        LATEST_CATALOG_URL, LATEST_CATALOG_URL + ".sig"]
 
 
-def test_service_accepts_future_default_catalog_after_binding_check(tmp_path, signing_key,
-                                                                    monkeypatch):
+def test_service_rejects_a_future_default_catalog(tmp_path, signing_key, monkeypatch):
     monkeypatch.delenv(service_mod.CATALOG_URL_ENV, raising=False)
     manifest_bytes, signature = _signed_manifest(signing_key)
     future_raw, future_sig = _signed_catalog(
@@ -453,11 +452,13 @@ def test_service_accepts_future_default_catalog_after_binding_check(tmp_path, si
         FEED_URL: _feed_bytes("v0.3.0"),
     })
     service = _service(tmp_path, routes, catalog_url=None)
-    assert service.check(manual=True) is not None
+    with pytest.raises(UpdateError) as error:
+        service.check(manual=True)
+    assert error.value.code == "catalog_future"
 
 
 @pytest.mark.parametrize("missing", ["catalog", "signature"])
-def test_service_falls_back_to_signed_manifest_when_default_catalog_is_missing(
+def test_service_rejects_a_missing_default_catalog(
         tmp_path, signing_key, monkeypatch, missing):
     monkeypatch.delenv(service_mod.CATALOG_URL_ENV, raising=False)
     manifest_bytes, signature = _signed_manifest(signing_key)
@@ -470,14 +471,14 @@ def test_service_falls_back_to_signed_manifest_when_default_catalog_is_missing(
         raw, _sig = _signed_catalog(signing_key, manifest_bytes)
         routes.routes[LATEST_CATALOG_URL] = raw
     service = _service(tmp_path, routes, catalog_url=None)
-    result = service.check(manual=True)
-    assert result is not None and result.manifest.version_text == "0.3.0"
+    with pytest.raises(UpdateError) as error:
+        service.check(manual=True)
+    assert error.value.code == "catalog_missing"
     requested = [url for url, _headers in routes.requests]
     expected_prefix = [LATEST_CATALOG_URL]
     if missing == "signature":
         expected_prefix.append(LATEST_CATALOG_URL + ".sig")
-    assert requested == expected_prefix + [
-        LATEST_MANIFEST_URL, LATEST_MANIFEST_URL + ".sig", FEED_URL]
+    assert requested == expected_prefix
 
 
 def test_service_rejects_an_old_manifest_when_default_catalog_is_missing(
@@ -512,8 +513,10 @@ def test_service_reports_an_unreadable_release_feed_without_hiding_it(
         FEED_URL: b"<html>pas un flux</html>",
     })
     service = _service(tmp_path, routes, catalog_url=None)
+    manifest = parse_manifest(manifest_bytes, signature)
     with pytest.raises(UpdateError) as error:
-        service.check(manual=True)
+        service._verify_manifest_is_latest(
+            manifest, UpdateError("catalogue manquant", code="catalog_missing"))
     assert error.value.code == "releases_feed_invalid"
 
 
@@ -565,7 +568,7 @@ def test_service_auto_catalog_still_rejects_manifest_binding_mismatch(tmp_path, 
     manifest_bytes, signature = _signed_manifest(signing_key)
     other_manifest, other_signature = _signed_manifest(signing_key, version="0.4.0")
     stale_raw, stale_sig = _signed_catalog(
-        signing_key, other_manifest, generated_at="2026-12-04T12:00:00Z")
+        signing_key, other_manifest, generated_at="2026-12-06T12:00:00Z")
     routes = Routes({
         LATEST_MANIFEST_URL: manifest_bytes,
         LATEST_MANIFEST_URL + ".sig": signature,
@@ -728,7 +731,7 @@ def test_remove_cached_version_only_removes_that_version_and_keeps_outcome(tmp_p
     remove_cached_version(cache, "0.6.0")
 
     assert not version_dir.exists()
-    assert not (cache / ".0.6.0.lock").exists()
+    assert (cache / ".0.6.0.lock").is_file()
     assert (future / "paquet").is_file()
     assert read_update_outcome(cache) is not None
     remove_cached_version(cache, "../0.7.0")
@@ -975,7 +978,7 @@ def test_replace_file_transactionally_keeps_backup_until_verified(tmp_path):
     assert result == target.resolve()
     assert target.read_bytes() == BODY
     assert os.access(target, os.X_OK)
-    assert not list(tmp_path.glob(".Azimut.AppImage.bak-*"))
+    assert not list(tmp_path.glob("Azimut.AppImage.bak-*"))
 
 
 def test_replace_file_keeps_target_present_during_atomic_swap(tmp_path, monkeypatch):
@@ -1013,7 +1016,7 @@ def test_apply_appimage_update_renames_to_new_version(tmp_path):
     assert os.access(new, os.X_OK)
     assert not old.exists()
     assert not list(tmp_path.glob(".*.new-*"))
-    assert not list(tmp_path.glob(".*.bak-*"))
+    assert not list(tmp_path.glob("*.bak-*"))
 
 
 @POSIX_ONLY
@@ -1028,7 +1031,7 @@ def test_apply_appimage_update_keeps_name_when_unchanged(tmp_path):
         new_name=target.name)
     assert result == target.resolve()
     assert target.read_bytes() == BODY
-    assert not list(tmp_path.glob(".*.bak-*"))
+    assert not list(tmp_path.glob("*.bak-*"))
 
 
 @POSIX_ONLY
@@ -1161,7 +1164,7 @@ def test_apply_appimage_update_overwrites_existing_new_name(tmp_path):
     assert result == new.resolve()
     assert new.read_bytes() == BODY
     assert not old.exists()
-    assert not list(tmp_path.glob(".*.bak-*"))
+    assert not list(tmp_path.glob("*.bak-*"))
 
 
 @POSIX_ONLY
@@ -1195,7 +1198,7 @@ def test_apply_appimage_update_restores_files_when_removing_old_name_fails(tmp_p
     assert alias.is_symlink() and alias.resolve() == old.resolve()
     assert entry.read_text(encoding="utf-8") == f"[Desktop Entry]\nExec={old}\n"
     assert not list(tmp_path.glob(".*.new-*"))
-    assert not list(tmp_path.glob(".*.bak-*"))
+    assert not list(tmp_path.glob("*.bak-*"))
 
 
 @POSIX_ONLY
@@ -1261,6 +1264,24 @@ def test_recover_interrupted_replace_restores_newest_backup(tmp_path):
     os.utime(newer, (2000, 2000))
     recover_interrupted_replace(target)
     assert target.read_bytes() == b"plus recente"
+
+
+def test_apply_appimage_update_verifies_source_and_final_file_only(tmp_path, monkeypatch):
+    old = tmp_path / "Azimut-0.5.0-linux-x86_64.AppImage"
+    old.write_bytes(b"ancienne version")
+    source = tmp_path / "new.AppImage"
+    source.write_bytes(BODY)
+    calls: list[Path] = []
+    original = apply_mod.verify_file
+
+    def counting(path, size, digest):
+        calls.append(Path(path))
+        return original(path, size, digest)
+
+    monkeypatch.setattr(apply_mod, "verify_file", counting)
+    apply_appimage_update(source, old, expected_size=len(BODY),
+                          expected_sha256=_digest(BODY))
+    assert calls == [source, old.resolve()]
 
 
 def _make_tar(path: Path, entries: list[tuple[str, bytes | None, str | None]]) -> None:
@@ -1330,6 +1351,113 @@ def test_safe_extract_tar_accepts_internal_links_and_rejects_escapes(tmp_path):
         assert error.value.code == "apply_archive_invalid"
 
 
+@POSIX_ONLY
+def test_safe_extract_tar_rejects_symlink_chain_escape(tmp_path):
+    for index, entries in enumerate((
+            [("a", None, "."), ("b", None, "a/..")],
+            [("b", None, "a/.."), ("a", None, ".")])):
+        bad = tmp_path / f"chain-{index}.tar.gz"
+        _make_tar(bad, entries)
+        out = tmp_path / f"out-chain-{index}"
+        with pytest.raises(UpdateApplyError) as error:
+            safe_extract_tar(bad, out)
+        assert error.value.code == "apply_archive_invalid"
+        assert not any(entry.is_symlink() for entry in out.rglob("*"))
+
+
+@POSIX_ONLY
+def test_swap_directory_fallback_writes_recovery_note_on_interruption(tmp_path, monkeypatch):
+    target = tmp_path / "Azimut.app"
+    target.mkdir()
+    (target / "marqueur").write_text("ancien", encoding="utf-8")
+    staged = tmp_path / ".staged"
+    staged.mkdir()
+    (staged / "marqueur").write_text("nouveau", encoding="utf-8")
+    monkeypatch.setattr(apply_mod, "_exchange_paths", lambda *_a, **_k: False)
+    original_replace = apply_mod.os.replace
+    calls: list[int] = []
+
+    def interrupt_second_replace(source, destination):
+        calls.append(1)
+        if len(calls) == 2:
+            raise RuntimeError("coupure simulée")
+        return original_replace(source, destination)
+
+    monkeypatch.setattr(apply_mod.os, "replace", interrupt_second_replace)
+    with pytest.raises(RuntimeError):
+        swap_directory_transactionally(staged, target)
+    note = tmp_path / f"{target.name}.RECUPERATION.txt"
+    backups = list(tmp_path.glob(f"{target.name}.bak-*"))
+    assert note.is_file() and len(backups) == 1
+    assert str(backups[0]) in note.read_text(encoding="utf-8")
+
+
+@POSIX_ONLY
+def test_swap_directory_fallback_cleans_recovery_note_after_restore(tmp_path, monkeypatch):
+    target = tmp_path / "Azimut.app"
+    target.mkdir()
+    (target / "marqueur").write_text("ancien", encoding="utf-8")
+    staged = tmp_path / ".staged"
+    staged.mkdir()
+    (staged / "marqueur").write_text("nouveau", encoding="utf-8")
+    monkeypatch.setattr(apply_mod, "_exchange_paths", lambda *_a, **_k: False)
+    original_replace = apply_mod.os.replace
+    calls: list[int] = []
+
+    def fail_second_replace(source, destination):
+        calls.append(1)
+        if len(calls) == 2:
+            raise OSError("bascule refusée")
+        return original_replace(source, destination)
+
+    monkeypatch.setattr(apply_mod.os, "replace", fail_second_replace)
+    with pytest.raises(UpdateApplyError) as error:
+        swap_directory_transactionally(staged, target)
+    assert error.value.code == "apply_replace_failed"
+    assert (target / "marqueur").read_text(encoding="utf-8") == "ancien"
+    assert not (tmp_path / f"{target.name}.RECUPERATION.txt").exists()
+
+
+def test_macos_bundle_passes_team_requirement_to_codesign(tmp_path, monkeypatch):
+    import plistlib
+
+    bundle = tmp_path / "Azimut.app"
+    contents = bundle / "Contents"
+    contents.mkdir(parents=True)
+    with open(contents / "Info.plist", "wb") as handle:
+        plistlib.dump({"CFBundleShortVersionString": "0.3.0"}, handle)
+    calls: list[list[str]] = []
+
+    def fake_run(command, **_kwargs):
+        calls.append(list(command))
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(apply_mod, "find_system_tool", lambda _name, **_kwargs: "/usr/bin/codesign")
+    monkeypatch.setattr(apply_mod.subprocess, "run", fake_run)
+    verify_macos_bundle(bundle, expected_version="0.3.0", expected_team_id="TEAMID1234")
+    assert len(calls) == 1
+    command = calls[0]
+    assert command[:6] == ["/usr/bin/codesign", "--verify", "--deep", "--strict", "-R",
+                           command[5]]
+    requirement = command[5]
+    assert 'certificate leaf[subject.OU] = "TEAMID1234"' in requirement
+    assert "certificate leaf[field.1.2.840.113635.100.6.1.13] exists" in requirement
+    assert command[-1] == str(bundle)
+    with pytest.raises(UpdateApplyError) as error:
+        verify_macos_bundle(bundle, expected_version="0.3.0",
+                            expected_team_id='TEAM" or true')
+    assert error.value.code == "apply_signature_invalid"
+    assert len(calls) == 1
+
+    def forged_signature(_command, **_kwargs):
+        return SimpleNamespace(returncode=1, stdout="", stderr="adhoc")
+
+    monkeypatch.setattr(apply_mod.subprocess, "run", forged_signature)
+    with pytest.raises(UpdateApplyError) as error:
+        verify_macos_bundle(bundle, expected_version="0.3.0", expected_team_id="TEAMID1234")
+    assert error.value.code == "apply_signature_invalid"
+
+
 def _fake_app_tar(path: Path, version: str, *, fail_version: bool = False) -> None:
     script = (
         "#!/bin/sh\n"
@@ -1378,7 +1506,7 @@ def test_apply_tar_update_replaces_install_and_checks_version(tmp_path):
     assert "Azimut 0.3.0" in subprocess.run([str(new_exe), "--version"],
                                             capture_output=True, text=True).stdout
     assert (install_root / "LISEZMOI.txt").read_text(encoding="utf-8") == "lisez-moi"
-    assert not list(tmp_path.glob(".Azimut-0.2.1-linux-x86_64.bak-*"))
+    assert not list(tmp_path.glob("Azimut-0.2.1-linux-x86_64.bak-*"))
 
 
 @POSIX_ONLY
@@ -1421,6 +1549,87 @@ def test_apply_tar_update_refuses_wrong_version_without_touching_old(tmp_path):
     assert old_exe.read_text(encoding="utf-8").endswith("ancien\n")
 
 
+@POSIX_ONLY
+def test_apply_tar_update_allows_a_known_old_name_absent_from_the_new_archive(tmp_path):
+    install_root = tmp_path / "Azimut-0.2.1-linux-x86_64"
+    old_dir = install_root / "Azimut"
+    old_dir.mkdir(parents=True)
+    old_exe = old_dir / "Azimut"
+    old_exe.write_text("#!/bin/sh\necho ancien\n", encoding="utf-8")
+    old_exe.chmod(0o755)
+    (install_root / "LISEZMOI.txt").write_text("ancien", encoding="utf-8")
+    old_known = install_root / "azimut.desktop"
+    old_known.write_text("[Desktop Entry]\n", encoding="utf-8")
+    archive = tmp_path / "update.tar.gz"
+    _fake_app_tar(archive, "0.3.0")
+    new_exe = apply_tar_update(
+        archive, old_exe, install_root,
+        expected_size=archive.stat().st_size,
+        expected_sha256=_digest(archive.read_bytes()),
+        expected_version="0.3.0")
+    assert new_exe == install_root.resolve() / "Azimut" / "Azimut"
+    assert not old_known.exists()
+
+
+@POSIX_ONLY
+def test_apply_tar_update_refuses_foreign_files_in_install_root(tmp_path):
+    install_root = tmp_path / "Azimut-0.2.1-linux-x86_64"
+    old_dir = install_root / "Azimut"
+    old_dir.mkdir(parents=True)
+    old_exe = old_dir / "Azimut"
+    old_exe.write_text("#!/bin/sh\necho ancien\n", encoding="utf-8")
+    old_exe.chmod(0o755)
+    (install_root / "LISEZMOI.txt").write_text("ancien", encoding="utf-8")
+    notes = install_root / "notes.txt"
+    notes.write_text("perso", encoding="utf-8")
+    archive = tmp_path / "update.tar.gz"
+    _fake_app_tar(archive, "0.3.0")
+    with pytest.raises(UpdateApplyError) as error:
+        apply_tar_update(
+            archive, old_exe, install_root,
+            expected_size=archive.stat().st_size,
+            expected_sha256=_digest(archive.read_bytes()),
+            expected_version="0.3.0")
+    assert error.value.code == "apply_target_invalid"
+    assert notes.read_text(encoding="utf-8") == "perso"
+    assert old_exe.read_text(encoding="utf-8").endswith("ancien\n")
+
+    notes.unlink()
+    nested = old_dir / "notes.txt"
+    nested.write_text("perso", encoding="utf-8")
+    with pytest.raises(UpdateApplyError) as error:
+        apply_tar_update(
+            archive, old_exe, install_root,
+            expected_size=archive.stat().st_size,
+            expected_sha256=_digest(archive.read_bytes()),
+            expected_version="0.3.0")
+    assert error.value.code == "apply_target_invalid"
+    assert nested.exists() and old_exe.exists()
+
+
+@POSIX_ONLY
+def test_apply_tar_update_recovers_interrupted_swap_before_checking_root(tmp_path):
+    install_root = tmp_path / "Azimut-0.2.1-linux-x86_64"
+    old_dir = install_root / "Azimut"
+    old_dir.mkdir(parents=True)
+    old_exe = old_dir / "Azimut"
+    old_exe.write_text("#!/bin/sh\necho ancien\n", encoding="utf-8")
+    old_exe.chmod(0o755)
+    (install_root / "LISEZMOI.txt").write_text("ancien", encoding="utf-8")
+    backup = tmp_path / f"{install_root.name}.bak-1234"
+    install_root.rename(backup)
+    archive = tmp_path / "update.tar.gz"
+    _fake_app_tar(archive, "0.3.0")
+    new_exe = apply_tar_update(
+        archive, install_root / "Azimut" / "Azimut", install_root,
+        expected_size=archive.stat().st_size,
+        expected_sha256=_digest(archive.read_bytes()),
+        expected_version="0.3.0")
+    assert new_exe == install_root.resolve() / "Azimut" / "Azimut"
+    assert (install_root / "LISEZMOI.txt").read_text(encoding="utf-8") == "lisez-moi"
+    assert not backup.exists()
+
+
 def test_swap_directory_rolls_back_on_verification_failure(tmp_path):
     target = tmp_path / "Azimut.app"
     target.mkdir()
@@ -1438,13 +1647,13 @@ def test_swap_directory_rolls_back_on_verification_failure(tmp_path):
 def test_detect_install_ignores_an_invalid_appimage_path(tmp_path):
     missing = tmp_path / "absent.AppImage"
     target = detect_install_target(system="linux", executable=tmp_path / "Azimut",
-                                   env={"APPIMAGE": str(missing)})
+                                   env={"APPIMAGE": str(missing), "APPDIR": str(tmp_path)})
     assert target.kind is InstallKind.TAR
     not_executable = tmp_path / "Azimut.AppImage"
     not_executable.write_bytes(b"x")
     not_executable.chmod(0o644)
     target = detect_install_target(system="linux", executable=tmp_path / "Azimut",
-                                   env={"APPIMAGE": str(not_executable)})
+                                   env={"APPIMAGE": str(not_executable), "APPDIR": str(tmp_path)})
     assert target.kind is InstallKind.TAR
 
 
@@ -1486,6 +1695,98 @@ def test_apply_zip_update_replaces_install_and_checks_version(tmp_path):
 
 
 @POSIX_ONLY
+@POSIX_ONLY
+def test_apply_zip_update_refuses_foreign_files_in_install_root(tmp_path):
+    install_root = tmp_path / "Azimut"
+    install_root.mkdir()
+    old_exe = install_root / "Azimut.exe"
+    old_exe.write_text("#!/bin/sh\necho ancien\n", encoding="utf-8")
+    old_exe.chmod(0o755)
+    notes = install_root / "notes.txt"
+    notes.write_text("perso", encoding="utf-8")
+    archive = tmp_path / "update.zip"
+    _fake_app_zip(archive, "0.3.0")
+    with pytest.raises(UpdateApplyError) as error:
+        apply_zip_update(
+            archive, old_exe, install_root,
+            expected_size=archive.stat().st_size,
+            expected_sha256=_digest(archive.read_bytes()),
+            expected_version="0.3.0")
+    assert error.value.code == "apply_target_invalid"
+    assert notes.read_text(encoding="utf-8") == "perso"
+    assert old_exe.read_text(encoding="utf-8").endswith("ancien\n")
+
+
+@POSIX_ONLY
+def test_apply_zip_update_recovers_interrupted_swap_before_checking_root(tmp_path):
+    install_root = tmp_path / "Azimut"
+    install_root.mkdir()
+    old_exe = install_root / "Azimut.exe"
+    old_exe.write_text("#!/bin/sh\necho ancien\n", encoding="utf-8")
+    old_exe.chmod(0o755)
+    backup = tmp_path / "Azimut.bak-1234"
+    install_root.rename(backup)
+    archive = tmp_path / "update.zip"
+    _fake_app_zip(archive, "0.3.0")
+    new_exe = apply_zip_update(
+        archive, install_root / "Azimut.exe", install_root,
+        expected_size=archive.stat().st_size,
+        expected_sha256=_digest(archive.read_bytes()),
+        expected_version="0.3.0")
+    assert new_exe == install_root.resolve() / "Azimut.exe"
+    assert "Azimut 0.3.0" in new_exe.read_text(encoding="utf-8")
+    assert not backup.exists()
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="os.sync Linux")
+def test_extraction_does_not_fsync_each_file_on_linux(tmp_path, monkeypatch):
+    calls: list[int] = []
+    monkeypatch.setattr(apply_mod.os, "fsync", lambda _fd: calls.append(_fd))
+    archive = tmp_path / "multi.tar.gz"
+    _make_tar(archive, [
+        ("root", None, None),
+        ("root/a.txt", b"a", None),
+        ("root/b.txt", b"b", None),
+        ("root/c.txt", b"c", None),
+    ])
+    safe_extract_tar(archive, tmp_path / "out")
+    assert calls == []
+    bundle = tmp_path / "multi.zip"
+    with zipfile.ZipFile(bundle, "w") as zip_handle:
+        for name in ("a.txt", "b.txt", "c.txt"):
+            zip_handle.writestr(name, b"x")
+    safe_extract_zip(bundle, tmp_path / "out-zip")
+    assert calls == []
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="os.sync Linux")
+def test_apply_tar_update_syncs_once_before_swap(tmp_path, monkeypatch):
+    install_root = tmp_path / "Azimut-0.2.1-linux-x86_64"
+    old_dir = install_root / "Azimut"
+    old_dir.mkdir(parents=True)
+    old_exe = old_dir / "Azimut"
+    old_exe.write_text("#!/bin/sh\necho ancien\n", encoding="utf-8")
+    old_exe.chmod(0o755)
+    (install_root / "LISEZMOI.txt").write_text("ancien", encoding="utf-8")
+    archive = tmp_path / "update.tar.gz"
+    _fake_app_tar(archive, "0.3.0")
+    events: list[str] = []
+    monkeypatch.setattr(apply_mod.os, "sync", lambda: events.append("sync"))
+    original_swap = apply_mod.swap_directory_transactionally
+
+    def swap(*args, **kwargs):
+        events.append("swap")
+        return original_swap(*args, **kwargs)
+
+    monkeypatch.setattr(apply_mod, "swap_directory_transactionally", swap)
+    apply_tar_update(
+        archive, old_exe, install_root,
+        expected_size=archive.stat().st_size,
+        expected_sha256=_digest(archive.read_bytes()),
+        expected_version="0.3.0")
+    assert events == ["sync", "swap"]
+
+
 def test_safe_extract_zip_rejects_traversal_and_symlink(tmp_path):
     bad = tmp_path / "bad.zip"
     with zipfile.ZipFile(bad, "w") as bundle:
@@ -1537,3 +1838,214 @@ def test_safe_extract_tar_rejects_case_collision(tmp_path):
     with pytest.raises(UpdateApplyError) as error:
         safe_extract_tar(archive, tmp_path / "out")
     assert error.value.code == "apply_archive_invalid"
+
+
+# ── Anti-rejeu, flux, réponses hostiles, lecture par blocs ─────────────────
+def test_parse_latest_release_tag_keeps_the_highest_stable_version(tmp_path):
+    service = _service(tmp_path, Routes({}))
+    payload = _feed_bytes("v0.3.5", "v0.5.0-rc.1", "v0.4.0")
+    assert service._parse_latest_release_tag(payload) == "v0.4.0"
+
+
+def test_service_rejects_an_old_manifest_when_the_feed_lists_it_first(
+        tmp_path, signing_key, monkeypatch):
+    monkeypatch.delenv(service_mod.CATALOG_URL_ENV, raising=False)
+    name = "Azimut-0.3.5-linux-x86_64.AppImage"
+    manifest_bytes, signature = _signed_manifest(
+        signing_key, version="0.3.5", asset_name=name)
+    routes = Routes({
+        LATEST_MANIFEST_URL: manifest_bytes,
+        LATEST_MANIFEST_URL + ".sig": signature,
+        FEED_URL: _feed_bytes("v0.3.5", "v0.4.0"),
+    })
+    prefs = Prefs()
+    service = _service(tmp_path, routes, catalog_url=None, prefs=prefs)
+    with pytest.raises(UpdateError) as error:
+        service.check(manual=True)
+    assert error.value.code == "catalog_missing"
+    assert "updates.highest_seen" not in prefs.values
+
+
+def test_parse_utc_ignores_a_date_outside_the_supported_range():
+    assert service_mod._parse_utc("0001-01-01T00:00:00+14:00") is None
+
+
+def test_feed_tags_ignore_an_oversized_version_tag(tmp_path):
+    service = _service(tmp_path, Routes({}))
+    huge = "v" + "9" * 4400
+    versions = service._parse_release_feed(_feed_bytes(huge, "v0.2.0"))
+    assert [item.version_text for item in versions] == ["0.2.0"]
+
+
+def test_service_reports_an_oversized_release_tag_as_an_invalid_feed(
+        tmp_path, signing_key, monkeypatch):
+    monkeypatch.delenv(service_mod.CATALOG_URL_ENV, raising=False)
+    manifest_bytes, signature = _signed_manifest(signing_key)
+    huge = "v" + "9" * 4400
+    routes = Routes({FEED_URL: _feed_bytes(huge)})
+    service = _service(tmp_path, routes, catalog_url=None)
+    manifest = parse_manifest(manifest_bytes, signature)
+    with pytest.raises(UpdateError) as error:
+        service._verify_manifest_is_latest(
+            manifest, UpdateError("catalogue manquant", code="catalog_missing"))
+    assert error.value.code == "releases_feed_invalid"
+
+
+def test_feed_rejects_an_unknown_xml_encoding_as_a_feed_error(tmp_path):
+    service = _service(tmp_path, Routes({}))
+    payload = b'<?xml version="1.0" encoding="x-inconnu"?><feed/>'
+    with pytest.raises(UpdateError) as error:
+        service._feed_tags(payload, "flux illisible")
+    assert error.value.code == "releases_feed_invalid"
+
+
+@pytest.mark.parametrize("kind", ["range", "total"])
+def test_download_rejects_an_oversized_content_range_number(tmp_path, signing_key, kind):
+    result, asset = _result(tmp_path, signing_key)
+    url = build_asset_url(result.manifest.tag, asset.name)
+    huge = "9" * 4400
+    value = (f"bytes 0-{huge}/{len(BODY)}" if kind == "range"
+             else f"bytes 0-{len(BODY) - 1}/{huge}")
+
+    def handler(_headers):
+        return FakeResponse(BODY, url, status=206, headers={
+            "Content-Range": value, "Content-Length": str(len(BODY)),
+        })
+
+    service = _service(tmp_path, Routes({url: handler}), retry_delays=())
+    with pytest.raises(DownloadError) as error:
+        service.download(result)
+    assert error.value.code == "download_resume_failed"
+
+
+def test_download_reads_small_chunks_so_cancellation_keeps_partial_data(
+        tmp_path, signing_key):
+    import threading
+
+    body = b"x" * (512 * 1024)
+    raw, signature = _signed_manifest(signing_key, body=body)
+    manifest = parse_manifest(raw, signature)
+    asset = manifest.assets["linux-x64-appimage"]
+    url = build_asset_url(manifest.tag, asset.name)
+    result = CheckResult(
+        manifest=manifest,
+        target=InstallTarget(InstallKind.APPIMAGE, "linux-x64-appimage"),
+        asset=asset, url=url, current_version="0.2.1")
+
+    class ChunkedResponse(FakeResponse):
+        def __init__(self) -> None:
+            super().__init__(body, url, headers={"Content-Length": str(len(body))})
+            self.amounts: list[int] = []
+
+        def read1(self, amount: int = -1) -> bytes:
+            self.amounts.append(amount)
+            step = min(16 * 1024, amount if amount > 0 else len(body) - self._position)
+            chunk = body[self._position:self._position + step]
+            self._position += len(chunk)
+            return chunk
+
+    response = ChunkedResponse()
+    service = _service(tmp_path, Routes({url: lambda _headers: response}), retry_delays=())
+    cancel = threading.Event()
+
+    def progress(done: int, _total: int) -> None:
+        if done:
+            cancel.set()
+
+    with pytest.raises(service_mod.CancelledError):
+        service.download(result, progress=progress, cancel=cancel)
+    assert response.amounts and max(response.amounts) <= 64 * 1024
+    part = service.download_path(result).with_name(service.download_path(result).name + ".part")
+    assert part.stat().st_size == 16 * 1024
+
+
+def test_download_keeps_received_chunks_when_connection_resets(tmp_path, signing_key):
+    body = b"y" * (256 * 1024)
+    raw, signature = _signed_manifest(signing_key, body=body)
+    manifest = parse_manifest(raw, signature)
+    asset = manifest.assets["linux-x64-appimage"]
+    url = build_asset_url(manifest.tag, asset.name)
+    result = CheckResult(
+        manifest=manifest,
+        target=InstallTarget(InstallKind.APPIMAGE, "linux-x64-appimage"),
+        asset=asset, url=url, current_version="0.2.1")
+
+    class ResettingResponse(FakeResponse):
+        def __init__(self) -> None:
+            super().__init__(b"", url, headers={"Content-Length": str(len(body))})
+            self._sent = 0
+
+        def read1(self, amount: int = -1) -> bytes:
+            if self._sent >= 192 * 1024:
+                raise ConnectionResetError("coupure")
+            chunk = body[self._sent:self._sent + 16 * 1024]
+            self._sent += len(chunk)
+            return chunk
+
+    service = _service(tmp_path, Routes({url: lambda _headers: ResettingResponse()}),
+                       retry_delays=())
+    with pytest.raises(NetworkError) as error:
+        service.download(result)
+    assert error.value.code == "download_network_interrupted"
+    part = service.download_path(result).with_name(service.download_path(result).name + ".part")
+    assert part.stat().st_size == 192 * 1024
+
+
+@pytest.mark.parametrize("value", [None, ""])
+def test_fetch_reports_a_non_bytes_response_even_when_empty(tmp_path, value):
+    class WeirdResponse(FakeResponse):
+        def read1(self, amount: int = -1):
+            return value
+
+    response = WeirdResponse(b"", LATEST_MANIFEST_URL)
+    service = _service(tmp_path, Routes({LATEST_MANIFEST_URL: lambda _headers: response}))
+    with pytest.raises(NetworkError) as error:
+        service._fetch(LATEST_MANIFEST_URL, 1024)
+    assert error.value.code == "net_response_unreadable"
+
+
+def test_fetch_stops_a_slow_drip_response_at_the_deadline(tmp_path, monkeypatch):
+    class DripResponse(FakeResponse):
+        def read1(self, amount: int = -1) -> bytes:
+            return b"x"
+
+    response = DripResponse(b"", LATEST_MANIFEST_URL)
+    service = _service(tmp_path, Routes({LATEST_MANIFEST_URL: lambda _headers: response}))
+    clock = {"now": 0.0}
+
+    def monotonic() -> float:
+        value = clock["now"]
+        clock["now"] += 19.0
+        return value
+
+    monkeypatch.setattr(service_mod.time, "monotonic", monotonic)
+    with pytest.raises(NetworkError) as error:
+        service._fetch(LATEST_MANIFEST_URL, 1024)
+    assert error.value.code == "net_timeout"
+
+
+@POSIX_ONLY
+def test_prune_keeps_a_version_whose_lock_is_held(tmp_path):
+    import fcntl
+
+    cache = tmp_path / "cache"
+    old = cache / "0.2.0"
+    old.mkdir(parents=True)
+    package = old / "paquet"
+    package.write_bytes(b"x")
+    lock_path = cache / ".0.2.0.lock"
+    fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+    old_time = time.time() - 8 * 24 * 3600
+    os.utime(package, (old_time, old_time))
+    os.utime(lock_path, (old_time, old_time))
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        _service(tmp_path, Routes({}), cache=cache)
+        assert (old / "paquet").is_file()
+        assert lock_path.is_file()
+    finally:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
+    _service(tmp_path, Routes({}), cache=cache)
+    assert not old.exists()
+    assert lock_path.exists()                          # le verrou n'est jamais supprimé

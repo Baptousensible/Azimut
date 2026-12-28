@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
 )
 
 from azimut.ui import icons
+from azimut.ui.widget_common import plain_tooltip
 from azimut.ui.selection import attach_row_marker, paint_row_markers
 from azimut.ui.theme import connect_theme, hover_veil, scaled, token
 from azimut.ui.widget_common import _themed
@@ -115,8 +116,9 @@ class RowTableModel(QAbstractTableModel):
                 role == Qt.ItemDataRole.ToolTipRole and orientation == Qt.Orientation.Horizontal):
             if orientation == Qt.Orientation.Horizontal and 0 <= section < len(self._columns):
                 # Le titre complet reste lisible en infobulle quand la colonne est
-                # resserrée et que son en-tête est ellipsé.
-                return self._columns[section].title
+                # resserrée et que son en-tête est ellipsé ; le texte y reste littéral.
+                title = self._columns[section].title
+                return plain_tooltip(str(title)) if role == Qt.ItemDataRole.ToolTipRole else title
             if role == Qt.ItemDataRole.DisplayRole and orientation == Qt.Orientation.Vertical:
                 return section + 1
         return None
@@ -132,7 +134,7 @@ class RowTableModel(QAbstractTableModel):
             return "" if value is None else str(value)
         if role == Qt.ItemDataRole.ToolTipRole:
             tip = row.get(f"_tip_{col.key}", value)
-            return "" if tip is None else str(tip)
+            return "" if tip is None else plain_tooltip(str(tip))
         if role == Qt.ItemDataRole.UserRole:         # valeur brute : tri numérique correct
             raw = row.get(f"_sort_{col.key}", value)
             if raw is None:

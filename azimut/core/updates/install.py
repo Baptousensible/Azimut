@@ -23,6 +23,14 @@ INNO_APP_ID = "{6E2B8C1A-4F37-4D59-A1C8-3B9E7D50F2A4}"
 INNO_UNINSTALL_KEY = rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{INNO_APP_ID}_is1"
 LINUX_INSTALL_DIR = Path("/opt/azimut")
 
+# Noms distribués à la racine d'une installation Azimut (archive Linux, dossier portable
+# Windows, sous-dossier « Azimut »). Les entrées système courantes sont tolérées.
+KNOWN_INSTALL_NAMES = frozenset({
+    "azimut", "azimut.exe", "_internal", "lisezmoi.txt", "license",
+    "third_party_notices.md", "azimut.desktop", "azimut.png", "usr",
+    ".diricon", ".ds_store", "thumbs.db", "desktop.ini",
+})
+
 
 class InstallKind(str, Enum):
     """Forme d'installation détectée (le libellé affiché est traduit par l'UI)."""
@@ -276,6 +284,7 @@ def _linux_executable_candidates(executable: Path) -> list[Path]:
 def _owns_package(tool_names: tuple[str, ...], base_args: tuple[str, ...],
                   candidates: list[Path]) -> bool:
     """Vrai si l'un des outils de paquet attribue l'un des fichiers au paquet azimut."""
+    kind = InstallKind.RPM if "rpm" in tool_names else InstallKind.DEB
     for tool_name in tool_names:
         tool = _find_package_tool(tool_name)
         if tool is None:
@@ -288,7 +297,10 @@ def _owns_package(tool_names: tuple[str, ...], base_args: tuple[str, ...],
                                         env=system_tool_env())
             except (OSError, subprocess.SubprocessError):
                 continue
-            if result.returncode == 0 and "azimut" in (result.stdout or "").lower():
+            if getattr(result, "returncode", 1) != 0:
+                continue
+            name = _package_name_from_output(kind, str(getattr(result, "stdout", "") or ""))
+            if name is not None and name.lower() == "azimut":
                 return True
     return False
 
@@ -305,7 +317,7 @@ def _linux_package_kind(executable: Path) -> InstallKind:
     candidates = _linux_executable_candidates(executable)
     if _owns_package(("dpkg-query", "dpkg"), ("-S",), candidates):
         return InstallKind.DEB
-    if _owns_package(("rpm",), ("-qf",), candidates):
+    if _owns_package(("rpm",), ("-qf", "--qf", "%{NAME}\n"), candidates):
         return InstallKind.RPM
     return InstallKind.UNKNOWN
 
@@ -417,14 +429,19 @@ def _linux_target(executable: Path, env: Mapping[str, str]) -> InstallTarget:
     machine = platform.machine().lower()
     supported = machine in ("x86_64", "amd64")
     appimage = str(env.get("APPIMAGE") or "").strip()
-    if appimage:
+    appdir = str(env.get("APPDIR") or "").strip()
+    if appimage and appdir:
         candidate = Path(appimage)
+        mount = Path(appdir)
         executable_path = None
-        if candidate.is_absolute():
+        # APPIMAGE est hérité par les processus enfants : il n'est retenu que si
+        # APPDIR (dossier de montage du runtime AppImage) contient l'exécutable courant.
+        if candidate.is_absolute() and mount.is_absolute():
             # Un lancement par le lien fixe « Azimut.AppImage » mène au vrai fichier
             # versionné, qui est la cible à remplacer.
             resolved = resolve_appimage_file(candidate)
-            if resolved is not None and os.access(resolved, os.X_OK):
+            if (resolved is not None and os.access(resolved, os.X_OK)
+                    and _is_under(executable, mount, case_insensitive=False)):
                 executable_path = resolved
         if executable_path is not None:
             return InstallTarget(InstallKind.APPIMAGE,
@@ -446,7 +463,8 @@ def _linux_target(executable: Path, env: Mapping[str, str]) -> InstallTarget:
         return InstallTarget(InstallKind.TAR, "linux-x64-tar" if supported else None,
                              install_path=resolved, install_root=app_dir)
     root = app_dir
-    if app_dir.name == "Azimut" and (app_dir.parent / "LISEZMOI.txt").is_file():
+    if (app_dir.name == "Azimut" and app_dir.parent.name.startswith("Azimut-")
+            and (app_dir.parent / "LISEZMOI.txt").is_file()):
         # Archive officielle extraite : remplacer le dossier racine « Azimut-<version>-… ».
         root = app_dir.parent
     return InstallTarget(InstallKind.TAR, "linux-x64-tar" if supported else None,
