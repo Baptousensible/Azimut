@@ -1,6 +1,8 @@
 """Dedup ignore les fichiers uniquement dans le cloud (OneDrive à la demande, AZ-C13)."""
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 from azimut.core import fsutil
 from azimut.modules.dedup import engine as dedup_engine
 from azimut.modules.dedup.engine import Hooks, ScanOptions, ScanStats, build_inventory, scan
@@ -14,6 +16,8 @@ def test_dedup_skips_cloud_only_files_and_warns(tmp_path, monkeypatch):
     # Force le parcours Python (pas l'extension native) et simule l'attribut Windows.
     monkeypatch.setattr(dedup_engine, "_OS_SCANDIR", None)
     monkeypatch.setattr(fsutil, "is_cloud_only", lambda st: getattr(st, "st_size", 0) == 100)
+    # Le statut cloud n'est lu que sous Windows : simuler aussi la plateforme.
+    monkeypatch.setattr(fsutil, "sys", SimpleNamespace(platform="win32"))
     logs: list[tuple[str, str]] = []
     stats = ScanStats()
     items = build_inventory(ScanOptions(folder_a=tmp_path),

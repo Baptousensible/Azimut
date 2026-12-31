@@ -41,7 +41,7 @@ python main.py --selftest [rapport]        # vérifie l'installation
 
 *Préférences → Apparence* (ces choix figurent aussi dans l'accueil) règle le thème (système,
 sombre ou clair), le kit de couleurs, le style des surfaces (**Basic**, rendu historique, ou
-**Neumorphism**, reliefs doux à ombres claires et sombres), la taille du texte, les icônes
+**Neumorphism**, reliefs doux à ombres claires et sombres, par défaut), la taille du texte, les icônes
 (**Papicons**, **Solar** plein style Bold sous licence CC BY 4.0, **Vadivam** au trait sous
 licence MIT, ou **Lucide Animées** animées au survol) et la sélection de ligne (barre ou
 encadré). L'aperçu en direct montre ces choix avant « Enregistrer ». « Réduire les
@@ -109,7 +109,7 @@ L'installation se lance après votre confirmation et remplace l'ancienne version
 - **Linux — AppImage / `.tar.gz`** : si le dossier est accessible en écriture, Azimut remplace
   l'ancien fichier ou dossier (avec sauvegarde et retour arrière en cas d'échec) puis redémarre.
   L'AppImage prend le nom de la nouvelle version (par exemple
-  `Azimut-0.8.0-linux-x86_64.AppImage`). Quand ce nom est libre, un lien fixe
+  `Azimut-0.8.1-linux-x86_64.AppImage`). Quand ce nom est libre, un lien fixe
   `Azimut.AppImage`, dans le même dossier, pointe vers la version installée ; les raccourcis
   `.desktop` de votre compte qui visaient l'ancien fichier sont redirigés vers ce lien (ou vers
   le nouveau fichier s'il est déjà occupé par autre chose, ce qui n'est jamais écrasé). Pour

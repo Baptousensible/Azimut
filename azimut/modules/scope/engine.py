@@ -26,6 +26,7 @@ import urllib.parse
 from collections import deque
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 
 from azimut.core import native
@@ -355,9 +356,12 @@ def scan_structure(root: Path | str, cancel: Callable[[], bool] | None = None,
             rel = Path(current).relative_to(base).as_posix()
         except ValueError:
             continue
-        key = _register(rel)
         names_by_kind: dict[str, list[str]] = {}
-        for name in sorted(files):
+        cancelled_inside = False
+        for position, name in enumerate(sorted(files)):
+            if position % 256 == 0 and cancel is not None and cancel():
+                cancelled_inside = True
+                break
             if name.startswith(".") or name.lower() in SYSTEM_FILES:
                 continue
             full = os.path.join(current, name)
@@ -367,6 +371,9 @@ def scan_structure(root: Path | str, cancel: Callable[[], bool] | None = None,
             if _matches_kinds(name, kinds):
                 category = file_category(name)
                 names_by_kind.setdefault(category, []).append(name)
+        if cancelled_inside:
+            break
+        key = _register(rel)
         if link_names:
             links[key] = tuple(sorted(link_names, key=_natural_key))
         by_kind = {category: len(names) for category, names in names_by_kind.items()}
@@ -396,7 +403,8 @@ def scan_structure(root: Path | str, cancel: Callable[[], bool] | None = None,
 VISUAL_HASH_TOLERANCE = 3
 VISUAL_ASPECT_TOLERANCE = 0.01
 VISUAL_PIXEL_TOLERANCE = 0.02          # écart relatif maximal du nombre de pixels
-_VISUAL_DENSE_THRESHOLD = 200_000      # au-delà : appariement borné, sans graphe complet
+_VISUAL_DENSE_THRESHOLD = 200_000      # au-delà : seuil minimal avant d'estimer le volume réel
+_VISUAL_CANDIDATE_BUDGET = 2_000_000   # au-delà : appariement borné, sans graphe complet
 _VISUAL_CANDIDATE_LIMIT = 32           # candidats examinés par image en mode dense
 _FULL64 = (1 << 64) - 1
 
@@ -655,6 +663,8 @@ class Comparison:
         default_factory=dict, init=False, repr=False, compare=False)
     _summary_cache: dict[str, ContentSummary] | None = field(
         default=None, init=False, repr=False, compare=False)
+    _total_summary_cache: ContentSummary | None = field(
+        default=None, init=False, repr=False, compare=False)
     # Familles par dossier : la reconstruction d'un modèle ou une recherche les
     # redemande souvent pour les mêmes dossiers ; elles ne changent pas après l'analyse.
     _kind_cache: dict[tuple[str, bool, bool, bool], list["KindRow"]] = field(
@@ -669,7 +679,7 @@ class Comparison:
     def file_delta(self) -> int:
         return self.b.files - self.a.files
 
-    @property
+    @cached_property
     def has_videos(self) -> bool:
         """Vrai si au moins une vidéo figure dans l'une des deux structures."""
         return any(counts.get(FILE_KIND_VIDEOS, 0)
@@ -868,27 +878,58 @@ def _visual_pairs_dense(sigs_a: dict[str, ImageSignature],
     return pairs
 
 
+def _visual_chunks() -> tuple[tuple[int, int], ...]:
+    """Découpage du dHash : 4 mots de 16 bits suffisent pour une tolérance ≤ 3."""
+    if VISUAL_HASH_TOLERANCE <= 3:
+        return ((0, 0xFFFF), (16, 0xFFFF), (32, 0xFFFF), (48, 0xFFFF))
+    return tuple((8 * index, 0xFF) for index in range(8))
+
+
+def _visual_candidate_volume(sigs_a: dict[str, ImageSignature], sigs_b: dict[str, ImageSignature],
+                             chunks: Sequence[tuple[int, int]]) -> int:
+    """Nombre de candidats indexés entre A et B, sans construire les paires."""
+    histograms: list[dict[int, int]] = []
+    for shift, mask in chunks:
+        counts: dict[int, int] = {}
+        for sig in sigs_b.values():
+            value = (sig.dhash >> shift) & mask
+            counts[value] = counts.get(value, 0) + 1
+        histograms.append(counts)
+    return sum(counts.get((sig.dhash >> shift) & mask, 0)
+               for sig in sigs_a.values()
+               for (shift, mask), counts in zip(chunks, histograms, strict=True))
+
+
+def _visual_use_dense(sigs_a: dict[str, ImageSignature], sigs_b: dict[str, ImageSignature]) -> bool:
+    """Choisit le mode borné sur le volume réel de candidats, pas sur |A|×|B|."""
+    if len(sigs_a) * len(sigs_b) <= _VISUAL_DENSE_THRESHOLD:
+        return False
+    return _visual_candidate_volume(sigs_a, sigs_b, _visual_chunks()) > _VISUAL_CANDIDATE_BUDGET
+
+
 def _visual_pairs_python(sigs_a: dict[str, ImageSignature],
                          sigs_b: dict[str, ImageSignature],
                          cancel: Callable[[], bool] | None = None) -> dict[str, str]:
     """Repli Python de l'appariement visuel : mêmes candidats, tri et affectation globale."""
     _check_cancel(cancel)
-    if len(sigs_a) * len(sigs_b) > _VISUAL_DENSE_THRESHOLD:
+    if _visual_use_dense(sigs_a, sigs_b):
         return _visual_pairs_dense(sigs_a, sigs_b, cancel=cancel)
-    by_byte: dict[tuple[int, int], list[str]] = {}
+    chunks = _visual_chunks()
+    by_bucket: dict[tuple[int, int], list[str]] = {}
     for name, sig in sigs_b.items():
-        for chunk in range(8):
-            by_byte.setdefault((chunk, (sig.dhash >> (8 * chunk)) & 0xFF), []).append(name)
+        for chunk_index, (shift, mask) in enumerate(chunks):
+            by_bucket.setdefault((chunk_index, (sig.dhash >> shift) & mask), []).append(name)
+    natural_b = {name: _natural_key(name) for name in sigs_b}
     adjacency: dict[str, list[str]] = {}
     for position, (name_a, sig_a) in enumerate(sigs_a.items()):
         if position % 32 == 0:
             _check_cancel(cancel)
         candidates: set[str] = set()
-        for chunk in range(8):
-            candidates.update(by_byte.get((chunk, (sig_a.dhash >> (8 * chunk)) & 0xFF), ()))
+        for chunk_index, (shift, mask) in enumerate(chunks):
+            candidates.update(by_bucket.get((chunk_index, (sig_a.dhash >> shift) & mask), ()))
         edges = [
             ((sig_a.dhash ^ sigs_b[name_b].dhash).bit_count(),
-             abs(sig_a.aspect - sigs_b[name_b].aspect), _natural_key(name_b), name_b)
+             abs(sig_a.aspect - sigs_b[name_b].aspect), natural_b[name_b], name_b)
             for name_b in candidates if visual_similar(sig_a, sigs_b[name_b])
         ]
         if edges:
@@ -902,7 +943,7 @@ def _visual_pairs(sigs_a: dict[str, ImageSignature],
                   cancel: Callable[[], bool] | None = None) -> dict[str, str]:
     """Appariement visuel global : extension Rust si disponible, sinon repli Python."""
     _check_cancel(cancel)
-    if len(sigs_a) * len(sigs_b) > _VISUAL_DENSE_THRESHOLD:
+    if _visual_use_dense(sigs_a, sigs_b):
         return _visual_pairs_dense(sigs_a, sigs_b, cancel=cancel)
     accelerator = native.load()
     if accelerator is None:
@@ -934,7 +975,8 @@ def _visual_pairs(sigs_a: dict[str, ImageSignature],
             [sig.height for sig in values_b], order_a, order_b,
             VISUAL_HASH_TOLERANCE, VISUAL_ASPECT_TOLERANCE,
             pixel_tolerance=VISUAL_PIXEL_TOLERANCE, **options)
-    except (TypeError, OverflowError):
+    except (TypeError, OverflowError, ValueError):
+        # Plafond d'arêtes ou validation native : le repli Python garde le résultat exact.
         return _visual_pairs_python(sigs_a, sigs_b, cancel=cancel)
     return {names_a[idx_a]: names_b[idx_b] for idx_a, idx_b in pairs}
 
@@ -1229,8 +1271,10 @@ def _sum_summaries(summaries: dict[str, ContentSummary]) -> ContentSummary:
 
 
 def content_summary(cmp: Comparison) -> ContentSummary:
-    """Bilan du contenu de toute la comparaison."""
-    return _sum_summaries(content_summaries(cmp))
+    """Bilan du contenu de toute la comparaison, mis en cache."""
+    if cmp._total_summary_cache is None:
+        cmp._total_summary_cache = _sum_summaries(content_summaries(cmp))
+    return cmp._total_summary_cache
 
 
 def file_differences(cmp: Comparison) -> int:

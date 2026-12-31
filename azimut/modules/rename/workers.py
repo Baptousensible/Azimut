@@ -213,22 +213,35 @@ class ScanWorker(BaseWorker):
             return ScanResult(base_dir=base_dir)
         self.emit_log("INFO", f"{total} fichier(s) à analyser.")
 
+        batches: list[list[Path]] = []
         if self._exiftool is None:
             self.emit_log("ERR", "ExifTool introuvable : aucune date de métadonnées n'a pu être lue.")
             dates: list[datetime | None] = [None] * total
+            progress_total = total
         else:
             bad_names = sum(1 for path in inv.files if not _exiftool_line_ok(path))
             if bad_names:
                 self.emit_log("WARN", f"{bad_names} fichier(s) au nom incompatible avec ExifTool "
                                       "(retour à la ligne ou encodage) : date de métadonnées non lue.")
             batches = [inv.files[i:i + eng.READ_CHUNK] for i in range(0, total, eng.READ_CHUNK)]
+            progress_total = len(batches) + total
             self.emit_status(self.tr("Lecture des dates de prise de vue…"))
             out = self.map_parallel(self._read_batch, batches, workers=max(2, min(4, os.cpu_count() or 2)),
-                                    label="Lecture des dates")
+                                    label="Lecture des dates", progress_base=0,
+                                    progress_total=progress_total)
             dates = []
             for batch, result in zip(batches, out, strict=False):
                 dates.extend(result if result is not None and len(result) == len(batch) else [None] * len(batch))
-        rows = [eng.make_row(p, d) for p, d in zip(inv.files, dates, strict=False)]
+        rows: list[eng.RenameRow] = []
+        done_before = len(batches) if self._exiftool is not None else 0
+        progress_label = self.tr("Analyse des fichiers…")
+        self.emit_status(progress_label)
+        self.emit_progress(done_before, progress_total, progress_label)
+        for position, (path, date_value) in enumerate(zip(inv.files, dates, strict=False)):
+            if position % 64 == 0:
+                self.check_cancelled()
+            rows.append(eng.make_row(path, date_value))
+            self.emit_progress(done_before + position + 1, progress_total, progress_label)
         without = sum(1 for r in rows if r.date_meta is None)
         self.ok_count, self.error_count = total - without, without
         self.set_summary(QT_TRANSLATE_NOOP(
@@ -347,7 +360,7 @@ class UndoWorker(BaseWorker):
                     self.emit_log("ERR", "Enregistrement d'annulation introuvable.")
                     return 0, 0
                 entries_count = len(eng.undo_entries(record))
-                plan, skipped = eng.plan_undo(record)
+                plan, skipped = eng.plan_undo(record, check=self.check_cancelled)
                 if skipped:
                     self.emit_log("WARN", f"{len(skipped)} fichier(s) absents sous leur nouveau nom (non renommés, ou "
                                           f"déplacés depuis) : ignorés. Ex. : {', '.join(skipped[:3])}")

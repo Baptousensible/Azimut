@@ -346,6 +346,7 @@ def _progress_pill_colour(manager, qt_app, kit: str, theme: str, value: int) -> 
     """Couleur peinte dans la marge gauche de la pastille du pourcentage."""
     manager.set_theme(theme)
     manager.set_kit(kit)
+    manager.set_style("basic")
     manager.apply(qt_app)
     bar = LiquidProgressBar()
     try:
@@ -637,6 +638,7 @@ def test_value_bubble_follows_kit_and_contrast(manager, qt_app):
 
 def test_persistent_notification_uses_kit_accent_ink(manager, qt_app):
     manager.apply(qt_app)
+    manager.set_style("basic")
     manager.set_theme("dark")
     manager.set_kit("boreale")
     host = QWidget()

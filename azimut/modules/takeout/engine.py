@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import bisect
 import json
+from concurrent.futures import ThreadPoolExecutor
 import math
 import os
 import re
@@ -263,14 +264,19 @@ class DirIndex:
         # tronqué se fait en O(log n) au lieu de parcourir tous les médias pour chaque JSON (REV-P1).
         self._candidate_titles: list[tuple[str, str]] = sorted(candidate_titles)
         self._sidecars: dict[Path, Sidecar | None] = {}
+        self._all_jsons: set[Path] = set()
         for n in entries:
             jn = _json_name(folder / n)
             if jn is None:
                 continue
+            self._all_jsons.add(jn.path)
             self.by_title.setdefault(name_key(jn.title), []).append(jn)
             self.by_stem.setdefault(name_key(Path(jn.title).stem), []).append(jn)
             self.by_title_exact.setdefault(_nfc(jn.title), []).append(jn)
             self.by_stem_exact.setdefault(_nfc(Path(jn.title).stem), []).append(jn)
+        # Longueurs de préfixes réellement présentes : évite d'essayer toutes les longueurs.
+        self._title_cuts = tuple(sorted(
+            {len(key) for key in self.by_title if len(key) >= _MIN_TRUNCATED_TITLE}, reverse=True))
 
     def _pick(self, exact_index: dict[str, list[_JsonName]], folded_index: dict[str, list[_JsonName]],
               exact_key: str, folded_key: str, dup: str, media_name: str,
@@ -330,6 +336,18 @@ class DirIndex:
             self._sidecars[js] = load_sidecar(js)
         return self._sidecars[js]
 
+    def preload_sidecars(self, executor: ThreadPoolExecutor, *,
+                         cancel: Callable[[], bool] | None = None) -> None:
+        """Lit les JSON du dossier par paquets, pour un seul parcours parallèle de l'analyse."""
+        pending = sorted((js for js in self._all_jsons if js not in self._sidecars),
+                         key=lambda p: str(p).lower())
+        for offset in range(0, len(pending), 256):
+            if cancel is not None and cancel():
+                return
+            batch = pending[offset:offset + 256]
+            for js, sidecar in zip(batch, executor.map(load_sidecar, batch), strict=True):
+                self._sidecars[js] = sidecar
+
     def _content_title(self, js: Path) -> str:
         """Titre écrit DANS le JSON (nom d'origine complet du média), lu une seule fois ; « » s'il manque."""
         if js not in self._content_titles:
@@ -379,10 +397,13 @@ class DirIndex:
             if len(low) <= _MIN_TRUNCATED_TITLE:
                 continue
             exact_title = _nfc(title)
-            prefixes = sorted({(low[:cut], exact_title[:cut])
-                               for cut in range(_MIN_TRUNCATED_TITLE, len(low))
-                               if low[:cut] in self.by_title},
-                              key=lambda pair: len(pair[0]), reverse=True)
+            prefixes = []
+            for cut in self._title_cuts:
+                if cut >= len(low):
+                    continue
+                folded = low[:cut]
+                if folded in self.by_title:
+                    prefixes.append((folded, exact_title[:cut]))
             for folded, exact in prefixes:
                 hit = self._pick(self.by_title_exact, self.by_title, exact, folded, dup, media.name,
                                  truncated=True)
@@ -510,20 +531,25 @@ def analyze(folder: Path, *, recursive: bool = True, cancel: Callable[[], bool] 
     done = 0
     if progress is not None:
         progress(0, total, "")
-    for d in sorted(by_dir, key=lambda x: str(x).lower()):
-        if cancel is not None and cancel():
-            break
-        index = DirIndex(d)
-        for media in sorted(by_dir[d], key=lambda x: x.name.lower()):
+    executor = ThreadPoolExecutor(max_workers=8, thread_name_prefix="azimut-takeout-json")
+    try:
+        for d in sorted(by_dir, key=lambda x: str(x).lower()):
             if cancel is not None and cancel():
                 break
-            item, js = _describe_media(index, media)
-            if js is not None:
-                used.add(js)
-            result.items.append(item)
-            done += 1
-            if progress is not None:
-                progress(done, total, media.name)
+            index = DirIndex(d)
+            index.preload_sidecars(executor, cancel=cancel)
+            for media in sorted(by_dir[d], key=lambda x: x.name.lower()):
+                if cancel is not None and cancel():
+                    break
+                item, js = _describe_media(index, media)
+                if js is not None:
+                    used.add(js)
+                result.items.append(item)
+                done += 1
+                if progress is not None:
+                    progress(done, total, media.name)
+    finally:
+        executor.shutdown(wait=True, cancel_futures=True)
     result.orphan_json = max(0, total_json - len(used))
     return result
 
@@ -673,36 +699,49 @@ def build_plan(path: Path, sidecar: Sidecar, entries: Sequence[tags.TagEntry], o
             plan.notes.append(QCoreApplication.translate(
                 "TakeoutEngine", "Format non modifiable ici : seule la date du fichier est mise à jour."))
         return plan
-    if options.write_dates and sidecar.taken is not None:
+    need_dates = options.write_dates and sidecar.taken is not None
+    need_gps = options.write_gps and sidecar.has_gps
+    date_groups = _DATE_GROUPS_VIDEO if is_qt else _DATE_GROUPS_IMAGE
+    date_filled: set[str] = set()
+    gps_filled: set[str] = set()
+    if need_dates or need_gps:
+        for e in entries:
+            value = e.value
+            if not value.strip() or _ZERO_DATE_RE.match(value):
+                continue
+            group = e.group.strip().lower()
+            name = e.name.lower()
+            if need_dates and any(group == p or group.startswith(p) for p in date_groups):
+                date_filled.add(name)
+            if need_gps and any(group == p or group.startswith(p) for p in _GPS_GROUPS):
+                gps_filled.add(name)
+    if need_dates:
         if is_qt:
-            present = _has(entries, ("CreateDate", "MediaCreateDate", "TrackCreateDate"),
-                           groups=_DATE_GROUPS_VIDEO)
+            present = bool(date_filled & {"createdate", "mediacreatedate", "trackcreatedate"})
             moment = sidecar.taken.astimezone(timezone.utc).replace(tzinfo=None)      # QuickTime = UTC
             names = _VIDEO_DATE_TAGS
-            date_groups = _DATE_GROUPS_VIDEO
         else:
-            present = _has(entries, ("DateTimeOriginal",), groups=_DATE_GROUPS_IMAGE)
+            present = "datetimeoriginal" in date_filled
             moment = (sidecar.taken.astimezone(timezone.utc).replace(tzinfo=None) if options.tz == TZ_UTC
                       else local_naive(sidecar.taken))
             names = _IMAGE_DATE_TAGS
-            date_groups = _DATE_GROUPS_IMAGE
         offset = None if is_qt else utc_offset_text(sidecar.taken, options.tz)
         if present and not options.overwrite:
             plan.notes.append(QCoreApplication.translate("TakeoutEngine", "Date déjà présente : conservée."))
         else:
             value = exif_date_text(moment)
             missing = (names if options.overwrite else
-                       tuple(n for n in names if not _has(entries, (n,), groups=date_groups)))
+                       tuple(n for n in names if n.lower() not in date_filled))
             plan.changes += [tags.TagChange("set", n, value) for n in missing]
             if len(missing) < len(names):
                 plan.notes.append(QCoreApplication.translate(
                     "TakeoutEngine", "Certaines dates déjà présentes : conservées."))
             if offset:      # le fuseau est écrit explicitement : la date reste exacte quel que soit l'ordinateur
-                offsets = (tuple(n for n in _OFFSET_TAGS if not _has(entries, (n,), groups=date_groups))
+                offsets = (tuple(n for n in _OFFSET_TAGS if n.lower() not in date_filled)
                            if not options.overwrite else _OFFSET_TAGS)
                 plan.changes += [tags.TagChange("set", n, offset) for n in offsets]
-    if options.write_gps and sidecar.has_gps:
-        present = _has(entries, ("GPSLatitude", "GPSCoordinates"), groups=_GPS_GROUPS)
+    if need_gps:
+        present = bool(gps_filled & {"gpslatitude", "gpscoordinates"})
         if present and not options.overwrite:
             plan.notes.append(QCoreApplication.translate("TakeoutEngine", "Position déjà présente : conservée."))
         else:

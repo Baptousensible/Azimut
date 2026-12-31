@@ -168,6 +168,7 @@ def test_download_progress_has_rounded_ends_at_the_start(qapp, tmp_path, tmp_pre
     font, sheet, pal = qapp.font(), qapp.styleSheet(), qapp.palette()
     manager = ThemeManager(tmp_prefs)
     monkeypatch.setattr(ThemeManager, "_instance", manager)
+    manager.set_style("basic")
     try:
         for theme in ("light", "dark"):
             manager.set_theme(theme)

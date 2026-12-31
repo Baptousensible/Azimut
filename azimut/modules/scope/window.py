@@ -1,7 +1,7 @@
 """Fenêtre d'Azimut Scope : compare deux arborescences, familles et fichiers, en lecture seule."""
 from __future__ import annotations
 
-import os
+import math
 from functools import partial
 from pathlib import Path
 
@@ -11,16 +11,16 @@ from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout, Q
                                QMenu, QMessageBox, QPushButton, QScrollArea, QSizePolicy,
                                QVBoxLayout, QWidget, QWidgetAction)
 
-from azimut.core.fsutil import atomic_write_text
 from azimut.core.logs import get_logger
 from azimut.core.module_spec import ModuleSpec
 from azimut.modules.scope import MODULE, engine as eng
 from azimut.modules.scope.treeview import ComparisonTree
-from azimut.modules.scope.workers import CompareWorker
+from azimut.modules.scope.workers import (CompareWorker, PathImportWorker,
+                                         RecompareWorker, ReportWorker)
 from azimut.ui import icons
 from azimut.ui.file_dialog import choose_directory, choose_files, choose_save_file
 from azimut.ui.controls import (OPTION_GAP, CheckBox, CopyFeedbackButton, SearchField,
-                                SegmentedControl)
+                                SegmentedControl, set_action_available)
 from azimut.ui.module_window import ModuleWindow
 from azimut.ui.theme import scaled
 from azimut.ui.widgets import Card, PathDropZone, SegmentLegend, plain_message
@@ -44,6 +44,14 @@ TYPE_LABELS = dict(TYPE_CHOICES)
 def _translate_type(text: str) -> str:
     """Traduit un type de fichier extrait par ``QT_TRANSLATE_NOOP`` à l'affichage."""
     return QCoreApplication.translate("ScopeWindow", text)
+
+
+def _same_folder(a: str, b: str) -> bool:
+    """Vrai si les deux chemins désignent le même dossier (chemins résolus égaux)."""
+    try:
+        return Path(a).resolve() == Path(b).resolve()
+    except (ValueError, OSError):
+        return False
 
 # Les phases de la barre : octets exacts, puis analyse visuelle des images.
 PROGRESS_COLORS = {"hash": "seg_copy", "visual": "seg_image"}
@@ -293,14 +301,25 @@ class ScopeWindow(ModuleWindow):
         central.setAutoFillBackground(False)
         self.scroll.viewport().setAutoFillBackground(False)
         self.set_content(self.scroll)
-        self.field_a.pathChanged.connect(lambda _path: self._refresh_run_state())
-        self.field_b.pathChanged.connect(lambda _path: self._refresh_run_state())
+        self.field_a.pathChanged.connect(self._on_folder_changed)
+        self.field_b.pathChanged.connect(self._on_folder_changed)
+        self.busyChanged.connect(self._update_swap_enabled)
         self.layout_control.currentIndexChanged.connect(self._apply_display)
         self._apply_display()
         self._refresh_run_state()
+        self._update_swap_enabled()
         self._lockables = [self.field_a, self.field_b, self.chk_diff, self.chk_content, self.type_button,
                           self.type_menu, self.btn_swap, self.search]
         self._preserve_search_once = False
+        self._report_worker: ReportWorker | None = None
+        self._recompare_worker: RecompareWorker | None = None
+        self._recompare_generation = 0
+        self._path_workers: set[PathImportWorker] = set()
+        self._path_generation = 0
+        self._imported_checks: dict[str, bool] = {}
+        self._imported_paths: tuple[str, ...] = ()
+        self._imported_same = False
+        self._close_deferred = False
 
     # ── Plein écran ─────────────────────────────────────────────────────────
     def _toggle_focus_mode(self) -> None:
@@ -747,6 +766,21 @@ class ScopeWindow(ModuleWindow):
             self._set_focus_mode(False)
         self._focus_timer.stop()
         self._search_timer.stop()
+        pending = []
+        report_worker = getattr(self, "_report_worker", None)
+        if report_worker is not None and report_worker.isRunning():
+            pending.append(report_worker)
+        recompare_worker = getattr(self, "_recompare_worker", None)
+        if recompare_worker is not None and recompare_worker.isRunning():
+            pending.append(recompare_worker)
+        pending.extend(worker for worker in getattr(self, "_path_workers", ()) if worker.isRunning())
+        if pending:
+            self._close_deferred = True
+            for worker in pending:
+                worker.cancel()
+            event.ignore()
+            return
+        self._close_deferred = False
         super().closeEvent(event)
 
     def resizeEvent(self, event) -> None:  # noqa: N802 - API Qt
@@ -887,13 +921,53 @@ class ScopeWindow(ModuleWindow):
 
     # ── Dossiers ────────────────────────────────────────────────────────────
     def open_paths(self, paths: list[str]) -> None:
-        cleaned = [eng.clean_path(p) for p in paths if p]
-        dirs = list(dict.fromkeys(
-            str(Path(p) if Path(p).is_dir() else Path(p).parent) for p in cleaned))
+        """Résout les dossiers déposés hors du fil UI (un accès disque par fichier)."""
+        if not paths:
+            return
+        self._path_generation += 1
+        generation = self._path_generation
+        worker = PathImportWorker(list(paths), self)
+        self._path_workers.add(worker)
+        worker.completed.connect(
+            lambda dirs, gen=generation, w=worker: self._on_paths_resolved(dirs, gen, w))
+        worker.failed.connect(
+            lambda message, w=worker: self._on_paths_failed(message))
+        worker.finished.connect(lambda w=worker: self._on_path_worker_finished(w))
+        worker.start()
+
+    def _on_paths_resolved(self, dirs: object, generation: int,
+                           worker: PathImportWorker) -> None:
+        if generation != self._path_generation or not isinstance(dirs, list):
+            return
+        self._imported_checks = dict(getattr(worker, "directory_checks", {}) or {})
+        self._imported_same = bool(getattr(worker, "same_folder", False))
+        self._imported_paths = tuple(eng.clean_path(str(d)) for d in dirs[:2])
         if dirs:
             self.field_a.set_path(dirs[0])
         if len(dirs) > 1:
             self.field_b.set_path(dirs[1])
+
+    def _on_paths_failed(self, message: str) -> None:
+        self.log_panel.append_log("WARN", self.tr("Import impossible : {error}").format(error=message))
+
+    def _on_path_worker_finished(self, worker: PathImportWorker) -> None:
+        self._path_workers.discard(worker)
+        worker.deleteLater()
+        self._maybe_close_deferred()
+
+    def _maybe_close_deferred(self) -> None:
+        if not getattr(self, "_close_deferred", False):
+            return
+        if (self._report_worker is not None or self._recompare_worker is not None
+                or any(worker.isRunning() for worker in self._path_workers)):
+            return
+        self._close_deferred = False
+        if self.is_busy():
+            # L'analyse en cours prend le relais : ModuleWindow relance close()
+            # à la fin réelle du worker principal.
+            self._close_pending = True
+            return
+        self.close()
 
     def on_open(self) -> None:
         start = str(self.prefs.get("last_dir", "") or "")
@@ -913,7 +987,31 @@ class ScopeWindow(ModuleWindow):
     def _swap(self) -> None:
         if self.is_busy():
             return
+        if not (self.field_a.path().strip() and self.field_b.path().strip()):
+            return
         self.field_a.animate_swap(self.field_b)
+
+    def _on_folder_changed(self, _path: str = "") -> None:
+        self._refresh_run_state()
+        self._update_swap_enabled()
+
+    def _update_swap_enabled(self, *_args: object) -> None:
+        """Le symbole d'échange reste grisé tant que les deux dossiers sont inutilisables."""
+        a_raw = self.field_a.path().strip()
+        b_raw = self.field_b.path().strip()
+        available = False
+        if not self.is_busy() and a_raw and b_raw:
+            a, b = eng.clean_path(a_raw), eng.clean_path(b_raw)
+            if len(self._imported_paths) == 2 and {a, b} == set(self._imported_paths):
+                available = not self._imported_same
+            else:
+                available = not _same_folder(a, b)
+        set_action_available(self.btn_swap, available)
+
+    def _dir_exists(self, path: str) -> bool:
+        """Résultat déjà vérifié hors fil UI pour un dossier importé, sinon disque."""
+        cached = self._imported_checks.get(path)
+        return bool(cached) if cached is not None else Path(path).is_dir()
 
     def _refresh_run_state(self) -> None:
         """« Démarrer l'analyse » exige deux dossiers distincts et au moins un type."""
@@ -922,11 +1020,11 @@ class ScopeWindow(ModuleWindow):
         if not a or not b:
             self.set_run_enabled(False)
             return
-        try:
-            same = Path(a).resolve() == Path(b).resolve()
-        except (ValueError, OSError):
-            same = False
-        self.set_run_enabled(not same and Path(a).is_dir() and Path(b).is_dir()
+        if len(self._imported_paths) == 2 and {a, b} == set(self._imported_paths):
+            same = self._imported_same
+        else:
+            same = _same_folder(a, b)
+        self.set_run_enabled(not same and self._dir_exists(a) and self._dir_exists(b)
                              and bool(self._selected_type_kinds()))
 
     # ── Analyse ─────────────────────────────────────────────────────────────
@@ -954,6 +1052,9 @@ class ScopeWindow(ModuleWindow):
         self.copy_button.setEnabled(False)
         self.export_button.setEnabled(False)
         self._preserve_search_once = bool(preserve_search)
+        self._recompare_generation += 1
+        if self._recompare_worker is not None:
+            self._recompare_worker.cancel()
         worker = CompareWorker(a, b, file_kinds=file_kinds,
                                compare_content=self.chk_content.isChecked())
         worker.steps_planned.connect(self._on_segments)
@@ -1050,15 +1151,19 @@ class ScopeWindow(ModuleWindow):
         self._discard_results()
 
     def _discard_results(self) -> None:
-        """Efface l'ancienne comparaison : elle ne correspond plus aux dossiers affichés."""
+        """Efface l'ancienne comparaison sans reconstruire son arbre pour la recherche."""
         self._preserve_search_once = False
-        if self.search.text():
-            self.search.blockSignals(True)
-            self.search.clear()
-            self.search.blockSignals(False)
-        self.tree.set_search("")
+        self._search_timer.stop()
+        self._recompare_generation += 1
+        if self._recompare_worker is not None:
+            self._recompare_worker.cancel()
+        if self._report_worker is not None:
+            self._report_worker.cancel()
         self._cmp = None
-        self.tree.set_comparison(None, False)
+        self.tree.discard()
+        self.search.blockSignals(True)
+        self.search.clear()
+        self.search.blockSignals(False)
         self.search.setEnabled(False)
         self.lbl_search.hide()
         self.copy_button.setEnabled(False)
@@ -1066,32 +1171,29 @@ class ScopeWindow(ModuleWindow):
 
     def _on_done(self, result: object) -> None:
         if isinstance(result, eng.Comparison):
-            if self.search.text() and not self._preserve_search_once:
-                self.search.clear()               # nouvelle analyse : repartir d'une recherche vierge
+            reset_search = bool(self.search.text()) and not self._preserve_search_once
             self._preserve_search_once = False
+            if reset_search:
+                self._search_timer.stop()
+                self.search.blockSignals(True)
+                self.search.clear()
+                self.search.blockSignals(False)
             self._cmp = result
-            self._render()
-            self._fit_results_height()
+            self._render(reset_search=reset_search)
             QTimer.singleShot(0, self._reveal_results)
 
     def _fit_results_height(self) -> None:
         """Donne aux résultats la hauteur de leur contenu, sans dépasser la fenêtre.
 
-        Peu de dossiers : la zone garde sa taille naturelle et aucun vide n'est créé.
-        Beaucoup de dossiers : elle s'étire jusqu'à remplir le viewport, ce qui permet
-        au filtre de venir en tête au moment du recalage.
+        Le nombre de lignes est plafonné à ce que le viewport peut afficher : au-delà,
+        la hauteur finale vaut déjà ``cap`` et parcourir tout l'arbre est inutile.
         """
         if self._cmp is None:
             return
-        rows = self.tree.row_count()
         row_h = self.tree.active_view().sizeHintForRow(0) or scaled(30)
         chrome = (self.tree.header_area.sizeHint().height()
                   + self.tree.stats.sizeHint().height()
                   + self.tree.kind_view.header().sizeHint().height() + scaled(32))
-        desired = chrome + rows * row_h
-        if rows <= 0:
-            self.tree.setMinimumHeight(scaled(300))
-            return
         content = self.scroll.widget()
         viewport = self.scroll.viewport().height()
         floor = scaled(300)
@@ -1106,12 +1208,19 @@ class ScopeWindow(ModuleWindow):
                 margin = content.layout().contentsMargins().bottom() if content.layout() else 0
                 cap = max(0, viewport - views_y - margin)
                 floor = scaled(240)
-                self._focus_viewport_height = viewport
             else:
                 filter_y = self.chk_diff.mapTo(content, QPoint(0, 0)).y()
                 cap = max(scaled(300), viewport - (views_y - filter_y) + scaled(8))
         else:
             cap = scaled(520)
+        limit = max(1, math.ceil(max(0, cap - chrome) / row_h) + 1)
+        rows = self.tree.row_count(limit)
+        if rows <= 0:
+            self.tree.setMinimumHeight(scaled(300))
+            return
+        if self._focus_mode and content is not None and viewport > 0:
+            self._focus_viewport_height = viewport
+        desired = chrome + rows * row_h
         self.tree.setMinimumHeight(max(floor, min(cap, desired)))
 
     def _reveal_results(self) -> None:
@@ -1122,8 +1231,11 @@ class ScopeWindow(ModuleWindow):
         """
         if self._cmp is None or self.scroll is None:
             return
-        rows = self.tree.row_count()
-        if rows <= 0:
+        try:
+            has_rows = self.tree.has_rows()
+        except RuntimeError:                    # fenêtre déjà détruite avant le minuteur
+            return
+        if not has_rows:
             return
         content = self.scroll.widget()
         if content is None:
@@ -1165,7 +1277,7 @@ class ScopeWindow(ModuleWindow):
         """Recalcule avec les empreintes déjà calculées, ou relance l'analyse pour les obtenir."""
         self.prefs.set("scope_compare_content", bool(value))
         self._refresh_content_note()
-        if self._cmp is None or self.is_busy():
+        if self._cmp is None or self.is_busy() or self._recompare_worker is not None:
             return
         ready = self._cmp.a.digests is not None and self._cmp.b.digests is not None
         if value and not ready:
@@ -1174,9 +1286,37 @@ class ScopeWindow(ModuleWindow):
             # la recherche en cours doit survivre à cette relance.
             self.on_run(preserve_search=True)
             return
-        self._cmp = eng.compare(self._cmp.a, self._cmp.b, compare_content=bool(value))
-        self._render()
-        self._fit_results_height()
+        self._recompare_generation += 1
+        generation = self._recompare_generation
+        worker = RecompareWorker(self._cmp.a, self._cmp.b, bool(value), self)
+        self._recompare_worker = worker
+        self.chk_content.setEnabled(False)
+        worker.completed.connect(
+            lambda result, gen=generation: self._on_recompare_done(result, gen))
+        worker.failed.connect(
+            lambda message, gen=generation: self._on_recompare_failed(message, gen))
+        worker.finished.connect(lambda w=worker: self._on_recompare_finished(w))
+        worker.start()
+
+    def _on_recompare_done(self, result: object, generation: int) -> None:
+        if generation != self._recompare_generation or self.is_busy():
+            return
+        if isinstance(result, eng.Comparison) and self._cmp is not None:
+            self._cmp = result
+            self._render()
+            self._fit_results_height()
+
+    def _on_recompare_failed(self, message: str, generation: int) -> None:
+        if generation == self._recompare_generation and message:
+            self.log_panel.append_log("ERR", self.tr("Recalcul impossible : {error}").format(error=message))
+
+    def _on_recompare_finished(self, worker: RecompareWorker) -> None:
+        if self._recompare_worker is worker:
+            self._recompare_worker = None
+        worker.deleteLater()
+        if not self.is_busy():
+            self.chk_content.setEnabled(True)
+        self._maybe_close_deferred()
 
     def _refresh_search_ui(self) -> None:
         """La recherche porte sur les dossiers et les fichiers, visibles sans audit."""
@@ -1245,12 +1385,12 @@ class ScopeWindow(ModuleWindow):
         if target is not None:
             target.setFocus(Qt.FocusReason.OtherFocusReason)
 
-    def _render(self) -> None:
+    def _render(self, *, reset_search: bool = False) -> None:
         cmp = self._cmp
         if cmp is None:
             return
         self.search.setEnabled(True)
-        self.tree.set_comparison(cmp, self.chk_diff.isChecked())
+        self.tree.set_comparison(cmp, self.chk_diff.isChecked(), reset_search=reset_search)
         self._apply_display()
         self.copy_button.setEnabled(True)
         self.export_button.setEnabled(True)
@@ -1261,14 +1401,20 @@ class ScopeWindow(ModuleWindow):
         return eng.report_text(self._cmp, self.chk_diff.isChecked()) if self._cmp else None
 
     def _copy(self) -> None:
-        text = self._report()
-        if text:
-            QApplication.clipboard().setText(text)
-            self.log_panel.append_log("OK", "Rapport copié dans le presse-papiers.")
+        if self._cmp is None or self._report_worker is not None:
+            return
+        worker = ReportWorker(self._cmp, self.chk_diff.isChecked(), "txt",
+                              mode="copy", parent=self)
+        self._report_worker = worker
+        self.copy_button.setEnabled(False)
+        self.export_button.setEnabled(False)
+        worker.completed.connect(self._on_report_copied)
+        worker.failed.connect(lambda message: self._on_report_failed(message, "copy"))
+        worker.finished.connect(lambda w=worker: self._on_report_finished(w))
+        worker.start()
 
     def _export(self) -> None:
-        text = self._report()
-        if not text or self._cmp is None:
+        if self._cmp is None or self._report_worker is not None:
             return
         filters = ";;".join((self.tr("Texte (*.txt)"), self.tr("CSV (*.csv)"),
                               self.tr("HTML (*.html)")))
@@ -1277,17 +1423,36 @@ class ScopeWindow(ModuleWindow):
         if not path:
             return
         suffix = Path(path).suffix.lower()
-        if suffix == ".csv":
-            text = eng.report_csv(self._cmp, self.chk_diff.isChecked())
-        elif suffix in (".html", ".htm"):
-            text = eng.report_html(self._cmp, self.chk_diff.isChecked())
-        try:
-            atomic_write_text(Path(path), text, encoding="utf-8")
-        except (OSError, UnicodeError) as exc:
-            plain_message(self, QMessageBox.Icon.Critical, self.tr("Erreur"), str(exc))
-            return
-        try:                       # export choisi par l'utilisateur : droits d'un fichier ordinaire
-            os.chmod(path, 0o644)
-        except OSError as exc:
-            _log.debug("Droits du rapport exporté non modifiés (%s) : %s", path, exc)
+        fmt = "csv" if suffix == ".csv" else "html" if suffix in (".html", ".htm") else "txt"
+        worker = ReportWorker(self._cmp, self.chk_diff.isChecked(), fmt,
+                              path=path, mode="export", parent=self)
+        self._report_worker = worker
+        self.copy_button.setEnabled(False)
+        self.export_button.setEnabled(False)
+        worker.completed.connect(lambda _result, target=path: self._on_report_exported(target))
+        worker.failed.connect(lambda message: self._on_report_failed(message, "export"))
+        worker.finished.connect(lambda w=worker: self._on_report_finished(w))
+        worker.start()
+
+    def _on_report_copied(self, text: object) -> None:
+        if isinstance(text, str) and text:
+            QApplication.clipboard().setText(text)
+            self.log_panel.append_log("OK", "Rapport copié dans le presse-papiers.")
+
+    def _on_report_exported(self, path: str) -> None:
         self.log_panel.append_log("OK", f"Rapport exporté : {path}")
+
+    def _on_report_failed(self, message: str, mode: str) -> None:
+        if mode == "export":
+            plain_message(self, QMessageBox.Icon.Critical, self.tr("Erreur"), message)
+        else:
+            self.log_panel.append_log("ERR", self.tr("Copie impossible : {error}").format(error=message))
+
+    def _on_report_finished(self, worker: ReportWorker) -> None:
+        if self._report_worker is worker:
+            self._report_worker = None
+        worker.deleteLater()
+        if self._cmp is not None and not self.is_busy():
+            self.copy_button.setEnabled(True)
+            self.export_button.setEnabled(True)
+        self._maybe_close_deferred()

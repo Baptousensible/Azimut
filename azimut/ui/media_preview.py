@@ -22,7 +22,7 @@ from azimut.core.system_tools import find_system_tool
 from azimut.ui import icons
 from azimut.ui.controls import MirroredSlider, NoWheelSlider
 from azimut.ui.fonts import fixed_font, ui_font
-from azimut.ui.theme import caption_point_size, connect_theme, scaled, token
+from azimut.ui.theme import busy_cursor, caption_point_size, connect_theme, scaled, token
 try:                                                  # PySide6-Addons : lecture vidéo intégrée
     from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer, QVideoSink
     MULTIMEDIA_AVAILABLE = True
@@ -158,8 +158,8 @@ def _load_image_file(path: Path, size: int) -> QImage | None:
                 im.draft("RGB", (size * 2, size * 2))   # JPEG : décodage réduit
             except Exception as exc:                     # toute erreur Pillow : décodage complet
                 log.debug("draft() ignoré pour cet aperçu : %s", exc)
-            im = ImageOps.exif_transpose(im)
             im.thumbnail((size, size))
+            im = ImageOps.exif_transpose(im)
             rgba = im.convert("RGBA")
         w, h = rgba.size
         data = rgba.tobytes("raw", "RGBA")
@@ -173,7 +173,8 @@ _PREVIEW_POLL = 0.1                                  # granularité d'annulation
 _PREVIEW_KILL_GRACE = 1.0                            # délai après SIGTERM avant SIGKILL
 _PREVIEW_TASKKILL_TIMEOUT = 5.0                      # délai laissé à taskkill sous Windows
 _RELEASE_TIMEOUT = 2.0                               # attente bornée de libération du fichier
-_FRAME_MIN_INTERVAL = 0.033                          # ~30 images/s pendant la lecture
+_FRAME_MIN_INTERVAL = 1 / 30                        # ~30 images/s pendant la lecture
+_FRAME_SLACK = 0.008                                 # tolérance de gigue : 30 i/s restent fluides
 
 
 def _kill_preview_tree(proc: subprocess.Popen) -> None:
@@ -231,7 +232,7 @@ def _load_ffmpeg_still(path: Path, size: int, label: str,
     scratch: Path | None = None
     try:
         try:
-            source, scratch = neutral_input(path)         # nom contenant « % » : motif de séquence pour FFmpeg
+            source, scratch = neutral_input(path, cancel=lambda: not is_current())   # « % » : motif de séquence
         except OSError as exc:
             log.debug("Aperçu : lecture impossible (%s) : %s", path, exc)
             return None, f"{_unavailable()}\n{path.name}"
@@ -645,7 +646,7 @@ class VideoPreview(QWidget):
         self._failed = False
         self._cover_token = 0
         self._fallback_token = 0
-        self._last_frame_time = 0.0
+        self._next_due = 0.0
         self._force_next_frame = True
         self._tasks: list[_PreviewTask] = []
         self._player = self._audio = self._sink = None
@@ -806,7 +807,7 @@ class VideoPreview(QWidget):
         self._fallback_token += 1
         self._cover_token += 1
         self._got_frame = False
-        self._last_frame_time = 0.0
+        self._next_due = 0.0
         self._force_next_frame = True
         self._frame_timer.stop()
         self._notice.hide()
@@ -852,7 +853,7 @@ class VideoPreview(QWidget):
         self._got_frame = False
         self._fallback_token += 1
         self._cover_token += 1                            # une pochette en cours de chargement devient périmée
-        self._last_frame_time = 0.0
+        self._next_due = 0.0
         self._force_next_frame = True
         self._frame_timer.stop()
         self._notice.hide()
@@ -968,12 +969,16 @@ class VideoPreview(QWidget):
         if self._is_audio:
             return                                        # la pochette reste affichée
         playing = self.is_playing()
-        now = time.monotonic()
-        if (playing and not self._force_next_frame
-                and now - self._last_frame_time < _FRAME_MIN_INTERVAL):
-            return                                        # cadence bornée ~30 i/s pendant la lecture
+        now = time.perf_counter()
+        if playing:
+            if (not self._force_next_frame
+                    and now < self._next_due - _FRAME_SLACK):
+                return                                    # cadence bornée ~30 i/s pendant la lecture
+            self._next_due = max(self._next_due + _FRAME_MIN_INTERVAL,
+                                 now + _FRAME_MIN_INTERVAL - _FRAME_SLACK)
+        else:
+            self._next_due = 0.0                          # en pause, aucune échéance ne s'accumule
         self._force_next_frame = False
-        self._last_frame_time = now
         image = frame.toImage()
         if image.isNull():
             return
@@ -1031,6 +1036,7 @@ class VideoPreview(QWidget):
         playing = state == QMediaPlayer.PlaybackState.PlayingState
         self._set_play_icon(playing)
         self.play_btn.setToolTip(self.tr("Mettre en pause") if playing else self.tr("Lire"))
+        self._next_due = 0.0
         self._force_next_frame = True
         if playing:
             self.playbackStarted.emit()
@@ -1084,7 +1090,10 @@ class OpenFileButton(QPushButton):
 
     def set_path(self, path: Path | str | None) -> None:
         """Fichier à ouvrir ; `None` grise le bouton."""
-        self._path = Path(path) if path else None
+        new_path = Path(path) if path else None
+        if new_path is not None and new_path == self._path:
+            return                                        # même fichier : ne pas relire le disque
+        self._path = new_path
         open_target = self._resolve_openable(self._path)
         if open_target is not None:
             self._target = open_target
@@ -1133,15 +1142,16 @@ class OpenFileButton(QPushButton):
     @staticmethod
     def _reveal_in_finder(path: Path) -> bool:
         """Révèle le fichier dans le Finder sans jamais ouvrir son dossier parent (paquet .app)."""
-        exe = find_system_tool("open", allow_local=True) or "/usr/bin/open"
-        try:
-            result = subprocess.run(
-                [exe, "-R", str(path)], timeout=5, stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-        except (OSError, subprocess.SubprocessError) as exc:
-            log.debug("Révélation Finder impossible (%s) : %s", path, exc)
-            return False
-        return getattr(result, "returncode", 0) == 0
+        with busy_cursor():
+            exe = find_system_tool("open", allow_local=True) or "/usr/bin/open"
+            try:
+                result = subprocess.run(
+                    [exe, "-R", str(path)], timeout=5, stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+            except (OSError, subprocess.SubprocessError) as exc:
+                log.debug("Révélation Finder impossible (%s) : %s", path, exc)
+                return False
+            return getattr(result, "returncode", 0) == 0
 
     def _open(self) -> None:
         path = self._path
@@ -1399,13 +1409,14 @@ class MediaPreview(QWidget):
 
     def release(self) -> None:
         """Arrête la lecture et lâche le fichier (avant de le déplacer, le supprimer ou fermer la fenêtre)."""
-        self.video.stop()
-        self._current = None
-        self._image_signature = None
-        self._stack.setCurrentWidget(self.image)
-        self.image.clear()
-        self.open_btn.set_path(None)
-        # Une seule échéance bornée pour les deux aperçus : pas de gel cumulé de 4 s.
-        deadline = time.monotonic() + _RELEASE_TIMEOUT
-        self.video.wait_for_tasks(max(0.0, deadline - time.monotonic()))
-        self.image.wait_for_tasks(max(0.0, deadline - time.monotonic()))
+        with busy_cursor():
+            self.video.stop()
+            self._current = None
+            self._image_signature = None
+            self._stack.setCurrentWidget(self.image)
+            self.image.clear()
+            self.open_btn.set_path(None)
+            # Une seule échéance bornée pour les deux aperçus : pas de gel cumulé de 4 s.
+            deadline = time.monotonic() + _RELEASE_TIMEOUT
+            self.video.wait_for_tasks(max(0.0, deadline - time.monotonic()))
+            self.image.wait_for_tasks(max(0.0, deadline - time.monotonic()))

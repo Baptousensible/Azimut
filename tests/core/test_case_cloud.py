@@ -47,6 +47,8 @@ def test_iter_files_skips_cloud_only_and_reports_them(tmp_path, monkeypatch):
     local.write_bytes(b"b" * 10)
     monkeypatch.setattr(fsutil, "is_cloud_only",
                         lambda st: getattr(st, "st_size", 0) == 100)
+    # Le statut cloud n'est lu que sous Windows : simuler aussi la plateforme.
+    monkeypatch.setattr(fsutil, "sys", SimpleNamespace(platform="win32"))
     reported: list[Path] = []
     got = list(fsutil.iter_files(tmp_path, extensions=[".jpg"], skip_cloud_only=True,
                                  on_cloud=reported.append))

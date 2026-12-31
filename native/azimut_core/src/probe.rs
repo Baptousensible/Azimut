@@ -16,10 +16,94 @@ use crate::open_regular;
 
 type ImageProbe = (u32, u32, u16, Option<bool>);
 
-fn read_at(file: &mut File, offset: u64, buffer: &mut [u8]) -> Option<()> {
-    file.seek(SeekFrom::Start(offset)).ok()?;
-    file.read_exact(buffer).ok()?;
+/// Lecture positionnelle sans déplacer la position du fichier.
+#[cfg(unix)]
+fn positional_read(file: &File, buffer: &mut [u8], offset: u64) -> Option<usize> {
+    use std::os::unix::fs::FileExt;
+    file.read_at(buffer, offset).ok()
+}
+
+#[cfg(windows)]
+fn positional_read(file: &File, buffer: &mut [u8], offset: u64) -> Option<usize> {
+    use std::os::windows::fs::FileExt;
+    file.seek_read(buffer, offset).ok()
+}
+
+#[cfg(not(any(unix, windows)))]
+fn positional_read(file: &File, buffer: &mut [u8], offset: u64) -> Option<usize> {
+    let mut clone = file.try_clone().ok()?;
+    clone.seek(SeekFrom::Start(offset)).ok()?;
+    clone.read(buffer).ok()
+}
+
+fn read_at_file(file: &File, offset: u64, buffer: &mut [u8]) -> Option<()> {
+    let mut filled = 0usize;
+    while filled < buffer.len() {
+        let read = positional_read(file, &mut buffer[filled..], offset + filled as u64)?;
+        if read == 0 {
+            return None;
+        }
+        filled += read;
+    }
     Some(())
+}
+
+fn read_at(file: &mut File, offset: u64, buffer: &mut [u8]) -> Option<()> {
+    read_at_file(file, offset, buffer)
+}
+
+/// Fenêtre de lecture par thread pour les analyseurs d'images.
+///
+/// Les lectures rapprochées (marqueurs JPEG, blocs PNG, entrées TIFF) sont servies
+/// depuis un tampon de 64 Kio rechargé à l'offset demandé par lecture positionnelle.
+/// Les lectures plus grandes que la fenêtre restent directes et ne changent pas le contrat.
+struct ReadWindow<'a> {
+    file: &'a File,
+    buffer: Vec<u8>,
+    start: u64,
+    len: usize,
+}
+
+impl<'a> ReadWindow<'a> {
+    fn new(file: &'a File) -> Self {
+        Self {
+            file,
+            buffer: vec![0u8; 64 * 1024],
+            start: 0,
+            len: 0,
+        }
+    }
+
+    fn read_at(&mut self, offset: u64, target: &mut [u8]) -> Option<()> {
+        if target.is_empty() {
+            return Some(());
+        }
+        let end = offset.checked_add(target.len() as u64)?;
+        let cached = offset >= self.start && end <= self.start + self.len as u64;
+        if !cached {
+            if target.len() > self.buffer.len() {
+                return read_at_file(self.file, offset, target);
+            }
+            self.start = offset;
+            let file = self.file;
+            let buffer = &mut self.buffer;
+            let mut filled = 0usize;
+            while filled < buffer.len() {
+                let read = positional_read(file, &mut buffer[filled..], offset + filled as u64)?;
+                if read == 0 {
+                    break;
+                }
+                filled += read;
+            }
+            self.len = filled;
+            if self.len < target.len() {
+                return None;
+            }
+        }
+        let begin = (offset - self.start) as usize;
+        target.copy_from_slice(&self.buffer[begin..begin + target.len()]);
+        Some(())
+    }
 }
 
 fn u16_at(data: &[u8], little: bool) -> Option<u16> {
@@ -95,15 +179,62 @@ fn tiff_orientation(data: &[u8]) -> Option<Option<u16>> {
     Some(None)
 }
 
+/// Orientation extraite d'un paquet XMP, avec la même règle que Pillow :
+/// `tiff:Orientation="N` ou `tiff:Orientation>N`, un seul chiffre.
+fn xmp_orientation(data: &[u8]) -> Option<u16> {
+    const QUOTE: &[u8] = b"tiff:Orientation=\"";
+    const GT: &[u8] = b"tiff:Orientation>";
+    let mut index = 0usize;
+    while index < data.len() {
+        let matched = if data[index..].starts_with(QUOTE) {
+            Some(QUOTE.len())
+        } else if data[index..].starts_with(GT) {
+            Some(GT.len())
+        } else {
+            None
+        };
+        if let Some(length) = matched {
+            if let Some(&byte) = data.get(index + length) {
+                if byte.is_ascii_digit() {
+                    return Some((byte - b'0') as u16);
+                }
+            }
+        }
+        index += 1;
+    }
+    None
+}
+
+/// Bloc TIFF hexadécimal du profil texte ImageMagick (`Raw profile type exif`).
+fn raw_profile_orientation(text: &[u8]) -> Option<u16> {
+    let text = std::str::from_utf8(text).ok()?;
+    let joined: String = text.split('\n').skip(3).collect();
+    let hex = joined.trim();
+    if hex.len() % 2 != 0 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let mut bytes = Vec::with_capacity(hex.len() / 2);
+    let raw = hex.as_bytes();
+    let mut index = 0usize;
+    while index < raw.len() {
+        let pair = std::str::from_utf8(&raw[index..index + 2]).ok()?;
+        bytes.push(u8::from_str_radix(pair, 16).ok()?);
+        index += 2;
+    }
+    tiff_orientation(&bytes).flatten()
+}
+
 fn is_sof(marker: u8) -> bool {
     matches!(marker, 0xC0..=0xC3 | 0xC5..=0xC7 | 0xC9..=0xCB | 0xCD..=0xCF)
 }
 
 fn parse_jpeg(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)> {
+    let mut window = ReadWindow::new(file);
     let mut pos = 2u64;
     let mut width = None;
     let mut height = None;
     let mut orientation = None;
+    let mut xmp_orientation_value = None;
     let mut has_mpf = false;
     let mut has_sos = false;
     let mut guard = 0u32;
@@ -113,7 +244,7 @@ fn parse_jpeg(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)
             return None;
         }
         let mut marker_bytes = [0u8; 2];
-        read_at(file, pos, &mut marker_bytes)?;
+        window.read_at(pos, &mut marker_bytes)?;
         if marker_bytes[0] != 0xFF {
             return None;
         }
@@ -128,7 +259,7 @@ fn parse_jpeg(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)
                 return None;
             }
             let mut next = [0u8; 1];
-            read_at(file, marker_pos, &mut next)?;
+            window.read_at(marker_pos, &mut next)?;
             marker = next[0];
             marker_pos += 1;
         }
@@ -147,7 +278,7 @@ fn parse_jpeg(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)
             return None;
         }
         let mut length_bytes = [0u8; 2];
-        read_at(file, marker_pos, &mut length_bytes)?;
+        window.read_at(marker_pos, &mut length_bytes)?;
         let segment_len = u16::from_be_bytes(length_bytes) as u64;
         if segment_len < 2 || marker_pos.checked_add(segment_len)? > len {
             return None;
@@ -156,18 +287,26 @@ fn parse_jpeg(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)
         let payload_len = segment_len - 2;
         if marker == 0xE1 && payload_len >= 6 {
             let mut head = [0u8; 6];
-            read_at(file, payload_start, &mut head)?;
+            window.read_at(payload_start, &mut head)?;
             if &head == b"Exif\0\0" {
                 let mut data = vec![0u8; (payload_len - 6) as usize];
-                read_at(file, payload_start + 6, &mut data)?;
+                window.read_at(payload_start + 6, &mut data)?;
                 let parsed = tiff_orientation(&data)?;
-                if orientation.is_none() {
-                    orientation = Some(parsed.unwrap_or(1));
+                if let Some(value) = parsed {
+                    if orientation.is_none() {
+                        orientation = Some(value);
+                    }
+                }
+            } else if payload_len >= 29 {
+                let mut data = vec![0u8; payload_len as usize];
+                window.read_at(payload_start, &mut data)?;
+                if data.starts_with(b"http://ns.adobe.com/xap/1.0/\0") && xmp_orientation_value.is_none() {
+                    xmp_orientation_value = xmp_orientation(&data[29..]);
                 }
             }
         } else if marker == 0xE2 && payload_len >= 4 {
             let mut head = [0u8; 4];
-            read_at(file, payload_start, &mut head)?;
+            window.read_at(payload_start, &mut head)?;
             if &head == b"MPF\0" {
                 has_mpf = true;
             }
@@ -176,7 +315,7 @@ fn parse_jpeg(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)
                 return None;
             }
             let mut sof = [0u8; 5];
-            read_at(file, payload_start, &mut sof)?;
+            window.read_at(payload_start, &mut sof)?;
             let h = u16::from_be_bytes([sof[1], sof[2]]) as u32;
             let w = u16::from_be_bytes([sof[3], sof[4]]) as u32;
             if w == 0 || h == 0 {
@@ -193,14 +332,15 @@ fn parse_jpeg(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)
     Some((
         width?,
         height?,
-        orientation.unwrap_or(1),
+        orientation.or(xmp_orientation_value).unwrap_or(1),
         if has_mpf { None } else { Some(false) },
     ))
 }
 
 fn parse_png(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)> {
+    let mut window = ReadWindow::new(file);
     let mut signature = [0u8; 8];
-    read_at(file, 0, &mut signature)?;
+    window.read_at(0, &mut signature)?;
     if signature != [137, 80, 78, 71, 13, 10, 26, 10] {
         return None;
     }
@@ -208,6 +348,9 @@ fn parse_png(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)>
     let mut width = None;
     let mut height = None;
     let mut orientation = None;
+    let mut xmp_orientation_value = None;
+    let mut raw_orientation_value = None;
+    let mut has_exif_chunk = false;
     let mut animated = None;
     let mut expected_frames = 0u32;
     let mut fctl_count = 0u32;
@@ -219,7 +362,7 @@ fn parse_png(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)>
             return None;
         }
         let mut header = [0u8; 8];
-        read_at(file, pos, &mut header)?;
+        window.read_at(pos, &mut header)?;
         let chunk_len = u32::from_be_bytes([header[0], header[1], header[2], header[3]]) as u64;
         let chunk_type = &header[4..8];
         let data_start = pos + 8;
@@ -232,7 +375,7 @@ fn parse_png(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)>
                 return None;
             }
             let mut data = [0u8; 13];
-            read_at(file, data_start, &mut data)?;
+            window.read_at(data_start, &mut data)?;
             let w = u32::from_be_bytes([data[0], data[1], data[2], data[3]]);
             let h = u32::from_be_bytes([data[4], data[5], data[6], data[7]]);
             if w == 0 || h == 0 {
@@ -245,7 +388,7 @@ fn parse_png(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)>
                 return None;
             }
             let mut data = [0u8; 8];
-            read_at(file, data_start, &mut data)?;
+            window.read_at(data_start, &mut data)?;
             let frames = u32::from_be_bytes([data[0], data[1], data[2], data[3]]);
             if frames == 0 {
                 return None;
@@ -262,16 +405,52 @@ fn parse_png(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)>
                 return None;
             }
             let mut data = vec![0u8; chunk_len as usize];
-            read_at(file, data_start, &mut data)?;
+            window.read_at(data_start, &mut data)?;
             let tiff = if data.starts_with(b"Exif\0\0") {
                 &data[6..]
             } else {
                 &data[..]
             };
+            has_exif_chunk = true;
             let parsed = tiff_orientation(tiff)?;
-            if orientation.is_none() {
-                orientation = Some(parsed.unwrap_or(1));
+            if let Some(value) = parsed {
+                if orientation.is_none() {
+                    orientation = Some(value);
+                }
             }
+        } else if chunk_type == b"tEXt" || chunk_type == b"iTXt" {
+            if chunk_len > 1_048_576 {
+                return None;
+            }
+            let mut data = vec![0u8; chunk_len as usize];
+            window.read_at(data_start, &mut data)?;
+            let (key, value) = if chunk_type == b"tEXt" {
+                let zero = data.iter().position(|&b| b == 0)?;
+                (&data[..zero], &data[zero + 1..])
+            } else {
+                let zero = data.iter().position(|&b| b == 0)?;
+                let key = &data[..zero];
+                let rest = data.get(zero + 1..)?;
+                let compressed = *rest.first()?;
+                if compressed != 0 {
+                    if key == b"XML:com.adobe.xmp" || key == b"Raw profile type exif" {
+                        return None;
+                    }
+                    continue;
+                }
+                let lang_end = rest.get(2..)?.iter().position(|&b| b == 0)?;
+                let after_lang = rest.get(2 + lang_end + 1..)?;
+                let trans_end = after_lang.iter().position(|&b| b == 0)?;
+                (key, after_lang.get(trans_end + 1..)?)
+            };
+            if key == b"XML:com.adobe.xmp" && xmp_orientation_value.is_none() {
+                xmp_orientation_value = xmp_orientation(value);
+            } else if key == b"Raw profile type exif" && raw_orientation_value.is_none() {
+                raw_orientation_value = raw_profile_orientation(value);
+            }
+        } else if chunk_type == b"zTXt" {
+            // Texte compressé : le repli Pillow lit ces blocs, on ne prend pas de risque.
+            return None;
         } else if chunk_type == b"IEND" {
             if chunk_len != 0 {
                 return None;
@@ -290,7 +469,11 @@ fn parse_png(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)>
     if is_animated && fctl_count < expected_frames {
         return None;
     }
-    Some((w, h, orientation.unwrap_or(1), Some(is_animated)))
+    let parsed_orientation = orientation
+        .or(if has_exif_chunk { None } else { raw_orientation_value })
+        .or(xmp_orientation_value)
+        .unwrap_or(1);
+    Some((w, h, parsed_orientation, Some(is_animated)))
 }
 
 /// Saute les sous-blocs GIF jusqu'au terminateur (octet 0), via un lecteur tamponné.
@@ -476,6 +659,7 @@ fn parse_webp(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)
     let mut width = None;
     let mut height = None;
     let mut orientation = None;
+    let mut xmp_orientation_value = None;
     let mut animated = None;
     let mut has_image = false;
     let mut has_anim = false;
@@ -573,8 +757,19 @@ fn parse_webp(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)
                 &data[..]
             };
             let parsed = tiff_orientation(tiff)?;
-            if orientation.is_none() {
-                orientation = Some(parsed.unwrap_or(1));
+            if let Some(value) = parsed {
+                if orientation.is_none() {
+                    orientation = Some(value);
+                }
+            }
+        } else if fourcc == b"XMP " {
+            if size > 4_194_304 {
+                return None;
+            }
+            let mut data = vec![0u8; size as usize];
+            read_at(file, data_start, &mut data)?;
+            if xmp_orientation_value.is_none() {
+                xmp_orientation_value = xmp_orientation(&data);
             }
         }
         pos = data_end.checked_add(size & 1)?;
@@ -595,7 +790,7 @@ fn parse_webp(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)
     } else if !has_image {
         return None;
     }
-    Some((w, h, orientation.unwrap_or(1), Some(is_animated)))
+    Some((w, h, orientation.or(xmp_orientation_value).unwrap_or(1), Some(is_animated)))
 }
 
 fn parse_tiff(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)> {
@@ -694,10 +889,18 @@ fn parallel_probe<T: Send>(
     py: Python<'_>,
     count: usize,
     workers: usize,
+    cancel: Option<&Bound<'_, PyAny>>,
     work: impl Fn(usize) -> Option<T> + Sync,
-) -> Vec<Option<T>> {
+) -> PyResult<Option<Vec<Option<T>>>> {
     if count == 0 {
-        return Vec::new();
+        return Ok(Some(Vec::new()));
+    }
+    let cancellation = crate::CancelShared::new(cancel);
+    if cancellation.check() {
+        if let Some(error) = cancellation.take_error() {
+            return Err(error);
+        }
+        return Ok(None);
     }
     let available = std::thread::available_parallelism()
         .map(|value| value.get())
@@ -711,7 +914,11 @@ fn parallel_probe<T: Send>(
         let next_ref = &next;
         let results_ref = &results;
         let work_ref = &work;
+        let cancellation_ref = &cancellation;
         let worker = || loop {
+            if cancellation_ref.check() {
+                break;
+            }
             let index = next_ref.fetch_add(1, Ordering::Relaxed);
             if index >= count {
                 break;
@@ -722,32 +929,47 @@ fn parallel_probe<T: Send>(
             if let Ok(mut slot) = results_ref[index].lock() {
                 *slot = value;
             }
+            if cancellation_ref.is_cancelled() {
+                break;
+            }
         };
-        std::thread::scope(|scope| {
-            let mut handles = Vec::with_capacity(thread_count);
-            for _ in 0..thread_count {
-                // Création faillible : si le système refuse un thread, les autres
-                // (ou le thread courant) traitent la file.
-                match std::thread::Builder::new()
-                    .name("azimut-probe".into())
-                    .spawn_scoped(scope, worker)
-                {
-                    Ok(handle) => handles.push(handle),
-                    Err(_) => break,
+        if thread_count <= 1 {
+            let _ = catch_unwind(AssertUnwindSafe(worker));
+        } else {
+            std::thread::scope(|scope| {
+                let mut handles = Vec::with_capacity(thread_count);
+                for _ in 0..thread_count {
+                    // Création faillible : si le système refuse un thread, les autres
+                    // (ou le thread courant) traitent la file.
+                    match std::thread::Builder::new()
+                        .name("azimut-probe".into())
+                        .spawn_scoped(scope, worker)
+                    {
+                        Ok(handle) => handles.push(handle),
+                        Err(_) => break,
+                    }
                 }
-            }
-            if handles.is_empty() {
-                worker();
-            }
-            for handle in handles {
-                let _ = handle.join();
-            }
-        });
+                if handles.is_empty() {
+                    let _ = catch_unwind(AssertUnwindSafe(worker));
+                }
+                for handle in handles {
+                    let _ = handle.join();
+                }
+            });
+        }
     });
-    results
-        .into_iter()
-        .map(|slot| slot.into_inner().ok().flatten())
-        .collect()
+    if let Some(error) = cancellation.take_error() {
+        return Err(error);
+    }
+    if cancellation.is_cancelled() {
+        return Ok(None);
+    }
+    Ok(Some(
+        results
+            .into_iter()
+            .map(|slot| slot.into_inner().ok().flatten())
+            .collect(),
+    ))
 }
 
 fn image_probe_path(path: &str) -> Option<ImageProbe> {
@@ -790,14 +1012,18 @@ pub fn image_probe(py: Python<'_>, path: &str) -> Option<ImageProbe> {
 }
 
 /// Sonde plusieurs images en parallèle hors GIL ; `None` pour chaque chemin en échec.
+///
+/// Avec `cancel`, le lot est traité en un appel ; une annulation renvoie `None` et
+/// une exception du rappel remonte après l'arrêt des threads.
 #[pyfunction]
-#[pyo3(signature = (paths, workers=0))]
+#[pyo3(signature = (paths, workers=0, cancel=None))]
 pub fn image_probe_many(
     py: Python<'_>,
     paths: Vec<String>,
     workers: usize,
-) -> Vec<Option<ImageProbe>> {
-    parallel_probe(py, paths.len(), workers, |index| {
+    cancel: Option<&Bound<'_, PyAny>>,
+) -> PyResult<Option<Vec<Option<ImageProbe>>>> {
+    parallel_probe(py, paths.len(), workers, cancel, |index| {
         image_probe_path(&paths[index])
     })
 }
@@ -1517,10 +1743,18 @@ pub fn media_duration(py: Python<'_>, path: &str) -> Option<f64> {
 }
 
 /// Sonde la durée de plusieurs médias en parallèle hors GIL ; `None` pour chaque échec.
+///
+/// Avec `cancel`, le lot est traité en un appel ; une annulation renvoie `None` et
+/// une exception du rappel remonte après l'arrêt des threads.
 #[pyfunction]
-#[pyo3(signature = (paths, workers=0))]
-pub fn media_duration_many(py: Python<'_>, paths: Vec<String>, workers: usize) -> Vec<Option<f64>> {
-    parallel_probe(py, paths.len(), workers, |index| {
+#[pyo3(signature = (paths, workers=0, cancel=None))]
+pub fn media_duration_many(
+    py: Python<'_>,
+    paths: Vec<String>,
+    workers: usize,
+    cancel: Option<&Bound<'_, PyAny>>,
+) -> PyResult<Option<Vec<Option<f64>>>> {
+    parallel_probe(py, paths.len(), workers, cancel, |index| {
         media_duration_path(&paths[index])
     })
 }

@@ -21,7 +21,7 @@ REQUIRED_FUNCTIONS = ("blake2b_file", "quick_digest", "similar_groups",
 
 RETRY_MARKER = "__azimut_lot_trop_gros__"
 # Version de l'API native attendue : une extension d'une autre version est refusée.
-REQUIRED_API_VERSION = 1
+REQUIRED_API_VERSION = 2
 # Durée maximale plausible (10 ans) : au-delà, la valeur est jugée forgée et ignorée.
 MAX_MEDIA_SECONDS = 10 * 365.25 * 24 * 3600.0
 # Constante pour tester le repli Windows sans remplacer os.name (Path dépend de os.name).
@@ -91,8 +91,8 @@ def digest_batch(paths: list[os.PathLike[str] | str], mode: str,
     (fichier absent, illisible, lien symbolique refusé, objet non régulier), sinon None.
     Les calculs, les codes d'erreur (`errno`) et les messages sont identiques aux replis Python
     fichier par fichier ; sous Windows, l'attribut `winerror` n'est pas renseigné.
-    Avec ``cancel``, le lot est découpé en paquets de 32 et renvoie None si l'annulation
-    est demandée entre deux paquets.
+    Avec ``cancel``, le lot est traité en un seul appel natif et renvoie None si
+    l'annulation est demandée ; le rappel est interrogé périodiquement côté Rust.
     """
     module = load()
     if module is None:
@@ -123,22 +123,17 @@ def digest_batch(paths: list[os.PathLike[str] | str], mode: str,
     if cancel is None:
         results = module.digest_files(text_paths, mode, raw_sizes, limit, sample, wanted,
                                       max(0, int(max_full_bytes)))
+        if results is None:
+            return None
         if len(results) != len(paths):
             raise RuntimeError("résultat de hachage par lot incomplet")
     else:
-        results = []
-        for start in range(0, len(text_paths), 32):
-            if cancel():
-                return None
-            chunk = text_paths[start:start + 32]
-            chunk_sizes = raw_sizes[start:start + 32] if raw_sizes is not None else None
-            part = module.digest_files(chunk, mode, chunk_sizes, limit, sample, wanted,
-                                       max(0, int(max_full_bytes)))
-            if len(part) != len(chunk):
-                raise RuntimeError("résultat de hachage par lot incomplet")
-            results.extend(part)
-        if cancel():
+        results = module.digest_files(text_paths, mode, raw_sizes, limit, sample, wanted,
+                                      max(0, int(max_full_bytes)), cancel)
+        if results is None:
             return None
+        if len(results) != len(paths):
+            raise RuntimeError("résultat de hachage par lot incomplet")
     outcomes: list[tuple[str | None, bool, OSError | None]] = []
     for raw, (digest, full, code, message) in zip(paths, results, strict=True):
         error: OSError | None = None
@@ -197,19 +192,17 @@ def image_probe(path: os.PathLike[str] | str) -> tuple[int, int, int, bool | Non
     return _normalize_image_probe(module.image_probe(text))
 
 
-def _batch_paths(paths: Any) -> list[str] | None:
-    """Chemins texte UTF-8 d'un lot, ou None si un seul doit passer par le repli Python."""
+def _batch_paths(paths: Any) -> list[str | None] | None:
+    """Chemins texte UTF-8 d'un lot ; ``None`` à la position des chemins non exploitables.
+
+    Un seul nom non UTF-8 ou avec octet nul ne force plus le repli de tout le lot : la
+    sonde native traite les autres chemins et l'appelant garde son résultat None local.
+    """
     try:
         raw_paths = list(paths)
     except TypeError:
         return None
-    text_paths: list[str] = []
-    for raw in raw_paths:
-        text = _utf8_path(raw)
-        if text is None:
-            return None
-        text_paths.append(text)
-    return text_paths
+    return [_utf8_path(raw) for raw in raw_paths]
 
 
 def _batch_workers(workers: Any) -> int:
@@ -223,35 +216,42 @@ def _batch_call(name: str, paths: Any, workers: Any, label: str,
                 cancel: Any = None) -> list[Any] | None:
     """Appelle une sonde par lot ; None si l'extension ou l'API manque.
 
-    Quand ``cancel`` est fourni, le lot est découpé en paquets de 32 et l'annulation est
-    vérifiée entre chaque paquet. Une annulation lève :class:`BatchCancelled` pour ne jamais
-    être confondue avec l'absence de l'extension ni déclencher le repli Python.
+    Quand ``cancel`` est fourni, le lot entier est passé en un appel natif et
+    l'annulation est vérifiée pendant le calcul côté Rust. Une annulation lève
+    :class:`BatchCancelled` pour ne jamais être confondue avec l'absence de l'extension
+    ni déclencher le repli Python. Les chemins non UTF-8 reçoivent ``None`` à leur
+    position sans priver les autres du chemin natif.
     """
     module = load()
     function = getattr(module, name, None) if module is not None else None
     if not callable(function):
         return None
-    text_paths = _batch_paths(paths)
-    if text_paths is None:
+    texts = _batch_paths(paths)
+    if texts is None:
         return None
+    if cancel is not None and cancel():
+        raise BatchCancelled(f"sonde {label} annulée")
+    valid_indices = [index for index, text in enumerate(texts) if text is not None]
+    if not valid_indices:
+        return [None] * len(texts)
+    valid_paths = [texts[index] for index in valid_indices]
     worker_count = _batch_workers(workers)
     if cancel is None:
-        results = function(text_paths, worker_count)
-        if len(results) != len(text_paths):
-            raise RuntimeError(f"résultat de sonde {label} par lot incomplet")
-        return list(results)
-    results: list[Any] = []
-    for start in range(0, len(text_paths), 32):
+        raw_results = function(valid_paths, worker_count)
+    else:
+        raw_results = function(valid_paths, worker_count, cancel)
+        if raw_results is None:
+            raise BatchCancelled(f"sonde {label} annulée")
         if cancel():
             raise BatchCancelled(f"sonde {label} annulée")
-        chunk = text_paths[start:start + 32]
-        part = function(chunk, worker_count)
-        if len(part) != len(chunk):
-            raise RuntimeError(f"résultat de sonde {label} par lot incomplet")
-        results.extend(part)
-    if cancel():
-        raise BatchCancelled(f"sonde {label} annulée")
-    return results
+    if len(raw_results) != len(valid_paths):
+        raise RuntimeError(f"résultat de sonde {label} par lot incomplet")
+    if len(valid_indices) == len(texts):
+        return list(raw_results)
+    merged: list[Any] = [None] * len(texts)
+    for index, result in zip(valid_indices, raw_results, strict=True):
+        merged[index] = result
+    return merged
 
 
 def image_probe_many(paths: Any, workers: int = 0, cancel: Any = None
@@ -259,10 +259,10 @@ def image_probe_many(paths: Any, workers: int = 0, cancel: Any = None
     """Sonde un lot d'images en parallèle ; None si l'extension ou l'API manque.
 
     Chaque élément vaut le même résultat que :func:`image_probe`, ou None pour laisser
-    l'appelant utiliser Pillow fichier par fichier. Un seul chemin non UTF-8 renvoie
-    None pour tout le lot : le repli Python garde alors la main sans mélange d'ordres.
-    ``cancel`` est appelé entre des paquets de 32 fichiers ; s'il devient vrai, la sonde
-    lève ``BatchCancelled`` sans attendre la fin du lot.
+    l'appelant utiliser Pillow fichier par fichier. Un chemin non UTF-8 reçoit None à
+    sa position sans forcer le repli des autres fichiers du lot.
+    ``cancel`` est vérifié périodiquement pendant un calcul natif unique ; s'il devient
+    vrai, la sonde lève ``BatchCancelled`` sans attendre la fin du lot.
     """
     results = _batch_call("image_probe_many", paths, workers, "d'images", cancel=cancel)
     if results is None:
@@ -296,9 +296,9 @@ def media_duration_many(paths: Any, workers: int = 0, cancel: Any = None
     """Sonde la durée d'un lot de médias en parallèle ; None si l'API par lot manque.
 
     Chaque élément vaut la durée en secondes, ou None pour laisser ffprobe trancher.
-    Un seul chemin non UTF-8 renvoie None pour tout le lot (repli fichier par fichier).
-    ``cancel`` est appelé entre des paquets de 32 fichiers ; s'il devient vrai, le lot
-    lève ``BatchCancelled`` sans attendre la fin.
+    Un chemin non UTF-8 reçoit None à sa position sans forcer le repli des autres.
+    ``cancel`` est vérifié périodiquement pendant un calcul natif unique ; s'il devient
+    vrai, le lot lève ``BatchCancelled`` sans attendre la fin.
     """
     results = _batch_call("media_duration_many", paths, workers, "de durée", cancel=cancel)
     if results is None:

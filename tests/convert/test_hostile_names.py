@@ -156,3 +156,55 @@ def test_neutral_input_falls_back_to_a_symlink_before_copying(tmp_path, monkeypa
     finally:
         engine.drop_neutral_input(scratch)
     assert src.read_bytes() == b"video"
+
+
+def test_neutral_input_copy_fallback_checks_space_and_cancels_cleanly(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from azimut.core import ffmpeg_args
+
+    created: list[Path] = []
+    real_mkdtemp = ffmpeg_args.tempfile.mkdtemp
+
+    def tracking_mkdtemp(*args, **kwargs):
+        folder = Path(real_mkdtemp(*args, **kwargs))
+        created.append(folder)
+        return str(folder)
+
+    monkeypatch.setattr(ffmpeg_args, "tempfile", SimpleNamespace(mkdtemp=tracking_mkdtemp))
+    monkeypatch.setattr(os, "link", lambda *a, **k: (_ for _ in ()).throw(OSError("autre volume")))
+    monkeypatch.setattr(os, "symlink", lambda *a, **k: (_ for _ in ()).throw(OSError("privilège")))
+    src = tmp_path / "100%d.jpg"
+    src.write_bytes(b"abcdefghij")
+
+    monkeypatch.setattr(ffmpeg_args.shutil, "disk_usage", lambda _path: SimpleNamespace(free=0))
+    with pytest.raises(OSError, match="espace libre insuffisant"):
+        engine.neutral_input(src)
+    assert created[-1].exists() is False and src.read_bytes() == b"abcdefghij"
+
+    monkeypatch.setattr(ffmpeg_args.shutil, "disk_usage", lambda _path: SimpleNamespace(free=10**9))
+    monkeypatch.setattr(ffmpeg_args, "_NEUTRAL_COPY_BLOCK", 4)
+    calls = 0
+
+    def cancel():
+        nonlocal calls
+        calls += 1
+        return calls > 1
+
+    with pytest.raises(InterruptedError):
+        engine.neutral_input(src, cancel=cancel)
+    assert created[-1].exists() is False and src.read_bytes() == b"abcdefghij"
+
+    def boom():
+        raise RuntimeError("arrêt brutal")
+
+    with pytest.raises(RuntimeError):
+        engine.neutral_input(src, cancel=boom)
+    assert created[-1].exists() is False and src.read_bytes() == b"abcdefghij"
+
+    alias, scratch = engine.neutral_input(src)
+    try:
+        assert alias.read_bytes() == b"abcdefghij" and scratch is not None
+    finally:
+        engine.drop_neutral_input(scratch)
+    assert scratch.exists() is False and src.read_bytes() == b"abcdefghij"

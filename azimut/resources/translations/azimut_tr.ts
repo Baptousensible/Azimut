@@ -12,13 +12,13 @@
 <context>
     <name>AnalyzeWorker</name>
     <message>
-        <location filename="../../modules/takeout/workers.py" line="105"/>
+        <location filename="../../modules/takeout/workers.py" line="101"/>
         <source>Recherche des médias et des JSON…</source>
         <translation>Medya ve JSON dosyaları aranıyor…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="97"/>
-        <location filename="../../modules/takeout/workers.py" line="137"/>
+        <location filename="../../core/history.py" line="99"/>
+        <location filename="../../modules/takeout/workers.py" line="135"/>
         <source>{media} média(s) : {ready} prêt(s), {no_json} sans JSON, {no_data} sans données ; {orphans} JSON sans média</source>
         <translation>{media} medya: {ready} hazır, {no_json} JSON&apos;siz, {no_data} verisiz; {orphans} medyasız JSON</translation>
     </message>
@@ -34,28 +34,33 @@
 <context>
     <name>ApplyWorker</name>
     <message>
-        <location filename="../../modules/dedup/workers.py" line="143"/>
+        <location filename="../../modules/dedup/workers.py" line="149"/>
         <source>Application des suppressions…</source>
         <translation>Silmeler uygulanıyor…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="74"/>
-        <location filename="../../modules/dedup/workers.py" line="152"/>
+        <location filename="../../core/history.py" line="76"/>
+        <location filename="../../modules/dedup/workers.py" line="159"/>
         <source>{moved} fichier(s) traité(s), {skipped} ignoré(s), {errors} erreur(s)</source>
         <translation>{moved} dosya işlendi, {skipped} atlandı, {errors} hata</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="76"/>
-        <location filename="../../modules/rename/workers.py" line="283"/>
-        <location filename="../../modules/rename/workers.py" line="287"/>
+        <location filename="../../core/history.py" line="78"/>
+        <location filename="../../modules/rename/workers.py" line="296"/>
+        <location filename="../../modules/rename/workers.py" line="300"/>
         <source>{ok} fichier(s) renommé(s), {errors} erreur(s)</source>
         <translation>{ok} dosya yeniden adlandırıldı, {errors} hata</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="77"/>
-        <location filename="../../modules/takeout/workers.py" line="233"/>
+        <location filename="../../core/history.py" line="79"/>
+        <location filename="../../modules/takeout/workers.py" line="232"/>
         <source>{ok} fichier(s) mis à jour, {errors} erreur(s)</source>
         <translation>{ok} dosya güncellendi, {errors} hata</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/workers.py" line="230"/>
+        <source>Enregistrement de l&apos;annulation…</source>
+        <translation>Geri alma anlık görüntüsü kaydediliyor…</translation>
     </message>
 </context>
 <context>
@@ -112,7 +117,7 @@
         <translation>Kayıtlar ve geçmiş</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="1450"/>
+        <location filename="../../launcher/atlas_widgets.py" line="1442"/>
         <source>Ce module n&apos;a pas pu être chargé.</source>
         <translation>Bu modül yüklenemedi.</translation>
     </message>
@@ -322,7 +327,7 @@
 <context>
     <name>BaseWorker</name>
     <message>
-        <location filename="../../core/workers.py" line="566"/>
+        <location filename="../../core/workers.py" line="662"/>
         <source>En attente de mémoire disponible…</source>
         <translation>Kullanılabilir bellek bekleniyor…</translation>
     </message>
@@ -330,42 +335,42 @@
 <context>
     <name>BinariesTab</name>
     <message>
-        <location filename="../../launcher/dashboard.py" line="268"/>
+        <location filename="../../launcher/dashboard.py" line="275"/>
         <source>Binaire</source>
         <translation>İkili</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="269"/>
+        <location filename="../../launcher/dashboard.py" line="276"/>
         <source>Source</source>
         <translation>Kaynak</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="270"/>
+        <location filename="../../launcher/dashboard.py" line="277"/>
         <source>Version</source>
         <translation>Sürüm</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="271"/>
+        <location filename="../../launcher/dashboard.py" line="278"/>
         <source>Chemin</source>
         <translation>Yol</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="273"/>
+        <location filename="../../launcher/dashboard.py" line="280"/>
         <source>Détecter</source>
         <translation>Tespit etmek</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="302"/>
+        <location filename="../../launcher/dashboard.py" line="309"/>
         <source>Détection en cours…</source>
         <translation>Algılanıyor…</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="317"/>
+        <location filename="../../launcher/dashboard.py" line="324"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>Algılama başarısız oldu (günlüğe bakın).</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="319"/>
+        <location filename="../../launcher/dashboard.py" line="326"/>
         <source>Détection terminée.</source>
         <translation>Tespit tamam.</translation>
     </message>
@@ -650,102 +655,107 @@
 <context>
     <name>CompareWorker</name>
     <message>
-        <location filename="../../modules/scope/workers.py" line="50"/>
+        <location filename="../../modules/scope/workers.py" line="176"/>
         <source>Analyse de la mère…</source>
         <translation>Üst klasör çözümleniyor…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="54"/>
+        <location filename="../../modules/scope/workers.py" line="180"/>
         <source>Analyse de la fille…</source>
         <translation>Alt klasör çözümleniyor…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="92"/>
-        <location filename="../../modules/scope/workers.py" line="82"/>
+        <location filename="../../core/history.py" line="94"/>
+        <location filename="../../modules/scope/workers.py" line="208"/>
         <source> · contenu vérifié (hors vidéos)</source>
         <translation> · içerik doğrulandı (videolar hariç)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="245"/>
+        <location filename="../../modules/scope/workers.py" line="399"/>
         <source>Analyse visuelle (images, plus lente)</source>
         <translation>Görsel analiz (görüntüler, daha yavaş)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="314"/>
+        <location filename="../../modules/scope/workers.py" line="478"/>
         <source>Analyse visuelle des images…</source>
         <translation>Görüntülerin görsel analizi…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="243"/>
+        <location filename="../../modules/scope/workers.py" line="397"/>
         <source>Empreintes (fichiers, rapide)</source>
         <translation>Parmak izleri (dosyalar, hızlı)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="69"/>
+        <location filename="../../modules/scope/workers.py" line="195"/>
         <source> · {count} lien(s) symbolique(s) non vérifié(s)</source>
-        <translation type="unfinished"></translation>
+        <translation> · {count} sembolik bağlantı doğrulanmadı</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="326"/>
+        <location filename="../../modules/scope/workers.py" line="333"/>
+        <source>Extension native en échec pour les empreintes : repli Python fichier par fichier.</source>
+        <translation>Yerel uzantı parmak izleri için başarısız oldu: dosya dosya Python&apos;a geri dönülüyor.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="491"/>
         <source>Empreintes BLAKE2b : {count} · images analysées : {images}.</source>
         <translation>BLAKE2b parmak izleri: {count} · analiz edilen görüntüler: {images}.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="306"/>
+        <location filename="../../modules/scope/workers.py" line="470"/>
         <source>Empreintes BLAKE2b : {count} · images à comparer visuellement : 0.</source>
         <translation>BLAKE2b parmak izleri: {count} · görsel olarak karşılaştırılacak görüntüler: 0.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="89"/>
-        <location filename="../../modules/scope/workers.py" line="75"/>
+        <location filename="../../core/history.py" line="91"/>
+        <location filename="../../modules/scope/workers.py" line="201"/>
         <source> · contenu non vérifié pour {count} fichier(s)</source>
         <translation> · {count} dosya(lar)ı için doğrulanmamış içerik</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="85"/>
-        <location filename="../../modules/scope/workers.py" line="89"/>
+        <location filename="../../core/history.py" line="87"/>
+        <location filename="../../modules/scope/workers.py" line="215"/>
         <source>mère {a_files} fichier(s) / {a_folders} dossier(s) · fille {b_files} fichier(s) / {b_folders} dossier(s) · {diffs} dossier(s) différent(s){audit}</source>
         <translation>Üst klasör: {a_files} dosya / {a_folders} klasör · Alt klasör: {b_files} dosya / {b_folders} klasör · {diffs} farklı klasör{audit}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="123"/>
-        <location filename="../../modules/scope/workers.py" line="136"/>
-        <location filename="../../modules/scope/workers.py" line="170"/>
+        <location filename="../../modules/scope/workers.py" line="255"/>
+        <location filename="../../modules/scope/workers.py" line="268"/>
+        <location filename="../../modules/scope/workers.py" line="308"/>
         <source>Empreintes</source>
         <translation>Parmak izleri</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="304"/>
-        <location filename="../../modules/scope/workers.py" line="313"/>
-        <location filename="../../modules/scope/workers.py" line="316"/>
-        <location filename="../../modules/scope/workers.py" line="333"/>
+        <location filename="../../modules/scope/workers.py" line="468"/>
+        <location filename="../../modules/scope/workers.py" line="477"/>
+        <location filename="../../modules/scope/workers.py" line="480"/>
+        <location filename="../../modules/scope/workers.py" line="498"/>
         <source>Analyse visuelle</source>
         <translation>Görsel analiz</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="93"/>
-        <location filename="../../modules/scope/workers.py" line="85"/>
+        <location filename="../../core/history.py" line="95"/>
+        <location filename="../../modules/scope/workers.py" line="211"/>
         <source> · contenu vérifié</source>
         <translation> · içerik doğrulandı</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="91"/>
+        <location filename="../../core/history.py" line="93"/>
         <source> · contenu non vérifié pour {count}</source>
         <translation> · içerik doğrulanmadı: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="100"/>
+        <location filename="../../modules/scope/workers.py" line="226"/>
         <source>Calcul des empreintes (lecture seule)…</source>
         <translation>Parmak izleri hesaplanıyor (salt okunur)…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="225"/>
-        <location filename="../../modules/scope/workers.py" line="342"/>
+        <location filename="../../modules/scope/workers.py" line="350"/>
+        <location filename="../../modules/scope/workers.py" line="507"/>
         <source>Fichier illisible, contenu non vérifié : {path} ({error})</source>
         <translation>Okunamayan dosya, içerik doğrulanmadı: {path} ({error})</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="83"/>
+        <location filename="../../core/history.py" line="85"/>
         <source>mère {a_files} / {a_folders} · fille {b_files} / {b_folders} · {diffs}{audit}</source>
         <translation>üst {a_files} / {a_folders} · alt {b_files} / {b_folders} · {diffs}{audit}</translation>
     </message>
@@ -1223,24 +1233,28 @@ Her segment işlenecek dosya sayısıyla orantılıdır.</translation>
         <source>
 
 {count} média(s) non contrôlé(s) : FFprobe n&apos;a pas pu les analyser.</source>
-        <translation type="unfinished"></translation>
+        <translation>
+
+{count} medya dosyası kontrol edilmedi: FFprobe bunları çözümleyemedi.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="2245"/>
         <source>
 
 {count} fichier(s) non contrôlé(s) : {images} image(s) non lisible(s) par Pillow et {media} média(s) non analysé(s) par FFprobe.</source>
-        <translation type="unfinished"></translation>
+        <translation>
+
+{count} dosya kontrol edilmedi: {images} görüntü Pillow ile okunamıyor ve {media} medya dosyası FFprobe ile çözümlenemedi.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="2254"/>
         <source>Vérification : aucun fichier contrôlé ; {count} média(s) non contrôlé(s).</source>
-        <translation type="unfinished"></translation>
+        <translation>Doğrulama: hiçbir dosya kontrol edilmedi; {count} medya dosyası kontrol edilmedi.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="2257"/>
         <source>Vérification : aucun fichier contrôlé ; {count} fichier(s) non contrôlé(s) ({images} image(s), {media} média(s)).</source>
-        <translation type="unfinished"></translation>
+        <translation>Doğrulama: hiçbir dosya kontrol edilmedi; {count} dosya kontrol edilmedi ({images} görüntü, {media} medya dosyası).</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="2262"/>
@@ -1548,7 +1562,7 @@ Dönüştürme başarısız olabilir veya eksik dosyalar bırakabilir. Devam etm
     <message>
         <location filename="../../modules/convert/window.py" line="2267"/>
         <source>Aucun fichier n&apos;a pu être contrôlé.</source>
-        <translation type="unfinished"></translation>
+        <translation>Hiçbir dosya kontrol edilemedi.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="2268"/>
@@ -1556,7 +1570,10 @@ Dönüştürme başarısız olabilir veya eksik dosyalar bırakabilir. Devam etm
 
 Dossier(s) :
 {paths}</source>
-        <translation type="unfinished"></translation>
+        <translation>
+
+Klasör(ler):
+{paths}</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="2272"/>
@@ -1646,126 +1663,136 @@ Silinsin mi? Bir sonraki dönüştürmede yeniden oluşturulacaklar; başka hiç
 <context>
     <name>ConvertWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="639"/>
+        <location filename="../../modules/convert/workers.py" line="793"/>
         <source>Copies</source>
         <translation>Kopyalar</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="639"/>
+        <location filename="../../modules/convert/workers.py" line="793"/>
         <source>Images</source>
         <translation>Görüntüler</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="640"/>
+        <location filename="../../modules/convert/workers.py" line="794"/>
         <source>Audios</source>
         <translation>Sesler</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="640"/>
+        <location filename="../../modules/convert/workers.py" line="794"/>
         <source>Vidéos</source>
         <translation>Videolar</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="691"/>
+        <location filename="../../modules/convert/workers.py" line="847"/>
         <source>Étape {number}/{steps} · {label}</source>
         <translation>Adım {number}/{steps} · {label}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="696"/>
+        <location filename="../../modules/convert/workers.py" line="852"/>
         <source>reste ~{time}</source>
         <translation>~{time} kaldı</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1037"/>
+        <location filename="../../modules/convert/workers.py" line="1212"/>
         <source>Vérification des fichiers déjà au format…</source>
-        <translation type="unfinished"></translation>
+        <translation>Zaten hedef biçimde olan dosyaların doğrulaması yapılıyor…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1041"/>
+        <location filename="../../modules/convert/workers.py" line="1234"/>
         <source>Vérification des fichiers déjà au format : {done}/{total}</source>
-        <translation type="unfinished"></translation>
+        <translation>Zaten hedef biçimde olan dosyaların doğrulaması: {done}/{total}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="52"/>
-        <location filename="../../modules/convert/workers.py" line="762"/>
+        <location filename="../../modules/convert/workers.py" line="1259"/>
+        <source>Analyse des JSON Takeout…</source>
+        <translation>JSON Takeout dosyaları çözümleniyor…</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/workers.py" line="1275"/>
+        <source>Analyse des JSON Takeout : {done} JSON…</source>
+        <translation>JSON Takeout dosyaları çözümleniyor: {done} JSON…</translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="54"/>
+        <location filename="../../modules/convert/workers.py" line="918"/>
         <source>Conversion impossible : {reason}</source>
         <translation>Dönüştürülemiyor: {reason}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="888"/>
+        <location filename="../../modules/convert/workers.py" line="1059"/>
         <source>Parallélisme : copies {copy} · images {image} · audios {audio} · vidéos {video} fichier(s) à la fois.</source>
         <translation>Paralellik: kopya {copy} · görüntü {image} · ses {audio} · video {video} aynı anda.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="891"/>
+        <location filename="../../modules/convert/workers.py" line="1062"/>
         <source>vidéo</source>
         <translation>video</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="891"/>
+        <location filename="../../modules/convert/workers.py" line="1062"/>
         <source>image</source>
         <translation>görüntü</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="896"/>
+        <location filename="../../modules/convert/workers.py" line="1067"/>
         <source>Parallélisme {kind} : {count} × {threads} threads pour {cpus} cœur(s) ; réduisez le nombre de fichiers simultanés ou le réglage Threads pour éviter la surcharge.</source>
         <translation>Paralellik {kind}: {cpus} çekirdek için {count} × {threads} iş parçacığı; aşırı yüklenmeyi önlemek için eşzamanlı dosya sayısını veya İş Parçacıkları ayarını azaltın.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="907"/>
+        <location filename="../../modules/convert/workers.py" line="1080"/>
         <source>Étape {number}/{steps} : {label} ({count} fichier(s), {parallel} en parallèle).</source>
         <translation>Adım {number}/{steps}: {label} ({count} dosya, {parallel} paralel).</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="53"/>
-        <location filename="../../modules/convert/workers.py" line="933"/>
+        <location filename="../../core/history.py" line="55"/>
+        <location filename="../../modules/convert/workers.py" line="1108"/>
         <source>{ok} converti(s), {copied} copié(s), {kept} source(s) conservée(s), {skipped} déjà converti(s), {unsupported} non pris en charge, {errors} erreur(s) ; gain : {gain}</source>
         <translation>{ok} dönüştürüldü, {copied} kopyalandı, {kept} kaynak korundu, {skipped} zaten dönüştürülmüş, {unsupported} desteklenmiyor, {errors} hata; kazanç: {gain}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="57"/>
-        <location filename="../../modules/convert/workers.py" line="941"/>
+        <location filename="../../core/history.py" line="59"/>
+        <location filename="../../modules/convert/workers.py" line="1116"/>
         <source> ; métadonnées Takeout : {ok}, sans JSON : {missing}</source>
         <translation> ; Takeout meta verileri: {ok}, JSON&apos;suz: {missing}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="59"/>
-        <location filename="../../modules/convert/workers.py" line="945"/>
+        <location filename="../../core/history.py" line="61"/>
+        <location filename="../../modules/convert/workers.py" line="1120"/>
         <source> ; JSON Takeout non recopiés : {count}</source>
         <translation> ; kopyalanmayan Takeout JSON: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="60"/>
-        <location filename="../../modules/convert/workers.py" line="948"/>
+        <location filename="../../core/history.py" line="62"/>
+        <location filename="../../modules/convert/workers.py" line="1123"/>
         <source> ; métadonnées d&apos;origine recopiées : {count}</source>
         <translation> ; kopyalanan özgün meta veriler: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="61"/>
-        <location filename="../../modules/convert/workers.py" line="952"/>
+        <location filename="../../core/history.py" line="63"/>
+        <location filename="../../modules/convert/workers.py" line="1127"/>
         <source> ; métadonnées non recopiées : {count}</source>
         <translation> ; kopyalanmayan meta veriler: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="62"/>
-        <location filename="../../modules/convert/workers.py" line="956"/>
+        <location filename="../../core/history.py" line="64"/>
+        <location filename="../../modules/convert/workers.py" line="1131"/>
         <source> ; pistes audio ignorées : {count}</source>
         <translation> ; atlanan ses parçaları: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="63"/>
-        <location filename="../../modules/convert/workers.py" line="960"/>
+        <location filename="../../core/history.py" line="65"/>
+        <location filename="../../modules/convert/workers.py" line="1135"/>
         <source> ; sous-titres ignorés : {count}</source>
         <translation> ; altyazılar göz ardı edildi: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="64"/>
-        <location filename="../../modules/convert/workers.py" line="964"/>
+        <location filename="../../core/history.py" line="66"/>
+        <location filename="../../modules/convert/workers.py" line="1139"/>
         <source> ; champs Takeout non inscriptibles : {count}</source>
         <translation> ; yazılamayan Takeout alanları: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1105"/>
+        <location filename="../../modules/convert/workers.py" line="1295"/>
         <source>JSON Takeout</source>
         <translation>JSON Takeout</translation>
     </message>
@@ -1773,7 +1800,7 @@ Silinsin mi? Bir sonraki dönüştürmede yeniden oluşturulacaklar; başka hiç
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1932"/>
+        <location filename="../../ui/controls.py" line="1927"/>
         <source>Copié</source>
         <translation>Kopyala</translation>
     </message>
@@ -1781,12 +1808,12 @@ Silinsin mi? Bir sonraki dönüştürmede yeniden oluşturulacaklar; başka hiç
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2485"/>
+        <location filename="../../ui/controls.py" line="2480"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>10 saniye içinde başlatmak için tıklayın. Geri sayımı iptal etmek için yeniden tıklayın veya düğmeyi basılı tutun.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2684"/>
+        <location filename="../../ui/controls.py" line="2679"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Kalan süre: {seconds} sn</translation>
     </message>
@@ -1807,37 +1834,37 @@ Silinsin mi? Bir sonraki dönüştürmede yeniden oluşturulacaklar; başka hiç
 <context>
     <name>Dashboard</name>
     <message>
-        <location filename="../../launcher/dashboard.py" line="46"/>
+        <location filename="../../launcher/dashboard.py" line="47"/>
         <source>Embarqué</source>
         <translation>Gömülü</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="46"/>
+        <location filename="../../launcher/dashboard.py" line="47"/>
         <source>Personnalisé</source>
         <translation>Gelenek</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="47"/>
+        <location filename="../../launcher/dashboard.py" line="48"/>
         <source>Système</source>
         <translation>Sistem</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="47"/>
+        <location filename="../../launcher/dashboard.py" line="48"/>
         <source>Introuvable</source>
         <translation>Bulunamadı</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="349"/>
+        <location filename="../../launcher/dashboard.py" line="356"/>
         <source>Historique des traitements</source>
         <translation>İş geçmişi</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="350"/>
+        <location filename="../../launcher/dashboard.py" line="357"/>
         <source>Journal</source>
         <translation>Kayıt</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="351"/>
+        <location filename="../../launcher/dashboard.py" line="358"/>
         <source>Binaires</source>
         <translation>İkili Dosyalar</translation>
     </message>
@@ -1873,44 +1900,44 @@ Silinsin mi? Bir sonraki dönüştürmede yeniden oluşturulacaklar; başka hiç
 <context>
     <name>DedupStats</name>
     <message>
-        <location filename="../../core/history.py" line="65"/>
-        <location filename="../../modules/dedup/engine.py" line="260"/>
+        <location filename="../../core/history.py" line="67"/>
+        <location filename="../../modules/dedup/engine.py" line="261"/>
         <source>{count} identique(s)</source>
         <translation>{count} aynı</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="66"/>
-        <location filename="../../modules/dedup/engine.py" line="261"/>
+        <location filename="../../core/history.py" line="68"/>
+        <location filename="../../modules/dedup/engine.py" line="262"/>
         <source>{count} similaire(s)</source>
         <translation>{count} benzer</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="67"/>
-        <location filename="../../modules/dedup/engine.py" line="264"/>
+        <location filename="../../core/history.py" line="69"/>
+        <location filename="../../modules/dedup/engine.py" line="265"/>
         <source>{count} ignoré(s) (taille)</source>
         <translation>{count} yoksayıldı(lar) (boyut)</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="68"/>
-        <location filename="../../modules/dedup/engine.py" line="267"/>
+        <location filename="../../core/history.py" line="70"/>
+        <location filename="../../modules/dedup/engine.py" line="268"/>
         <source>{count} Live Photo(s)</source>
         <translation>{count} Live Photo</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="69"/>
-        <location filename="../../modules/dedup/engine.py" line="270"/>
+        <location filename="../../core/history.py" line="71"/>
+        <location filename="../../modules/dedup/engine.py" line="271"/>
         <source>{count} modifié(s)</source>
         <translation>{count} değiştirilmiş</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="70"/>
-        <location filename="../../modules/dedup/engine.py" line="273"/>
+        <location filename="../../core/history.py" line="72"/>
+        <location filename="../../modules/dedup/engine.py" line="274"/>
         <source>{count} dossier(s) illisible(s)</source>
         <translation>{count} okunamayan klasör(ler)</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="71"/>
-        <location filename="../../modules/dedup/engine.py" line="276"/>
+        <location filename="../../core/history.py" line="73"/>
+        <location filename="../../modules/dedup/engine.py" line="277"/>
         <source>{scanned} fichier(s) analysé(s), {groups} groupe(s) ({kinds}), gain libérable : {gain}</source>
         <translation>{scanned} dosya çözümlendi, {groups} grup ({kinds}), kazanılabilir alan: {gain}</translation>
     </message>
@@ -1918,12 +1945,12 @@ Silinsin mi? Bir sonraki dönüştürmede yeniden oluşturulacaklar; başka hiç
 <context>
     <name>DedupWindow</name>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1725"/>
+        <location filename="../../modules/dedup/window.py" line="1732"/>
         <source>Choisir le journal d&apos;une quarantaine</source>
         <translation>Karantinanın günlüğünü seçme</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1726"/>
+        <location filename="../../modules/dedup/window.py" line="1733"/>
         <source>Journal (journal.csv);;Fichiers CSV (*.csv)</source>
         <translation>Günlük (journal.csv);;CSV dosyaları (*.csv)</translation>
     </message>
@@ -2037,13 +2064,13 @@ Silinsin mi? Bir sonraki dönüştürmede yeniden oluşturulacaklar; başka hiç
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="59"/>
-        <location filename="../../modules/dedup/window.py" line="858"/>
+        <location filename="../../modules/dedup/window.py" line="862"/>
         <source>Garder</source>
         <translation>Kale</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="60"/>
-        <location filename="../../modules/dedup/window.py" line="860"/>
+        <location filename="../../modules/dedup/window.py" line="864"/>
         <source>Supprimer</source>
         <translation>SİLMEK</translation>
     </message>
@@ -2124,7 +2151,7 @@ Silinsin mi? Bir sonraki dönüştürmede yeniden oluşturulacaklar; başka hiç
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="82"/>
-        <location filename="../../modules/dedup/window.py" line="1658"/>
+        <location filename="../../modules/dedup/window.py" line="1665"/>
         <source>Appliquer les modifications</source>
         <translation>Değişiklikleri uygula</translation>
     </message>
@@ -2385,77 +2412,82 @@ Asma kilidi açmak veya kapatmak için tıklayın.</translation>
         <translation>Manuel düzeltmeler</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="858"/>
+        <location filename="../../modules/dedup/window.py" line="862"/>
         <source>Garder la sélection</source>
         <translation>Seçimi koru</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="860"/>
+        <location filename="../../modules/dedup/window.py" line="864"/>
         <source>Proposer la sélection à la suppression (Suppr)</source>
         <translation>Seçimi silinmek üzere öner (Sil)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="862"/>
+        <location filename="../../modules/dedup/window.py" line="866"/>
         <source>Tout supprimer</source>
         <translation>Tümünü sil</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="863"/>
+        <location filename="../../modules/dedup/window.py" line="867"/>
         <source>Proposer tous les fichiers du groupe sélectionné à la suppression (les fichiers protégés sont conservés)</source>
         <translation>Seçilen gruptaki tüm dosyaları silinmek üzere öner (korunan dosyalar tutulur)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="866"/>
+        <location filename="../../modules/dedup/window.py" line="870"/>
         <source>Garder uniquement celui-ci</source>
         <translation>Sadece bunu sakla</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="867"/>
+        <location filename="../../modules/dedup/window.py" line="871"/>
         <source>Garder ce fichier, proposer les autres du groupe</source>
         <translation>Bu dosyayı saklayın, gruptan diğerlerini önerin</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="869"/>
+        <location filename="../../modules/dedup/window.py" line="873"/>
         <source>Proposition auto pour la sélection</source>
         <translation>Seçim için otomatik teklif</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="870"/>
+        <location filename="../../modules/dedup/window.py" line="874"/>
         <source>Appliquer la stratégie choisie à la sélection</source>
         <translation>Seçilen stratejiyi seçime uygula</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1607"/>
+        <location filename="../../modules/dedup/window.py" line="1614"/>
         <source>Les options ou dossiers ont changé depuis l&apos;analyse : relancez l&apos;analyse pour des résultats à jour.</source>
         <translation>Tarama işleminden bu yana seçenekler veya klasörler değişti: güncel sonuçlar için taramayı yeniden başlatın.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1739"/>
+        <location filename="../../modules/dedup/window.py" line="1746"/>
         <source>Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).
 
 La restauration ne pourra écrire que dans le dossier de destination que vous choisirez.
 Ne continuez que si vous faites entièrement confiance à ce journal.
 
 Restaurer ?</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu günlük, çözümlenen klasörlerin listesini içermiyor (içe aktarılmış veya eski günlük).
+
+Geri yükleme yalnızca seçtiğiniz hedef klasöre yazabilir.
+Yalnızca bu günlüğe tamamen güveniyorsanız devam edin.
+
+Geri yüklensin mi?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1746"/>
+        <location filename="../../modules/dedup/window.py" line="1753"/>
         <source>Choisir le dossier de destination de la restauration</source>
-        <translation type="unfinished"></translation>
+        <translation>Geri yükleme hedef klasörünü seçin</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1749"/>
+        <location filename="../../modules/dedup/window.py" line="1756"/>
         <source>Restauration annulée : aucun dossier de destination choisi.</source>
-        <translation type="unfinished"></translation>
+        <translation>Geri yükleme iptal edildi: hedef klasör seçilmedi.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1780"/>
+        <location filename="../../modules/dedup/window.py" line="1787"/>
         <source>Export impossible : {error}</source>
         <translation>Dışa aktarma imkansız: {error}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1782"/>
+        <location filename="../../modules/dedup/window.py" line="1789"/>
         <source>Rapport exporté ({rows} ligne(s)) : {path}</source>
         <translation>Dışa aktarılan rapor ({rows} satır(lar)ı): {path}</translation>
     </message>
@@ -2470,148 +2502,148 @@ Restaurer ?</source>
         <translation>Genel bakış ve düzeltmeler</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1230"/>
+        <location filename="../../modules/dedup/window.py" line="1239"/>
         <source>Groupe {id} · {kind} · {count} fichiers · gain : {gain}</source>
         <translation>Grup {id} · {kind} · {count} dosya · kazanç: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1107"/>
-        <location filename="../../modules/dedup/window.py" line="1239"/>
+        <location filename="../../modules/dedup/window.py" line="1115"/>
+        <location filename="../../modules/dedup/window.py" line="1248"/>
         <source> · protégé</source>
         <translation> · korumalı</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="924"/>
+        <location filename="../../modules/dedup/window.py" line="928"/>
         <source>Choisissez le dossier A.</source>
         <translation>A klasörünü seçin.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="928"/>
+        <location filename="../../modules/dedup/window.py" line="932"/>
         <source>Dossier A introuvable : {path}</source>
         <translation>A Klasörü bulunamadı: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="934"/>
+        <location filename="../../modules/dedup/window.py" line="938"/>
         <source>Dossier B introuvable : {path}</source>
         <translation>B klasörü bulunamadı: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="937"/>
+        <location filename="../../modules/dedup/window.py" line="941"/>
         <source>A et B sont le même dossier : recherche dans A seulement.</source>
         <translation>A ve B aynı klasördür: yalnızca A&apos;da arama yapın.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="942"/>
+        <location filename="../../modules/dedup/window.py" line="946"/>
         <source>A est protégé et B est vide : aucun fichier ne sera proposé à la suppression.</source>
         <translation>A korumalı ve B boş: hiçbir dosya silinmeye sunulmayacak.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="944"/>
+        <location filename="../../modules/dedup/window.py" line="948"/>
         <source>A et B sont protégés : aucun fichier ne sera proposé à la suppression.</source>
         <translation>A ve B korumalıdır: hiçbir dosya silinmeye sunulmayacaktır.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="950"/>
+        <location filename="../../modules/dedup/window.py" line="954"/>
         <source>Cochez au moins une détection : doublons exacts, images similaires, Live Photos ou fichiers modifiés (avec un dossier B).</source>
         <translation>En az bir algılamayı kontrol edin: tam kopyalar, benzer görüntüler, Live Photos veya değiştirilmiş dosyalar (B klasörüyle).</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="980"/>
+        <location filename="../../modules/dedup/window.py" line="984"/>
         <source>Analyse en cours…</source>
         <translation>Analiz devam ediyor…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="988"/>
+        <location filename="../../modules/dedup/window.py" line="992"/>
         <source>Échec de l&apos;analyse : {message}</source>
         <translation>Ayrıştırma başarısız oldu: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="989"/>
+        <location filename="../../modules/dedup/window.py" line="993"/>
         <source>Analyse annulée.</source>
         <translation>Analiz iptal edildi.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1010"/>
+        <location filename="../../modules/dedup/window.py" line="1014"/>
         <source>Aucun doublon trouvé.</source>
         <translation>Kopya bulunamadı.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1263"/>
+        <location filename="../../modules/dedup/window.py" line="1272"/>
         <source>Aucune analyse effectuée.</source>
         <translation>Hiçbir analiz yapılmadı.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1266"/>
+        <location filename="../../modules/dedup/window.py" line="1275"/>
         <source>{scanned} fichier(s) analysé(s) · {count} groupe(s) · {files} fichier(s) concerné(s) · gain libérable : {gain}</source>
         <translation>{scanned} dosya(lar)ı analiz edildi · {count} grubu(ları) · İlgili {files} dosyası(ları) · serbest bırakılabilir kazanç: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1270"/>
+        <location filename="../../modules/dedup/window.py" line="1279"/>
         <source> · {count} fichier(s) ignoré(s) (taille)</source>
         <translation> · {count} yoksayılan dosya(lar) (boyut)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1273"/>
+        <location filename="../../modules/dedup/window.py" line="1282"/>
         <source> · résultats obsolètes : relancez l&apos;analyse</source>
         <translation> · eski sonuçlar: analizi yeniden çalıştırın</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1277"/>
+        <location filename="../../modules/dedup/window.py" line="1286"/>
         <source> · {visible} groupe(s) affiché(s)</source>
         <translation> · {visible} görüntülenen grup(lar)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1361"/>
+        <location filename="../../modules/dedup/window.py" line="1370"/>
         <source>Côté {side}</source>
         <translation>{side} tarafı</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1363"/>
+        <location filename="../../modules/dedup/window.py" line="1372"/>
         <source> (protégé)</source>
         <translation> (korumalı)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1365"/>
+        <location filename="../../modules/dedup/window.py" line="1374"/>
         <source>Taille : {size}</source>
         <translation>Boyut: {size}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1366"/>
+        <location filename="../../modules/dedup/window.py" line="1375"/>
         <source>Modifié : {date}</source>
         <translation>Değiştirildi: {date}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1368"/>
+        <location filename="../../modules/dedup/window.py" line="1377"/>
         <source>Dimensions : {dimensions}</source>
         <translation>Boyutlar: {dimensions}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1370"/>
+        <location filename="../../modules/dedup/window.py" line="1379"/>
         <source>Durée : {seconds} s</source>
         <translation>Süre: {seconds} sn</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1372"/>
+        <location filename="../../modules/dedup/window.py" line="1381"/>
         <source>Empreinte : {digest}…</source>
         <translation>Parmak izi: {digest}…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1373"/>
+        <location filename="../../modules/dedup/window.py" line="1382"/>
         <source>Action : {action}</source>
         <translation>Eylem: {action}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1376"/>
+        <location filename="../../modules/dedup/window.py" line="1385"/>
         <source>Groupe {id} ({kind})</source>
         <translation>Grup {id} ({kind})</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1405"/>
+        <location filename="../../modules/dedup/window.py" line="1413"/>
         <source>Groupe {id}</source>
         <translation>Grup {id}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1406"/>
+        <location filename="../../modules/dedup/window.py" line="1414"/>
         <source>{count} fichiers · {kind}
 Taille totale : {size}
 Gain libérable : {gain}</source>
@@ -2620,67 +2652,67 @@ Toplam boyut: {size}
 Serbest bırakılabilir kazanç: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1412"/>
+        <location filename="../../modules/dedup/window.py" line="1420"/>
         <source>Sélectionnez un fichier, ou deux fichiers du même groupe pour les comparer.</source>
         <translation>Karşılaştırmak için bir dosyayı veya aynı gruptan iki dosyayı seçin.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1413"/>
+        <location filename="../../modules/dedup/window.py" line="1421"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>{count} seçili dosya(lar)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1475"/>
+        <location filename="../../modules/dedup/window.py" line="1484"/>
         <source>Impossible d&apos;ouvrir : {path}</source>
         <translation>Açılamıyor: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1515"/>
+        <location filename="../../modules/dedup/window.py" line="1522"/>
         <source>Sélectionnez un groupe (ou un fichier de ce groupe) pour tout y supprimer.</source>
         <translation>İçindeki her şeyi silmek için bir grup (veya o gruptaki bir dosyayı) seçin.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1520"/>
+        <location filename="../../modules/dedup/window.py" line="1527"/>
         <source>Aucun fichier à supprimer : les fichiers de ce groupe sont protégés.</source>
         <translation>Silinecek dosya yok: Bu gruptaki dosyalar korunmaktadır.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1528"/>
+        <location filename="../../modules/dedup/window.py" line="1535"/>
         <source>{count} fichier(s) proposé(s) à la suppression dans {groups} groupe(s).</source>
         <translation>{groups} grupta {count} dosya silinmek üzere önerildi.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1532"/>
+        <location filename="../../modules/dedup/window.py" line="1539"/>
         <source>{count} fichier(s) protégé(s) conservé(s).</source>
         <translation>{count} korumalı dosya tutuldu.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1554"/>
+        <location filename="../../modules/dedup/window.py" line="1561"/>
         <source>Sélectionnez un seul fichier pour « Garder uniquement celui-ci ».</source>
         <translation>“Yalnızca bunu tut” için tek bir dosya seçin.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1590"/>
+        <location filename="../../modules/dedup/window.py" line="1597"/>
         <source>Dossier de quarantaine invalide : {path} ({error})</source>
         <translation>Geçersiz karantina kaydı: {path} ({error})</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1596"/>
+        <location filename="../../modules/dedup/window.py" line="1603"/>
         <source>Le dossier de quarantaine n&apos;est pas un dossier : {path}</source>
         <translation>Karantina klasörü bir klasör değil: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1598"/>
+        <location filename="../../modules/dedup/window.py" line="1605"/>
         <source>Le dossier de quarantaine n&apos;est pas accessible en écriture : {path}</source>
         <translation>Karantina klasörü yazılabilir değil: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1611"/>
+        <location filename="../../modules/dedup/window.py" line="1618"/>
         <source>Aucun fichier proposé à la suppression.</source>
         <translation>Silinmek üzere teklif edilen dosya yok.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1619"/>
+        <location filename="../../modules/dedup/window.py" line="1626"/>
         <source>Aucun fichier ne sera conservé dans {groups} groupe(s) ({files} fichier(s)).
 Tous les fichiers de ces groupes seront supprimés.
 
@@ -2691,12 +2723,12 @@ Bu gruplardaki tüm dosyalar silinecek.
 </translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1629"/>
+        <location filename="../../modules/dedup/window.py" line="1636"/>
         <source>Choisissez le dossier de quarantaine.</source>
         <translation>Karantina klasörünü seçin.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1637"/>
+        <location filename="../../modules/dedup/window.py" line="1644"/>
         <source>{count} fichier(s) ({size}) vont être déplacés dans un dossier « Quarantaine_… » créé dans :
 {folder}
 
@@ -2707,7 +2739,7 @@ L&apos;opération est réversible grâce au journal.csv.</source>
 journal.csv sayesinde işlem tersine çevrilebilir.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1647"/>
+        <location filename="../../modules/dedup/window.py" line="1654"/>
         <source>
 
 Attention : la quarantaine sera créée à l&apos;intérieur du dossier analysé « {path} ».</source>
@@ -2716,109 +2748,109 @@ Attention : la quarantaine sera créée à l&apos;intérieur du dossier analysé
 Uyarı: Karantina, analiz edilen “{path}” klasöründe oluşturulacaktır.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1652"/>
+        <location filename="../../modules/dedup/window.py" line="1659"/>
         <source>{count} fichier(s) ({size}) vont être envoyés à la corbeille du système.</source>
         <translation>{count} dosya(lar)ı ({size}) sistem çöp kutusuna gönderilecek.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1656"/>
+        <location filename="../../modules/dedup/window.py" line="1663"/>
         <source>{count} fichier(s) ({size}) vont être supprimés DÉFINITIVEMENT.
 Cette opération est irréversible.</source>
         <translation>{count} dosya(lar)ı ({size}) KALICI OLARAK silinecek.
 Bu işlem geri döndürülemez.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1658"/>
+        <location filename="../../modules/dedup/window.py" line="1665"/>
         <source>Aucun fichier conservé</source>
         <translation>Hiçbir dosya saklanmadı</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1659"/>
+        <location filename="../../modules/dedup/window.py" line="1666"/>
         <source>Continuer ?</source>
         <translation>Devam etmek ?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1663"/>
+        <location filename="../../modules/dedup/window.py" line="1670"/>
         <source>Dernière confirmation</source>
         <translation>Son onay</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1664"/>
+        <location filename="../../modules/dedup/window.py" line="1671"/>
         <source>Supprimer définitivement {count} fichier(s) sans passer par la corbeille ?</source>
         <translation>{count} dosya(lar)ı çöp kutusuna gitmeden kalıcı olarak silinsin mi?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1677"/>
+        <location filename="../../modules/dedup/window.py" line="1684"/>
         <source>Échec de l&apos;application : {message}</source>
         <translation>Uygulama başarısız oldu: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1693"/>
+        <location filename="../../modules/dedup/window.py" line="1700"/>
         <source>Journal de quarantaine : {path}</source>
         <translation>Karantina Günlüğü: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1696"/>
+        <location filename="../../modules/dedup/window.py" line="1703"/>
         <source>{count} dossier(s) vidé(s) supprimé(s).</source>
         <translation>{count} boşaltılan klasör(ler) silindi.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1700"/>
+        <location filename="../../modules/dedup/window.py" line="1707"/>
         <source>{skipped} fichier(s) ignoré(s) par sécurité, {errors} erreur(s) : consultez le journal.</source>
         <translation>{skipped} dosyaları güvenlik nedeniyle göz ardı edildi, {errors} hataları: günlüğe bakın.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1704"/>
+        <location filename="../../modules/dedup/window.py" line="1711"/>
         <source>Libéré : {size}. Relancez une analyse pour actualiser les résultats.</source>
         <translation>Yayınlandı: {size}. Sonuçları güncellemek için taramayı yeniden çalıştırın.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1708"/>
+        <location filename="../../modules/dedup/window.py" line="1715"/>
         <source>Envoyé à la corbeille : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>Çöp kutusuna gönderildi: {size} (henüz yayınlanmadı). Sonuçları güncellemek için taramayı yeniden çalıştırın.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1713"/>
+        <location filename="../../modules/dedup/window.py" line="1720"/>
         <source>Déplacé en quarantaine : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>Karantinaya taşındı: {size} (henüz yayınlanmadı). Sonuçları güncellemek için taramayı yeniden çalıştırın.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1738"/>
+        <location filename="../../modules/dedup/window.py" line="1745"/>
         <source>Journal non vérifiable</source>
         <translation>Doğrulanamayan günlük</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1743"/>
+        <location filename="../../modules/dedup/window.py" line="1750"/>
         <source>Restauration annulée : journal non vérifiable.</source>
         <translation>Geri yükleme iptal edildi: günlük doğrulanamıyor.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1757"/>
+        <location filename="../../modules/dedup/window.py" line="1764"/>
         <source>Restauration terminée. Relancez une analyse pour actualiser les résultats.</source>
         <translation>Restorasyon tamamlandı. Sonuçları güncellemek için taramayı yeniden çalıştırın.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1759"/>
+        <location filename="../../modules/dedup/window.py" line="1766"/>
         <source>Échec de la restauration : {message}</source>
         <translation>Geri yükleme başarısız oldu: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1760"/>
+        <location filename="../../modules/dedup/window.py" line="1767"/>
         <source>Restauration interrompue.</source>
         <translation>Restorasyon kesintiye uğradı.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1770"/>
+        <location filename="../../modules/dedup/window.py" line="1777"/>
         <source>Aucun résultat à exporter : lancez d&apos;abord une analyse.</source>
         <translation>Dışa aktarılacak sonuç yok: önce bir analiz çalıştırın.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1773"/>
+        <location filename="../../modules/dedup/window.py" line="1780"/>
         <source>Exporter le rapport</source>
         <translation>Raporu dışa aktar</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1774"/>
+        <location filename="../../modules/dedup/window.py" line="1781"/>
         <source>Fichiers CSV (*.csv)</source>
         <translation>CSV dosyaları (*.csv)</translation>
     </message>
@@ -2948,62 +2980,62 @@ Bu işlem geri döndürülemez.</translation>
 <context>
     <name>History</name>
     <message>
-        <location filename="../../core/history.py" line="29"/>
+        <location filename="../../core/history.py" line="31"/>
         <source>Conversion</source>
         <translation>Dönüştürme</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="30"/>
+        <location filename="../../core/history.py" line="32"/>
         <source>Vérification</source>
         <translation>Doğrulama</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="31"/>
+        <location filename="../../core/history.py" line="33"/>
         <source>Analyse</source>
         <translation>Analiz</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="32"/>
+        <location filename="../../core/history.py" line="34"/>
         <source>Application</source>
         <translation>Uygulama</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="33"/>
+        <location filename="../../core/history.py" line="35"/>
         <source>Annulation</source>
         <translation>Geri al</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="34"/>
+        <location filename="../../core/history.py" line="36"/>
         <source>Réinjection Takeout</source>
         <translation>Takeout geri yazma</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="35"/>
+        <location filename="../../core/history.py" line="37"/>
         <source>Annulation Takeout</source>
         <translation>Takeout geri al</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="36"/>
+        <location filename="../../core/history.py" line="38"/>
         <source>Modification des métadonnées</source>
         <translation>Meta veri değişikliği</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="37"/>
+        <location filename="../../core/history.py" line="39"/>
         <source>Annulation des métadonnées</source>
         <translation>Meta veri geri alma</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="38"/>
+        <location filename="../../core/history.py" line="40"/>
         <source>Comparaison de dossiers</source>
         <translation>Klasör karşılaştırması</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="39"/>
+        <location filename="../../core/history.py" line="41"/>
         <source>Renommage par date</source>
         <translation>Tarihe göre adlandırma</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="40"/>
+        <location filename="../../core/history.py" line="42"/>
         <source>Annulation du renommage</source>
         <translation>Adlandırmayı geri al</translation>
     </message>
@@ -3011,82 +3043,82 @@ Bu işlem geri döndürülemez.</translation>
 <context>
     <name>HistoryTab</name>
     <message>
-        <location filename="../../launcher/dashboard.py" line="82"/>
+        <location filename="../../launcher/dashboard.py" line="89"/>
         <source>Tous les modules</source>
         <translation>Tüm modüller</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="86"/>
+        <location filename="../../launcher/dashboard.py" line="93"/>
         <source>Actualiser</source>
         <translation>Yenile</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="88"/>
+        <location filename="../../launcher/dashboard.py" line="95"/>
         <source>Effacer l&apos;historique</source>
         <translation>Geçmişi temizle</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="94"/>
+        <location filename="../../launcher/dashboard.py" line="101"/>
         <source>Date</source>
         <translation>Tarih</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="95"/>
+        <location filename="../../launcher/dashboard.py" line="102"/>
         <source>Module</source>
         <translation>Modül</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="96"/>
+        <location filename="../../launcher/dashboard.py" line="103"/>
         <source>Action</source>
         <translation>Eylem</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="97"/>
+        <location filename="../../launcher/dashboard.py" line="104"/>
         <source>Résumé</source>
         <translation>Özet</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="98"/>
+        <location filename="../../launcher/dashboard.py" line="105"/>
         <source>Réussis</source>
         <translation>Başarılı</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="99"/>
+        <location filename="../../launcher/dashboard.py" line="106"/>
         <source>Erreurs</source>
         <translation>Hatalar</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="101"/>
+        <location filename="../../launcher/dashboard.py" line="108"/>
         <source>Aucun traitement enregistré pour l&apos;instant.</source>
         <translation>Henüz kayıtlı bir tedavi yok.</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="104"/>
+        <location filename="../../launcher/dashboard.py" line="111"/>
         <source>Module :</source>
         <translation>Modül:</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="150"/>
+        <location filename="../../launcher/dashboard.py" line="157"/>
         <source>du module « {name} »</source>
         <translation>“{name}” modülünün</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="151"/>
+        <location filename="../../launcher/dashboard.py" line="158"/>
         <source>de tous les modules</source>
         <translation>tüm modüllerin</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="153"/>
+        <location filename="../../launcher/dashboard.py" line="160"/>
         <source>Maintenez le bouton appuyé pour effacer définitivement l&apos;historique {scope}.</source>
         <translation>{scope} geçmişini kalıcı olarak temizlemek için düğmeyi basılı tutun.</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="158"/>
+        <location filename="../../launcher/dashboard.py" line="165"/>
         <source>{count} entrée</source>
         <translation>{count} giriş</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="159"/>
+        <location filename="../../launcher/dashboard.py" line="166"/>
         <source>{count} entrées</source>
         <translation>{count} giriş</translation>
     </message>
@@ -3094,7 +3126,7 @@ Bu işlem geri döndürülemez.</translation>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2160"/>
+        <location filename="../../ui/controls.py" line="2155"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Onaylamak için düğmeyi basılı tutun.</translation>
     </message>
@@ -3102,7 +3134,7 @@ Bu işlem geri döndürülemez.</translation>
 <context>
     <name>ImagePreview</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="1197"/>
+        <location filename="../../ui/media_preview.py" line="1233"/>
         <source>Chargement…</source>
         <translation>Yükleniyor…</translation>
     </message>
@@ -3118,57 +3150,57 @@ Bu işlem geri döndürülemez.</translation>
 <context>
     <name>LogTab</name>
     <message>
-        <location filename="../../launcher/dashboard.py" line="181"/>
+        <location filename="../../launcher/dashboard.py" line="188"/>
         <source>Actualiser</source>
         <translation>Yenile</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="183"/>
+        <location filename="../../launcher/dashboard.py" line="190"/>
         <source>Ouvrir le dossier des journaux</source>
         <translation>Günlük klasörünü aç</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="185"/>
+        <location filename="../../launcher/dashboard.py" line="192"/>
         <source>Exporter un diagnostic…</source>
         <translation>Teşhisi dışa aktar…</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="187"/>
+        <location filename="../../launcher/dashboard.py" line="194"/>
         <source>Archive ZIP avec versions, binaires, journaux et préférences expurgées des chemins personnels.</source>
         <translation>Kişisel yollardan çıkarılan sürümler, ikili dosyalar, günlükler ve tercihleri ​​içeren ZIP arşivi.</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="207"/>
+        <location filename="../../launcher/dashboard.py" line="214"/>
         <source>{count} dernière ligne</source>
         <translation>{count} son satır</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="208"/>
+        <location filename="../../launcher/dashboard.py" line="215"/>
         <source>{count} dernières lignes</source>
         <translation>{count} son satır</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="210"/>
+        <location filename="../../launcher/dashboard.py" line="217"/>
         <source>(Le journal est vide ou introuvable.)</source>
         <translation>(Günlük boş veya eksik.)</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="217"/>
+        <location filename="../../launcher/dashboard.py" line="224"/>
         <source>Exporter un diagnostic</source>
         <translation>Teşhisi dışa aktar</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="218"/>
+        <location filename="../../launcher/dashboard.py" line="225"/>
         <source>Archive ZIP (*.zip)</source>
         <translation>Arşiv ZIP (*.zip)</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="224"/>
+        <location filename="../../launcher/dashboard.py" line="231"/>
         <source>Erreur</source>
         <translation>Hata</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="226"/>
+        <location filename="../../launcher/dashboard.py" line="233"/>
         <source>Diagnostic exporté : {name}</source>
         <translation>Dışa aktarılan tanı: {name}</translation>
     </message>
@@ -3176,22 +3208,22 @@ Bu işlem geri döndürülemez.</translation>
 <context>
     <name>ModuleCard</name>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="139"/>
+        <location filename="../../launcher/atlas_widgets.py" line="138"/>
         <source>Ouvrir</source>
         <translation>Aç</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="213"/>
+        <location filename="../../launcher/atlas_widgets.py" line="212"/>
         <source>erreur inconnue</source>
         <translation>bilinmeyen hata</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="219"/>
+        <location filename="../../launcher/atlas_widgets.py" line="218"/>
         <source>✖ indisponible</source>
         <translation>✖ mevcut değil</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="240"/>
+        <location filename="../../launcher/atlas_widgets.py" line="239"/>
         <source>Introuvable : voir « Préférences… » ou le dossier bin/.</source>
         <translation>Bulunamadı: “Tercihler…” veya bin/ klasörüne bakın.</translation>
     </message>
@@ -3199,233 +3231,235 @@ Bu işlem geri döndürülemez.</translation>
 <context>
     <name>ModuleWindow</name>
     <message>
-        <location filename="../../ui/module_window.py" line="241"/>
-        <location filename="../../ui/module_window.py" line="574"/>
-        <location filename="../../ui/module_window.py" line="581"/>
+        <location filename="../../ui/module_window.py" line="240"/>
+        <location filename="../../ui/module_window.py" line="575"/>
+        <location filename="../../ui/module_window.py" line="582"/>
         <source>Journal</source>
         <translation>Kayıt</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="242"/>
+        <location filename="../../ui/module_window.py" line="241"/>
         <source>Afficher ou masquer le journal</source>
         <translation>Günlüğü göster veya gizle</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="70"/>
-        <location filename="../../ui/module_window.py" line="246"/>
-        <location filename="../../ui/module_window.py" line="470"/>
+        <location filename="../../ui/module_window.py" line="69"/>
+        <location filename="../../ui/module_window.py" line="245"/>
+        <location filename="../../ui/module_window.py" line="471"/>
         <source>Aide</source>
         <translation>yardım</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="67"/>
-        <location filename="../../ui/module_window.py" line="443"/>
+        <location filename="../../ui/module_window.py" line="66"/>
+        <location filename="../../ui/module_window.py" line="444"/>
         <source>Afficher / masquer le journal</source>
         <translation>Günlüğü göster/gizle</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="68"/>
-        <location filename="../../ui/module_window.py" line="445"/>
+        <location filename="../../ui/module_window.py" line="67"/>
+        <location filename="../../ui/module_window.py" line="446"/>
         <source>Basculer entre thème sombre et clair</source>
         <translation>Koyu ve açık tema arasında geçiş yapın</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="247"/>
+        <location filename="../../ui/module_window.py" line="246"/>
         <source>Aide et raccourcis</source>
         <translation>Yardım ve kısayollar</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="348"/>
-        <location filename="../../ui/module_window.py" line="457"/>
+        <location filename="../../ui/module_window.py" line="349"/>
+        <location filename="../../ui/module_window.py" line="458"/>
         <source>Démarrer</source>
         <translation>Başla</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="65"/>
-        <location filename="../../ui/module_window.py" line="349"/>
+        <location filename="../../ui/module_window.py" line="64"/>
+        <location filename="../../ui/module_window.py" line="350"/>
         <source>Démarrer le traitement</source>
         <translation>İşlemeye başla</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="353"/>
-        <location filename="../../ui/module_window.py" line="431"/>
-        <location filename="../../ui/module_window.py" line="459"/>
+        <location filename="../../ui/module_window.py" line="354"/>
+        <location filename="../../ui/module_window.py" line="432"/>
+        <location filename="../../ui/module_window.py" line="460"/>
         <source>Annuler</source>
         <translation>İptal</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="66"/>
-        <location filename="../../ui/module_window.py" line="354"/>
+        <location filename="../../ui/module_window.py" line="65"/>
+        <location filename="../../ui/module_window.py" line="355"/>
         <source>Annuler le traitement en cours</source>
         <translation>Mevcut işi iptal et</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="379"/>
+        <location filename="../../ui/module_window.py" line="380"/>
         <source>Principale</source>
         <translation>ana</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="69"/>
-        <location filename="../../ui/module_window.py" line="390"/>
-        <location filename="../../ui/module_window.py" line="403"/>
+        <location filename="../../ui/module_window.py" line="68"/>
+        <location filename="../../ui/module_window.py" line="391"/>
+        <location filename="../../ui/module_window.py" line="404"/>
         <source>Préférences…</source>
         <translation>Tercihler…</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="53"/>
-        <location filename="../../ui/module_window.py" line="77"/>
+        <location filename="../../ui/module_window.py" line="76"/>
         <source>Date</source>
         <translation>Tarih</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="78"/>
+        <location filename="../../ui/module_window.py" line="77"/>
         <source>Action</source>
         <translation>Aksiyon</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="79"/>
+        <location filename="../../ui/module_window.py" line="78"/>
         <source>Résumé</source>
         <translation>Özet</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="80"/>
+        <location filename="../../ui/module_window.py" line="79"/>
         <source>Réussis</source>
         <translation>Başarmak</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="81"/>
+        <location filename="../../ui/module_window.py" line="80"/>
         <source>Erreurs</source>
         <translation>Hatalar</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="173"/>
+        <location filename="../../modules/tags/workers.py" line="882"/>
+        <location filename="../../ui/module_window.py" line="172"/>
         <source>Traitement en cours…</source>
         <translation>İşlem sürüyor…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="391"/>
+        <location filename="../../ui/module_window.py" line="392"/>
         <source>Langue, thème, taille du texte, outils externes</source>
         <translation>Dil, tema, metin boyutu, harici araçlar</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="399"/>
+        <location filename="../../ui/module_window.py" line="400"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="400"/>
-        <location filename="../../ui/module_window.py" line="506"/>
+        <location filename="../../ui/module_window.py" line="401"/>
+        <location filename="../../ui/module_window.py" line="507"/>
         <source>À propos d&apos;Azimut</source>
         <translation>Azimut Hakkında</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="406"/>
+        <location filename="../../ui/module_window.py" line="407"/>
         <source>Vérifier les mises à jour…</source>
         <translation>Güncellemeleri kontrol edin…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="409"/>
+        <location filename="../../ui/module_window.py" line="410"/>
         <source>Quitter</source>
         <translation>ayrılmak</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="414"/>
+        <location filename="../../ui/module_window.py" line="415"/>
         <source>Fichier</source>
         <translation>Dosya</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="415"/>
+        <location filename="../../ui/module_window.py" line="416"/>
         <source>Ajouter des fichiers…</source>
         <translation>Dosya ekle…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="417"/>
+        <location filename="../../ui/module_window.py" line="418"/>
         <source>Ajouter un dossier…</source>
         <translation>Bir klasör ekleyin…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="424"/>
+        <location filename="../../ui/module_window.py" line="425"/>
         <source>Édition</source>
         <translation>Sürüm</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="425"/>
-        <location filename="../../ui/module_window.py" line="490"/>
+        <location filename="../../ui/module_window.py" line="426"/>
+        <location filename="../../ui/module_window.py" line="491"/>
         <source>Annuler le dernier renommage</source>
         <translation>Son yeniden adlandırmayı geri al</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="432"/>
+        <location filename="../../ui/module_window.py" line="433"/>
         <source>Rétablir</source>
         <translation>Eski haline getirmek</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="433"/>
+        <location filename="../../ui/module_window.py" line="434"/>
         <source>Couper</source>
         <translation>Kesmek</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="434"/>
+        <location filename="../../ui/module_window.py" line="435"/>
         <source>Copier</source>
         <translation>Kopyala</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="435"/>
+        <location filename="../../ui/module_window.py" line="436"/>
         <source>Coller</source>
         <translation>Sopa</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="436"/>
+        <location filename="../../ui/module_window.py" line="437"/>
         <source>Tout sélectionner</source>
         <translation>Tümünü seç</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="442"/>
+        <location filename="../../ui/module_window.py" line="443"/>
         <source>Présentation</source>
         <translation>Sunum</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="449"/>
+        <location filename="../../ui/module_window.py" line="450"/>
         <source>Agrandir le texte</source>
         <translation>Metni büyüt</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="452"/>
+        <location filename="../../ui/module_window.py" line="453"/>
         <source>Réduire le texte</source>
         <translation>Metni azalt</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="456"/>
+        <location filename="../../ui/module_window.py" line="457"/>
         <source>Traitement</source>
         <translation>Tedavi</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="462"/>
+        <location filename="../../ui/module_window.py" line="463"/>
         <source>Fenêtre</source>
         <translation>Pencere</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="463"/>
+        <location filename="../../ui/module_window.py" line="464"/>
         <source>Réduire</source>
         <translation>Azaltmak</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="466"/>
+        <location filename="../../ui/module_window.py" line="467"/>
         <source>Zoom</source>
         <translation>Yakınlaştır</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="471"/>
+        <location filename="../../ui/module_window.py" line="472"/>
+        <location filename="../../ui/module_window.py" line="1337"/>
         <source>Raccourcis clavier</source>
         <translation>Klavye kısayolları</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="499"/>
+        <location filename="../../ui/module_window.py" line="500"/>
         <source>Vider la liste</source>
         <translation>Listeyi temizle</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="500"/>
+        <location filename="../../ui/module_window.py" line="501"/>
         <source>Voulez-vous vraiment vider la liste ?
 
 Les fichiers ne seront pas modifiés.</source>
@@ -3434,93 +3468,92 @@ Les fichiers ne seront pas modifiés.</source>
 Dosyalar değiştirilmeyecektir.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="575"/>
+        <location filename="../../ui/module_window.py" line="576"/>
         <source>Historique</source>
         <translation>Tarih</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="577"/>
+        <location filename="../../ui/module_window.py" line="578"/>
         <source>Effacer le journal</source>
         <translation>Günlüğü temizle</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="782"/>
+        <location filename="../../ui/module_window.py" line="783"/>
         <source>{name} est introuvable.
 Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>{name} bulunamadı.
 Yükleyin veya Tercihler&apos;de yolunu belirtin.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="831"/>
+        <location filename="../../ui/module_window.py" line="832"/>
         <source>Un traitement est déjà en cours : nouvelle demande ignorée.</source>
         <translation>Bir iş zaten çalışıyor: yeni istek göz ardı edildi.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="920"/>
+        <location filename="../../ui/module_window.py" line="921"/>
         <source>Annulation demandée…</source>
         <translation>İptal talep edildi…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="959"/>
-        <location filename="../../ui/module_window.py" line="1078"/>
+        <location filename="../../ui/module_window.py" line="960"/>
+        <location filename="../../ui/module_window.py" line="1079"/>
         <source>Traitement terminé.</source>
         <translation>İşlem tamamlandı.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="46"/>
-        <location filename="../../ui/module_window.py" line="964"/>
+        <location filename="../../core/history.py" line="48"/>
+        <location filename="../../ui/module_window.py" line="965"/>
         <source>Traitement annulé.</source>
         <translation>İşlem iptal edildi.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="969"/>
+        <location filename="../../ui/module_window.py" line="970"/>
         <source>Échec du traitement : {message}</source>
         <translation>İşleme başarısız oldu: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1071"/>
+        <location filename="../../ui/module_window.py" line="1072"/>
         <source>Erreur interne : {error}</source>
         <translation>Dahili hata: {error}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="47"/>
-        <location filename="../../ui/module_window.py" line="1082"/>
+        <location filename="../../core/history.py" line="49"/>
+        <location filename="../../ui/module_window.py" line="1083"/>
         <source>Échec : {reason}</source>
         <translation>Başarısız: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1307"/>
+        <location filename="../../ui/module_window.py" line="1315"/>
         <source>Entrée</source>
         <translation>Giriş</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1308"/>
+        <location filename="../../ui/module_window.py" line="1316"/>
         <source>Échap</source>
         <translation>Kaçmak</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1316"/>
+        <location filename="../../ui/module_window.py" line="1324"/>
         <source>Plein écran</source>
         <translation>Tam ekran</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1321"/>
+        <location filename="../../ui/module_window.py" line="1334"/>
         <source>Aide — {name}</source>
         <translation>Yardım — {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1342"/>
+        <location filename="../../ui/module_window.py" line="1336"/>
         <source>{app} · version {version}</source>
         <translation>{app} · sürüm {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="420"/>
-        <location filename="../../ui/module_window.py" line="1352"/>
+        <location filename="../../ui/module_window.py" line="421"/>
         <source>Fermer</source>
         <translation>Kapat</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1357"/>
+        <location filename="../../ui/module_window.py" line="1343"/>
         <source>Ouvrir les conseils : {section}</source>
         <translation>İpuçlarını aç: {section}</translation>
     </message>
@@ -3571,48 +3604,48 @@ Yükleyin veya Tercihler&apos;de yolunu belirtin.</translation>
 <context>
     <name>OlderVersionsDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1357"/>
+        <location filename="../../ui/updates_ui.py" line="1375"/>
         <source>Choisissez une version antérieure à celle qui est installée.</source>
         <translation>Yüklü sürümden daha eski bir sürüm seçin.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1361"/>
-        <location filename="../../ui/updates_ui.py" line="1416"/>
+        <location filename="../../ui/updates_ui.py" line="1379"/>
+        <location filename="../../ui/updates_ui.py" line="1434"/>
         <source>Chargement des anciennes versions…</source>
         <translation>Eski sürümler yükleniyor…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1367"/>
+        <location filename="../../ui/updates_ui.py" line="1385"/>
         <source>Version à installer</source>
         <translation>Yüklenecek sürüm</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1380"/>
+        <location filename="../../ui/updates_ui.py" line="1398"/>
         <source>Réessayer</source>
         <translation>Yeniden dene</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1387"/>
+        <location filename="../../ui/updates_ui.py" line="1405"/>
         <source>Installer cette version</source>
         <translation>Bu sürümü yükle</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1441"/>
+        <location filename="../../ui/updates_ui.py" line="1459"/>
         <source>Aucune version plus ancienne n&apos;est publiée.</source>
         <translation>Yayınlanmış daha eski bir sürüm yok.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1462"/>
+        <location filename="../../ui/updates_ui.py" line="1480"/>
         <source>Impossible de charger les anciennes versions : {message}</source>
         <translation>Eski sürümler yüklenemedi: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1483"/>
+        <location filename="../../ui/updates_ui.py" line="1501"/>
         <source>Vérification de la version…</source>
         <translation>Sürüm doğrulanıyor…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1510"/>
+        <location filename="../../ui/updates_ui.py" line="1528"/>
         <source>Impossible de vérifier cette version : {message}</source>
         <translation>Bu sürüm doğrulanamadı: {message}</translation>
     </message>
@@ -3620,33 +3653,33 @@ Yükleyin veya Tercihler&apos;de yolunu belirtin.</translation>
 <context>
     <name>OpenFileButton</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="1049"/>
+        <location filename="../../ui/media_preview.py" line="1083"/>
         <source>Ouvre le fichier sélectionné dans l&apos;application associée du système (lecteur vidéo, visionneuse d&apos;images, lecteur PDF…).</source>
         <translation>Seçilen dosyayı ilgili sistem uygulamasında (video oynatıcı, resim görüntüleyici, PDF okuyucu vb.) açar.</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1069"/>
+        <location filename="../../ui/media_preview.py" line="1106"/>
         <source>Ouvrir dans une application</source>
         <translation>Bir uygulamada aç</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1068"/>
-        <location filename="../../ui/media_preview.py" line="1136"/>
+        <location filename="../../ui/media_preview.py" line="1105"/>
+        <location filename="../../ui/media_preview.py" line="1172"/>
         <source>Afficher le dossier</source>
         <translation>Klasörü göster</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1143"/>
+        <location filename="../../ui/media_preview.py" line="1179"/>
         <source>Impossible d&apos;ouvrir : {target}</source>
         <translation>Açılamıyor: {target}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1145"/>
+        <location filename="../../ui/media_preview.py" line="1181"/>
         <source>Ouverture impossible</source>
         <translation>Açılamıyor</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1146"/>
+        <location filename="../../ui/media_preview.py" line="1182"/>
         <source>Aucune application n&apos;est associée à ce fichier :
 {name}</source>
         <translation>Bu dosyayla ilişkili hiçbir uygulama yok:
@@ -3714,12 +3747,12 @@ Yükleyin veya Tercihler&apos;de yolunu belirtin.</translation>
 <context>
     <name>PersistentNotification</name>
     <message>
-        <location filename="../../ui/notification.py" line="640"/>
+        <location filename="../../ui/notification.py" line="643"/>
         <source>Fermer</source>
         <translation>Kapalı</translation>
     </message>
     <message>
-        <location filename="../../ui/notification.py" line="641"/>
+        <location filename="../../ui/notification.py" line="644"/>
         <source>Fermer la notification</source>
         <translation>Bildirimi kapat</translation>
     </message>
@@ -3835,37 +3868,37 @@ Yükleyin veya Tercihler&apos;de yolunu belirtin.</translation>
         <translation>Renk kiti</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="569"/>
+        <location filename="../../ui/theme.py" line="574"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="570"/>
+        <location filename="../../ui/theme.py" line="575"/>
         <source>Lagon</source>
         <translation>Lagon</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="571"/>
+        <location filename="../../ui/theme.py" line="576"/>
         <source>Aurore</source>
         <translation>Aurore</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="572"/>
+        <location filename="../../ui/theme.py" line="577"/>
         <source>Signal</source>
         <translation>Signal</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="573"/>
+        <location filename="../../ui/theme.py" line="578"/>
         <source>Absinthe</source>
         <translation>Absinthe</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="584"/>
+        <location filename="../../ui/theme.py" line="589"/>
         <source>Basic</source>
         <translation>Basic</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="585"/>
+        <location filename="../../ui/theme.py" line="590"/>
         <source>Neumorphism</source>
         <translation>Neumorphism</translation>
     </message>
@@ -4624,13 +4657,13 @@ Yükleyin veya Tercihler&apos;de yolunu belirtin.</translation>
 <context>
     <name>ReadWorker</name>
     <message>
-        <location filename="../../modules/tags/workers.py" line="500"/>
+        <location filename="../../modules/tags/workers.py" line="697"/>
         <source>Recherche des fichiers…</source>
         <translation>Dosyalar aranıyor…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="94"/>
-        <location filename="../../modules/tags/workers.py" line="560"/>
+        <location filename="../../core/history.py" line="96"/>
+        <location filename="../../modules/tags/workers.py" line="820"/>
         <source>{ok} fichier(s) lu(s), {errors} erreur(s)</source>
         <translation>{ok} dosya okundu, {errors} hata</translation>
     </message>
@@ -4755,8 +4788,8 @@ Yükleyin veya Tercihler&apos;de yolunu belirtin.</translation>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="140"/>
-        <location filename="../../modules/rename/window.py" line="870"/>
-        <location filename="../../modules/rename/window.py" line="951"/>
+        <location filename="../../modules/rename/window.py" line="876"/>
+        <location filename="../../modules/rename/window.py" line="957"/>
         <source>Annuler le dernier renommage</source>
         <translation>Son yeniden adlandırmayı geri al</translation>
     </message>
@@ -4990,54 +5023,54 @@ Durum: {status}</translation>
         <translation>Sorun: {issue}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="770"/>
+        <location filename="../../modules/rename/window.py" line="776"/>
         <source>Rien à renommer</source>
         <translation>Yeniden adlandırılacak bir şey yok</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="771"/>
+        <location filename="../../modules/rename/window.py" line="777"/>
         <source>Aucun fichier coché à renommer.</source>
         <translation>Yeniden adlandırılacak işaretli dosya yok.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="787"/>
+        <location filename="../../modules/rename/window.py" line="793"/>
         <source>Confirmer le renommage</source>
         <translation>Yeniden adlandırmayı onayla</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="792"/>
+        <location filename="../../modules/rename/window.py" line="798"/>
         <source>{count} fichier(s) vont être renommés ({prefixed} avec préfixe conservé).
 Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier renommage reste possible.</source>
         <translation>{count} dosya(lar)ı yeniden adlandırılacak (ön ek korunarak {prefixed}).
 Hiçbir içerik veya meta veri değiştirilmez; son yeniden adlandırmanın iptal edilmesi hala mümkündür.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="796"/>
+        <location filename="../../modules/rename/window.py" line="802"/>
         <source>Attention : {count} nom(s) basé(s) sur la date de modification (pas sur les métadonnées).</source>
         <translation>Uyarı: {count} adları değişiklik tarihine dayanmaktadır (meta verilere değil).</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="816"/>
+        <location filename="../../modules/rename/window.py" line="822"/>
         <source>Annuler</source>
         <translation>İptal</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="819"/>
+        <location filename="../../modules/rename/window.py" line="825"/>
         <source>Renommer {count} fichier(s)</source>
         <translation>{count} dosyalarını yeniden adlandırın</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="939"/>
+        <location filename="../../modules/rename/window.py" line="945"/>
         <source>Aucun fichier à restaurer : les fichiers du dernier renommage sont introuvables.</source>
         <translation>Geri yüklenecek dosya yok: son yeniden adlandırmadaki dosyalar bulunamadı.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="941"/>
+        <location filename="../../modules/rename/window.py" line="947"/>
         <source>Rien à annuler</source>
         <translation>İptal edilecek bir şey yok</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="940"/>
+        <location filename="../../modules/rename/window.py" line="946"/>
         <source>Aucun renommage à annuler.</source>
         <translation>Geri alınacak yeniden adlandırma yok.</translation>
     </message>
@@ -5047,37 +5080,37 @@ Hiçbir içerik veya meta veri değiştirilmez; son yeniden adlandırmanın ipta
         <translation>Yeniden adlandırmak için dosyaları veya bir fotoğraf, video veya ses dosyası klasörünü buraya sürükleyin</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="945"/>
+        <location filename="../../modules/rename/window.py" line="951"/>
         <source>Rendre leur ancien nom aux {count} fichier(s) renommés le {date} ?</source>
         <translation>{date} tarihinde yeniden adlandırılan {count} dosya eski adlarına döndürülsün mü?</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="948"/>
+        <location filename="../../modules/rename/window.py" line="954"/>
         <source>{count} fichier(s) introuvable(s) seront ignorés et conservés pour plus tard.</source>
         <translation>Bulunamayan {count} dosyası/dosyaları göz ardı edilecek ve daha sonra kullanılmak üzere saklanacaktır.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="982"/>
+        <location filename="../../modules/rename/window.py" line="988"/>
         <source>Rien à exporter</source>
         <translation>Dışa aktarılacak hiçbir şey yok</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="983"/>
+        <location filename="../../modules/rename/window.py" line="989"/>
         <source>Aucun résultat d&apos;analyse.</source>
         <translation>Analiz sonucu yok.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="986"/>
+        <location filename="../../modules/rename/window.py" line="992"/>
         <source>Exporter le plan</source>
         <translation>Planı dışa aktar</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="986"/>
+        <location filename="../../modules/rename/window.py" line="992"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="994"/>
+        <location filename="../../modules/rename/window.py" line="1000"/>
         <source>Erreur</source>
         <translation>Hata</translation>
     </message>
@@ -5086,6 +5119,7 @@ Hiçbir içerik veya meta veri değiştirilmez; son yeniden adlandırmanın ipta
     <name>ScanWorker</name>
     <message>
         <location filename="../../modules/convert/workers.py" line="173"/>
+        <location filename="../../modules/rename/workers.py" line="237"/>
         <source>Analyse des fichiers…</source>
         <translation>Dosyalar çözümleniyor…</translation>
     </message>
@@ -5095,13 +5129,13 @@ Hiçbir içerik veya meta veri değiştirilmez; son yeniden adlandırmanın ipta
         <translation>Dosyalar aranıyor…</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/workers.py" line="225"/>
+        <location filename="../../modules/rename/workers.py" line="228"/>
         <source>Lecture des dates de prise de vue…</source>
         <translation>Çekim tarihleri okunuyor…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="82"/>
-        <location filename="../../modules/rename/workers.py" line="234"/>
+        <location filename="../../core/history.py" line="84"/>
+        <location filename="../../modules/rename/workers.py" line="247"/>
         <source>{dated} avec date de métadonnées, {undated} sans</source>
         <translation>{dated} meta veri tarihli, {undated} tarihsiz</translation>
     </message>
@@ -5109,596 +5143,522 @@ Hiçbir içerik veya meta veri değiştirilmez; son yeniden adlandırmanın ipta
 <context>
     <name>ScopeTree</name>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="61"/>
+        <location filename="../../modules/scope/tree_model.py" line="63"/>
         <source>Ce dossier existe dans la mère, mais pas dans la fille.</source>
         <translation>Bu klasör üst klasörde var, alt klasörde yok.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="62"/>
+        <location filename="../../modules/scope/tree_model.py" line="64"/>
         <source>Ce dossier existe dans la fille, mais pas dans la mère.</source>
         <translation>Bu klasör alt klasörde var, üst klasörde yok.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="67"/>
+        <location filename="../../modules/scope/tree_model.py" line="69"/>
         <source>Identique</source>
         <translation>Birebir aynı</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="68"/>
+        <location filename="../../modules/scope/tree_model.py" line="70"/>
         <source>Différent</source>
         <translation>Farklı</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="69"/>
+        <location filename="../../modules/scope/tree_model.py" line="71"/>
         <source>Absent de la fille</source>
         <translation>Alt klasörde yok</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="70"/>
+        <location filename="../../modules/scope/tree_model.py" line="72"/>
         <source>Absent de la mère</source>
         <translation>Üst klasörde yok</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="114"/>
+        <location filename="../../modules/scope/tree_model.py" line="116"/>
         <source>sous-dossier</source>
         <translation>alt klasör</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="114"/>
+        <location filename="../../modules/scope/tree_model.py" line="116"/>
         <source>sous-dossiers</source>
         <translation>alt klasörler</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="208"/>
-        <location filename="../../modules/scope/tree_model.py" line="118"/>
-        <location filename="../../modules/scope/treeview.py" line="1509"/>
+        <location filename="../../core/history.py" line="210"/>
+        <location filename="../../modules/scope/tree_model.py" line="120"/>
+        <location filename="../../modules/scope/treeview.py" line="1695"/>
         <source>fichier</source>
         <translation>dosya</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="118"/>
-        <location filename="../../modules/scope/treeview.py" line="1510"/>
+        <location filename="../../modules/scope/tree_model.py" line="120"/>
+        <location filename="../../modules/scope/treeview.py" line="1696"/>
         <source>fichiers</source>
         <translation>dosyalar</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="440"/>
-        <source>Dossier</source>
-        <translation>Klasör</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="441"/>
-        <source>Mère</source>
-        <translation>Üst klasör</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="442"/>
-        <source>Fille</source>
-        <translation>Alt klasör</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="443"/>
-        <source>Écart</source>
-        <translation>Açıklık</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="444"/>
-        <source>État</source>
-        <translation>Durum</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="498"/>
-        <source>Dossier et effectif du dossier lui-même (hors sous-dossiers).</source>
-        <translation>Klasör ve klasörün boyutu (alt klasörler hariç).</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="499"/>
-        <source>Fichiers valides dans la mère, pour ce dossier.</source>
-        <translation>Bu klasör için üst klasördeki geçerli dosyalar.</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="500"/>
-        <source>Fichiers valides dans la fille, pour ce dossier.</source>
-        <translation>Bu klasör için alt klasördeki geçerli dosyalar.</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="501"/>
-        <source>Fille − mère : nombre de fichiers manquants (négatif) ou en plus (positif).</source>
-        <translation>Alt klasör − üst klasör: eksik (negatif) veya fazla (pozitif) dosya sayısı.</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="502"/>
-        <source>Identique, différent, ou présent d&apos;un seul côté.</source>
-        <translation>Aynı, farklı veya yalnızca bir tarafta mevcut.</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="519"/>
-        <location filename="../../modules/scope/tree_model.py" line="624"/>
-        <location filename="../../modules/scope/treeview.py" line="99"/>
+        <location filename="../../modules/scope/tree_model.py" line="490"/>
+        <location filename="../../modules/scope/treeview.py" line="109"/>
         <source>Racine</source>
         <translation>Kök</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="130"/>
+        <location filename="../../modules/scope/tree_model.py" line="132"/>
         <source>{path}
 Dossier absent</source>
         <translation>{path}
 Klasör yok</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="59"/>
+        <location filename="../../modules/scope/tree_model.py" line="61"/>
         <source>Aucun écart d&apos;effectif, de type ou de contenu détecté.</source>
         <translation>Sayı, tür veya içerikte herhangi bir sapma tespit edilmedi.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="60"/>
+        <location filename="../../modules/scope/tree_model.py" line="62"/>
         <source>Les effectifs, la répartition par type ou le contenu diffèrent.</source>
         <translation>Sayılar, türe veya içeriğe göre dağılım farklılık göstermektedir.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="147"/>
-        <location filename="../../modules/scope/tree_model.py" line="582"/>
-        <location filename="../../modules/scope/tree_model.py" line="644"/>
-        <location filename="../../modules/scope/tree_model.py" line="686"/>
+        <location filename="../../modules/scope/tree_model.py" line="149"/>
+        <location filename="../../modules/scope/tree_model.py" line="510"/>
+        <location filename="../../modules/scope/tree_model.py" line="556"/>
         <source>MÈRE : {details}</source>
         <translation>ÜST KLASÖR: {details}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="148"/>
-        <location filename="../../modules/scope/tree_model.py" line="585"/>
-        <location filename="../../modules/scope/tree_model.py" line="645"/>
-        <location filename="../../modules/scope/tree_model.py" line="687"/>
+        <location filename="../../modules/scope/tree_model.py" line="150"/>
+        <location filename="../../modules/scope/tree_model.py" line="511"/>
+        <location filename="../../modules/scope/tree_model.py" line="557"/>
         <source>FILLE : {details}</source>
         <translation>ALT KLASÖR: {details}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="590"/>
-        <source>Écart (fille − mère) : {delta} fichier(s)
-{state}</source>
-        <translation>Fark (alt klasör − üst klasör): {delta} dosya
-{state}</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="598"/>
-        <source>MÈRE : {a}
-
-FILLE : {b}
-
-{state} — {hint}</source>
-        <translation>ÜST KLASÖR: {a}
-
-ALT KLASÖR: {b}
-
-{state} — {hint}</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="140"/>
+        <location filename="../../modules/scope/tree_model.py" line="142"/>
         <source>Dossier absent</source>
         <translation>Dosya eksik</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="63"/>
+        <location filename="../../modules/scope/tree_model.py" line="65"/>
         <source>Ce dossier existe mais n&apos;a pas pu être lu : son contenu n&apos;est pas vérifié.</source>
         <translation>Bu klasör mevcut ancak okunamıyor: içeriği doğrulanmadı.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="71"/>
+        <location filename="../../modules/scope/tree_model.py" line="73"/>
         <source>Inaccessible</source>
         <translation>Erişilemez</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="128"/>
+        <location filename="../../modules/scope/tree_model.py" line="130"/>
         <source>{path}
 Dossier inaccessible ({error})</source>
         <translation>{path}
 Klasöre erişilemiyor ({error})</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="139"/>
+        <location filename="../../modules/scope/tree_model.py" line="141"/>
         <source>Dossier inaccessible</source>
         <translation>Klasöre erişilemiyor</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="717"/>
-        <location filename="../../modules/scope/tree_model.py" line="718"/>
-        <location filename="../../modules/scope/tree_model.py" line="735"/>
-        <location filename="../../modules/scope/tree_model.py" line="737"/>
+        <location filename="../../modules/scope/tree_model.py" line="587"/>
+        <location filename="../../modules/scope/tree_model.py" line="588"/>
+        <location filename="../../modules/scope/tree_model.py" line="605"/>
+        <location filename="../../modules/scope/tree_model.py" line="607"/>
         <source>Absent</source>
         <translation>Mevcut olmayan</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="719"/>
+        <location filename="../../modules/scope/tree_model.py" line="589"/>
         <source>MÈRE : {name}
 FILLE : {name2}</source>
         <translation>ÜST KLASÖR: {name}
 ALT KLASÖR: {name2}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="722"/>
-        <location filename="../../modules/scope/treeview.py" line="183"/>
+        <location filename="../../modules/scope/tree_model.py" line="592"/>
+        <location filename="../../modules/scope/treeview.py" line="198"/>
         <source>Contenu non vérifié (fichier illisible).</source>
         <translation>Doğrulanmamış içerik (okunamayan dosya).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="729"/>
-        <location filename="../../modules/scope/treeview.py" line="191"/>
+        <location filename="../../modules/scope/tree_model.py" line="599"/>
+        <location filename="../../modules/scope/treeview.py" line="206"/>
         <source>Empreinte perceptuelle identique (média réencodé).</source>
         <translation>Aynı algısal damga (yeniden kodlanmış medya).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="732"/>
-        <location filename="../../modules/scope/treeview.py" line="194"/>
+        <location filename="../../modules/scope/tree_model.py" line="602"/>
+        <location filename="../../modules/scope/treeview.py" line="209"/>
         <source>Contenu différent.</source>
         <translation>Farklı içerik.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="734"/>
-        <location filename="../../modules/scope/tree_model.py" line="736"/>
-        <location filename="../../modules/scope/treeview.py" line="196"/>
+        <location filename="../../modules/scope/tree_model.py" line="604"/>
+        <location filename="../../modules/scope/tree_model.py" line="606"/>
+        <location filename="../../modules/scope/treeview.py" line="211"/>
         <source>Présent</source>
         <translation>Burada</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="738"/>
+        <location filename="../../modules/scope/tree_model.py" line="608"/>
         <source>MÈRE : {state}
 FILLE : {state2}</source>
         <translation>ÜST KLASÖR: {state}
 ALT KLASÖR: {state2}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="145"/>
+        <location filename="../../modules/scope/treeview.py" line="158"/>
         <source>MÈRE : {details}
 FILLE : {details2}</source>
         <translation>ÜST KLASÖR: {details}
 ALT KLASÖR: {details2}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="203"/>
+        <location filename="../../modules/scope/treeview.py" line="218"/>
         <source>Absent de ce côté</source>
         <translation>Bu tarafta yok</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="979"/>
+        <location filename="../../modules/scope/treeview.py" line="1064"/>
         <source>Mère · référence</source>
         <translation>Üst klasör · referans</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="980"/>
+        <location filename="../../modules/scope/treeview.py" line="1065"/>
         <source>Fille · copie</source>
         <translation>Alt klasör · kopya</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1022"/>
+        <location filename="../../modules/scope/treeview.py" line="1107"/>
         <source>Dossiers présents dans un seul des deux dossiers.</source>
         <translation>İki klasörden yalnızca birinde bulunan klasörler.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1023"/>
-        <location filename="../../modules/scope/treeview.py" line="1637"/>
+        <location filename="../../modules/scope/treeview.py" line="1108"/>
+        <location filename="../../modules/scope/treeview.py" line="1823"/>
         <source>Fichiers dont le contenu manque, diffère ou n&apos;a pas pu être vérifié. Les fichiers identiques renommés ne sont pas comptés.</source>
         <translation>İçeriği eksik, farklı veya doğrulanamayan dosyalar. Yeniden adlandırılmış aynı dosyalar sayılmaz.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1030"/>
+        <location filename="../../modules/scope/treeview.py" line="1115"/>
         <source>Différence précédente (Maj+F7)</source>
         <translation>Önceki fark (Shift+F7)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1032"/>
+        <location filename="../../modules/scope/treeview.py" line="1117"/>
         <source>Différence suivante (F7)</source>
         <translation>Sonraki fark (F7)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1037"/>
+        <location filename="../../modules/scope/treeview.py" line="1122"/>
         <source>Tout déplier</source>
         <translation>Tümünü genişlet</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1039"/>
+        <location filename="../../modules/scope/treeview.py" line="1124"/>
         <source>Déplier tous les dossiers de l&apos;arbre.</source>
         <translation>Ağaçtaki tüm klasörleri genişletin.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1041"/>
+        <location filename="../../modules/scope/treeview.py" line="1126"/>
         <source>Tout replier</source>
         <translation>hepsini daralt</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1043"/>
+        <location filename="../../modules/scope/treeview.py" line="1128"/>
         <source>Replier tous les dossiers : seules les racines restent visibles.</source>
         <translation>Tüm klasörleri katlayın: yalnızca kökler görünür kalır.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="209"/>
-        <location filename="../../modules/scope/treeview.py" line="1507"/>
+        <location filename="../../core/history.py" line="211"/>
+        <location filename="../../modules/scope/treeview.py" line="1693"/>
         <source>dossier</source>
         <translation>dava</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1508"/>
+        <location filename="../../modules/scope/treeview.py" line="1694"/>
         <source>dossiers</source>
         <translation>dosyalar</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1527"/>
+        <location filename="../../modules/scope/treeview.py" line="1713"/>
         <source>dossier inaccessible</source>
         <translation>erişilemeyen klasör</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1529"/>
+        <location filename="../../modules/scope/treeview.py" line="1715"/>
         <source>dossiers inaccessibles</source>
         <translation>erişilemeyen klasörler</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1539"/>
-        <location filename="../../modules/scope/treeview.py" line="1603"/>
-        <location filename="../../modules/scope/treeview.py" line="1646"/>
+        <location filename="../../modules/scope/treeview.py" line="1725"/>
+        <location filename="../../modules/scope/treeview.py" line="1789"/>
+        <location filename="../../modules/scope/treeview.py" line="1832"/>
         <source>fichier non vérifié</source>
         <translation>doğrulanmamış dosya</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1541"/>
-        <location filename="../../modules/scope/treeview.py" line="1604"/>
-        <location filename="../../modules/scope/treeview.py" line="1647"/>
+        <location filename="../../modules/scope/treeview.py" line="1727"/>
+        <location filename="../../modules/scope/treeview.py" line="1790"/>
+        <location filename="../../modules/scope/treeview.py" line="1833"/>
         <source>fichiers non vérifiés</source>
         <translation>doğrulanmamış dosyalar</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1530"/>
-        <location filename="../../modules/scope/treeview.py" line="1542"/>
-        <location filename="../../modules/scope/treeview.py" line="1548"/>
+        <location filename="../../modules/scope/treeview.py" line="1716"/>
+        <location filename="../../modules/scope/treeview.py" line="1728"/>
+        <location filename="../../modules/scope/treeview.py" line="1734"/>
         <source>Écart : {count} {noun}</source>
         <translation>Sapma: {count} {noun}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1545"/>
-        <location filename="../../modules/scope/treeview.py" line="1611"/>
+        <location filename="../../modules/scope/treeview.py" line="1731"/>
+        <location filename="../../modules/scope/treeview.py" line="1797"/>
         <source>fichier différent</source>
         <translation>farklı dosya</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1547"/>
-        <location filename="../../modules/scope/treeview.py" line="1612"/>
+        <location filename="../../modules/scope/treeview.py" line="1733"/>
+        <location filename="../../modules/scope/treeview.py" line="1798"/>
         <source>fichiers différents</source>
         <translation>farklı dosyalar</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1534"/>
-        <location filename="../../modules/scope/treeview.py" line="1552"/>
-        <location filename="../../modules/scope/treeview.py" line="1564"/>
+        <location filename="../../modules/scope/treeview.py" line="1720"/>
+        <location filename="../../modules/scope/treeview.py" line="1738"/>
+        <location filename="../../modules/scope/treeview.py" line="1750"/>
         <source>non vérifié</source>
         <translation>doğrulanmadı</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1515"/>
-        <location filename="../../modules/scope/treeview.py" line="1607"/>
-        <location filename="../../modules/scope/treeview.py" line="1650"/>
+        <location filename="../../modules/scope/treeview.py" line="1701"/>
+        <location filename="../../modules/scope/treeview.py" line="1793"/>
+        <location filename="../../modules/scope/treeview.py" line="1836"/>
         <source>lien symbolique non vérifié</source>
-        <translation type="unfinished"></translation>
+        <translation>sembolik bağlantı doğrulanmadı</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1516"/>
-        <location filename="../../modules/scope/treeview.py" line="1608"/>
-        <location filename="../../modules/scope/treeview.py" line="1651"/>
+        <location filename="../../modules/scope/treeview.py" line="1702"/>
+        <location filename="../../modules/scope/treeview.py" line="1794"/>
+        <location filename="../../modules/scope/treeview.py" line="1837"/>
         <source>liens symboliques non vérifiés</source>
-        <translation type="unfinished"></translation>
+        <translation>sembolik bağlantılar doğrulanmadı</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1535"/>
-        <location filename="../../modules/scope/treeview.py" line="1553"/>
-        <location filename="../../modules/scope/treeview.py" line="1565"/>
+        <location filename="../../modules/scope/treeview.py" line="1721"/>
+        <location filename="../../modules/scope/treeview.py" line="1739"/>
+        <location filename="../../modules/scope/treeview.py" line="1751"/>
         <source>non vérifiés</source>
         <translation>doğrulanmadı</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1559"/>
+        <location filename="../../modules/scope/treeview.py" line="1745"/>
         <source>Écart : {folders} {dossiers} · {files} {fichiers}</source>
         <translation>Sapma: {folders} {dossiers} · {files} {fichiers}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1568"/>
+        <location filename="../../modules/scope/treeview.py" line="1754"/>
         <source>Écart : {links}</source>
-        <translation type="unfinished"></translation>
+        <translation>Sapma: {links}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1585"/>
+        <location filename="../../modules/scope/treeview.py" line="1771"/>
         <source>contenu identique</source>
         <translation>aynı içerik</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1586"/>
+        <location filename="../../modules/scope/treeview.py" line="1772"/>
         <source>contenus identiques</source>
         <translation>aynı içerikler</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1588"/>
+        <location filename="../../modules/scope/treeview.py" line="1774"/>
         <source>effectif identique</source>
         <translation>özdeş işgücü</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1589"/>
+        <location filename="../../modules/scope/treeview.py" line="1775"/>
         <source>effectifs identiques</source>
         <translation>özdeş işgücü</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1591"/>
+        <location filename="../../modules/scope/treeview.py" line="1777"/>
         <source>identique</source>
         <translation>birebir aynı</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1592"/>
+        <location filename="../../modules/scope/treeview.py" line="1778"/>
         <source>identiques</source>
         <translation>birebir aynı</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1594"/>
+        <location filename="../../modules/scope/treeview.py" line="1780"/>
         <source>différent</source>
         <translation>farklı</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1594"/>
+        <location filename="../../modules/scope/treeview.py" line="1780"/>
         <source>différents</source>
         <translation>farklı</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1596"/>
+        <location filename="../../modules/scope/treeview.py" line="1782"/>
         <source>absent</source>
         <translation>mevcut olmayan</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1596"/>
+        <location filename="../../modules/scope/treeview.py" line="1782"/>
         <source>absents</source>
         <translation>mevcut olmayan</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1621"/>
+        <location filename="../../modules/scope/treeview.py" line="1807"/>
         <source>Dossiers présents des deux côtés avec les mêmes effectifs par type.</source>
         <translation>Her iki tarafta da türe göre aynı numaralara sahip dosyalar bulunur.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1629"/>
+        <location filename="../../modules/scope/treeview.py" line="1815"/>
         <source>Dossiers présents des deux côtés, mais avec une répartition par type différente.</source>
         <translation>Klasörler her iki tarafta da mevcuttur ancak türe göre farklı bir dağılıma sahiptir.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1634"/>
+        <location filename="../../modules/scope/treeview.py" line="1820"/>
         <source>Les liens symboliques ne sont pas suivis et restent non vérifiés.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sembolik bağlantılar izlenmez ve doğrulanmamış kalır.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1667"/>
+        <location filename="../../modules/scope/treeview.py" line="1853"/>
         <source>Aucune comparaison</source>
         <translation>Karşılaştırma yok</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1668"/>
+        <location filename="../../modules/scope/treeview.py" line="1854"/>
         <source>Choisissez le dossier mère et le dossier fille, puis lancez la comparaison. Les dossiers apparaîtront ici, avec l&apos;effectif de chaque côté et une couleur par état.</source>
         <translation>Üst klasörü ve alt klasörü seçin, ardından karşılaştırmayı başlatın. Klasörler burada her iki tarafın sayısı ve duruma göre renkle görünecek.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1689"/>
+        <location filename="../../modules/scope/treeview.py" line="1875"/>
         <source>Aucune différence</source>
         <translation>Fark yok</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1691"/>
+        <location filename="../../modules/scope/treeview.py" line="1877"/>
         <source>Arborescence vide</source>
         <translation>Boş ağaç</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1691"/>
+        <location filename="../../modules/scope/treeview.py" line="1877"/>
         <source>Les dossiers analysés ne contiennent aucun dossier.</source>
         <translation>Taranan klasörler herhangi bir klasör içermiyor.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="743"/>
-        <location filename="../../modules/scope/treeview.py" line="200"/>
+        <location filename="../../modules/scope/tree_model.py" line="613"/>
+        <location filename="../../modules/scope/treeview.py" line="215"/>
         <source>Double-cliquez pour ouvrir le fichier ; un type non lançable affiche son dossier.</source>
         <translation>Dosyayı açmak için çift tıklayın; başlatılamayan dosya türü kendi klasörünü gösterir.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="741"/>
-        <location filename="../../modules/scope/treeview.py" line="198"/>
+        <location filename="../../modules/scope/tree_model.py" line="611"/>
+        <location filename="../../modules/scope/treeview.py" line="213"/>
         <source>Contenu vidéo non vérifié : comparez les fichiers à la main.</source>
         <translation>Video içeriği doğrulanmadı: dosyaları elle karşılaştırın.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="988"/>
+        <location filename="../../modules/scope/treeview.py" line="1073"/>
         <source>Écart global calculé comme fille − mère.
 Un nombre négatif signale des éléments manquants dans la fille.</source>
         <translation>Genel fark alt klasör − üst klasör olarak hesaplanır.
 Negatif sayı alt klasörde eksik öğeleri gösterir.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1020"/>
+        <location filename="../../modules/scope/treeview.py" line="1105"/>
         <source>Dossiers présents des deux côtés, sans écart détecté.</source>
         <translation>Her iki tarafta da dosyalar mevcut, boşluk algılanmıyor.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1021"/>
+        <location filename="../../modules/scope/treeview.py" line="1106"/>
         <source>Dossiers présents des deux côtés, mais différents.</source>
         <translation>Dosyalar her iki tarafta da mevcut ancak farklı.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1520"/>
+        <location filename="../../modules/scope/treeview.py" line="1706"/>
         <source>Écart : 0 — aucun écart vérifié (vidéos non comparées)</source>
         <translation>Fark: 0 — doğrulanmış fark yok (videolar karşılaştırılmadı)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1581"/>
+        <location filename="../../modules/scope/treeview.py" line="1767"/>
         <source>contenu vérifié identique</source>
         <translation>doğrulanmış aynı içerik</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1583"/>
+        <location filename="../../modules/scope/treeview.py" line="1769"/>
         <source>contenus vérifiés identiques</source>
         <translation>doğrulanmış aynı içerikler</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="595"/>
-        <location filename="../../modules/scope/treeview.py" line="1624"/>
-        <location filename="../../modules/scope/treeview.py" line="1632"/>
+        <location filename="../../modules/scope/treeview.py" line="1810"/>
+        <location filename="../../modules/scope/treeview.py" line="1818"/>
         <source>Les vidéos ne sont pas comparées.</source>
         <translation>Videolar karşılaştırılmaz.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1642"/>
+        <location filename="../../modules/scope/treeview.py" line="1828"/>
         <source>Les vidéos ne sont pas vérifiées : leur contenu n&apos;entre pas dans ce total.</source>
         <translation>Videolar doğrulanmaz: içerikleri bu toplama dahil edilmez.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1679"/>
+        <location filename="../../modules/scope/treeview.py" line="1865"/>
         <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus vérifiés (vidéos non comparées).</source>
         <translation>Her iki ağaç da aynı klasörleri ve aynı doğrulanmış içerikleri içerir (videolar karşılaştırılmadı).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1617"/>
+        <location filename="../../modules/scope/treeview.py" line="1803"/>
         <source>Dossiers présents des deux côtés dont les fichiers vérifiés ont le même contenu ; les noms peuvent différer.</source>
         <translation>Her iki tarafta bulunan ve doğrulanmış dosyaları aynı içeriğe sahip klasörler; adlar farklı olabilir.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1626"/>
+        <location filename="../../modules/scope/treeview.py" line="1812"/>
         <source>Dossiers présents des deux côtés, mais dont le contenu vérifié ou la répartition par type diffèrent, ou dont un fichier n&apos;a pas pu être vérifié.</source>
         <translation>Her iki tarafta bulunan ancak doğrulanmış içeriği veya tür dağılımı farklı olan ya da bir dosyanın doğrulanamadığı klasörler.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1555"/>
-        <location filename="../../modules/scope/treeview.py" line="1557"/>
+        <location filename="../../modules/scope/treeview.py" line="1741"/>
+        <location filename="../../modules/scope/treeview.py" line="1743"/>
         <source>Écart : répartition par type différente</source>
         <translation>Fark: farklı tür dağılımı</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1523"/>
+        <location filename="../../modules/scope/treeview.py" line="1709"/>
         <source>Écart : 0 — contenus identiques</source>
         <translation>Fark: 0 — aynı içerikler</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1525"/>
+        <location filename="../../modules/scope/treeview.py" line="1711"/>
         <source>Écart : 0 — mêmes effectifs</source>
         <translation>Fark: 0 — aynı sayılar</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1671"/>
+        <location filename="../../modules/scope/treeview.py" line="1857"/>
         <source>Aucun dossier ni fichier ne correspond à « {query} ». </source>
         <translation>&quot;{query}&quot; ile eşleşen klasör veya dosya yok. </translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1674"/>
+        <location filename="../../modules/scope/treeview.py" line="1860"/>
         <source>Aucun résultat</source>
         <translation>Sonuç yok</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1675"/>
+        <location filename="../../modules/scope/treeview.py" line="1861"/>
         <source>Effacez la recherche (Échap) ou essayez un autre terme.</source>
         <translation>Aramayı temizleyin (Esc) veya başka bir terim deneyin.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1683"/>
+        <location filename="../../modules/scope/treeview.py" line="1869"/>
         <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus.</source>
         <translation>Her iki ağaç da aynı klasörleri ve aynı içerikleri içerir.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1686"/>
+        <location filename="../../modules/scope/treeview.py" line="1872"/>
         <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes effectifs par type.</source>
         <translation>Her iki ağaç da aynı klasörleri ve aynı tür sayılarını içerir.</translation>
     </message>
@@ -5706,172 +5666,192 @@ Negatif sayı alt klasörde eksik öğeleri gösterir.</translation>
 <context>
     <name>ScopeWindow</name>
     <message>
-        <location filename="../../modules/scope/window.py" line="75"/>
+        <location filename="../../modules/scope/window.py" line="83"/>
         <source>Démarrer l&apos;analyse</source>
         <translation>Analizi başlat</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="89"/>
+        <location filename="../../modules/scope/window.py" line="97"/>
         <source>Copier</source>
         <translation>Kopyala</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="90"/>
+        <location filename="../../modules/scope/window.py" line="98"/>
         <source>Copie le rapport texte</source>
         <translation>Metin raporunu kopyalayın</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="91"/>
+        <location filename="../../modules/scope/window.py" line="99"/>
         <source>Exporter…</source>
         <translation>İhracat…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="92"/>
+        <location filename="../../modules/scope/window.py" line="100"/>
         <source>Enregistre le rapport texte</source>
         <translation>Metin raporunu kaydet</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="113"/>
+        <location filename="../../modules/scope/window.py" line="121"/>
         <source>Dossiers à comparer</source>
         <translation>Karşılaştırılacak klasörler</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="114"/>
+        <location filename="../../modules/scope/window.py" line="122"/>
         <source>Dossier mère (référence) :</source>
         <translation>Üst klasör (referans):</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="115"/>
+        <location filename="../../modules/scope/window.py" line="123"/>
         <source>Dossier fille (copie) :</source>
         <translation>Alt klasör (kopya):</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="125"/>
+        <location filename="../../modules/scope/window.py" line="133"/>
         <source>Échange la mère et la fille</source>
         <translation>Üst ve alt klasörün yerini değiştirir</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="126"/>
+        <location filename="../../modules/scope/window.py" line="134"/>
         <source>Inverser la mère et la fille</source>
         <translation>Üst ve alt klasörün yerini değiştir</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="152"/>
+        <location filename="../../modules/scope/window.py" line="160"/>
         <source>Filtres et affichage</source>
         <translation>Filtreler ve ekran</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="156"/>
+        <location filename="../../modules/scope/window.py" line="164"/>
         <source>Afficher seulement les différences</source>
         <translation>Yalnızca farklılıkları göster</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="807"/>
+        <location filename="../../modules/scope/window.py" line="841"/>
         <source>Types de fichiers comparés</source>
         <translation>Karşılaştırılan dosya türleri</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="843"/>
+        <location filename="../../modules/scope/window.py" line="877"/>
         <source>Tous les types</source>
         <translation>Tüm türler</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="845"/>
+        <location filename="../../modules/scope/window.py" line="879"/>
         <source>Aucun type</source>
         <translation>Tür yok</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="848"/>
+        <location filename="../../modules/scope/window.py" line="882"/>
         <source>{label} + {count}</source>
         <translation>{label} + {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="900"/>
+        <location filename="../../modules/scope/window.py" line="951"/>
+        <source>Import impossible : {error}</source>
+        <translation>İçe aktarma imkansız: {error}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="974"/>
         <source>Importer des fichiers</source>
         <translation>Dosyaları içe aktar</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="907"/>
+        <location filename="../../modules/scope/window.py" line="981"/>
         <source>Importer un dossier</source>
         <translation>Klasör içe aktar</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="938"/>
+        <location filename="../../modules/scope/window.py" line="1036"/>
         <source>Champs vides</source>
         <translation>Boş alanlar</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="938"/>
+        <location filename="../../modules/scope/window.py" line="1036"/>
         <source>Renseignez les deux dossiers.</source>
         <translation>İki klasörü de girin.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="942"/>
+        <location filename="../../modules/scope/window.py" line="1040"/>
         <source>Même dossier</source>
         <translation>Aynı klasör</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="942"/>
+        <location filename="../../modules/scope/window.py" line="1040"/>
         <source>Les deux chemins sont identiques.</source>
         <translation>Her iki yol da aynıdır.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1002"/>
+        <location filename="../../modules/scope/window.py" line="1103"/>
         <source>Progression de l&apos;analyse :
 {lines}
 
 Empreintes : lecture des octets exacts (rapide).
 Analyse visuelle : images (plus lente).
 Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées ; les liens symboliques ne sont pas suivis et restent non vérifiés ; les images sont déjà comptées dans les empreintes et comptent une seconde fois comme travail visuel.</source>
-        <translation type="unfinished"></translation>
+        <translation>Çözümleme ilerlemesi:
+{lines}
+
+Parmak izleri: tam baytların okunması (hızlı).
+Görsel çözümleme: görüntüler (daha yavaş).
+Sayılar her iki klasörü kapsar. Videolar doğrulanmaz; sembolik bağlantılar izlenmez ve doğrulanmamış kalır; görüntüler zaten parmak izlerinde sayılmıştır ve görsel iş olarak ikinci kez sayılır.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1153"/>
+        <location filename="../../modules/scope/window.py" line="1265"/>
         <source>Images lisibles par Pillow : octets exacts puis empreinte visuelle (dHash), pour reconnaître une conversion. Fichiers audio, documents et autres fichiers : octets exacts. Les vidéos ne sont pas vérifiées : leurs noms restent listés et un double-clic les ouvre pour une comparaison manuelle. Les liens symboliques ne sont pas suivis et restent non vérifiés. Un JSON Takeout reste un document à part, pas un média.</source>
-        <translation type="unfinished"></translation>
+        <translation>Pillow tarafından okunabilen görüntüler: tam baytlar, ardından görsel parmak izi (dHash), bir dönüştürmeyi tanımak için. Ses dosyaları, belgeler ve diğer dosyalar: tam baytlar. Videolar doğrulanmaz: adları listede kalır ve çift tıklama onları el ile karşılaştırma için açar. Sembolik bağlantılar izlenmez ve doğrulanmamış kalır. Bir Takeout JSON&apos;u ayrı bir belge olarak kalır, medya değildir.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1160"/>
+        <location filename="../../modules/scope/window.py" line="1272"/>
         <source>Sans vérification du contenu, Scope compare la structure et les effectifs — pas l&apos;identité des fichiers. Les liens symboliques ne sont pas suivis et restent non vérifiés.</source>
-        <translation type="unfinished"></translation>
+        <translation>İçerik doğrulaması olmadan Scope yapıyı ve sayıları karşılaştırır — dosyaların kimliğini değil. Sembolik bağlantılar izlenmez ve doğrulanmamış kalır.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1215"/>
+        <location filename="../../modules/scope/window.py" line="1311"/>
+        <source>Recalcul impossible : {error}</source>
+        <translation>Yeniden hesaplama imkansız: {error}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1355"/>
         <source>{count} dossier</source>
         <translation>{count} klasör</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1215"/>
+        <location filename="../../modules/scope/window.py" line="1355"/>
         <source>{count} dossiers</source>
         <translation>{count} klasör</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1222"/>
+        <location filename="../../modules/scope/window.py" line="1362"/>
         <source>Aucun résultat</source>
         <translation>Sonuç yok</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1276"/>
+        <location filename="../../modules/scope/window.py" line="1422"/>
         <source>Exporter les résultats</source>
         <translation>Sonuçları dışa aktar</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1273"/>
+        <location filename="../../modules/scope/window.py" line="1449"/>
+        <source>Copie impossible : {error}</source>
+        <translation>Kopyalama imkansız: {error}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1419"/>
         <source>Texte (*.txt)</source>
         <translation>Metin (*.txt)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1183"/>
+        <location filename="../../modules/scope/window.py" line="1323"/>
         <source>Rechercher un dossier ou un fichier…</source>
         <translation>Bir klasör veya dosya arayın…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1184"/>
+        <location filename="../../modules/scope/window.py" line="1324"/>
         <source>Rechercher un dossier ou un fichier</source>
         <translation>Bir klasör veya dosya bulun</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1186"/>
+        <location filename="../../modules/scope/window.py" line="1326"/>
         <source>Ne garde que les dossiers et fichiers concernés et ouvre le chemin jusqu&apos;aux résultats, sans tenir compte des accents ni de la casse.
 La recherche porte sur toute la comparaison, même avec « Seulement les différences ».
 Ctrl+F pour y accéder, Échap pour effacer.</source>
@@ -5880,29 +5860,29 @@ Arama, &quot;Yalnızca farklar&quot; seçeneği de dahil olmak üzere karşıla�
 Erişmek için Ctrl+F, silmek için Esc.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1224"/>
+        <location filename="../../modules/scope/window.py" line="1364"/>
         <source>Aucun dossier ni fichier ne correspond à la recherche.</source>
         <translation>Aramayla eşleşen klasör veya dosya yok.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1273"/>
+        <location filename="../../modules/scope/window.py" line="1419"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1274"/>
+        <location filename="../../modules/scope/window.py" line="1420"/>
         <source>HTML (*.html)</source>
         <translation>HTML (*.html)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1287"/>
+        <location filename="../../modules/scope/window.py" line="1447"/>
         <source>Erreur</source>
         <translation>Hata</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="269"/>
-        <location filename="../../modules/scope/window.py" line="271"/>
-        <location filename="../../modules/scope/window.py" line="701"/>
+        <location filename="../../modules/scope/window.py" line="277"/>
+        <location filename="../../modules/scope/window.py" line="279"/>
+        <location filename="../../modules/scope/window.py" line="720"/>
         <source>Plein écran</source>
         <translation>Tam ekran</translation>
     </message>
@@ -5932,90 +5912,90 @@ Erişmek için Ctrl+F, silmek için Esc.</translation>
         <translation>Diğer dosyalar</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="179"/>
-        <location filename="../../modules/scope/window.py" line="1191"/>
+        <location filename="../../modules/scope/window.py" line="187"/>
+        <location filename="../../modules/scope/window.py" line="1331"/>
         <source>Dossiers dont le nom ou un fichier correspond à la recherche, même hors du filtre « Seulement les différences ».</source>
         <translation>&quot;Yalnızca Farklılıklar&quot; filtresinin dışında olsa bile, adı veya dosyası aramayla eşleşen klasörler.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="189"/>
+        <location filename="../../modules/scope/window.py" line="197"/>
         <source>Disposition</source>
         <translation>Yerleşim</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="193"/>
+        <location filename="../../modules/scope/window.py" line="201"/>
         <source>Mélangée</source>
         <translation>Karışık</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="194"/>
+        <location filename="../../modules/scope/window.py" line="202"/>
         <source>Parallèle</source>
         <translation>Paralel</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="195"/>
+        <location filename="../../modules/scope/window.py" line="203"/>
         <source>Disposition de la comparaison</source>
         <translation>Karşılaştırma Düzeni</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="196"/>
+        <location filename="../../modules/scope/window.py" line="204"/>
         <source>Parallèle : mère à gauche, fille à droite. Mélangée : une seule série de dossiers.</source>
         <translation>Paralel: solda üst klasör, sağda alt klasör. Karışık: tek bir klasör listesi.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="273"/>
+        <location filename="../../modules/scope/window.py" line="281"/>
         <source>Afficher l&apos;arborescence et les options en plein écran, ou revenir à la fenêtre normale (F11)</source>
         <translation>Ağacı ve seçenekleri tam ekranda göster veya normal pencereye dön (F11)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="700"/>
+        <location filename="../../modules/scope/window.py" line="719"/>
         <source>Quitter le plein écran</source>
         <translation>Tam ekrandan çık</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="789"/>
+        <location filename="../../modules/scope/window.py" line="823"/>
         <source>Valider</source>
         <translation>Uygula</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="791"/>
+        <location filename="../../modules/scope/window.py" line="825"/>
         <source>Valider les types de fichiers</source>
         <translation>Dosya türlerini uygula</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="793"/>
+        <location filename="../../modules/scope/window.py" line="827"/>
         <source>Applique les familles cochées et relance la comparaison si elle est déjà affichée.</source>
         <translation>İşaretlenen aileleri uygular ve zaten görüntüleniyorsa karşılaştırmayı yeniden başlatır.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="808"/>
+        <location filename="../../modules/scope/window.py" line="842"/>
         <source>Choisit les familles de fichiers comptées dans chaque dossier.
 Toutes les cases sont cochées par défaut ; les fichiers cachés et système sont toujours ignorés. Les changements s&apos;appliquent avec « Valider ».</source>
         <translation>Her klasörde sayılan dosya ailelerini seçer.
 Tüm kutular varsayılan olarak işaretlidir; gizli ve sistem dosyaları her zaman göz ardı edilir. Değişiklikler “Doğrula” ile uygulanır.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="857"/>
+        <location filename="../../modules/scope/window.py" line="891"/>
         <source>Familles en attente : ouvrez le menu et cliquez sur « Valider » pour les appliquer.</source>
         <translation>Bekleyen dosya türleri: Menüyü açın ve uygulamak için &quot;Uygula&quot;ya tıklayın.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1043"/>
+        <location filename="../../modules/scope/window.py" line="1144"/>
         <source>Impossible d&apos;ouvrir : {path}</source>
         <translation>Açılamıyor: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="163"/>
+        <location filename="../../modules/scope/window.py" line="171"/>
         <source>Compare les octets exacts des fichiers image, audio, documents et autres par empreinte BLAKE2b, en lecture seule. Pour les images lisibles par Pillow, un dHash complète l&apos;empreinte : un JPEG et son AVIF ou WebP, dans un même dossier et une même famille, sont reconnus comme la même image. Les vidéos ne sont pas analysées : leurs noms restent listés, et un double-clic les ouvre pour une vérification manuelle. Un JSON Takeout reste un document, compté si la famille Documents est active. Un renommage ne change pas le contenu.</source>
         <translation>Görüntü, ses, belge ve diğer dosyaların tam baytlarını BLAKE2b parmak iziyle karşılaştırır, salt okunur. Pillow&apos;un okuyabildiği görüntülerde dHash parmak izini tamamlar: aynı klasörde ve aynı ailede bir JPEG ile AVIF veya WebP&apos;si aynı görüntü olarak tanınır. Videolar analiz edilmez: adları listede kalır ve çift tıklama onları elle doğrulama için açar. Takeout JSON&apos;u belge olarak kalır ve Belgeler ailesi etkinse sayılır. Yeniden adlandırma içeriği değiştirmez.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="159"/>
+        <location filename="../../modules/scope/window.py" line="167"/>
         <source>Vérifier le contenu</source>
         <translation>İçeriği doğrula</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="161"/>
+        <location filename="../../modules/scope/window.py" line="169"/>
         <source>Vérifier le contenu des fichiers</source>
         <translation>Dosya içeriğini doğrula</translation>
     </message>
@@ -6044,184 +6024,184 @@ Tüm kutular varsayılan olarak işaretlidir; gizli ve sistem dosyaları her zam
 <context>
     <name>TagsEngine</name>
     <message>
-        <location filename="../../modules/tags/engine.py" line="157"/>
+        <location filename="../../modules/tags/engine.py" line="160"/>
         <source>Le groupe « {group} » est en lecture seule : seules les familles EXIF, IPTC et XMP sont modifiables.</source>
         <translation>«{group}» grubu salt okunur: yalnızca EXIF, IPTC ve XMP aileleri değiştirilebilir.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="168"/>
+        <location filename="../../modules/tags/engine.py" line="171"/>
         <source>Valeur binaire : non modifiable ici.</source>
         <translation>İkili değer: burada değiştirilemez.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="199"/>
-        <location filename="../../modules/tags/engine.py" line="240"/>
+        <location filename="../../modules/tags/engine.py" line="202"/>
+        <location filename="../../modules/tags/engine.py" line="243"/>
         <source>format non modifiable ici (WebM / Matroska).</source>
         <translation>biçim burada değiştirilemez (WebM / Matroska).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="193"/>
-        <location filename="../../modules/tags/engine.py" line="202"/>
-        <location filename="../../modules/tags/engine.py" line="223"/>
+        <location filename="../../modules/tags/engine.py" line="196"/>
+        <location filename="../../modules/tags/engine.py" line="205"/>
+        <location filename="../../modules/tags/engine.py" line="226"/>
         <source>format non pris en charge par Tags.</source>
         <translation>biçim Tags tarafından desteklenmiyor.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="227"/>
+        <location filename="../../modules/tags/engine.py" line="230"/>
         <source>format inconnu ou contenu illisible.</source>
         <translation>bilinmeyen biçim veya okunamayan içerik.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="242"/>
+        <location filename="../../modules/tags/engine.py" line="245"/>
         <source>format du contenu incohérent ou non pris en charge ({ftype}).</source>
         <translation>içerik biçimi tutarsız veya desteklenmiyor ({ftype}).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="474"/>
+        <location filename="../../modules/tags/engine.py" line="500"/>
         <source>Nom de fichier avec retour à la ligne : non pris en charge.</source>
         <translation>Satır sonu içeren dosya adı: desteklenmiyor.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="478"/>
+        <location filename="../../modules/tags/engine.py" line="504"/>
         <source>Nom de fichier non UTF-8 : non pris en charge.</source>
         <translation>UTF-8 olmayan dosya adı: desteklenmiyor.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="480"/>
+        <location filename="../../modules/tags/engine.py" line="506"/>
         <source>Chemin relatif refusé par ExifTool.</source>
         <translation>Göreli yol ExifTool tarafından reddedildi.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="490"/>
+        <location filename="../../modules/tags/engine.py" line="516"/>
         <source>Fichier d&apos;arguments ExifTool : séparateur de ligne interdit.</source>
         <translation>ExifTool bağımsız değişken dosyası: satır ayırıcıya izin verilmiyor.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="495"/>
+        <location filename="../../modules/tags/engine.py" line="521"/>
         <source>Fichier d&apos;arguments ExifTool : texte non encodable en UTF-8.</source>
         <translation>ExifTool bağımsız değişken dosyası: metin UTF-8 olarak kodlanamıyor.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="500"/>
+        <location filename="../../modules/tags/engine.py" line="526"/>
         <source>Fichier d&apos;arguments ExifTool : valeur d&apos;option vide.</source>
         <translation>ExifTool bağımsız değişken dosyası: boş seçenek değeri.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="510"/>
+        <location filename="../../modules/tags/engine.py" line="536"/>
         <source>Fichier d&apos;arguments ExifTool : chemin non absolu refusé (« {line} »).</source>
         <translation>ExifTool bağımsız değişken dosyası: mutlak olmayan yol reddedildi («{line}»).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="514"/>
+        <location filename="../../modules/tags/engine.py" line="540"/>
         <source>Fichier d&apos;arguments ExifTool : option sans valeur.</source>
         <translation>ExifTool bağımsız değişken dosyası: değersiz seçenek.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="523"/>
+        <location filename="../../modules/tags/engine.py" line="549"/>
         <source>Commande ExifTool : séparateur de ligne interdit.</source>
         <translation>ExifTool komutu: satır ayırıcıya izin verilmiyor.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="527"/>
+        <location filename="../../modules/tags/engine.py" line="553"/>
         <source>Commande ExifTool : texte non encodable en UTF-8.</source>
         <translation>ExifTool komutu: metin UTF-8 olarak kodlanamıyor.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="531"/>
+        <location filename="../../modules/tags/engine.py" line="557"/>
         <source>Commande ExifTool : argument non absolu refusé (« {line} »).</source>
         <translation>ExifTool komutu: mutlak olmayan bağımsız değişken reddedildi («{line}»).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="630"/>
-        <location filename="../../modules/tags/engine.py" line="666"/>
-        <location filename="../../modules/tags/engine.py" line="822"/>
+        <location filename="../../modules/tags/engine.py" line="695"/>
+        <location filename="../../modules/tags/engine.py" line="731"/>
+        <location filename="../../modules/tags/engine.py" line="887"/>
         <source>Nom de tag invalide : {tag}.</source>
         <translation>Geçersiz etiket adı: {tag}.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="637"/>
+        <location filename="../../modules/tags/engine.py" line="702"/>
         <source>Opération inconnue : {op}</source>
         <translation>Bilinmeyen işlem: {op}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="679"/>
-        <location filename="../../modules/tags/engine.py" line="816"/>
+        <location filename="../../modules/tags/engine.py" line="744"/>
+        <location filename="../../modules/tags/engine.py" line="881"/>
         <source>Opération inconnue : {op}.</source>
         <translation>Bilinmeyen işlem: {op}.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="795"/>
+        <location filename="../../modules/tags/engine.py" line="860"/>
         <source>écriture refusée par ExifTool</source>
         <translation>yazma ExifTool tarafından reddedildi</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="806"/>
+        <location filename="../../modules/tags/engine.py" line="871"/>
         <source>aucune écriture (code de sortie {returncode})</source>
         <translation>yazma yapılmadı (çıkış kodu {returncode})</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="804"/>
-        <location filename="../../modules/tags/engine.py" line="808"/>
+        <location filename="../../modules/tags/engine.py" line="869"/>
+        <location filename="../../modules/tags/engine.py" line="873"/>
         <source>aucune écriture effectuée</source>
         <translation>yazma yapılmadı</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="819"/>
+        <location filename="../../modules/tags/engine.py" line="884"/>
         <source>Nom de tag interdit : {tag}.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yasak etiket adı: {tag}.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="835"/>
+        <location filename="../../modules/tags/engine.py" line="900"/>
         <source>Date invalide : utilisez le format AAAA-MM-JJ HH:MM:SS.</source>
         <translation>Geçersiz tarih: YYYY-MM-DD HH:MM:SS biçimini kullanın.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="840"/>
+        <location filename="../../modules/tags/engine.py" line="905"/>
         <source>Date invalide : ce jour ou cette heure n&apos;existe pas.</source>
         <translation>Geçersiz tarih: bu gün veya saat mevcut değil.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="843"/>
+        <location filename="../../modules/tags/engine.py" line="908"/>
         <source>Date invalide : elle doit être comprise entre 1900 et aujourd&apos;hui.</source>
         <translation>Geçersiz tarih: 1900 ile bugün arasında olmalıdır.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="861"/>
+        <location filename="../../modules/tags/engine.py" line="926"/>
         <source>Latitude invalide.</source>
         <translation>Geçersiz enlem.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="862"/>
+        <location filename="../../modules/tags/engine.py" line="927"/>
         <source>Longitude invalide.</source>
         <translation>Geçersiz boylam.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="864"/>
+        <location filename="../../modules/tags/engine.py" line="929"/>
         <source>Altitude invalide.</source>
         <translation>Geçersiz yükseklik.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="866"/>
+        <location filename="../../modules/tags/engine.py" line="931"/>
         <source>La latitude doit être comprise entre -90 et 90.</source>
         <translation>Enlem -90 ile 90 arasında olmalıdır.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="869"/>
+        <location filename="../../modules/tags/engine.py" line="934"/>
         <source>La longitude doit être comprise entre -180 et 180.</source>
         <translation>Boylam -180 ile 180 arasında olmalıdır.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="872"/>
+        <location filename="../../modules/tags/engine.py" line="937"/>
         <source>L&apos;altitude doit être comprise entre -12000 et 100000 mètres.</source>
         <translation>Yükseklik -12000 ile 100000 metre arasında olmalıdır.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="875"/>
+        <location filename="../../modules/tags/engine.py" line="940"/>
         <source>La position 0, 0 est refusée (valeur factice).</source>
         <translation>0, 0 konumu reddedildi (sahte değer).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="884"/>
+        <location filename="../../modules/tags/engine.py" line="949"/>
         <source>Coordonnées invalides : attendu « latitude, longitude[, altitude] ».</source>
         <translation>Geçersiz koordinatlar: «enlem, boylam[, yükseklik]» bekleniyordu.</translation>
     </message>
@@ -6258,8 +6238,8 @@ Tüm kutular varsayılan olarak işaretlidir; gizli ve sistem dosyaları her zam
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="128"/>
-        <location filename="../../modules/tags/window.py" line="1110"/>
-        <location filename="../../modules/tags/window.py" line="1134"/>
+        <location filename="../../modules/tags/window.py" line="1131"/>
+        <location filename="../../modules/tags/window.py" line="1156"/>
         <source>Annuler la dernière application</source>
         <translation>Son uygulamayı geri al</translation>
     </message>
@@ -6311,7 +6291,7 @@ Tüm kutular varsayılan olarak işaretlidir; gizli ve sistem dosyaları her zam
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="158"/>
-        <location filename="../../modules/tags/window.py" line="589"/>
+        <location filename="../../modules/tags/window.py" line="598"/>
         <source>Aucun fichier.</source>
         <translation>Dosya yok.</translation>
     </message>
@@ -6384,8 +6364,8 @@ Tüm kutular varsayılan olarak işaretlidir; gizli ve sistem dosyaları her zam
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="253"/>
-        <location filename="../../modules/tags/window.py" line="718"/>
-        <location filename="../../modules/tags/window.py" line="903"/>
+        <location filename="../../modules/tags/window.py" line="735"/>
+        <location filename="../../modules/tags/window.py" line="923"/>
         <source>Modifications en attente</source>
         <translation>Bekleyen değişiklikler</translation>
     </message>
@@ -6462,8 +6442,8 @@ Tüm kutular varsayılan olarak işaretlidir; gizli ve sistem dosyaları her zam
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="541"/>
-        <location filename="../../modules/tags/window.py" line="992"/>
-        <location filename="../../modules/tags/window.py" line="1098"/>
+        <location filename="../../modules/tags/window.py" line="1012"/>
+        <location filename="../../modules/tags/window.py" line="1119"/>
         <source>ExifTool introuvable</source>
         <translation>Exif Aracı bulunamadı</translation>
     </message>
@@ -6492,121 +6472,121 @@ Les fichiers ne seront pas modifiés. {count} modification(s) en attente seront 
 Dosyalar değiştirilmeyecektir. {count} bekleyen değişiklik(ler) de atılacak.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="599"/>
+        <location filename="../../modules/tags/window.py" line="608"/>
         <source>Non modifiable ici</source>
         <translation>Burada düzenlenemez</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="631"/>
+        <location filename="../../modules/tags/window.py" line="637"/>
         <source>{count} fichier(s) dans la liste, aucun sélectionné.</source>
         <translation>{count} dosya listede, hiçbiri seçilmedi.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="640"/>
+        <location filename="../../modules/tags/window.py" line="646"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>{count} seçili dosya(lar)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="641"/>
+        <location filename="../../modules/tags/window.py" line="647"/>
         <source> : édition par lot.</source>
         <translation> : toplu düzenleme.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1135"/>
+        <location filename="../../modules/tags/window.py" line="1157"/>
         <source>La sauvegarde d&apos;annulation de ce lot est conservée pour réessayer plus tard. Voulez-vous l&apos;abandonner pour permettre d&apos;annuler les applications précédentes ? Les fichiers non restaurés ne seront pas remis dans leur état antérieur.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu toplu işlemin geri alma yedeği daha sonra yeniden denemek için saklanır. Önceki uygulamaları geri alabilmek için yedekten vazgeçmek ister misiniz? Geri yüklenmeyen dosyalar önceki durumlarına döndürülmez.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1142"/>
+        <location filename="../../modules/tags/window.py" line="1164"/>
         <source>Abandon de la sauvegarde impossible : {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Yedekten vazgeçilemiyor: {error}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1145"/>
+        <location filename="../../modules/tags/window.py" line="1167"/>
         <source>Sauvegarde d&apos;annulation abandonnée.</source>
-        <translation type="unfinished"></translation>
+        <translation>Geri alma yedeğinden vazgeçildi.</translation>
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="177"/>
-        <location filename="../../modules/tags/window.py" line="673"/>
+        <location filename="../../modules/tags/window.py" line="681"/>
         <source>En attente</source>
         <translation>beklemede</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="673"/>
+        <location filename="../../modules/tags/window.py" line="681"/>
         <source>Lecture seule</source>
         <translation>Salt okunur</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="681"/>
+        <location filename="../../modules/tags/window.py" line="689"/>
         <source>{name} — {count} tag(s)</source>
         <translation>{name} — {count} etiket(ler)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="715"/>
+        <location filename="../../modules/tags/window.py" line="732"/>
         <source>Des modifications sont en attente pour {count} fichier(s) cible(s). Appliquez-les ou retirez-les avant de modifier une autre sélection.</source>
         <translation>{count} hedef dosyası/dosyaları için değişiklikler beklemede. Başka bir seçimi düzenlemeden önce bunları uygulayın veya kaldırın.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="780"/>
+        <location filename="../../modules/tags/window.py" line="800"/>
         <source>Aucun fichier sélectionné.</source>
         <translation>Hiçbir dosya seçilmedi.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="806"/>
+        <location filename="../../modules/tags/window.py" line="826"/>
         <source>Modification refusée</source>
         <translation>Değişiklik reddedildi</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="818"/>
+        <location filename="../../modules/tags/window.py" line="838"/>
         <source>Modifier la valeur</source>
         <translation>Değeri değiştir</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="844"/>
-        <location filename="../../modules/tags/window.py" line="859"/>
+        <location filename="../../modules/tags/window.py" line="864"/>
+        <location filename="../../modules/tags/window.py" line="879"/>
         <source>Suppression refusée</source>
         <translation>Silme reddedildi</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="860"/>
+        <location filename="../../modules/tags/window.py" line="880"/>
         <source>{count} tag(s) en lecture seule ou binaires n&apos;ont pas été retenus : seuls les tags EXIF, IPTC et XMP sont modifiables.</source>
         <translation>{count} salt okunur veya ikili etiket(ler) korunmamıştır: yalnızca EXIF, IPTC ve XMP etiketleri değiştirilebilir.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="874"/>
-        <location filename="../../modules/tags/window.py" line="1011"/>
+        <location filename="../../modules/tags/window.py" line="894"/>
+        <location filename="../../modules/tags/window.py" line="1031"/>
         <source>Aucun fichier modifiable sélectionné pour ces modifications.</source>
         <translation>Bu düzenlemeler için düzenlenebilir dosya seçilmedi.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="875"/>
+        <location filename="../../modules/tags/window.py" line="895"/>
         <source>Aucun fichier cible</source>
         <translation>Hedef dosya yok</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="893"/>
-        <location filename="../../modules/tags/window.py" line="1019"/>
+        <location filename="../../modules/tags/window.py" line="913"/>
+        <location filename="../../modules/tags/window.py" line="1039"/>
         <source>… et {count} autre(s)</source>
         <translation>…ve {count} diğer(ler)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="895"/>
+        <location filename="../../modules/tags/window.py" line="915"/>
         <source>Fichiers cibles ({count}) : {names}</source>
         <translation>Hedef dosyalar ({count}): {names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="902"/>
+        <location filename="../../modules/tags/window.py" line="922"/>
         <source>Modifications en attente ({count})</source>
         <translation>Bekleyen Değişiklikler ({count})</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="932"/>
+        <location filename="../../modules/tags/window.py" line="952"/>
         <source>Supprimer toutes les métadonnées</source>
         <translation>Tüm meta verileri kaldır</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="933"/>
+        <location filename="../../modules/tags/window.py" line="953"/>
         <source>Cette modification supprimera TOUTES les métadonnées modifiables (EXIF, IPTC, XMP) des fichiers sélectionnés au moment de « Appliquer les modifications ».
 
 Elle reste annulable avec « Annuler la dernière application » (hors valeurs binaires).
@@ -6619,119 +6599,119 @@ Yine de “Son uygulamayı iptal et” ile iptal edilebilir (binary değerler ha
 Bekleyen bu değişiklik eklensin mi?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="944"/>
+        <location filename="../../modules/tags/window.py" line="964"/>
         <source>Définir la date de prise de vue</source>
         <translation>Çekim tarihini ayarlayın</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="944"/>
+        <location filename="../../modules/tags/window.py" line="964"/>
         <source>Date (AAAA-MM-JJ HH:MM:SS) :</source>
         <translation>Tarih (YYYY-AA-GG SS:DD:SS):</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="951"/>
+        <location filename="../../modules/tags/window.py" line="971"/>
         <source>Date invalide</source>
         <translation>Geçersiz tarih</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="992"/>
+        <location filename="../../modules/tags/window.py" line="1012"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>ExifTool olmadan başvuru yapılamaz.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="995"/>
+        <location filename="../../modules/tags/window.py" line="1015"/>
         <source>Rien à appliquer</source>
         <translation>Uygulanacak hiçbir şey yok</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="995"/>
+        <location filename="../../modules/tags/window.py" line="1015"/>
         <source>Aucune modification en attente.</source>
         <translation>Bekleyen değişiklik yok.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1013"/>
+        <location filename="../../modules/tags/window.py" line="1033"/>
         <source>Sélectionnez au moins un fichier modifiable dans la liste.</source>
         <translation>Listeden en az bir düzenlenebilir dosya seçin.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1014"/>
+        <location filename="../../modules/tags/window.py" line="1034"/>
         <source>Aucun fichier</source>
         <translation>Dosya yok</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1020"/>
+        <location filename="../../modules/tags/window.py" line="1040"/>
         <source>{changes} modification(s) vont être écrites dans {files} fichier(s) :
 {names}</source>
         <translation>{changes} değişiklikleri {files} dosyalarına yazılacaktır:
 {names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1023"/>
+        <location filename="../../modules/tags/window.py" line="1043"/>
         <source>Attention : TOUTES les métadonnées modifiables seront supprimées.</source>
         <translation>Uyarı: TÜM düzenlenebilir meta veriler silinecek.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1025"/>
+        <location filename="../../modules/tags/window.py" line="1045"/>
         <source>{count} fichier(s) non modifiable(s) seront ignorés.</source>
         <translation>{count} düzenlenemeyen dosya(lar) göz ardı edilecek.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1026"/>
+        <location filename="../../modules/tags/window.py" line="1046"/>
         <source>L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
         <translation>Geri alma işlemine izin vermek için önceki durum kaydedilir.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1028"/>
+        <location filename="../../modules/tags/window.py" line="1048"/>
         <source>Une copie « _original » de chaque fichier sera conservée.</source>
         <translation>Her dosyanın “_original” bir kopyası saklanacaktır.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1029"/>
+        <location filename="../../modules/tags/window.py" line="1049"/>
         <source>Continuer ?</source>
         <translation>Devam etmek ?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1130"/>
+        <location filename="../../modules/tags/window.py" line="1152"/>
         <source>{count} fichier(s) non restauré(s) : voir le journal.</source>
         <translation>{count} depolanmamış dosya(lar): günlüğe bakın.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="999"/>
+        <location filename="../../modules/tags/window.py" line="1019"/>
         <source>Modifications refusées</source>
         <translation>Değişiklikler reddedildi</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1030"/>
+        <location filename="../../modules/tags/window.py" line="1050"/>
         <source>Confirmer l&apos;application</source>
         <translation>Başvuruyu onayla</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1061"/>
+        <location filename="../../modules/tags/window.py" line="1082"/>
         <source>Lot partiel : {done} / {total} fichier(s) modifié(s). Les modifications en attente restent liées aux {left} fichier(s) restant(s).</source>
         <translation>Kısmi toplu iş: {done} / {total} değiştirilmiş dosya(lar). Bekleyen değişiklikler kalan {left} dosyasına/dosyalarına bağlı kalır.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1098"/>
+        <location filename="../../modules/tags/window.py" line="1119"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>ExifTool olmadan geri alınamaz.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1103"/>
+        <location filename="../../modules/tags/window.py" line="1124"/>
         <source>Rien à annuler</source>
         <translation>İptal edilecek bir şey yok</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1103"/>
+        <location filename="../../modules/tags/window.py" line="1124"/>
         <source>Aucune application à annuler.</source>
         <translation>İptal edilecek uygulama yok.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1111"/>
+        <location filename="../../modules/tags/window.py" line="1132"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>{date}&apos;yi {count} dosyalarına uygulamadan önce durum geri yüklensin mi?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="817"/>
+        <location filename="../../modules/tags/window.py" line="837"/>
         <source>Un élément par ligne (les virgules sont conservées).</source>
         <translation>Satır başına bir öğe (virgüller korunur).</translation>
     </message>
@@ -6739,62 +6719,62 @@ Bekleyen bu değişiklik eklensin mi?</translation>
 <context>
     <name>TakeoutEngine</name>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="470"/>
+        <location filename="../../modules/takeout/engine.py" line="494"/>
         <source>Aucun JSON compagnon trouvé.</source>
         <translation>Tamamlayıcı JSON bulunamadı.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="475"/>
+        <location filename="../../modules/takeout/engine.py" line="499"/>
         <source>JSON illisible : {name}</source>
         <translation>JSON okunamıyor: {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="480"/>
+        <location filename="../../modules/takeout/engine.py" line="504"/>
         <source>Le JSON ne contient ni date ni position.</source>
         <translation>JSON tarih veya konum içermiyor.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="486"/>
+        <location filename="../../modules/takeout/engine.py" line="510"/>
         <source>Appariement incertain : le titre du JSON ne correspond pas au média.</source>
-        <translation type="unfinished"></translation>
+        <translation>Belirsiz eşleşme: JSON başlığı medyayla eşleşmiyor.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="577"/>
+        <location filename="../../modules/takeout/engine.py" line="606"/>
         <source>Fichier introuvable.</source>
         <translation>Dosya bulunamadı.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="579"/>
+        <location filename="../../modules/takeout/engine.py" line="608"/>
         <source>Lien symbolique ou fichier spécial refusé : aucune écriture.</source>
         <translation>Sembolik bağlantı veya özel dosya reddedildi: yazma yapılmadı.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="583"/>
+        <location filename="../../modules/takeout/engine.py" line="612"/>
         <source>Dossier en lecture seule : aucune écriture.</source>
         <translation>Salt okunur klasör: yazma yapılmadı.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="589"/>
+        <location filename="../../modules/takeout/engine.py" line="618"/>
         <source>Espace disque insuffisant pour réécrire le fichier.</source>
         <translation>Dosyayı yeniden yazmak için yeterli disk alanı yok.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="670"/>
+        <location filename="../../modules/takeout/engine.py" line="699"/>
         <source>Format non modifiable ici : seule la date du fichier est mise à jour.</source>
         <translation>Biçim burada değiştirilemez: yalnızca dosya tarihi güncellenir.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="688"/>
+        <location filename="../../modules/takeout/engine.py" line="730"/>
         <source>Date déjà présente : conservée.</source>
         <translation>Tarih zaten mevcut: korundu.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="695"/>
+        <location filename="../../modules/takeout/engine.py" line="737"/>
         <source>Certaines dates déjà présentes : conservées.</source>
         <translation>Bazı tarihler zaten mevcut: korundu.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="704"/>
+        <location filename="../../modules/takeout/engine.py" line="746"/>
         <source>Position déjà présente : conservée.</source>
         <translation>Konum zaten mevcut: korundu.</translation>
     </message>
@@ -6802,340 +6782,340 @@ Bekleyen bu değişiklik eklensin mi?</translation>
 <context>
     <name>TakeoutWindow</name>
     <message>
-        <location filename="../../modules/takeout/window.py" line="204"/>
+        <location filename="../../modules/takeout/window.py" line="207"/>
         <source>Fichier</source>
         <translation>Dosya</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="205"/>
+        <location filename="../../modules/takeout/window.py" line="208"/>
         <source>JSON</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="132"/>
-        <location filename="../../modules/takeout/window.py" line="206"/>
+        <location filename="../../modules/takeout/window.py" line="135"/>
+        <location filename="../../modules/takeout/window.py" line="209"/>
         <source>Date de prise de vue</source>
         <translation>Çekim tarihi</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="207"/>
+        <location filename="../../modules/takeout/window.py" line="210"/>
         <source>Position</source>
         <translation>Konum</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="208"/>
+        <location filename="../../modules/takeout/window.py" line="211"/>
         <source>État</source>
         <translation>Durum</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="209"/>
+        <location filename="../../modules/takeout/window.py" line="212"/>
         <source>Détail</source>
         <translation>Detay</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="29"/>
+        <location filename="../../modules/takeout/window.py" line="31"/>
         <source>Prêt</source>
         <translation>Hazır</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="30"/>
+        <location filename="../../modules/takeout/window.py" line="32"/>
         <source>Sans JSON</source>
         <translation>JSON olmadan</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="31"/>
+        <location filename="../../modules/takeout/window.py" line="33"/>
         <source>JSON sans date ni GPS</source>
         <translation>Tarih veya GPS olmadan JSON</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="32"/>
+        <location filename="../../modules/takeout/window.py" line="34"/>
         <source>JSON illisible</source>
         <translation>JSON okunamıyor</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="33"/>
+        <location filename="../../modules/takeout/window.py" line="35"/>
         <source>Mis à jour</source>
         <translation>Güncellendi</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="34"/>
+        <location filename="../../modules/takeout/window.py" line="36"/>
         <source>Déjà renseigné</source>
         <translation>Zaten bilgilendirildim</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="35"/>
+        <location filename="../../modules/takeout/window.py" line="37"/>
         <source>Date du fichier seule</source>
         <translation>Yalnızca dosya tarihi</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="36"/>
+        <location filename="../../modules/takeout/window.py" line="38"/>
         <source>Erreur</source>
         <translation>Hata</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="72"/>
-        <location filename="../../modules/takeout/window.py" line="632"/>
-        <location filename="../../modules/takeout/window.py" line="649"/>
+        <location filename="../../modules/takeout/window.py" line="75"/>
+        <location filename="../../modules/takeout/window.py" line="676"/>
+        <location filename="../../modules/takeout/window.py" line="695"/>
         <source>Annuler la dernière application</source>
         <translation>Son uygulamayı geri al</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="73"/>
+        <location filename="../../modules/takeout/window.py" line="76"/>
         <source>Rétablit les valeurs d&apos;avant la dernière application de Takeout</source>
         <translation>Paket Servisi&apos;nin son uygulamasından önceki değerleri geri yükler</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="88"/>
+        <location filename="../../modules/takeout/window.py" line="91"/>
         <source>Glissez ici le dossier de l&apos;export Google Photos
 (les médias et leurs fichiers .json)</source>
         <translation>Google Fotoğraflar dışa aktarma klasörünü buraya sürükleyin
 (medya ve .json dosyaları)</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="94"/>
+        <location filename="../../modules/takeout/window.py" line="97"/>
         <source>Afficher :</source>
         <translation>Görüntülemek :</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="96"/>
+        <location filename="../../modules/takeout/window.py" line="99"/>
         <source>Tout</source>
         <translation>Tüm</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="97"/>
+        <location filename="../../modules/takeout/window.py" line="100"/>
         <source>Fichiers prêts</source>
         <translation>Hazır dosyalar</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="98"/>
+        <location filename="../../modules/takeout/window.py" line="101"/>
         <source>Fichiers sans JSON</source>
         <translation>JSON&apos;suz dosyalar</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="99"/>
+        <location filename="../../modules/takeout/window.py" line="102"/>
         <source>Fichiers en erreur</source>
         <translation>Hata dosyaları</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="100"/>
+        <location filename="../../modules/takeout/window.py" line="103"/>
         <source>Fichiers retirés</source>
         <translation>Dosyalar kaldırıldı</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="104"/>
+        <location filename="../../modules/takeout/window.py" line="107"/>
         <source>Retirer la sélection</source>
         <translation>Seçimi kaldır</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="105"/>
+        <location filename="../../modules/takeout/window.py" line="108"/>
         <source>Retire les lignes sélectionnées de la liste, sans modifier les fichiers.</source>
         <translation>Dosyaları değiştirmeden seçilen satırları listeden kaldırır.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="109"/>
+        <location filename="../../modules/takeout/window.py" line="112"/>
         <source>Vider la liste</source>
         <translation>Listeyi temizle</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="110"/>
+        <location filename="../../modules/takeout/window.py" line="113"/>
         <source>Vide la liste et les dossiers analysés, sans modifier les fichiers.</source>
         <translation>Dosyaları değiştirmeden listeyi ve taranan klasörleri boşaltır.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="116"/>
-        <location filename="../../modules/takeout/window.py" line="454"/>
+        <location filename="../../modules/takeout/window.py" line="119"/>
+        <location filename="../../modules/takeout/window.py" line="487"/>
         <source>Aucun fichier : déposez un export Google Photos.</source>
         <translation>Dosya yok: Google Fotoğraflar dışa aktarımını bırakın.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="120"/>
-        <location filename="../../modules/takeout/window.py" line="460"/>
+        <location filename="../../modules/takeout/window.py" line="123"/>
+        <location filename="../../modules/takeout/window.py" line="493"/>
         <source>Aucun dossier analysé.</source>
         <translation>Hiçbir dosya analiz edilmedi.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="129"/>
+        <location filename="../../modules/takeout/window.py" line="132"/>
         <source>Réglages</source>
         <translation>Ayarlar</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="130"/>
+        <location filename="../../modules/takeout/window.py" line="133"/>
         <source>Écrire dans les fichiers</source>
         <translation>Dosyalara yaz</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="133"/>
+        <location filename="../../modules/takeout/window.py" line="136"/>
         <source>Position GPS</source>
         <translation>GPS konumu</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="134"/>
+        <location filename="../../modules/takeout/window.py" line="137"/>
         <source>Écraser les valeurs déjà présentes</source>
         <translation>Zaten mevcut olan değerlerin üzerine yaz</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="135"/>
+        <location filename="../../modules/takeout/window.py" line="138"/>
         <source>Décoché : un fichier qui a déjà une date (ou une position) la garde.</source>
         <translation>İşaretlenmemiş: Zaten bir tarihi (veya konumu) olan bir dosya onu saklar.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="136"/>
+        <location filename="../../modules/takeout/window.py" line="139"/>
         <source>Aligner la date de modification du fichier</source>
         <translation>Dosya değişiklik tarihini hizala</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="137"/>
+        <location filename="../../modules/takeout/window.py" line="140"/>
         <source>Conserver une copie binaire de l&apos;original</source>
         <translation>Orijinalin ikili kopyasını saklayın</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="138"/>
+        <location filename="../../modules/takeout/window.py" line="141"/>
         <source>ExifTool conserve le fichier tel quel sous « nom.ext_original » avant modification. Une copie déjà présente n&apos;est pas remplacée. Cette copie n&apos;est pas supprimée par l&apos;annulation.</source>
         <translation>ExifTool, dosyayı değişiklik yapmadan önce “İsim.ext_original” altında olduğu gibi tutar. Zaten mevcut olan bir kopya değiştirilmez. Bu kopya iptal yoluyla silinmez.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="274"/>
+        <location filename="../../modules/takeout/window.py" line="284"/>
         <source>ExifTool est introuvable : « Démarrer » est désactivé. Indiquez son chemin dans les Préférences.</source>
         <translation>ExifTool bulunamadı: “Başlat” devre dışı. Tercihler&apos;de yolunu belirtin.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="464"/>
+        <location filename="../../modules/takeout/window.py" line="497"/>
         <source>{total} média(s) · {ready} prêt(s) · {done} mis à jour · {unchanged} déjà renseigné(s) · {mtime} date du fichier seule · {nodata} sans date ni position · {nojson} sans JSON · {illisible} JSON illisible · {errors} erreur(s) · {orphans} JSON sans média.</source>
         <translation>{total} ortam(lar) · {ready} hazır(lar) · {done} güncellendi · {unchanged} zaten girildi · Yalnızca {mtime} dosya tarihi · Tarih veya konum olmadan {nodata} · JSON olmadan {nojson} · {illisible} JSON okunamıyor · {errors} hata(lar) · {orphans} JSON yok medya.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="650"/>
+        <location filename="../../modules/takeout/window.py" line="696"/>
         <source>La sauvegarde d&apos;annulation de ce lot est conservée pour réessayer plus tard. Voulez-vous l&apos;abandonner pour permettre d&apos;annuler les applications précédentes ? Les fichiers non restaurés ne seront pas remis dans leur état antérieur.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu toplu işlemin geri alma yedeği daha sonra yeniden denemek için saklanır. Önceki uygulamaları geri alabilmek için yedekten vazgeçmek ister misiniz? Geri yüklenmeyen dosyalar önceki durumlarına döndürülmez.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="657"/>
+        <location filename="../../modules/takeout/window.py" line="703"/>
         <source>Abandon impossible</source>
-        <translation type="unfinished"></translation>
+        <translation>Vazgeçilemiyor</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="658"/>
+        <location filename="../../modules/takeout/window.py" line="704"/>
         <source>Abandon de la sauvegarde impossible : {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Yedekten vazgeçilemiyor: {error}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="141"/>
+        <location filename="../../modules/takeout/window.py" line="144"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Alt klasörleri dahil et</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="148"/>
+        <location filename="../../modules/takeout/window.py" line="151"/>
         <source>Fuseau des dates des images</source>
         <translation>Resim tarih bölgesi</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="150"/>
+        <location filename="../../modules/takeout/window.py" line="153"/>
         <source>UTC (recommandé, identique à Google)</source>
         <translation>UTC (önerilir, Google ile aynıdır)</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="151"/>
+        <location filename="../../modules/takeout/window.py" line="154"/>
         <source>Heure locale de cet ordinateur</source>
         <translation>Bu bilgisayarın yerel saati</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="152"/>
+        <location filename="../../modules/takeout/window.py" line="155"/>
         <source>Google enregistre l&apos;heure en UTC. Le fuseau est aussi écrit dans le fichier (OffsetTime), donc la date reste exacte pour les logiciels qui le lisent. Les vidéos QuickTime sont toujours écrites en UTC.</source>
         <translation>Google zamanı UTC&apos;ye göre kaydeder. Saat dilimi de dosyaya (OffsetTime) yazılır, böylece tarih onu okuyan yazılım için doğru kalır. QuickTime videoları her zaman UTC&apos;de yazılır.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="284"/>
+        <location filename="../../modules/takeout/window.py" line="294"/>
         <source>Importer des fichiers</source>
         <translation>Dosyaları içe aktar</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="292"/>
+        <location filename="../../modules/takeout/window.py" line="302"/>
         <source>Importer le dossier de l&apos;export Google Photos</source>
         <translation>Google Fotoğraflar dışa aktarımından klasörü içe aktar</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="316"/>
+        <location filename="../../modules/takeout/window.py" line="329"/>
         <source>Un traitement est en cours : réessayez dans un instant.</source>
         <translation>İşleme devam ediyor: birazdan tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="331"/>
+        <location filename="../../modules/takeout/window.py" line="344"/>
         <source>Fichier ignoré (format non pris en charge) : {name}</source>
         <translation>Dosya göz ardı edildi (desteklenmeyen format): {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="446"/>
+        <location filename="../../modules/takeout/window.py" line="479"/>
         <source>Aucun fichier retiré.</source>
         <translation>Hiçbir dosya kaldırılmadı.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="448"/>
+        <location filename="../../modules/takeout/window.py" line="481"/>
         <source>Aucun fichier sans JSON.</source>
         <translation>JSON olmadan dosya yok.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="450"/>
+        <location filename="../../modules/takeout/window.py" line="483"/>
         <source>Aucun fichier prêt.</source>
         <translation>Hazır dosya yok.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="452"/>
+        <location filename="../../modules/takeout/window.py" line="485"/>
         <source>Aucun fichier en erreur.</source>
         <translation>Hatalı dosya yok.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="458"/>
+        <location filename="../../modules/takeout/window.py" line="491"/>
         <source>{n} fichier(s) retiré(s) de la liste.</source>
         <translation>{n} dosya listeden kaldırıldı.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="477"/>
+        <location filename="../../modules/takeout/window.py" line="511"/>
         <source>Aucun JSON compagnon trouvé.</source>
         <translation>Tamamlayıcı JSON bulunamadı.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="479"/>
+        <location filename="../../modules/takeout/window.py" line="513"/>
         <source>Le JSON ne contient ni date ni position.</source>
         <translation>JSON tarih veya konum içermiyor.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="482"/>
+        <location filename="../../modules/takeout/window.py" line="516"/>
         <source>JSON illisible : {name}</source>
         <translation>JSON okunamıyor: {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="560"/>
-        <location filename="../../modules/takeout/window.py" line="619"/>
+        <location filename="../../modules/takeout/window.py" line="604"/>
+        <location filename="../../modules/takeout/window.py" line="663"/>
         <source>ExifTool introuvable</source>
         <translation>Exif Aracı bulunamadı</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="561"/>
+        <location filename="../../modules/takeout/window.py" line="605"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>ExifTool olmadan başvuru yapılamaz.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="565"/>
+        <location filename="../../modules/takeout/window.py" line="609"/>
         <source>Rien à écrire</source>
         <translation>Yazacak bir şey yok</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="566"/>
+        <location filename="../../modules/takeout/window.py" line="610"/>
         <source>Cochez au moins une option d&apos;écriture.</source>
         <translation>En az bir yazma seçeneğini işaretleyin.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="570"/>
+        <location filename="../../modules/takeout/window.py" line="614"/>
         <source>Rien à appliquer</source>
         <translation>Uygulanacak hiçbir şey yok</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="571"/>
+        <location filename="../../modules/takeout/window.py" line="615"/>
         <source>Aucun média prêt : ajoutez un dossier d&apos;export.</source>
         <translation>Ortam hazır değil: bir dışa aktarma klasörü ekleyin.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="574"/>
+        <location filename="../../modules/takeout/window.py" line="618"/>
         <source>Les dates et positions de {count} fichier(s) vont être écrites dans les fichiers eux-mêmes.
 
 L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
@@ -7144,42 +7124,42 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 Geri alma işlemine izin vermek için önceki durum kaydedilir.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="578"/>
+        <location filename="../../modules/takeout/window.py" line="622"/>
         <source>Une copie binaire de chaque original sera conservée à côté du fichier.</source>
         <translation>Her orijinalin ikili bir kopyası dosyanın yanında saklanacaktır.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="582"/>
+        <location filename="../../modules/takeout/window.py" line="626"/>
         <source>Attention : {count} fichier(s) RAW seront modifiés sur place sans copie binaire. Cochez « Conserver une copie binaire de l&apos;original » pour garder l&apos;original.</source>
         <translation>Uyarı: {count} RAW dosyaları ikili kopya olmadan yerinde değiştirilecektir. Orijinali saklamak için &quot;Orijinalin ikili kopyasını sakla&quot; seçeneğini işaretleyin.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="585"/>
+        <location filename="../../modules/takeout/window.py" line="629"/>
         <source>Continuer ?</source>
         <translation>Devam etmek ?</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="586"/>
+        <location filename="../../modules/takeout/window.py" line="630"/>
         <source>Confirmer l&apos;application</source>
         <translation>Başvuruyu onayla</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="620"/>
+        <location filename="../../modules/takeout/window.py" line="664"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>ExifTool olmadan geri alınamaz.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="625"/>
+        <location filename="../../modules/takeout/window.py" line="669"/>
         <source>Rien à annuler</source>
         <translation>İptal edilecek bir şey yok</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="626"/>
+        <location filename="../../modules/takeout/window.py" line="670"/>
         <source>Aucune application à annuler.</source>
         <translation>İptal edilecek uygulama yok.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="633"/>
+        <location filename="../../modules/takeout/window.py" line="677"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>{date}&apos;yi {count} dosyalarına uygulamadan önce durum geri yüklensin mi?</translation>
     </message>
@@ -7442,31 +7422,31 @@ Geri alma işlemine izin vermek için önceki durum kaydedilir.</translation>
 <context>
     <name>UndoWorker</name>
     <message>
-        <location filename="../../modules/dedup/workers.py" line="177"/>
+        <location filename="../../modules/dedup/workers.py" line="184"/>
         <source>Restauration depuis le journal…</source>
         <translation>Günlükten geri yükleniyor…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="78"/>
-        <location filename="../../modules/dedup/workers.py" line="192"/>
+        <location filename="../../core/history.py" line="80"/>
+        <location filename="../../modules/dedup/workers.py" line="199"/>
         <source>{restored} fichier(s) restauré(s), {skipped} ignoré(s), {errors} erreur(s)</source>
         <translation>{restored} dosya geri yüklendi, {skipped} atlandı, {errors} hata</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="80"/>
-        <location filename="../../modules/rename/workers.py" line="347"/>
-        <location filename="../../modules/rename/workers.py" line="361"/>
-        <location filename="../../modules/rename/workers.py" line="368"/>
-        <location filename="../../modules/tags/workers.py" line="968"/>
-        <location filename="../../modules/takeout/workers.py" line="623"/>
+        <location filename="../../core/history.py" line="82"/>
+        <location filename="../../modules/rename/workers.py" line="373"/>
+        <location filename="../../modules/rename/workers.py" line="382"/>
+        <location filename="../../modules/rename/workers.py" line="389"/>
+        <location filename="../../modules/tags/workers.py" line="1267"/>
+        <location filename="../../modules/takeout/workers.py" line="624"/>
         <source>{ok} fichier(s) restauré(s), {errors} erreur(s)</source>
         <translation>{ok} dosya geri yüklendi, {errors} hata</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="81"/>
-        <location filename="../../modules/tags/workers.py" line="894"/>
-        <location filename="../../modules/tags/workers.py" line="900"/>
-        <location filename="../../modules/tags/workers.py" line="912"/>
+        <location filename="../../core/history.py" line="83"/>
+        <location filename="../../modules/tags/workers.py" line="1176"/>
+        <location filename="../../modules/tags/workers.py" line="1182"/>
+        <location filename="../../modules/tags/workers.py" line="1195"/>
         <source>Aucune sauvegarde d&apos;annulation exploitable</source>
         <translation>Kullanılabilir geri alma yedeği yok</translation>
     </message>
@@ -7474,27 +7454,27 @@ Geri alma işlemine izin vermek için önceki durum kaydedilir.</translation>
 <context>
     <name>Units</name>
     <message>
-        <location filename="../../core/fsutil.py" line="40"/>
+        <location filename="../../core/fsutil.py" line="41"/>
         <source>o</source>
         <translation>B</translation>
     </message>
     <message>
-        <location filename="../../core/fsutil.py" line="41"/>
+        <location filename="../../core/fsutil.py" line="42"/>
         <source>Ko</source>
         <translation>KB</translation>
     </message>
     <message>
-        <location filename="../../core/fsutil.py" line="42"/>
+        <location filename="../../core/fsutil.py" line="43"/>
         <source>Mo</source>
         <translation>MB</translation>
     </message>
     <message>
-        <location filename="../../core/fsutil.py" line="43"/>
+        <location filename="../../core/fsutil.py" line="44"/>
         <source>Go</source>
         <translation>GB</translation>
     </message>
     <message>
-        <location filename="../../core/fsutil.py" line="44"/>
+        <location filename="../../core/fsutil.py" line="45"/>
         <source>To</source>
         <translation>TB</translation>
     </message>
@@ -7503,45 +7483,45 @@ Geri alma işlemine izin vermek için önceki durum kaydedilir.</translation>
     <name>UpdateController</name>
     <message>
         <location filename="../../ui/updates_ui.py" line="98"/>
-        <location filename="../../ui/updates_ui.py" line="1604"/>
-        <location filename="../../ui/updates_ui.py" line="1615"/>
-        <location filename="../../ui/updates_ui.py" line="1620"/>
-        <location filename="../../ui/updates_ui.py" line="1700"/>
-        <location filename="../../ui/updates_ui.py" line="1704"/>
+        <location filename="../../ui/updates_ui.py" line="1622"/>
+        <location filename="../../ui/updates_ui.py" line="1633"/>
+        <location filename="../../ui/updates_ui.py" line="1638"/>
+        <location filename="../../ui/updates_ui.py" line="1718"/>
+        <location filename="../../ui/updates_ui.py" line="1722"/>
         <source>Mises à jour</source>
         <translation>Güncellemeler</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1605"/>
+        <location filename="../../ui/updates_ui.py" line="1623"/>
         <source>Azimut utilise maintenant la version {version}.</source>
         <translation>Azimut artık {version} sürümünü kullanıyor.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1616"/>
+        <location filename="../../ui/updates_ui.py" line="1634"/>
         <source>L&apos;installation de la version {version} a échoué : {message}</source>
         <translation>{version} sürümünün yüklenmesi başarısız oldu: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1621"/>
+        <location filename="../../ui/updates_ui.py" line="1639"/>
         <source>L&apos;installation de la version {version} a été lancée.</source>
         <translation>{version} sürümünün yüklenmesi başladı.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1701"/>
+        <location filename="../../ui/updates_ui.py" line="1719"/>
         <source>Aucune mise à jour n&apos;a été retenue : la release publiée a été ignorée (date ou version incohérente).</source>
         <translation>Hiçbir güncelleme kabul edilmedi: yayımlanan sürüm yok sayıldı (tarih veya sürüm tutarsız).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1705"/>
+        <location filename="../../ui/updates_ui.py" line="1723"/>
         <source>Azimut est à jour.</source>
         <translation>Azimut güncel.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="541"/>
-        <location filename="../../ui/updates_ui.py" line="1460"/>
-        <location filename="../../ui/updates_ui.py" line="1508"/>
-        <location filename="../../ui/updates_ui.py" line="1613"/>
-        <location filename="../../ui/updates_ui.py" line="1742"/>
+        <location filename="../../ui/updates_ui.py" line="1478"/>
+        <location filename="../../ui/updates_ui.py" line="1526"/>
+        <location filename="../../ui/updates_ui.py" line="1631"/>
+        <location filename="../../ui/updates_ui.py" line="1760"/>
         <source>Erreur inconnue.</source>
         <translation>Bilinmeyen hata.</translation>
     </message>
@@ -7572,23 +7552,23 @@ Geri alma işlemine izin vermek için önceki durum kaydedilir.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="693"/>
-        <location filename="../../ui/updates_ui.py" line="982"/>
-        <location filename="../../ui/updates_ui.py" line="992"/>
-        <location filename="../../ui/updates_ui.py" line="1031"/>
-        <location filename="../../ui/updates_ui.py" line="1053"/>
-        <location filename="../../ui/updates_ui.py" line="1069"/>
-        <location filename="../../ui/updates_ui.py" line="1089"/>
-        <location filename="../../ui/updates_ui.py" line="1101"/>
-        <location filename="../../ui/updates_ui.py" line="1124"/>
-        <location filename="../../ui/updates_ui.py" line="1134"/>
-        <location filename="../../ui/updates_ui.py" line="1145"/>
-        <location filename="../../ui/updates_ui.py" line="1167"/>
-        <location filename="../../ui/updates_ui.py" line="1180"/>
-        <location filename="../../ui/updates_ui.py" line="1186"/>
-        <location filename="../../ui/updates_ui.py" line="1197"/>
-        <location filename="../../ui/updates_ui.py" line="1206"/>
-        <location filename="../../ui/updates_ui.py" line="1295"/>
-        <location filename="../../ui/updates_ui.py" line="1308"/>
+        <location filename="../../ui/updates_ui.py" line="1000"/>
+        <location filename="../../ui/updates_ui.py" line="1010"/>
+        <location filename="../../ui/updates_ui.py" line="1049"/>
+        <location filename="../../ui/updates_ui.py" line="1071"/>
+        <location filename="../../ui/updates_ui.py" line="1087"/>
+        <location filename="../../ui/updates_ui.py" line="1107"/>
+        <location filename="../../ui/updates_ui.py" line="1119"/>
+        <location filename="../../ui/updates_ui.py" line="1142"/>
+        <location filename="../../ui/updates_ui.py" line="1152"/>
+        <location filename="../../ui/updates_ui.py" line="1163"/>
+        <location filename="../../ui/updates_ui.py" line="1185"/>
+        <location filename="../../ui/updates_ui.py" line="1198"/>
+        <location filename="../../ui/updates_ui.py" line="1204"/>
+        <location filename="../../ui/updates_ui.py" line="1215"/>
+        <location filename="../../ui/updates_ui.py" line="1224"/>
+        <location filename="../../ui/updates_ui.py" line="1313"/>
+        <location filename="../../ui/updates_ui.py" line="1326"/>
         <source>Mise à jour d&apos;Azimut</source>
         <translation>Azimut güncellemesi</translation>
     </message>
@@ -7644,14 +7624,14 @@ Geri alma işlemine izin vermek için önceki durum kaydedilir.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="780"/>
-        <location filename="../../ui/updates_ui.py" line="1384"/>
+        <location filename="../../ui/updates_ui.py" line="1402"/>
         <source>Fermer</source>
         <translation>Kapalı</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="107"/>
         <location filename="../../ui/updates_ui.py" line="801"/>
-        <location filename="../../ui/updates_ui.py" line="1377"/>
+        <location filename="../../ui/updates_ui.py" line="1395"/>
         <source>Ouvrir la page de téléchargement</source>
         <translation>İndirme sayfasını aç</translation>
     </message>
@@ -7667,13 +7647,13 @@ Geri alma işlemine izin vermek için önceki durum kaydedilir.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="532"/>
-        <location filename="../../ui/updates_ui.py" line="1125"/>
+        <location filename="../../ui/updates_ui.py" line="1143"/>
         <source>L&apos;installation n&apos;a pas pu démarrer. Ouvrez le dossier et installez le paquet manuellement.</source>
         <translation>Kurulum başlatılamadı. Klasörü açın ve paketi el ile kurun.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="692"/>
-        <location filename="../../ui/updates_ui.py" line="1347"/>
+        <location filename="../../ui/updates_ui.py" line="1365"/>
         <source>Installer une ancienne version</source>
         <translation>Eski bir sürüm yükle</translation>
     </message>
@@ -7703,109 +7683,109 @@ Geri alma işlemine izin vermek için önceki durum kaydedilir.</translation>
         <translation>İndirme işlemi devam ediyor…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="926"/>
+        <location filename="../../ui/updates_ui.py" line="943"/>
         <source>Téléchargement terminé et vérifié.</source>
         <translation>İndirme tamamlandı ve doğrulandı.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="955"/>
-        <location filename="../../ui/updates_ui.py" line="1306"/>
+        <location filename="../../ui/updates_ui.py" line="973"/>
+        <location filename="../../ui/updates_ui.py" line="1324"/>
         <source>Erreur inconnue.</source>
         <translation>Bilinmeyen hata.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="956"/>
+        <location filename="../../ui/updates_ui.py" line="974"/>
         <source>Téléchargement impossible : {message}</source>
         <translation>İndirilemiyor: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="967"/>
+        <location filename="../../ui/updates_ui.py" line="985"/>
         <source>Téléchargement annulé ; il reprendra à cet endroit.</source>
         <translation>İndirme iptal edildi; bu konumdan devam edecek.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="983"/>
+        <location filename="../../ui/updates_ui.py" line="1001"/>
         <source>Le dossier de téléchargement n&apos;a pas pu être ouvert.</source>
         <translation>İndirme klasörü açılamadı.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="993"/>
-        <location filename="../../ui/updates_ui.py" line="1054"/>
+        <location filename="../../ui/updates_ui.py" line="1011"/>
+        <location filename="../../ui/updates_ui.py" line="1072"/>
         <source>Un traitement est en cours. Terminez-le avant d&apos;installer la mise à jour.</source>
         <translation>Tedavi sürüyor. Güncellemeyi yüklemeden önce işlemi tamamlayın.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1003"/>
+        <location filename="../../ui/updates_ui.py" line="1021"/>
         <source>Vérification du fichier…</source>
         <translation>Dosya kontrol ediliyor…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1032"/>
+        <location filename="../../ui/updates_ui.py" line="1050"/>
         <source>Le fichier téléchargé est incomplet ou a changé. Téléchargez à nouveau la mise à jour.</source>
         <translation>İndirilen dosya eksik veya değiştirilmiş. Güncellemeyi tekrar indirin.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1309"/>
+        <location filename="../../ui/updates_ui.py" line="1327"/>
         <source>L&apos;installation n&apos;a pas pu être terminée : {message}</source>
         <translation>Yükleme tamamlanamadı: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1102"/>
+        <location filename="../../ui/updates_ui.py" line="1120"/>
         <source>L&apos;installation va demander le mot de passe administrateur, remplacer Azimut et le redémarrer. Continuer ?</source>
         <translation>Kurulum yönetici parolasını isteyecek, Azimut&apos;u değiştirecek ve yeniden başlatacak. Devam edilsin mi?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1146"/>
+        <location filename="../../ui/updates_ui.py" line="1164"/>
         <source>L&apos;installeur va s&apos;ouvrir et fermer Azimut. Continuer ?</source>
         <translation>Yükleyici Azimut&apos;yi açıp kapatacaktır. Devam etmek ?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1216"/>
+        <location filename="../../ui/updates_ui.py" line="1234"/>
         <source>Installation de la mise à jour…</source>
         <translation>Güncelleme yükleniyor…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1281"/>
+        <location filename="../../ui/updates_ui.py" line="1299"/>
         <source>Mise à jour installée. Redémarrage…</source>
         <translation>Güncelleme yüklendi. Yeniden başlat…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1296"/>
+        <location filename="../../ui/updates_ui.py" line="1314"/>
         <source>Mise à jour installée. Redémarrez Azimut.</source>
         <translation>Güncelleme yüklendi. Azimut&apos;yi yeniden başlatın.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="524"/>
-        <location filename="../../ui/updates_ui.py" line="1090"/>
-        <location filename="../../ui/updates_ui.py" line="1168"/>
+        <location filename="../../ui/updates_ui.py" line="1108"/>
+        <location filename="../../ui/updates_ui.py" line="1186"/>
         <source>L&apos;installeur n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>Yükleyici açılamadı. Klasörü açın ve manuel olarak başlatın.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="528"/>
-        <location filename="../../ui/updates_ui.py" line="1181"/>
+        <location filename="../../ui/updates_ui.py" line="1199"/>
         <source>Le DMG n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>DMG açılamadı. Klasörü açın ve manuel olarak başlatın.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1070"/>
-        <location filename="../../ui/updates_ui.py" line="1135"/>
+        <location filename="../../ui/updates_ui.py" line="1088"/>
+        <location filename="../../ui/updates_ui.py" line="1153"/>
         <source>Cette version va remplacer Azimut et le redémarrer. Continuer ?</source>
         <translation>Bu sürüm Azimut&apos;u değiştirecek ve yeniden başlatacak. Devam edilsin mi?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1207"/>
+        <location filename="../../ui/updates_ui.py" line="1225"/>
         <source>Fermez Azimut avant de remplacer l&apos;ancienne version.</source>
         <translation>Eski sürümü değiştirmeden önce Azimut&apos;yi kapatın.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="536"/>
-        <location filename="../../ui/updates_ui.py" line="1198"/>
+        <location filename="../../ui/updates_ui.py" line="1216"/>
         <source>Le paquet a été téléchargé. Installez-le avec le centre de logiciels de votre système.</source>
         <translation>Paket indirildi. Sisteminizin yazılım merkeziyle yükleyin.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1187"/>
+        <location filename="../../ui/updates_ui.py" line="1205"/>
         <source>Le paquet va s&apos;ouvrir dans le centre de logiciels. Continuer ?</source>
         <translation>Paket Yazılım Merkezinde açılacaktır. Devam etmek ?</translation>
     </message>
@@ -8327,45 +8307,45 @@ Geri alma işlemine izin vermek için önceki durum kaydedilir.</translation>
 <context>
     <name>VerifyWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="324"/>
+        <location filename="../../modules/convert/workers.py" line="347"/>
         <source>Dossier de sortie introuvable : {path}</source>
         <translation>Çıktı klasörü bulunamadı: {path}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="48"/>
-        <location filename="../../modules/convert/workers.py" line="327"/>
+        <location filename="../../core/history.py" line="50"/>
+        <location filename="../../modules/convert/workers.py" line="350"/>
         <source>Aucun dossier de sortie à vérifier.</source>
         <translation>Denetlenecek çıktı klasörü yok.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="49"/>
-        <location filename="../../modules/convert/workers.py" line="340"/>
+        <location filename="../../core/history.py" line="51"/>
+        <location filename="../../modules/convert/workers.py" line="363"/>
         <source>Aucun dossier de sortie vérifiable (déjà en cours de traitement).</source>
         <translation>Doğrulanabilir çıktı kaydı yok (halihazırda işleniyor).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="346"/>
+        <location filename="../../modules/convert/workers.py" line="369"/>
         <source>Recherche des conversions interrompues…</source>
         <translation>Kesintiye uğrayan dönüştürmeler aranıyor…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="362"/>
+        <location filename="../../modules/convert/workers.py" line="406"/>
         <source>FFprobe introuvable : le contenu des vidéos et des audios n&apos;est pas contrôlé.</source>
         <translation>FFprobe bulunamadı: video ve ses içerikleri denetlenmiyor.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="380"/>
+        <location filename="../../modules/convert/workers.py" line="410"/>
         <source>{count} image(s) dans un format non contrôlable par Pillow : non vérifiée(s).</source>
         <translation>Pillow tarafından kontrol edilemeyen formattaki {count} görüntüsü/görüntüleri: işaretli değil.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="418"/>
+        <location filename="../../modules/convert/workers.py" line="505"/>
         <source>{count} média(s) non contrôlé(s) : FFprobe n&apos;a pas pu être lancé ou a dépassé le délai.</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} medya dosyası kontrol edilmedi: FFprobe başlatılamadı veya zaman aşımına uğradı.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="51"/>
-        <location filename="../../modules/convert/workers.py" line="422"/>
+        <location filename="../../core/history.py" line="53"/>
+        <location filename="../../modules/convert/workers.py" line="509"/>
         <source>{checked} fichier(s) contrôlé(s), {bad} suspect(s).</source>
         <translation>{checked} dosya denetlendi, {bad} şüpheli.</translation>
     </message>
@@ -8373,58 +8353,58 @@ Geri alma işlemine izin vermek için önceki durum kaydedilir.</translation>
 <context>
     <name>VideoPreview</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="656"/>
-        <location filename="../../ui/media_preview.py" line="657"/>
+        <location filename="../../ui/media_preview.py" line="688"/>
+        <location filename="../../ui/media_preview.py" line="689"/>
         <source>Lire ou mettre en pause</source>
         <translation>Oynat veya duraklat</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="660"/>
+        <location filename="../../ui/media_preview.py" line="692"/>
         <source>Position dans le média</source>
         <translation>Medyadaki konum</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="685"/>
+        <location filename="../../ui/media_preview.py" line="717"/>
         <source>Couper ou rétablir le son</source>
         <translation>Sesi kapat veya aç</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="688"/>
-        <location filename="../../ui/media_preview.py" line="695"/>
+        <location filename="../../ui/media_preview.py" line="720"/>
+        <location filename="../../ui/media_preview.py" line="727"/>
         <source>Volume</source>
         <translation>Hacim</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="741"/>
+        <location filename="../../ui/media_preview.py" line="773"/>
         <source>Lecture vidéo indisponible
 (installez PySide6-Addons)</source>
         <translation>Video oynatma kullanılamıyor
 (PySide6-Addons&apos;ı yükleyin)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="786"/>
+        <location filename="../../ui/media_preview.py" line="818"/>
         <source>Chargement…</source>
         <translation>Yükleniyor…</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1004"/>
+        <location filename="../../ui/media_preview.py" line="1038"/>
         <source>Mettre en pause</source>
         <translation>Duraklat</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1004"/>
+        <location filename="../../ui/media_preview.py" line="1038"/>
         <source>Lire</source>
         <translation>Okumak</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1015"/>
+        <location filename="../../ui/media_preview.py" line="1050"/>
         <source>Lecture impossible
 {reason}</source>
         <translation>Okunamıyor
 {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="981"/>
+        <location filename="../../ui/media_preview.py" line="1015"/>
         <source>Aperçu vidéo limité (codec non pris en charge)</source>
         <translation>Sınırlı video önizlemesi (desteklenmeyen kodek)</translation>
     </message>
@@ -8584,12 +8564,12 @@ Geri alma işlemine izin vermek için önceki durum kaydedilir.</translation>
         <translation>bilinmeyen durum</translation>
     </message>
     <message>
-        <location filename="../../ui/table_widgets.py" line="262"/>
+        <location filename="../../ui/table_widgets.py" line="267"/>
         <source>Aucun élément</source>
         <translation>Öğe yok</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="228"/>
+        <location filename="../../ui/media_preview.py" line="229"/>
         <source>{label}
 {name}
 (ffmpeg requis pour l&apos;aperçu)</source>
@@ -8598,7 +8578,7 @@ Geri alma işlemine izin vermek için önceki durum kaydedilir.</translation>
 (önizleme için ffmpeg gereklidir)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="361"/>
+        <location filename="../../ui/media_preview.py" line="359"/>
         <source>PDF
 {name}
 (aperçu indisponible : installez poppler ou Ghostscript)</source>
@@ -8607,14 +8587,14 @@ Geri alma işlemine izin vermek için önceki durum kaydedilir.</translation>
 (önizleme kullanılamıyor: poppler veya Ghostscript&apos;i yükleyin)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="378"/>
+        <location filename="../../ui/media_preview.py" line="390"/>
         <source>Audio
 {name}</source>
         <translation>Ses
 {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="408"/>
+        <location filename="../../ui/media_preview.py" line="420"/>
         <source>Vidéo
 {name}
 (ffmpeg requis pour l&apos;aperçu)</source>
@@ -8623,7 +8603,7 @@ Geri alma işlemine izin vermek için önceki durum kaydedilir.</translation>
 (önizleme için ffmpeg gereklidir)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="430"/>
+        <location filename="../../ui/media_preview.py" line="442"/>
         <source>Vidéo
 {name}
 ({reason})</source>
@@ -8632,7 +8612,7 @@ Geri alma işlemine izin vermek için önceki durum kaydedilir.</translation>
 ({reason})</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="460"/>
+        <location filename="../../ui/media_preview.py" line="472"/>
         <source>Image</source>
         <translation>Resim</translation>
     </message>
@@ -8640,14 +8620,14 @@ Geri alma işlemine izin vermek için önceki durum kaydedilir.</translation>
 <context>
     <name>WriteWorker</name>
     <message>
-        <location filename="../../core/history.py" line="95"/>
-        <location filename="../../modules/tags/workers.py" line="654"/>
+        <location filename="../../core/history.py" line="97"/>
+        <location filename="../../modules/tags/workers.py" line="924"/>
         <source>Modifications refusées : {reason}</source>
         <translation>Değişiklikler reddedildi: {reason}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="96"/>
-        <location filename="../../modules/tags/workers.py" line="695"/>
+        <location filename="../../core/history.py" line="98"/>
+        <location filename="../../modules/tags/workers.py" line="965"/>
         <source>{ok} fichier(s) modifié(s), {errors} erreur(s)</source>
         <translation>{ok} dosya değiştirildi, {errors} hata</translation>
     </message>
@@ -8731,7 +8711,7 @@ Geri alma işlemine izin vermek için önceki durum kaydedilir.</translation>
 <context>
     <name>_TabCloseButton</name>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="1421"/>
+        <location filename="../../launcher/atlas_widgets.py" line="1413"/>
         <source>Fermer l&apos;onglet</source>
         <translation>Sekmeyi kapat</translation>
     </message>

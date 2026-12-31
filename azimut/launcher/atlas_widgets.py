@@ -21,7 +21,7 @@ class _CardMetrics(NamedTuple):
     card_scale: float
     margin_x: int
     margin_y: int
-    tile: int
+    icon_slot: int
     icon_box: int
     icon_px: int
     gap: int
@@ -47,12 +47,11 @@ class ModuleCard(Card):
     CARD_MAX_HEIGHT = 320
     # Largeur de référence au zoom 100 % : les métriques du contenu y valent leur
     # taille de base. Au-delà (grand écran), une carte plus large fait grandir un peu
-    # titre, tuile, marges et interlignes ; en deçà, on ne rapetisse pas sous
+    # titre, icône, marges et interlignes ; en deçà, on ne rapetisse pas sous
     # l'échelle du zoom pour garder le texte lisible.
     BASE_WIDTH = 280
     MAX_CONTENT_SCALE = 1.30
-    TILE_SIZE = 36
-    TILE_BG_TOKEN = "accent_bg"
+    ICON_SLOT = 36
     ICON_TOKEN = "focus"
     ARROW_ICON = "arrow-right"
     # La carte étant survolée longtemps, sa boucle respire plus lentement que les
@@ -82,7 +81,7 @@ class ModuleCard(Card):
         frame = self._frame_factor(zoom)
         self._icon_px = max(1, round(20 * frame))
         self._icon_box = max(1, round(28 * frame))
-        self._tile_side = max(1, round(self.TILE_SIZE * frame))
+        slot_side = max(1, round(self.ICON_SLOT * frame))
         self._arrow_px = max(8, round(14 * frame))
 
         self._icon_base = QPixmap()
@@ -99,21 +98,21 @@ class ModuleCard(Card):
         self.icon_label.setFixedSize(self._icon_box, self._icon_box)
         self.icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.icon_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        # Tuile arrondie autour du pictogramme : elle ancre l'identité de l'outil et
-        # donne à chaque carte le même point d'entrée visuel, quelle que soit sa taille.
-        self.icon_tile = QLabel()
-        self.icon_tile.setFixedSize(self._tile_side, self._tile_side)
-        self.icon_tile.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        tile_layout = QVBoxLayout(self.icon_tile)
-        tile_layout.setContentsMargins(0, 0, 0, 0)
-        tile_layout.setSpacing(0)
-        tile_layout.addWidget(self.icon_label, 0, Qt.AlignmentFlag.AlignCenter)
+        # Emplacement transparent autour du pictogramme : l'icône reste seule, sans
+        # carré ni pastille de fond, et garde le même ancrage dans l'en-tête.
+        self.icon_slot = QWidget()
+        self.icon_slot.setFixedSize(slot_side, slot_side)
+        self.icon_slot.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        slot_layout = QVBoxLayout(self.icon_slot)
+        slot_layout.setContentsMargins(0, 0, 0, 0)
+        slot_layout.setSpacing(0)
+        slot_layout.addWidget(self.icon_label, 0, Qt.AlignmentFlag.AlignCenter)
         self.name_label = QLabel(spec.name)
         self.name_label.setObjectName("ModuleName")
         head = QHBoxLayout()
         head.setContentsMargins(0, 0, 0, 0)
         self._head_layout = head
-        head.addWidget(self.icon_tile, 0, Qt.AlignmentFlag.AlignVCenter)
+        head.addWidget(self.icon_slot, 0, Qt.AlignmentFlag.AlignVCenter)
         head.addWidget(self.name_label, 1)
         self.body_layout.addLayout(head)
 
@@ -240,7 +239,7 @@ class ModuleCard(Card):
                 chip.setToolTip(self.tr("Introuvable : voir « Préférences… » ou le dossier bin/."))
 
     def _apply_icon(self) -> None:
-        """Pictogramme SVG sur une tuile teintée ; un texte (ou emoji) sans SVG correspondant sert de repli."""
+        """Pictogramme SVG seul, sans carré de fond ; un texte (ou emoji) sans SVG correspondant sert de repli."""
         running = self._icon_anim.state() == self._icon_anim.State.Running
         progress = self._icon_progress if running else 0.0
         self._icon_anim.stop()
@@ -339,11 +338,11 @@ class ModuleCard(Card):
 
     @staticmethod
     def _frame_factor(zoom: float) -> float:
-        """Échelle des marges, de la tuile et des interlignes.
+        """Échelle des marges, de l'icône et des interlignes.
 
         En dessous de 100 %, elle suit le zoom pour que la carte reste compacte.
         Au-dessus, elle croît moins vite que le texte (racine carrée du zoom) : à
-        150 %, les marges et la tuile ne prennent pas assez de place pour repousser
+        150 %, les marges et l'icône ne prennent pas assez de place pour repousser
         la carte hors de son format doré.
         """
         zoom = max(0.01, float(zoom))
@@ -375,7 +374,7 @@ class ModuleCard(Card):
                                      round(body_pt * TITLE_SIZE_RATIO, 1)))
         title_font.setWeight(QFont.Weight.DemiBold)
         name_w = QFontMetrics(title_font).horizontalAdvance(self.name_label.text()) + 2
-        head = max(1, round(self.TILE_SIZE * frame)) + max(2, round(12 * frame)) + name_w
+        head = max(1, round(self.ICON_SLOT * frame)) + max(2, round(12 * frame)) + name_w
         tag_font = QFont(self.font())
         tag_font.setPointSizeF(round(body_pt, 1))
         tag_fm = QFontMetrics(tag_font)
@@ -431,7 +430,7 @@ class ModuleCard(Card):
             return max(1, round(base * frame * card_scale))
 
         margin_x, margin_y = px(18), px(12)
-        tile, icon_box, icon_px = px(self.TILE_SIZE), px(28), px(20)
+        icon_slot, icon_box, icon_px = px(self.ICON_SLOT), px(28), px(20)
         gap, head_gap = max(2, px(8)), max(2, px(12))
         arrow = max(8, round(14 * frame))
         floor = point_size_floor(manager.base_point_size())
@@ -446,7 +445,7 @@ class ModuleCard(Card):
         inner = max(1, measure_width - 2 * margin_x)
         chips_w, chips_h, btn_w, _btn_h = self._footer_sizes(gap, arrow)
         wrap = chips_h > 0 and chips_w + gap + btn_w > inner
-        return _CardMetrics(card_scale, margin_x, margin_y, tile, icon_box, icon_px,
+        return _CardMetrics(card_scale, margin_x, margin_y, icon_slot, icon_box, icon_px,
                             gap, head_gap, arrow, body_pt, title_pt, tagline_pt,
                             measure, wrap)
 
@@ -469,7 +468,7 @@ class ModuleCard(Card):
         title_font = QFont(base_font)
         title_font.setPointSizeF(metrics.title_pt)
         title_font.setWeight(QFont.Weight.DemiBold)
-        head_h = max(metrics.tile, QFontMetrics(title_font).height())
+        head_h = max(metrics.icon_slot, QFontMetrics(title_font).height())
         tag_font = QFont(base_font)
         tag_font.setPointSizeF(metrics.tagline_pt)
         tag_w = max(1, min(inner, metrics.measure))
@@ -508,14 +507,12 @@ class ModuleCard(Card):
         self._footer_stack.setSpacing(metrics.gap)
         self._set_footer_wrapped(metrics.wrap)
         self.footer_layout.setSpacing(metrics.gap if metrics.wrap else 0)
-        if self.icon_tile.width() != metrics.tile or self.icon_tile.height() != metrics.tile:
-            self.icon_tile.setFixedSize(metrics.tile, metrics.tile)
-        self._tile_side = metrics.tile
+        if self.icon_slot.width() != metrics.icon_slot or self.icon_slot.height() != metrics.icon_slot:
+            self.icon_slot.setFixedSize(metrics.icon_slot, metrics.icon_slot)
         if self.icon_label.width() != metrics.icon_box or self.icon_label.height() != metrics.icon_box:
             self.icon_label.setFixedSize(metrics.icon_box, metrics.icon_box)
         self._icon_box = metrics.icon_box
         self._icon_px = metrics.icon_px
-        self._style_icon_tile()
         self.name_label.setStyleSheet(
             f"font-size: {metrics.title_pt:g}pt; font-weight: 600;")
         self.tagline_label.setStyleSheet(
@@ -525,11 +522,6 @@ class ModuleCard(Card):
         if refresh_icon or metrics.icon_px != old_icon_px:
             self._apply_icon()
         self.layout().invalidate()
-
-    def _style_icon_tile(self) -> None:
-        radius = max(2, round(self._tile_side * 0.30))
-        self.icon_tile.setStyleSheet(
-            f"background-color: {token(self.TILE_BG_TOKEN)}; border-radius: {radius}px;")
 
     def _set_footer_wrapped(self, wrapped: bool) -> None:
         wrapped = bool(wrapped)

@@ -228,6 +228,8 @@ def test_icon_label_and_chip_mirror_their_icon_and_text_in_rtl(qapp) -> None:
 def test_switch_dark_track_has_a_visible_gradient(qapp) -> None:
     manager = ThemeManager.instance()
     previous = manager.theme()
+    previous_style = manager.style()
+    manager.set_style("basic")
     manager.set_theme("dark")
     try:
         switch = Switch()
@@ -241,6 +243,7 @@ def test_switch_dark_track_has_a_visible_gradient(qapp) -> None:
     finally:
         switch.close()
         manager.set_theme(previous)
+        manager.set_style(previous_style)
 
 
 def test_switch_snaps_when_motion_is_reduced(qapp) -> None:
@@ -408,7 +411,9 @@ def test_segmented_control_track_stands_out_in_dark_theme(qapp) -> None:
     """
     manager = ThemeManager.instance()
     original = manager.theme()
+    original_style = manager.style()
     try:
+        manager.set_style("basic")
         manager.set_theme("dark")
         control = SegmentedControl()
         for text in ("Système", "Sombre", "Clair"):
@@ -424,6 +429,7 @@ def test_segmented_control_track_stands_out_in_dark_theme(qapp) -> None:
         control.close()
     finally:
         manager.set_theme(original)
+        manager.set_style(original_style)
 
 
 def test_segmented_control_has_a_hover_glow(qapp) -> None:
@@ -1207,6 +1213,7 @@ def test_combo_popup_paints_rounded_glass_and_selected_pill(qapp) -> None:
     """Le menu ouvert est une plaque arrondie ; le choix courant est une pastille d'action."""
     previous_qss = qapp.styleSheet()
     manager = ThemeManager.instance()
+    manager.set_style("basic")
     manager.apply(qapp)
     combo = NoWheelComboBox()
     combo.addItems(["Un", "Deux", "Trois"])

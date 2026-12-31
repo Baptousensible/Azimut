@@ -9,7 +9,7 @@ import threading
 from abc import ABC, abstractmethod
 from pathlib import Path
 
-from azimut.core.fsutil import atomic_write_text, document_lock
+from azimut.core.fsutil import atomic_write_bytes, document_lock
 from azimut.core.logs import get_logger
 from azimut.core.paths import user_data_dir
 
@@ -98,21 +98,25 @@ class LocalJsonStorage(StorageBackend):
             raise TypeError("Le document à enregistrer doit être un dictionnaire.")
         text = json.dumps(data, indent=2, ensure_ascii=False, default=str)
         # backslashreplace donne une borne supérieure de surrogatepass (un surrogate
-        # échappé occupe 6 octets au lieu de 3) : un seul encodage suffit.
-        size = len(text.encode("utf-8", errors="backslashreplace"))
+        # échappé occupe 6 octets au lieu de 3) : un seul encodage suffit, et les
+        # mêmes octets sont écrits sans ré-encoder le texte.
+        encoded = text.encode("utf-8", errors="backslashreplace")
+        size = len(encoded)
         if size > MAX_DOCUMENT_BYTES:
             raise OSError(f"document JSON trop volumineux : {size} octets "
                           f"(maximum {MAX_DOCUMENT_BYTES})")
         path = self._file(collection, key)
-        with self._lock:
-            with document_lock(path):
-                atomic_write_text(path, text)
+        # Verrou du document d'abord : attendre un autre processus ne doit pas geler
+        # les lectures et écritures des autres documents via self._lock.
+        with document_lock(path):
+            with self._lock:
+                atomic_write_bytes(path, encoded)
 
     def delete(self, collection: str, key: str) -> None:
         """Supprime le document ; sans effet s'il n'existe pas."""
         path = self._file(collection, key)
-        with self._lock:
-            with document_lock(path):
+        with document_lock(path):
+            with self._lock:
                 try:
                     path.unlink()
                 except FileNotFoundError as exc:

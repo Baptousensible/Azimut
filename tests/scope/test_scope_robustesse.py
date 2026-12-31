@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import time
 import unicodedata
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -270,10 +271,10 @@ def test_rebuild_and_failure_release_models_and_stale_results(qapp, tmp_path):
     tree = ComparisonTree()
     try:
         tree.set_comparison(cmp)
-        old_kind, old_model = tree._kind_model, tree._model
+        old_kind = tree._kind_model
         tree.set_search("x")
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-        assert not isValid(old_kind) and not isValid(old_model)
+        assert not isValid(old_kind)
     finally:
         tree.close()
 
@@ -368,6 +369,8 @@ def test_window_export_handles_a_non_utf8_name(qapp, tmp_path, monkeypatch):
     from azimut.modules.scope import window as scope_window
     from azimut.modules.scope.window import ScopeWindow
 
+    from PySide6.QtTest import QTest
+
     cmp = eng.Comparison(eng.Structure(Path("/mere")), eng.Structure(Path("/fille")),
                          [eng.Row("dossier\udcff", 1, 2)])
     out = tmp_path / "rapport.txt"
@@ -377,6 +380,10 @@ def test_window_export_handles_a_non_utf8_name(qapp, tmp_path, monkeypatch):
         w._cmp = cmp
         w._render()
         w._export()
+        deadline = time.monotonic() + 5
+        while not out.is_file() and time.monotonic() < deadline:
+            qapp.processEvents()
+            QTest.qWait(10)
         assert out.is_file()
         text = out.read_text(encoding="utf-8")
         assert "\ufffd" in text and "\udcff" not in text
@@ -475,7 +482,7 @@ def test_hidden_view_and_base_nodes_are_not_rebuilt_on_each_search(qapp, monkeyp
         return original_build(comparison, only_differences)
 
     monkeypatch.setattr(tv, "_build_nodes", counted_build)
-    for cls, key in ((tv._CompareModel, "cmp"), (tv._KindModel, "kind"), (tv._SideModel, "side")):
+    for cls, key in ((tv._KindModel, "kind"), (tv._SideModel, "side")):
         original_init = cls.__init__
 
         def counted_init(self, *args, _init=original_init, _key=key, **kwargs):
@@ -488,38 +495,38 @@ def test_hidden_view_and_base_nodes_are_not_rebuilt_on_each_search(qapp, monkeyp
     try:
         tree.set_comparison(cmp)
         assert counts["nodes"] == 1
-        assert counts["cmp"] == 1 and counts["kind"] == 1 and counts["side"] == 0
+        assert counts["kind"] == 1 and counts["side"] == 0
         full_nodes = tree._base_nodes(False)
         before_children = [len(node.children) for node in full_nodes]
 
-        counts.update(nodes=0, cmp=0, kind=0, side=0)
+        counts.update(nodes=0, kind=0, side=0)
         tree.set_search("dossier42")
         assert counts["nodes"] == 0              # arbre de base réutilisé
-        assert counts["cmp"] == 1 and counts["kind"] == 1 and counts["side"] == 0
+        assert counts["kind"] == 1 and counts["side"] == 0
         assert [len(node.children) for node in full_nodes] == before_children  # cache intact
         assert tree.folders() == [".", "dossier42"]
 
-        counts.update(nodes=0, cmp=0, kind=0, side=0)
+        counts.update(nodes=0, kind=0, side=0)
         tree.set_search("dossier7")
         assert counts["nodes"] == 0 and counts["kind"] == 1 and counts["side"] == 0
 
-        counts.update(nodes=0, cmp=0, kind=0, side=0)
+        counts.update(nodes=0, kind=0, side=0)
         tree.set_search("")
         assert counts["nodes"] == 0 and counts["kind"] == 1 and counts["side"] == 0
         assert len(tree.folders()) == len(cmp.rows)
 
         # La vue face-à-face n'est construite qu'au passage en mode « folders ».
-        counts.update(nodes=0, cmp=0, kind=0, side=0)
+        counts.update(nodes=0, kind=0, side=0)
         tree.set_tree_mode("folders")
         assert counts["nodes"] == 0 and counts["side"] == 2 and counts["kind"] == 0
-        counts.update(nodes=0, cmp=0, kind=0, side=0)
+        counts.update(nodes=0, kind=0, side=0)
         tree.set_search("dossier42")
         assert counts["nodes"] == 0 and counts["side"] == 2 and counts["kind"] == 0   # une seule vue reconstruite
 
-        counts.update(nodes=0, cmp=0, kind=0, side=0)
+        counts.update(nodes=0, kind=0, side=0)
         tree.set_search("")
         assert counts["nodes"] == 0 and counts["side"] == 2 and counts["kind"] == 0
-        counts.update(nodes=0, cmp=0, kind=0, side=0)
+        counts.update(nodes=0, kind=0, side=0)
         tree.set_tree_mode("kinds")
         assert counts["nodes"] == 0 and counts["side"] == 0 and counts["kind"] == 1
         assert len(tree.folders()) == len(cmp.rows)
@@ -558,11 +565,6 @@ def test_tooltips_escape_html_from_folder_and_file_names(qapp, tmp_path):
         tree.kind_view.expand(category.index())
         file_tip = model.itemFromIndex(model.index(0, 0, category.index())).toolTip()
         assert file_tip.startswith("<qt>") and file_raw not in file_tip
-
-        compare_tip = tree._model.data(tree._model.folder_index(html_folder),
-                                       Qt.ItemDataRole.ToolTipRole)
-        assert compare_tip.startswith("<qt>") and folder_escaped in compare_tip
-        assert folder_raw not in compare_tip
 
         tree.set_tree_mode("folders")
         left = tree.view.left_view

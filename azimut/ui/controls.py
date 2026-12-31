@@ -895,9 +895,8 @@ class Switch(QAbstractButton):
             painter.setPen(QPen(self._theme_color("border", 0.85 if dark else 0.55), 1.0))
         painter.drawRoundedRect(track.adjusted(0.5, 0.5, -0.5, -0.5), radius - 1.0, radius - 1.0)
         if self.hasFocus() and self.property("keyboardFocus") is True:
-            painter.setPen(QPen(self._theme_color("focus"), 2.0))
-            painter.drawRoundedRect(QRectF(1.0, 1.0, width - 2.0, height - 2.0),
-                                    radius - 1.0, radius - 1.0)
+            neu.paint_focus_ring(painter, QRectF(1.0, 1.0, width - 2.0, height - 2.0),
+                                 radius - 1.0, ink=self._theme_color("focus"))
         painter.end()
 
     def _paint_knob(self, painter: QPainter, q: float, centre_y: float) -> None:
@@ -1212,10 +1211,8 @@ class CheckBox(QCheckBox):
         painter.restore()
 
         if self.hasFocus() and self.property("keyboardFocus"):
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.setPen(QPen(color(token("focus")), 2.0))
             ring = box.adjusted(-1.5, -1.5, 1.5, 1.5)
-            painter.drawRoundedRect(ring, self._radius + 2.0, self._radius + 2.0)
+            neu.paint_focus_ring(painter, ring, self._radius + 2.0, ink=token("focus"))
 
         text_rect = QRectF(box.right() + self._gap, 0.0,
                            max(0.0, self.width() - box.right() - self._gap),
@@ -1577,10 +1574,8 @@ class SegmentedControl(QWidget):
                 painter.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
             painter.setOpacity(1.0)
         if self.hasFocus() and self.property("keyboardFocus") is True:
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.setPen(QPen(color(token("focus")), 2.0))
-            painter.drawRoundedRect(QRectF(1.0, 1.0, self.width() - 2.0, self.height() - 2.0),
-                                    radius - 1.0, radius - 1.0)
+            neu.paint_focus_ring(painter, QRectF(1.0, 1.0, self.width() - 2.0, self.height() - 2.0),
+                                 radius - 1.0, ink=token("focus"))
         painter.end()
 
     def wheelEvent(self, event) -> None:  # noqa: N802

@@ -12,13 +12,13 @@
 <context>
     <name>AnalyzeWorker</name>
     <message>
-        <location filename="../../modules/takeout/workers.py" line="105"/>
+        <location filename="../../modules/takeout/workers.py" line="101"/>
         <source>Recherche des médias et des JSON…</source>
         <translation>Пошук медіафайлів і JSON…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="97"/>
-        <location filename="../../modules/takeout/workers.py" line="137"/>
+        <location filename="../../core/history.py" line="99"/>
+        <location filename="../../modules/takeout/workers.py" line="135"/>
         <source>{media} média(s) : {ready} prêt(s), {no_json} sans JSON, {no_data} sans données ; {orphans} JSON sans média</source>
         <translation>Медіафайлів: {media}; готово: {ready}, без JSON: {no_json}, без даних: {no_data}; JSON без медіа: {orphans}</translation>
     </message>
@@ -34,28 +34,33 @@
 <context>
     <name>ApplyWorker</name>
     <message>
-        <location filename="../../modules/dedup/workers.py" line="143"/>
+        <location filename="../../modules/dedup/workers.py" line="149"/>
         <source>Application des suppressions…</source>
         <translation>Застосування видалень…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="74"/>
-        <location filename="../../modules/dedup/workers.py" line="152"/>
+        <location filename="../../core/history.py" line="76"/>
+        <location filename="../../modules/dedup/workers.py" line="159"/>
         <source>{moved} fichier(s) traité(s), {skipped} ignoré(s), {errors} erreur(s)</source>
         <translation>Оброблено файлів: {moved}, пропущено: {skipped}, помилок: {errors}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="76"/>
-        <location filename="../../modules/rename/workers.py" line="283"/>
-        <location filename="../../modules/rename/workers.py" line="287"/>
+        <location filename="../../core/history.py" line="78"/>
+        <location filename="../../modules/rename/workers.py" line="296"/>
+        <location filename="../../modules/rename/workers.py" line="300"/>
         <source>{ok} fichier(s) renommé(s), {errors} erreur(s)</source>
         <translation>Перейменовано файлів: {ok}, помилок: {errors}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="77"/>
-        <location filename="../../modules/takeout/workers.py" line="233"/>
+        <location filename="../../core/history.py" line="79"/>
+        <location filename="../../modules/takeout/workers.py" line="232"/>
         <source>{ok} fichier(s) mis à jour, {errors} erreur(s)</source>
         <translation>Оновлено файлів: {ok}, помилок: {errors}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/takeout/workers.py" line="230"/>
+        <source>Enregistrement de l&apos;annulation…</source>
+        <translation>Збереження знімка для скасування…</translation>
     </message>
 </context>
 <context>
@@ -112,7 +117,7 @@
         <translation>Журнали та історія</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="1450"/>
+        <location filename="../../launcher/atlas_widgets.py" line="1442"/>
         <source>Ce module n&apos;a pas pu être chargé.</source>
         <translation>Не вдалося завантажити цей модуль.</translation>
     </message>
@@ -322,7 +327,7 @@
 <context>
     <name>BaseWorker</name>
     <message>
-        <location filename="../../core/workers.py" line="566"/>
+        <location filename="../../core/workers.py" line="662"/>
         <source>En attente de mémoire disponible…</source>
         <translation>Очікування доступної пам&apos;яті…</translation>
     </message>
@@ -330,42 +335,42 @@
 <context>
     <name>BinariesTab</name>
     <message>
-        <location filename="../../launcher/dashboard.py" line="268"/>
+        <location filename="../../launcher/dashboard.py" line="275"/>
         <source>Binaire</source>
         <translation>Бінарний</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="269"/>
+        <location filename="../../launcher/dashboard.py" line="276"/>
         <source>Source</source>
         <translation>Джерело</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="270"/>
+        <location filename="../../launcher/dashboard.py" line="277"/>
         <source>Version</source>
         <translation>Версія</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="271"/>
+        <location filename="../../launcher/dashboard.py" line="278"/>
         <source>Chemin</source>
         <translation>Шлях</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="273"/>
+        <location filename="../../launcher/dashboard.py" line="280"/>
         <source>Détecter</source>
         <translation>Виявити</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="302"/>
+        <location filename="../../launcher/dashboard.py" line="309"/>
         <source>Détection en cours…</source>
         <translation>Виявлення…</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="317"/>
+        <location filename="../../launcher/dashboard.py" line="324"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>Виявлення не вдалося (див. журнал).</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="319"/>
+        <location filename="../../launcher/dashboard.py" line="326"/>
         <source>Détection terminée.</source>
         <translation>Виявлення завершено.</translation>
     </message>
@@ -650,102 +655,107 @@
 <context>
     <name>CompareWorker</name>
     <message>
-        <location filename="../../modules/scope/workers.py" line="50"/>
+        <location filename="../../modules/scope/workers.py" line="176"/>
         <source>Analyse de la mère…</source>
         <translation>Аналіз батьківської папки…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="54"/>
+        <location filename="../../modules/scope/workers.py" line="180"/>
         <source>Analyse de la fille…</source>
         <translation>Аналіз дочірньої папки…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="92"/>
-        <location filename="../../modules/scope/workers.py" line="82"/>
+        <location filename="../../core/history.py" line="94"/>
+        <location filename="../../modules/scope/workers.py" line="208"/>
         <source> · contenu vérifié (hors vidéos)</source>
         <translation> · вміст перевірено (без відео)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="245"/>
+        <location filename="../../modules/scope/workers.py" line="399"/>
         <source>Analyse visuelle (images, plus lente)</source>
         <translation>Візуальний аналіз (зображення, повільніше)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="314"/>
+        <location filename="../../modules/scope/workers.py" line="478"/>
         <source>Analyse visuelle des images…</source>
         <translation>Візуальний аналіз зображень…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="243"/>
+        <location filename="../../modules/scope/workers.py" line="397"/>
         <source>Empreintes (fichiers, rapide)</source>
         <translation>Відбитки (файли, швидко)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="69"/>
+        <location filename="../../modules/scope/workers.py" line="195"/>
         <source> · {count} lien(s) symbolique(s) non vérifié(s)</source>
-        <translation type="unfinished"></translation>
+        <translation> · {count} символічне(их) посилання(нь) не перевірено</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="326"/>
+        <location filename="../../modules/scope/workers.py" line="333"/>
+        <source>Extension native en échec pour les empreintes : repli Python fichier par fichier.</source>
+        <translation>Власне розширення не вдалося для відбитків: повернення до Python файл за файлом.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/workers.py" line="491"/>
         <source>Empreintes BLAKE2b : {count} · images analysées : {images}.</source>
         <translation>Відбитки BLAKE2b: {count} · проаналізовано зображень: {images}.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="306"/>
+        <location filename="../../modules/scope/workers.py" line="470"/>
         <source>Empreintes BLAKE2b : {count} · images à comparer visuellement : 0.</source>
         <translation>Відбитки BLAKE2b: {count} · зображень для візуального порівняння: 0.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="89"/>
-        <location filename="../../modules/scope/workers.py" line="75"/>
+        <location filename="../../core/history.py" line="91"/>
+        <location filename="../../modules/scope/workers.py" line="201"/>
         <source> · contenu non vérifié pour {count} fichier(s)</source>
         <translation> · неперевірений вміст файлів {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="85"/>
-        <location filename="../../modules/scope/workers.py" line="89"/>
+        <location filename="../../core/history.py" line="87"/>
+        <location filename="../../modules/scope/workers.py" line="215"/>
         <source>mère {a_files} fichier(s) / {a_folders} dossier(s) · fille {b_files} fichier(s) / {b_folders} dossier(s) · {diffs} dossier(s) différent(s){audit}</source>
         <translation>Батьківська папка: {a_files} файл(ів) / {a_folders} папок · Дочірня папка: {b_files} файл(ів) / {b_folders} папок · {diffs} відмінних папок{audit}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="123"/>
-        <location filename="../../modules/scope/workers.py" line="136"/>
-        <location filename="../../modules/scope/workers.py" line="170"/>
+        <location filename="../../modules/scope/workers.py" line="255"/>
+        <location filename="../../modules/scope/workers.py" line="268"/>
+        <location filename="../../modules/scope/workers.py" line="308"/>
         <source>Empreintes</source>
         <translation>Відбитки</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="304"/>
-        <location filename="../../modules/scope/workers.py" line="313"/>
-        <location filename="../../modules/scope/workers.py" line="316"/>
-        <location filename="../../modules/scope/workers.py" line="333"/>
+        <location filename="../../modules/scope/workers.py" line="468"/>
+        <location filename="../../modules/scope/workers.py" line="477"/>
+        <location filename="../../modules/scope/workers.py" line="480"/>
+        <location filename="../../modules/scope/workers.py" line="498"/>
         <source>Analyse visuelle</source>
         <translation>Візуальний аналіз</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="93"/>
-        <location filename="../../modules/scope/workers.py" line="85"/>
+        <location filename="../../core/history.py" line="95"/>
+        <location filename="../../modules/scope/workers.py" line="211"/>
         <source> · contenu vérifié</source>
         <translation> · вміст перевірено</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="91"/>
+        <location filename="../../core/history.py" line="93"/>
         <source> · contenu non vérifié pour {count}</source>
         <translation> · вміст не перевірено для {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="100"/>
+        <location filename="../../modules/scope/workers.py" line="226"/>
         <source>Calcul des empreintes (lecture seule)…</source>
         <translation>Обчислення відбитків (лише читання)…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/workers.py" line="225"/>
-        <location filename="../../modules/scope/workers.py" line="342"/>
+        <location filename="../../modules/scope/workers.py" line="350"/>
+        <location filename="../../modules/scope/workers.py" line="507"/>
         <source>Fichier illisible, contenu non vérifié : {path} ({error})</source>
         <translation>Непрочитний файл, вміст не перевірено: {path} ({error})</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="83"/>
+        <location filename="../../core/history.py" line="85"/>
         <source>mère {a_files} / {a_folders} · fille {b_files} / {b_folders} · {diffs}{audit}</source>
         <translation>батько {a_files} / {a_folders} · дочірній {b_files} / {b_folders} · {diffs}{audit}</translation>
     </message>
@@ -1223,24 +1233,28 @@ Chaque segment est proportionnel au nombre de fichiers à traiter.</source>
         <source>
 
 {count} média(s) non contrôlé(s) : FFprobe n&apos;a pas pu les analyser.</source>
-        <translation type="unfinished"></translation>
+        <translation>
+
+{count} медіафайл(ів) не перевірено: FFprobe не зміг їх проаналізувати.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="2245"/>
         <source>
 
 {count} fichier(s) non contrôlé(s) : {images} image(s) non lisible(s) par Pillow et {media} média(s) non analysé(s) par FFprobe.</source>
-        <translation type="unfinished"></translation>
+        <translation>
+
+{count} файл(ів) не перевірено: {images} зображення(нь) не читається через Pillow і {media} медіафайл(ів) не проаналізовано через FFprobe.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="2254"/>
         <source>Vérification : aucun fichier contrôlé ; {count} média(s) non contrôlé(s).</source>
-        <translation type="unfinished"></translation>
+        <translation>Перевірка: жоден файл не перевірено; {count} медіафайл(ів) не перевірено.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="2257"/>
         <source>Vérification : aucun fichier contrôlé ; {count} fichier(s) non contrôlé(s) ({images} image(s), {media} média(s)).</source>
-        <translation type="unfinished"></translation>
+        <translation>Перевірка: жоден файл не перевірено; {count} файл(ів) не перевірено ({images} зображення(нь), {media} медіафайл(ів)).</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="2262"/>
@@ -1548,7 +1562,7 @@ La conversion peut échouer ou laisser des fichiers incomplets. Continuer ?</sou
     <message>
         <location filename="../../modules/convert/window.py" line="2267"/>
         <source>Aucun fichier n&apos;a pu être contrôlé.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося перевірити жодного файлу.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="2268"/>
@@ -1556,7 +1570,10 @@ La conversion peut échouer ou laisser des fichiers incomplets. Continuer ?</sou
 
 Dossier(s) :
 {paths}</source>
-        <translation type="unfinished"></translation>
+        <translation>
+
+Папка(и):
+{paths}</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="2272"/>
@@ -1646,126 +1663,136 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>ConvertWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="639"/>
+        <location filename="../../modules/convert/workers.py" line="793"/>
         <source>Copies</source>
         <translation>Копії</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="639"/>
+        <location filename="../../modules/convert/workers.py" line="793"/>
         <source>Images</source>
         <translation>Зображення</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="640"/>
+        <location filename="../../modules/convert/workers.py" line="794"/>
         <source>Audios</source>
         <translation>Аудіо</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="640"/>
+        <location filename="../../modules/convert/workers.py" line="794"/>
         <source>Vidéos</source>
         <translation>Відео</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="691"/>
+        <location filename="../../modules/convert/workers.py" line="847"/>
         <source>Étape {number}/{steps} · {label}</source>
         <translation>Крок {number}/{steps} · {label}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="696"/>
+        <location filename="../../modules/convert/workers.py" line="852"/>
         <source>reste ~{time}</source>
         <translation>залишилося ~{time}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1037"/>
+        <location filename="../../modules/convert/workers.py" line="1212"/>
         <source>Vérification des fichiers déjà au format…</source>
-        <translation type="unfinished"></translation>
+        <translation>Перевірка файлів, які вже мають цільовий формат…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1041"/>
+        <location filename="../../modules/convert/workers.py" line="1234"/>
         <source>Vérification des fichiers déjà au format : {done}/{total}</source>
-        <translation type="unfinished"></translation>
+        <translation>Перевірка файлів, які вже мають цільовий формат: {done}/{total}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="52"/>
-        <location filename="../../modules/convert/workers.py" line="762"/>
+        <location filename="../../modules/convert/workers.py" line="1259"/>
+        <source>Analyse des JSON Takeout…</source>
+        <translation>Аналіз файлів JSON Takeout…</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/workers.py" line="1275"/>
+        <source>Analyse des JSON Takeout : {done} JSON…</source>
+        <translation>Аналіз файлів JSON Takeout: {done} JSON…</translation>
+    </message>
+    <message>
+        <location filename="../../core/history.py" line="54"/>
+        <location filename="../../modules/convert/workers.py" line="918"/>
         <source>Conversion impossible : {reason}</source>
         <translation>Не вдалося конвертувати: {reason}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="888"/>
+        <location filename="../../modules/convert/workers.py" line="1059"/>
         <source>Parallélisme : copies {copy} · images {image} · audios {audio} · vidéos {video} fichier(s) à la fois.</source>
         <translation>Паралелізм: копій {copy} · зображень {image} · аудіо {audio} · відео {video} одночасно.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="891"/>
+        <location filename="../../modules/convert/workers.py" line="1062"/>
         <source>vidéo</source>
         <translation>відео</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="891"/>
+        <location filename="../../modules/convert/workers.py" line="1062"/>
         <source>image</source>
         <translation>зображення</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="896"/>
+        <location filename="../../modules/convert/workers.py" line="1067"/>
         <source>Parallélisme {kind} : {count} × {threads} threads pour {cpus} cœur(s) ; réduisez le nombre de fichiers simultanés ou le réglage Threads pour éviter la surcharge.</source>
         <translation>Паралелізм {kind}: {count} × {threads} потоків на {cpus} ядер; зменште кількість одночасних файлів або налаштування «Потоки», щоб уникнути перевантаження.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="907"/>
+        <location filename="../../modules/convert/workers.py" line="1080"/>
         <source>Étape {number}/{steps} : {label} ({count} fichier(s), {parallel} en parallèle).</source>
         <translation>Крок {number}/{steps}: {label} (файлів: {count}, паралельно: {parallel}).</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="53"/>
-        <location filename="../../modules/convert/workers.py" line="933"/>
+        <location filename="../../core/history.py" line="55"/>
+        <location filename="../../modules/convert/workers.py" line="1108"/>
         <source>{ok} converti(s), {copied} copié(s), {kept} source(s) conservée(s), {skipped} déjà converti(s), {unsupported} non pris en charge, {errors} erreur(s) ; gain : {gain}</source>
         <translation>Перетворено: {ok}, скопійовано: {copied}, вихідних збережено: {kept}, вже перетворено: {skipped}, не підтримується: {unsupported}, помилок: {errors}; виграш: {gain}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="57"/>
-        <location filename="../../modules/convert/workers.py" line="941"/>
+        <location filename="../../core/history.py" line="59"/>
+        <location filename="../../modules/convert/workers.py" line="1116"/>
         <source> ; métadonnées Takeout : {ok}, sans JSON : {missing}</source>
         <translation> ; метадані Takeout: {ok}, без JSON: {missing}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="59"/>
-        <location filename="../../modules/convert/workers.py" line="945"/>
+        <location filename="../../core/history.py" line="61"/>
+        <location filename="../../modules/convert/workers.py" line="1120"/>
         <source> ; JSON Takeout non recopiés : {count}</source>
         <translation> ; JSON Takeout не скопійовано: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="60"/>
-        <location filename="../../modules/convert/workers.py" line="948"/>
+        <location filename="../../core/history.py" line="62"/>
+        <location filename="../../modules/convert/workers.py" line="1123"/>
         <source> ; métadonnées d&apos;origine recopiées : {count}</source>
         <translation> ; вихідних метаданих скопійовано: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="61"/>
-        <location filename="../../modules/convert/workers.py" line="952"/>
+        <location filename="../../core/history.py" line="63"/>
+        <location filename="../../modules/convert/workers.py" line="1127"/>
         <source> ; métadonnées non recopiées : {count}</source>
         <translation> ; метаданих не скопійовано: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="62"/>
-        <location filename="../../modules/convert/workers.py" line="956"/>
+        <location filename="../../core/history.py" line="64"/>
+        <location filename="../../modules/convert/workers.py" line="1131"/>
         <source> ; pistes audio ignorées : {count}</source>
         <translation> ; пропущені звукові доріжки: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="63"/>
-        <location filename="../../modules/convert/workers.py" line="960"/>
+        <location filename="../../core/history.py" line="65"/>
+        <location filename="../../modules/convert/workers.py" line="1135"/>
         <source> ; sous-titres ignorés : {count}</source>
         <translation> ; субтитри ігноруються: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="64"/>
-        <location filename="../../modules/convert/workers.py" line="964"/>
+        <location filename="../../core/history.py" line="66"/>
+        <location filename="../../modules/convert/workers.py" line="1139"/>
         <source> ; champs Takeout non inscriptibles : {count}</source>
         <translation> ; полів Takeout, недоступних для запису: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1105"/>
+        <location filename="../../modules/convert/workers.py" line="1295"/>
         <source>JSON Takeout</source>
         <translation>JSON Takeout</translation>
     </message>
@@ -1773,7 +1800,7 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1932"/>
+        <location filename="../../ui/controls.py" line="1927"/>
         <source>Copié</source>
         <translation>Копія</translation>
     </message>
@@ -1781,12 +1808,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2485"/>
+        <location filename="../../ui/controls.py" line="2480"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Натисніть, щоб запустити через 10 секунд. Натисніть ще раз або утримуйте кнопку, щоб скасувати зворотний відлік.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2684"/>
+        <location filename="../../ui/controls.py" line="2679"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Залишилося часу: {seconds} с</translation>
     </message>
@@ -1807,37 +1834,37 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>Dashboard</name>
     <message>
-        <location filename="../../launcher/dashboard.py" line="46"/>
+        <location filename="../../launcher/dashboard.py" line="47"/>
         <source>Embarqué</source>
         <translation>Вбудований</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="46"/>
+        <location filename="../../launcher/dashboard.py" line="47"/>
         <source>Personnalisé</source>
         <translation>Custom</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="47"/>
+        <location filename="../../launcher/dashboard.py" line="48"/>
         <source>Système</source>
         <translation>система</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="47"/>
+        <location filename="../../launcher/dashboard.py" line="48"/>
         <source>Introuvable</source>
         <translation>Не знайдено</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="349"/>
+        <location filename="../../launcher/dashboard.py" line="356"/>
         <source>Historique des traitements</source>
         <translation>Історія роботи</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="350"/>
+        <location filename="../../launcher/dashboard.py" line="357"/>
         <source>Journal</source>
         <translation>Журнал</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="351"/>
+        <location filename="../../launcher/dashboard.py" line="358"/>
         <source>Binaires</source>
         <translation>Бінарні файли</translation>
     </message>
@@ -1873,44 +1900,44 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>DedupStats</name>
     <message>
-        <location filename="../../core/history.py" line="65"/>
-        <location filename="../../modules/dedup/engine.py" line="260"/>
+        <location filename="../../core/history.py" line="67"/>
+        <location filename="../../modules/dedup/engine.py" line="261"/>
         <source>{count} identique(s)</source>
         <translation>Ідентичних: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="66"/>
-        <location filename="../../modules/dedup/engine.py" line="261"/>
+        <location filename="../../core/history.py" line="68"/>
+        <location filename="../../modules/dedup/engine.py" line="262"/>
         <source>{count} similaire(s)</source>
         <translation>Схожих: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="67"/>
-        <location filename="../../modules/dedup/engine.py" line="264"/>
+        <location filename="../../core/history.py" line="69"/>
+        <location filename="../../modules/dedup/engine.py" line="265"/>
         <source>{count} ignoré(s) (taille)</source>
         <translation>{count} проігноровано (розмір)</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="68"/>
-        <location filename="../../modules/dedup/engine.py" line="267"/>
+        <location filename="../../core/history.py" line="70"/>
+        <location filename="../../modules/dedup/engine.py" line="268"/>
         <source>{count} Live Photo(s)</source>
         <translation>Live Photo: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="69"/>
-        <location filename="../../modules/dedup/engine.py" line="270"/>
+        <location filename="../../core/history.py" line="71"/>
+        <location filename="../../modules/dedup/engine.py" line="271"/>
         <source>{count} modifié(s)</source>
         <translation>Змінених: {count}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="70"/>
-        <location filename="../../modules/dedup/engine.py" line="273"/>
+        <location filename="../../core/history.py" line="72"/>
+        <location filename="../../modules/dedup/engine.py" line="274"/>
         <source>{count} dossier(s) illisible(s)</source>
         <translation>{count} нечитабельні папки</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="71"/>
-        <location filename="../../modules/dedup/engine.py" line="276"/>
+        <location filename="../../core/history.py" line="73"/>
+        <location filename="../../modules/dedup/engine.py" line="277"/>
         <source>{scanned} fichier(s) analysé(s), {groups} groupe(s) ({kinds}), gain libérable : {gain}</source>
         <translation>Проаналізовано файлів: {scanned}, груп: {groups} ({kinds}), виграш для звільнення: {gain}</translation>
     </message>
@@ -1918,12 +1945,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>DedupWindow</name>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1725"/>
+        <location filename="../../modules/dedup/window.py" line="1732"/>
         <source>Choisir le journal d&apos;une quarantaine</source>
         <translation>Вибрати журнал карантину</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1726"/>
+        <location filename="../../modules/dedup/window.py" line="1733"/>
         <source>Journal (journal.csv);;Fichiers CSV (*.csv)</source>
         <translation>Журнал (journal.csv);;Файли CSV (*.csv)</translation>
     </message>
@@ -2037,13 +2064,13 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="59"/>
-        <location filename="../../modules/dedup/window.py" line="858"/>
+        <location filename="../../modules/dedup/window.py" line="862"/>
         <source>Garder</source>
         <translation>Тримайте</translation>
     </message>
     <message>
         <location filename="../../modules/dedup/dedup_widgets.py" line="60"/>
-        <location filename="../../modules/dedup/window.py" line="860"/>
+        <location filename="../../modules/dedup/window.py" line="864"/>
         <source>Supprimer</source>
         <translation>ВИДАЛИТИ</translation>
     </message>
@@ -2124,7 +2151,7 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
     </message>
     <message>
         <location filename="../../modules/dedup/window.py" line="82"/>
-        <location filename="../../modules/dedup/window.py" line="1658"/>
+        <location filename="../../modules/dedup/window.py" line="1665"/>
         <source>Appliquer les modifications</source>
         <translation>Застосувати зміни</translation>
     </message>
@@ -2385,77 +2412,82 @@ Cliquez pour ouvrir ou fermer le cadenas.</source>
         <translation>Виправлення вручну</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="858"/>
+        <location filename="../../modules/dedup/window.py" line="862"/>
         <source>Garder la sélection</source>
         <translation>Зберегти вибір</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="860"/>
+        <location filename="../../modules/dedup/window.py" line="864"/>
         <source>Proposer la sélection à la suppression (Suppr)</source>
         <translation>Запропонувати вибір для видалення (Видалити)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="862"/>
+        <location filename="../../modules/dedup/window.py" line="866"/>
         <source>Tout supprimer</source>
         <translation>Видалити все</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="863"/>
+        <location filename="../../modules/dedup/window.py" line="867"/>
         <source>Proposer tous les fichiers du groupe sélectionné à la suppression (les fichiers protégés sont conservés)</source>
         <translation>Запропонувати всі файли у вибраній групі для видалення (захищені файли зберігаються)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="866"/>
+        <location filename="../../modules/dedup/window.py" line="870"/>
         <source>Garder uniquement celui-ci</source>
         <translation>Залиште тільки це</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="867"/>
+        <location filename="../../modules/dedup/window.py" line="871"/>
         <source>Garder ce fichier, proposer les autres du groupe</source>
         <translation>Збережіть цей файл, запропонуйте іншим з групи</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="869"/>
+        <location filename="../../modules/dedup/window.py" line="873"/>
         <source>Proposition auto pour la sélection</source>
         <translation>Автопропозиція на підбір</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="870"/>
+        <location filename="../../modules/dedup/window.py" line="874"/>
         <source>Appliquer la stratégie choisie à la sélection</source>
         <translation>Застосуйте обрану стратегію до вибору</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1607"/>
+        <location filename="../../modules/dedup/window.py" line="1614"/>
         <source>Les options ou dossiers ont changé depuis l&apos;analyse : relancez l&apos;analyse pour des résultats à jour.</source>
         <translation>Параметри або папки змінилися після сканування: запустіть сканування знову, щоб отримати актуальні результати.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1739"/>
+        <location filename="../../modules/dedup/window.py" line="1746"/>
         <source>Ce journal ne contient pas la liste des dossiers analysés (journal importé ou antérieur).
 
 La restauration ne pourra écrire que dans le dossier de destination que vous choisirez.
 Ne continuez que si vous faites entièrement confiance à ce journal.
 
 Restaurer ?</source>
-        <translation type="unfinished"></translation>
+        <translation>Цей журнал не містить списку проаналізованих папок (імпортований або старий журнал).
+
+Відновлення зможе записувати лише у вибрану вами папку призначення.
+Продовжуйте, лише якщо повністю довіряєте цьому журналу.
+
+Відновити?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1746"/>
+        <location filename="../../modules/dedup/window.py" line="1753"/>
         <source>Choisir le dossier de destination de la restauration</source>
-        <translation type="unfinished"></translation>
+        <translation>Виберіть папку призначення для відновлення</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1749"/>
+        <location filename="../../modules/dedup/window.py" line="1756"/>
         <source>Restauration annulée : aucun dossier de destination choisi.</source>
-        <translation type="unfinished"></translation>
+        <translation>Відновлення скасовано: папку призначення не вибрано.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1780"/>
+        <location filename="../../modules/dedup/window.py" line="1787"/>
         <source>Export impossible : {error}</source>
         <translation>Експорт неможливий: {error}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1782"/>
+        <location filename="../../modules/dedup/window.py" line="1789"/>
         <source>Rapport exporté ({rows} ligne(s)) : {path}</source>
         <translation>Експортований звіт (рядки {rows}): {path}</translation>
     </message>
@@ -2470,148 +2502,148 @@ Restaurer ?</source>
         <translation>Огляд і виправлення</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1230"/>
+        <location filename="../../modules/dedup/window.py" line="1239"/>
         <source>Groupe {id} · {kind} · {count} fichiers · gain : {gain}</source>
         <translation>Група {id} · {kind} · {count} файлів · отримати: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1107"/>
-        <location filename="../../modules/dedup/window.py" line="1239"/>
+        <location filename="../../modules/dedup/window.py" line="1115"/>
+        <location filename="../../modules/dedup/window.py" line="1248"/>
         <source> · protégé</source>
         <translation> · захищений</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="924"/>
+        <location filename="../../modules/dedup/window.py" line="928"/>
         <source>Choisissez le dossier A.</source>
         <translation>Виберіть папку А.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="928"/>
+        <location filename="../../modules/dedup/window.py" line="932"/>
         <source>Dossier A introuvable : {path}</source>
         <translation>Папка A не знайдена: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="934"/>
+        <location filename="../../modules/dedup/window.py" line="938"/>
         <source>Dossier B introuvable : {path}</source>
         <translation>Папка B не знайдена: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="937"/>
+        <location filename="../../modules/dedup/window.py" line="941"/>
         <source>A et B sont le même dossier : recherche dans A seulement.</source>
         <translation>A та B – одна папка: шукайте лише в A.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="942"/>
+        <location filename="../../modules/dedup/window.py" line="946"/>
         <source>A est protégé et B est vide : aucun fichier ne sera proposé à la suppression.</source>
         <translation>A захищений, а B порожній: жодного файлу не буде запропоновано для видалення.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="944"/>
+        <location filename="../../modules/dedup/window.py" line="948"/>
         <source>A et B sont protégés : aucun fichier ne sera proposé à la suppression.</source>
         <translation>A і B захищені: жоден файл не буде запропоновано для видалення.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="950"/>
+        <location filename="../../modules/dedup/window.py" line="954"/>
         <source>Cochez au moins une détection : doublons exacts, images similaires, Live Photos ou fichiers modifiés (avec un dossier B).</source>
         <translation>Перевірте принаймні одне виявлення: точні дублікати, схожі зображення, Live Photos або змінені файли (з папкою B).</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="980"/>
+        <location filename="../../modules/dedup/window.py" line="984"/>
         <source>Analyse en cours…</source>
         <translation>Триває аналіз…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="988"/>
+        <location filename="../../modules/dedup/window.py" line="992"/>
         <source>Échec de l&apos;analyse : {message}</source>
         <translation>Помилка аналізу: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="989"/>
+        <location filename="../../modules/dedup/window.py" line="993"/>
         <source>Analyse annulée.</source>
         <translation>Аналіз скасовано.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1010"/>
+        <location filename="../../modules/dedup/window.py" line="1014"/>
         <source>Aucun doublon trouvé.</source>
         <translation>Дублікатів не знайдено.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1263"/>
+        <location filename="../../modules/dedup/window.py" line="1272"/>
         <source>Aucune analyse effectuée.</source>
         <translation>Аналіз не проводився.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1266"/>
+        <location filename="../../modules/dedup/window.py" line="1275"/>
         <source>{scanned} fichier(s) analysé(s) · {count} groupe(s) · {files} fichier(s) concerné(s) · gain libérable : {gain}</source>
         <translation>{scanned} файл(и) скановано · {count} груп(и) · {files} файл(и) · приріст для випуску: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1270"/>
+        <location filename="../../modules/dedup/window.py" line="1279"/>
         <source> · {count} fichier(s) ignoré(s) (taille)</source>
         <translation> · {count} проігнорований файл(и) (розмір)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1273"/>
+        <location filename="../../modules/dedup/window.py" line="1282"/>
         <source> · résultats obsolètes : relancez l&apos;analyse</source>
         <translation> · застарілі результати: повторити аналіз</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1277"/>
+        <location filename="../../modules/dedup/window.py" line="1286"/>
         <source> · {visible} groupe(s) affiché(s)</source>
         <translation> · Відображені групи {visible}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1361"/>
+        <location filename="../../modules/dedup/window.py" line="1370"/>
         <source>Côté {side}</source>
         <translation>сторона {side}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1363"/>
+        <location filename="../../modules/dedup/window.py" line="1372"/>
         <source> (protégé)</source>
         <translation> (захищений)</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1365"/>
+        <location filename="../../modules/dedup/window.py" line="1374"/>
         <source>Taille : {size}</source>
         <translation>Розмір: {size}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1366"/>
+        <location filename="../../modules/dedup/window.py" line="1375"/>
         <source>Modifié : {date}</source>
         <translation>Змінено: {date}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1368"/>
+        <location filename="../../modules/dedup/window.py" line="1377"/>
         <source>Dimensions : {dimensions}</source>
         <translation>Розміри: {dimensions}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1370"/>
+        <location filename="../../modules/dedup/window.py" line="1379"/>
         <source>Durée : {seconds} s</source>
         <translation>Тривалість: {seconds} с</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1372"/>
+        <location filename="../../modules/dedup/window.py" line="1381"/>
         <source>Empreinte : {digest}…</source>
         <translation>Відбиток пальця: {digest}…</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1373"/>
+        <location filename="../../modules/dedup/window.py" line="1382"/>
         <source>Action : {action}</source>
         <translation>Дія: {action}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1376"/>
+        <location filename="../../modules/dedup/window.py" line="1385"/>
         <source>Groupe {id} ({kind})</source>
         <translation>Група {id} ({kind})</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1405"/>
+        <location filename="../../modules/dedup/window.py" line="1413"/>
         <source>Groupe {id}</source>
         <translation>Група {id}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1406"/>
+        <location filename="../../modules/dedup/window.py" line="1414"/>
         <source>{count} fichiers · {kind}
 Taille totale : {size}
 Gain libérable : {gain}</source>
@@ -2620,67 +2652,67 @@ Gain libérable : {gain}</source>
 Можна звільнити: {gain}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1412"/>
+        <location filename="../../modules/dedup/window.py" line="1420"/>
         <source>Sélectionnez un fichier, ou deux fichiers du même groupe pour les comparer.</source>
         <translation>Виберіть файл або два файли з однієї групи, щоб порівняти їх.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1413"/>
+        <location filename="../../modules/dedup/window.py" line="1421"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>Вибраних файлів: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1475"/>
+        <location filename="../../modules/dedup/window.py" line="1484"/>
         <source>Impossible d&apos;ouvrir : {path}</source>
         <translation>Не вдалося відкрити: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1515"/>
+        <location filename="../../modules/dedup/window.py" line="1522"/>
         <source>Sélectionnez un groupe (ou un fichier de ce groupe) pour tout y supprimer.</source>
         <translation>Виберіть групу (або файл у цій групі), щоб видалити все в ній.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1520"/>
+        <location filename="../../modules/dedup/window.py" line="1527"/>
         <source>Aucun fichier à supprimer : les fichiers de ce groupe sont protégés.</source>
         <translation>Немає файлів для видалення: файли в цій групі захищені.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1528"/>
+        <location filename="../../modules/dedup/window.py" line="1535"/>
         <source>{count} fichier(s) proposé(s) à la suppression dans {groups} groupe(s).</source>
         <translation>{count} файлів, запропонованих для видалення в {groups} групах.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1532"/>
+        <location filename="../../modules/dedup/window.py" line="1539"/>
         <source>{count} fichier(s) protégé(s) conservé(s).</source>
         <translation>Збережено {count} захищених файлів.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1554"/>
+        <location filename="../../modules/dedup/window.py" line="1561"/>
         <source>Sélectionnez un seul fichier pour « Garder uniquement celui-ci ».</source>
         <translation>Виберіть один файл, щоб «Зберегти лише цей».</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1590"/>
+        <location filename="../../modules/dedup/window.py" line="1597"/>
         <source>Dossier de quarantaine invalide : {path} ({error})</source>
         <translation>Недійсний запис карантину: {path} ({error})</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1596"/>
+        <location filename="../../modules/dedup/window.py" line="1603"/>
         <source>Le dossier de quarantaine n&apos;est pas un dossier : {path}</source>
         <translation>Папка карантину не є папкою: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1598"/>
+        <location filename="../../modules/dedup/window.py" line="1605"/>
         <source>Le dossier de quarantaine n&apos;est pas accessible en écriture : {path}</source>
         <translation>Папка карантину не доступна для запису: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1611"/>
+        <location filename="../../modules/dedup/window.py" line="1618"/>
         <source>Aucun fichier proposé à la suppression.</source>
         <translation>Немає файлів, запропонованих для видалення.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1619"/>
+        <location filename="../../modules/dedup/window.py" line="1626"/>
         <source>Aucun fichier ne sera conservé dans {groups} groupe(s) ({files} fichier(s)).
 Tous les fichiers de ces groupes seront supprimés.
 
@@ -2691,12 +2723,12 @@ Tous les fichiers de ces groupes seront supprimés.
 </translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1629"/>
+        <location filename="../../modules/dedup/window.py" line="1636"/>
         <source>Choisissez le dossier de quarantaine.</source>
         <translation>Виберіть папку карантину.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1637"/>
+        <location filename="../../modules/dedup/window.py" line="1644"/>
         <source>{count} fichier(s) ({size}) vont être déplacés dans un dossier « Quarantaine_… » créé dans :
 {folder}
 
@@ -2707,7 +2739,7 @@ L&apos;opération est réversible grâce au journal.csv.</source>
 Операція оборотна завдяки journal.csv.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1647"/>
+        <location filename="../../modules/dedup/window.py" line="1654"/>
         <source>
 
 Attention : la quarantaine sera créée à l&apos;intérieur du dossier analysé « {path} ».</source>
@@ -2716,109 +2748,109 @@ Attention : la quarantaine sera créée à l&apos;intérieur du dossier analysé
 Попередження: карантин буде створено всередині аналізованої папки «{path}».</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1652"/>
+        <location filename="../../modules/dedup/window.py" line="1659"/>
         <source>{count} fichier(s) ({size}) vont être envoyés à la corbeille du système.</source>
         <translation>Файл(и) {count} ({size}) буде відправлено до системного кошика.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1656"/>
+        <location filename="../../modules/dedup/window.py" line="1663"/>
         <source>{count} fichier(s) ({size}) vont être supprimés DÉFINITIVEMENT.
 Cette opération est irréversible.</source>
         <translation>Файл(и) {count} ({size}) буде НАЗАВЖДИ видалено.
 Ця операція необоротна.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1658"/>
+        <location filename="../../modules/dedup/window.py" line="1665"/>
         <source>Aucun fichier conservé</source>
         <translation>Файли не зберігаються</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1659"/>
+        <location filename="../../modules/dedup/window.py" line="1666"/>
         <source>Continuer ?</source>
         <translation>Продовжити?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1663"/>
+        <location filename="../../modules/dedup/window.py" line="1670"/>
         <source>Dernière confirmation</source>
         <translation>Останнє підтвердження</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1664"/>
+        <location filename="../../modules/dedup/window.py" line="1671"/>
         <source>Supprimer définitivement {count} fichier(s) sans passer par la corbeille ?</source>
         <translation>Назавжди видалити файл(и) {count}, не переходячи до кошика?</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1677"/>
+        <location filename="../../modules/dedup/window.py" line="1684"/>
         <source>Échec de l&apos;application : {message}</source>
         <translation>Помилка застосування: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1693"/>
+        <location filename="../../modules/dedup/window.py" line="1700"/>
         <source>Journal de quarantaine : {path}</source>
         <translation>Журнал карантину: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1696"/>
+        <location filename="../../modules/dedup/window.py" line="1703"/>
         <source>{count} dossier(s) vidé(s) supprimé(s).</source>
         <translation>{count} очищені папки видалено.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1700"/>
+        <location filename="../../modules/dedup/window.py" line="1707"/>
         <source>{skipped} fichier(s) ignoré(s) par sécurité, {errors} erreur(s) : consultez le journal.</source>
         <translation>Файл(и) {skipped} проігноровано з міркувань безпеки, помилка(и) {errors}: зверніться до журналу.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1704"/>
+        <location filename="../../modules/dedup/window.py" line="1711"/>
         <source>Libéré : {size}. Relancez une analyse pour actualiser les résultats.</source>
         <translation>Випущено: {size}. Запустіть сканування ще раз, щоб оновити результати.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1708"/>
+        <location filename="../../modules/dedup/window.py" line="1715"/>
         <source>Envoyé à la corbeille : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>Надіслано до кошика: {size} (ще не випущено). Запустіть сканування ще раз, щоб оновити результати.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1713"/>
+        <location filename="../../modules/dedup/window.py" line="1720"/>
         <source>Déplacé en quarantaine : {size} (pas encore libéré). Relancez une analyse pour actualiser les résultats.</source>
         <translation>Переміщено на карантин: {size} (ще не випущено). Запустіть сканування ще раз, щоб оновити результати.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1738"/>
+        <location filename="../../modules/dedup/window.py" line="1745"/>
         <source>Journal non vérifiable</source>
         <translation>Неперевірений журнал</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1743"/>
+        <location filename="../../modules/dedup/window.py" line="1750"/>
         <source>Restauration annulée : journal non vérifiable.</source>
         <translation>Відновлення скасовано: журнал неможливо перевірити.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1757"/>
+        <location filename="../../modules/dedup/window.py" line="1764"/>
         <source>Restauration terminée. Relancez une analyse pour actualiser les résultats.</source>
         <translation>Реставрацію завершено. Запустіть сканування ще раз, щоб оновити результати.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1759"/>
+        <location filename="../../modules/dedup/window.py" line="1766"/>
         <source>Échec de la restauration : {message}</source>
         <translation>Не вдалося відновити: {message}</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1760"/>
+        <location filename="../../modules/dedup/window.py" line="1767"/>
         <source>Restauration interrompue.</source>
         <translation>Реставрація перервана.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1770"/>
+        <location filename="../../modules/dedup/window.py" line="1777"/>
         <source>Aucun résultat à exporter : lancez d&apos;abord une analyse.</source>
         <translation>Немає результатів для експорту: спочатку проведіть аналіз.</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1773"/>
+        <location filename="../../modules/dedup/window.py" line="1780"/>
         <source>Exporter le rapport</source>
         <translation>Експортувати звіт</translation>
     </message>
     <message>
-        <location filename="../../modules/dedup/window.py" line="1774"/>
+        <location filename="../../modules/dedup/window.py" line="1781"/>
         <source>Fichiers CSV (*.csv)</source>
         <translation>Файли CSV (*.csv)</translation>
     </message>
@@ -2948,62 +2980,62 @@ Cette opération est irréversible.</source>
 <context>
     <name>History</name>
     <message>
-        <location filename="../../core/history.py" line="29"/>
+        <location filename="../../core/history.py" line="31"/>
         <source>Conversion</source>
         <translation>Перетворення</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="30"/>
+        <location filename="../../core/history.py" line="32"/>
         <source>Vérification</source>
         <translation>Перевірка</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="31"/>
+        <location filename="../../core/history.py" line="33"/>
         <source>Analyse</source>
         <translation>Аналіз</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="32"/>
+        <location filename="../../core/history.py" line="34"/>
         <source>Application</source>
         <translation>Застосування</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="33"/>
+        <location filename="../../core/history.py" line="35"/>
         <source>Annulation</source>
         <translation>Скасування</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="34"/>
+        <location filename="../../core/history.py" line="36"/>
         <source>Réinjection Takeout</source>
         <translation>Запис даних Takeout</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="35"/>
+        <location filename="../../core/history.py" line="37"/>
         <source>Annulation Takeout</source>
         <translation>Скасування Takeout</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="36"/>
+        <location filename="../../core/history.py" line="38"/>
         <source>Modification des métadonnées</source>
         <translation>Зміна метаданих</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="37"/>
+        <location filename="../../core/history.py" line="39"/>
         <source>Annulation des métadonnées</source>
         <translation>Скасування метаданих</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="38"/>
+        <location filename="../../core/history.py" line="40"/>
         <source>Comparaison de dossiers</source>
         <translation>Порівняння папок</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="39"/>
+        <location filename="../../core/history.py" line="41"/>
         <source>Renommage par date</source>
         <translation>Перейменування за датою</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="40"/>
+        <location filename="../../core/history.py" line="42"/>
         <source>Annulation du renommage</source>
         <translation>Скасування перейменування</translation>
     </message>
@@ -3011,82 +3043,82 @@ Cette opération est irréversible.</source>
 <context>
     <name>HistoryTab</name>
     <message>
-        <location filename="../../launcher/dashboard.py" line="82"/>
+        <location filename="../../launcher/dashboard.py" line="89"/>
         <source>Tous les modules</source>
         <translation>Всі модулі</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="86"/>
+        <location filename="../../launcher/dashboard.py" line="93"/>
         <source>Actualiser</source>
         <translation>Оновити</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="88"/>
+        <location filename="../../launcher/dashboard.py" line="95"/>
         <source>Effacer l&apos;historique</source>
         <translation>Очистити історію</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="94"/>
+        <location filename="../../launcher/dashboard.py" line="101"/>
         <source>Date</source>
         <translation>Дата</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="95"/>
+        <location filename="../../launcher/dashboard.py" line="102"/>
         <source>Module</source>
         <translation>Модуль</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="96"/>
+        <location filename="../../launcher/dashboard.py" line="103"/>
         <source>Action</source>
         <translation>Дія</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="97"/>
+        <location filename="../../launcher/dashboard.py" line="104"/>
         <source>Résumé</source>
         <translation>Резюме</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="98"/>
+        <location filename="../../launcher/dashboard.py" line="105"/>
         <source>Réussis</source>
         <translation>Вдалося</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="99"/>
+        <location filename="../../launcher/dashboard.py" line="106"/>
         <source>Erreurs</source>
         <translation>Помилки</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="101"/>
+        <location filename="../../launcher/dashboard.py" line="108"/>
         <source>Aucun traitement enregistré pour l&apos;instant.</source>
         <translation>Поки що жодної обробки не записано.</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="104"/>
+        <location filename="../../launcher/dashboard.py" line="111"/>
         <source>Module :</source>
         <translation>Модуль:</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="150"/>
+        <location filename="../../launcher/dashboard.py" line="157"/>
         <source>du module « {name} »</source>
         <translation>модуля “{name}”</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="151"/>
+        <location filename="../../launcher/dashboard.py" line="158"/>
         <source>de tous les modules</source>
         <translation>усіх модулів</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="153"/>
+        <location filename="../../launcher/dashboard.py" line="160"/>
         <source>Maintenez le bouton appuyé pour effacer définitivement l&apos;historique {scope}.</source>
         <translation>Натисніть і утримуйте кнопку, щоб остаточно очистити історію {scope}.</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="158"/>
+        <location filename="../../launcher/dashboard.py" line="165"/>
         <source>{count} entrée</source>
         <translation>{count} запис</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="159"/>
+        <location filename="../../launcher/dashboard.py" line="166"/>
         <source>{count} entrées</source>
         <translation>{count} записів</translation>
     </message>
@@ -3094,7 +3126,7 @@ Cette opération est irréversible.</source>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2160"/>
+        <location filename="../../ui/controls.py" line="2155"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Натисніть і утримуйте кнопку для підтвердження.</translation>
     </message>
@@ -3102,7 +3134,7 @@ Cette opération est irréversible.</source>
 <context>
     <name>ImagePreview</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="1197"/>
+        <location filename="../../ui/media_preview.py" line="1233"/>
         <source>Chargement…</source>
         <translation>Завантаження…</translation>
     </message>
@@ -3118,57 +3150,57 @@ Cette opération est irréversible.</source>
 <context>
     <name>LogTab</name>
     <message>
-        <location filename="../../launcher/dashboard.py" line="181"/>
+        <location filename="../../launcher/dashboard.py" line="188"/>
         <source>Actualiser</source>
         <translation>Оновити</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="183"/>
+        <location filename="../../launcher/dashboard.py" line="190"/>
         <source>Ouvrir le dossier des journaux</source>
         <translation>Відкрийте папку з журналами</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="185"/>
+        <location filename="../../launcher/dashboard.py" line="192"/>
         <source>Exporter un diagnostic…</source>
         <translation>Експортувати діагноз…</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="187"/>
+        <location filename="../../launcher/dashboard.py" line="194"/>
         <source>Archive ZIP avec versions, binaires, journaux et préférences expurgées des chemins personnels.</source>
         <translation>Архів ZIP із версіями, двійковими файлами, журналами та параметрами, видаленими з особистих шляхів.</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="207"/>
+        <location filename="../../launcher/dashboard.py" line="214"/>
         <source>{count} dernière ligne</source>
         <translation>{count} останній рядок</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="208"/>
+        <location filename="../../launcher/dashboard.py" line="215"/>
         <source>{count} dernières lignes</source>
         <translation>{count} останніх рядків</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="210"/>
+        <location filename="../../launcher/dashboard.py" line="217"/>
         <source>(Le journal est vide ou introuvable.)</source>
         <translation>(Журнал порожній або відсутній.)</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="217"/>
+        <location filename="../../launcher/dashboard.py" line="224"/>
         <source>Exporter un diagnostic</source>
         <translation>Експортуйте діагноз</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="218"/>
+        <location filename="../../launcher/dashboard.py" line="225"/>
         <source>Archive ZIP (*.zip)</source>
         <translation>Архів ZIP (*.zip)</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="224"/>
+        <location filename="../../launcher/dashboard.py" line="231"/>
         <source>Erreur</source>
         <translation>Помилка</translation>
     </message>
     <message>
-        <location filename="../../launcher/dashboard.py" line="226"/>
+        <location filename="../../launcher/dashboard.py" line="233"/>
         <source>Diagnostic exporté : {name}</source>
         <translation>Експортований діагноз: {name}</translation>
     </message>
@@ -3176,22 +3208,22 @@ Cette opération est irréversible.</source>
 <context>
     <name>ModuleCard</name>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="139"/>
+        <location filename="../../launcher/atlas_widgets.py" line="138"/>
         <source>Ouvrir</source>
         <translation>Відкрити</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="213"/>
+        <location filename="../../launcher/atlas_widgets.py" line="212"/>
         <source>erreur inconnue</source>
         <translation>невідома помилка</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="219"/>
+        <location filename="../../launcher/atlas_widgets.py" line="218"/>
         <source>✖ indisponible</source>
         <translation>✖ недоступно</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="240"/>
+        <location filename="../../launcher/atlas_widgets.py" line="239"/>
         <source>Introuvable : voir « Préférences… » ou le dossier bin/.</source>
         <translation>Не знайдено: див. «Налаштування…» або папку bin/.</translation>
     </message>
@@ -3199,233 +3231,235 @@ Cette opération est irréversible.</source>
 <context>
     <name>ModuleWindow</name>
     <message>
-        <location filename="../../ui/module_window.py" line="241"/>
-        <location filename="../../ui/module_window.py" line="574"/>
-        <location filename="../../ui/module_window.py" line="581"/>
+        <location filename="../../ui/module_window.py" line="240"/>
+        <location filename="../../ui/module_window.py" line="575"/>
+        <location filename="../../ui/module_window.py" line="582"/>
         <source>Journal</source>
         <translation>Журнал</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="242"/>
+        <location filename="../../ui/module_window.py" line="241"/>
         <source>Afficher ou masquer le journal</source>
         <translation>Показати або приховати журнал</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="70"/>
-        <location filename="../../ui/module_window.py" line="246"/>
-        <location filename="../../ui/module_window.py" line="470"/>
+        <location filename="../../ui/module_window.py" line="69"/>
+        <location filename="../../ui/module_window.py" line="245"/>
+        <location filename="../../ui/module_window.py" line="471"/>
         <source>Aide</source>
         <translation>допомога</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="67"/>
-        <location filename="../../ui/module_window.py" line="443"/>
+        <location filename="../../ui/module_window.py" line="66"/>
+        <location filename="../../ui/module_window.py" line="444"/>
         <source>Afficher / masquer le journal</source>
         <translation>Показати/сховати журнал</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="68"/>
-        <location filename="../../ui/module_window.py" line="445"/>
+        <location filename="../../ui/module_window.py" line="67"/>
+        <location filename="../../ui/module_window.py" line="446"/>
         <source>Basculer entre thème sombre et clair</source>
         <translation>Перемикання між темною та світлою темою</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="247"/>
+        <location filename="../../ui/module_window.py" line="246"/>
         <source>Aide et raccourcis</source>
         <translation>Довідка та ярлики</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="348"/>
-        <location filename="../../ui/module_window.py" line="457"/>
+        <location filename="../../ui/module_window.py" line="349"/>
+        <location filename="../../ui/module_window.py" line="458"/>
         <source>Démarrer</source>
         <translation>Почати</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="65"/>
-        <location filename="../../ui/module_window.py" line="349"/>
+        <location filename="../../ui/module_window.py" line="64"/>
+        <location filename="../../ui/module_window.py" line="350"/>
         <source>Démarrer le traitement</source>
         <translation>Почати обробку</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="353"/>
-        <location filename="../../ui/module_window.py" line="431"/>
-        <location filename="../../ui/module_window.py" line="459"/>
+        <location filename="../../ui/module_window.py" line="354"/>
+        <location filename="../../ui/module_window.py" line="432"/>
+        <location filename="../../ui/module_window.py" line="460"/>
         <source>Annuler</source>
         <translation>Скасувати</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="66"/>
-        <location filename="../../ui/module_window.py" line="354"/>
+        <location filename="../../ui/module_window.py" line="65"/>
+        <location filename="../../ui/module_window.py" line="355"/>
         <source>Annuler le traitement en cours</source>
         <translation>Скасувати поточну задачу</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="379"/>
+        <location filename="../../ui/module_window.py" line="380"/>
         <source>Principale</source>
         <translation>головний</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="69"/>
-        <location filename="../../ui/module_window.py" line="390"/>
-        <location filename="../../ui/module_window.py" line="403"/>
+        <location filename="../../ui/module_window.py" line="68"/>
+        <location filename="../../ui/module_window.py" line="391"/>
+        <location filename="../../ui/module_window.py" line="404"/>
         <source>Préférences…</source>
         <translation>Налаштування…</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="53"/>
-        <location filename="../../ui/module_window.py" line="77"/>
+        <location filename="../../ui/module_window.py" line="76"/>
         <source>Date</source>
         <translation>Дата</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="78"/>
+        <location filename="../../ui/module_window.py" line="77"/>
         <source>Action</source>
         <translation>Дія</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="79"/>
+        <location filename="../../ui/module_window.py" line="78"/>
         <source>Résumé</source>
         <translation>Резюме</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="80"/>
+        <location filename="../../ui/module_window.py" line="79"/>
         <source>Réussis</source>
         <translation>Успіх</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="81"/>
+        <location filename="../../ui/module_window.py" line="80"/>
         <source>Erreurs</source>
         <translation>Помилки</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="173"/>
+        <location filename="../../modules/tags/workers.py" line="882"/>
+        <location filename="../../ui/module_window.py" line="172"/>
         <source>Traitement en cours…</source>
         <translation>Обробка триває…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="391"/>
+        <location filename="../../ui/module_window.py" line="392"/>
         <source>Langue, thème, taille du texte, outils externes</source>
         <translation>Мова, тема, розмір тексту, зовнішні інструменти</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="399"/>
+        <location filename="../../ui/module_window.py" line="400"/>
         <source>Azimut</source>
         <translation>Азимут</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="400"/>
-        <location filename="../../ui/module_window.py" line="506"/>
+        <location filename="../../ui/module_window.py" line="401"/>
+        <location filename="../../ui/module_window.py" line="507"/>
         <source>À propos d&apos;Azimut</source>
         <translation>Про Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="406"/>
+        <location filename="../../ui/module_window.py" line="407"/>
         <source>Vérifier les mises à jour…</source>
         <translation>Перевірте наявність оновлень…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="409"/>
+        <location filename="../../ui/module_window.py" line="410"/>
         <source>Quitter</source>
         <translation>Щоб залишити</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="414"/>
+        <location filename="../../ui/module_window.py" line="415"/>
         <source>Fichier</source>
         <translation>Файл</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="415"/>
+        <location filename="../../ui/module_window.py" line="416"/>
         <source>Ajouter des fichiers…</source>
         <translation>Додати файли…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="417"/>
+        <location filename="../../ui/module_window.py" line="418"/>
         <source>Ajouter un dossier…</source>
         <translation>Додати папку…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="424"/>
+        <location filename="../../ui/module_window.py" line="425"/>
         <source>Édition</source>
         <translation>Видання</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="425"/>
-        <location filename="../../ui/module_window.py" line="490"/>
+        <location filename="../../ui/module_window.py" line="426"/>
+        <location filename="../../ui/module_window.py" line="491"/>
         <source>Annuler le dernier renommage</source>
         <translation>Скасувати останнє перейменування</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="432"/>
+        <location filename="../../ui/module_window.py" line="433"/>
         <source>Rétablir</source>
         <translation>Відновити</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="433"/>
+        <location filename="../../ui/module_window.py" line="434"/>
         <source>Couper</source>
         <translation>Вирізати</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="434"/>
+        <location filename="../../ui/module_window.py" line="435"/>
         <source>Copier</source>
         <translation>Копія</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="435"/>
+        <location filename="../../ui/module_window.py" line="436"/>
         <source>Coller</source>
         <translation>Палиця</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="436"/>
+        <location filename="../../ui/module_window.py" line="437"/>
         <source>Tout sélectionner</source>
         <translation>Вибрати все</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="442"/>
+        <location filename="../../ui/module_window.py" line="443"/>
         <source>Présentation</source>
         <translation>Презентація</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="449"/>
+        <location filename="../../ui/module_window.py" line="450"/>
         <source>Agrandir le texte</source>
         <translation>Збільшити текст</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="452"/>
+        <location filename="../../ui/module_window.py" line="453"/>
         <source>Réduire le texte</source>
         <translation>Зменшити текст</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="456"/>
+        <location filename="../../ui/module_window.py" line="457"/>
         <source>Traitement</source>
         <translation>Лікування</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="462"/>
+        <location filename="../../ui/module_window.py" line="463"/>
         <source>Fenêtre</source>
         <translation>Вікно</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="463"/>
+        <location filename="../../ui/module_window.py" line="464"/>
         <source>Réduire</source>
         <translation>Зменшити</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="466"/>
+        <location filename="../../ui/module_window.py" line="467"/>
         <source>Zoom</source>
         <translation>Збільшити</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="471"/>
+        <location filename="../../ui/module_window.py" line="472"/>
+        <location filename="../../ui/module_window.py" line="1337"/>
         <source>Raccourcis clavier</source>
         <translation>Комбінації клавіш</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="499"/>
+        <location filename="../../ui/module_window.py" line="500"/>
         <source>Vider la liste</source>
         <translation>Очистити список</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="500"/>
+        <location filename="../../ui/module_window.py" line="501"/>
         <source>Voulez-vous vraiment vider la liste ?
 
 Les fichiers ne seront pas modifiés.</source>
@@ -3434,93 +3468,92 @@ Les fichiers ne seront pas modifiés.</source>
 Файли не будуть змінені.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="575"/>
+        <location filename="../../ui/module_window.py" line="576"/>
         <source>Historique</source>
         <translation>Історія</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="577"/>
+        <location filename="../../ui/module_window.py" line="578"/>
         <source>Effacer le journal</source>
         <translation>Очистити журнал</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="782"/>
+        <location filename="../../ui/module_window.py" line="783"/>
         <source>{name} est introuvable.
 Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>{name} не знайдено. 
  Встановіть його або налаштуйте шлях у Параметрах.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="831"/>
+        <location filename="../../ui/module_window.py" line="832"/>
         <source>Un traitement est déjà en cours : nouvelle demande ignorée.</source>
         <translation>Завдання вже виконується: новий запит ігнорується.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="920"/>
+        <location filename="../../ui/module_window.py" line="921"/>
         <source>Annulation demandée…</source>
         <translation>Скасування запитано…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="959"/>
-        <location filename="../../ui/module_window.py" line="1078"/>
+        <location filename="../../ui/module_window.py" line="960"/>
+        <location filename="../../ui/module_window.py" line="1079"/>
         <source>Traitement terminé.</source>
         <translation>Обробку завершено.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="46"/>
-        <location filename="../../ui/module_window.py" line="964"/>
+        <location filename="../../core/history.py" line="48"/>
+        <location filename="../../ui/module_window.py" line="965"/>
         <source>Traitement annulé.</source>
         <translation>Обробку скасовано.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="969"/>
+        <location filename="../../ui/module_window.py" line="970"/>
         <source>Échec du traitement : {message}</source>
         <translation>Обробка не вдалася: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1071"/>
+        <location filename="../../ui/module_window.py" line="1072"/>
         <source>Erreur interne : {error}</source>
         <translation>Внутрішня помилка: {error}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="47"/>
-        <location filename="../../ui/module_window.py" line="1082"/>
+        <location filename="../../core/history.py" line="49"/>
+        <location filename="../../ui/module_window.py" line="1083"/>
         <source>Échec : {reason}</source>
         <translation>Не вдалося: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1307"/>
+        <location filename="../../ui/module_window.py" line="1315"/>
         <source>Entrée</source>
         <translation>Вхід</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1308"/>
+        <location filename="../../ui/module_window.py" line="1316"/>
         <source>Échap</source>
         <translation>Втеча</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1316"/>
+        <location filename="../../ui/module_window.py" line="1324"/>
         <source>Plein écran</source>
         <translation>Повний екран</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1321"/>
+        <location filename="../../ui/module_window.py" line="1334"/>
         <source>Aide — {name}</source>
         <translation>Допоможіть — {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1342"/>
+        <location filename="../../ui/module_window.py" line="1336"/>
         <source>{app} · version {version}</source>
         <translation>{app} · версія {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="420"/>
-        <location filename="../../ui/module_window.py" line="1352"/>
+        <location filename="../../ui/module_window.py" line="421"/>
         <source>Fermer</source>
         <translation>Закрити</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1357"/>
+        <location filename="../../ui/module_window.py" line="1343"/>
         <source>Ouvrir les conseils : {section}</source>
         <translation>Відкрити поради: {section}</translation>
     </message>
@@ -3571,48 +3604,48 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>OlderVersionsDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1357"/>
+        <location filename="../../ui/updates_ui.py" line="1375"/>
         <source>Choisissez une version antérieure à celle qui est installée.</source>
         <translation>Виберіть версію, старішу за встановлену.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1361"/>
-        <location filename="../../ui/updates_ui.py" line="1416"/>
+        <location filename="../../ui/updates_ui.py" line="1379"/>
+        <location filename="../../ui/updates_ui.py" line="1434"/>
         <source>Chargement des anciennes versions…</source>
         <translation>Завантаження старіших версій…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1367"/>
+        <location filename="../../ui/updates_ui.py" line="1385"/>
         <source>Version à installer</source>
         <translation>Версія для встановлення</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1380"/>
+        <location filename="../../ui/updates_ui.py" line="1398"/>
         <source>Réessayer</source>
         <translation>Спробувати знову</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1387"/>
+        <location filename="../../ui/updates_ui.py" line="1405"/>
         <source>Installer cette version</source>
         <translation>Встановити цю версію</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1441"/>
+        <location filename="../../ui/updates_ui.py" line="1459"/>
         <source>Aucune version plus ancienne n&apos;est publiée.</source>
         <translation>Жодної старішої версії не опубліковано.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1462"/>
+        <location filename="../../ui/updates_ui.py" line="1480"/>
         <source>Impossible de charger les anciennes versions : {message}</source>
         <translation>Не вдалося завантажити старіші версії: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1483"/>
+        <location filename="../../ui/updates_ui.py" line="1501"/>
         <source>Vérification de la version…</source>
         <translation>Перевірка версії…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1510"/>
+        <location filename="../../ui/updates_ui.py" line="1528"/>
         <source>Impossible de vérifier cette version : {message}</source>
         <translation>Не вдалося перевірити цю версію: {message}</translation>
     </message>
@@ -3620,33 +3653,33 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>OpenFileButton</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="1049"/>
+        <location filename="../../ui/media_preview.py" line="1083"/>
         <source>Ouvre le fichier sélectionné dans l&apos;application associée du système (lecteur vidéo, visionneuse d&apos;images, lecteur PDF…).</source>
         <translation>Відкриває вибраний файл у пов&apos;язаній програмі системи (відеоплеєр, переглядач зображень, читач PDF…).</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1069"/>
+        <location filename="../../ui/media_preview.py" line="1106"/>
         <source>Ouvrir dans une application</source>
         <translation>Відкрити у програмі</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1068"/>
-        <location filename="../../ui/media_preview.py" line="1136"/>
+        <location filename="../../ui/media_preview.py" line="1105"/>
+        <location filename="../../ui/media_preview.py" line="1172"/>
         <source>Afficher le dossier</source>
         <translation>Показати папку</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1143"/>
+        <location filename="../../ui/media_preview.py" line="1179"/>
         <source>Impossible d&apos;ouvrir : {target}</source>
         <translation>Не вдалося відкрити: {target}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1145"/>
+        <location filename="../../ui/media_preview.py" line="1181"/>
         <source>Ouverture impossible</source>
         <translation>Неможливо відкрити</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1146"/>
+        <location filename="../../ui/media_preview.py" line="1182"/>
         <source>Aucune application n&apos;est associée à ce fichier :
 {name}</source>
         <translation>Жодна програма не пов&apos;язана з цим файлом:
@@ -3714,12 +3747,12 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PersistentNotification</name>
     <message>
-        <location filename="../../ui/notification.py" line="640"/>
+        <location filename="../../ui/notification.py" line="643"/>
         <source>Fermer</source>
         <translation>Закрити</translation>
     </message>
     <message>
-        <location filename="../../ui/notification.py" line="641"/>
+        <location filename="../../ui/notification.py" line="644"/>
         <source>Fermer la notification</source>
         <translation>Закрити сповіщення</translation>
     </message>
@@ -3835,37 +3868,37 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>Кольоровий комплект</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="569"/>
+        <location filename="../../ui/theme.py" line="574"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="570"/>
+        <location filename="../../ui/theme.py" line="575"/>
         <source>Lagon</source>
         <translation>Lagon</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="571"/>
+        <location filename="../../ui/theme.py" line="576"/>
         <source>Aurore</source>
         <translation>Aurore</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="572"/>
+        <location filename="../../ui/theme.py" line="577"/>
         <source>Signal</source>
         <translation>Signal</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="573"/>
+        <location filename="../../ui/theme.py" line="578"/>
         <source>Absinthe</source>
         <translation>Absinthe</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="584"/>
+        <location filename="../../ui/theme.py" line="589"/>
         <source>Basic</source>
         <translation>Basic</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="585"/>
+        <location filename="../../ui/theme.py" line="590"/>
         <source>Neumorphism</source>
         <translation>Neumorphism</translation>
     </message>
@@ -4624,13 +4657,13 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>ReadWorker</name>
     <message>
-        <location filename="../../modules/tags/workers.py" line="500"/>
+        <location filename="../../modules/tags/workers.py" line="697"/>
         <source>Recherche des fichiers…</source>
         <translation>Пошук файлів…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="94"/>
-        <location filename="../../modules/tags/workers.py" line="560"/>
+        <location filename="../../core/history.py" line="96"/>
+        <location filename="../../modules/tags/workers.py" line="820"/>
         <source>{ok} fichier(s) lu(s), {errors} erreur(s)</source>
         <translation>Прочитано файлів: {ok}, помилок: {errors}</translation>
     </message>
@@ -4755,8 +4788,8 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../modules/rename/window.py" line="140"/>
-        <location filename="../../modules/rename/window.py" line="870"/>
-        <location filename="../../modules/rename/window.py" line="951"/>
+        <location filename="../../modules/rename/window.py" line="876"/>
+        <location filename="../../modules/rename/window.py" line="957"/>
         <source>Annuler le dernier renommage</source>
         <translation>Скасувати останнє перейменування</translation>
     </message>
@@ -4990,54 +5023,54 @@ Statut : {status}</source>
         <translation>Проблема: {issue}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="770"/>
+        <location filename="../../modules/rename/window.py" line="776"/>
         <source>Rien à renommer</source>
         <translation>Нічого перейменовувати</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="771"/>
+        <location filename="../../modules/rename/window.py" line="777"/>
         <source>Aucun fichier coché à renommer.</source>
         <translation>Немає позначених файлів для перейменування.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="787"/>
+        <location filename="../../modules/rename/window.py" line="793"/>
         <source>Confirmer le renommage</source>
         <translation>Підтвердити перейменування</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="792"/>
+        <location filename="../../modules/rename/window.py" line="798"/>
         <source>{count} fichier(s) vont être renommés ({prefixed} avec préfixe conservé).
 Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier renommage reste possible.</source>
         <translation>Файл(и) {count} буде перейменовано ({prefixed} із збереженням префікса).
 Вміст або метадані не змінюються; скасування останнього перейменування залишається можливим.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="796"/>
+        <location filename="../../modules/rename/window.py" line="802"/>
         <source>Attention : {count} nom(s) basé(s) sur la date de modification (pas sur les métadonnées).</source>
         <translation>Попередження: імена {count} базуються на даті модифікації (а не на метаданих).</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="816"/>
+        <location filename="../../modules/rename/window.py" line="822"/>
         <source>Annuler</source>
         <translation>Скасувати</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="819"/>
+        <location filename="../../modules/rename/window.py" line="825"/>
         <source>Renommer {count} fichier(s)</source>
         <translation>Перейменувати файл(и) {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="939"/>
+        <location filename="../../modules/rename/window.py" line="945"/>
         <source>Aucun fichier à restaurer : les fichiers du dernier renommage sont introuvables.</source>
         <translation>Немає файлів для відновлення: файли з останнього перейменування не знайдено.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="941"/>
+        <location filename="../../modules/rename/window.py" line="947"/>
         <source>Rien à annuler</source>
         <translation>Нічого скасовувати</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="940"/>
+        <location filename="../../modules/rename/window.py" line="946"/>
         <source>Aucun renommage à annuler.</source>
         <translation>Перейменування не можна скасувати.</translation>
     </message>
@@ -5047,37 +5080,37 @@ Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier
         <translation>Перетягніть файли або папку з фотографіями, відео чи аудіофайлами сюди, щоб перейменувати</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="945"/>
+        <location filename="../../modules/rename/window.py" line="951"/>
         <source>Rendre leur ancien nom aux {count} fichier(s) renommés le {date} ?</source>
         <translation>Повернути {count} файлам, перейменованим {date}, старі назви?</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="948"/>
+        <location filename="../../modules/rename/window.py" line="954"/>
         <source>{count} fichier(s) introuvable(s) seront ignorés et conservés pour plus tard.</source>
         <translation>Не знайдені файли {count} будуть проігноровані та збережені на потім.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="982"/>
+        <location filename="../../modules/rename/window.py" line="988"/>
         <source>Rien à exporter</source>
         <translation>Нічого для експорту</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="983"/>
+        <location filename="../../modules/rename/window.py" line="989"/>
         <source>Aucun résultat d&apos;analyse.</source>
         <translation>Немає результатів аналізу.</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="986"/>
+        <location filename="../../modules/rename/window.py" line="992"/>
         <source>Exporter le plan</source>
         <translation>Експортувати план</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="986"/>
+        <location filename="../../modules/rename/window.py" line="992"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/window.py" line="994"/>
+        <location filename="../../modules/rename/window.py" line="1000"/>
         <source>Erreur</source>
         <translation>Помилка</translation>
     </message>
@@ -5086,6 +5119,7 @@ Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier
     <name>ScanWorker</name>
     <message>
         <location filename="../../modules/convert/workers.py" line="173"/>
+        <location filename="../../modules/rename/workers.py" line="237"/>
         <source>Analyse des fichiers…</source>
         <translation>Аналіз файлів…</translation>
     </message>
@@ -5095,13 +5129,13 @@ Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier
         <translation>Пошук файлів…</translation>
     </message>
     <message>
-        <location filename="../../modules/rename/workers.py" line="225"/>
+        <location filename="../../modules/rename/workers.py" line="228"/>
         <source>Lecture des dates de prise de vue…</source>
         <translation>Читання дат зйомки…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="82"/>
-        <location filename="../../modules/rename/workers.py" line="234"/>
+        <location filename="../../core/history.py" line="84"/>
+        <location filename="../../modules/rename/workers.py" line="247"/>
         <source>{dated} avec date de métadonnées, {undated} sans</source>
         <translation>{dated} з датою з метаданих, {undated} без</translation>
     </message>
@@ -5109,596 +5143,522 @@ Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier
 <context>
     <name>ScopeTree</name>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="61"/>
+        <location filename="../../modules/scope/tree_model.py" line="63"/>
         <source>Ce dossier existe dans la mère, mais pas dans la fille.</source>
         <translation>Ця папка є в батьківській папці, але відсутня в дочірній.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="62"/>
+        <location filename="../../modules/scope/tree_model.py" line="64"/>
         <source>Ce dossier existe dans la fille, mais pas dans la mère.</source>
         <translation>Ця папка є в дочірній папці, але відсутня в батьківській.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="67"/>
+        <location filename="../../modules/scope/tree_model.py" line="69"/>
         <source>Identique</source>
         <translation>Ідентичний</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="68"/>
+        <location filename="../../modules/scope/tree_model.py" line="70"/>
         <source>Différent</source>
         <translation>Різні</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="69"/>
+        <location filename="../../modules/scope/tree_model.py" line="71"/>
         <source>Absent de la fille</source>
         <translation>Відсутня в дочірній папці</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="70"/>
+        <location filename="../../modules/scope/tree_model.py" line="72"/>
         <source>Absent de la mère</source>
         <translation>Відсутня в батьківській папці</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="114"/>
+        <location filename="../../modules/scope/tree_model.py" line="116"/>
         <source>sous-dossier</source>
         <translation>вкладена папка</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="114"/>
+        <location filename="../../modules/scope/tree_model.py" line="116"/>
         <source>sous-dossiers</source>
         <translation>підпапки</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="208"/>
-        <location filename="../../modules/scope/tree_model.py" line="118"/>
-        <location filename="../../modules/scope/treeview.py" line="1509"/>
+        <location filename="../../core/history.py" line="210"/>
+        <location filename="../../modules/scope/tree_model.py" line="120"/>
+        <location filename="../../modules/scope/treeview.py" line="1695"/>
         <source>fichier</source>
         <translation>файл</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="118"/>
-        <location filename="../../modules/scope/treeview.py" line="1510"/>
+        <location filename="../../modules/scope/tree_model.py" line="120"/>
+        <location filename="../../modules/scope/treeview.py" line="1696"/>
         <source>fichiers</source>
         <translation>файли</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="440"/>
-        <source>Dossier</source>
-        <translation>Папка</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="441"/>
-        <source>Mère</source>
-        <translation>Батьківська папка</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="442"/>
-        <source>Fille</source>
-        <translation>Дочірня папка</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="443"/>
-        <source>Écart</source>
-        <translation>Розрив</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="444"/>
-        <source>État</source>
-        <translation>Держава</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="498"/>
-        <source>Dossier et effectif du dossier lui-même (hors sous-dossiers).</source>
-        <translation>Папка та розмір самої папки (без підпапок).</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="499"/>
-        <source>Fichiers valides dans la mère, pour ce dossier.</source>
-        <translation>Припустимі файли в батьківській папці для цієї папки.</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="500"/>
-        <source>Fichiers valides dans la fille, pour ce dossier.</source>
-        <translation>Припустимі файли в дочірній папці для цієї папки.</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="501"/>
-        <source>Fille − mère : nombre de fichiers manquants (négatif) ou en plus (positif).</source>
-        <translation>Дочірня папка − батьківська папка: кількість відсутніх (від&apos;ємна) або зайвих файлів (додатна).</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="502"/>
-        <source>Identique, différent, ou présent d&apos;un seul côté.</source>
-        <translation>Однакові, різні або наявні лише з одного боку.</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="519"/>
-        <location filename="../../modules/scope/tree_model.py" line="624"/>
-        <location filename="../../modules/scope/treeview.py" line="99"/>
+        <location filename="../../modules/scope/tree_model.py" line="490"/>
+        <location filename="../../modules/scope/treeview.py" line="109"/>
         <source>Racine</source>
         <translation>Корінь</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="130"/>
+        <location filename="../../modules/scope/tree_model.py" line="132"/>
         <source>{path}
 Dossier absent</source>
         <translation>{path}
 Папка відсутня</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="59"/>
+        <location filename="../../modules/scope/tree_model.py" line="61"/>
         <source>Aucun écart d&apos;effectif, de type ou de contenu détecté.</source>
         <translation>Відхилень у кількості, типі чи вмісті не виявлено.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="60"/>
+        <location filename="../../modules/scope/tree_model.py" line="62"/>
         <source>Les effectifs, la répartition par type ou le contenu diffèrent.</source>
         <translation>Чисельність, розподіл за типом або вмістом відрізняються.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="147"/>
-        <location filename="../../modules/scope/tree_model.py" line="582"/>
-        <location filename="../../modules/scope/tree_model.py" line="644"/>
-        <location filename="../../modules/scope/tree_model.py" line="686"/>
+        <location filename="../../modules/scope/tree_model.py" line="149"/>
+        <location filename="../../modules/scope/tree_model.py" line="510"/>
+        <location filename="../../modules/scope/tree_model.py" line="556"/>
         <source>MÈRE : {details}</source>
         <translation>БАТЬКІВСЬКА ПАПКА: {details}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="148"/>
-        <location filename="../../modules/scope/tree_model.py" line="585"/>
-        <location filename="../../modules/scope/tree_model.py" line="645"/>
-        <location filename="../../modules/scope/tree_model.py" line="687"/>
+        <location filename="../../modules/scope/tree_model.py" line="150"/>
+        <location filename="../../modules/scope/tree_model.py" line="511"/>
+        <location filename="../../modules/scope/tree_model.py" line="557"/>
         <source>FILLE : {details}</source>
         <translation>ДОЧІРНЯ ПАПКА: {details}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="590"/>
-        <source>Écart (fille − mère) : {delta} fichier(s)
-{state}</source>
-        <translation>Різниця (дочірня папка − батьківська папка): {delta} файл(ів)
-{state}</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="598"/>
-        <source>MÈRE : {a}
-
-FILLE : {b}
-
-{state} — {hint}</source>
-        <translation>БАТЬКІВСЬКА ПАПКА: {a}
-
-ДОЧІРНЯ ПАПКА: {b}
-
-{state} — {hint}</translation>
-    </message>
-    <message>
-        <location filename="../../modules/scope/tree_model.py" line="140"/>
+        <location filename="../../modules/scope/tree_model.py" line="142"/>
         <source>Dossier absent</source>
         <translation>Відсутній файл</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="63"/>
+        <location filename="../../modules/scope/tree_model.py" line="65"/>
         <source>Ce dossier existe mais n&apos;a pas pu être lu : son contenu n&apos;est pas vérifié.</source>
         <translation>Ця папка існує, але її неможливо прочитати: її вміст не перевірено.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="71"/>
+        <location filename="../../modules/scope/tree_model.py" line="73"/>
         <source>Inaccessible</source>
         <translation>Недоступний</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="128"/>
+        <location filename="../../modules/scope/tree_model.py" line="130"/>
         <source>{path}
 Dossier inaccessible ({error})</source>
         <translation>{path}
 Папка недоступна ({error})</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="139"/>
+        <location filename="../../modules/scope/tree_model.py" line="141"/>
         <source>Dossier inaccessible</source>
         <translation>Папка недоступна</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="717"/>
-        <location filename="../../modules/scope/tree_model.py" line="718"/>
-        <location filename="../../modules/scope/tree_model.py" line="735"/>
-        <location filename="../../modules/scope/tree_model.py" line="737"/>
+        <location filename="../../modules/scope/tree_model.py" line="587"/>
+        <location filename="../../modules/scope/tree_model.py" line="588"/>
+        <location filename="../../modules/scope/tree_model.py" line="605"/>
+        <location filename="../../modules/scope/tree_model.py" line="607"/>
         <source>Absent</source>
         <translation>Відсутній</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="719"/>
+        <location filename="../../modules/scope/tree_model.py" line="589"/>
         <source>MÈRE : {name}
 FILLE : {name2}</source>
         <translation>БАТЬКІВСЬКА ПАПКА: {name}
 ДОЧІРНЯ ПАПКА: {name2}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="722"/>
-        <location filename="../../modules/scope/treeview.py" line="183"/>
+        <location filename="../../modules/scope/tree_model.py" line="592"/>
+        <location filename="../../modules/scope/treeview.py" line="198"/>
         <source>Contenu non vérifié (fichier illisible).</source>
         <translation>Неперевірений вміст (нечитабельний файл).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="729"/>
-        <location filename="../../modules/scope/treeview.py" line="191"/>
+        <location filename="../../modules/scope/tree_model.py" line="599"/>
+        <location filename="../../modules/scope/treeview.py" line="206"/>
         <source>Empreinte perceptuelle identique (média réencodé).</source>
         <translation>Ідентичний перцептивний відбиток (перекодований носій).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="732"/>
-        <location filename="../../modules/scope/treeview.py" line="194"/>
+        <location filename="../../modules/scope/tree_model.py" line="602"/>
+        <location filename="../../modules/scope/treeview.py" line="209"/>
         <source>Contenu différent.</source>
         <translation>Різний контент.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="734"/>
-        <location filename="../../modules/scope/tree_model.py" line="736"/>
-        <location filename="../../modules/scope/treeview.py" line="196"/>
+        <location filename="../../modules/scope/tree_model.py" line="604"/>
+        <location filename="../../modules/scope/tree_model.py" line="606"/>
+        <location filename="../../modules/scope/treeview.py" line="211"/>
         <source>Présent</source>
         <translation>тут</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="738"/>
+        <location filename="../../modules/scope/tree_model.py" line="608"/>
         <source>MÈRE : {state}
 FILLE : {state2}</source>
         <translation>БАТЬКІВСЬКА ПАПКА: {state}
 ДОЧІРНЯ ПАПКА: {state2}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="145"/>
+        <location filename="../../modules/scope/treeview.py" line="158"/>
         <source>MÈRE : {details}
 FILLE : {details2}</source>
         <translation>БАТЬКІВСЬКА ПАПКА: {details}
 ДОЧІРНЯ ПАПКА: {details2}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="203"/>
+        <location filename="../../modules/scope/treeview.py" line="218"/>
         <source>Absent de ce côté</source>
         <translation>Відсутній з цього боку</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="979"/>
+        <location filename="../../modules/scope/treeview.py" line="1064"/>
         <source>Mère · référence</source>
         <translation>Батьківська папка · еталон</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="980"/>
+        <location filename="../../modules/scope/treeview.py" line="1065"/>
         <source>Fille · copie</source>
         <translation>Дочірня папка · копія</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1022"/>
+        <location filename="../../modules/scope/treeview.py" line="1107"/>
         <source>Dossiers présents dans un seul des deux dossiers.</source>
         <translation>Папки, наявні лише в одній із двох папок.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1023"/>
-        <location filename="../../modules/scope/treeview.py" line="1637"/>
+        <location filename="../../modules/scope/treeview.py" line="1108"/>
+        <location filename="../../modules/scope/treeview.py" line="1823"/>
         <source>Fichiers dont le contenu manque, diffère ou n&apos;a pas pu être vérifié. Les fichiers identiques renommés ne sont pas comptés.</source>
         <translation>Файли, вміст яких відсутній, відрізняється або не може бути перевірений. Перейменовані ідентичні файли не враховуються.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1030"/>
+        <location filename="../../modules/scope/treeview.py" line="1115"/>
         <source>Différence précédente (Maj+F7)</source>
         <translation>Попередня різниця (Shift+F7)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1032"/>
+        <location filename="../../modules/scope/treeview.py" line="1117"/>
         <source>Différence suivante (F7)</source>
         <translation>Наступна різниця (F7)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1037"/>
+        <location filename="../../modules/scope/treeview.py" line="1122"/>
         <source>Tout déplier</source>
         <translation>Розгорнути все</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1039"/>
+        <location filename="../../modules/scope/treeview.py" line="1124"/>
         <source>Déplier tous les dossiers de l&apos;arbre.</source>
         <translation>Розгорнути всі папки дерева.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1041"/>
+        <location filename="../../modules/scope/treeview.py" line="1126"/>
         <source>Tout replier</source>
         <translation>згорнути все</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1043"/>
+        <location filename="../../modules/scope/treeview.py" line="1128"/>
         <source>Replier tous les dossiers : seules les racines restent visibles.</source>
         <translation>Складіть усі папки: видно залишиться лише корінець.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="209"/>
-        <location filename="../../modules/scope/treeview.py" line="1507"/>
+        <location filename="../../core/history.py" line="211"/>
+        <location filename="../../modules/scope/treeview.py" line="1693"/>
         <source>dossier</source>
         <translation>справа</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1508"/>
+        <location filename="../../modules/scope/treeview.py" line="1694"/>
         <source>dossiers</source>
         <translation>файли</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1527"/>
+        <location filename="../../modules/scope/treeview.py" line="1713"/>
         <source>dossier inaccessible</source>
         <translation>недоступна папка</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1529"/>
+        <location filename="../../modules/scope/treeview.py" line="1715"/>
         <source>dossiers inaccessibles</source>
         <translation>недоступні папки</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1539"/>
-        <location filename="../../modules/scope/treeview.py" line="1603"/>
-        <location filename="../../modules/scope/treeview.py" line="1646"/>
+        <location filename="../../modules/scope/treeview.py" line="1725"/>
+        <location filename="../../modules/scope/treeview.py" line="1789"/>
+        <location filename="../../modules/scope/treeview.py" line="1832"/>
         <source>fichier non vérifié</source>
         <translation>неперевірений файл</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1541"/>
-        <location filename="../../modules/scope/treeview.py" line="1604"/>
-        <location filename="../../modules/scope/treeview.py" line="1647"/>
+        <location filename="../../modules/scope/treeview.py" line="1727"/>
+        <location filename="../../modules/scope/treeview.py" line="1790"/>
+        <location filename="../../modules/scope/treeview.py" line="1833"/>
         <source>fichiers non vérifiés</source>
         <translation>неперевірені файли</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1530"/>
-        <location filename="../../modules/scope/treeview.py" line="1542"/>
-        <location filename="../../modules/scope/treeview.py" line="1548"/>
+        <location filename="../../modules/scope/treeview.py" line="1716"/>
+        <location filename="../../modules/scope/treeview.py" line="1728"/>
+        <location filename="../../modules/scope/treeview.py" line="1734"/>
         <source>Écart : {count} {noun}</source>
         <translation>Відхилення: {count} {noun}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1545"/>
-        <location filename="../../modules/scope/treeview.py" line="1611"/>
+        <location filename="../../modules/scope/treeview.py" line="1731"/>
+        <location filename="../../modules/scope/treeview.py" line="1797"/>
         <source>fichier différent</source>
         <translation>інший файл</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1547"/>
-        <location filename="../../modules/scope/treeview.py" line="1612"/>
+        <location filename="../../modules/scope/treeview.py" line="1733"/>
+        <location filename="../../modules/scope/treeview.py" line="1798"/>
         <source>fichiers différents</source>
         <translation>різні файли</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1534"/>
-        <location filename="../../modules/scope/treeview.py" line="1552"/>
-        <location filename="../../modules/scope/treeview.py" line="1564"/>
+        <location filename="../../modules/scope/treeview.py" line="1720"/>
+        <location filename="../../modules/scope/treeview.py" line="1738"/>
+        <location filename="../../modules/scope/treeview.py" line="1750"/>
         <source>non vérifié</source>
         <translation>не перевірено</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1515"/>
-        <location filename="../../modules/scope/treeview.py" line="1607"/>
-        <location filename="../../modules/scope/treeview.py" line="1650"/>
+        <location filename="../../modules/scope/treeview.py" line="1701"/>
+        <location filename="../../modules/scope/treeview.py" line="1793"/>
+        <location filename="../../modules/scope/treeview.py" line="1836"/>
         <source>lien symbolique non vérifié</source>
-        <translation type="unfinished"></translation>
+        <translation>символічне посилання не перевірено</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1516"/>
-        <location filename="../../modules/scope/treeview.py" line="1608"/>
-        <location filename="../../modules/scope/treeview.py" line="1651"/>
+        <location filename="../../modules/scope/treeview.py" line="1702"/>
+        <location filename="../../modules/scope/treeview.py" line="1794"/>
+        <location filename="../../modules/scope/treeview.py" line="1837"/>
         <source>liens symboliques non vérifiés</source>
-        <translation type="unfinished"></translation>
+        <translation>символічні посилання не перевірено</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1535"/>
-        <location filename="../../modules/scope/treeview.py" line="1553"/>
-        <location filename="../../modules/scope/treeview.py" line="1565"/>
+        <location filename="../../modules/scope/treeview.py" line="1721"/>
+        <location filename="../../modules/scope/treeview.py" line="1739"/>
+        <location filename="../../modules/scope/treeview.py" line="1751"/>
         <source>non vérifiés</source>
         <translation>не перевірено</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1559"/>
+        <location filename="../../modules/scope/treeview.py" line="1745"/>
         <source>Écart : {folders} {dossiers} · {files} {fichiers}</source>
         <translation>Відхилення: {folders} {dossiers} · {files} {fichiers}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1568"/>
+        <location filename="../../modules/scope/treeview.py" line="1754"/>
         <source>Écart : {links}</source>
-        <translation type="unfinished"></translation>
+        <translation>Відхилення: {links}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1585"/>
+        <location filename="../../modules/scope/treeview.py" line="1771"/>
         <source>contenu identique</source>
         <translation>ідентичний зміст</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1586"/>
+        <location filename="../../modules/scope/treeview.py" line="1772"/>
         <source>contenus identiques</source>
         <translation>ідентичний вміст</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1588"/>
+        <location filename="../../modules/scope/treeview.py" line="1774"/>
         <source>effectif identique</source>
         <translation>однакова робоча сила</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1589"/>
+        <location filename="../../modules/scope/treeview.py" line="1775"/>
         <source>effectifs identiques</source>
         <translation>однакова робоча сила</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1591"/>
+        <location filename="../../modules/scope/treeview.py" line="1777"/>
         <source>identique</source>
         <translation>однакові</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1592"/>
+        <location filename="../../modules/scope/treeview.py" line="1778"/>
         <source>identiques</source>
         <translation>однакові</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1594"/>
+        <location filename="../../modules/scope/treeview.py" line="1780"/>
         <source>différent</source>
         <translation>різні</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1594"/>
+        <location filename="../../modules/scope/treeview.py" line="1780"/>
         <source>différents</source>
         <translation>різні</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1596"/>
+        <location filename="../../modules/scope/treeview.py" line="1782"/>
         <source>absent</source>
         <translation>відсутній</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1596"/>
+        <location filename="../../modules/scope/treeview.py" line="1782"/>
         <source>absents</source>
         <translation>відсутній</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1621"/>
+        <location filename="../../modules/scope/treeview.py" line="1807"/>
         <source>Dossiers présents des deux côtés avec les mêmes effectifs par type.</source>
         <translation>Файли представлені з обох сторін з однаковими номерами за типом.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1629"/>
+        <location filename="../../modules/scope/treeview.py" line="1815"/>
         <source>Dossiers présents des deux côtés, mais avec une répartition par type différente.</source>
         <translation>Папки присутні з обох сторін, але з різним розподілом за типом.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1634"/>
+        <location filename="../../modules/scope/treeview.py" line="1820"/>
         <source>Les liens symboliques ne sont pas suivis et restent non vérifiés.</source>
-        <translation type="unfinished"></translation>
+        <translation>За символічними посиланнями не переходять, і вони залишаються неперевіреними.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1667"/>
+        <location filename="../../modules/scope/treeview.py" line="1853"/>
         <source>Aucune comparaison</source>
         <translation>Без порівняння</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1668"/>
+        <location filename="../../modules/scope/treeview.py" line="1854"/>
         <source>Choisissez le dossier mère et le dossier fille, puis lancez la comparaison. Les dossiers apparaîtront ici, avec l&apos;effectif de chaque côté et une couleur par état.</source>
         <translation>Виберіть батьківську й дочірню папку, потім запустіть порівняння. Папки з&apos;являться тут з кількістю з кожного боку та кольором за станом.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1689"/>
+        <location filename="../../modules/scope/treeview.py" line="1875"/>
         <source>Aucune différence</source>
         <translation>Без різниці</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1691"/>
+        <location filename="../../modules/scope/treeview.py" line="1877"/>
         <source>Arborescence vide</source>
         <translation>Порожнє дерево</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1691"/>
+        <location filename="../../modules/scope/treeview.py" line="1877"/>
         <source>Les dossiers analysés ne contiennent aucun dossier.</source>
         <translation>Відскановані папки не містять папок.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="743"/>
-        <location filename="../../modules/scope/treeview.py" line="200"/>
+        <location filename="../../modules/scope/tree_model.py" line="613"/>
+        <location filename="../../modules/scope/treeview.py" line="215"/>
         <source>Double-cliquez pour ouvrir le fichier ; un type non lançable affiche son dossier.</source>
         <translation>Двічі клацніть, щоб відкрити файл; тип файлу, який неможливо запустити, покаже свою теку.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="741"/>
-        <location filename="../../modules/scope/treeview.py" line="198"/>
+        <location filename="../../modules/scope/tree_model.py" line="611"/>
+        <location filename="../../modules/scope/treeview.py" line="213"/>
         <source>Contenu vidéo non vérifié : comparez les fichiers à la main.</source>
         <translation>Вміст відео не перевірено: порівняйте файли вручну.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="988"/>
+        <location filename="../../modules/scope/treeview.py" line="1073"/>
         <source>Écart global calculé comme fille − mère.
 Un nombre négatif signale des éléments manquants dans la fille.</source>
         <translation>Загальний розрив розраховується як дочірня папка − батьківська папка.
 Від&apos;ємне число вказує на відсутні елементи в дочірній папці.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1020"/>
+        <location filename="../../modules/scope/treeview.py" line="1105"/>
         <source>Dossiers présents des deux côtés, sans écart détecté.</source>
         <translation>Файли присутні з обох сторін, без прогалин.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1021"/>
+        <location filename="../../modules/scope/treeview.py" line="1106"/>
         <source>Dossiers présents des deux côtés, mais différents.</source>
         <translation>Файли присутні з обох сторін, але різні.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1520"/>
+        <location filename="../../modules/scope/treeview.py" line="1706"/>
         <source>Écart : 0 — aucun écart vérifié (vidéos non comparées)</source>
         <translation>Розбіжність: 0 — перевірених розбіжностей немає (відео не порівнюються)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1581"/>
+        <location filename="../../modules/scope/treeview.py" line="1767"/>
         <source>contenu vérifié identique</source>
         <translation>перевірений ідентичний вміст</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1583"/>
+        <location filename="../../modules/scope/treeview.py" line="1769"/>
         <source>contenus vérifiés identiques</source>
         <translation>перевірені ідентичні вмісти</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/tree_model.py" line="595"/>
-        <location filename="../../modules/scope/treeview.py" line="1624"/>
-        <location filename="../../modules/scope/treeview.py" line="1632"/>
+        <location filename="../../modules/scope/treeview.py" line="1810"/>
+        <location filename="../../modules/scope/treeview.py" line="1818"/>
         <source>Les vidéos ne sont pas comparées.</source>
         <translation>Відео не порівнюються.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1642"/>
+        <location filename="../../modules/scope/treeview.py" line="1828"/>
         <source>Les vidéos ne sont pas vérifiées : leur contenu n&apos;entre pas dans ce total.</source>
         <translation>Відео не перевіряються: їхній вміст не входить до цієї суми.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1679"/>
+        <location filename="../../modules/scope/treeview.py" line="1865"/>
         <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus vérifiés (vidéos non comparées).</source>
         <translation>Обидва дерева містять однакові папки й однаковий перевірений вміст (відео не порівнюються).</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1617"/>
+        <location filename="../../modules/scope/treeview.py" line="1803"/>
         <source>Dossiers présents des deux côtés dont les fichiers vérifiés ont le même contenu ; les noms peuvent différer.</source>
         <translation>Папки, наявні з обох боків, перевірені файли яких мають однаковий вміст; назви можуть відрізнятися.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1626"/>
+        <location filename="../../modules/scope/treeview.py" line="1812"/>
         <source>Dossiers présents des deux côtés, mais dont le contenu vérifié ou la répartition par type diffèrent, ou dont un fichier n&apos;a pas pu être vérifié.</source>
         <translation>Папки, наявні з обох боків, але перевірений вміст або розподіл за типами яких різниться, або в яких файл не вдалося перевірити.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1555"/>
-        <location filename="../../modules/scope/treeview.py" line="1557"/>
+        <location filename="../../modules/scope/treeview.py" line="1741"/>
+        <location filename="../../modules/scope/treeview.py" line="1743"/>
         <source>Écart : répartition par type différente</source>
         <translation>Розбіжність: інший розподіл за типами</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1523"/>
+        <location filename="../../modules/scope/treeview.py" line="1709"/>
         <source>Écart : 0 — contenus identiques</source>
         <translation>Розбіжність: 0 — ідентичний вміст</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1525"/>
+        <location filename="../../modules/scope/treeview.py" line="1711"/>
         <source>Écart : 0 — mêmes effectifs</source>
         <translation>Розбіжність: 0 — однакова кількість</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1671"/>
+        <location filename="../../modules/scope/treeview.py" line="1857"/>
         <source>Aucun dossier ni fichier ne correspond à « {query} ». </source>
         <translation>Немає папок або файлів, які відповідають &quot;{query}&quot;. </translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1674"/>
+        <location filename="../../modules/scope/treeview.py" line="1860"/>
         <source>Aucun résultat</source>
         <translation>Результатів немає</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1675"/>
+        <location filename="../../modules/scope/treeview.py" line="1861"/>
         <source>Effacez la recherche (Échap) ou essayez un autre terme.</source>
         <translation>Очистіть пошук (Esc) або спробуйте інший термін.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1683"/>
+        <location filename="../../modules/scope/treeview.py" line="1869"/>
         <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes contenus.</source>
         <translation>Обидва дерева містять однакові папки й однаковий вміст.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/treeview.py" line="1686"/>
+        <location filename="../../modules/scope/treeview.py" line="1872"/>
         <source>Les deux arborescences contiennent les mêmes dossiers et les mêmes effectifs par type.</source>
         <translation>Обидва дерева містять однакові папки й однакову кількість за типами.</translation>
     </message>
@@ -5706,172 +5666,192 @@ Un nombre négatif signale des éléments manquants dans la fille.</source>
 <context>
     <name>ScopeWindow</name>
     <message>
-        <location filename="../../modules/scope/window.py" line="75"/>
+        <location filename="../../modules/scope/window.py" line="83"/>
         <source>Démarrer l&apos;analyse</source>
         <translation>Почати аналіз</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="89"/>
+        <location filename="../../modules/scope/window.py" line="97"/>
         <source>Copier</source>
         <translation>Копія</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="90"/>
+        <location filename="../../modules/scope/window.py" line="98"/>
         <source>Copie le rapport texte</source>
         <translation>Скопіюйте текстовий звіт</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="91"/>
+        <location filename="../../modules/scope/window.py" line="99"/>
         <source>Exporter…</source>
         <translation>Експорт…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="92"/>
+        <location filename="../../modules/scope/window.py" line="100"/>
         <source>Enregistre le rapport texte</source>
         <translation>Збережіть текстовий звіт</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="113"/>
+        <location filename="../../modules/scope/window.py" line="121"/>
         <source>Dossiers à comparer</source>
         <translation>Папки для порівняння</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="114"/>
+        <location filename="../../modules/scope/window.py" line="122"/>
         <source>Dossier mère (référence) :</source>
         <translation>Батьківська папка (еталон):</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="115"/>
+        <location filename="../../modules/scope/window.py" line="123"/>
         <source>Dossier fille (copie) :</source>
         <translation>Дочірня папка (копія):</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="125"/>
+        <location filename="../../modules/scope/window.py" line="133"/>
         <source>Échange la mère et la fille</source>
         <translation>Міняє батьківську та дочірню папку місцями</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="126"/>
+        <location filename="../../modules/scope/window.py" line="134"/>
         <source>Inverser la mère et la fille</source>
         <translation>Поміняти батьківську та дочірню папку</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="152"/>
+        <location filename="../../modules/scope/window.py" line="160"/>
         <source>Filtres et affichage</source>
         <translation>Фільтри та дисплей</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="156"/>
+        <location filename="../../modules/scope/window.py" line="164"/>
         <source>Afficher seulement les différences</source>
         <translation>Показувати лише відмінності</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="807"/>
+        <location filename="../../modules/scope/window.py" line="841"/>
         <source>Types de fichiers comparés</source>
         <translation>Порівняння типів файлів</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="843"/>
+        <location filename="../../modules/scope/window.py" line="877"/>
         <source>Tous les types</source>
         <translation>Всі види</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="845"/>
+        <location filename="../../modules/scope/window.py" line="879"/>
         <source>Aucun type</source>
         <translation>Без типу</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="848"/>
+        <location filename="../../modules/scope/window.py" line="882"/>
         <source>{label} + {count}</source>
         <translation>{label} + {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="900"/>
+        <location filename="../../modules/scope/window.py" line="951"/>
+        <source>Import impossible : {error}</source>
+        <translation>Імпорт неможливий: {error}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="974"/>
         <source>Importer des fichiers</source>
         <translation>Імпортувати файли</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="907"/>
+        <location filename="../../modules/scope/window.py" line="981"/>
         <source>Importer un dossier</source>
         <translation>Імпортувати папку</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="938"/>
+        <location filename="../../modules/scope/window.py" line="1036"/>
         <source>Champs vides</source>
         <translation>Порожні поля</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="938"/>
+        <location filename="../../modules/scope/window.py" line="1036"/>
         <source>Renseignez les deux dossiers.</source>
         <translation>Укажіть обидві папки.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="942"/>
+        <location filename="../../modules/scope/window.py" line="1040"/>
         <source>Même dossier</source>
         <translation>Та сама папка</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="942"/>
+        <location filename="../../modules/scope/window.py" line="1040"/>
         <source>Les deux chemins sont identiques.</source>
         <translation>Обидва шляхи ідентичні.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1002"/>
+        <location filename="../../modules/scope/window.py" line="1103"/>
         <source>Progression de l&apos;analyse :
 {lines}
 
 Empreintes : lecture des octets exacts (rapide).
 Analyse visuelle : images (plus lente).
 Les effectifs portent sur les deux dossiers. Les vidéos ne sont pas vérifiées ; les liens symboliques ne sont pas suivis et restent non vérifiés ; les images sont déjà comptées dans les empreintes et comptent une seconde fois comme travail visuel.</source>
-        <translation type="unfinished"></translation>
+        <translation>Хід аналізу:
+{lines}
+
+Відбитки: читання точних байтів (швидко).
+Візуальний аналіз: зображення (повільніше).
+Числа охоплюють обидві папки. Відео не перевіряються; за символічними посиланнями не переходять, і вони залишаються неперевіреними; зображення вже враховані у відбитках і враховуються вдруге як візуальна робота.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1153"/>
+        <location filename="../../modules/scope/window.py" line="1265"/>
         <source>Images lisibles par Pillow : octets exacts puis empreinte visuelle (dHash), pour reconnaître une conversion. Fichiers audio, documents et autres fichiers : octets exacts. Les vidéos ne sont pas vérifiées : leurs noms restent listés et un double-clic les ouvre pour une comparaison manuelle. Les liens symboliques ne sont pas suivis et restent non vérifiés. Un JSON Takeout reste un document à part, pas un média.</source>
-        <translation type="unfinished"></translation>
+        <translation>Зображення, які читає Pillow: точні байти, потім візуальний відбиток (dHash), щоб розпізнати перетворення. Аудіофайли, документи та інші файли: точні байти. Відео не перевіряються: їхні назви залишаються в списку, а подвійний клік відкриває їх для ручного порівняння. За символічними посиланнями не переходять, і вони залишаються неперевіреними. JSON Takeout залишається окремим документом, а не медіафайлом.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1160"/>
+        <location filename="../../modules/scope/window.py" line="1272"/>
         <source>Sans vérification du contenu, Scope compare la structure et les effectifs — pas l&apos;identité des fichiers. Les liens symboliques ne sont pas suivis et restent non vérifiés.</source>
-        <translation type="unfinished"></translation>
+        <translation>Без перевірки вмісту Scope порівнює структуру й числа — а не ідентичність файлів. За символічними посиланнями не переходять, і вони залишаються неперевіреними.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1215"/>
+        <location filename="../../modules/scope/window.py" line="1311"/>
+        <source>Recalcul impossible : {error}</source>
+        <translation>Перерахунок неможливий: {error}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1355"/>
         <source>{count} dossier</source>
         <translation>{count} папка</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1215"/>
+        <location filename="../../modules/scope/window.py" line="1355"/>
         <source>{count} dossiers</source>
         <translation>{count} папок</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1222"/>
+        <location filename="../../modules/scope/window.py" line="1362"/>
         <source>Aucun résultat</source>
         <translation>Результатів немає</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1276"/>
+        <location filename="../../modules/scope/window.py" line="1422"/>
         <source>Exporter les résultats</source>
         <translation>Експортувати результати</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1273"/>
+        <location filename="../../modules/scope/window.py" line="1449"/>
+        <source>Copie impossible : {error}</source>
+        <translation>Копіювання неможливе: {error}</translation>
+    </message>
+    <message>
+        <location filename="../../modules/scope/window.py" line="1419"/>
         <source>Texte (*.txt)</source>
         <translation>Текст (*.txt)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1183"/>
+        <location filename="../../modules/scope/window.py" line="1323"/>
         <source>Rechercher un dossier ou un fichier…</source>
         <translation>Пошук папки або файлу…</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1184"/>
+        <location filename="../../modules/scope/window.py" line="1324"/>
         <source>Rechercher un dossier ou un fichier</source>
         <translation>Знайдіть папку або файл</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1186"/>
+        <location filename="../../modules/scope/window.py" line="1326"/>
         <source>Ne garde que les dossiers et fichiers concernés et ouvre le chemin jusqu&apos;aux résultats, sans tenir compte des accents ni de la casse.
 La recherche porte sur toute la comparaison, même avec « Seulement les différences ».
 Ctrl+F pour y accéder, Échap pour effacer.</source>
@@ -5880,29 +5860,29 @@ Ctrl+F pour y accéder, Échap pour effacer.</source>
 Ctrl+F, щоб відкрити його, Esc, щоб видалити.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1224"/>
+        <location filename="../../modules/scope/window.py" line="1364"/>
         <source>Aucun dossier ni fichier ne correspond à la recherche.</source>
         <translation>Немає папок або файлів, що відповідають пошуковому запиту.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1273"/>
+        <location filename="../../modules/scope/window.py" line="1419"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1274"/>
+        <location filename="../../modules/scope/window.py" line="1420"/>
         <source>HTML (*.html)</source>
         <translation>HTML (*.html)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1287"/>
+        <location filename="../../modules/scope/window.py" line="1447"/>
         <source>Erreur</source>
         <translation>Помилка</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="269"/>
-        <location filename="../../modules/scope/window.py" line="271"/>
-        <location filename="../../modules/scope/window.py" line="701"/>
+        <location filename="../../modules/scope/window.py" line="277"/>
+        <location filename="../../modules/scope/window.py" line="279"/>
+        <location filename="../../modules/scope/window.py" line="720"/>
         <source>Plein écran</source>
         <translation>Повний екран</translation>
     </message>
@@ -5932,90 +5912,90 @@ Ctrl+F, щоб відкрити його, Esc, щоб видалити.</transla
         <translation>Інші файли</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="179"/>
-        <location filename="../../modules/scope/window.py" line="1191"/>
+        <location filename="../../modules/scope/window.py" line="187"/>
+        <location filename="../../modules/scope/window.py" line="1331"/>
         <source>Dossiers dont le nom ou un fichier correspond à la recherche, même hors du filtre « Seulement les différences ».</source>
         <translation>Папки, ім’я чи файл яких відповідає пошуковому запиту, навіть поза фільтром «Лише відмінності».</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="189"/>
+        <location filename="../../modules/scope/window.py" line="197"/>
         <source>Disposition</source>
         <translation>Компонування</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="193"/>
+        <location filename="../../modules/scope/window.py" line="201"/>
         <source>Mélangée</source>
         <translation>Змішаний</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="194"/>
+        <location filename="../../modules/scope/window.py" line="202"/>
         <source>Parallèle</source>
         <translation>Паралельний</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="195"/>
+        <location filename="../../modules/scope/window.py" line="203"/>
         <source>Disposition de la comparaison</source>
         <translation>Порівняльний макет</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="196"/>
+        <location filename="../../modules/scope/window.py" line="204"/>
         <source>Parallèle : mère à gauche, fille à droite. Mélangée : une seule série de dossiers.</source>
         <translation>Паралельно: батьківська папка ліворуч, дочірня праворуч. Змішаний: один список папок.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="273"/>
+        <location filename="../../modules/scope/window.py" line="281"/>
         <source>Afficher l&apos;arborescence et les options en plein écran, ou revenir à la fenêtre normale (F11)</source>
         <translation>Показати дерево й параметри на весь екран або повернутися до звичайного вікна (F11)</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="700"/>
+        <location filename="../../modules/scope/window.py" line="719"/>
         <source>Quitter le plein écran</source>
         <translation>Вийти з повноекранного режиму</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="789"/>
+        <location filename="../../modules/scope/window.py" line="823"/>
         <source>Valider</source>
         <translation>Застосувати</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="791"/>
+        <location filename="../../modules/scope/window.py" line="825"/>
         <source>Valider les types de fichiers</source>
         <translation>Застосувати типи файлів</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="793"/>
+        <location filename="../../modules/scope/window.py" line="827"/>
         <source>Applique les familles cochées et relance la comparaison si elle est déjà affichée.</source>
         <translation>Застосовує позначені родини та перезапускає порівняння, якщо воно вже відображається.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="808"/>
+        <location filename="../../modules/scope/window.py" line="842"/>
         <source>Choisit les familles de fichiers comptées dans chaque dossier.
 Toutes les cases sont cochées par défaut ; les fichiers cachés et système sont toujours ignorés. Les changements s&apos;appliquent avec « Valider ».</source>
         <translation>Вибирає сімейства файлів, які підраховуються в кожній папці.
 Усі поля позначено за замовчуванням; приховані та системні файли завжди ігноруються. Зміни застосовуються за допомогою «Перевірити».</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="857"/>
+        <location filename="../../modules/scope/window.py" line="891"/>
         <source>Familles en attente : ouvrez le menu et cliquez sur « Valider » pour les appliquer.</source>
         <translation>Очікують типи файлів: відкрийте меню і натисніть «Застосувати», щоб застосувати їх.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="1043"/>
+        <location filename="../../modules/scope/window.py" line="1144"/>
         <source>Impossible d&apos;ouvrir : {path}</source>
         <translation>Не вдалося відкрити: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="163"/>
+        <location filename="../../modules/scope/window.py" line="171"/>
         <source>Compare les octets exacts des fichiers image, audio, documents et autres par empreinte BLAKE2b, en lecture seule. Pour les images lisibles par Pillow, un dHash complète l&apos;empreinte : un JPEG et son AVIF ou WebP, dans un même dossier et une même famille, sont reconnus comme la même image. Les vidéos ne sont pas analysées : leurs noms restent listés, et un double-clic les ouvre pour une vérification manuelle. Un JSON Takeout reste un document, compté si la famille Documents est active. Un renommage ne change pas le contenu.</source>
         <translation>Порівнює точні байти файлів зображень, аудіо, документів та інших за допомогою відбитка BLAKE2b, лише для читання. Для зображень, які читає Pillow, відбиток доповнюється dHash: JPEG та його AVIF або WebP у тій самій папці й родині розпізнаються як одне зображення. Відео не аналізуються: їхні назви залишаються в списку, а подвійне клацання відкриває їх для ручної перевірки. JSON Takeout залишається документом і враховується, якщо родина «Документи» активна. Перейменування не змінює вміст.</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="159"/>
+        <location filename="../../modules/scope/window.py" line="167"/>
         <source>Vérifier le contenu</source>
         <translation>Перевіряти вміст</translation>
     </message>
     <message>
-        <location filename="../../modules/scope/window.py" line="161"/>
+        <location filename="../../modules/scope/window.py" line="169"/>
         <source>Vérifier le contenu des fichiers</source>
         <translation>Перевіряти вміст файлів</translation>
     </message>
@@ -6044,184 +6024,184 @@ Toutes les cases sont cochées par défaut ; les fichiers cachés et système so
 <context>
     <name>TagsEngine</name>
     <message>
-        <location filename="../../modules/tags/engine.py" line="157"/>
+        <location filename="../../modules/tags/engine.py" line="160"/>
         <source>Le groupe « {group} » est en lecture seule : seules les familles EXIF, IPTC et XMP sont modifiables.</source>
         <translation>Група «{group}» доступна лише для читання: змінювати можна лише родини EXIF, IPTC і XMP.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="168"/>
+        <location filename="../../modules/tags/engine.py" line="171"/>
         <source>Valeur binaire : non modifiable ici.</source>
         <translation>Двійкове значення: тут його не можна змінити.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="199"/>
-        <location filename="../../modules/tags/engine.py" line="240"/>
+        <location filename="../../modules/tags/engine.py" line="202"/>
+        <location filename="../../modules/tags/engine.py" line="243"/>
         <source>format non modifiable ici (WebM / Matroska).</source>
         <translation>формат не можна змінити тут (WebM / Matroska).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="193"/>
-        <location filename="../../modules/tags/engine.py" line="202"/>
-        <location filename="../../modules/tags/engine.py" line="223"/>
+        <location filename="../../modules/tags/engine.py" line="196"/>
+        <location filename="../../modules/tags/engine.py" line="205"/>
+        <location filename="../../modules/tags/engine.py" line="226"/>
         <source>format non pris en charge par Tags.</source>
         <translation>формат не підтримується Tags.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="227"/>
+        <location filename="../../modules/tags/engine.py" line="230"/>
         <source>format inconnu ou contenu illisible.</source>
         <translation>невідомий формат або нечитабельний вміст.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="242"/>
+        <location filename="../../modules/tags/engine.py" line="245"/>
         <source>format du contenu incohérent ou non pris en charge ({ftype}).</source>
         <translation>формат вмісту суперечливий або не підтримується ({ftype}).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="474"/>
+        <location filename="../../modules/tags/engine.py" line="500"/>
         <source>Nom de fichier avec retour à la ligne : non pris en charge.</source>
         <translation>Ім&apos;я файлу з переведенням рядка: не підтримується.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="478"/>
+        <location filename="../../modules/tags/engine.py" line="504"/>
         <source>Nom de fichier non UTF-8 : non pris en charge.</source>
         <translation>Ім&apos;я файлу не в UTF-8: не підтримується.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="480"/>
+        <location filename="../../modules/tags/engine.py" line="506"/>
         <source>Chemin relatif refusé par ExifTool.</source>
         <translation>Відносний шлях відхилено ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="490"/>
+        <location filename="../../modules/tags/engine.py" line="516"/>
         <source>Fichier d&apos;arguments ExifTool : séparateur de ligne interdit.</source>
         <translation>Файл аргументів ExifTool: роздільник рядків не дозволено.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="495"/>
+        <location filename="../../modules/tags/engine.py" line="521"/>
         <source>Fichier d&apos;arguments ExifTool : texte non encodable en UTF-8.</source>
         <translation>Файл аргументів ExifTool: текст не можна закодувати в UTF-8.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="500"/>
+        <location filename="../../modules/tags/engine.py" line="526"/>
         <source>Fichier d&apos;arguments ExifTool : valeur d&apos;option vide.</source>
         <translation>Файл аргументів ExifTool: порожнє значення параметра.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="510"/>
+        <location filename="../../modules/tags/engine.py" line="536"/>
         <source>Fichier d&apos;arguments ExifTool : chemin non absolu refusé (« {line} »).</source>
         <translation>Файл аргументів ExifTool: відхилено відносний шлях («{line}»).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="514"/>
+        <location filename="../../modules/tags/engine.py" line="540"/>
         <source>Fichier d&apos;arguments ExifTool : option sans valeur.</source>
         <translation>Файл аргументів ExifTool: параметр без значення.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="523"/>
+        <location filename="../../modules/tags/engine.py" line="549"/>
         <source>Commande ExifTool : séparateur de ligne interdit.</source>
         <translation>Команда ExifTool: роздільник рядків не дозволено.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="527"/>
+        <location filename="../../modules/tags/engine.py" line="553"/>
         <source>Commande ExifTool : texte non encodable en UTF-8.</source>
         <translation>Команда ExifTool: текст не можна закодувати в UTF-8.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="531"/>
+        <location filename="../../modules/tags/engine.py" line="557"/>
         <source>Commande ExifTool : argument non absolu refusé (« {line} »).</source>
         <translation>Команда ExifTool: відхилено відносний аргумент («{line}»).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="630"/>
-        <location filename="../../modules/tags/engine.py" line="666"/>
-        <location filename="../../modules/tags/engine.py" line="822"/>
+        <location filename="../../modules/tags/engine.py" line="695"/>
+        <location filename="../../modules/tags/engine.py" line="731"/>
+        <location filename="../../modules/tags/engine.py" line="887"/>
         <source>Nom de tag invalide : {tag}.</source>
         <translation>Неприпустима назва тега: {tag}.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="637"/>
+        <location filename="../../modules/tags/engine.py" line="702"/>
         <source>Opération inconnue : {op}</source>
         <translation>Невідома операція: {op}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="679"/>
-        <location filename="../../modules/tags/engine.py" line="816"/>
+        <location filename="../../modules/tags/engine.py" line="744"/>
+        <location filename="../../modules/tags/engine.py" line="881"/>
         <source>Opération inconnue : {op}.</source>
         <translation>Невідома операція: {op}.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="795"/>
+        <location filename="../../modules/tags/engine.py" line="860"/>
         <source>écriture refusée par ExifTool</source>
         <translation>запис відхилено ExifTool</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="806"/>
+        <location filename="../../modules/tags/engine.py" line="871"/>
         <source>aucune écriture (code de sortie {returncode})</source>
         <translation>запис не виконано (код виходу {returncode})</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="804"/>
-        <location filename="../../modules/tags/engine.py" line="808"/>
+        <location filename="../../modules/tags/engine.py" line="869"/>
+        <location filename="../../modules/tags/engine.py" line="873"/>
         <source>aucune écriture effectuée</source>
         <translation>запис не виконано</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="819"/>
+        <location filename="../../modules/tags/engine.py" line="884"/>
         <source>Nom de tag interdit : {tag}.</source>
-        <translation type="unfinished"></translation>
+        <translation>Заборонена назва тегу: {tag}.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="835"/>
+        <location filename="../../modules/tags/engine.py" line="900"/>
         <source>Date invalide : utilisez le format AAAA-MM-JJ HH:MM:SS.</source>
         <translation>Неприпустима дата: використовуйте формат РРРР-ММ-ДД ГГ:ХХ:СС.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="840"/>
+        <location filename="../../modules/tags/engine.py" line="905"/>
         <source>Date invalide : ce jour ou cette heure n&apos;existe pas.</source>
         <translation>Неприпустима дата: такого дня або часу не існує.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="843"/>
+        <location filename="../../modules/tags/engine.py" line="908"/>
         <source>Date invalide : elle doit être comprise entre 1900 et aujourd&apos;hui.</source>
         <translation>Неприпустима дата: вона має бути в межах від 1900 року до сьогодні.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="861"/>
+        <location filename="../../modules/tags/engine.py" line="926"/>
         <source>Latitude invalide.</source>
         <translation>Неприпустима широта.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="862"/>
+        <location filename="../../modules/tags/engine.py" line="927"/>
         <source>Longitude invalide.</source>
         <translation>Неприпустима довгота.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="864"/>
+        <location filename="../../modules/tags/engine.py" line="929"/>
         <source>Altitude invalide.</source>
         <translation>Неприпустима висота.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="866"/>
+        <location filename="../../modules/tags/engine.py" line="931"/>
         <source>La latitude doit être comprise entre -90 et 90.</source>
         <translation>Широта має бути в межах від -90 до 90.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="869"/>
+        <location filename="../../modules/tags/engine.py" line="934"/>
         <source>La longitude doit être comprise entre -180 et 180.</source>
         <translation>Довгота має бути в межах від -180 до 180.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="872"/>
+        <location filename="../../modules/tags/engine.py" line="937"/>
         <source>L&apos;altitude doit être comprise entre -12000 et 100000 mètres.</source>
         <translation>Висота має бути в межах від -12000 до 100000 метрів.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="875"/>
+        <location filename="../../modules/tags/engine.py" line="940"/>
         <source>La position 0, 0 est refusée (valeur factice).</source>
         <translation>Позицію 0, 0 відхилено (фіктивне значення).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="884"/>
+        <location filename="../../modules/tags/engine.py" line="949"/>
         <source>Coordonnées invalides : attendu « latitude, longitude[, altitude] ».</source>
         <translation>Неприпустимі координати: очікується «широта, довгота[, висота]».</translation>
     </message>
@@ -6258,8 +6238,8 @@ Toutes les cases sont cochées par défaut ; les fichiers cachés et système so
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="128"/>
-        <location filename="../../modules/tags/window.py" line="1110"/>
-        <location filename="../../modules/tags/window.py" line="1134"/>
+        <location filename="../../modules/tags/window.py" line="1131"/>
+        <location filename="../../modules/tags/window.py" line="1156"/>
         <source>Annuler la dernière application</source>
         <translation>Скасувати останню програму</translation>
     </message>
@@ -6311,7 +6291,7 @@ Toutes les cases sont cochées par défaut ; les fichiers cachés et système so
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="158"/>
-        <location filename="../../modules/tags/window.py" line="589"/>
+        <location filename="../../modules/tags/window.py" line="598"/>
         <source>Aucun fichier.</source>
         <translation>Немає файлів.</translation>
     </message>
@@ -6384,8 +6364,8 @@ Toutes les cases sont cochées par défaut ; les fichiers cachés et système so
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="253"/>
-        <location filename="../../modules/tags/window.py" line="718"/>
-        <location filename="../../modules/tags/window.py" line="903"/>
+        <location filename="../../modules/tags/window.py" line="735"/>
+        <location filename="../../modules/tags/window.py" line="923"/>
         <source>Modifications en attente</source>
         <translation>Зміни в очікуванні</translation>
     </message>
@@ -6462,8 +6442,8 @@ Toutes les cases sont cochées par défaut ; les fichiers cachés et système so
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="541"/>
-        <location filename="../../modules/tags/window.py" line="992"/>
-        <location filename="../../modules/tags/window.py" line="1098"/>
+        <location filename="../../modules/tags/window.py" line="1012"/>
+        <location filename="../../modules/tags/window.py" line="1119"/>
         <source>ExifTool introuvable</source>
         <translation>ExifTool не знайдено</translation>
     </message>
@@ -6492,121 +6472,121 @@ Les fichiers ne seront pas modifiés. {count} modification(s) en attente seront 
 Файли не будуть змінені. {count} незавершені зміни також буде відкинуто.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="599"/>
+        <location filename="../../modules/tags/window.py" line="608"/>
         <source>Non modifiable ici</source>
         <translation>Тут не можна редагувати</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="631"/>
+        <location filename="../../modules/tags/window.py" line="637"/>
         <source>{count} fichier(s) dans la liste, aucun sélectionné.</source>
         <translation>{count} файлів у списку, жоден не вибраний.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="640"/>
+        <location filename="../../modules/tags/window.py" line="646"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>Вибраних файлів: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="641"/>
+        <location filename="../../modules/tags/window.py" line="647"/>
         <source> : édition par lot.</source>
         <translation> : пакетне редагування.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1135"/>
+        <location filename="../../modules/tags/window.py" line="1157"/>
         <source>La sauvegarde d&apos;annulation de ce lot est conservée pour réessayer plus tard. Voulez-vous l&apos;abandonner pour permettre d&apos;annuler les applications précédentes ? Les fichiers non restaurés ne seront pas remis dans leur état antérieur.</source>
-        <translation type="unfinished"></translation>
+        <translation>Резервну копію для скасування цього пакета збережено, щоб спробувати пізніше. Бажаєте відмовитися від неї, щоб можна було скасувати попередні застосування? Файли, які не відновлено, не повернуться до попереднього стану.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1142"/>
+        <location filename="../../modules/tags/window.py" line="1164"/>
         <source>Abandon de la sauvegarde impossible : {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося відмовитися від резервної копії: {error}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1145"/>
+        <location filename="../../modules/tags/window.py" line="1167"/>
         <source>Sauvegarde d&apos;annulation abandonnée.</source>
-        <translation type="unfinished"></translation>
+        <translation>Резервну копію для скасування відкинуто.</translation>
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="177"/>
-        <location filename="../../modules/tags/window.py" line="673"/>
+        <location filename="../../modules/tags/window.py" line="681"/>
         <source>En attente</source>
         <translation>На утриманні</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="673"/>
+        <location filename="../../modules/tags/window.py" line="681"/>
         <source>Lecture seule</source>
         <translation>Тільки для читання</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="681"/>
+        <location filename="../../modules/tags/window.py" line="689"/>
         <source>{name} — {count} tag(s)</source>
         <translation>{name} — {count} тег(ів)</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="715"/>
+        <location filename="../../modules/tags/window.py" line="732"/>
         <source>Des modifications sont en attente pour {count} fichier(s) cible(s). Appliquez-les ou retirez-les avant de modifier une autre sélection.</source>
         <translation>Зміни очікують на розгляд цільових файлів {count}. Застосуйте або видаліть їх перед редагуванням іншого вибору.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="780"/>
+        <location filename="../../modules/tags/window.py" line="800"/>
         <source>Aucun fichier sélectionné.</source>
         <translation>Файли не вибрано.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="806"/>
+        <location filename="../../modules/tags/window.py" line="826"/>
         <source>Modification refusée</source>
         <translation>Зміна відмовилася</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="818"/>
+        <location filename="../../modules/tags/window.py" line="838"/>
         <source>Modifier la valeur</source>
         <translation>Змінити значення</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="844"/>
-        <location filename="../../modules/tags/window.py" line="859"/>
+        <location filename="../../modules/tags/window.py" line="864"/>
+        <location filename="../../modules/tags/window.py" line="879"/>
         <source>Suppression refusée</source>
         <translation>Відмовлено у видаленні</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="860"/>
+        <location filename="../../modules/tags/window.py" line="880"/>
         <source>{count} tag(s) en lecture seule ou binaires n&apos;ont pas été retenus : seuls les tags EXIF, IPTC et XMP sont modifiables.</source>
         <translation>{count} тег(ів) доступні лише для читання або бінарні не враховано: змінювати можна лише теги EXIF, IPTC і XMP.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="874"/>
-        <location filename="../../modules/tags/window.py" line="1011"/>
+        <location filename="../../modules/tags/window.py" line="894"/>
+        <location filename="../../modules/tags/window.py" line="1031"/>
         <source>Aucun fichier modifiable sélectionné pour ces modifications.</source>
         <translation>Для цих змін не вибрано файлів, які можна редагувати.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="875"/>
+        <location filename="../../modules/tags/window.py" line="895"/>
         <source>Aucun fichier cible</source>
         <translation>Немає цільового файлу</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="893"/>
-        <location filename="../../modules/tags/window.py" line="1019"/>
+        <location filename="../../modules/tags/window.py" line="913"/>
+        <location filename="../../modules/tags/window.py" line="1039"/>
         <source>… et {count} autre(s)</source>
         <translation>…і {count} інші</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="895"/>
+        <location filename="../../modules/tags/window.py" line="915"/>
         <source>Fichiers cibles ({count}) : {names}</source>
         <translation>Цільові файли ({count}): {names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="902"/>
+        <location filename="../../modules/tags/window.py" line="922"/>
         <source>Modifications en attente ({count})</source>
         <translation>Зміни, що очікують на розгляд ({count})</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="932"/>
+        <location filename="../../modules/tags/window.py" line="952"/>
         <source>Supprimer toutes les métadonnées</source>
         <translation>Видалити всі метадані</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="933"/>
+        <location filename="../../modules/tags/window.py" line="953"/>
         <source>Cette modification supprimera TOUTES les métadonnées modifiables (EXIF, IPTC, XMP) des fichiers sélectionnés au moment de « Appliquer les modifications ».
 
 Elle reste annulable avec « Annuler la dernière application » (hors valeurs binaires).
@@ -6619,119 +6599,119 @@ Ajouter cette modification en attente ?</source>
 Додати цю зміну, що очікує на розгляд?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="944"/>
+        <location filename="../../modules/tags/window.py" line="964"/>
         <source>Définir la date de prise de vue</source>
         <translation>Встановіть дату зйомки</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="944"/>
+        <location filename="../../modules/tags/window.py" line="964"/>
         <source>Date (AAAA-MM-JJ HH:MM:SS) :</source>
         <translation>Дата (РРРР-ММ-ДД ГГ:ХХ:СС):</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="951"/>
+        <location filename="../../modules/tags/window.py" line="971"/>
         <source>Date invalide</source>
         <translation>Недійсна дата</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="992"/>
+        <location filename="../../modules/tags/window.py" line="1012"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>Неможливо застосувати без ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="995"/>
+        <location filename="../../modules/tags/window.py" line="1015"/>
         <source>Rien à appliquer</source>
         <translation>Нічого застосовувати</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="995"/>
+        <location filename="../../modules/tags/window.py" line="1015"/>
         <source>Aucune modification en attente.</source>
         <translation>Немає незавершених змін.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1013"/>
+        <location filename="../../modules/tags/window.py" line="1033"/>
         <source>Sélectionnez au moins un fichier modifiable dans la liste.</source>
         <translation>Виберіть зі списку принаймні один файл, який можна редагувати.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1014"/>
+        <location filename="../../modules/tags/window.py" line="1034"/>
         <source>Aucun fichier</source>
         <translation>Немає файлів</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1020"/>
+        <location filename="../../modules/tags/window.py" line="1040"/>
         <source>{changes} modification(s) vont être écrites dans {files} fichier(s) :
 {names}</source>
         <translation>Модифікації {changes} будуть записані у файл(и) {files}:
 {names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1023"/>
+        <location filename="../../modules/tags/window.py" line="1043"/>
         <source>Attention : TOUTES les métadonnées modifiables seront supprimées.</source>
         <translation>Попередження: УСІ редаговані метадані буде видалено.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1025"/>
+        <location filename="../../modules/tags/window.py" line="1045"/>
         <source>{count} fichier(s) non modifiable(s) seront ignorés.</source>
         <translation>Нередаговані файли {count} ігноруватимуться.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1026"/>
+        <location filename="../../modules/tags/window.py" line="1046"/>
         <source>L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
         <translation>Попередній стан зберігається, щоб можна було скасувати дію.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1028"/>
+        <location filename="../../modules/tags/window.py" line="1048"/>
         <source>Une copie « _original » de chaque fichier sera conservée.</source>
         <translation>Буде збережено «_оригінал» копії кожного файлу.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1029"/>
+        <location filename="../../modules/tags/window.py" line="1049"/>
         <source>Continuer ?</source>
         <translation>Продовжити?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1130"/>
+        <location filename="../../modules/tags/window.py" line="1152"/>
         <source>{count} fichier(s) non restauré(s) : voir le journal.</source>
         <translation>{count} невідновлений файл(и): див. журнал.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="999"/>
+        <location filename="../../modules/tags/window.py" line="1019"/>
         <source>Modifications refusées</source>
         <translation>Зміни відмовилися</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1030"/>
+        <location filename="../../modules/tags/window.py" line="1050"/>
         <source>Confirmer l&apos;application</source>
         <translation>Підтвердити застосування</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1061"/>
+        <location filename="../../modules/tags/window.py" line="1082"/>
         <source>Lot partiel : {done} / {total} fichier(s) modifié(s). Les modifications en attente restent liées aux {left} fichier(s) restant(s).</source>
         <translation>Часткова партія: змінений файл(и) {done} / {total}. Зміни, що очікують на розгляд, залишаються пов’язаними з рештою файлів {left}.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1098"/>
+        <location filename="../../modules/tags/window.py" line="1119"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>Неможливо скасувати без ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1103"/>
+        <location filename="../../modules/tags/window.py" line="1124"/>
         <source>Rien à annuler</source>
         <translation>Нічого скасовувати</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1103"/>
+        <location filename="../../modules/tags/window.py" line="1124"/>
         <source>Aucune application à annuler.</source>
         <translation>Немає програм для скасування.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1111"/>
+        <location filename="../../modules/tags/window.py" line="1132"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>Відновити стан до застосування від {date} для {count} файлів?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="817"/>
+        <location filename="../../modules/tags/window.py" line="837"/>
         <source>Un élément par ligne (les virgules sont conservées).</source>
         <translation>Один елемент на рядок (коми зберігаються).</translation>
     </message>
@@ -6739,62 +6719,62 @@ Ajouter cette modification en attente ?</source>
 <context>
     <name>TakeoutEngine</name>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="470"/>
+        <location filename="../../modules/takeout/engine.py" line="494"/>
         <source>Aucun JSON compagnon trouvé.</source>
         <translation>Супутника JSON не знайдено.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="475"/>
+        <location filename="../../modules/takeout/engine.py" line="499"/>
         <source>JSON illisible : {name}</source>
         <translation>JSON нечитабельний: {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="480"/>
+        <location filename="../../modules/takeout/engine.py" line="504"/>
         <source>Le JSON ne contient ni date ni position.</source>
         <translation>JSON не містить дати чи позиції.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="486"/>
+        <location filename="../../modules/takeout/engine.py" line="510"/>
         <source>Appariement incertain : le titre du JSON ne correspond pas au média.</source>
-        <translation type="unfinished"></translation>
+        <translation>Непевна відповідність: заголовок JSON не відповідає медіафайлу.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="577"/>
+        <location filename="../../modules/takeout/engine.py" line="606"/>
         <source>Fichier introuvable.</source>
         <translation>Файл не знайдено.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="579"/>
+        <location filename="../../modules/takeout/engine.py" line="608"/>
         <source>Lien symbolique ou fichier spécial refusé : aucune écriture.</source>
         <translation>Символічне посилання або спеціальний файл відхилено: запис не виконується.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="583"/>
+        <location filename="../../modules/takeout/engine.py" line="612"/>
         <source>Dossier en lecture seule : aucune écriture.</source>
         <translation>Папка доступна лише для читання: запис не виконується.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="589"/>
+        <location filename="../../modules/takeout/engine.py" line="618"/>
         <source>Espace disque insuffisant pour réécrire le fichier.</source>
         <translation>Недостатньо місця на диску для перезапису файлу.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="670"/>
+        <location filename="../../modules/takeout/engine.py" line="699"/>
         <source>Format non modifiable ici : seule la date du fichier est mise à jour.</source>
         <translation>Формат не можна змінити тут: оновлюється лише дата файлу.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="688"/>
+        <location filename="../../modules/takeout/engine.py" line="730"/>
         <source>Date déjà présente : conservée.</source>
         <translation>Дата вже присутня: збережена.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="695"/>
+        <location filename="../../modules/takeout/engine.py" line="737"/>
         <source>Certaines dates déjà présentes : conservées.</source>
         <translation>Деякі дати вже присутні: збережені.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/engine.py" line="704"/>
+        <location filename="../../modules/takeout/engine.py" line="746"/>
         <source>Position déjà présente : conservée.</source>
         <translation>Позиція вже присутня: збережена.</translation>
     </message>
@@ -6802,340 +6782,340 @@ Ajouter cette modification en attente ?</source>
 <context>
     <name>TakeoutWindow</name>
     <message>
-        <location filename="../../modules/takeout/window.py" line="204"/>
+        <location filename="../../modules/takeout/window.py" line="207"/>
         <source>Fichier</source>
         <translation>Файл</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="205"/>
+        <location filename="../../modules/takeout/window.py" line="208"/>
         <source>JSON</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="132"/>
-        <location filename="../../modules/takeout/window.py" line="206"/>
+        <location filename="../../modules/takeout/window.py" line="135"/>
+        <location filename="../../modules/takeout/window.py" line="209"/>
         <source>Date de prise de vue</source>
         <translation>Дата зйомки</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="207"/>
+        <location filename="../../modules/takeout/window.py" line="210"/>
         <source>Position</source>
         <translation>Позиція</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="208"/>
+        <location filename="../../modules/takeout/window.py" line="211"/>
         <source>État</source>
         <translation>Держава</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="209"/>
+        <location filename="../../modules/takeout/window.py" line="212"/>
         <source>Détail</source>
         <translation>Подробиці</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="29"/>
+        <location filename="../../modules/takeout/window.py" line="31"/>
         <source>Prêt</source>
         <translation>Готовий</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="30"/>
+        <location filename="../../modules/takeout/window.py" line="32"/>
         <source>Sans JSON</source>
         <translation>Без JSON</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="31"/>
+        <location filename="../../modules/takeout/window.py" line="33"/>
         <source>JSON sans date ni GPS</source>
         <translation>JSON без дати чи GPS</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="32"/>
+        <location filename="../../modules/takeout/window.py" line="34"/>
         <source>JSON illisible</source>
         <translation>JSON нечитабельний</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="33"/>
+        <location filename="../../modules/takeout/window.py" line="35"/>
         <source>Mis à jour</source>
         <translation>Оновлено</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="34"/>
+        <location filename="../../modules/takeout/window.py" line="36"/>
         <source>Déjà renseigné</source>
         <translation>Вже повідомили</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="35"/>
+        <location filename="../../modules/takeout/window.py" line="37"/>
         <source>Date du fichier seule</source>
         <translation>Лише дата файлу</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="36"/>
+        <location filename="../../modules/takeout/window.py" line="38"/>
         <source>Erreur</source>
         <translation>Помилка</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="72"/>
-        <location filename="../../modules/takeout/window.py" line="632"/>
-        <location filename="../../modules/takeout/window.py" line="649"/>
+        <location filename="../../modules/takeout/window.py" line="75"/>
+        <location filename="../../modules/takeout/window.py" line="676"/>
+        <location filename="../../modules/takeout/window.py" line="695"/>
         <source>Annuler la dernière application</source>
         <translation>Скасувати останню програму</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="73"/>
+        <location filename="../../modules/takeout/window.py" line="76"/>
         <source>Rétablit les valeurs d&apos;avant la dernière application de Takeout</source>
         <translation>Відновлює значення до останнього застосування Takeout</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="88"/>
+        <location filename="../../modules/takeout/window.py" line="91"/>
         <source>Glissez ici le dossier de l&apos;export Google Photos
 (les médias et leurs fichiers .json)</source>
         <translation>Перетягніть сюди папку експорту Google Photos
 (медіа та їхні файли .json)</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="94"/>
+        <location filename="../../modules/takeout/window.py" line="97"/>
         <source>Afficher :</source>
         <translation>Дисплей:</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="96"/>
+        <location filename="../../modules/takeout/window.py" line="99"/>
         <source>Tout</source>
         <translation>все</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="97"/>
+        <location filename="../../modules/takeout/window.py" line="100"/>
         <source>Fichiers prêts</source>
         <translation>Готові файли</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="98"/>
+        <location filename="../../modules/takeout/window.py" line="101"/>
         <source>Fichiers sans JSON</source>
         <translation>Файли без JSON</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="99"/>
+        <location filename="../../modules/takeout/window.py" line="102"/>
         <source>Fichiers en erreur</source>
         <translation>Файли помилок</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="100"/>
+        <location filename="../../modules/takeout/window.py" line="103"/>
         <source>Fichiers retirés</source>
         <translation>Файли видалено</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="104"/>
+        <location filename="../../modules/takeout/window.py" line="107"/>
         <source>Retirer la sélection</source>
         <translation>Зняти виділення</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="105"/>
+        <location filename="../../modules/takeout/window.py" line="108"/>
         <source>Retire les lignes sélectionnées de la liste, sans modifier les fichiers.</source>
         <translation>Видаляє вибрані рядки зі списку, не змінюючи файли.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="109"/>
+        <location filename="../../modules/takeout/window.py" line="112"/>
         <source>Vider la liste</source>
         <translation>Очистити список</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="110"/>
+        <location filename="../../modules/takeout/window.py" line="113"/>
         <source>Vide la liste et les dossiers analysés, sans modifier les fichiers.</source>
         <translation>Очищає список і проскановані папки, не змінюючи файли.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="116"/>
-        <location filename="../../modules/takeout/window.py" line="454"/>
+        <location filename="../../modules/takeout/window.py" line="119"/>
+        <location filename="../../modules/takeout/window.py" line="487"/>
         <source>Aucun fichier : déposez un export Google Photos.</source>
         <translation>Немає файлів: відпустіть експорт Google Фото.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="120"/>
-        <location filename="../../modules/takeout/window.py" line="460"/>
+        <location filename="../../modules/takeout/window.py" line="123"/>
+        <location filename="../../modules/takeout/window.py" line="493"/>
         <source>Aucun dossier analysé.</source>
         <translation>Файли не проаналізовано.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="129"/>
+        <location filename="../../modules/takeout/window.py" line="132"/>
         <source>Réglages</source>
         <translation>Налаштування</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="130"/>
+        <location filename="../../modules/takeout/window.py" line="133"/>
         <source>Écrire dans les fichiers</source>
         <translation>Запис у файли</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="133"/>
+        <location filename="../../modules/takeout/window.py" line="136"/>
         <source>Position GPS</source>
         <translation>місцезнаходження GPS</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="134"/>
+        <location filename="../../modules/takeout/window.py" line="137"/>
         <source>Écraser les valeurs déjà présentes</source>
         <translation>Перезаписати вже наявні значення</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="135"/>
+        <location filename="../../modules/takeout/window.py" line="138"/>
         <source>Décoché : un fichier qui a déjà une date (ou une position) la garde.</source>
         <translation>Не позначено: файл, який уже має дату (або позицію), зберігає її.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="136"/>
+        <location filename="../../modules/takeout/window.py" line="139"/>
         <source>Aligner la date de modification du fichier</source>
         <translation>Вирівняти дату зміни файлу</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="137"/>
+        <location filename="../../modules/takeout/window.py" line="140"/>
         <source>Conserver une copie binaire de l&apos;original</source>
         <translation>Зберегти бінарну копію оригіналу</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="138"/>
+        <location filename="../../modules/takeout/window.py" line="141"/>
         <source>ExifTool conserve le fichier tel quel sous « nom.ext_original » avant modification. Une copie déjà présente n&apos;est pas remplacée. Cette copie n&apos;est pas supprimée par l&apos;annulation.</source>
         <translation>ExifTool зберігає файл таким, яким він є в розділі “Назва.ext_original” до модифікації. Копія, яка вже є, не замінюється. Ця копія не видаляється при скасуванні.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="274"/>
+        <location filename="../../modules/takeout/window.py" line="284"/>
         <source>ExifTool est introuvable : « Démarrer » est désactivé. Indiquez son chemin dans les Préférences.</source>
         <translation>ExifTool не знайдено: «Пуск» вимкнено. Вкажіть його шлях у налаштуваннях.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="464"/>
+        <location filename="../../modules/takeout/window.py" line="497"/>
         <source>{total} média(s) · {ready} prêt(s) · {done} mis à jour · {unchanged} déjà renseigné(s) · {mtime} date du fichier seule · {nodata} sans date ni position · {nojson} sans JSON · {illisible} JSON illisible · {errors} erreur(s) · {orphans} JSON sans média.</source>
         <translation>Носії {total} · {ready} готовий(и) · {done} оновлено · {unchanged} уже введено · {mtime} лише дата файлу · {nodata} без дати чи позиції · {nojson} без JSON · {illisible} JSON нечитабельний · {errors} помилка(и) · {orphans} JSON без носія.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="650"/>
+        <location filename="../../modules/takeout/window.py" line="696"/>
         <source>La sauvegarde d&apos;annulation de ce lot est conservée pour réessayer plus tard. Voulez-vous l&apos;abandonner pour permettre d&apos;annuler les applications précédentes ? Les fichiers non restaurés ne seront pas remis dans leur état antérieur.</source>
-        <translation type="unfinished"></translation>
+        <translation>Резервну копію для скасування цього пакета збережено, щоб спробувати пізніше. Бажаєте відмовитися від неї, щоб можна було скасувати попередні застосування? Файли, які не відновлено, не повернуться до попереднього стану.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="657"/>
+        <location filename="../../modules/takeout/window.py" line="703"/>
         <source>Abandon impossible</source>
-        <translation type="unfinished"></translation>
+        <translation>Відмова неможлива</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="658"/>
+        <location filename="../../modules/takeout/window.py" line="704"/>
         <source>Abandon de la sauvegarde impossible : {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося відмовитися від резервної копії: {error}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="141"/>
+        <location filename="../../modules/takeout/window.py" line="144"/>
         <source>Inclure les sous-dossiers</source>
         <translation>Включати вкладені папки</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="148"/>
+        <location filename="../../modules/takeout/window.py" line="151"/>
         <source>Fuseau des dates des images</source>
         <translation>Зона дати зображення</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="150"/>
+        <location filename="../../modules/takeout/window.py" line="153"/>
         <source>UTC (recommandé, identique à Google)</source>
         <translation>UTC (рекомендовано, те саме, що Google)</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="151"/>
+        <location filename="../../modules/takeout/window.py" line="154"/>
         <source>Heure locale de cet ordinateur</source>
         <translation>Місцевий час цього комп&apos;ютера</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="152"/>
+        <location filename="../../modules/takeout/window.py" line="155"/>
         <source>Google enregistre l&apos;heure en UTC. Le fuseau est aussi écrit dans le fichier (OffsetTime), donc la date reste exacte pour les logiciels qui le lisent. Les vidéos QuickTime sont toujours écrites en UTC.</source>
         <translation>Google записує час в UTC. Часовий пояс також записується у файл (OffsetTime), тож дата залишається точною для програм, які його читають. Відео QuickTime завжди записуються в UTC.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="284"/>
+        <location filename="../../modules/takeout/window.py" line="294"/>
         <source>Importer des fichiers</source>
         <translation>Імпортувати файли</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="292"/>
+        <location filename="../../modules/takeout/window.py" line="302"/>
         <source>Importer le dossier de l&apos;export Google Photos</source>
         <translation>Імпортувати папку експорту Google Photos</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="316"/>
+        <location filename="../../modules/takeout/window.py" line="329"/>
         <source>Un traitement est en cours : réessayez dans un instant.</source>
         <translation>Триває обробка: повторіть спробу пізніше.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="331"/>
+        <location filename="../../modules/takeout/window.py" line="344"/>
         <source>Fichier ignoré (format non pris en charge) : {name}</source>
         <translation>Файл проігноровано (формат не підтримується): {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="446"/>
+        <location filename="../../modules/takeout/window.py" line="479"/>
         <source>Aucun fichier retiré.</source>
         <translation>Файли не видалено.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="448"/>
+        <location filename="../../modules/takeout/window.py" line="481"/>
         <source>Aucun fichier sans JSON.</source>
         <translation>Немає файлів без JSON.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="450"/>
+        <location filename="../../modules/takeout/window.py" line="483"/>
         <source>Aucun fichier prêt.</source>
         <translation>Немає готових файлів.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="452"/>
+        <location filename="../../modules/takeout/window.py" line="485"/>
         <source>Aucun fichier en erreur.</source>
         <translation>Немає файлу з помилкою.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="458"/>
+        <location filename="../../modules/takeout/window.py" line="491"/>
         <source>{n} fichier(s) retiré(s) de la liste.</source>
         <translation>{n} файлів видалено зі списку.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="477"/>
+        <location filename="../../modules/takeout/window.py" line="511"/>
         <source>Aucun JSON compagnon trouvé.</source>
         <translation>Супутника JSON не знайдено.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="479"/>
+        <location filename="../../modules/takeout/window.py" line="513"/>
         <source>Le JSON ne contient ni date ni position.</source>
         <translation>JSON не містить дати чи позиції.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="482"/>
+        <location filename="../../modules/takeout/window.py" line="516"/>
         <source>JSON illisible : {name}</source>
         <translation>JSON нечитабельний: {name}</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="560"/>
-        <location filename="../../modules/takeout/window.py" line="619"/>
+        <location filename="../../modules/takeout/window.py" line="604"/>
+        <location filename="../../modules/takeout/window.py" line="663"/>
         <source>ExifTool introuvable</source>
         <translation>ExifTool не знайдено</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="561"/>
+        <location filename="../../modules/takeout/window.py" line="605"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>Неможливо застосувати без ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="565"/>
+        <location filename="../../modules/takeout/window.py" line="609"/>
         <source>Rien à écrire</source>
         <translation>Нічого писати</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="566"/>
+        <location filename="../../modules/takeout/window.py" line="610"/>
         <source>Cochez au moins une option d&apos;écriture.</source>
         <translation>Позначте принаймні один параметр запису.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="570"/>
+        <location filename="../../modules/takeout/window.py" line="614"/>
         <source>Rien à appliquer</source>
         <translation>Нічого застосовувати</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="571"/>
+        <location filename="../../modules/takeout/window.py" line="615"/>
         <source>Aucun média prêt : ajoutez un dossier d&apos;export.</source>
         <translation>Немає готових медіа: додайте папку експорту.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="574"/>
+        <location filename="../../modules/takeout/window.py" line="618"/>
         <source>Les dates et positions de {count} fichier(s) vont être écrites dans les fichiers eux-mêmes.
 
 L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
@@ -7144,42 +7124,42 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 Попередній стан зберігається, щоб можна було скасувати дію.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="578"/>
+        <location filename="../../modules/takeout/window.py" line="622"/>
         <source>Une copie binaire de chaque original sera conservée à côté du fichier.</source>
         <translation>Двійкова копія кожного оригіналу зберігатиметься разом із файлом.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="582"/>
+        <location filename="../../modules/takeout/window.py" line="626"/>
         <source>Attention : {count} fichier(s) RAW seront modifiés sur place sans copie binaire. Cochez « Conserver une copie binaire de l&apos;original » pour garder l&apos;original.</source>
         <translation>Попередження: файл(и) {count} RAW буде змінено на місці без двійкової копії. Позначте «Зберігати двійкову копію оригіналу», щоб зберегти оригінал.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="585"/>
+        <location filename="../../modules/takeout/window.py" line="629"/>
         <source>Continuer ?</source>
         <translation>Продовжити?</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="586"/>
+        <location filename="../../modules/takeout/window.py" line="630"/>
         <source>Confirmer l&apos;application</source>
         <translation>Підтвердити застосування</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="620"/>
+        <location filename="../../modules/takeout/window.py" line="664"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>Неможливо скасувати без ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="625"/>
+        <location filename="../../modules/takeout/window.py" line="669"/>
         <source>Rien à annuler</source>
         <translation>Нічого скасовувати</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="626"/>
+        <location filename="../../modules/takeout/window.py" line="670"/>
         <source>Aucune application à annuler.</source>
         <translation>Немає програм для скасування.</translation>
     </message>
     <message>
-        <location filename="../../modules/takeout/window.py" line="633"/>
+        <location filename="../../modules/takeout/window.py" line="677"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>Відновити стан до застосування від {date} для {count} файлів?</translation>
     </message>
@@ -7442,31 +7422,31 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>UndoWorker</name>
     <message>
-        <location filename="../../modules/dedup/workers.py" line="177"/>
+        <location filename="../../modules/dedup/workers.py" line="184"/>
         <source>Restauration depuis le journal…</source>
         <translation>Відновлення з журналу…</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="78"/>
-        <location filename="../../modules/dedup/workers.py" line="192"/>
+        <location filename="../../core/history.py" line="80"/>
+        <location filename="../../modules/dedup/workers.py" line="199"/>
         <source>{restored} fichier(s) restauré(s), {skipped} ignoré(s), {errors} erreur(s)</source>
         <translation>Відновлено файлів: {restored}, пропущено: {skipped}, помилок: {errors}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="80"/>
-        <location filename="../../modules/rename/workers.py" line="347"/>
-        <location filename="../../modules/rename/workers.py" line="361"/>
-        <location filename="../../modules/rename/workers.py" line="368"/>
-        <location filename="../../modules/tags/workers.py" line="968"/>
-        <location filename="../../modules/takeout/workers.py" line="623"/>
+        <location filename="../../core/history.py" line="82"/>
+        <location filename="../../modules/rename/workers.py" line="373"/>
+        <location filename="../../modules/rename/workers.py" line="382"/>
+        <location filename="../../modules/rename/workers.py" line="389"/>
+        <location filename="../../modules/tags/workers.py" line="1267"/>
+        <location filename="../../modules/takeout/workers.py" line="624"/>
         <source>{ok} fichier(s) restauré(s), {errors} erreur(s)</source>
         <translation>Відновлено файлів: {ok}, помилок: {errors}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="81"/>
-        <location filename="../../modules/tags/workers.py" line="894"/>
-        <location filename="../../modules/tags/workers.py" line="900"/>
-        <location filename="../../modules/tags/workers.py" line="912"/>
+        <location filename="../../core/history.py" line="83"/>
+        <location filename="../../modules/tags/workers.py" line="1176"/>
+        <location filename="../../modules/tags/workers.py" line="1182"/>
+        <location filename="../../modules/tags/workers.py" line="1195"/>
         <source>Aucune sauvegarde d&apos;annulation exploitable</source>
         <translation>Немає придатної резервної копії для скасування</translation>
     </message>
@@ -7474,27 +7454,27 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>Units</name>
     <message>
-        <location filename="../../core/fsutil.py" line="40"/>
+        <location filename="../../core/fsutil.py" line="41"/>
         <source>o</source>
         <translation>Б</translation>
     </message>
     <message>
-        <location filename="../../core/fsutil.py" line="41"/>
+        <location filename="../../core/fsutil.py" line="42"/>
         <source>Ko</source>
         <translation>КБ</translation>
     </message>
     <message>
-        <location filename="../../core/fsutil.py" line="42"/>
+        <location filename="../../core/fsutil.py" line="43"/>
         <source>Mo</source>
         <translation>МБ</translation>
     </message>
     <message>
-        <location filename="../../core/fsutil.py" line="43"/>
+        <location filename="../../core/fsutil.py" line="44"/>
         <source>Go</source>
         <translation>ГБ</translation>
     </message>
     <message>
-        <location filename="../../core/fsutil.py" line="44"/>
+        <location filename="../../core/fsutil.py" line="45"/>
         <source>To</source>
         <translation>ТБ</translation>
     </message>
@@ -7503,45 +7483,45 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
     <name>UpdateController</name>
     <message>
         <location filename="../../ui/updates_ui.py" line="98"/>
-        <location filename="../../ui/updates_ui.py" line="1604"/>
-        <location filename="../../ui/updates_ui.py" line="1615"/>
-        <location filename="../../ui/updates_ui.py" line="1620"/>
-        <location filename="../../ui/updates_ui.py" line="1700"/>
-        <location filename="../../ui/updates_ui.py" line="1704"/>
+        <location filename="../../ui/updates_ui.py" line="1622"/>
+        <location filename="../../ui/updates_ui.py" line="1633"/>
+        <location filename="../../ui/updates_ui.py" line="1638"/>
+        <location filename="../../ui/updates_ui.py" line="1718"/>
+        <location filename="../../ui/updates_ui.py" line="1722"/>
         <source>Mises à jour</source>
         <translation>Оновлення</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1605"/>
+        <location filename="../../ui/updates_ui.py" line="1623"/>
         <source>Azimut utilise maintenant la version {version}.</source>
         <translation>Azimut тепер використовує версію {version}.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1616"/>
+        <location filename="../../ui/updates_ui.py" line="1634"/>
         <source>L&apos;installation de la version {version} a échoué : {message}</source>
         <translation>Встановлення версії {version} не вдалося: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1621"/>
+        <location filename="../../ui/updates_ui.py" line="1639"/>
         <source>L&apos;installation de la version {version} a été lancée.</source>
         <translation>Встановлення версії {version} розпочато.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1701"/>
+        <location filename="../../ui/updates_ui.py" line="1719"/>
         <source>Aucune mise à jour n&apos;a été retenue : la release publiée a été ignorée (date ou version incohérente).</source>
         <translation>Оновлення не прийнято: опублікований випуск проігноровано (неузгоджені дата або версія).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1705"/>
+        <location filename="../../ui/updates_ui.py" line="1723"/>
         <source>Azimut est à jour.</source>
         <translation>Azimut оновлено.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="541"/>
-        <location filename="../../ui/updates_ui.py" line="1460"/>
-        <location filename="../../ui/updates_ui.py" line="1508"/>
-        <location filename="../../ui/updates_ui.py" line="1613"/>
-        <location filename="../../ui/updates_ui.py" line="1742"/>
+        <location filename="../../ui/updates_ui.py" line="1478"/>
+        <location filename="../../ui/updates_ui.py" line="1526"/>
+        <location filename="../../ui/updates_ui.py" line="1631"/>
+        <location filename="../../ui/updates_ui.py" line="1760"/>
         <source>Erreur inconnue.</source>
         <translation>Невідома помилка.</translation>
     </message>
@@ -7572,23 +7552,23 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="693"/>
-        <location filename="../../ui/updates_ui.py" line="982"/>
-        <location filename="../../ui/updates_ui.py" line="992"/>
-        <location filename="../../ui/updates_ui.py" line="1031"/>
-        <location filename="../../ui/updates_ui.py" line="1053"/>
-        <location filename="../../ui/updates_ui.py" line="1069"/>
-        <location filename="../../ui/updates_ui.py" line="1089"/>
-        <location filename="../../ui/updates_ui.py" line="1101"/>
-        <location filename="../../ui/updates_ui.py" line="1124"/>
-        <location filename="../../ui/updates_ui.py" line="1134"/>
-        <location filename="../../ui/updates_ui.py" line="1145"/>
-        <location filename="../../ui/updates_ui.py" line="1167"/>
-        <location filename="../../ui/updates_ui.py" line="1180"/>
-        <location filename="../../ui/updates_ui.py" line="1186"/>
-        <location filename="../../ui/updates_ui.py" line="1197"/>
-        <location filename="../../ui/updates_ui.py" line="1206"/>
-        <location filename="../../ui/updates_ui.py" line="1295"/>
-        <location filename="../../ui/updates_ui.py" line="1308"/>
+        <location filename="../../ui/updates_ui.py" line="1000"/>
+        <location filename="../../ui/updates_ui.py" line="1010"/>
+        <location filename="../../ui/updates_ui.py" line="1049"/>
+        <location filename="../../ui/updates_ui.py" line="1071"/>
+        <location filename="../../ui/updates_ui.py" line="1087"/>
+        <location filename="../../ui/updates_ui.py" line="1107"/>
+        <location filename="../../ui/updates_ui.py" line="1119"/>
+        <location filename="../../ui/updates_ui.py" line="1142"/>
+        <location filename="../../ui/updates_ui.py" line="1152"/>
+        <location filename="../../ui/updates_ui.py" line="1163"/>
+        <location filename="../../ui/updates_ui.py" line="1185"/>
+        <location filename="../../ui/updates_ui.py" line="1198"/>
+        <location filename="../../ui/updates_ui.py" line="1204"/>
+        <location filename="../../ui/updates_ui.py" line="1215"/>
+        <location filename="../../ui/updates_ui.py" line="1224"/>
+        <location filename="../../ui/updates_ui.py" line="1313"/>
+        <location filename="../../ui/updates_ui.py" line="1326"/>
         <source>Mise à jour d&apos;Azimut</source>
         <translation>Оновлення Azimut</translation>
     </message>
@@ -7644,14 +7624,14 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="780"/>
-        <location filename="../../ui/updates_ui.py" line="1384"/>
+        <location filename="../../ui/updates_ui.py" line="1402"/>
         <source>Fermer</source>
         <translation>Закрити</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="107"/>
         <location filename="../../ui/updates_ui.py" line="801"/>
-        <location filename="../../ui/updates_ui.py" line="1377"/>
+        <location filename="../../ui/updates_ui.py" line="1395"/>
         <source>Ouvrir la page de téléchargement</source>
         <translation>Відкрити сторінку завантаження</translation>
     </message>
@@ -7667,13 +7647,13 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="532"/>
-        <location filename="../../ui/updates_ui.py" line="1125"/>
+        <location filename="../../ui/updates_ui.py" line="1143"/>
         <source>L&apos;installation n&apos;a pas pu démarrer. Ouvrez le dossier et installez le paquet manuellement.</source>
         <translation>Не вдалося запустити встановлення. Відкрийте теку та встановіть пакунок вручну.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="692"/>
-        <location filename="../../ui/updates_ui.py" line="1347"/>
+        <location filename="../../ui/updates_ui.py" line="1365"/>
         <source>Installer une ancienne version</source>
         <translation>Встановити старішу версію</translation>
     </message>
@@ -7703,109 +7683,109 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
         <translation>Триває завантаження…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="926"/>
+        <location filename="../../ui/updates_ui.py" line="943"/>
         <source>Téléchargement terminé et vérifié.</source>
         <translation>Завантаження завершено та перевірено.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="955"/>
-        <location filename="../../ui/updates_ui.py" line="1306"/>
+        <location filename="../../ui/updates_ui.py" line="973"/>
+        <location filename="../../ui/updates_ui.py" line="1324"/>
         <source>Erreur inconnue.</source>
         <translation>Невідома помилка.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="956"/>
+        <location filename="../../ui/updates_ui.py" line="974"/>
         <source>Téléchargement impossible : {message}</source>
         <translation>Не вдалося завантажити: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="967"/>
+        <location filename="../../ui/updates_ui.py" line="985"/>
         <source>Téléchargement annulé ; il reprendra à cet endroit.</source>
         <translation>Завантаження скасовано; він відновиться в цьому місці.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="983"/>
+        <location filename="../../ui/updates_ui.py" line="1001"/>
         <source>Le dossier de téléchargement n&apos;a pas pu être ouvert.</source>
         <translation>Не вдалося відкрити папку завантажень.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="993"/>
-        <location filename="../../ui/updates_ui.py" line="1054"/>
+        <location filename="../../ui/updates_ui.py" line="1011"/>
+        <location filename="../../ui/updates_ui.py" line="1072"/>
         <source>Un traitement est en cours. Terminez-le avant d&apos;installer la mise à jour.</source>
         <translation>Проводиться лікування. Завершіть його перед встановленням оновлення.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1003"/>
+        <location filename="../../ui/updates_ui.py" line="1021"/>
         <source>Vérification du fichier…</source>
         <translation>Перевірка файлу…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1032"/>
+        <location filename="../../ui/updates_ui.py" line="1050"/>
         <source>Le fichier téléchargé est incomplet ou a changé. Téléchargez à nouveau la mise à jour.</source>
         <translation>Завантажений файл неповний або змінений. Завантажте оновлення знову.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1309"/>
+        <location filename="../../ui/updates_ui.py" line="1327"/>
         <source>L&apos;installation n&apos;a pas pu être terminée : {message}</source>
         <translation>Не вдалося завершити встановлення: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1102"/>
+        <location filename="../../ui/updates_ui.py" line="1120"/>
         <source>L&apos;installation va demander le mot de passe administrateur, remplacer Azimut et le redémarrer. Continuer ?</source>
         <translation>Встановлення запитає пароль адміністратора, замінить Azimut і перезапустить його. Продовжити?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1146"/>
+        <location filename="../../ui/updates_ui.py" line="1164"/>
         <source>L&apos;installeur va s&apos;ouvrir et fermer Azimut. Continuer ?</source>
         <translation>Інсталятор відкриє та закриє Azimut. Продовжити?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1216"/>
+        <location filename="../../ui/updates_ui.py" line="1234"/>
         <source>Installation de la mise à jour…</source>
         <translation>Встановлення оновлення…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1281"/>
+        <location filename="../../ui/updates_ui.py" line="1299"/>
         <source>Mise à jour installée. Redémarrage…</source>
         <translation>Оновлення встановлено. Перезавантажити…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1296"/>
+        <location filename="../../ui/updates_ui.py" line="1314"/>
         <source>Mise à jour installée. Redémarrez Azimut.</source>
         <translation>Оновлення встановлено. Перезапустіть Azimut.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="524"/>
-        <location filename="../../ui/updates_ui.py" line="1090"/>
-        <location filename="../../ui/updates_ui.py" line="1168"/>
+        <location filename="../../ui/updates_ui.py" line="1108"/>
+        <location filename="../../ui/updates_ui.py" line="1186"/>
         <source>L&apos;installeur n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>Не вдалося відкрити програму встановлення. Відкрийте папку та запустіть її вручну.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="528"/>
-        <location filename="../../ui/updates_ui.py" line="1181"/>
+        <location filename="../../ui/updates_ui.py" line="1199"/>
         <source>Le DMG n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>DMG не вдалося відкрити. Відкрийте папку та запустіть її вручну.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1070"/>
-        <location filename="../../ui/updates_ui.py" line="1135"/>
+        <location filename="../../ui/updates_ui.py" line="1088"/>
+        <location filename="../../ui/updates_ui.py" line="1153"/>
         <source>Cette version va remplacer Azimut et le redémarrer. Continuer ?</source>
         <translation>Ця версія замінить Azimut і перезапустить його. Продовжити?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1207"/>
+        <location filename="../../ui/updates_ui.py" line="1225"/>
         <source>Fermez Azimut avant de remplacer l&apos;ancienne version.</source>
         <translation>Закрийте Azimut перед заміною старої версії.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="536"/>
-        <location filename="../../ui/updates_ui.py" line="1198"/>
+        <location filename="../../ui/updates_ui.py" line="1216"/>
         <source>Le paquet a été téléchargé. Installez-le avec le centre de logiciels de votre système.</source>
         <translation>Пакет завантажено. Встановіть його за допомогою центру програмного забезпечення вашої системи.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1187"/>
+        <location filename="../../ui/updates_ui.py" line="1205"/>
         <source>Le paquet va s&apos;ouvrir dans le centre de logiciels. Continuer ?</source>
         <translation>Пакет відкриється в програмному центрі. Продовжити?</translation>
     </message>
@@ -8327,45 +8307,45 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>VerifyWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="324"/>
+        <location filename="../../modules/convert/workers.py" line="347"/>
         <source>Dossier de sortie introuvable : {path}</source>
         <translation>Папку виводу не знайдено: {path}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="48"/>
-        <location filename="../../modules/convert/workers.py" line="327"/>
+        <location filename="../../core/history.py" line="50"/>
+        <location filename="../../modules/convert/workers.py" line="350"/>
         <source>Aucun dossier de sortie à vérifier.</source>
         <translation>Немає папки виводу для перевірки.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="49"/>
-        <location filename="../../modules/convert/workers.py" line="340"/>
+        <location filename="../../core/history.py" line="51"/>
+        <location filename="../../modules/convert/workers.py" line="363"/>
         <source>Aucun dossier de sortie vérifiable (déjà en cours de traitement).</source>
         <translation>Немає перевірених вихідних записів (вже обробляються).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="346"/>
+        <location filename="../../modules/convert/workers.py" line="369"/>
         <source>Recherche des conversions interrompues…</source>
         <translation>Пошук перерваних конвертацій…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="362"/>
+        <location filename="../../modules/convert/workers.py" line="406"/>
         <source>FFprobe introuvable : le contenu des vidéos et des audios n&apos;est pas contrôlé.</source>
         <translation>FFprobe не знайдено: вміст відео та аудіо не перевіряється.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="380"/>
+        <location filename="../../modules/convert/workers.py" line="410"/>
         <source>{count} image(s) dans un format non contrôlable par Pillow : non vérifiée(s).</source>
         <translation>Зображення {count} у форматі, який не контролюється Pillow: не позначено.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="418"/>
+        <location filename="../../modules/convert/workers.py" line="505"/>
         <source>{count} média(s) non contrôlé(s) : FFprobe n&apos;a pas pu être lancé ou a dépassé le délai.</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} медіафайл(ів) не перевірено: FFprobe не вдалося запустити або перевищено час очікування.</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="51"/>
-        <location filename="../../modules/convert/workers.py" line="422"/>
+        <location filename="../../core/history.py" line="53"/>
+        <location filename="../../modules/convert/workers.py" line="509"/>
         <source>{checked} fichier(s) contrôlé(s), {bad} suspect(s).</source>
         <translation>Перевірено файлів: {checked}, підозрілих: {bad}.</translation>
     </message>
@@ -8373,58 +8353,58 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>VideoPreview</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="656"/>
-        <location filename="../../ui/media_preview.py" line="657"/>
+        <location filename="../../ui/media_preview.py" line="688"/>
+        <location filename="../../ui/media_preview.py" line="689"/>
         <source>Lire ou mettre en pause</source>
         <translation>Відтворення або пауза</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="660"/>
+        <location filename="../../ui/media_preview.py" line="692"/>
         <source>Position dans le média</source>
         <translation>Позиція у медіафайлі</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="685"/>
+        <location filename="../../ui/media_preview.py" line="717"/>
         <source>Couper ou rétablir le son</source>
         <translation>Вимкнути або ввімкнути звук</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="688"/>
-        <location filename="../../ui/media_preview.py" line="695"/>
+        <location filename="../../ui/media_preview.py" line="720"/>
+        <location filename="../../ui/media_preview.py" line="727"/>
         <source>Volume</source>
         <translation>Обсяг</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="741"/>
+        <location filename="../../ui/media_preview.py" line="773"/>
         <source>Lecture vidéo indisponible
 (installez PySide6-Addons)</source>
         <translation>Відтворення відео недоступне
 (встановіть PySide6-Addons)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="786"/>
+        <location filename="../../ui/media_preview.py" line="818"/>
         <source>Chargement…</source>
         <translation>Завантаження…</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1004"/>
+        <location filename="../../ui/media_preview.py" line="1038"/>
         <source>Mettre en pause</source>
         <translation>Пауза</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1004"/>
+        <location filename="../../ui/media_preview.py" line="1038"/>
         <source>Lire</source>
         <translation>Прочитайте</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1015"/>
+        <location filename="../../ui/media_preview.py" line="1050"/>
         <source>Lecture impossible
 {reason}</source>
         <translation>Відтворення неможливе
 {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="981"/>
+        <location filename="../../ui/media_preview.py" line="1015"/>
         <source>Aperçu vidéo limité (codec non pris en charge)</source>
         <translation>Обмежений попередній перегляд відео (непідтримуваний кодек)</translation>
     </message>
@@ -8584,12 +8564,12 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
         <translation>невідомий стан</translation>
     </message>
     <message>
-        <location filename="../../ui/table_widgets.py" line="262"/>
+        <location filename="../../ui/table_widgets.py" line="267"/>
         <source>Aucun élément</source>
         <translation>Немає елементів</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="228"/>
+        <location filename="../../ui/media_preview.py" line="229"/>
         <source>{label}
 {name}
 (ffmpeg requis pour l&apos;aperçu)</source>
@@ -8598,7 +8578,7 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 (для перегляду потрібен ffmpeg)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="361"/>
+        <location filename="../../ui/media_preview.py" line="359"/>
         <source>PDF
 {name}
 (aperçu indisponible : installez poppler ou Ghostscript)</source>
@@ -8607,14 +8587,14 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 (перегляд недоступний: встановіть poppler або Ghostscript)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="378"/>
+        <location filename="../../ui/media_preview.py" line="390"/>
         <source>Audio
 {name}</source>
         <translation>Аудіо
 {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="408"/>
+        <location filename="../../ui/media_preview.py" line="420"/>
         <source>Vidéo
 {name}
 (ffmpeg requis pour l&apos;aperçu)</source>
@@ -8623,7 +8603,7 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 (для перегляду потрібен ffmpeg)</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="430"/>
+        <location filename="../../ui/media_preview.py" line="442"/>
         <source>Vidéo
 {name}
 ({reason})</source>
@@ -8632,7 +8612,7 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 ({reason})</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="460"/>
+        <location filename="../../ui/media_preview.py" line="472"/>
         <source>Image</source>
         <translation>малюнок</translation>
     </message>
@@ -8640,14 +8620,14 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>WriteWorker</name>
     <message>
-        <location filename="../../core/history.py" line="95"/>
-        <location filename="../../modules/tags/workers.py" line="654"/>
+        <location filename="../../core/history.py" line="97"/>
+        <location filename="../../modules/tags/workers.py" line="924"/>
         <source>Modifications refusées : {reason}</source>
         <translation>Зміни відхилено: {reason}</translation>
     </message>
     <message>
-        <location filename="../../core/history.py" line="96"/>
-        <location filename="../../modules/tags/workers.py" line="695"/>
+        <location filename="../../core/history.py" line="98"/>
+        <location filename="../../modules/tags/workers.py" line="965"/>
         <source>{ok} fichier(s) modifié(s), {errors} erreur(s)</source>
         <translation>Змінено файлів: {ok}, помилок: {errors}</translation>
     </message>
@@ -8731,7 +8711,7 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>_TabCloseButton</name>
     <message>
-        <location filename="../../launcher/atlas_widgets.py" line="1421"/>
+        <location filename="../../launcher/atlas_widgets.py" line="1413"/>
         <source>Fermer l&apos;onglet</source>
         <translation>Закрити вкладку</translation>
     </message>

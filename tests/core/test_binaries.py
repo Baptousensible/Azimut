@@ -34,6 +34,9 @@ def _clean_cache():
     thread = getattr(binaries, "_refresh_thread", None)
     if thread is not None:
         thread.join(10)                                  # aucune sonde d'arrière-plan ne fuit d'un test à l'autre
+    inflight = getattr(binaries, "_inflight", None)
+    if inflight is not None:
+        inflight.clear()
 
 
 @pytest.fixture
@@ -473,3 +476,123 @@ def test_probe_version_bounds_a_talkative_output(tmp_path):
     finally:
         tracemalloc.stop()
     assert peak < 8 * 1024 * 1024, f"pic mémoire {peak / 1024 / 1024:.1f} Mio"
+
+
+# ── Sondes parallèles et regroupement des demandes (R4) ──────────────────────
+def test_background_refresh_probes_binaries_in_parallel(env, tmp_prefs, monkeypatch):
+    for name in KNOWN_BINARIES:
+        env.register(name)
+    barrier = threading.Barrier(len(KNOWN_BINARIES))
+
+    def slow_probe(name, path):
+        barrier.wait(timeout=5)
+        time.sleep(1.0)
+        return "9.9"
+
+    monkeypatch.setattr(binaries, "probe_version", slow_probe)
+    started = time.monotonic()
+    refresh(tmp_prefs, background=True)
+    thread = binaries._refresh_thread
+    assert thread is not None
+    thread.join(10)
+    elapsed = time.monotonic() - started
+    assert not thread.is_alive()
+    assert elapsed < 1.8, f"sondes en série ? {elapsed:.2f} s"
+    assert all(resolve(name, tmp_prefs).version == "9.9" for name in KNOWN_BINARIES)
+
+
+def test_sync_refresh_probes_binaries_in_parallel(env, tmp_prefs, monkeypatch):
+    for name in KNOWN_BINARIES:
+        env.register(name)
+
+    def slow_probe(name, path):
+        time.sleep(0.5)
+        return "9.9"
+
+    monkeypatch.setattr(binaries, "probe_version", slow_probe)
+    started = time.monotonic()
+    result = refresh(tmp_prefs)
+    elapsed = time.monotonic() - started
+    assert elapsed < 1.2, f"sondes synchrones en série ? {elapsed:.2f} s"
+    assert all(result[name].version == "9.9" for name in KNOWN_BINARIES)
+
+
+def test_resolve_deduplicates_concurrent_calls(env, tmp_prefs, monkeypatch):
+    env.register("ffmpeg")
+    calls = 0
+    lock = threading.Lock()
+
+    def slow_probe(name, path):
+        nonlocal calls
+        with lock:
+            calls += 1
+        time.sleep(0.2)
+        return "9.9"
+
+    monkeypatch.setattr(binaries, "probe_version", slow_probe)
+    barrier = threading.Barrier(8)
+    results: list[BinaryInfo] = []
+    results_lock = threading.Lock()
+
+    def worker():
+        barrier.wait(timeout=5)
+        info = resolve("ffmpeg", tmp_prefs)
+        with results_lock:
+            results.append(info)
+
+    threads = [threading.Thread(target=worker) for _ in range(8)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(5)
+    assert all(not thread.is_alive() for thread in threads)
+    assert calls == 1
+    assert len(results) == 8 and all(info.version == "9.9" for info in results)
+
+
+def test_refresh_locates_each_binary_once_when_probe_succeeds(env, tmp_prefs, monkeypatch):
+    for name in KNOWN_BINARIES:
+        env.register(name)
+    counts: dict[str, int] = {}
+    real_locate = binaries._locate
+
+    def counting(name, prefs, *, skip_bundled=False):
+        counts[name] = counts.get(name, 0) + 1
+        return real_locate(name, prefs, skip_bundled=skip_bundled)
+
+    monkeypatch.setattr(binaries, "_locate", counting)
+    result = refresh(tmp_prefs)
+    assert all(result[name].version == "9.9" for name in KNOWN_BINARIES)
+    assert counts == {name: 1 for name in KNOWN_BINARIES}
+
+
+def test_slow_refresh_location_does_not_block_cached_resolve(env, tmp_prefs, monkeypatch):
+    env.register("ffmpeg")
+    first = resolve("ffmpeg", tmp_prefs)
+    started = threading.Event()
+    release = threading.Event()
+    real_locate = binaries._locate
+
+    def slow_locate(name, prefs, *, skip_bundled=False):
+        started.set()
+        release.wait(2)
+        return real_locate(name, prefs, skip_bundled=skip_bundled)
+
+    monkeypatch.setattr(binaries, "_locate", slow_locate)
+    done: list[dict[str, BinaryInfo]] = []
+    refresher = threading.Thread(target=lambda: done.append(refresh(tmp_prefs, background=True)), daemon=True)
+    refresher.start()
+    try:
+        assert started.wait(2)
+        t0 = time.monotonic()
+        info = resolve("ffmpeg", tmp_prefs)
+        elapsed = time.monotonic() - t0
+        assert info is first and elapsed < 0.3
+    finally:
+        release.set()
+        refresher.join(5)
+    assert not refresher.is_alive() and done
+    thread = binaries._refresh_thread
+    if thread is not None:
+        thread.join(5)
+    assert resolve("ffmpeg", tmp_prefs).version == "9.9"

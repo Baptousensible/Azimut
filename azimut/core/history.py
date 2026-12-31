@@ -634,6 +634,8 @@ def _translate_legacy_cached(language: str, generation: int, raw: str) -> str:
                 lead = raw[:len(raw) - len(raw.lstrip())]
                 tail = raw[len(raw.rstrip()):]
                 return lead + translated + tail
+            if raw == stripped:
+                return raw
         direct = _translate_any_text(raw, 0)
         return direct if direct != raw else raw
     finally:
@@ -793,8 +795,10 @@ class HistoryStore:
         """Ajoute une entrée (horodatée si besoin) et tronque aux ``max_entries`` plus récentes."""
         if not entry.timestamp:
             entry.timestamp = datetime.now().isoformat(timespec="seconds")
-        with self._lock:
-            with self._io_lock():
+        # Verrou inter-processus d'abord : une attente dans un autre processus ne
+        # doit pas bloquer recent() derrière HistoryStore._lock.
+        with self._io_lock():
+            with self._lock:
                 raw = self._read_for_write()
                 if raw is None:
                     return
@@ -822,8 +826,8 @@ class HistoryStore:
 
     def clear(self, module: str | None = None) -> None:
         """Efface tout l'historique, ou seulement celui d'un module."""
-        with self._lock:
-            with self._io_lock():
+        with self._io_lock():
+            with self._lock:
                 existing = self._read_for_write()
                 if existing is None:
                     return

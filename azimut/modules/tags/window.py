@@ -578,6 +578,15 @@ class TagsWindow(ModuleWindow):
         if ok:
             self._clear_files()
 
+    @property
+    def _pending_targets(self) -> tuple[Path, ...]:
+        return self._pending_target_values
+
+    @_pending_targets.setter
+    def _pending_targets(self, value: tuple[Path, ...]) -> None:
+        self._pending_target_values = value
+        self._pending_keys = frozenset(eng.path_key(p) for p in value)
+
     def _clear_files(self) -> None:
         if self.is_busy():
             return
@@ -662,10 +671,12 @@ class TagsWindow(ModuleWindow):
         entries = sorted(ft.entries, key=lambda e: (e.group.lower(), e.name.lower()))
         self._current_entries = entries
         show_pending = (not self._pending_targets
-                        or eng.path_key(ft.path) in {eng.path_key(p) for p in self._pending_targets})
+                        or eng.path_key(ft.path) in self._pending_keys)
+        pending_tags = (list(dict.fromkeys(ch.tag for ch in self._pending))
+                        if show_pending else [])
         rows = []
         for e in entries:
-            pending = show_pending and any(eng.entry_matches(e, ch.tag) for ch in self._pending)
+            pending = any(eng.entry_matches(e, tag) for tag in pending_tags)
             row = {"group": e.group, "name": e.name, "value": e.value,
                    "state": self.tr("En attente") if pending else ("" if e.writable else self.tr("Lecture seule"))}
             if pending:
@@ -697,13 +708,22 @@ class TagsWindow(ModuleWindow):
         return [ft for ft in self._selected_files()
                 if not ft.error and eng.write_refusal(ft.path) is None]
 
-    def _selection_matches_pending(self) -> bool:
-        """Vrai si la sélection courante correspond aux fichiers ciblés par les changements en attente."""
+    def _selection_matches_pending(self, targets: list[eng.FileTags] | None = None, *,
+                                   cached_pending_keys: bool = False) -> bool:
+        """Vrai si la sélection courante correspond aux fichiers ciblés par les changements en attente.
+
+        Les gardes d'action recalculent les clés en direct ; seul l'état des boutons utilise
+        le cache ``_pending_keys``.
+        """
         if not self._pending or not self._pending_targets:
             return True
-        current = {eng.path_key(ft.path) for ft in self._preset_targets()}
-        expected = {eng.path_key(p) for p in self._pending_targets}
-        return bool(current) and current == expected
+        if targets is None:
+            targets = self._preset_targets()
+        if not targets or len(targets) != len(self._pending_targets):
+            return False
+        expected = (self._pending_keys if cached_pending_keys
+                    else {eng.path_key(path) for path in self._pending_targets})
+        return {eng.path_key(ft.path) for ft in targets} == expected
 
     def _refuse_pending_mismatch(self) -> bool:
         if not self._pending or self._selection_matches_pending():
@@ -720,9 +740,10 @@ class TagsWindow(ModuleWindow):
         """Active chaque préréglage seulement s'il a une cible et un effet possible."""
         if not self._preset_btns:
             return
-        usable = (self._exiftool is not None and not self.is_busy()
-                  and self._selection_matches_pending())
-        targets = self._preset_targets() if usable else []
+        idle = self._exiftool is not None and not self.is_busy()
+        targets = self._preset_targets() if idle else []
+        if targets and not self._selection_matches_pending(targets, cached_pending_keys=True):
+            targets = []
         can_edit = bool(targets)
         can_delete_gps = any(eng.has_gps_data(ft.entries) for ft in targets)
         can_delete_metadata = any(eng.has_editable_metadata(ft.entries) for ft in targets)
@@ -742,7 +763,7 @@ class TagsWindow(ModuleWindow):
     def _refresh_meta_actions(self) -> None:
         """« Modifier » et « Supprimer le tag » exigent une métadonnée sélectionnée."""
         enabled = (bool(self._meta.selected_rows()) and not self.is_busy()
-                   and self._selection_matches_pending())
+                   and self._selection_matches_pending(cached_pending_keys=True))
         set_action_available(self._edit_btn, enabled)
         set_action_available(self._del_btn, enabled, active="danger")
 
@@ -756,21 +777,23 @@ class TagsWindow(ModuleWindow):
         """« Appliquer les modifications » exige ExifTool, une cible et des changements valides."""
         if not hasattr(self, "_files_table"):
             return
-        if self._pending_targets:
-            by_key = {eng.path_key(ft.path): ft for ft in self._files}
-            targets = []
-            for path in self._pending_targets:
-                ft = by_key.get(eng.path_key(path))
-                if ft is not None and ft.error:
-                    continue
-                if eng.write_refusal(path) is None:
-                    targets.append(path)
-        else:
-            targets = [self._files[row].path for row in self._files_table.selected_rows()
-                       if 0 <= row < len(self._files)]
-        writable = any(eng.write_refusal(path) is None for path in targets)
-        valid = bool(self._pending) and not eng.validate_changes(self._pending)
-        self.set_run_enabled(getattr(self, "_exiftool", None) is not None and writable and valid)
+        ready = (getattr(self, "_exiftool", None) is not None and bool(self._pending)
+                 and not eng.validate_changes(self._pending))
+        if not ready:
+            self.set_run_enabled(False)
+            return
+
+        def writable(path: Path) -> bool:
+            if self._pending_targets:
+                index = self._index.get(eng.path_key(path))
+                if index is not None and self._files[index].error:
+                    return False
+            return eng.write_refusal(path) is None
+
+        paths = self._pending_targets or (
+            self._files[row].path for row in self._files_table.selected_rows()
+            if 0 <= row < len(self._files))
+        self.set_run_enabled(any(map(writable, paths)))
 
     def _current_refusal(self) -> str | None:
         if self._current_index is None:
@@ -963,11 +986,11 @@ class TagsWindow(ModuleWindow):
     def _targets_for_pending(self) -> tuple[list[Path], list[Path]]:
         """(cibles modifiables, cibles ignorées) pour les changements en attente."""
         if self._pending_targets:
-            by_key = {eng.path_key(ft.path): ft for ft in self._files}
             targets: list[Path] = []
             ignored: list[Path] = []
             for path in self._pending_targets:
-                ft = by_key.get(eng.path_key(path))
+                index = self._index.get(eng.path_key(path))
+                ft = self._files[index] if index is not None else None
                 if (ft is not None and ft.error) or eng.write_refusal(path) is not None:
                     ignored.append(path)
                 else:
@@ -1002,8 +1025,8 @@ class TagsWindow(ModuleWindow):
         if not targets:
             detail = eng.write_refusal(ignored[0]) if ignored else ""
             if not detail and ignored:
-                by_key = {eng.path_key(ft.path): ft for ft in self._files}
-                ft = by_key.get(eng.path_key(ignored[0]))
+                index = self._index.get(eng.path_key(ignored[0]))
+                ft = self._files[index] if index is not None else None
                 detail = (ft.error if ft is not None else "") or self.tr(
                     "Aucun fichier modifiable sélectionné pour ces modifications.")
             if not detail:
@@ -1031,6 +1054,7 @@ class TagsWindow(ModuleWindow):
                              backup=self._backup.isChecked())
         min_ms = 0 if ThemeManager.instance().reduce_motion() else self.APPLY_MIN_PROGRESS_MS
         self.run_worker(worker, on_completed=self._on_write_done,
+                        on_failed=lambda _msg: self._on_write_done(worker.result),
                         on_cancelled=lambda: self._on_write_done(worker.result),
                         lock_widgets=self._lockables, history_action="Modification des métadonnées",
                         min_progress_ms=min_ms)
@@ -1111,6 +1135,7 @@ class TagsWindow(ModuleWindow):
         worker = UndoWorker(exiftool, key)
         self._undo_key = key
         self.run_worker(worker, on_completed=self._on_undo_done,
+                        on_failed=lambda _msg: self._on_undo_done(worker.result),
                         on_cancelled=lambda: self._on_undo_done(worker.result),
                         lock_widgets=self._lockables, history_action="Annulation des métadonnées")
 

@@ -72,12 +72,13 @@ def _spec(module_id: str, order: int) -> ModuleSpec:
 # ── Préférence et ThemeManager ────────────────────────────────────────────────
 def test_style_preference_defaults_and_normalization(prefs):
     assert STYLES == ("basic", "neumorphism")
-    assert DEFAULTS["style"] == "basic"
-    assert prefs.get("style") == "basic"
-    assert normalize_style(None) == "basic"
-    assert normalize_style("  ") == "basic"
+    assert DEFAULTS["style"] == "neumorphism"
+    assert prefs.get("style") == "neumorphism"
+    assert normalize_style(None) == "neumorphism"
+    assert normalize_style("  ") == "neumorphism"
+    assert normalize_style(" BASIC ") == "basic"
     assert normalize_style(" NEUMORPHISM ") == "neumorphism"
-    assert normalize_style("inconnu") == "basic"
+    assert normalize_style("inconnu") == "neumorphism"
     seen: list[tuple] = []
     prefs.changed.connect(lambda *args: seen.append(args))
     prefs.set("style", " Neumorphism ")
@@ -85,47 +86,53 @@ def test_style_preference_defaults_and_normalization(prefs):
     assert seen and seen[-1][0] == "style"
     assert Preferences(prefs.path).get("style") == "neumorphism"
     prefs.set("style", "klingon")
-    assert prefs.get("style") == "basic"
+    assert prefs.get("style") == "neumorphism"
+    prefs.set("style", "basic")
+    assert Preferences(prefs.path).get("style") == "basic"
     assert style_display_name("basic") == "Basic"
     assert style_display_name("neumorphism") == "Neumorphism"
-    assert style_display_name("inconnu") == "Basic"
+    assert style_display_name("inconnu") == "Neumorphism"
 
 
 def test_theme_manager_applies_and_persists_style(manager, qt_app, prefs):
+    marker = "/* ══════════════════ Neumorphism ══════════════════ */"
     manager.set_theme("light")
     manager.apply(qt_app)
-    assert manager.style() == "basic"
-    assert not neumorphism.is_active()
-    basic_sheet = qt_app.styleSheet()
-    assert "/* ══════════════════ Neumorphism ══════════════════ */" not in basic_sheet
+    assert manager.style() == "neumorphism"
+    assert neumorphism.is_active()
+    neu_sheet = qt_app.styleSheet()
+    assert marker in neu_sheet
 
     seen: list[tuple] = []
     manager.changed.connect(lambda *args: seen.append(args))
-    manager.set_style("neumorphism")
-    assert manager.style() == "neumorphism"
-    assert prefs.get("style") == "neumorphism"
-    assert neumorphism.is_active()
-    assert len(seen) == 1
-    assert "/* ══════════════════ Neumorphism ══════════════════ */" in qt_app.styleSheet()
-    assert qt_app.styleSheet() != basic_sheet
-    assert Preferences(prefs.path).get("style") == "neumorphism"
-
-    manager.set_style("neumorphism")                 # valeur identique : pas de signal
-    assert len(seen) == 1
-
-    manager.set_style("inconnu")                     # valeur abîmée : retour à Basic
+    manager.set_style("basic")
     assert manager.style() == "basic"
     assert prefs.get("style") == "basic"
-    assert len(seen) == 2
     assert not neumorphism.is_active()
+    assert len(seen) == 1
+    basic_sheet = qt_app.styleSheet()
+    assert marker not in basic_sheet
+    assert basic_sheet != neu_sheet
+    assert Preferences(prefs.path).get("style") == "basic"
 
-    prefs.set("style", "neumorphism")                # modification externe suivie
+    manager.set_style("basic")                       # valeur identique : pas de signal
+    assert len(seen) == 1
+
+    manager.set_style("inconnu")                     # valeur abîmée : retour au défaut
     assert manager.style() == "neumorphism"
+    assert prefs.get("style") == "neumorphism"
+    assert len(seen) == 2
     assert neumorphism.is_active()
-    prefs.set("style", "basic")
+
+    prefs.set("style", "basic")                      # modification externe suivie
     assert manager.style() == "basic"
+    assert not neumorphism.is_active()
+    # Un Basic déjà enregistré reste Basic au redémarrage (pas de migration forcée).
+    assert ThemeManager(prefs).style() == "basic"
+    prefs.set("style", "neumorphism")
+    assert manager.style() == "neumorphism"
     tm = ThemeManager(prefs)
-    assert tm.style() == "basic"
+    assert tm.style() == "neumorphism"
 
 
 # ── QSS et jetons ─────────────────────────────────────────────────────────────
@@ -187,6 +194,58 @@ def test_neu_tokens_keep_text_contrast(kit, theme, high_contrast):
     for fg in ("text", "muted"):
         for bg in ("neu_base", "neu_top", "neu_bottom", "neu_inset"):
             assert contrast_ratio(p[fg], n[bg]) >= 4.5, (kit, theme, high_contrast, fg, bg)
+
+
+@pytest.mark.parametrize("kit", ALL_KITS)
+@pytest.mark.parametrize("theme", THEMES)
+def test_neu_high_contrast_keeps_control_boundaries_visible(kit, theme):
+    """Contraste élevé : bord et contour atteignent 3:1 sur tous les fonds de relief (WCAG 1.4.11)."""
+    n = neu_style(theme, True, kit)
+    edge = n["neu_edge_dark"] if theme == "light" else n["neu_edge_light"]
+    backgrounds = ("neu_base", "neu_top", "neu_bottom", "neu_inset", "neu_inset_top",
+                   "neu_inset_bottom", "neu_top_hover", "neu_bottom_hover")
+    for bg in backgrounds:
+        assert contrast_ratio(edge, n[bg]) >= 3.0, (kit, theme, "edge", bg)
+        assert contrast_ratio(n["neu_border"], n[bg]) >= 3.0, (kit, theme, "border", bg)
+
+
+@pytest.mark.parametrize("theme", THEMES)
+def test_neu_secondary_and_ghost_buttons_show_pressed_and_focus_states(theme):
+    """Boutons secondaire et fantôme : enfoncement creux et anneau de focus de 2 px."""
+    qss = build_qss(theme, kit="dune", style="neumorphism")
+    n = neu_style(theme, False, "dune")
+    p = palette(theme, False, kit="dune")
+    pressed = 'QPushButton[kind="secondary"]:pressed {'
+    assert pressed in qss
+    assert qss.index(pressed) > qss.index('QPushButton[kind="secondary"] {')
+    rule = qss[qss.index(pressed):].split("}", 1)[0]
+    assert n["neu_inset"] in rule
+    assert f'border-top: 1px solid {n["neu_edge_dark"]}' in rule
+    assert f'border-bottom: 1px solid {n["neu_edge_light"]}' in rule
+    ghost_pressed = 'QPushButton[kind="ghost"]:pressed {'
+    assert ghost_pressed in qss
+    ghost_rule = qss[qss.index(ghost_pressed):].split("}", 1)[0]
+    assert f'background-color: {n["neu_inset"]}' in ghost_rule
+    ghost_checked_hover = 'QPushButton[kind="ghost"]:checked:hover {'
+    ghost_checked_pressed = 'QPushButton[kind="ghost"]:checked:pressed {'
+    assert ghost_checked_pressed in qss
+    assert qss.index(ghost_checked_pressed) > qss.index(ghost_checked_hover)
+    checked_rule = qss[qss.index(ghost_checked_pressed):].split("}", 1)[0]
+    assert n["neu_inset"] in checked_rule
+    assert f'border-top: 1px solid {n["neu_edge_dark"]}' in checked_rule
+    assert f'border-bottom: 1px solid {n["neu_edge_light"]}' in checked_rule
+    for kind in ("secondary", "ghost"):
+        focus = (f'QPushButton[kind="{kind}"]:focus[keyboardFocus="true"] {{ '
+                 f'border: 2px solid {p["focus"]}; padding: ')
+        assert focus in qss, kind
+        assert re.search(
+            rf'QPushButton\[kind="{kind}"\]:focus\[keyboardFocus="true"\] \{{ border: 2px solid '
+            rf'#[0-9a-f]{{6}}; padding: \d+px \d+px; \}}', qss), kind
+        assert qss.index(f'QPushButton[kind="{kind}"]:focus[keyboardFocus="true"] {{') > qss.index(
+            ghost_checked_pressed)
+    assert f'QLineEdit:focus {{\n    border: 2px solid {p["focus"]}; padding: 5px 9px; }}' in qss
+    assert (f'QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {{\n'
+            f'    border: 2px solid {p["focus"]}; padding: 5px 32px 5px 9px; }}') in qss
 
 
 def test_neu_filled_buttons_use_readable_ink_and_solid_fill():
@@ -290,6 +349,8 @@ def test_action_morph_capsule_takes_the_matte_neu_relief(manager, qt_app):
     """La capsule Démarrer/Annuler garde sa forme et sa cinématique, avec un biseau mat."""
     manager.set_theme("light")
     manager.apply(qt_app)
+    manager.set_style("basic")
+    qt_app.processEvents()
     parent = QWidget()
     run = CountdownButton("Démarrer", countdown_ms=100)
     cancel = QPushButton("Annuler")
@@ -327,6 +388,8 @@ def test_action_morph_capsule_takes_the_matte_neu_relief(manager, qt_app):
 def test_value_bubble_takes_the_neu_bevel(manager, qt_app):
     manager.set_theme("light")
     manager.apply(qt_app)
+    manager.set_style("basic")
+    qt_app.processEvents()
     parent = QWidget()
     bubble = ValueBubble(parent)
     try:
@@ -382,6 +445,8 @@ def test_control_size_hints_match_basic(manager, qt_app):
     """Mêmes gabarits qu'en Basic : la navigation et les manipulations restent identiques."""
     manager.set_theme("light")
     manager.apply(qt_app)
+    manager.set_style("basic")
+    qt_app.processEvents()
 
     def measure() -> dict[str, tuple[int, int]]:
         host = QWidget()
@@ -432,6 +497,8 @@ def test_import_zones_keep_basic_geometry_in_neumorphism(manager, qt_app):
 
     manager.set_theme("light")
     manager.apply(qt_app)
+    manager.set_style("basic")
+    qt_app.processEvents()
     host = QWidget()
     layout = QVBoxLayout(host)
     path_zone = PathDropZone("Dossier A :")
@@ -511,6 +578,86 @@ def test_paint_helpers_sculpt_raised_and_inset_faces(qt_app, theme):
     assert bytes(raised.constBits()) != bytes(inset.constBits())
 
 
+@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize("size", ((140, 90), (64, 44)))
+def test_paint_raised_never_clips_its_shadow_at_widget_edges(qt_app, theme, size):
+    """La double ombre reste visible dans la marge et ne touche jamais le pourtour du widget."""
+    tok = neumorphism.tokens_for(theme, "azimut")
+    w, h = size
+    base = QColor(tok["neu_base"])
+
+    def gap(image: QImage, x: int, y: int) -> int:
+        c = image.pixelColor(x, y)
+        return abs(c.red() - base.red()) + abs(c.green() - base.green()) + abs(c.blue() - base.blue())
+
+    for band in (2.0, 2.6, 5.0, 8.0, 10.0):
+        image = QImage(w, h, QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(base)
+        painter = QPainter(image)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        face = neumorphism.paint_raised(painter, QRectF(0, 0, w, h), 12, band=band, t=tok)
+        painter.end()
+        perimeter = max(
+            [gap(image, x, y) for x in range(w) for y in (0, h - 1)]
+            + [gap(image, x, y) for y in range(h) for x in (0, w - 1)])
+        assert perimeter <= 2, (theme, size, band, perimeter)
+        if band >= 5.0:
+            # Ombre sombre visible juste à droite et juste sous la face levée.
+            assert gap(image, round(face.right()) + 1, h // 2) >= 4, (theme, size, band)
+            assert gap(image, w // 2, round(face.bottom()) + 1) >= 4, (theme, size, band)
+
+
+def test_shadow_cache_follows_painter_density(qt_app, monkeypatch):
+    """Le cache d'ombres rend à la densité de l'écran du painter."""
+    from azimut.ui import motion
+    argb = QColor(0, 0, 0, 128).rgba()
+    low = motion._rrect_shadow(40, 30, 6, 4, argb, 6, 1.0)
+    high = motion._rrect_shadow(40, 30, 6, 4, argb, 6, 2.0)
+    assert low.devicePixelRatio() == 1.0
+    assert high.devicePixelRatio() == 2.0
+    assert (high.width(), high.height()) == (low.width() * 2, low.height() * 2)
+
+    seen: list[float] = []
+    original = motion._rrect_shadow
+
+    def spy(w, h, radius, blur, rgba, layers, dpr=1.0):
+        seen.append(dpr)
+        return original(w, h, radius, blur, rgba, layers, dpr)
+
+    monkeypatch.setattr(motion, "_rrect_shadow", spy)
+    target = QImage(240, 160, QImage.Format.Format_ARGB32_Premultiplied)
+    target.setDevicePixelRatio(2.0)
+    target.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(target)
+    motion.soft_rrect(painter, 20, 20, 40, 30, 6, QColor(0, 0, 0, 128), 4)
+    painter.end()
+    assert seen == [2.0]
+    assert target.pixelColor(80, 70).alpha() > 0
+
+
+def test_shadow_cache_stays_bounded_by_entries_and_bytes(qt_app, monkeypatch):
+    from azimut.ui import motion
+    saved = dict(motion._SHADOW_CACHE)
+    motion._SHADOW_CACHE.clear()
+    try:
+        argb = QColor(0, 0, 0, 64).rgba()
+        for index in range(motion._SHADOW_CACHE_MAX + 6):
+            motion._rrect_shadow(10 + index, 10, 2, 2, argb, 3, 1.0)
+        assert len(motion._SHADOW_CACHE) <= motion._SHADOW_CACHE_MAX
+
+        motion._SHADOW_CACHE.clear()
+        monkeypatch.setattr(motion, "_SHADOW_CACHE_BYTES", 250_000)
+        large = QColor(0, 0, 0, 128).rgba()
+        for index in range(6):
+            motion._rrect_shadow(120 + index * 10, 80, 8, 6, large, 6, 1.0)
+        assert 1 <= len(motion._SHADOW_CACHE) < 6
+        total = sum(image.sizeInBytes() for image in motion._SHADOW_CACHE.values())
+        assert total <= 250_000
+    finally:
+        motion._SHADOW_CACHE.clear()
+        motion._SHADOW_CACHE.update(saved)
+
+
 def test_drop_zone_uses_a_shallow_neu_well(manager, qt_app, monkeypatch):
     """La zone de dépôt garde un creux léger : un creux complet la faisait paraître plus grande."""
     seen: list[dict] = []
@@ -523,6 +670,8 @@ def test_drop_zone_uses_a_shallow_neu_well(manager, qt_app, monkeypatch):
     monkeypatch.setattr(neumorphism, "paint_inset", record)
     manager.set_theme("light")
     manager.apply(qt_app)
+    manager.set_style("basic")
+    qt_app.processEvents()
     host = QWidget()
     layout = QVBoxLayout(host)
     zone = PathDropZone("Dossier A :")
@@ -703,6 +852,8 @@ def test_neu_segmented_control_stays_even_with_a_choice_on_the_left(manager, qt_
 def test_neu_card_renders_a_raised_surface(manager, qt_app):
     manager.set_theme("light")
     manager.apply(qt_app)
+    manager.set_style("basic")
+    qt_app.processEvents()
 
     def render() -> QImage:
         host = QWidget()
@@ -735,18 +886,18 @@ def test_appearance_preview_tracks_pending_style_and_keeps_state_tuple(manager, 
     manager.apply(qt_app)
     preview = AppearancePreview()
     try:
-        assert preview.style() == "basic"
+        assert preview.style() == "neumorphism"
         assert preview.state() == (manager.appearance(), manager.zoom(), "papicons", "bar", False)
         preview.set_state("dark", 1.0, "papicons", "bar", False)
-        assert preview.style() == "basic"
-        preview.set_state("dark", 1.0, "papicons", "bar", False, "boreale", "neumorphism")
+        assert preview.style() == "neumorphism"
+        preview.set_state("dark", 1.0, "papicons", "bar", False, "boreale", "basic")
         assert preview.state() == ("dark", 1.0, "papicons", "bar", False)
         assert preview.kit() == "boreale"
-        assert preview.style() == "neumorphism"
-        preview.set_state("dark", 1.0, "papicons", "bar", False, "boreale")
-        assert preview.style() == "neumorphism"          # style omis : conservé
-        preview.set_state("dark", 1.0, "papicons", "bar", False, None, "inconnu")
         assert preview.style() == "basic"
+        preview.set_state("dark", 1.0, "papicons", "bar", False, "boreale")
+        assert preview.style() == "basic"                # style omis : conservé
+        preview.set_state("dark", 1.0, "papicons", "bar", False, "boreale", "inconnu")
+        assert preview.style() == "neumorphism"
 
         def render(style: str) -> QImage:
             preview.set_state("dark", 1.0, "papicons", "bar", False, "azimut", style)
@@ -777,36 +928,36 @@ def test_preferences_page_style_selector_previews_saves_and_resets(manager, pref
         assert [page.style_combo.itemText(i) for i in range(2)] == ["Basic", "Neumorphism"]
         assert page.style_combo.findData("basic") == 0
         assert page.style_combo.findData("neumorphism") == 1
-        assert page.style_combo.currentData() == "basic"
+        assert page.style_combo.currentData() == "neumorphism"
         assert page.style_combo.accessibleName() == "Style"
         assert any(label.text() == "Style" for label in page.findChildren(QLabel))
         assert not page.save_button.isEnabled()
-        assert page.appearance_preview.style() == "basic"
+        assert page.appearance_preview.style() == "neumorphism"
 
-        page.style_combo.setCurrentIndex(page.style_combo.findData("neumorphism"))
+        page.style_combo.setCurrentIndex(page.style_combo.findData("basic"))
         qt_app.processEvents()
         assert page.save_button.isEnabled()
-        assert page.appearance_preview.style() == "neumorphism"
-        assert manager.style() == "basic"                # pas appliqué avant Enregistrer
+        assert page.appearance_preview.style() == "basic"
+        assert manager.style() == "neumorphism"            # pas appliqué avant Enregistrer
 
         page.reset()
-        assert page.style_combo.currentData() == "basic"
-        assert page.appearance_preview.style() == "basic"
-        assert not page.save_button.isEnabled()
-
-        page.style_combo.setCurrentIndex(page.style_combo.findData("neumorphism"))
-        page._save_clicked()
-        assert manager.style() == "neumorphism"
-        assert prefs.get("style") == "neumorphism"
+        assert page.style_combo.currentData() == "neumorphism"
         assert page.appearance_preview.style() == "neumorphism"
         assert not page.save_button.isEnabled()
-        assert "/* ══════════════════ Neumorphism ══════════════════ */" in qt_app.styleSheet()
 
-        manager.set_style("basic")
-        page.refresh()
-        assert page.style_combo.currentData() == "basic"
-        assert page.appearance_preview.style() == "basic"
+        page.style_combo.setCurrentIndex(page.style_combo.findData("basic"))
+        page._save_clicked()
         assert manager.style() == "basic"
+        assert prefs.get("style") == "basic"
+        assert page.appearance_preview.style() == "basic"
+        assert not page.save_button.isEnabled()
+        assert "/* ══════════════════ Neumorphism ══════════════════ */" not in qt_app.styleSheet()
+
+        manager.set_style("neumorphism")
+        page.refresh()
+        assert page.style_combo.currentData() == "neumorphism"
+        assert page.appearance_preview.style() == "neumorphism"
+        assert manager.style() == "neumorphism"
     finally:
         page.deleteLater()
         qt_app.processEvents()
@@ -828,19 +979,19 @@ def test_welcome_selector_applies_style_immediately_and_refreshes_preview(
         assert isinstance(dlg.kit_combo, SegmentedControl)
         assert combo.count() == 2
         assert [combo.itemText(i) for i in range(2)] == ["Basic", "Neumorphism"]
-        assert combo.currentData() == "basic"
+        assert combo.currentData() == "neumorphism"
         assert combo.accessibleName() == "Style"
         assert dlg.style_label.text() == "Style"
         assert combo.geometry().right() <= dlg.theme_card.contentsRect().right()
 
         before = dlg.theme_preview.grab().toImage()
         QTest.mouseClick(combo, Qt.MouseButton.LeftButton,
-                         pos=QPoint(round(combo._slot_width() * 1.5), combo.height() // 2))
+                         pos=QPoint(round(combo._slot_width() * 0.5), combo.height() // 2))
         qt_app.processEvents()
-        assert combo.currentData() == "neumorphism"
-        assert manager.style() == "neumorphism"
-        assert prefs.get("style") == "neumorphism"
-        assert neumorphism.is_active()
+        assert combo.currentData() == "basic"
+        assert manager.style() == "basic"
+        assert prefs.get("style") == "basic"
+        assert not neumorphism.is_active()
         after = dlg.theme_preview.grab().toImage()
         assert before.size() == after.size()
         assert bytes(before.constBits()) != bytes(after.constBits())

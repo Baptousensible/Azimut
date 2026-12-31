@@ -76,6 +76,32 @@ def paint_shadows(painter: QPainter, rect: QRectF, radius: float, *, t: dict[str
     painter.restore()
 
 
+def _fitted_shadow(band: float) -> tuple[float, float]:
+    """Flou et décalage d'ombre qui tiennent dans la marge ``band`` sans rognage.
+
+    L'ombre visible s'étend d'environ ``0.85 * blur`` autour de la forme, plus
+    ``1.6 * offset`` vers le bas et la droite (et ``offset`` vers le haut et la gauche
+    pour la lumière). On borne donc le flou et le décalage pour que la double ombre
+    reste lisible dans la bande réservée autour de la face, sans rognage aux bords.
+    """
+    usable = max(0.8, band - 1.0)
+    softness = max(0.6, usable / 1.55)
+    return softness, softness * 0.30
+
+
+def paint_focus_ring(painter: QPainter, rect: QRectF, radius: float, *,
+                     ink: str | QColor) -> None:
+    """Anneau de focus clavier commun : 2 pixels, sans fond, dans la couleur donnée."""
+    if rect.width() <= 1.0 or rect.height() <= 1.0:
+        return
+    painter.save()
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.setPen(QPen(QColor(ink), 2.0))
+    r = max(0.0, min(radius, min(rect.width(), rect.height()) / 2.0))
+    painter.drawPath(rounded_path(rect, r))
+    painter.restore()
+
+
 def paint_raised(painter: QPainter, rect: QRectF, radius: float, *, t: dict[str, str] | None = None,
                  band: float | None = None, face: QRectF | None = None, strength: float = 1.0,
                  colors: tuple[str | QColor, str | QColor, str | QColor] | None = None,
@@ -100,8 +126,9 @@ def paint_raised(painter: QPainter, rect: QRectF, radius: float, *, t: dict[str,
     if r <= 0.0 or face.width() <= 0.0 or face.height() <= 0.0:
         return face
     if shadows and band >= 0.8:
+        blur, offset = _fitted_shadow(band)
         paint_shadows(painter, face, r, t=tok, strength=strength,
-                      offset=max(0.7, band * 0.34), blur=max(1.2, band * 0.60))
+                      offset=offset, blur=blur)
     top, mid, bottom = colors if colors is not None else (tok["neu_top"], tok["neu_base"], tok["neu_bottom"])
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
@@ -327,6 +354,6 @@ def paint_pill(painter: QPainter, rect: QRectF, radius: float, *,
 
 
 __all__ = [
-    "edge_pen", "is_active", "is_dark", "paint_filled", "paint_inset", "paint_pill",
-    "paint_raised", "paint_shadows", "paint_well", "tokens", "tokens_for",
+    "edge_pen", "is_active", "is_dark", "paint_filled", "paint_focus_ring", "paint_inset",
+    "paint_pill", "paint_raised", "paint_shadows", "paint_well", "tokens", "tokens_for",
 ]

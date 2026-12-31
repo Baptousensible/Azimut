@@ -286,7 +286,7 @@ def test_video_frames_are_throttled_and_paused_frame_is_shown(qapp, monkeypatch)
     playing = [True]
     monkeypatch.setattr(video, "is_playing", lambda: playing[0])
     now = [0.0]
-    monkeypatch.setattr(media_preview.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(media_preview.time, "perf_counter", lambda: now[0])
     conversions = [0]
     modes: list[Qt.TransformationMode] = []
 

@@ -31,7 +31,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from azimut.ui import icons
+from azimut.ui import icons, neumorphism as neu
 from azimut.ui.widget_common import plain_tooltip
 from azimut.ui.selection import attach_row_marker, paint_row_markers
 from azimut.ui.theme import connect_theme, hover_veil, scaled, token
@@ -175,6 +175,9 @@ class _ColoredRowDelegate(QStyledItemDelegate):
             return background
         # Qt perd la bande alternee d'une ligne selectionnee et la repeint
         # avec le fond de base, plus clair. On repose la couleur de la ligne.
+        if neu.is_active():
+            tok = neu.tokens()
+            return QBrush(QColor(tok["neu_base" if index.row() % 2 else "neu_inset"]))
         return QBrush(QColor(token("surface_alt" if index.row() % 2 else "surface")))
 
     def paint(self, painter, option, index) -> None:  # noqa: N802 - API Qt

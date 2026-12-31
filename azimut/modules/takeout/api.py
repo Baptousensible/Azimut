@@ -96,26 +96,45 @@ def inject_sidecar(path: str | Path, sidecar: Sidecar | None, *,
             log("WARN", f"{name} : ExifTool introuvable, métadonnées Takeout ignorées.")
             missing_tool = True
         else:
-            argfile = None
-            try:
-                argfile = tags.write_argfile([*args, str(target.absolute())])
-            except (OSError, ValueError) as exc:
-                log("WARN", f"{name} : métadonnées Takeout ignorées ({exc}).")
-                failed = True
-            if argfile is not None:
+            session_run = getattr(run, "session", None)
+            if callable(session_run):
                 try:
-                    res = run(tags.write_command(exiftool, argfile))
-                finally:
-                    try:
-                        argfile.unlink(missing_ok=True)
-                    except OSError as exc:
-                        _log.debug("Fichier temporaire non supprimé (%s) : %s", argfile, exc)
-                ok, msg = tags.parse_write_result(res.returncode, res.stdout, res.stderr)
-                if ok:
-                    written = True
-                else:
-                    log("WARN", f"{name} : ExifTool a échoué ({msg}).")
+                    lines = tags.session_command_lines(target, args)
+                    res = session_run(lines)
+                except ValueError as exc:
+                    log("WARN", f"{name} : métadonnées Takeout ignorées ({exc}).")
                     failed = True
+                except OSError as exc:
+                    log("WARN", f"{name} : métadonnées Takeout ignorées ({exc}).")
+                    failed = True
+                else:
+                    ok, msg = tags.parse_write_result(res.returncode, res.stdout, res.stderr)
+                    if ok:
+                        written = True
+                    else:
+                        log("WARN", f"{name} : ExifTool a échoué ({msg}).")
+                        failed = True
+            else:
+                argfile = None
+                try:
+                    argfile = tags.write_argfile([*args, str(target.absolute())])
+                except (OSError, ValueError) as exc:
+                    log("WARN", f"{name} : métadonnées Takeout ignorées ({exc}).")
+                    failed = True
+                if argfile is not None:
+                    try:
+                        res = run(tags.write_command(exiftool, argfile))
+                    finally:
+                        try:
+                            argfile.unlink(missing_ok=True)
+                        except OSError as exc:
+                            _log.debug("Fichier temporaire non supprimé (%s) : %s", argfile, exc)
+                    ok, msg = tags.parse_write_result(res.returncode, res.stdout, res.stderr)
+                    if ok:
+                        written = True
+                    else:
+                        log("WARN", f"{name} : ExifTool a échoué ({msg}).")
+                        failed = True
     elif tags.write_refusal(target) is not None:
         unavailable = True
         note = " ".join(plan.notes)

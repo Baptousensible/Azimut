@@ -414,7 +414,7 @@ def test_convert_help_button_opens_quality_tips_in_atlas(make_atlas, monkeypatch
     module = win.open_module("convert")
     assert isinstance(module, ConvertWindow)
     try:
-        dlg = module._build_help_dialog()
+        dlg = module._build_help_popover()
         button = dlg.findChild(QPushButton, "HelpTipsButton")
         assert button is not None and "Qualité et CRF" in button.text()
         button.click()
@@ -824,12 +824,12 @@ def test_big_tool_cards_give_more_room_to_their_text(make_atlas):
     win.show()
     QTest.qWait(150)
     card = next(iter(win.cards.values()))
-    small = (card._tile_side, card.name_label.font().pointSizeF(),
+    small = (card.icon_slot.width(), card.name_label.font().pointSizeF(),
              card.tagline_label.font().pointSizeF(), card.tagline_label.maximumWidth())
 
     win.resize(1800, 900)
     QTest.qWait(200)
-    big = (card._tile_side, card.name_label.font().pointSizeF(),
+    big = (card.icon_slot.width(), card.name_label.font().pointSizeF(),
            card.tagline_label.font().pointSizeF(), card.tagline_label.maximumWidth())
     assert big[0] > small[0]
     assert big[1] > small[1]
@@ -838,6 +838,19 @@ def test_big_tool_cards_give_more_room_to_their_text(make_atlas):
     assert big[3] > small[3]
     assert big[3] < card.width() - 2 * card.layout().contentsMargins().left()
     assert card.height() >= card.content_height(card.width())
+
+
+def test_tool_card_icon_stands_alone_without_a_rounded_tile(make_atlas):
+    """L'icône de carte n'est plus posée sur un carré arrondi teinté."""
+    spec = ModuleSpec(id="convert", name="Convert", tagline="Module factice.",
+                      icon="search", entry="x:y")
+    win = make_atlas([spec])
+    card = next(iter(win.cards.values()))
+    assert card.icon_slot.styleSheet() == ""
+    assert card.icon_slot.autoFillBackground() is False
+    assert card.icon_label.parentWidget() is card.icon_slot
+    assert card.icon_label.styleSheet() == "background: transparent;"
+    assert not card.icon_label.pixmap().isNull()
 
 
 def test_tool_card_footer_wraps_on_a_narrow_card_without_clipping(make_atlas, themed_app):

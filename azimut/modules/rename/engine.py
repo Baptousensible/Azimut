@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import stat
 import unicodedata
 import uuid
 from collections import defaultdict, deque
@@ -21,7 +22,8 @@ from pathlib import Path
 from typing import Any
 
 from azimut.core.csvutil import csv_safe
-from azimut.core.fsutil import file_suffix, fold_path_case, iter_files, move_no_replace, path_key
+from azimut.core.fsutil import (deferred_dir_sync, file_suffix, fold_path_case, iter_files,
+                                move_no_replace, path_key)
 from azimut.core.logs import get_logger
 
 _log = get_logger("rename.engine")
@@ -743,11 +745,42 @@ def execute_renames(pairs: Sequence[tuple[int, Path, Path]], *, cancel: Callable
     saute les règles de portabilité pour rendre un nom d'origine pourtant valide sur ce système.
     Retourne {id: (ok, erreur)}.
     """
+    with deferred_dir_sync():
+        return _execute_renames(pairs, cancel=cancel, log=log, progress=progress,
+                                restore=restore, locations=locations)
+
+
+def _execute_renames(pairs: Sequence[tuple[int, Path, Path]], *, cancel: Callable[[], bool] = lambda: False,
+                     log: Callable[[str, str], None] = _noop_log,
+                     progress: Callable[[int, int, str], None] = _noop_progress,
+                     restore: bool = False,
+                     locations: dict[int, Path] | None = None) -> dict[int, tuple[bool, str]]:
     results: dict[int, tuple[bool, str]] = {}
     items: list[list] = []                        # [id, source, destination, passé par un temporaire ?, origine]
-    for idx, src, dst in pairs:
-        resolved = resolve_path(src)
-        if resolved is None or not resolved.is_file():
+    cancelled_validation = False
+
+    def clear_locations() -> None:
+        # Validation ou prépasses interrompues : aucun déplacement n'a eu lieu, les
+        # chemins résolus ne doivent pas être pris pour des emplacements de reprise.
+        if locations is not None:
+            for idx, _src, _dst in pairs:
+                locations.pop(idx, None)
+    for position, (idx, src, dst) in enumerate(pairs):
+        if position % 64 == 0 and cancel():
+            cancelled_validation = True
+            break
+        # Cas nominal : un seul stat remplace exists + is_file ; le repli NFC/NFD reste inchangé.
+        try:
+            regular = stat.S_ISREG(os.stat(src).st_mode)
+        except (OSError, ValueError):
+            regular = False
+        if regular:
+            resolved: Path | None = src
+        else:
+            resolved = resolve_path(src)
+            if resolved is None or not resolved.is_file():
+                resolved = None
+        if resolved is None:
             results[idx] = (False, "fichier introuvable")
             log("ERR", f"Introuvable : {src}")
             continue
@@ -777,6 +810,11 @@ def execute_renames(pairs: Sequence[tuple[int, Path, Path]], *, cancel: Callable
         items.append([idx, resolved, dst, False, resolved])
         if locations is not None:
             locations[idx] = resolved
+    if cancelled_validation:
+        clear_locations()
+        for idx, _src, _dst in pairs:
+            results.setdefault(idx, (False, "annulé"))
+        return results
     total, done = len(items), 0
     pending: set[int] = set(range(total))
     finished: set[int] = set()
@@ -859,14 +897,24 @@ def execute_renames(pairs: Sequence[tuple[int, Path, Path]], *, cancel: Callable
         finish_slot(slot, True, "", dst.name)
         wake(src)
 
+    def cancel_before_moves() -> dict[int, tuple[bool, str]]:
+        clear_locations()
+        for idx, _src, _dst in pairs:
+            results.setdefault(idx, (False, "annulé"))
+        return results
+
     # Un maillon dont la destination est tenue par un fichier hors lot ne doit pas partir
     # en temporaire : le reste de la chaîne bloquée derrière lui serait perdu.
     source_slots: dict[str, int] = {}
     for slot, it in enumerate(items):
+        if slot % 64 == 0 and cancel():
+            return cancel_before_moves()
         source_slots.setdefault(path_key(it[1]), slot)
     blocked_slots: set[int] = set()
     dependencies: dict[int, int] = {}
     for slot, it in enumerate(items):
+        if slot % 64 == 0 and cancel():
+            return cancel_before_moves()
         dst = it[2]
         if not os.path.lexists(dst):
             continue
@@ -880,19 +928,23 @@ def execute_renames(pairs: Sequence[tuple[int, Path, Path]], *, cancel: Callable
                 blocked_slots.add(slot)
         elif holder != slot:
             dependencies[slot] = holder
-    changed = True
-    while changed:
-        changed = False
-        for slot, holder in dependencies.items():
-            if slot not in blocked_slots and holder in blocked_slots:
+    reverse_dependencies: dict[int, list[int]] = defaultdict(list)
+    for slot, holder in dependencies.items():
+        reverse_dependencies[holder].append(slot)
+    blocked_queue = deque(blocked_slots)
+    while blocked_queue:
+        holder = blocked_queue.popleft()
+        for slot in reverse_dependencies.get(holder, ()):
+            if slot not in blocked_slots:
                 blocked_slots.add(slot)
-                changed = True
+                blocked_queue.append(slot)
     for slot in sorted(blocked_slots):
         it = items[slot]
         message = "destination déjà occupée"
         log("ERR", f"{it[4].name} : {message}")
         finish_slot(slot, False, message, it[4].name)
 
+    candidate_cursor = 0
     while pending and not cancel():
         while queue and not cancel():
             slot = queue.popleft()
@@ -926,7 +978,13 @@ def execute_renames(pairs: Sequence[tuple[int, Path, Path]], *, cancel: Callable
         if not pending or cancel():
             break
         # File vide mais éléments bloqués : on dégage le premier maillon non temporaire.
-        candidate = next((slot for slot in sorted(pending) if not items[slot][3]), None)
+        candidate = None
+        while candidate_cursor < total:
+            slot = candidate_cursor
+            if slot in pending and not items[slot][3]:
+                candidate = slot
+                break
+            candidate_cursor += 1
         if candidate is None:                  # tout est déjà passé par un temporaire : situation bloquée
             for slot in sorted(pending):
                 it = items[slot]
@@ -1057,40 +1115,49 @@ def undo_remaining_entries(record: object, restored_ids: Iterable[int],
     return remaining
 
 
-def _temp_recovery_source(folder: Path, size: int, mtime_ns: int) -> Path | None:
-    """Cherche un unique temporaire caché correspondant à l'identité enregistrée."""
-    candidates: list[Path] = []
+def _index_temporaries(folder: Path, check: Callable[[], bool] | None = None
+                       ) -> dict[tuple[int, int], list[Path]] | None:
+    """Indexe les temporaires cachés d'un dossier par (taille, mtime_ns).
+
+    ``check`` est consulté tous les 256 fichiers parcourus ; s'il renvoie vrai,
+    l'indexation s'arrête et renvoie None (plan annulé sans rien renommer).
+    """
+    index: dict[tuple[int, int], list[Path]] = {}
     try:
-        entries = list(os.scandir(folder))
+        with os.scandir(folder) as entries:
+            for position, entry in enumerate(entries):
+                if check is not None and position % 256 == 0 and check():
+                    return None
+                if not entry.name.startswith(TEMP_PREFIX):
+                    continue
+                try:
+                    if not entry.is_file(follow_symlinks=False):
+                        continue
+                    st = entry.stat(follow_symlinks=False)
+                except OSError:
+                    continue
+                index.setdefault((st.st_size, st.st_mtime_ns), []).append(Path(entry.path))
     except OSError:
-        return None
-    for entry in entries:
-        if not entry.name.startswith(TEMP_PREFIX):
-            continue
-        try:
-            if not entry.is_file(follow_symlinks=False):
-                continue
-            st = entry.stat(follow_symlinks=False)
-        except OSError:
-            continue
-        if st.st_size == size and st.st_mtime_ns == mtime_ns:
-            candidates.append(Path(entry.path))
-    if len(candidates) != 1:
-        return None
-    return resolve_path(candidates[0])
+        return {}
+    return index
 
 
-def plan_undo(record: object) -> tuple[list[tuple[int, Path, Path]], list[str]]:
+def plan_undo(record: object, check: Callable[[], bool] | None = None
+              ) -> tuple[list[tuple[int, Path, Path]], list[str]]:
     """Renommages inverses (id, nouveau → ancien), du dernier au premier, et liste des paires ignorées.
 
     Une paire est ignorée quand le « nouveau » fichier n'existe pas (le renommage n'a pas eu lieu, ou le fichier
     a été déplacé depuis) : on ne touche jamais à ce qui n'est pas là. Si un temporaire caché porte
     l'identité enregistrée du fichier et que son ancien nom est libre, il est remis à sa place.
-    Un document mal formé ne lève pas.
+    Un document mal formé ne lève pas. ``check`` est consulté toutes les 64 entrées ; s'il lève
+    CancelledError, l'exception remonte sans rien renommer ; s'il renvoie vrai, le plan est abandonné.
     """
     plan: list[tuple[int, Path, Path]] = []
     skipped: list[str] = []
+    temp_index: dict[Path, dict[tuple[int, int], list[Path]]] = {}
     for i, entry in enumerate(reversed(undo_entries(record))):
+        if check is not None and i % 64 == 0 and check():
+            return [], []
         try:
             old, new = Path(entry["old"]), Path(entry["new"])
             valid_identity = ("size" in entry or "mtime_ns" in entry)
@@ -1107,7 +1174,14 @@ def plan_undo(record: object) -> tuple[list[tuple[int, Path, Path]], list[str]]:
             if not valid and valid_identity and old.is_absolute() and new.is_absolute() \
                     and path_key(old.parent) == path_key(new.parent) \
                     and not os.path.lexists(old):
-                temp = _temp_recovery_source(old.parent, size, mtime_ns)
+                folder = old.parent
+                if folder not in temp_index:
+                    index = _index_temporaries(folder, check)
+                    if index is None:
+                        return [], []
+                    temp_index[folder] = index
+                candidates = temp_index[folder].get((size, mtime_ns), [])
+                temp = resolve_path(candidates[0]) if len(candidates) == 1 else None
                 if temp is not None:
                     plan.append((i, temp, old))
                     continue

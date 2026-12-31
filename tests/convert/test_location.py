@@ -101,8 +101,8 @@ def test_copy_metadata_uses_neutral_alias_and_cleans_it(tmp_path, monkeypatch):
     scratches: list[Path | None] = []
     real_neutral = engine.neutral_input
 
-    def spy(src):
-        alias, scratch = real_neutral(src)
+    def spy(src, **kwargs):
+        alias, scratch = real_neutral(src, **kwargs)
         scratches.append(scratch)
         return alias, scratch
 
@@ -136,8 +136,8 @@ def test_copy_location_uses_neutral_alias_and_cleans_it(tmp_path, monkeypatch):
     scratches: list[Path | None] = []
     real_neutral = engine.neutral_input
 
-    def spy(src):
-        alias, scratch = real_neutral(src)
+    def spy(src, **kwargs):
+        alias, scratch = real_neutral(src, **kwargs)
         scratches.append(scratch)
         return alias, scratch
 

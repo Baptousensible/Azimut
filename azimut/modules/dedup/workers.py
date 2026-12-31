@@ -1,6 +1,7 @@
 """Threads d'Azimut Dedup : analyse, application, annulation d'une application."""
 from __future__ import annotations
 
+import os
 from collections.abc import Callable, Iterable, Sequence
 from contextlib import ExitStack
 from pathlib import Path
@@ -49,8 +50,13 @@ _PHASE_SPANS: dict[str, tuple[int, int]] = {
 
 def _enter_folder_locks(stack: ExitStack, folders: Iterable[Path]) -> None:
     """Verrouille chaque dossier une seule fois, dans un ordre stable (anti-interblocage)."""
+    seen_raw: set[object] = set()
     unique: dict[str, Path] = {}
     for folder in folders:
+        raw = os.fspath(folder)
+        if raw in seen_raw:
+            continue
+        seen_raw.add(raw)
         path = Path(folder)
         try:
             key = path_key(path, resolve=True)

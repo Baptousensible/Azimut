@@ -87,6 +87,8 @@ def test_qss_falls_back_without_images(monkeypatch):
 @pytest.mark.parametrize("theme", ["dark", "light"])
 def test_checked_box_differs_visibly_from_unchecked(themed, theme):
     """Régression : la case cochée était un aplat bleu sans coche, la décochée un cadre vide."""
+    from azimut.ui import neumorphism as neu
+
     themed(theme)
     off, on = QCheckBox(), QCheckBox()
     on.setChecked(True)
@@ -101,9 +103,13 @@ def test_checked_box_differs_visibly_from_unchecked(themed, theme):
         assert _whitish(img_off, 26) == 0                  # décochée : pas de coche
     assert img_off != img_on
     # le cadre de la case décochée est présent (ni transparent ni invisible)
-    border = palette(theme)["muted"].lstrip("#")
-    rgb = tuple(int(border[i:i + 2], 16) for i in (0, 2, 4))
-    assert any((_c := img_off.pixelColor(x, y)).getRgb()[:3] == rgb
+    if neu.is_active():
+        tok = neu.tokens()
+        borders = (tok["neu_edge_dark"], tok["neu_edge_light"])
+    else:
+        borders = (palette(theme)["muted"],)
+    rgbs = {tuple(int(colour.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)) for colour in borders}
+    assert any((_c := img_off.pixelColor(x, y)).getRgb()[:3] in rgbs
                for x in range(26) for y in range(img_off.height()))
     off.close()
     on.close()

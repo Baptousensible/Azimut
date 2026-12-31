@@ -28,9 +28,9 @@ des binaires.
 
 Dans les barres d'actions, « Démarrer » et « Annuler » forment une capsule animée pendant le compte à rebours, puis la capsule se sépare en traitement (« Conversion en cours… » dans Convert, avec « Pause » entre le traitement et « Annuler ») ; « Annuler » reste masqué au repos. Dans Convert, l'analyse du son affiche « Annuler l'analyse du son » près de la barre de progression. Dans *Préférences → Outils externes*, un seul bouton « Détecter » vérifie les trois binaires.
 
-Dans *Préférences → Apparence* (et dans l'accueil), le thème, le kit de couleurs, le style des surfaces (**Basic** ou **Neumorphism**, reliefs doux à ombres claires et sombres), la taille du texte, le pack d'icônes (**Papicons**, **Solar** plein style Bold sous licence CC BY 4.0, **Vadivam** au trait sous licence MIT, ou **Lucide Animées** animées au survol) et la sélection de ligne se règlent avec un aperçu en direct ; « Réduire les animations », « Réduire la transparence » et « Contraste élevé » complètent ces réglages.
+Dans *Préférences → Apparence* (et dans l'accueil), le thème, le kit de couleurs, le style des surfaces (**Basic** ou **Neumorphism** par défaut, reliefs doux à ombres claires et sombres), la taille du texte, le pack d'icônes (**Papicons**, **Solar** plein style Bold sous licence CC BY 4.0, **Vadivam** au trait sous licence MIT, ou **Lucide Animées** animées au survol) et la sélection de ligne se règlent avec un aperçu en direct ; « Réduire les animations », « Réduire la transparence » et « Contraste élevé » complètent ces réglages.
 
-L'interface est livrée en 27 langues (catalogues Qt, français = langue source ; voir `tools/update_translations.py`). Le catalogue anglais est complet et sert de repli ; la liste par langue et les chaînes restant à traduire sont dans `docs/traductions/`.
+L'interface est livrée en 27 langues (catalogues Qt, français = langue source ; voir `tools/update_translations.py`). Les 27 langues sont complètes et traduites ; le catalogue anglais sert de repli et la liste par langue est dans `docs/traductions/`.
 
 Chaque module fonctionne seul (`python -m azimut.modules.<id>`) ou depuis Azimut.
 

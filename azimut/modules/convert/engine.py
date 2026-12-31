@@ -45,6 +45,7 @@ STATE_CANCELLED = "Annulé"
 STATE_KEPT = "Source conservée"
 STATE_COPIED = "Copié"
 STATE_JSON_OMITTED = "JSON non copié"      # JSON Takeout déjà réinjecté : volontairement absent de la sortie
+SOURCE_UNAVAILABLE_MESSAGE = "Source illisible : impossible de vérifier le manifeste de reprise."
 
 STATE_TAGS = {
     STATE_PENDING: "neutre", STATE_RUNNING: "info", STATE_DONE: "ok", STATE_SKIPPED: "neutre",
@@ -100,7 +101,8 @@ def _read_regular_text_bounded(path: Path, max_bytes: int) -> str | None:
     Renvoie None si le chemin n'est pas un fichier régulier, dépasse ``max_bytes`` ou est illisible.
     Le premier contrôle ``lstat`` évite d'ouvrir un FIFO ou un dossier ; l'ouverture avec
     ``O_NONBLOCK|O_NOFOLLOW`` et le ``fstat`` final ferment la course (remplacement par un lien ou
-    un tube entre-temps).
+    un tube entre-temps). La lecture se fait par blocs : demander ``max_bytes + 1`` d'un coup
+    ferait préallouer jusqu'à 32 Mio par le tampon de ``BufferedReader`` pour un petit manifeste.
     """
     try:
         handle = open_regular(path)
@@ -114,7 +116,15 @@ def _read_regular_text_bounded(path: Path, max_bytes: int) -> str | None:
             st = os.fstat(handle.fileno())
             if st.st_size > max_bytes:
                 return None
-            raw = handle.read(max_bytes + 1)
+            chunks: list[bytes] = []
+            remaining = max_bytes + 1
+            while remaining > 0:
+                chunk = handle.read(min(64 * 1024, remaining))
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                remaining -= len(chunk)
+            raw = b"".join(chunks)
             if len(raw) > max_bytes:
                 return None
             return raw.decode("utf-8")
@@ -142,6 +152,28 @@ def load_manifest(base: Path) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+class ManifestTooLargeError(OSError):
+    """Le manifeste dépasse ``MAX_MANIFEST_BYTES`` : l'écriture est refusée."""
+
+
+def _encode_manifest_json(data: dict) -> str:
+    """JSON compact et trié du manifeste, encodé par blocs pour borner le GIL.
+
+    L'encodeur C de ``json`` (``separators=`` sans ``indent``) est beaucoup plus rapide que
+    l'encodeur Python utilisé avec ``indent=2``. Le découpage en blocs de 1 000 entrées rend le
+    GIL entre les encodages : sur un très gros manifeste, l'interface n'attend pas un seul appel
+    de plusieurs centaines de millisecondes. Les clés doivent être des chaînes, comme dans un
+    manifeste relu.
+    """
+    if not data:
+        return "{}"
+    encoder = json.JSONEncoder(sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+    items = sorted(data.items())
+    blocks = (encoder.encode(dict(items[i:i + 1000]))[1:-1]
+              for i in range(0, len(items), 1000))
+    return "{" + ",".join(blocks) + "}"
+
+
 def save_manifest(base: Path, data: dict, *, locked: bool = False) -> None:
     """Écrit le manifeste atomiquement ; une erreur d'écriture ne doit pas invalider le lot.
 
@@ -150,9 +182,9 @@ def save_manifest(base: Path, data: dict, *, locked: bool = False) -> None:
     occupé, l'écriture est ignorée (le lot en cours écrira son propre état).
     """
     # ensure_ascii=True : une clé issue d'un nom non UTF-8 (surrogate POSIX) reste sérialisable.
-    text = json.dumps(data, indent=2, sort_keys=True, ensure_ascii=True)
+    text = _encode_manifest_json(data)
     if len(text) > MAX_MANIFEST_BYTES:
-        raise OSError("Manifeste de reprise trop volumineux : écriture refusée.")
+        raise ManifestTooLargeError("Manifeste de reprise trop volumineux : écriture refusée.")
 
     def write() -> None:
         atomic_write_text(Path(base) / MANIFEST_NAME, text)
@@ -215,6 +247,8 @@ def find_incomplete_files(base: Path, cancel: Callable[[], bool] | None = None, 
             except OSError:
                 continue
             for entry in entries:
+                if cancel is not None and cancel():
+                    return sorted(found)
                 try:
                     if entry.is_dir(follow_symlinks=False):
                         if _is_junction(entry):
@@ -237,14 +271,8 @@ def find_incomplete_files(base: Path, cancel: Callable[[], bool] | None = None, 
         return []
 
 
-def _manifest_entry_path(base: Path, key: str, *, base_resolved: Path | None = None) -> Path | None:
-    """Chemin d'une entrée de manifeste, confiné au dossier de sortie, ou None.
-
-    Le manifeste est un fichier du dossier de sortie : un dossier reçu ou extrait peut en fournir
-    un. Une clé absolue (« /etc/… »), remontante (« ../… »), vide, « . » ou contenant un octet
-    nul ferait proposer puis supprimer un fichier hors de la sortie ou lèverait une exception ;
-    elle est donc ignorée, comme un lien qui en sort.
-    """
+def _manifest_lexical_path(base: Path, key: str) -> Path | None:
+    """Chemin d'une clé de manifeste après les seuls contrôles lexicaux, ou None."""
     if not key or "\x00" in key:
         return None
     try:
@@ -253,7 +281,20 @@ def _manifest_entry_path(base: Path, key: str, *, base_resolved: Path | None = N
             return None
     except (OSError, RuntimeError, ValueError):
         return None
-    path = Path(base) / key
+    return Path(base) / key
+
+
+def _manifest_entry_path(base: Path, key: str, *, base_resolved: Path | None = None) -> Path | None:
+    """Chemin d'une entrée de manifeste, confiné au dossier de sortie, ou None.
+
+    Le manifeste est un fichier du dossier de sortie : un dossier reçu ou extrait peut en fournir
+    un. Une clé absolue (« /etc/… »), remontante (« ../… »), vide, « . » ou contenant un octet
+    nul ferait proposer puis supprimer un fichier hors de la sortie ou lèverait une exception ;
+    elle est donc ignorée, comme un lien qui en sort.
+    """
+    path = _manifest_lexical_path(base, key)
+    if path is None:
+        return None
     try:
         root = base_resolved if base_resolved is not None else Path(base).resolve()
         if not path.resolve().is_relative_to(root):
@@ -289,18 +330,24 @@ def manifest_size_problems(base: Path, manifest: dict | None = None,
         expected = rec.get("dest_size")
         if not isinstance(expected, int) or isinstance(expected, bool) or expected < 0:
             continue
-        path = _manifest_entry_path(base_path, key, base_resolved=base_resolved)
+        path = _manifest_lexical_path(base_path, key)
         if path is None:
             continue
         try:
             st = path.lstat()
-        except OSError:
+        except (OSError, ValueError):
             continue
         if not stat.S_ISREG(st.st_mode):
             continue
         actual = st.st_size
-        if actual != expected:
-            problems.append(DamagedFile(path, "taille", f"{actual} ≠ {expected} octets"))
+        if actual == expected:
+            continue
+        # Le confinement (resolve des composants) n'est utile que pour une anomalie : un lot sain
+        # ne doit pas payer un resolve par entrée du manifeste. Une clé sous un dossier lié vers
+        # l'extérieur peut être lstatée ici, mais n'est jamais renvoyée si elle n'est pas confinée.
+        if _manifest_entry_path(base_path, key, base_resolved=base_resolved) is None:
+            continue
+        problems.append(DamagedFile(path, "taille", f"{actual} ≠ {expected} octets"))
     return sorted(problems, key=lambda p: str(p.path).lower())
 
 
@@ -457,6 +504,9 @@ class ScanResult(NamedTuple):
     ignored: list[str]
 
 
+_UNSET_SIZE = object()
+
+
 def scan_inputs(paths: Collection[str | Path], recursive: bool = True,
                 cancel: Callable[[], bool] | None = None, *, include_others: bool = False) -> ScanResult:
     """Transforme fichiers et dossiers en liste de SourceItem (dédoublonnée, triée).
@@ -468,7 +518,7 @@ def scan_inputs(paths: Collection[str | Path], recursive: bool = True,
     ignored: list[str] = []
     seen: set[str] = set()
 
-    def add(path: Path, root: Path | None) -> None:
+    def add(path: Path, root: Path | None, size: int | None | object = _UNSET_SIZE) -> None:
         kind = classify(path)
         if kind is None and include_others:
             kind = OTHER_KIND
@@ -478,22 +528,27 @@ def scan_inputs(paths: Collection[str | Path], recursive: bool = True,
         key = path_key(path)
         if key in seen:
             return
-        try:
-            size = path.stat().st_size
-        except OSError:
+        if size is _UNSET_SIZE:
+            try:
+                size = path.stat().st_size
+            except OSError:
+                ignored.append(f"{path} (illisible)")
+                return
+        elif size is None:
             ignored.append(f"{path} (illisible)")
             return
         seen.add(key)
-        items.append(SourceItem(path, root, kind, size))
+        items.append(SourceItem(path, root, kind, int(size)))
 
     for raw in paths:
         if cancel is not None and cancel():
             break
         p = Path(raw)
         if p.is_dir():
+            sizes: dict[Path, int | None] = {}
             for f in iter_files(p, recursive=recursive, extensions=None if include_others else ALL_EXTS,
-                                cancel=cancel):
-                add(f, p)
+                                cancel=cancel, sizes=sizes):
+                add(f, p, sizes.get(f, _UNSET_SIZE))
         elif p.is_file():
             add(p, None)
         else:
@@ -642,45 +697,65 @@ def _failed_hardware(profile: Profile, hardware_failed: Collection[str] | None) 
 
 
 def profile_unavailable_reason(profile: Profile, encoders: Collection[str] | None,
-                               hardware_failed: Collection[str] | None = None) -> str | None:
+                               hardware_failed: Collection[str] | None = None, *,
+                               cache: dict | None = None) -> str | None:
     """Raison courte pour laquelle un profil ne peut pas tourner ici, ou None.
 
     `hardware_failed` contient les encodeurs matériels listés par FFmpeg mais dont le pilote ou le GPU
     n'a pas répondu au test de démarrage : le profil est marqué indisponible avant même le lancement.
+    `cache` (facultatif) mémorise le verdict pour la durée d'un plan : la sonde VA-API n'est pas
+    relancée pour chaque fichier, sans être gelée pour toute la session.
     """
+    key = ("unavailable", profile)
+    if cache is not None and key in cache:
+        return cache[key]
+    reason: str | None = None
     if profile.id == "image_heic" and not imaging.heif_available():
-        return "pillow-heif manquant"
-    if hardware_kind(profile) == "vaapi" and find_vaapi_device() is None:
-        return "périphérique VA-API absent"
-    if _failed_hardware(profile, hardware_failed):
-        return "pilote ou GPU ne répond pas"
-    if encoders is not None:
+        reason = "pillow-heif manquant"
+    elif hardware_kind(profile) == "vaapi" and find_vaapi_device() is None:
+        reason = "périphérique VA-API absent"
+    elif _failed_hardware(profile, hardware_failed):
+        reason = "pilote ou GPU ne répond pas"
+    elif encoders is not None:
         for candidates in (profile.video_encoders, profile.audio_encoders):
             if candidates and not any(e in encoders for e in candidates):
-                return "encodeur manquant"
-    return None
+                reason = "encodeur manquant"
+                break
+    if cache is not None:
+        cache[key] = reason
+    return reason
 
 
 def missing_encoder_message(profile: Profile, encoders: Collection[str] | None,
-                            hardware_failed: Collection[str] | None = None) -> str | None:
+                            hardware_failed: Collection[str] | None = None, *,
+                            cache: dict | None = None) -> str | None:
     """Message explicite si le profil est impossible avec ce ffmpeg, sinon None."""
-    reason = profile_unavailable_reason(profile, encoders, hardware_failed)
+    key = ("encoder_message", profile)
+    if cache is not None and key in cache:
+        return cache[key]
+    reason = profile_unavailable_reason(profile, encoders, hardware_failed, cache=cache)
+    message: str | None
     if reason is None:
-        return None
-    if reason == "pillow-heif manquant":
-        return (f"Profil « {profile.label} » impossible : pillow-heif non installé "
-                "(pip install pillow-heif).")
-    if reason == "périphérique VA-API absent":
-        return (f"Profil « {profile.label} » impossible : aucun périphérique VA-API "
-                "(/dev/dri/renderD*) détecté.")
-    if reason == "pilote ou GPU ne répond pas":
+        message = None
+    elif reason == "pillow-heif manquant":
+        message = (f"Profil « {profile.label} » impossible : pillow-heif non installé "
+                   "(pip install pillow-heif).")
+    elif reason == "périphérique VA-API absent":
+        message = (f"Profil « {profile.label} » impossible : aucun périphérique VA-API "
+                   "(/dev/dri/renderD*) détecté.")
+    elif reason == "pilote ou GPU ne répond pas":
         failed = _failed_hardware(profile, hardware_failed)
-        return (f"Profil « {profile.label} » impossible : le pilote graphique ou le GPU ne répond pas "
-                f"({', '.join(failed) or 'test matériel'}). Vérifiez le pilote du GPU, "
-                "ou choisissez un profil processeur.")
-    manque = [" ou ".join(c) for c in (profile.video_encoders, profile.audio_encoders)
-              if c and not any(e in encoders for e in c)]
-    return f"Profil « {profile.label} » impossible avec ce FFmpeg : encodeur manquant ({' ; '.join(manque)})."
+        message = (f"Profil « {profile.label} » impossible : le pilote graphique ou le GPU ne répond pas "
+                   f"({', '.join(failed) or 'test matériel'}). Vérifiez le pilote du GPU, "
+                   "ou choisissez un profil processeur.")
+    else:
+        manque = [" ou ".join(c) for c in (profile.video_encoders, profile.audio_encoders)
+                  if c and not any(e in encoders for e in c)]
+        message = (f"Profil « {profile.label} » impossible avec ce FFmpeg : encodeur manquant "
+                   f"({' ; '.join(manque)}).")
+    if cache is not None:
+        cache[key] = message
+    return message
 
 
 # ── Travaux et chemins de sortie ─────────────────────────────────────────────
@@ -701,7 +776,8 @@ class Job:
     replace_size: int | None = None # taille attendue de cette sortie avant remplacement
 
 
-def fingerprint_for(job: Job, deinterlace: bool = True, strip_metadata: bool = False) -> str:
+def fingerprint_for(job: Job, deinterlace: bool = True, strip_metadata: bool = False, *,
+                    cache: dict | None = None) -> str:
     """Empreinte de la sortie de ce travail : le désentrelacement ne compte que là où il change les pixels.
 
     Une vidéo convertie avant ce correctif garde ses hachures : son empreinte doit donc changer pour
@@ -720,13 +796,20 @@ def fingerprint_for(job: Job, deinterlace: bool = True, strip_metadata: bool = F
     """
     salt = (deinterlace and job.profile.kind == "video" and not job.profile.video_copy
             and job.item.path.suffix.lower() in INTERLACED_PRONE_EXTS)
+    key = ("fingerprint", job.profile, salt, job.mono_repair, strip_metadata)
+    if cache is not None and key in cache:
+        return cache[key]
     fp = profile_fingerprint(job.profile, deinterlace=salt)
     if job.mono_repair:
         fp += "-mono3"
-    return f"{fp}-nomap" if strip_metadata else fp
+    result = f"{fp}-nomap" if strip_metadata else fp
+    if cache is not None:
+        cache[key] = result
+    return result
 
 
-def is_passthrough(item: SourceItem, profile: Profile, *, strip_metadata: bool = False) -> bool:
+def is_passthrough(item: SourceItem, profile: Profile, *, strip_metadata: bool = False,
+                   cache: dict | None = None) -> bool:
     """Un AVIF vers un profil AVIF (ou un WebM vers un profil WebM AV1) est copié, pas ré-encodé.
 
     Pour la vidéo, la copie n'est proposée qu'avec l'audio Opus : c'est le codec audio habituel des WebM AV1
@@ -734,23 +817,39 @@ def is_passthrough(item: SourceItem, profile: Profile, *, strip_metadata: bool =
     elle garderait justement les métadonnées que l'utilisateur veut retirer. Un profil « Copie telle
     quelle » (Image, Audio) copie au contraire toujours le fichier tel quel, même avec `strip_metadata`.
     """
-    if item.kind == OTHER_KIND:
-        return True                                         # ni image, ni vidéo, ni audio : copie pure
-    if profile.file_copy:
-        return True                                         # « Copie telle quelle » : fichier recopié à l'identique
-    if profile.video_copy or profile.audio_copy:
-        return False                                        # copie explicite d'un flux : jamais ce raccourci
-    if strip_metadata:
-        return False
-    if not settings_are_default(profile):
-        return False                                        # un réglage a changé : le fichier doit être refait
-    if profile.id == "image_heic" and item.path.suffix.lower() in imaging.HEIF_EXTS:
-        return True                                         # HEIC/HEIF déjà au format demandé
-    if not (profile.kind in ("image", "video") and family(profile) == "av1"
-            and item.path.suffix.lower() == profile.out_ext):
-        return False
-    return profile.kind == "image" or profile.audio_encoders == ("libopus",)
+    suffix = item.path.suffix.lower()
+    key = ("passthrough", profile, strip_metadata, item.kind, suffix)
+    if cache is not None and key in cache:
+        return cache[key]
 
+    def finish(value: bool) -> bool:
+        if cache is not None:
+            cache[key] = value
+        return value
+
+    if item.kind == OTHER_KIND:
+        return finish(True)                                 # ni image, ni vidéo, ni audio : copie pure
+    if profile.file_copy:
+        return finish(True)                                 # « Copie telle quelle » : fichier recopié à l'identique
+    if profile.video_copy or profile.audio_copy:
+        return finish(False)                                # copie explicite d'un flux : jamais ce raccourci
+    if strip_metadata:
+        return finish(False)
+    default_key = ("settings_default", profile)
+    if cache is not None and default_key in cache:
+        default = cache[default_key]
+    else:
+        default = settings_are_default(profile)
+        if cache is not None:
+            cache[default_key] = default
+    if not default:
+        return finish(False)                                # un réglage a changé : le fichier doit être refait
+    if profile.id == "image_heic" and suffix in imaging.HEIF_EXTS:
+        return finish(True)                                 # HEIC/HEIF déjà au format demandé
+    if not (profile.kind in ("image", "video") and family(profile) == "av1"
+            and suffix == profile.out_ext):
+        return finish(False)
+    return finish(profile.kind == "image" or profile.audio_encoders == ("libopus",))
 
 def default_output_dir(root: Path) -> Path:
     """<source>_Converted, voisin de la source."""
@@ -848,13 +947,13 @@ def part_path(dest: Path) -> Path:
 
 def initial_state(item: SourceItem, profile: Profile, encoders: Collection[str] | None,
                   hardware_failed: Collection[str] | None = None, *,
-                  strip_metadata: bool = False) -> str:
+                  strip_metadata: bool = False, cache: dict | None = None) -> str:
     """État prévisible sans toucher au disque."""
-    if is_passthrough(item, profile, strip_metadata=strip_metadata):
+    if is_passthrough(item, profile, strip_metadata=strip_metadata, cache=cache):
         return STATE_PENDING                              # copie pure : aucun encodeur nécessaire
     if item.path.suffix.lower() in RAW_EXTS and not imaging.raw_available():
         return STATE_UNSUPPORTED
-    if missing_encoder_message(profile, encoders, hardware_failed):
+    if missing_encoder_message(profile, encoders, hardware_failed, cache=cache):
         return STATE_NO_ENCODER
     return STATE_PENDING
 
@@ -868,6 +967,7 @@ def _output_base(item: SourceItem, out_dir: Path | None, multi_roots: bool) -> P
 
 
 DISK_MARGIN = 64 * 1024 * 1024          # marge de sécurité avant un lot de conversions
+LOSSLESS_IMAGE_FAMILIES = frozenset({"png", "tiff", "bmp", "qoi", "jp2"})
 
 
 def _resolved_key(path: Path) -> str:
@@ -969,8 +1069,39 @@ def disk_shortfalls(items: list[SourceItem], out_dir: Path | None,
     format de sortie (sans perte, PNG, ProRes, audio PCM…), du pic du temporaire PNG de Pillow pour
     les images développées et de quelques encodages simultanés. Le contrôle reste indicatif et ne
     bloque jamais.
+
+    Pour une base sans aucune sortie image sans perte, les en-têtes ne sont lus que si l'espace
+    libre ne couvre pas déjà la pire estimation du temporaire Pillow (4 images simultanées de
+    ``MAX_IMAGE_PIXELS`` pixels à 4 octets par pixel, soit ``16 × MAX_IMAGE_PIXELS`` octets) :
+    avec un disque confortable, un lot de JPEG vers AVIF ne lit aucun en-tête.
     """
     multi = len({str(item.root) for item in items if item.root is not None}) > 1
+
+    def image_probes(item: SourceItem) -> tuple[Callable[[], tuple[int, int] | None], Callable[[], bool]]:
+        cached_info: list[tuple[tuple[int, int] | None, bool]] = []
+
+        def image_info() -> tuple[tuple[int, int] | None, bool]:
+            if not cached_info:
+                try:
+                    cached_info.append(imaging.image_info(item.path))
+                except Exception:  # noqa: BLE001 - image au-delà de la borne : estimation de repli
+                    cached_info.append((None, False))
+            return cached_info[0]
+
+        return (lambda: image_info()[0]), (lambda: image_info()[1])
+
+    base_items: dict[Path, list[tuple[SourceItem, Profile | None]]] = {}
+    needs_headers: set[Path] = set()
+    for item in items:
+        base = _output_base(item, out_dir, multi)
+        if base is None:
+            continue
+        profile = profiles.get(item.kind, COPY_PROFILE) if profiles is not None else None
+        base_items.setdefault(base, []).append((item, profile))
+        if (profiles is not None and item.kind == "image" and profile is not None
+                and not profile.file_copy and family(profile) in LOSSLESS_IMAGE_FAMILIES):
+            needs_headers.add(base)
+
     needed: dict[Path, int] = {}
     temp_peak: dict[Path, int] = {}
     for item in items:
@@ -979,31 +1110,19 @@ def disk_shortfalls(items: list[SourceItem], out_dir: Path | None,
         base = _output_base(item, out_dir, multi)
         if base is None:
             continue
-        profile = None
-        if profiles is not None:
-            profile = profiles.get(item.kind, COPY_PROFILE)
-        cached_info: list[tuple[tuple[int, int] | None, bool]] = []
-
-        def image_info(item: SourceItem = item,
-                       cached_info: list[tuple[tuple[int, int] | None, bool]] = cached_info
-                       ) -> tuple[tuple[int, int] | None, bool]:
-            if not cached_info:
-                try:
-                    cached_info.append(imaging.image_info(item.path))
-                except Exception:  # noqa: BLE001 - image au-delà de la borne : estimation de repli
-                    cached_info.append((None, False))
-            return cached_info[0]
-
-        def image_dims() -> tuple[int, int] | None:
-            return image_info()[0]
-
-        def needs_pillow() -> bool:
-            return image_info()[1]
-
+        profile = profiles.get(item.kind, COPY_PROFILE) if profiles is not None else None
+        if profiles is None:
+            needed[base] = needed.get(base, 0) + _estimate_output_size(item, None)
+            continue
+        if base not in needs_headers:
+            # Sortie avec perte : la taille estimée ne dépend pas des dimensions, et le pic
+            # temporaire sera évalué après le contrôle d'espace libre.
+            needed[base] = needed.get(base, 0) + _estimate_output_size(item, profile)
+            continue
+        image_dims, needs_pillow = image_probes(item)
         needed[base] = needed.get(base, 0) + _estimate_output_size(item, profile, image_dims=image_dims)
-        if profiles is not None:
-            temp_peak[base] = max(temp_peak.get(base, 0), _temp_estimate(
-                item, profile, image_dims=image_dims, needs_pillow=needs_pillow))
+        temp_peak[base] = max(temp_peak.get(base, 0), _temp_estimate(
+            item, profile, image_dims=image_dims, needs_pillow=needs_pillow))
     if cancel is not None and cancel():
         return []
     shortfalls: list[tuple[Path, int, int]] = []
@@ -1017,6 +1136,18 @@ def disk_shortfalls(items: list[SourceItem], out_dir: Path | None,
             continue
         required = size + DISK_MARGIN
         if profiles is not None:
+            if base not in needs_headers:
+                worst_temp = 16 * imaging.MAX_IMAGE_PIXELS
+                if free >= required + worst_temp:
+                    continue
+                peak = 0
+                for item, profile in base_items.get(base, ()):
+                    if cancel is not None and cancel():
+                        return []
+                    image_dims, needs_pillow = image_probes(item)
+                    peak = max(peak, _temp_estimate(
+                        item, profile, image_dims=image_dims, needs_pillow=needs_pillow))
+                temp_peak[base] = peak
             required += temp_peak.get(base, 0) * 4            # jusqu'à quatre PNG temporaires simultanés
         if free < required:
             shortfalls.append((base, required, free))
@@ -1035,43 +1166,56 @@ def _regular_size(path: Path) -> int | None:
 
 
 def _manifest_verdict(job: Job, base: Path | None, manifest: dict | None, path: Path,
-                      size: int, *, deinterlace: bool, strip_metadata: bool) -> str | None:
-    """Verdict du manifeste sur un fichier existant : « done », « replace » ou None (inconnu).
+                      size: int, *, deinterlace: bool, strip_metadata: bool,
+                      cache: dict | None = None) -> str | None:
+    """Verdict du manifeste sur un fichier existant : « done », « replace », « unavailable » ou None.
 
     ``replace`` exige que la taille actuelle soit exactement celle enregistrée : on ne remplace
-    jamais un fichier qui aurait été modifié depuis notre conversion.
+    jamais un fichier qui aurait été modifié depuis notre conversion. ``unavailable`` signale une
+    source dont la date n'a pas pu être lue alors que le manifeste décrit bien cette source : sans
+    ce verdict, une coupure réseau passagère ferait passer le fichier pour modifié et le ferait
+    réencoder.
     """
     rec = manifest.get(manifest_key(path, base)) if manifest and base is not None else None
     if not isinstance(rec, dict):
         return None
     try:
         same_dest = int(rec.get("dest_size", -1)) == size
-        same_source = (rec.get("source_size") == job.item.size
-                       and abs(float(rec.get("source_mtime", 0)) - job.item.mtime)
-                       <= MANIFEST_MTIME_TOLERANCE)
+        recorded_mtime = float(rec.get("source_mtime", 0))
+        source_size_matches = rec.get("source_size") == job.item.size
     except (TypeError, ValueError, OverflowError):
         return None
     if not same_dest:
         return None
-    if same_source and rec.get("profile") == fingerprint_for(job, deinterlace, strip_metadata):
+    if source_size_matches:
+        try:
+            current_source_mtime = job.item.path.stat().st_mtime
+        except OSError:
+            return "unavailable"
+        same_source = abs(recorded_mtime - current_source_mtime) <= MANIFEST_MTIME_TOLERANCE
+    else:
+        same_source = False
+    if same_source and rec.get("profile") == fingerprint_for(
+            job, deinterlace, strip_metadata, cache=cache):
         return "done"
     # Remplacer exige aussi que la sortie n'ait pas été retouchée depuis : une même taille ne
     # prouve rien (gain dans un WAV, pixels dans un BMP). Sans date enregistrée, on ne remplace pas.
-    recorded_mtime = rec.get("dest_mtime_ns")
-    if not isinstance(recorded_mtime, int) or isinstance(recorded_mtime, bool):
+    recorded_dest_mtime = rec.get("dest_mtime_ns")
+    if not isinstance(recorded_dest_mtime, int) or isinstance(recorded_dest_mtime, bool):
         return None
     try:
         current = path.lstat()
     except OSError:
         return None
-    if not stat.S_ISREG(current.st_mode) or current.st_mtime_ns != recorded_mtime:
+    if not stat.S_ISREG(current.st_mode) or current.st_mtime_ns != recorded_dest_mtime:
         return None
     return "replace"
 
 
 def _classify_existing(job: Job, base: Path | None, manifest: dict | None, path: Path, *,
-                       deinterlace: bool, strip_metadata: bool) -> tuple[str, int | None]:
-    """État d'un chemin de sortie existant : free, done, replace ou blocked.
+                       deinterlace: bool, strip_metadata: bool,
+                       cache: dict | None = None) -> tuple[str, int | None]:
+    """État d'un chemin de sortie existant : free, done, replace, unavailable ou blocked.
 
     Une sortie sans entrée de manifeste est « inconnue » : on ne la déclare ni déjà convertie ni
     remplaçable, on choisit un autre nom libre (jamais d'écrasement silencieux).
@@ -1082,7 +1226,7 @@ def _classify_existing(job: Job, base: Path | None, manifest: dict | None, path:
     if size <= 0:
         return "blocked", None                           # fichier vide, lien, dossier, FIFO…
     verdict = _manifest_verdict(job, base, manifest, path, size,
-                                deinterlace=deinterlace, strip_metadata=strip_metadata)
+                                deinterlace=deinterlace, strip_metadata=strip_metadata, cache=cache)
     if verdict is not None:
         return verdict, size
     return "blocked", None
@@ -1109,34 +1253,76 @@ def plan_jobs(items: list[SourceItem], profiles: dict[str, Profile], out_dir: Pa
               name_ext: bool = False, manifests: dict[Path, dict] | None = None,
               hardware_failed: Collection[str] | None = None,
               deinterlace: bool = True, strip_metadata: bool = False,
-              mono_repair: Collection[str] = ()) -> list[Job]:
+              mono_repair: Collection[str] = (), cancel: Callable[[], bool] | None = None) -> list[Job]:
     """Une liste de Job alignée sur `items` : chemins de sortie, collisions, états initiaux.
 
     Les collisions de noms dans un lot sont résolues de façon déterministe (ordre alphabétique des sources),
     donc un second passage retrouve les mêmes noms et reconnaît les fichiers « Déjà converti ».
     `mono_repair` contient les clés `path_key` des vidéos dont les passages sur un côté seront recentrés en mono : ces vidéos
     ne sont jamais copiées telles quelles et leur empreinte de manifeste change.
+    `cancel` permet d'interrompre une planification longue ; la fonction rend alors une liste vide
+    (l'appelant doit vérifier l'annulation avant d'utiliser le résultat).
     """
+    if cancel is not None and cancel():
+        return []
     multi = len({str(i.root) for i in items if i.root is not None}) > 1
-    taken: set[str] = {path_key(i.path) for i in items}
+    item_keys = [path_key(it.path) for it in items]
+    taken: set[str] = set(item_keys)
     mono_keys = set(mono_repair)
     video_profile = profiles.get("video")
     audio_copy = bool(video_profile is not None and video_profile.audio_copy)
     jobs: list[Job] = [Job(n, it, profiles.get(it.kind, COPY_PROFILE),
                           mono_repair=(not audio_copy and it.kind == "video"
-                                       and path_key(it.path) in mono_keys))
+                                       and item_keys[n] in mono_keys))
                       for n, it in enumerate(items)]
+    profile_cache: dict = {}
+    base_reals: dict[str, Path | None] = {}
+    confined_cache: dict[tuple[str, str], bool] = {}
+    parent_present: dict[Path, bool] = {}
+    attempt_starts: dict[str, int] = {}
+
+    def base_real_for(base: Path) -> Path | None:
+        key = str(base)
+        if key not in base_reals:
+            try:
+                base_reals[key] = base.resolve()
+            except (OSError, RuntimeError, ValueError):
+                base_reals[key] = None
+        return base_reals[key]
+
+    def parent_confined(base_real: Path, parent: Path) -> bool:
+        key = (str(base_real), str(parent))
+        if key not in confined_cache:
+            try:
+                confined_cache[key] = parent.resolve().is_relative_to(base_real)
+            except (OSError, RuntimeError, ValueError):
+                confined_cache[key] = False
+        return confined_cache[key]
+
+    def parent_missing(parent: Path) -> bool:
+        present = parent_present.get(parent)
+        if present is None:
+            try:
+                present = parent.is_dir()
+            except OSError:
+                present = False
+            parent_present[parent] = present
+        return not present
+
     for n in sorted(range(len(items)), key=lambda k: str(items[k].path).lower()):
+        if cancel is not None and cancel():
+            return []
         job = jobs[n]
         state = initial_state(job.item, job.profile, encoders, hardware_failed,
-                              strip_metadata=strip_metadata)
+                              strip_metadata=strip_metadata, cache=profile_cache)
         if job.mono_repair and state == STATE_PENDING and missing_encoder_message(
-                job.profile, encoders, hardware_failed):
+                job.profile, encoders, hardware_failed, cache=profile_cache):
             state = STATE_NO_ENCODER
         if state != STATE_PENDING:
             job.state = state
             if state == STATE_NO_ENCODER:
-                job.message = missing_encoder_message(job.profile, encoders, hardware_failed) or ""
+                job.message = missing_encoder_message(
+                    job.profile, encoders, hardware_failed, cache=profile_cache) or ""
             else:
                 job.message = "RAW : installez rawpy (pip install rawpy) pour le prendre en charge."
             continue
@@ -1144,61 +1330,73 @@ def plan_jobs(items: list[SourceItem], profiles: dict[str, Profile], out_dir: Pa
         if base is None:
             continue
         job.output_base = base
-        try:
-            base_real = base.resolve()
-        except (OSError, RuntimeError, ValueError):
+        base_real = base_real_for(base)
+        if base_real is None:
             job.state = STATE_ERROR
             job.message = "Dossier de sortie non résolvable."
             _log.warning("%s : %s", job.item.path, job.message)
             continue
         job.passthrough = (not job.mono_repair
-                           and is_passthrough(job.item, job.profile, strip_metadata=strip_metadata))
+                           and is_passthrough(job.item, job.profile, strip_metadata=strip_metadata,
+                                              cache=profile_cache))
         desired = base / output_name(job.item, job.profile, name_ext=name_ext, passthrough=job.passthrough)
-        try:
-            confined = desired.parent.resolve().is_relative_to(base_real)
-        except (OSError, RuntimeError, ValueError):
-            confined = False
-        if not confined:
+        if not parent_confined(base_real, desired.parent):
             job.state = STATE_ERROR
             job.message = "Dossier de sortie hors de la sortie (lien symbolique)."
             _log.warning("%s : %s (%s)", job.item.path, job.message, desired.parent)
             continue
         manifest = (manifests or {}).get(base) if check_disk else None
         chosen = False
-        for attempt in range(1, 100_000):
+        cursor_key = str(desired)
+        prefix_continuous = True
+        for attempt in range(attempt_starts.get(cursor_key, 1), 100_000):
+            if cancel is not None and cancel():
+                return []
             cand = desired if attempt == 1 else numbered_path(desired, attempt - 1)
-            try:
-                confined = cand.parent.resolve().is_relative_to(base_real)
-            except (OSError, RuntimeError, ValueError):
-                confined = False
-            if not confined:
-                job.state = STATE_ERROR
-                job.message = "Dossier de sortie hors de la sortie (lien symbolique)."
-                _log.warning("%s : %s (%s)", job.item.path, job.message, cand.parent)
-                break
             if path_key(cand) in taken:
+                if prefix_continuous:
+                    attempt_starts[cursor_key] = attempt + 1
                 continue
-            status, size = _classify_existing(job, base, manifest, cand,
-                                              deinterlace=deinterlace,
-                                              strip_metadata=strip_metadata)
+            if parent_missing(cand.parent):
+                status, size = "free", None
+            else:
+                status, size = _classify_existing(job, base, manifest, cand,
+                                                  deinterlace=deinterlace,
+                                                  strip_metadata=strip_metadata, cache=profile_cache)
             cp = cand.with_name(job.item.path.name)
             if (status == "free" and check_disk and not strip_metadata
-                    and guards_growth(job.profile) and cp != job.item.path):
+                    and guards_growth(job.profile, cache=profile_cache) and cp != job.item.path):
                 # La source a déjà été conservée dans la sortie (anti-grossissement) : le manifeste doit
                 # décrire cette copie, sinon un fichier homonyme inconnu n'est jamais pris pour « fait ».
-                cp_size = _regular_size(cp)
+                cp_size = None if parent_missing(cp.parent) else _regular_size(cp)
                 if cp_size is not None and cp_size > 0 and cp_size == job.item.size and manifest is not None:
-                    if _manifest_verdict(job, base, manifest, cp, cp_size,
-                                         deinterlace=deinterlace,
-                                         strip_metadata=strip_metadata) == "done":
+                    cp_verdict = _manifest_verdict(job, base, manifest, cp, cp_size,
+                                                   deinterlace=deinterlace,
+                                                   strip_metadata=strip_metadata, cache=profile_cache)
+                    if cp_verdict == "unavailable":
+                        job.state = STATE_ERROR
+                        job.message = SOURCE_UNAVAILABLE_MESSAGE
+                        _log.warning("%s : %s", job.item.path, job.message)
+                        break
+                    if cp_verdict == "done":
                         job.dest = cand
                         job.copy_dest = cp
                         job.final = cp
                         job.state = STATE_SKIPPED
                         taken.add(path_key(cand))
+                        if prefix_continuous:
+                            attempt_starts[cursor_key] = attempt + 1
                         chosen = True
                         break
+            if status == "unavailable":
+                job.state = STATE_ERROR
+                job.message = SOURCE_UNAVAILABLE_MESSAGE
+                _log.warning("%s : %s", job.item.path, job.message)
+                break
             if status == "blocked":
+                # Ne pas avancer le curseur au-delà d'un nom bloqué : un autre travail
+                # pourrait le reconnaître comme « déjà converti » ou « à remplacer ».
+                prefix_continuous = False
                 continue
             taken.add(path_key(cand))
             job.dest = cand
@@ -1209,6 +1407,8 @@ def plan_jobs(items: list[SourceItem], profiles: dict[str, Profile], out_dir: Pa
             elif status == "replace":
                 job.replace_existing = True
                 job.replace_size = size
+            if prefix_continuous:
+                attempt_starts[cursor_key] = attempt + 1
             chosen = True
             break
         if not chosen and job.state != STATE_ERROR:
@@ -1773,13 +1973,19 @@ def grew(size_in: int, size_out: int) -> bool:
     return size_in > 0 and size_out > size_in
 
 
-def guards_growth(profile: Profile) -> bool:
+def guards_growth(profile: Profile, *, cache: dict | None = None) -> bool:
     """Anti-grossissement actif, sauf pour un JPEG XL sans perte (distance 0).
 
     Un JPEG XL à distance 0 garde l'image sans perte : son fichier peut être plus gros que la source,
     comme pour PNG ou ProRes. Le garde ne doit pas annuler ce choix explicite.
     """
-    return profile.guard_growth and not (family(profile) == "jxl" and profile.quality == 0)
+    key = ("guards_growth", profile)
+    if cache is not None and key in cache:
+        return cache[key]
+    result = profile.guard_growth and not (family(profile) == "jxl" and profile.quality == 0)
+    if cache is not None:
+        cache[key] = result
+    return result
 
 
 def classify_failure(stderr: str, ext: str) -> str:

@@ -62,6 +62,15 @@ def compare_visual(a: Path, b: Path, *, file_kinds: list[str] | None = None) -> 
                        visual_hashed(b, file_kinds=file_kinds), compare_content=True)
 
 
+def expand_all_families(panel) -> None:
+    """Déplie aussi les familles pour les tests qui lisent tous les fichiers."""
+    if panel.tree_mode() == "kinds":
+        panel.kind_view.expandAll()
+    else:
+        panel.view.left_view.expandAll()
+        panel.view.right_view.expandAll()
+
+
 def test_valid_files_rules():
     assert eng.is_valid_file("a.jpg") and eng.is_valid_file("movie.MP4") and eng.is_valid_file("noext")
     for bad in (".hidden.jpg", "notes.txt", "data.JSON", "Thumbs.db", "desktop.ini", ".DS_Store", "sub.srt", "x.py"):
@@ -567,7 +576,7 @@ def test_video_rows_stay_neutral_in_content_audit(qapp, tmp_path):
     tree = ComparisonTree()
     try:
         tree.set_comparison(cmp)
-        tree.expand_all()
+        expand_all_families(tree)
         model = tree.kind_view.model()
         root = tree.kind_view.folder_index(".")
         videos = next(model.index(row, 0, root) for row in range(model.rowCount(root))
@@ -659,7 +668,7 @@ def test_double_click_opens_the_file_of_the_clicked_side(qapp, tmp_path, monkeyp
     try:
         tree.set_comparison(eng.compare(eng.scan_structure(root_a), eng.scan_structure(root_b)))
         tree.set_tree_mode("folders")
-        tree.expand_all()
+        expand_all_families(tree)
 
         def first_file(view, name):
             model = view.model()
@@ -691,7 +700,7 @@ def test_double_click_opens_the_file_of_the_clicked_side(qapp, tmp_path, monkeyp
 
         # Vue mélangée : la copie de la mère est celle qui s'ouvre pour une ligne appariée.
         tree.set_tree_mode("kinds")
-        tree.expand_all()
+        expand_all_families(tree)
         model = tree.kind_view.model()
         root = tree.kind_view.folder_index(".")
         videos = next(model.index(row, 0, root) for row in range(model.rowCount(root))
@@ -732,7 +741,7 @@ def test_real_double_click_opens_and_reports_failure(qapp, tmp_path, monkeypatch
         qapp.processEvents()
         tree.set_comparison(eng.compare(eng.scan_structure(root_a), eng.scan_structure(root_b)))
         tree.set_tree_mode("folders")
-        tree.expand_all()
+        expand_all_families(tree)
         qapp.processEvents()
         view = tree.view.left_view
         model = view.model()
@@ -762,7 +771,7 @@ def test_real_double_click_opens_and_reports_failure(qapp, tmp_path, monkeypatch
 
         # Vue mélangée : le même gestionnaire doit ouvrir la copie de la mère.
         tree.set_tree_mode("kinds")
-        tree.expand_all()
+        expand_all_families(tree)
         qapp.processEvents()
         view = tree.kind_view
         model = view.model()
@@ -894,15 +903,25 @@ def test_worker_and_window(tmp_path, qapp, monkeypatch):
     w.layout_control.setCurrentIndex(w.layout_control.findData("mixed"), animate=False)
     assert w.tree.tree_mode() == "kinds" and w.tree.stack.currentWidget() is w.tree.kind_view
     w._copy()
+    deadline = time.monotonic() + 5
+    while "STRUCTURE MÈRE" not in QApplication.clipboard().text() and time.monotonic() < deadline:
+        QTest.qWait(10)
     assert "STRUCTURE MÈRE" in QApplication.clipboard().text()
     target = tmp_path / "rapport.txt"
     monkeypatch.setattr("azimut.modules.scope.window.choose_save_file", lambda *a, **k: str(target))
     w._export()
+    deadline = time.monotonic() + 5
+    while not target.is_file() and time.monotonic() < deadline:
+        QTest.qWait(10)
     assert "RÉSUMÉ GLOBAL" in target.read_text(encoding="utf-8")
     w.open_paths([f"file://{m}", str(f)])
+    deadline = time.monotonic() + 5
+    while (w.field_a.path() != str(m) or w.field_b.path() != str(f)) and time.monotonic() < deadline:
+        QTest.qWait(10)
     assert w.field_a.path() == str(m) and w.field_b.path() == str(f)
     assert w.btn_swap.text() == "" and not w.btn_swap.icon().isNull()
     assert w.btn_swap.accessibleName()
+    assert w.btn_swap.isEnabled() and w.btn_swap.property("kind") == "secondary"
     w.btn_swap.click()
     assert w.field_a.path() == str(f)
     w.close()
@@ -1025,6 +1044,8 @@ def test_worker_proceeds_when_memory_pressure_persists(tmp_path, qapp, monkeypat
     assert "err" not in result, result.get("err")
     assert result["r"].compare_content
     assert clock.ticks >= round(scope_workers.VISUAL_MEMORY_MAX_WAIT * 10) - 1
+    # La garde expirée est mémorisée : la deuxième image ne réattend pas 20 s.
+    assert clock.ticks < scope_workers.VISUAL_MEMORY_MAX_WAIT * 20 - 1
     assert any(level == "WARN" and "persistante" in text for level, text in logs)
 
 
@@ -1136,6 +1157,10 @@ def test_scope_window_wires_real_segments_and_cleans_up(tmp_path, qapp, monkeypa
 
         win.progress_legend.set_active = record_active
         win.open_paths([str(a), str(b)])
+        path_deadline = time.monotonic() + 5
+        while (win.field_a.path() != str(a) or win.field_b.path() != str(b)) and time.monotonic() < path_deadline:
+            QTest.qWait(10)
+        assert win.field_a.path() == str(a) and win.field_b.path() == str(b)
         for check in win.type_checks.values():
             check.setChecked(True)                 # cinq familles, indépendamment des préférences
         win.chk_content.setChecked(True)
@@ -1568,11 +1593,19 @@ def test_content_toggle_keeps_search(qapp, tmp_path):
         assert w.search.text() == "voyage"
 
         w.chk_content.setChecked(True)
+        deadline = time.monotonic() + 5
+        while (w._cmp is None or not w._cmp.compare_content or not w.chk_content.isEnabled()) \
+                and time.monotonic() < deadline:
+            QTest.qWait(10)
         assert w._cmp is not None and w._cmp.compare_content
         assert w.search.text() == "voyage"
         assert w.tree.search_result_count() == 1
 
         w.chk_content.setChecked(False)
+        deadline = time.monotonic() + 5
+        while (w._cmp is None or w._cmp.compare_content or not w.chk_content.isEnabled()) \
+                and time.monotonic() < deadline:
+            QTest.qWait(10)
         assert w._cmp is not None and not w._cmp.compare_content
         assert w.search.text() == "voyage"
         assert w.tree.search_result_count() == 1
@@ -1790,7 +1823,7 @@ def test_kind_tree_and_parallel_view_expose_files(qapp, tmp_path):
 
     w.set_tree_mode("folders")
     left, right = w.view.left_view, w.view.right_view
-    w.expand_all()
+    expand_all_families(w)
 
     def visible(view):
         model, result = view.model(), []
@@ -1911,6 +1944,8 @@ def test_default_tree_opens_the_path_to_differing_files(qapp, tmp_path):
 
 def test_content_toggle_keeps_the_family_open(qapp, tmp_path):
     """Cocher « Vérifier le contenu » ne referme pas la famille qu'on vient d'ouvrir."""
+    from PySide6.QtTest import QTest
+
     from azimut.modules.scope import MODULE
     from azimut.modules.scope.treeview import AUDITED_ROLE, KIND_ROLE, STATE_ROLE
     from azimut.modules.scope.window import ScopeWindow
@@ -1937,6 +1972,10 @@ def test_content_toggle_keeps_the_family_open(qapp, tmp_path):
         w.tree.kind_view.expand(family)
         assert w.tree.kind_view.isExpanded(family)
         w.chk_content.setChecked(True)
+        deadline = time.monotonic() + 5
+        while (w._cmp is None or not w._cmp.compare_content or not w.chk_content.isEnabled()) \
+                and time.monotonic() < deadline:
+            QTest.qWait(10)
         family = images()
         assert w.tree.kind_view.isExpanded(family)
         files = [w.tree.kind_view.model().index(row, 0, family)
@@ -1947,6 +1986,10 @@ def test_content_toggle_keeps_the_family_open(qapp, tmp_path):
 
         # Retour au mode neutre : la famille reste ouverte, les noms redeviennent neutres.
         w.chk_content.setChecked(False)
+        deadline = time.monotonic() + 5
+        while (w._cmp is None or w._cmp.compare_content or not w.chk_content.isEnabled()) \
+                and time.monotonic() < deadline:
+            QTest.qWait(10)
         family = images()
         assert w.tree.kind_view.isExpanded(family)
         files = [w.tree.kind_view.model().index(row, 0, family)
@@ -1973,7 +2016,7 @@ def test_parallel_view_lists_files_without_content_audit(qapp, tmp_path):
     w = ComparisonTree()
     w.set_comparison(eng.compare(eng.scan_structure(root_a), eng.scan_structure(root_b)))
     w.set_tree_mode("folders")
-    w.expand_all()
+    expand_all_families(w)
 
     def file_indexes(view):
         model, result = view.model(), []
@@ -2010,7 +2053,7 @@ def test_content_toggle_keeps_parallel_families_open(qapp, tmp_path):
     w = ComparisonTree()
     w.set_comparison(eng.compare(s_a, s_b))
     w.set_tree_mode("folders")
-    w.expand_all()
+    expand_all_families(w)
 
     def images(view):
         model = view.model()
@@ -2043,7 +2086,7 @@ def test_parallel_view_honours_only_differences(qapp, tmp_path):
     w = ComparisonTree()
     w.set_comparison(cmp, only_differences=True)
     w.set_tree_mode("folders")
-    w.expand_all()
+    expand_all_families(w)
 
     def files(view):
         model, result = view.model(), []
@@ -2865,6 +2908,48 @@ def test_scope_search_expanded_fits_a_narrow_window(qapp):
         w.close()
 
 
+def test_scope_swap_button_is_ghost_until_both_folders_are_set(qapp, tmp_path):
+    """Le symbole d'échange reste grisé tant que les deux zones n'ont pas de dossier."""
+    from PySide6.QtGui import QIcon
+    from azimut.modules.scope import MODULE
+    from azimut.modules.scope.window import ScopeWindow
+    from azimut.ui.theme import token
+
+    a, b = tmp_path / "a", tmp_path / "b"
+    a.mkdir()
+    b.mkdir()
+    win = ScopeWindow(MODULE)
+    try:
+        assert not win.btn_swap.isEnabled() and win.btn_swap.property("kind") == "ghost"
+        win.field_a.set_path(str(a))
+        assert not win.btn_swap.isEnabled() and win.btn_swap.property("kind") == "ghost"
+        win.field_b.set_path(str(b))
+        assert win.btn_swap.isEnabled() and win.btn_swap.property("kind") == "secondary"
+        disabled = win.btn_swap.icon().pixmap(18, 18, QIcon.Mode.Disabled).toImage()
+        colours = {disabled.pixelColor(x, y).name()
+                   for y in range(disabled.height()) for x in range(disabled.width())
+                   if disabled.pixelColor(x, y).alpha()}
+        assert token("muted") in colours
+        win.field_b.set_path(str(a))                  # même dossier : rien à échanger
+        assert not win.btn_swap.isEnabled() and win.btn_swap.property("kind") == "ghost"
+        win.field_b.set_path(str(b))
+        assert win.btn_swap.isEnabled() and win.btn_swap.property("kind") == "secondary"
+        win._worker = object()                       # traitement en cours
+        try:
+            win.busyChanged.emit(True)
+            assert not win.btn_swap.isEnabled() and win.btn_swap.property("kind") == "ghost"
+        finally:
+            win._worker = None
+            win.busyChanged.emit(False)
+        assert win.btn_swap.isEnabled() and win.btn_swap.property("kind") == "secondary"
+        win.field_b.clear()
+        assert not win.btn_swap.isEnabled() and win.btn_swap.property("kind") == "ghost"
+    finally:
+        win.close()
+        win.deleteLater()
+        qapp.processEvents()
+
+
 def test_scope_swap_icon_follows_the_theme(qapp):
     """L'icône d'échange est régénérée avec l'encre du thème après une bascule."""
     from azimut.modules.scope import MODULE
@@ -2902,6 +2987,7 @@ def test_scope_embedded_leaves_the_host_background_visible(qapp, theme):
     from PySide6.QtWidgets import QWidget
     from azimut.modules.scope import MODULE
     from azimut.modules.scope.window import ScopeWindow
+    from azimut.ui import neumorphism as neu
     from azimut.ui.theme import ThemeManager, palette
 
     class ColorHost(QWidget):
@@ -2941,7 +3027,20 @@ def test_scope_embedded_leaves_the_host_background_visible(qapp, theme):
         image = host.grab().toImage()
         assert all(image.pixelColor(point).name() == "#ff00ff" for point in points)
         card_point = card.mapTo(host, QPoint(card.width() - 12, card.height() - 12))
-        assert image.pixelColor(card_point).name() == palette(theme)["surface"]
+        if neu.is_active():
+            # En Neumorphism la face est en retrait de la bande d'ombre : on la sonde
+            # au cœur pour vérifier qu'elle reste opaque et garde les tons Neu.
+            tok = neu.tokens()
+            card_point = card.mapTo(host, QPoint(card.width() - 40, card.height() - 40))
+            colour = image.pixelColor(card_point)
+            assert colour.alpha() == 255
+            assert any(
+                max(abs(colour.red() - QColor(tok[name]).red()),
+                    abs(colour.green() - QColor(tok[name]).green()),
+                    abs(colour.blue() - QColor(tok[name]).blue())) <= 16
+                for name in ("neu_top", "neu_base", "neu_bottom"))
+        else:
+            assert image.pixelColor(card_point).name() == palette(theme)["surface"]
     finally:
         win.close()
         win.deleteLater()

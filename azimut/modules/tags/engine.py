@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Iterable, Iterator, Sequence
+from typing import Any, Callable, Iterable, Iterator, Sequence
 
 from PySide6.QtCore import QCoreApplication, QT_TRANSLATE_NOOP
 
@@ -145,6 +145,7 @@ def safe_text(text: str) -> str:
 
 
 # ── Groupes modifiables / formats ────────────────────────────────────────────
+@lru_cache(maxsize=512)
 def is_group_editable(group: str) -> bool:
     return bool(_EDITABLE_GROUP_RE.match(group.strip()))
 
@@ -427,8 +428,16 @@ def is_type_mismatch(message: str) -> bool:
 
 
 # ── Lecture ──────────────────────────────────────────────────────────────────
-def parse_entries(record: dict) -> list[TagEntry]:
-    """Transforme un enregistrement JSON d'ExifTool (-G1) en liste de TagEntry."""
+_ENTRY_CACHE_MAX_VALUE = 256
+
+
+def parse_entries(record: dict, *, cache: dict[tuple[str, str, str, tuple[str, ...]], TagEntry] | None = None
+                  ) -> list[TagEntry]:
+    """Transforme un enregistrement JSON d'ExifTool (-G1) en liste de TagEntry.
+
+    ``cache`` (facultatif, propre à une exécution) partage les TagEntry gelées identiques
+    sans conserver les valeurs longues ni les groupes File/System propres à chaque fichier.
+    """
     out: list[TagEntry] = []
     for key, val in record.items():
         if key == "SourceFile":
@@ -437,12 +446,26 @@ def parse_entries(record: dict) -> list[TagEntry]:
         if not name:
             group, name = "", group
         group = sys.intern(group)
-        name = sys.intern(_DUP_SUFFIX.sub("", name))
+        if name.endswith(")"):
+            name = _DUP_SUFFIX.sub("", name)
+        name = sys.intern(name)
         text = value_text(val)
         items = tuple(value_text(x) for x in val) if isinstance(val, list) else ()
         writable = is_group_editable(group) and not text.startswith(BINARY_PREFIX)
         structured = val if is_structured_value(val) else None
-        out.append(TagEntry(group, name, text, writable, items, structured))
+        cache_key = None
+        if (cache is not None and structured is None
+                and group.lower() not in ("file", "system")
+                and len(text) <= _ENTRY_CACHE_MAX_VALUE and len(items) <= 32):
+            cache_key = (group, name, text, items)
+            cached = cache.get(cache_key)
+            if cached is not None:
+                out.append(cached)
+                continue
+        entry = TagEntry(group, name, text, writable, items, structured)
+        if cache_key is not None:
+            cache[cache_key] = entry
+        out.append(entry)
     return out
 
 
@@ -559,7 +582,26 @@ def write_argfile(lines: Iterable[str]) -> Path:
     return Path(name)
 
 
-def copy_backup_exclusive(source: Path, target: Path) -> None:
+class _CheckedReader:
+    """Lecteur par blocs de 1 Mio qui appelle ``check`` (annulation) avant chaque bloc."""
+
+    def __init__(self, stream, check: Callable[[], None] | None = None) -> None:
+        self._stream = stream
+        self._check = check
+
+    def read(self, _size: int = -1) -> bytes:
+        if self._check is not None:
+            self._check()
+        return self._stream.read(1024 * 1024)
+
+
+def checked_reader(stream, check: Callable[[], None] | None = None):
+    """Lecteur par blocs de 1 Mio qui vérifie l'annulation avant chaque bloc."""
+    return _CheckedReader(stream, check)
+
+
+def copy_backup_exclusive(source: Path, target: Path, *,
+                          check: Callable[[], None] | None = None) -> None:
     """Copie ``source`` vers ``target`` créé en exclusivité, sans suivre un lien symbolique.
 
     ExifTool écrit lui-même sa copie « nom.ext_original » ; pour un fichier mal étiqueté,
@@ -571,7 +613,7 @@ def copy_backup_exclusive(source: Path, target: Path) -> None:
         with open(target, "xb") as dst:
             created = True
             with open(source, "rb") as src:
-                shutil.copyfileobj(src, dst)
+                shutil.copyfileobj(_CheckedReader(src, check), dst)
         shutil.copystat(source, target)
     except BaseException:
         if created:
@@ -580,6 +622,23 @@ def copy_backup_exclusive(source: Path, target: Path) -> None:
             except OSError as exc:
                 _log.debug("Copie « _original » partielle non supprimée (%s) : %s", target, exc)
         raise
+
+
+def backup_exclusive(source: Path, target: Path, *,
+                     check: Callable[[], None] | None = None) -> bool:
+    """Sauvegarde exclusive : lien physique si possible, sinon copie par blocs.
+
+    Renvoie True si un lien physique a été créé, False si une copie a été faite. FileExistsError
+    conserve la sémantique exclusive : un « _original » existant n'est jamais écrasé.
+    """
+    try:
+        os.link(source, target)
+        return True
+    except FileExistsError:
+        raise
+    except (OSError, NotImplementedError):
+        copy_backup_exclusive(source, target, check=check)
+        return False
 
 
 def read_args(*, numeric: bool = False, struct: bool = False) -> list[str]:
@@ -953,6 +1012,32 @@ def entry_matches(entry: TagEntry, tag: str) -> bool:
     return entry.group.lower() == group and entry.name.lower() == name
 
 
+def _entry_matcher(entries: Iterable[TagEntry]):
+    """Liste d'entrées et recherche indexée par nom, ou par (groupe, nom), pour les instantanés."""
+    items = list(entries)
+    by_name: dict[str, list[TagEntry]] = {}
+    by_group_name: dict[tuple[str, str], list[TagEntry]] = {}
+    for entry in items:
+        group_low = entry.group.lower()
+        name_low = entry.name.lower()
+        by_group_name.setdefault((group_low, name_low), []).append(entry)
+        if group_low not in _SNAPSHOT_SKIP:
+            by_name.setdefault(name_low, []).append(entry)
+
+    def match(tag: str) -> list[TagEntry]:
+        text = tag.strip().lower()
+        if text == "all":
+            return [entry for entry in items if entry_matches(entry, "all")]
+        group, sep, name = text.partition(":")
+        if not sep:
+            return list(by_name.get(text, ()))
+        if name == "all":
+            return [entry for entry in items if _group_matches(entry.group, group)]
+        return list(by_group_name.get((group, name), ()))
+
+    return items, match
+
+
 def _is_wildcard(tag: str) -> bool:
     t = tag.lower()
     return t == "all" or t.endswith(":all")
@@ -1045,17 +1130,20 @@ def snapshot_before(entries: Sequence[TagEntry], changes: Sequence[TagChange]) -
     `entries` doit provenir d'une lecture `-n` (valeurs brutes). Retourne aussi les tags non restaurables (binaires
     ou groupes effacés par « Tout supprimer » et absents de l'instantané).
     """
+    entries, match = _entry_matcher(entries)
     before: dict[str, Any] = {}
     unrestorable: list[str] = []
+    unrestorable_set: set[str] = set()
     delete_all = deletes_all(changes)
     for ch in changes:
-        matched = [e for e in entries if entry_matches(e, ch.tag)]
+        matched = match(ch.tag)
         for e in matched:
             spec = e.full_name
-            if spec in before or spec in unrestorable:
+            if spec in before or spec in unrestorable_set:
                 continue
             if e.value.startswith(BINARY_PREFIX):
                 unrestorable.append(spec)
+                unrestorable_set.add(spec)
             elif is_structured_value(e.structured):
                 before[spec] = e.structured
             else:
@@ -1082,8 +1170,9 @@ def snapshot_before(entries: Sequence[TagEntry], changes: Sequence[TagChange]) -
             if e.group.lower() in _SNAPSHOT_SKIP:
                 continue
             spec = e.full_name
-            if spec not in before and spec not in unrestorable:
+            if spec not in before and spec not in unrestorable_set:
                 unrestorable.append(spec)
+                unrestorable_set.add(spec)
     return before, unrestorable
 
 
@@ -1103,9 +1192,10 @@ def restoration_changes(before: dict) -> list[TagChange]:
 
 def restoration_mismatches(before: dict, entries: Sequence[TagEntry]) -> list[str]:
     """Tags de `before` qui ne correspondent pas à l'état relu après restauration."""
+    entries, match = _entry_matcher(entries)
     bad: list[str] = []
     for tag, expected in before.items():
-        matched = [e for e in entries if entry_matches(e, tag)]
+        matched = match(tag)
         if expected is None or expected == []:
             if matched:
                 bad.append(tag)
@@ -1139,12 +1229,16 @@ def file_fingerprint(path: str | Path) -> dict[str, int] | None:
         return None
 
 
-def fingerprint_matches(expected: dict | None, actual: dict | None) -> bool:
+def fingerprint_matches(expected: dict | None, actual: dict | None, *,
+                        ignore_ctime: bool = False) -> bool:
     if not isinstance(expected, dict) or not isinstance(actual, dict):
         return False
-    if not all(k in expected for k in FINGERPRINT_KEYS):
+    keys = FINGERPRINT_KEYS
+    if ignore_ctime:
+        keys = tuple(k for k in FINGERPRINT_KEYS if k != "ctime_ns")
+    if not all(k in expected for k in keys):
         return False
-    return all(expected.get(k) == actual.get(k) for k in FINGERPRINT_KEYS)
+    return all(expected.get(k) == actual.get(k) for k in keys)
 
 
 def snapshot_record(path: Path, mtime: float | None, before: dict, unrestorable: list[str],
@@ -1183,6 +1277,36 @@ def undo_part_key(batch_key: str, index: int) -> str:
 
 def undo_part_prefix(batch_key: str) -> str:
     return f"{batch_key}__part_"
+
+
+def undo_part_keys(storage: Any, collection: str, key: str) -> list[str]:
+    """Clés des parties d'un lot, triées ; liste vide si le stockage est indisponible."""
+    parts_coll = undo_parts_collection(collection)
+    prefix = undo_part_prefix(key)
+    try:
+        return sorted(k for k in (storage.list_keys(parts_coll) or ())
+                      if isinstance(k, str) and k.startswith(prefix))
+    except Exception:
+        return []
+
+
+def undo_unreadable_parts(storage: Any, collection: str, key: str) -> list[str]:
+    """Parties présentes mais illisibles ou mal formées, à ne jamais supprimer à l'aveugle."""
+    parts_coll = undo_parts_collection(collection)
+    bad: list[str] = []
+    for part_key in undo_part_keys(storage, collection, key):
+        try:
+            doc = storage.load(parts_coll, part_key)
+        except Exception:
+            bad.append(part_key)
+            continue
+        if not isinstance(doc, dict):
+            bad.append(part_key)
+            continue
+        item = doc.get("file") if isinstance(doc.get("file"), dict) else doc
+        if not isinstance(item, dict) or not isinstance(item.get("path"), str) or not item.get("path"):
+            bad.append(part_key)
+    return bad
 
 
 def undo_batch_key_from_part(part_key: str) -> str | None:
@@ -1297,6 +1421,8 @@ def _undo_batch_unreadable(storage: Any, collection: str, key: str) -> bool:
     except Exception:
         return False
     if isinstance(raw, dict):
+        if raw.get("preserved_parts"):
+            return False
         if raw.get("files") or raw.get("complete") is not False:
             return False
         incomplete_empty_main = True

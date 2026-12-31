@@ -546,7 +546,9 @@ def test_liquid_progress_bar_keeps_a_visible_groove_in_dark_theme(qt_app):
     """
     manager = ThemeManager.instance()
     original = manager.theme()
+    original_style = manager.style()
     try:
+        manager.set_style("basic")
         manager.set_theme("dark")
         bar = LiquidProgressBar()
         bar.resize(240, 20)
@@ -560,6 +562,7 @@ def test_liquid_progress_bar_keeps_a_visible_groove_in_dark_theme(qt_app):
         assert groove == QColor(token("surface_sunken")), groove.name()
     finally:
         manager.set_theme(original)
+        manager.set_style(original_style)
 
 
 @pytest.mark.parametrize(("theme", "zoom"), [("light", 1.0), ("dark", 1.0), ("dark", 1.5)])
@@ -567,6 +570,7 @@ def test_liquid_progress_bar_shows_track_and_fill_around_its_pill(manager, qt_ap
     """La capsule du pourcentage laisse voir la barre au-dessus et en dessous, même à 150 %."""
     manager.set_zoom(zoom)
     manager.set_theme(theme)
+    manager.set_style("basic")
     bar = LiquidProgressBar()
     try:
         bar.setRange(0, 100)
@@ -1048,6 +1052,8 @@ def _veil_over(colour: str, theme: str) -> str:
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_data_table_hover_is_a_row_wide_pill_that_keeps_row_colour(manager, qt_app, theme):
     """Le survol des tableaux reprend la pastille du menu déroulant, sur toute la ligne."""
+    from azimut.ui import neumorphism as neu
+
     manager.set_theme(theme)
     manager.apply(qt_app)
     table = DataTable(COLS)
@@ -1064,11 +1070,12 @@ def test_data_table_hover_is_a_row_wide_pill_that_keeps_row_colour(manager, qt_a
         QTest.qWait(10)
         assert table.hovered_row() == 0
         image = table.viewport().grab().toImage()
-        wanted = _veil_over(token("surface"), theme)
+        row_base = neu.tokens()["neu_inset"] if neu.is_active() else token("surface")
+        wanted = _veil_over(row_base, theme)
         # La pastille couvre toute la ligne, en retrait des bords du tableau.
         beside = table.visualRect(table.model().index(0, 1))
         assert _close_colour(image, beside.center().x(), row.center().y(), wanted)
-        assert _close_colour(image, 1, row.center().y(), token("surface"))
+        assert _close_colour(image, 1, row.center().y(), row_base)
         # Une ligne porteuse d'une couleur d'état garde cette couleur sous le voile.
         QTest.mouseMove(table.viewport(), QPoint(tagged.center().x(), tagged.center().y()))
         QTest.qWait(10)

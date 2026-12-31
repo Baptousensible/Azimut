@@ -804,7 +804,9 @@ class GlassFrame(QFrame):
                                    self._glass_radius, t=tok, depth=_ZONE_INSET_DEPTH)
         else:
             radius = self._glass_radius
-            band = min(5.0, min(rect.width(), rect.height()) * 0.16)
+            # La bande réserve la double ombre entière ; ``paint_raised`` adapte le flou
+            # et le décalage pour qu'elle ne soit pas rognée par les bords du widget.
+            band = min(10.0, min(rect.width(), rect.height()) * 0.16)
             face = neu.paint_raised(painter, rect, radius, t=tok, band=band)
         face_radius = max(0.0, min(self._glass_radius, min(face.width(), face.height()) / 2.0))
         path = rounded_path(face, face_radius)
@@ -849,12 +851,8 @@ class GlassFrame(QFrame):
             painter.restore()
 
         if self.property("keyboardFocus") is True:
-            painter.save()
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.setPen(QPen(QColor(token("focus")), 2.0))
-            painter.drawPath(rounded_path(face.adjusted(1.0, 1.0, -1.0, -1.0),
-                                          max(0.0, face_radius - 1.0)))
-            painter.restore()
+            neu.paint_focus_ring(painter, face.adjusted(1.0, 1.0, -1.0, -1.0),
+                                 max(0.0, face_radius - 1.0), ink=token("focus"))
 
     def _paint_glass(self, painter: QPainter) -> None:
         style = _style()
@@ -946,9 +944,8 @@ class GlassFrame(QFrame):
 
         # 8. Anneau de focus clavier (le QSS ne peut plus le dessiner : fond transparent).
         if self.property("keyboardFocus") is True:
-            painter.setPen(QPen(QColor(token("focus")), 2.0))
-            painter.drawPath(rounded_path(rect.adjusted(1.0, 1.0, -1.0, -1.0),
-                                          max(1.0, radius - 1)))
+            neu.paint_focus_ring(painter, rect.adjusted(1.0, 1.0, -1.0, -1.0),
+                                 max(1.0, radius - 1), ink=token("focus"))
 
 
 # ─────────────────────────────────────────────────────────────────────────────

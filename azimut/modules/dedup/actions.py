@@ -16,10 +16,12 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
+from azimut.core import native
 from azimut.core.csvutil import csv_safe, csv_unescape
 from azimut.core.fsutil import (
     MoveCancelled,
     atomic_write_text,
+    deferred_dir_sync,
     document_lock,
     folder_lock,
     move_no_replace,
@@ -57,6 +59,9 @@ JOURNAL_META_VERSION = 3                    # 3 = racines, identifiant et lignes
 JOURNAL_KEY_NAME = "dedup_journal.key"      # clé HMAC, dans les données utilisateur uniquement
 REPORT_COLUMNS = ("groupe", "type", "cote", "chemin", "taille", "date", "dimensions", "empreinte", "action")
 MTIME_TOLERANCE = 2.0   # secondes
+QUARANTINE_PREHASH_FILES = 32
+QUARANTINE_PREHASH_BYTES = 64 * 1024 * 1024
+_DEFAULT_FULL_DIGEST = full_digest
 
 # Emplacements dont un fichier est exécuté automatiquement à la session suivante (liste noire de dernier
 # recours à la restauration : elle ne remplace pas le confinement par les racines analysées).
@@ -102,17 +107,19 @@ def format_timestamp(value: float, fmt: str = "%Y-%m-%d %H:%M:%S") -> str:
 
 def _clean_text(value: str) -> str:
     """Texte UTF-8 valide : un nom de fichier non décodable ne fait jamais échouer l'export."""
-    if not any(0xD800 <= ord(char) <= 0xDFFF for char in value):
-        return value
-    out: list[str] = []
-    for char in value:
-        code = ord(char)
-        if 0xD800 <= code <= 0xDFFF:
-            out.append(bytes([code - 0xDC00]).decode("utf-8", "replace")
-                       if 0xDC80 <= code <= 0xDCFF else "\ufffd")
-        else:
-            out.append(char)
-    return "".join(out)
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        out: list[str] = []
+        for char in value:
+            code = ord(char)
+            if 0xD800 <= code <= 0xDFFF:
+                out.append(bytes([code - 0xDC00]).decode("utf-8", "replace")
+                           if 0xDC80 <= code <= 0xDCFF else "\ufffd")
+            else:
+                out.append(char)
+        return "".join(out)
+    return value
 
 
 def _safe_relative(relative: str) -> Path | None:
@@ -497,6 +504,14 @@ def _has_full_digest(item: FileItem) -> bool:
     return bool(item.digest) and item.digest_full
 
 
+def _same_file_state(before: os.stat_result, after: os.stat_result) -> bool:
+    """Même fichier et mêmes métadonnées de version entre deux relevés POSIX."""
+    return (before.st_dev == after.st_dev and before.st_ino == after.st_ino
+            and before.st_size == after.st_size
+            and before.st_mtime_ns == after.st_mtime_ns
+            and before.st_ctime_ns == after.st_ctime_ns)
+
+
 def check_item(group: Group, item: FileItem, tolerance: int = MAX_TOLERANCE, *,
                verify_content: bool = False, cancel: Callable[[], bool] | None = None,
                allow_keeperless: bool = False, kept_items: list[FileItem] | None = None) -> str | None:
@@ -674,7 +689,8 @@ def apply_groups(groups: Iterable[Group], options: ApplyOptions, hooks: Hooks | 
     différents ne peuvent pas supprimer chacune la copie que l'autre garde.
     """
     with folder_lock(user_data_dir() / "dedup-apply"):
-        return _apply_groups_unlocked(groups, options, hooks)
+        with deferred_dir_sync():
+            return _apply_groups_unlocked(groups, options, hooks)
 
 
 def _apply_groups_unlocked(groups: Iterable[Group], options: ApplyOptions,
@@ -719,7 +735,7 @@ def _apply_groups_unlocked(groups: Iterable[Group], options: ApplyOptions,
     journal_id: str | None = None
     journal_rows = 0
     journal_bytes = 0
-    moved_from: list[Path] = []
+    moved_from: set[Path] = set()
     if options.mode == MODE_QUARANTINE:
         if options.quarantine_parent is None:
             raise ValueError("Dossier de quarantaine non défini.")
@@ -765,12 +781,111 @@ def _apply_groups_unlocked(groups: Iterable[Group], options: ApplyOptions,
             hooks.log("ERR", f"Journal de quarantaine impossible : {exc}")
             return report
 
+    # En quarantaine POSIX, l'empreinte peut être préhachée par petits lots parallèles.
+    # Le relevé d'état est fait avant le lot, puis comparé après les contrôles de sécurité :
+    # toute modification (ou renommage du contrôle F6) retombe sur le hachage séquentiel actuel.
+    prehash_enabled = (options.mode == MODE_QUARANTINE and os.name == "posix"
+                       and full_digest is _DEFAULT_FULL_DIGEST and native.load() is not None)
+    prehash_cache: dict[int, tuple[os.stat_result, str]] = {}
+    next_prehash = 0 if prehash_enabled else total
+    prehash_cancel_errors: list[BaseException] = []
+
+    def tracked_prehash_cancel() -> bool:
+        try:
+            return bool(hooks.cancel())
+        except BaseException as exc:
+            if not prehash_cancel_errors:
+                prehash_cancel_errors.append(exc)
+            raise
+
+    def prehash_chunk(start_index: int) -> None:
+        nonlocal next_prehash
+        prehash_cache.clear()
+        end = start_index
+        records: list[tuple[int, os.stat_result]] = []
+        paths: list[Path] = []
+        total_bytes = 0
+        while end < total:
+            if end - start_index >= QUARANTINE_PREHASH_FILES:
+                break
+            _group, entry = todo[end]
+            if entry.protected:
+                end += 1
+                continue
+            try:
+                declared_size = max(0, int(entry.size))
+            except (TypeError, ValueError):
+                declared_size = 0
+            if total_bytes + declared_size > QUARANTINE_PREHASH_BYTES:
+                if end == start_index:
+                    end += 1        # fichier géant : laissé au hachage séquentiel
+                break
+            end += 1
+            try:
+                raw_path = os.fspath(entry.path)
+                if isinstance(raw_path, bytes):
+                    raw_path = os.fsdecode(raw_path)
+                raw_path.encode("utf-8")
+                if "\x00" in raw_path:
+                    continue
+            except (TypeError, UnicodeEncodeError):
+                continue
+            try:
+                state = os.lstat(entry.path)
+            except OSError:
+                continue
+            if not stat.S_ISREG(state.st_mode) or state.st_size != declared_size:
+                continue
+            records.append((end - 1, state))
+            paths.append(entry.path)
+            total_bytes += state.st_size
+        next_prehash = end
+        if not paths:
+            return
+        hooks.memory_gate()
+        workers = hooks.workers if hooks.workers is not None else min(4, len(paths), os.cpu_count() or 1)
+        workers = max(1, int(workers))
+        try:
+            results = native.digest_batch(paths, "full", workers=workers,
+                                          cancel=tracked_prehash_cancel)
+        except Exception as exc:
+            if prehash_cancel_errors:
+                raise
+            if hooks.cancel():
+                return
+            next_prehash = total
+            hooks.log("WARN", f"Préhachage natif en échec : repli séquentiel ({exc}).")
+            return
+        if results is None:
+            if prehash_cancel_errors:
+                raise prehash_cancel_errors[0]
+            if hooks.cancel():
+                return
+            next_prehash = total
+            hooks.log("WARN", "Préhachage natif incomplet : repli séquentiel.")
+            return
+        if len(results) != len(paths):
+            next_prehash = total
+            hooks.log("WARN", "Préhachage natif incomplet : repli séquentiel.")
+            return
+        for (index, state), (digest, full, error) in zip(records, results, strict=True):
+            if error is None and digest is not None and full:
+                prehash_cache[index] = (state, digest)
+
     try:
         for n, (group, item) in enumerate(todo, start=1):
+            index = n - 1
             if hooks.cancel():
                 report.cancelled = True
                 hooks.log("WARN", "Application annulée : les fichiers restants n'ont pas été touchés.")
                 break
+            hooks.progress(n - 1, total, item.path.name)
+            if index == next_prehash:
+                prehash_chunk(index)
+                if hooks.cancel():
+                    report.cancelled = True
+                    hooks.log("WARN", "Application annulée : les fichiers restants n'ont pas été touchés.")
+                    break
             # L'autorisation « groupe sans exemplaire gardé » ne vaut que pour le groupe
             # concerné : l'accorder à tout le lot laisserait supprimer la dernière copie
             # d'un autre groupe dont le gardien a disparu depuis l'analyse.
@@ -810,17 +925,25 @@ def _apply_groups_unlocked(groups: Iterable[Group], options: ApplyOptions,
                         if qdir is None or writer is None or fh is None:
                             raise RuntimeError("Quarantaine non initialisée : fichier non déplacé.")
                         # État relevé avant l'empreinte (F8) : move_no_replace refusera
-                        # toute modification de la source avant de la retirer.
+                        # toute modification de la source avant de la retirer. Le préhachage
+                        # n'est réutilisé que si l'état n'a pas changé depuis son relevé.
+                        cached = prehash_cache.get(index)
                         try:
                             source_state = os.lstat(item.path)
                         except OSError:
                             source_state = None
                         digest = ""
-                        try:
-                            computed = full_digest(item.path, hooks.cancel)
-                        except OSError as exc:
-                            hooks.log("WARN", f"Empreinte illisible, journal sans empreinte : {item.path} ({exc})")
-                            computed = None
+                        computed = None
+                        if (cached is not None and source_state is not None
+                                and _same_file_state(cached[0], source_state)):
+                            source_state = cached[0]
+                            computed = cached[1]
+                        else:
+                            try:
+                                computed = full_digest(item.path, hooks.cancel)
+                            except OSError as exc:
+                                hooks.log("WARN", f"Empreinte illisible, journal sans empreinte : {item.path} ({exc})")
+                                computed = None
                         if computed is None:
                             if hooks.cancel():
                                 report.cancelled = True
@@ -873,7 +996,7 @@ def _apply_groups_unlocked(groups: Iterable[Group], options: ApplyOptions,
                     else:
                         os.remove(item.path)
                     report.done.append(item)
-                    moved_from.append(item.path.parent)
+                    moved_from.add(item.path.parent)
                     if options.mode == MODE_DELETE:
                         report.freed += item.size
                     else:
@@ -1027,17 +1150,12 @@ def _bounded_journal_lines(fh: Iterable[str]) -> Iterable[str]:
     in_quotes = False
     for line in fh:
         chars += len(line)
-        index = 0
-        while index < len(line):
-            char = line[index]
-            if char == '"':
-                if in_quotes and index + 1 < len(line) and line[index + 1] == '"':
-                    index += 2
-                    continue
-                in_quotes = not in_quotes
-            elif char == "," and not in_quotes:
-                commas += 1
-            index += 1
+        if '"' in line:
+            parts = line.split('"')
+            commas += sum(part.count(",") for part in parts[int(in_quotes)::2])
+            in_quotes ^= bool((len(parts) - 1) & 1)
+        elif not in_quotes:
+            commas += line.count(",")
         if chars > MAX_JOURNAL_LINE_CHARS:
             raise ValueError("Journal invalide : ligne trop longue.")
         if commas >= MAX_JOURNAL_FIELDS:
@@ -1080,7 +1198,8 @@ def undo_journal(journal: Path, hooks: Hooks | None = None, *, roots: Iterable[P
                  allow_foreign: bool = False) -> UndoReport:
     """Restaure un journal sous le verrou unique d'application/annulation (F10)."""
     with folder_lock(user_data_dir() / "dedup-apply"):
-        return _undo_journal_unlocked(journal, hooks, roots=roots, allow_foreign=allow_foreign)
+        with deferred_dir_sync():
+            return _undo_journal_unlocked(journal, hooks, roots=roots, allow_foreign=allow_foreign)
 
 
 def _undo_journal_unlocked(journal: Path, hooks: Hooks | None = None, *,
@@ -1183,6 +1302,7 @@ def _undo_journal_unlocked(journal: Path, hooks: Hooks | None = None, *,
                     stripped = raw_digest.strip()
                     if stripped and "\x00" not in stripped:
                         expected_digest = stripped
+                hooks.progress(n - 1, total, label)
                 reason = _undo_refusal_reason(stored, dest, quarantine_root, allowed,
                                               expected_size, expected_digest, hooks.cancel,
                                               quarantine_dir=journal.parent)

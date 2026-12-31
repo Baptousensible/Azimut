@@ -5,6 +5,7 @@ import os
 import sys
 import threading
 import time
+from contextlib import nullcontext
 from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QElapsedTimer, QProcess, QTimer, Qt, Signal
@@ -31,8 +32,8 @@ from azimut.core.prefs import KITS, STYLES, Preferences
 from azimut.ui.appearance_preview import AppearancePreview
 from azimut.ui.controls import HoldConfirmButton, NoWheelComboBox, SegmentedControl, SwitchRow
 from azimut.ui.glass import GlassDialog, GlassTabBar
-from azimut.ui.theme import (ZOOM_STEPS, ThemeManager, connect_weak, kit_display_name, repolish, scaled,
-                             style_display_name)
+from azimut.ui.theme import (ZOOM_STEPS, ThemeManager, busy_cursor, connect_weak, kit_display_name,
+                             repolish, scaled, style_display_name)
 from azimut.ui.widgets import Card, DialogHeader, PathField, StatusChip, plain_tooltip
 
 log = get_logger(__name__)
@@ -609,6 +610,20 @@ class PreferencesPage(QWidget):
     def _on_language_changed(self, _index: int = 0) -> None:
         self._update_save_button()
 
+    def _appearance_changed(self) -> bool:
+        """Vrai si un réglage d'apparence diffère du dernier état enregistré."""
+        if (str(self.theme_combo.currentData()) != self._initial_theme
+                or str(self.kit_combo.currentData()) != self._initial_kit
+                or str(self.style_combo.currentData()) != self._initial_style
+                or abs(float(self.zoom_combo.currentData()) - self._initial_zoom) > 1e-9
+                or str(self.icon_combo.currentData()) != self._initial_icon_theme
+                or str(self.selection_combo.currentData()) != self._initial_selection_style):
+            return True
+        return any(check.isChecked() != self._initial_flags[name]
+                   for check, name in ((self.reduce_motion, "reduce_motion"),
+                                       (self.reduce_transparency, "reduce_transparency"),
+                                       (self.high_contrast, "high_contrast")))
+
     def _has_changes(self) -> bool:
         """Vrai si au moins un réglage diffère du dernier état enregistré."""
         if str(self.theme_combo.currentData()) != self._initial_theme:
@@ -1064,7 +1079,8 @@ class PreferencesPage(QWidget):
         )
 
         try:
-            plan = prepare_uninstall(detect_install_target())
+            with busy_cursor():
+                plan = prepare_uninstall(detect_install_target())
         except UninstallError as exc:
             QMessageBox.information(
                 self, self.tr("Désinstaller Azimut"), self._uninstall_error_text(exc))
@@ -1098,14 +1114,16 @@ class PreferencesPage(QWidget):
             return
         if plan.method == "package":
             try:
-                remove_system_package_plan(plan)
+                with busy_cursor():
+                    remove_system_package_plan(plan)
             except UninstallError as exc:
                 QMessageBox.warning(
                     self, self.tr("Désinstaller Azimut"),
                     self.tr("La désinstallation a échoué : {message}").format(
                         message=self._uninstall_error_text(exc)))
                 return
-            clear_update_downloads()
+            with busy_cursor():
+                clear_update_downloads()
             QMessageBox.information(
                 self, self.tr("Désinstaller Azimut"),
                 self.tr("Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés."))
@@ -1117,7 +1135,8 @@ class PreferencesPage(QWidget):
                 self.tr("La suppression n'a pas pu être lancée. Supprimez Azimut manuellement : {path}")
                 .format(path=plan.path))
             return
-        clear_update_downloads()
+        with busy_cursor():
+            clear_update_downloads()
         QApplication.quit()
 
     def _start_uninstall_helper(self, plan) -> bool:
@@ -1180,35 +1199,37 @@ class PreferencesPage(QWidget):
         self.saved.emit()
 
     def _save(self) -> None:
-        self._theme.set_style(str(self.style_combo.currentData()))
-        self._theme.set_kit(str(self.kit_combo.currentData()))
-        self._theme.set_theme(str(self.theme_combo.currentData()))
-        self._theme.set_zoom(float(self.zoom_combo.currentData()))
-        self._theme.set_icon_theme(str(self.icon_combo.currentData()))
-        self._theme.set_selection_style(str(self.selection_combo.currentData()))
-        # On ne fige que ce que l'utilisateur a réellement changé : laisser une option
-        # intacte continue de suivre le réglage du système au prochain démarrage.
-        for check, name in ((self.reduce_motion, "reduce_motion"),
-                            (self.reduce_transparency, "reduce_transparency"),
-                            (self.high_contrast, "high_contrast")):
-            if check.isChecked() != self._initial_flags[name]:
-                getattr(self._theme, f"set_{name}")(check.isChecked())
-        if self.notification_sound.isChecked() != self._initial_sound:
-            self._prefs.set("notification_sound", self.notification_sound.isChecked())
-        if self.updates_check.isChecked() != self._initial_updates:
-            self._prefs.set("updates.check", self.updates_check.isChecked())
-        language = str(self.language_combo.currentData() or i18n.AUTO)
-        if language != self._prefs.get("language", i18n.AUTO):
-            self._prefs.set("language", language)
-        changed = False
-        for name, field in self.fields.items():
-            key = f"binaries.{name}"
-            new = field.path()
-            if new != str(self._prefs.get(key, "") or ""):
-                self._prefs.set(key, new)
-                changed = True
-        if changed:
-            binaries.refresh(background=True)     # ne pas bloquer la fermeture sur les sondes de version
+        guard = busy_cursor() if self._appearance_changed() else nullcontext()
+        with guard:
+            self._theme.set_style(str(self.style_combo.currentData()))
+            self._theme.set_kit(str(self.kit_combo.currentData()))
+            self._theme.set_theme(str(self.theme_combo.currentData()))
+            self._theme.set_zoom(float(self.zoom_combo.currentData()))
+            self._theme.set_icon_theme(str(self.icon_combo.currentData()))
+            self._theme.set_selection_style(str(self.selection_combo.currentData()))
+            # On ne fige que ce que l'utilisateur a réellement changé : laisser une option
+            # intacte continue de suivre le réglage du système au prochain démarrage.
+            for check, name in ((self.reduce_motion, "reduce_motion"),
+                                (self.reduce_transparency, "reduce_transparency"),
+                                (self.high_contrast, "high_contrast")):
+                if check.isChecked() != self._initial_flags[name]:
+                    getattr(self._theme, f"set_{name}")(check.isChecked())
+            if self.notification_sound.isChecked() != self._initial_sound:
+                self._prefs.set("notification_sound", self.notification_sound.isChecked())
+            if self.updates_check.isChecked() != self._initial_updates:
+                self._prefs.set("updates.check", self.updates_check.isChecked())
+            language = str(self.language_combo.currentData() or i18n.AUTO)
+            if language != self._prefs.get("language", i18n.AUTO):
+                self._prefs.set("language", language)
+            changed = False
+            for name, field in self.fields.items():
+                key = f"binaries.{name}"
+                new = field.path()
+                if new != str(self._prefs.get(key, "") or ""):
+                    self._prefs.set(key, new)
+                    changed = True
+            if changed:
+                binaries.refresh(background=True)     # ne pas bloquer la fermeture sur les sondes de version
 
 
 class PreferencesDialog(GlassDialog):

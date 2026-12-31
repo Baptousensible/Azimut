@@ -740,8 +740,12 @@ class DedupWindow(ModuleWindow):
         self.bulge_b.raise_()
 
     def _update_swap_enabled(self) -> None:
-        self.btn_swap.setEnabled(bool(self.field_a.path().strip() and self.field_b.path().strip())
-                                 and not self.is_busy())
+        """Le symbole d'échange reste grisé tant que les deux dossiers sont inutilisables."""
+        a = self.field_a.path().strip()
+        b = self.field_b.path().strip()
+        same = bool(a and b) and _same_dir(Path(a), Path(b))
+        available = bool(a and b) and not same and not self.is_busy()
+        set_action_available(self.btn_swap, available)
 
     def _options_signature(self) -> tuple:
         """Signature des options qui déterminent le contenu d'une analyse."""
@@ -1013,6 +1017,8 @@ class DedupWindow(ModuleWindow):
 
     def _on_header_clicked(self, column: int) -> None:
         """Trie groupes et fichiers depuis l'en-tête, sans liste de tri intermédiaire."""
+        if self.is_busy():
+            return
         if not 0 <= column < len(COLUMNS):
             return
         if column == self._sort_column:
@@ -1042,6 +1048,8 @@ class DedupWindow(ModuleWindow):
 
     def _apply_sort(self) -> None:
         """Ordonne les groupes par agrégat et les fichiers par valeur de colonne."""
+        if self.is_busy():
+            return
         if self._sort_column is None:
             self._groups.sort(key=lambda g: self._scan_order.get(id(g), 0))
             return
@@ -1115,7 +1123,6 @@ class DedupWindow(ModuleWindow):
         cells[0].setToolTip(str(it.path))
         head.appendRow(cells)
         self._item_rows[it] = cells
-        self._item_group[it] = g
 
     def _on_group_expanded(self, index: QModelIndex) -> None:
         """Charge les fichiers d'un groupe replié, une seule fois, à son ouverture."""
@@ -1134,11 +1141,11 @@ class DedupWindow(ModuleWindow):
 
     def _load_more_rows(self) -> None:
         """Ajoute les fichiers par tranches : 3 000 lignes ne figent plus l'ouverture d'un groupe."""
-        start = time.monotonic()
+        start = time.perf_counter()
         brushes = (QBrush(QColor(token("ok_bg"))), QBrush(QColor(token("err_bg"))))
         added = 0
         while (self._row_queue and added < ROW_SLICE_FILES
-               and time.monotonic() - start < EXPAND_SLICE_SECONDS):
+               and time.perf_counter() - start < EXPAND_SLICE_SECONDS):
             g, head, position = self._row_queue[0]
             end = min(len(g.items), position + ROW_SLICE_FILES - added)
             for it in g.items[position:end]:
@@ -1173,21 +1180,23 @@ class DedupWindow(ModuleWindow):
             head = _cell()
             head.setData(g, ROLE)
             self._tree_model.appendRow([head])          # les autres colonnes d'un groupe restent vides
-            self.tree.setFirstColumnSpanned(self._tree_model.rowCount() - 1, QModelIndex(), True)
             self._group_rows[g] = head
+            self._item_group.update(dict.fromkeys(g.items, g))
             if lazy:
                 head.appendRow([_cell()])               # chevron, contenu chargé à l'ouverture
             else:
                 self._append_group_items(g, head)
             self._refresh_group(g, update_view=False, brushes=brushes)
+        # L'étendue en une seconde passe évite une remise en page complète à chaque
+        # insertion : sur des milliers de groupes, la première boucle reste linéaire.
+        for row in range(self._tree_model.rowCount()):
+            self.tree.setFirstColumnSpanned(row, QModelIndex(), True)
         if not lazy:
             self.tree.expandAll()
         self.tree.setUpdatesEnabled(True)
         self.tree.viewport().update()
         self._apply_filter()
-        self._update_stats()
         self._on_selection_changed()
-        self._update_action_states()
 
     def _update_action_states(self, *_args: object) -> None:
         """N'allume que les actions qui ont réellement quelque chose à traiter."""
@@ -1207,8 +1216,8 @@ class DedupWindow(ModuleWindow):
         # Chaque correction s'allume exactement quand son action peut aboutir : un
         # bouton fantôme évite un refus qui ne s'écrirait que dans le journal caché.
         selected_files = [obj for obj in objects if isinstance(obj, FileItem)]
-        groups = self._by_group(self._selected_items())
-        can_delete_all = any(not item.protected for group in groups for item in group.items)
+        groups = {obj if isinstance(obj, Group) else self._item_group.get(obj) for obj in objects}
+        can_delete_all = any(not item.protected for group in groups if group is not None for item in group.items)
         states = {
             QUICK_KEYS["keep"]: selected,
             QUICK_KEYS["delete"]: selected,
@@ -1286,11 +1295,11 @@ class DedupWindow(ModuleWindow):
 
     def _expand_next_slice(self) -> None:
         """Une tranche courte, puis la suivante après le retour à la boucle Qt."""
-        start = time.monotonic()
+        start = time.perf_counter()
         processed = 0
         while (self._expand_cursor < self._expand_total
                and processed < EXPAND_SLICE_GROUPS
-               and time.monotonic() - start < EXPAND_SLICE_SECONDS):
+               and time.perf_counter() - start < EXPAND_SLICE_SECONDS):
             row = self._expand_cursor
             self._expand_cursor += 1
             processed += 1
@@ -1340,13 +1349,13 @@ class DedupWindow(ModuleWindow):
 
     def _selected_items(self) -> list[FileItem]:
         """Fichiers sélectionnés ; une ligne de groupe compte pour tous ses fichiers."""
-        out: list[FileItem] = []
+        out: dict[FileItem, None] = {}
         for obj in self._selected_objects():
-            members = obj.items if isinstance(obj, Group) else [obj] if isinstance(obj, FileItem) else []
-            for it in members:
-                if it not in out:
-                    out.append(it)
-        return out
+            if isinstance(obj, Group):
+                out.update(dict.fromkeys(obj.items))
+            elif isinstance(obj, FileItem):
+                out[obj] = None
+        return list(out)
 
     def _by_group(self, items: list[FileItem]) -> dict[Group, list[FileItem]]:
         grouped: dict[Group, list[FileItem]] = {}
@@ -1381,19 +1390,18 @@ class DedupWindow(ModuleWindow):
         objs = self._selected_objects()
         files = [o for o in objs if isinstance(o, FileItem)]
         groups = [o for o in objs if isinstance(o, Group)]
-        self.box_b.setVisible(False)
-        self.open_a.set_path(None)
-        self.open_b.set_path(None)
         two_files = (len(files) == 2 and not groups
                      and self._item_group.get(files[0]) is self._item_group.get(files[1]))
+        self.box_b.setVisible(two_files)
         if not two_files:
-            self.preview_b.release()                      # l'aperçu caché ne doit ni jouer ni garder le fichier ouvert
+            # L'aperçu caché ne doit plus jouer ; un décodage déjà lancé reste suivi
+            # et _release_players() l'attendra avant tout déplacement ou suppression.
+            self.preview_b.clear()
         if len(files) == 1 and not groups:
             self._show_preview(self.preview_a, files[0].path)
             self.open_a.set_path(files[0].path)
             self.caption_a.setText(self._describe(files[0]))
         elif two_files:
-            self.box_b.setVisible(True)
             self._show_preview(self.preview_a, files[0].path)
             self._show_preview(self.preview_b, files[1].path)
             self.open_a.set_path(files[0].path)
@@ -1483,9 +1491,7 @@ class DedupWindow(ModuleWindow):
         for g in groups:
             self._refresh_group(g)
         self._apply_filter()
-        self._update_stats()
         self._on_selection_changed()
-        self._update_action_states()
 
     def _set_action(self, action: str) -> None:
         if self.is_busy() or not self._groups:

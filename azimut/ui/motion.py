@@ -9,6 +9,7 @@ la palette et le réglage « Réduire les animations » restent gérés par les 
 from __future__ import annotations
 
 import math
+from collections import OrderedDict
 from functools import lru_cache
 
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -173,15 +174,36 @@ def stroke_rr(painter: QPainter, x: float, y: float, w: float, h: float, r: floa
 # ─────────────────────────────────────────────────────────────────────────────
 # Ombres douces (QPainter n'a pas de shadowBlur : on empile des formes dilatées)
 # ─────────────────────────────────────────────────────────────────────────────
-@lru_cache(maxsize=48)
+# Cache d'ombres borné en nombre et en octets : plusieurs grandes cartes à 200 %
+# ne doivent pas garder des dizaines de mégaoctets d'images en mémoire.
+_SHADOW_CACHE: "OrderedDict[tuple[int, int, int, int, int, int, int], QImage]" = OrderedDict()
+_SHADOW_CACHE_MAX = 48
+_SHADOW_CACHE_BYTES = 16 * 1024 * 1024
+
+
+def _shadow_margin(blur: int) -> int:
+    """Marge transparente d'une ombre autour du rectangle, en pixels logiques."""
+    return int(math.ceil(blur * 1.4)) + 2
+
+
 def _rrect_shadow(w: int, h: int, radius: int, blur: int, argb: int,
-                  layers: int) -> QImage:
-    """Ombre d'un rectangle arrondi, rendue une fois par géométrie et par couleur."""
-    margin = int(math.ceil(blur * 1.4)) + 2
-    image = QImage(int(w) + 2 * margin, int(h) + 2 * margin,
+                  layers: int, dpr: float = 1.0) -> QImage:
+    """Ombre d'un rectangle arrondi, rendue à la densité de l'écran (``dpr``)."""
+    w, h, radius, blur = max(1, int(w)), max(1, int(h)), max(0, int(radius)), max(1, int(blur))
+    layers = int(layers)
+    dpr = max(1.0, min(4.0, float(dpr)))
+    key = (w, h, radius, blur, int(argb), layers, dpr)
+    cached = _SHADOW_CACHE.get(key)
+    if cached is not None:
+        _SHADOW_CACHE.move_to_end(key)
+        return cached
+    margin = _shadow_margin(blur)
+    logical_w, logical_h = w + 2 * margin, h + 2 * margin
+    image = QImage(max(1, round(logical_w * dpr)), max(1, round(logical_h * dpr)),
                    QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(Qt.GlobalColor.transparent)
     painter = QPainter(image)
+    painter.scale(image.width() / logical_w, image.height() / logical_h)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setPen(Qt.PenStyle.NoPen)
     base = QColor.fromRgba(argb)
@@ -190,13 +212,30 @@ def _rrect_shadow(w: int, h: int, radius: int, blur: int, argb: int,
         t = i / layers
         grow = blur * t
         layer = QColor(base)
-        layer.setAlpha(max(1, round(alpha * 0.10 * (1.0 - t) ** 1.4)))
+        layer.setAlpha(max(1, round(alpha * 0.14 * (1.0 - t) ** 1.2)))
         painter.setBrush(layer)
         painter.drawRoundedRect(
             QRectF(margin - grow, margin - grow, w + 2 * grow, h + 2 * grow),
             radius + grow, radius + grow)
     painter.end()
+    image.setDevicePixelRatio(dpr)
+    _SHADOW_CACHE[key] = image
+    while len(_SHADOW_CACHE) > 1 and (
+            len(_SHADOW_CACHE) > _SHADOW_CACHE_MAX
+            or sum(item.sizeInBytes() for item in _SHADOW_CACHE.values()) > _SHADOW_CACHE_BYTES):
+        _SHADOW_CACHE.popitem(last=False)
     return image
+
+
+def _painter_dpr(painter: QPainter) -> float:
+    """Densité physique du support de peinture (1 hors écran ou si inconnue)."""
+    device = painter.device()
+    if device is None:
+        return 1.0
+    try:
+        return max(1.0, float(device.devicePixelRatioF()))
+    except (AttributeError, RuntimeError):
+        return 1.0
 
 
 def soft_rrect(painter: QPainter, x: float, y: float, w: float, h: float, r: float,
@@ -206,9 +245,10 @@ def soft_rrect(painter: QPainter, x: float, y: float, w: float, h: float, r: flo
     alpha = base.alpha()
     if alpha <= 0:
         return
-    margin = int(math.ceil(blur * 1.4)) + 2
+    blur_px = max(1, round(blur))
+    margin = _shadow_margin(blur_px)
     image = _rrect_shadow(max(1, round(w)), max(1, round(h)), max(0, round(r)),
-                          max(1, round(blur)), base.rgba(), int(layers))
+                          blur_px, base.rgba(), int(layers), _painter_dpr(painter))
     painter.drawImage(QPointF(x - margin + dx, y - margin + dy), image)
 
 

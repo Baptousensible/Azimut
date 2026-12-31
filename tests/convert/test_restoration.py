@@ -1402,19 +1402,21 @@ def test_convert_heic_passes_strip_metadata(tmp_path, monkeypatch):
     job = engine.Job(0, item, profile, dest=out / "a.heic", output_base=out)
     calls: list[tuple[str, dict]] = []
 
-    def fake_prepare(path, tmp_dir=None, *, strip_metadata=False):
-        calls.append(("prepare", {"strip_metadata": strip_metadata}))
-        prepared = Path(tmp_dir) / ".prepared.part.png"
-        prepared.write_bytes(b"png")
-        return prepared
+    def fake_develop(path, *, strip_metadata=False, for_png=True):
+        calls.append(("develop", {"strip_metadata": strip_metadata, "for_png": for_png}))
+        return object()
 
-    def fake_save(source, target, quality=80, *, strip_metadata=False):
+    def fake_save_image(source, target, quality=80, *, strip_metadata=False):
         calls.append(("save", {"strip_metadata": strip_metadata}))
         Path(target).write_bytes(b"heic-output")
 
+    def forbidden_prepare(*args, **kwargs):
+        pytest.fail("la sortie HEIC ne doit pas passer par un PNG temporaire")
+
     monkeypatch.setattr(imaging, "heif_available", lambda: True)
-    monkeypatch.setattr(imaging, "prepare_png", fake_prepare)
-    monkeypatch.setattr(imaging, "save_heic", fake_save)
+    monkeypatch.setattr(imaging, "prepare_png", forbidden_prepare)
+    monkeypatch.setattr(imaging, "develop_image", fake_develop)
+    monkeypatch.setattr(imaging, "save_heic_image", fake_save_image)
     monkeypatch.setattr(imaging, "verify_image", lambda *a, **k: None)
     monkeypatch.setattr(imaging, "is_multiframe", lambda path: False)
 
@@ -1428,7 +1430,7 @@ def test_convert_heic_passes_strip_metadata(tmp_path, monkeypatch):
 
     worker = Fake()
     assert worker._convert_image(job, None) == "ok"
-    assert ("prepare", {"strip_metadata": True}) in calls
+    assert ("develop", {"strip_metadata": True, "for_png": False}) in calls
     assert ("save", {"strip_metadata": True}) in calls
     assert job.final == out / "a.heic" and job.final.exists()
 

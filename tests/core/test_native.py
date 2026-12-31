@@ -279,6 +279,24 @@ def test_similar_groups_annulation_pendant_un_grand_paquet():
     assert calls["count"] == 2
 
 
+def test_similar_groups_limite_les_rappels_temporels():
+    import time
+
+    module = _native_or_skip()
+    rng = random.Random(42)
+    hashes = [rng.getrandbits(64) for _ in range(4000)]
+    calls = {"count": 0}
+
+    def check() -> None:
+        calls["count"] += 1
+
+    start = time.monotonic()
+    module.similar_groups(hashes, 3, None, check)
+    elapsed_ms = (time.monotonic() - start) * 1000.0
+    assert calls["count"] >= 1
+    assert calls["count"] <= 2 + elapsed_ms / 20 + 3
+
+
 def test_find_similar_groups_meme_resultat_natif_et_repli(tmp_path, monkeypatch):
     _native_or_skip()
     names = ["a.jpg", "b.jpg", "c.jpg", "d.jpg", "e.jpg"]
@@ -541,6 +559,42 @@ def test_pair_visual_images_parite_et_cas_limites(monkeypatch):
     assert calls["count"] == 2
 
 
+def test_pair_visual_images_index_16bits_et_noeuds_morts(monkeypatch):
+    module = _native_or_skip()
+    rng = random.Random(20261229)
+    base = 0x0123456789ABCDEF
+    sigs_a: dict[str, scope_engine.ImageSignature] = {}
+    sigs_b: dict[str, scope_engine.ImageSignature] = {}
+    for index in range(25):
+        sigs_b[f"b_{index:03}.jpg"] = scope_engine.ImageSignature(base ^ (index % 4), 100, 100)
+    for index in range(25, 256):
+        sigs_b[f"b_{index:03}.jpg"] = scope_engine.ImageSignature(
+            rng.getrandbits(64), 100, 100)
+    for index in range(35):
+        sigs_a[f"a_{index:03}.jpg"] = scope_engine.ImageSignature(base ^ (index % 4), 100, 100)
+    for index in range(35, 270):
+        sigs_a[f"a_{index:03}.jpg"] = scope_engine.ImageSignature(
+            rng.getrandbits(64), 100, 100)
+    names_a = list(sigs_a)
+    names_b = list(sigs_b)
+    values_a = [sigs_a[name] for name in names_a]
+    values_b = [sigs_b[name] for name in names_b]
+    order_a = sorted(range(len(names_a)), key=lambda idx: (scope_engine._natural_key(names_a[idx]), names_a[idx]))
+    order_b = sorted(range(len(names_b)), key=lambda idx: (scope_engine._natural_key(names_b[idx]), names_b[idx]))
+    for tolerance in range(8):
+        with monkeypatch.context() as patch:
+            patch.setattr(scope_engine, "VISUAL_HASH_TOLERANCE", tolerance)
+            expected = scope_engine._visual_pairs_python(sigs_a, sigs_b)
+        pairs = module.pair_visual_images(
+            [sig.dhash for sig in values_a], [sig.width for sig in values_a],
+            [sig.height for sig in values_a],
+            [sig.dhash for sig in values_b], [sig.width for sig in values_b],
+            [sig.height for sig in values_b], order_a, order_b,
+            tolerance=tolerance)
+        got = {names_a[idx_a]: names_b[idx_b] for idx_a, idx_b in pairs}
+        assert got == expected, tolerance
+
+
 @pytest.mark.skipif(os.name != "posix", reason="noms de fichiers binaires POSIX")
 def test_chemins_non_utf8_passent_par_le_repli(tmp_path):
     _native_or_skip()
@@ -654,7 +708,9 @@ def test_dedup_lots_natifs_progression_parite_et_gros_fichiers(tmp_path, monkeyp
         big_res = dedup_engine.scan(dedup_engine.ScanOptions(
             folder_a=big, exact=True, similar=False, live=False, find_modified=False),
             dedup_engine.Hooks())
-    assert calls == []                              # gros fichiers routés vers les wrappers annulables
+    # Lot rapide : même les gros fichiers lisent seulement leurs échantillons en natif.
+    # Le hachage complet reste routé vers le wrapper Python annulable.
+    assert calls == [("quick", 2)]
     assert any(len(group.items) == 2 for group in big_res.groups)
 
 
@@ -1121,6 +1177,28 @@ def test_dedup_inventory_annulation_et_repli_non_utf8(tmp_path, monkeypatch):
 
 
 @pytest.mark.skipif(os.name != "posix", reason="inventaire natif Unix")
+def test_dedup_inventory_ignore_noms_non_utf8_filtres(tmp_path):
+    _native_or_skip()
+    a = tmp_path / "A"
+    a.mkdir()
+    (a / "ok.bin").write_bytes(b"x" * 10)
+    raw_root = os.fsencode(str(a))
+    try:
+        for raw_name in (b".cache\xff.bin", b"notes\xff.txt"):
+            fd = os.open(os.path.join(raw_root, raw_name), os.O_WRONLY | os.O_CREAT, 0o600)
+            os.write(fd, b"y" * 10)
+            os.close(fd)
+    except OSError:
+        pytest.skip("système de fichiers sans noms binaires")
+    result = native.dedup_inventory([str(a)], True, [".bin"], True, 0)
+    assert result is not None
+    items, counts, errors, cancelled = result
+    assert cancelled is False and errors == []
+    assert counts[0] == 1 and len(items) == 1
+    assert items[0][1] == "ok.bin"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="inventaire natif Unix")
 def test_dedup_inventory_annule_entre_les_lots(tmp_path):
     _native_or_skip()
     a = tmp_path / "A"
@@ -1243,7 +1321,7 @@ def test_sondes_images_par_lot_parite_et_limites(tmp_path, monkeypatch):
     mixed = native.image_probe_many([paths[0], tmp_path, tmp_path / "absent.png", paths[-1]], workers=1)
     assert mixed == [expected[0], None, None, expected[-1]]
     assert native.image_probe_many([]) == []
-    assert native.image_probe_many(["absent\0.png"]) is None
+    assert native.image_probe_many(["absent\0.png"]) == [None]
     with monkeypatch.context() as patch:
         patch.setattr(native, "load", lambda: None)
         assert native.image_probe_many(paths) is None
@@ -1251,6 +1329,47 @@ def test_sondes_images_par_lot_parite_et_limites(tmp_path, monkeypatch):
     with monkeypatch.context() as patch:
         patch.setattr(native, "load", lambda: old_module)
         assert native.image_probe_many(paths) is None
+
+
+def test_sondes_par_lot_chemins_invalides_a_leur_position(tmp_path):
+    from PIL import Image
+
+    _native_or_skip()
+    first = tmp_path / "first.png"
+    second = tmp_path / "second.png"
+    Image.new("RGB", (8, 8), "red").save(first)
+    Image.new("RGB", (12, 6), "blue").save(second)
+    assert native.image_probe_many([first, "absent\0.png", second], workers=1) == [
+        native.image_probe(first), None, native.image_probe(second)]
+    media1 = tmp_path / "a.mov"
+    media2 = tmp_path / "b.mov"
+    media1.write_bytes(_mp4_bytes(1.25))
+    media2.write_bytes(_mp4_bytes(2.5))
+    durations = native.media_duration_many([media1, "absent\0.mov", media2], workers=1)
+    assert durations is not None and len(durations) == 3
+    assert durations[1] is None
+    assert durations[0] == pytest.approx(1.25)
+    assert durations[2] == pytest.approx(2.5)
+
+
+def test_sondes_par_lot_propage_exception_annulation(tmp_path):
+    from PIL import Image
+
+    _native_or_skip()
+    image = tmp_path / "image.png"
+    Image.new("RGB", (8, 8), "green").save(image)
+    calls = 0
+
+    def cancel() -> bool:
+        nonlocal calls
+        calls += 1
+        if calls >= 2:
+            raise LookupError("boum")
+        return False
+
+    with pytest.raises(LookupError, match="boum"):
+        native.image_probe_many([image], workers=1, cancel=cancel)
+    assert calls >= 2
 
 
 def test_sondes_images_par_lot_annulation_entre_paquets(tmp_path):
@@ -1298,7 +1417,7 @@ def test_medias_duree_par_lot_parite_et_limites(tmp_path, monkeypatch):
     missing = native.media_duration_many([paths[0], tmp_path, tmp_path / "absent.mov"])
     assert missing is not None and missing[1:] == [None, None]
     assert native.media_duration_many([]) == []
-    assert native.media_duration_many(["absent\0.mov"]) is None
+    assert native.media_duration_many(["absent\0.mov"]) == [None]
     with monkeypatch.context() as patch:
         patch.setattr(native, "load", lambda: None)
         assert native.media_duration_many(paths) is None
@@ -1399,6 +1518,24 @@ def test_dedup_live_utilise_le_lot_natif_sans_ffprobe(tmp_path, monkeypatch):
     video = [item for item in live[0].items if item.name == "IMG_1.mov"][0]
     assert video.duration == pytest.approx(2.5)
     assert result.stats.live_unknown_duration == 0
+
+
+def test_sonde_png_fenetre_blocs_idat_et_exif_tardif(tmp_path):
+    module = _native_or_skip()
+
+    def chunk(kind: bytes, payload: bytes) -> bytes:
+        return struct.pack(">I", len(payload)) + kind + payload + b"\0\0\0\0"
+
+    signature = b"\x89PNG\r\n\x1a\n"
+    ihdr = struct.pack(">IIBBBBB", 10, 10, 8, 2, 0, 0, 0)
+    tiff = (b"II*\x00" + struct.pack("<I", 8) + struct.pack("<H", 1)
+            + struct.pack("<HHI", 0x0112, 3, 1) + struct.pack("<HH", 6, 0)
+            + struct.pack("<I", 0))
+    idat = b"".join(chunk(b"IDAT", b"\0" * 8192) for _ in range(300))
+    data = signature + chunk(b"IHDR", ihdr) + idat + chunk(b"eXIf", tiff) + chunk(b"IEND", b"")
+    path = tmp_path / "grand.png"
+    path.write_bytes(data)
+    assert module.image_probe(str(path)) == (10, 10, 6, False)
 
 
 def test_sondes_robustesse_octets_et_troncatures(tmp_path):
@@ -1680,8 +1817,10 @@ def test_media_duration_many_annulable_entre_paquets(monkeypatch):
     calls: list[int] = []
     cancel_calls = {"count": 0}
 
-    def fake_many(paths, workers):
+    def fake_many(paths, workers, cancel=None):
         calls.append(len(paths))
+        if cancel is not None and cancel():
+            return None
         return [1.0] * len(paths)
 
     def cancel() -> bool:
@@ -1693,7 +1832,7 @@ def test_media_duration_many_annulable_entre_paquets(monkeypatch):
     paths = [f"media{index}.mov" for index in range(40)]
     with pytest.raises(native.BatchCancelled):
         native.media_duration_many(paths, workers=1, cancel=cancel)
-    assert calls == [32]
+    assert calls == [40]
 
 
 def test_digest_batch_annulable_entre_paquets(monkeypatch):
@@ -1702,19 +1841,57 @@ def test_digest_batch_annulable_entre_paquets(monkeypatch):
     calls: list[int] = []
     cancel_calls = {"count": 0}
 
-    def fake_digest_files(paths, mode, sizes, limit, sample, workers, max_full_bytes):
+    def fake_digest_files(paths, mode, sizes, limit, sample, workers, max_full_bytes,
+                          cancel=None):
         calls.append(len(paths))
+        if cancel is not None and cancel():
+            return None
         return [("0" * 64, True, 0, None) for _ in paths]
 
     def cancel() -> bool:
         cancel_calls["count"] += 1
-        return cancel_calls["count"] > 1
+        return cancel_calls["count"] > 0
 
     monkeypatch.setattr(native, "load",
                         lambda: SimpleNamespace(digest_files=fake_digest_files))
     paths = [f"fichier{index}.bin" for index in range(40)]
     assert native.digest_batch(paths, "full", cancel=cancel) is None
-    assert calls == [32]
+    assert calls == [40]
+
+
+def test_digest_batch_annulation_native_en_cours_de_lecture(tmp_path):
+    import time
+
+    _native_or_skip()
+    path = tmp_path / "gros.bin"
+    with open(path, "wb") as handle:
+        handle.truncate(64 * 1024 * 1024)
+    calls = {"count": 0}
+
+    def cancel() -> bool:
+        calls["count"] += 1
+        return calls["count"] >= 2
+
+    start = time.monotonic()
+    assert native.digest_batch([path], "full", workers=1, cancel=cancel) is None
+    elapsed = time.monotonic() - start
+    assert calls["count"] >= 2
+    assert elapsed < 2.0
+
+
+def test_digest_batch_propage_exception_annulation(tmp_path):
+    _native_or_skip()
+    path = tmp_path / "petit.bin"
+    path.write_bytes(b"abc")
+
+    class Boom(Exception):
+        pass
+
+    def cancel() -> bool:
+        raise Boom("stop")
+
+    with pytest.raises(Boom, match="stop"):
+        native.digest_batch([path], "full", cancel=cancel)
 
 
 def test_normalise_borne_les_durees():
@@ -1728,7 +1905,7 @@ def test_sonde_par_lot_leve_batch_cancelled_sans_repli(monkeypatch):
 
     called: list[int] = []
 
-    def fake_many(paths, workers):
+    def fake_many(paths, workers, cancel=None):
         called.append(len(paths))
         return [None] * len(paths)
 
@@ -1749,7 +1926,7 @@ def test_sonde_par_lot_leve_batch_cancelled_sans_repli(monkeypatch):
     with pytest.raises(native.BatchCancelled):
         native.image_probe_many([f"{index}.jpg" for index in range(40)],
                                 cancel=cancel_after_first_packet)
-    assert called == [32]
+    assert called == [40]
 
 
 def test_dedup_cache_intercepte_batch_cancelled_sans_repli(tmp_path):

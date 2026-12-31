@@ -14,12 +14,12 @@ from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QObject, QT_TRANSLATE_NOOP, Signal
 
-from azimut.core.fsutil import (FolderLockError, atomic_write_text, folder_lock, format_duration,
-                                format_size, iter_files, open_regular_fd, publish_no_replace,
-                                publish_replacing)
+from azimut.core.fsutil import (FolderLockError, MoveCancelled, atomic_write_text, deferred_dir_sync,
+                                folder_lock, format_duration, format_size, iter_files, open_regular_fd,
+                                publish_no_replace, publish_replacing)
 from azimut.core.image_limits import pixels_exceed
 from azimut.core.logs import get_logger
-from azimut.core.workers import BaseWorker, CancelledError
+from azimut.core.workers import BaseWorker, CancelledError, ProcessResult
 from azimut.modules.convert import advanced, engine, imaging, probe as probing
 from azimut.modules.convert.engine import (
     STATE_CANCELLED, STATE_COPIED, STATE_DONE, STATE_ERROR, STATE_JSON_OMITTED, STATE_KEPT, STATE_NO_ENCODER,
@@ -34,9 +34,9 @@ _log = get_logger("convert.workers")
 
 
 @contextmanager
-def _exiftool_source(source: Path):
+def _exiftool_source(source: Path, cancel: Callable[[], bool] | None = None):
     """Alias sans « % » pour -TagsFromFile, supprimé ensuite (ExifTool développe %d, %f, %e)."""
-    alias, scratch = engine.neutral_input(source)
+    alias, scratch = engine.neutral_input(source, cancel=cancel)
     try:
         yield alias
     finally:
@@ -215,37 +215,26 @@ class ChannelScanWorker(BaseWorker):
         failed_keys: set[str] = set()
         checked = skipped = failed = 0
         total = len(self._items)
-        for n, item in enumerate(self._items, 1):
+
+        def analyze_item(item: SourceItem) -> tuple[str, str, object]:
+            self.wait_if_paused()
             self.check_cancelled()
-            self.emit_progress(n - 1, total, item.path.name)
             key = engine.path_key(item.path)
             res = self.run_process(probing.build_media_probe_command(self._ffprobe, item.path), timeout=60)
             if res.cancelled or self.is_cancelled():
                 raise CancelledError()
             info = probing.parse_media_probe(res.stdout) if res.returncode == 0 else None
             if info is None:
-                failed += 1
-                failed_keys.add(key)
-                self.emit_log("WARN", f"{item.path.name} : sonde audio illisible, analyse ignorée.")
-                continue
+                return "failed", key, f"{item.path.name} : sonde audio illisible, analyse ignorée."
             if not info.audio:
-                skipped += 1
-                skipped_keys.add(key)
-                self.emit_log("INFO", f"{item.path.name} : aucune piste audio décodable ; ignorée.")
-                continue
+                return "skipped", key, f"{item.path.name} : aucune piste audio décodable ; ignorée."
             if len(info.audio) != 1:
-                skipped += 1
-                skipped_keys.add(key)
-                self.emit_log("INFO", f"{item.path.name} : {len(info.audio)} pistes audio décodables ; "
-                                      "ignorée (une seule piste stéréo requise).")
-                continue
+                return ("skipped", key, f"{item.path.name} : {len(info.audio)} pistes audio décodables ; "
+                        "ignorée (une seule piste stéréo requise).")
             channels = int(info.audio[0].get("channels") or 0)
             if channels != 2:
-                skipped += 1
-                skipped_keys.add(key)
-                self.emit_log("INFO", f"{item.path.name} : audio à {channels} canal(aux) ; "
-                                      "ignorée (stéréo 2 canaux requise).")
-                continue
+                return ("skipped", key, f"{item.path.name} : audio à {channels} canal(aux) ; "
+                        "ignorée (stéréo 2 canaux requise).")
             meter = probing.ChannelLevelMeter()
             timeout = max(120.0, min(3600.0, (info.duration or 600.0) * 2.0))
             res = self.run_process(
@@ -256,20 +245,54 @@ class ChannelScanWorker(BaseWorker):
                 raise CancelledError()
             analysis = None if (res.returncode != 0 or res.timed_out) else meter.close()
             if analysis is None:
-                failed += 1
-                failed_keys.add(key)
                 detail = ("analyse trop longue" if res.timed_out
                           else engine.stderr_digest(res.stderr, 160))
-                self.emit_log("WARN", f"{item.path.name} : analyse du son impossible "
-                                      f"({detail or 'échec'}) ; ignorée.")
-                continue
-            checked += 1
-            analyzed.add(key)
-            if analysis.has_issue:
-                flagged[key] = analysis
-                self.emit_log("INFO", f"{item.path.name} : son sur un seul côté pendant "
-                                      f"{format_duration(analysis.one_sided_seconds)} ; passages recentrés "
-                                      "en mono, le reste en stéréo.")
+                return ("failed", key, f"{item.path.name} : analyse du son impossible "
+                        f"({detail or 'échec'}) ; ignorée.")
+            return "checked", key, analysis
+
+        unresolved = object()
+        slots: list[object] = [unresolved] * total
+        next_index = 0
+
+        def apply_outcome(index: int, outcome: object) -> None:
+            nonlocal next_index, checked, skipped, failed
+            slots[index] = outcome
+            while next_index < total and slots[next_index] is not unresolved:
+                item = self._items[next_index]
+                current = slots[next_index]
+                self.check_cancelled()
+                self.emit_progress(next_index, total, item.path.name)
+                next_index += 1
+                if current is None:
+                    failed += 1
+                    failed_keys.add(engine.path_key(item.path))
+                    self.emit_log("WARN", f"{item.path.name} : analyse du son impossible (échec) ; ignorée.")
+                    continue
+                status, key, payload = current
+                if status == "failed":
+                    failed += 1
+                    failed_keys.add(key)
+                    self.emit_log("WARN", str(payload))
+                elif status == "skipped":
+                    skipped += 1
+                    skipped_keys.add(key)
+                    self.emit_log("INFO", str(payload))
+                else:
+                    checked += 1
+                    analyzed.add(key)
+                    analysis = payload
+                    if analysis.has_issue:
+                        flagged[key] = analysis
+                        self.emit_log("INFO", f"{item.path.name} : son sur un seul côté pendant "
+                                              f"{format_duration(analysis.one_sided_seconds)} ; passages recentrés "
+                                              "en mono, le reste en stéréo.")
+
+        outcomes = self.map_parallel(analyze_item, self._items, workers=2, report_progress=False,
+                                     on_result=apply_outcome)
+        for index in range(total):
+            if slots[index] is unresolved:
+                apply_outcome(index, outcomes[index])
         self.emit_progress(total, total, "")
         self.ok_count, self.error_count = checked, failed
         details = [f"{checked} vidéo(s) analysée(s)", f"{len(flagged)} à recentrer en mono"]
@@ -351,30 +374,37 @@ class VerifyWorker(BaseWorker):
                 damaged.extend(engine.manifest_size_problems(base, cancel=self.is_cancelled))
 
             media: list[Path] = []
-            unverified_without_probe = 0
-            if self._ffprobe is not None:
-                for base in existing:
-                    media.extend(iter_files(base, extensions=VERIFY_PROBE_EXTS, cancel=self.is_cancelled))
-            else:
-                for base in existing:
-                    for _path in iter_files(base, extensions=VERIFY_PROBE_EXTS, cancel=self.is_cancelled):
-                        unverified_without_probe += 1
-                self.emit_log("WARN", self.tr("FFprobe introuvable : le contenu des vidéos et des audios n'est "
-                                              "pas contrôlé."))
             images: list[Path] = []
+            unverified_without_probe = 0
             skipped_images = 0
+            all_exts = VERIFY_PROBE_EXTS | VERIFY_IMAGE_EXTS
             for base in existing:
-                for path in iter_files(base, extensions=VERIFY_IMAGE_EXTS, cancel=self.is_cancelled):
+                for path in iter_files(base, extensions=all_exts, cancel=self.is_cancelled):
+                    ext = path.suffix.lower()
+                    if ext in VERIFY_PROBE_EXTS:
+                        if self._ffprobe is not None:
+                            media.append(path)
+                        else:
+                            unverified_without_probe += 1
+                        continue
+                    if ext not in VERIFY_IMAGE_EXTS:
+                        continue
                     if imaging.verifiable_image(path):
                         images.append(path)
                         continue
                     # Format que ce Pillow ne sait pas ouvrir (plugin absent) : jamais compté comme contrôlé,
                     # mais un fichier vide ou non régulier reste signalé.
-                    problem = imaging.verify_image(path)
+                    try:
+                        problem = imaging.verify_image(path, cancel=self.is_cancelled)
+                    except InterruptedError as exc:
+                        raise CancelledError() from exc
                     if problem is not None:
                         damaged.append(engine.DamagedFile(path, "illisible", problem))
                     else:
                         skipped_images += 1
+            if self._ffprobe is None:
+                self.emit_log("WARN", self.tr("FFprobe introuvable : le contenu des vidéos et des audios n'est "
+                                              "pas contrôlé."))
             if skipped_images:
                 self.emit_log("INFO", self.tr(
                     "{count} image(s) dans un format non contrôlable par Pillow : non vérifiée(s)."
@@ -383,31 +413,88 @@ class VerifyWorker(BaseWorker):
             checked = 0
             unverified_media = unverified_without_probe
             total = len(media) + len(images)
-            for n, path in enumerate(media, 1):
+
+            def probe_media(path: Path) -> tuple[str, str]:
+                self.wait_if_paused()
                 self.check_cancelled()
-                self.emit_progress(n, total, path.name)
-                res = self.run_process(engine.build_probe_command(self._ffprobe, path), timeout=60)
-                if res.cancelled or self.is_cancelled():
-                    raise CancelledError()
-                unlaunchable = (res.returncode != 0
-                                and (res.stderr or "").startswith("Impossible de lancer"))
-                if res.timed_out or res.stalled or unlaunchable:
-                    unverified_media += 1
-                    detail = ("délai dépassé" if res.timed_out else
-                              "FFprobe n'a pas pu être lancé" if unlaunchable else "sonde interrompue")
-                    self.emit_log("WARN", f"{path.name} : {detail} ; fichier non contrôlé "
-                                          "(pas compté comme illisible).")
-                    continue
-                checked += 1
-                if res.returncode != 0:
-                    damaged.append(engine.DamagedFile(path, "illisible"))
-            for n, path in enumerate(images, len(media) + 1):
+                try:
+                    res = self.run_process(engine.build_probe_command(self._ffprobe, path), timeout=60)
+                    if res.cancelled or self.is_cancelled():
+                        raise CancelledError()
+                    unlaunchable = (res.returncode != 0
+                                    and (res.stderr or "").startswith("Impossible de lancer"))
+                    if res.timed_out or res.stalled or unlaunchable:
+                        detail = ("délai dépassé" if res.timed_out else
+                                  "FFprobe n'a pas pu être lancé" if unlaunchable else "sonde interrompue")
+                        return "unverified", detail
+                    return ("damaged", "") if res.returncode != 0 else ("ok", "")
+                except CancelledError:
+                    raise
+                except Exception as exc:  # noqa: BLE001 - une sonde en échec ne doit pas arrêter le lot
+                    return "unverified", str(exc) or type(exc).__name__
+
+            unresolved = object()
+            media_slots: list[object] = [unresolved] * len(media)
+            next_media = 0
+
+            def apply_media(index: int, outcome: object) -> None:
+                nonlocal next_media, checked, unverified_media
+                media_slots[index] = outcome
+                while next_media < len(media) and media_slots[next_media] is not unresolved:
+                    path = media[next_media]
+                    current = media_slots[next_media]
+                    self.check_cancelled()
+                    self.emit_progress(next_media + 1, total, path.name)
+                    next_media += 1
+                    status, detail = current if current is not None else ("unverified", "sonde interrompue")
+                    if status == "unverified":
+                        unverified_media += 1
+                        self.emit_log("WARN", f"{path.name} : {detail} ; fichier non contrôlé "
+                                              "(pas compté comme illisible).")
+                        continue
+                    checked += 1
+                    if status == "damaged":
+                        damaged.append(engine.DamagedFile(path, "illisible"))
+
+            media_outcomes = self.map_parallel(probe_media, media, workers=4, report_progress=False,
+                                               on_result=apply_media)
+            for index in range(len(media)):
+                if media_slots[index] is unresolved:
+                    apply_media(index, media_outcomes[index])
+
+            def verify_one(path: Path) -> str | None:
+                self.wait_if_paused()
                 self.check_cancelled()
-                self.emit_progress(n, total, path.name)
-                checked += 1
-                problem = imaging.verify_image(path, deep=True)
-                if problem is not None:
-                    damaged.append(engine.DamagedFile(path, "illisible", problem))
+                try:
+                    return imaging.verify_image(path, deep=True, cancel=self.is_cancelled)
+                except InterruptedError as exc:
+                    raise CancelledError() from exc
+                except CancelledError:
+                    raise
+                except Exception as exc:  # noqa: BLE001 - fichier illisible
+                    return str(exc) or type(exc).__name__
+
+            image_slots: list[object] = [unresolved] * len(images)
+            next_image = 0
+
+            def apply_image(index: int, problem: object) -> None:
+                nonlocal next_image, checked
+                image_slots[index] = problem
+                while next_image < len(images) and image_slots[next_image] is not unresolved:
+                    path = images[next_image]
+                    current = image_slots[next_image]
+                    self.check_cancelled()
+                    self.emit_progress(len(media) + next_image + 1, total, path.name)
+                    next_image += 1
+                    checked += 1
+                    if current is not None:
+                        damaged.append(engine.DamagedFile(path, "illisible", current))
+
+            image_problems = self.map_parallel(verify_one, images, workers=2, report_progress=False,
+                                               on_result=apply_image)
+            for index in range(len(images)):
+                if image_slots[index] is unresolved:
+                    apply_image(index, image_problems[index])
 
             unique: dict[str, engine.DamagedFile] = {}
             for item in damaged:                            # un fichier tronqué et illisible ne compte qu'une fois
@@ -464,7 +551,17 @@ class ConvertWorker(BaseWorker):
         self._lp_lock = threading.Lock()          # _lp_ok est lu/écrit par plusieurs fichiers en parallèle
         self._lp_ok = True
         self._indexes: dict[Path, tk.DirIndex] = {}
+        self._index_guard = threading.Lock()
+        self._index_locks: dict[Path, threading.Lock] = {}
         self._problems: list[tuple[str, str]] = []
+        self._problem_set: set[tuple[str, str]] = set()
+        self._sidecar_cache: dict[str, tk.Sidecar | None] = {}
+        self._probe_cache_lock = threading.Lock()
+        self._probe_cache: dict[str, tuple[int, int, probing.MediaProbe]] = {}
+        self._step_lock = threading.Lock()
+        self._exiftool_sessions_lock = threading.Lock()
+        self._exiftool_sessions: dict[int, object] = {}
+        self._exiftool_batch = False
         self._warned_exiftool = False
         self._bytes_in = 0
         self._bytes_out = 0
@@ -478,9 +575,11 @@ class ConvertWorker(BaseWorker):
         self._json_omitted = 0
         self._takeout_injected: set[int] = set()
         self._manifest_lock = threading.Lock()
+        self._pending_lock = threading.Lock()
         self._manifest_pending = 0
         self._manifest_pending_jobs: list[Job] = []
         self._manifest_flush = 0.0
+        self._manifest_full_bases: set[Path] = set()
         self._passthrough_lock = threading.Lock()
         self._passthrough_cache: dict[str, tuple[int, int, str | None]] = {}
         self.ok_count = 0
@@ -498,6 +597,10 @@ class ConvertWorker(BaseWorker):
         self._started = 0.0
         self._last_status = float("-inf")
         self._step: tuple[str, int, int, int, dict] = ("", 0, 0, 0, {"done": 0})
+
+    def _cleanup(self) -> None:
+        self._exiftool_batch = False
+        self._close_exiftool_sessions()
 
     def _lp_ok_value(self) -> bool:
         """Valeur du drapeau ``lp`` SVT-AV1, lue sous verrou (fichiers traités en parallèle)."""
@@ -557,18 +660,22 @@ class ConvertWorker(BaseWorker):
                 return path
         return None
 
-    def _publish_output_size(self, job: Job) -> None:
-        """Taille finale de la sortie, après réinjection Takeout : colonne « Taille après »."""
+    def _output_size(self, job: Job) -> int | None:
         path = self._output_path(job)
         if path is None:
-            return
+            return None
         try:
             size = path.stat().st_size
         except OSError as exc:
             _log.debug("Taille de sortie illisible (%s) : %s", path, exc)
-            return
-        if size > 0:
-            self.job_updated.emit(job.index, {"size_out": int(size)})
+            return None
+        return int(size) if size > 0 else None
+
+    def _publish_output_size(self, job: Job) -> None:
+        """Taille finale de la sortie, après réinjection Takeout : colonne « Taille après »."""
+        size = self._output_size(job)
+        if size is not None:
+            self.job_updated.emit(job.index, {"size_out": size})
 
     def _missing_encoder_message(self, profile: Profile) -> str:
         """Message quand aucun encodeur ne peut être choisi (encodeur absent ou pilote muet)."""
@@ -600,16 +707,63 @@ class ConvertWorker(BaseWorker):
             self._bytes_out += size_out
 
     def _problem(self, kind: str, item: SourceItem) -> None:
+        entry = (kind, item.rel.as_posix())
         with self._lock:
-            self._problems.append((kind, item.rel.as_posix()))
+            self._problems.append(entry)
+            self._problem_set.add(entry)
+
+    def _has_problem(self, kind: str, item: SourceItem) -> bool:
+        with self._lock:
+            return (kind, item.rel.as_posix()) in self._problem_set
+
+    def _dir_index(self, folder: Path) -> tk.DirIndex:
+        with self._index_guard:
+            index = self._indexes.get(folder)
+            lock = self._index_locks.setdefault(folder, threading.Lock())
+        if index is not None:
+            return index
+        with lock:                                      # indexation lente hors du verrou global
+            with self._index_guard:
+                index = self._indexes.get(folder)
+            if index is None:
+                index = tk.DirIndex(folder)
+                with self._index_guard:
+                    self._indexes[folder] = index
+        return index
+
+    def _load_sidecar(self, js: Path) -> tk.Sidecar | None:
+        key = engine.path_key(js)
+        with self._lock:
+            if key in self._sidecar_cache:
+                return self._sidecar_cache[key]
+        sidecar = tk.load_sidecar(js)
+        with self._lock:
+            self._sidecar_cache[key] = sidecar
+        return sidecar
 
     def _media_probe(self, source: Path) -> probing.MediaProbe | None:
+        """Sonde FFprobe, mémorisée par (chemin, taille, mtime) seulement si elle a réussi."""
+        try:
+            st = source.stat()
+            key = engine.path_key(source)
+            size, mtime_ns = int(st.st_size), int(st.st_mtime_ns)
+        except OSError:
+            key, size, mtime_ns = "", -1, -1
+        if size >= 0:
+            with self._probe_cache_lock:
+                cached = self._probe_cache.get(key)
+                if cached is not None and cached[0] == size and cached[1] == mtime_ns:
+                    return cached[2]
         res = self.run_process(probing.build_media_probe_command(self._ffprobe, source), timeout=60)
         if res.cancelled or self.is_cancelled():
             raise CancelledError()
         if res.timed_out:
             return None
-        return probing.parse_media_probe(res.stdout) if res.returncode == 0 else None
+        info = probing.parse_media_probe(res.stdout) if res.returncode == 0 else None
+        if info is not None and size >= 0:
+            with self._probe_cache_lock:
+                self._probe_cache[key] = (size, mtime_ns, info)
+        return info
 
     def _available_filters(self) -> frozenset[str] | None:
         with self._lock:
@@ -666,9 +820,11 @@ class ConvertWorker(BaseWorker):
             self._fractions[job.index] = fraction
             self._done_units += fraction - old
             self._weighted += (fraction - old) * self._weights.get(job.index, 0.0)
+            previous_pct = self._last_pct
             pct = max(self._last_pct, min(99, int(self._done_units / self._total_jobs * 100)))
             self._last_pct = pct
-        self.emit_progress(pct, 100, "")
+        if pct != previous_pct:
+            self.emit_progress(pct, 100, "")
         self._publish_status(force=final)
 
     def _finish_job(self, job: Job) -> None:
@@ -781,10 +937,12 @@ class ConvertWorker(BaseWorker):
         bases = {engine._output_base(i, self._out_dir, multi) for i in self._items}
         bases.discard(None)
         manifests = {base: engine.load_manifest(base) for base in bases}
-        with self._manifest_lock:
+        with self._pending_lock:
             self._manifest_pending = 0
             self._manifest_pending_jobs.clear()
             self._manifest_flush = time.monotonic()
+        with self._manifest_lock:
+            self._manifest_full_bases.clear()
         mono_map = self._options.mono_repair if isinstance(self._options.mono_repair, Mapping) else {}
         mono_keys = {key for key, intervals in mono_map.items() if engine.clean_mono_intervals(intervals)}
         video_profile = self._profiles.get("video")
@@ -803,24 +961,32 @@ class ConvertWorker(BaseWorker):
                                 hardware_failed=self._hardware_failed,
                                 deinterlace=self._deinterlace,
                                 strip_metadata=self._options.strip_metadata,
-                                mono_repair=mono_keys)
+                                mono_repair=mono_keys, cancel=self.is_cancelled)
+        self.check_cancelled()
         self._verify_passthrough_jobs(jobs)
         companions = self._json_companions(jobs)
         deferred_ids = set(companions)
         todo: list[Job] = []
         warned: set[str] = set()
         stats = {"skipped": 0, "unsupported": 0, "kept": 0, "copied": 0}
-        for job in jobs:
+        for n, job in enumerate(jobs, 1):
+            if n % 256 == 0:
+                self.check_cancelled()
             if job.state == STATE_PENDING:
                 todo.append(job)
                 continue
-            self._set_state(job, job.state)
             if job.state == STATE_SKIPPED:
                 stats["skipped"] += 1
-                self._publish_output_size(job)
-            elif job.state == STATE_JSON_OMITTED:
+                values: dict = {"state": job.state}
+                size = self._output_size(job)
+                if size is not None:
+                    values["size_out"] = size
+                self.job_updated.emit(job.index, values)
+                continue
+            self._set_state(job, job.state)
+            if job.state == STATE_JSON_OMITTED:
                 continue                                    # volontaire : compté à part, jamais vérifié dans la sortie
-            elif job.state == STATE_UNSUPPORTED:
+            if job.state == STATE_UNSUPPORTED:
                 stats["unsupported"] += 1
                 self.emit_log("WARN", f"{job.item.path.name} : {job.message or 'format non pris en charge'}, ignoré.")
             elif job.state == STATE_NO_ENCODER:
@@ -829,6 +995,7 @@ class ConvertWorker(BaseWorker):
                     warned.add(job.profile.id)
                     self.emit_log("ERR", job.message)
         total = len(todo)
+        self._warn_manifest_capacity(todo, manifests)
         self.emit_log("INFO", f"{total} fichier(s) à convertir, {stats['skipped']} déjà converti(s).")
         if self._options.takeout and self._exiftool is None:
             self.emit_log("WARN", "ExifTool introuvable : les dates et positions Takeout ne seront pas écrites "
@@ -846,6 +1013,8 @@ class ConvertWorker(BaseWorker):
             name = job.item.path.name
             self._set_state(job, STATE_RUNNING, 0)
             try:
+                if job.output_base is not None and self._manifest_base_full(job.output_base):
+                    raise RuntimeError("manifeste de reprise saturé : conversion arrêtée pour ne pas perdre la reprise.")
                 outcome = self._convert_one(job)
             except CancelledError:
                 raise
@@ -866,14 +1035,12 @@ class ConvertWorker(BaseWorker):
                     stats["unsupported"] += 1
                 else:
                     self.error_count += 1
-                    rel = job.item.rel.as_posix()
-                    with self._lock:
-                        probe_problem = ("SONDE", rel) in self._problems
-                    if not probe_problem:
+                    if not self._has_problem("SONDE", job.item):
                         self._problem("ERREUR", job.item)
-                self._step[4]["done"] += 1
+                with self._step_lock:
+                    self._step[4]["done"] += 1
             if outcome in ("ok", "kept", "copied"):
-                with self._manifest_lock:
+                with self._pending_lock:
                     self._manifest_pending_jobs.append(job)
                     self._manifest_pending += 1
                     due = (self._manifest_pending >= 25
@@ -900,37 +1067,41 @@ class ConvertWorker(BaseWorker):
                         "Parallélisme {kind} : {count} × {threads} threads pour {cpus} cœur(s) ; réduisez le "
                         "nombre de fichiers simultanés ou le réglage Threads pour éviter la surcharge.")
                         .format(kind=name, count=count, threads=per_file, cpus=cpus))
+        self._exiftool_batch = True
         try:
-            if todo:
-                for number, (key, label, step_jobs) in enumerate(steps, 1):
-                    self.check_cancelled()
-                    workers = self._parallel_by_kind.get(key, 1)
-                    self._step = (label, number, len(steps), len(step_jobs), {"done": 0})
-                    self._publish_status(force=True)
-                    self.emit_log("INFO", self.tr(
-                        "Étape {number}/{steps} : {label} ({count} fichier(s), {parallel} en parallèle).")
-                        .format(number=number, steps=len(steps), label=label, count=len(step_jobs),
-                                parallel=workers))
-                    if workers <= 1:
-                        for job in step_jobs:
-                            if job.index in deferred_ids:
-                                continue
-                            process(job)
-                    else:
-                        # Le pool ne publie pas son propre compteur : la barre reste celle du lot entier.
-                        self.map_parallel(process, [j for j in step_jobs if j.index not in deferred_ids],
-                                          workers=workers, report_progress=False)
-                    # Après chaque famille : un plantage ne perd pas l'état des sorties déjà produites.
-                    self._save_manifests(jobs, manifests)
-                if deferred_ids and not self.is_cancelled():
-                    self._resolve_json_companions(jobs, companions, process)
-                    self._save_manifests(jobs, manifests)
-            if todo:
-                self.emit_progress(100, 100, "")       # une seule traversée de 0 à 100 % pour tout le lot
+            with deferred_dir_sync():
+                if todo:
+                    for number, (key, label, step_jobs) in enumerate(steps, 1):
+                        self.check_cancelled()
+                        workers = self._parallel_by_kind.get(key, 1)
+                        self._step = (label, number, len(steps), len(step_jobs), {"done": 0})
+                        self._publish_status(force=True)
+                        self.emit_log("INFO", self.tr(
+                            "Étape {number}/{steps} : {label} ({count} fichier(s), {parallel} en parallèle).")
+                            .format(number=number, steps=len(steps), label=label, count=len(step_jobs),
+                                    parallel=workers))
+                        if workers <= 1:
+                            for job in step_jobs:
+                                if job.index in deferred_ids:
+                                    continue
+                                process(job)
+                        else:
+                            # Le pool ne publie pas son propre compteur : la barre reste celle du lot entier.
+                            self.map_parallel(process, [j for j in step_jobs if j.index not in deferred_ids],
+                                              workers=workers, report_progress=False)
+                        # Après chaque famille : un plantage ne perd pas l'état des sorties déjà produites.
+                        self._save_pending_manifests(jobs, manifests)
+                    if deferred_ids and not self.is_cancelled():
+                        self._resolve_json_companions(jobs, companions, process)
+                        self._save_pending_manifests(jobs, manifests)
+                if todo:
+                    self.emit_progress(100, 100, "")       # une seule traversée de 0 à 100 % pour tout le lot
             missing = self._verify(jobs)
         finally:
+            self._exiftool_batch = False
+            self._close_exiftool_sessions()
             self._write_problems(jobs)
-            self._save_manifests(jobs, manifests)
+            self._save_pending_manifests(jobs, manifests)
         gain = self._bytes_in - self._bytes_out
         omitted = self._json_omitted
         self.set_summary(
@@ -1039,16 +1210,29 @@ class ConvertWorker(BaseWorker):
             return
         total = len(candidates)
         self.emit_status(self.tr("Vérification des fichiers déjà au format…"))
-        for n, job in enumerate(candidates, 1):
+
+        def check_job(job: Job) -> str | None:
+            self.wait_if_paused()
             self.check_cancelled()
-            if n == 1 or n == total or n % 10 == 0:
-                self.emit_status(self.tr("Vérification des fichiers déjà au format : {done}/{total}")
-                                 .format(done=n, total=total))
-            problem = self._passthrough_problem(job)
+            try:
+                return self._passthrough_problem(job)
+            except CancelledError:
+                raise
+            except InterruptedError as exc:
+                raise CancelledError() from exc
+            except Exception as exc:  # noqa: BLE001 - un contrôle impossible ne doit jamais autoriser la copie
+                return f"contrôle du contenu impossible ({exc})"
+
+        problems = self.map_parallel(check_job, candidates, workers=4, report_progress=False)
+        for job, problem in zip(candidates, problems, strict=True):
+            self.check_cancelled()
             if problem is None:
                 continue
             job.passthrough = False
             self.emit_log("INFO", f"{job.item.path.name} : {problem} ; réencodage au lieu de la copie.")
+        if total > 1 and not self.is_cancelled():
+            self.emit_status(self.tr("Vérification des fichiers déjà au format : {done}/{total}")
+                             .format(done=total, total=total))
 
     def _json_companions(self, jobs: list[Job]) -> dict[int, list[int]]:
         """JSON Takeout candidats à ne pas copier, associés aux médias dont l'injection décidera.
@@ -1072,22 +1256,24 @@ class ConvertWorker(BaseWorker):
         if not json_jobs:
             return {}
         companions: dict[int, list[int]] = {}
+        self.emit_status(self.tr("Analyse des JSON Takeout…"))
+        seen = 0
         for job in jobs:
             if job.item.kind == OTHER_KIND or job.state != STATE_PENDING or job.profile.file_copy:
                 continue                                    # copie pure : le JSON reste copié tel quel
             self.check_cancelled()
             folder = job.item.path.parent
-            with self._lock:
-                index = self._indexes.get(folder)
-                if index is None:
-                    index = self._indexes[folder] = tk.DirIndex(folder)
+            index = self._dir_index(folder)
             js = index.find(job.item.path)
             if js is None:
                 continue
             json_job = json_jobs.get(engine.path_key(js))
             if json_job is None:
                 continue
-            sc = tk.load_sidecar(js)
+            seen += 1
+            if seen == 1 or seen % 100 == 0:
+                self.emit_status(self.tr("Analyse des JSON Takeout : {done} JSON…").format(done=seen))
+            sc = self._load_sidecar(js)
             if sc is not None and (sc.taken is not None or sc.has_gps):
                 companions.setdefault(json_job.index, []).append(job.index)
         return companions
@@ -1111,6 +1297,7 @@ class ConvertWorker(BaseWorker):
                       current[2] if current[2] else 1,
                       len(companions), {"done": 0})
         self._publish_status(force=True)
+        to_copy: list[Job] = []
         for json_index, media_indexes in companions.items():
             if self.is_cancelled():
                 return
@@ -1123,10 +1310,18 @@ class ConvertWorker(BaseWorker):
                 self.job_updated.emit(job.index, {"state": STATE_JSON_OMITTED})
                 with self._lock:
                     self._json_omitted += 1
-                self._step[4]["done"] += 1
+                with self._step_lock:
+                    self._step[4]["done"] += 1
                 self._finish_job(job)
             else:
-                process(job)
+                to_copy.append(job)
+        if to_copy:
+            workers = max(1, self._parallel_by_kind.get("copy", 1))
+            if workers > 1:
+                self.map_parallel(process, to_copy, workers=workers, report_progress=False)
+            else:
+                for job in to_copy:
+                    process(job)
 
     # ── Contrôle final et liste des problèmes ──
     def _verify(self, jobs: list[Job]) -> int:
@@ -1172,37 +1367,109 @@ class ConvertWorker(BaseWorker):
         except OSError as exc:
             self.emit_log("WARN", f"Liste des problèmes non enregistrée ({exc}).")
 
+    def _manifest_base_full(self, base: Path) -> bool:
+        with self._manifest_lock:
+            return base in self._manifest_full_bases
+
+    def _warn_manifest_capacity(self, todo: list[Job], manifests: dict[Path, dict]) -> None:
+        """Avertit avant le lancement si le manifeste de reprise approche son plafond."""
+        additions: dict[Path, int] = {}
+        for job in todo:
+            base = job.output_base
+            if base is None or job.dest is None:
+                continue
+            current = manifests.get(base, {})
+            key = engine.manifest_key(job.final or job.dest, base)
+            if key in current:
+                continue                                     # remplacement : pas de nouvelle entrée
+            rec = {"profile": "0" * 16, "source": str(job.item.path),
+                   "source_size": job.item.size, "source_mtime": 0.0,
+                   "dest_size": 0, "dest_mtime_ns": 0}
+            entry_bytes = len(engine._encode_manifest_json({key: rec})) - 2 + 1
+            additions[base] = additions.get(base, 0) + entry_bytes
+        for base, added in additions.items():
+            current = manifests.get(base, {})
+            current_bytes = len(engine._encode_manifest_json(current)) if current else 2
+            estimated = current_bytes + added
+            if estimated >= int(engine.MAX_MANIFEST_BYTES * 0.8):
+                self.emit_log(
+                    "WARN",
+                    f"Manifeste de reprise volumineux ({base}) : environ {format_size(estimated)} "
+                    f"pour une limite de {format_size(engine.MAX_MANIFEST_BYTES)} ; les sorties non "
+                    "enregistrées pourraient être reconverties au prochain passage.")
+
     # ── Un fichier ──
+    def _take_pending_manifest_jobs(self) -> list[Job]:
+        with self._pending_lock:
+            pending = list(self._manifest_pending_jobs)
+            self._manifest_pending_jobs.clear()
+            self._manifest_pending = 0
+            self._manifest_flush = time.monotonic()
+        return pending
+
+    def _requeue_manifest_jobs(self, failed: list[Job]) -> None:
+        if not failed:
+            return
+        with self._pending_lock:
+            self._manifest_pending_jobs.extend(failed)
+            self._manifest_pending += len(failed)
+
+    def _save_pending_manifests(self, jobs: list[Job], manifests: dict[Path, dict]) -> None:
+        """Rattrapage court : n'enregistre que les travaux encore en attente (fin de famille, finally)."""
+        if not manifests:
+            return
+        pending = self._take_pending_manifest_jobs()
+        if pending:
+            self._save_manifests(jobs, manifests, only_job=pending)
+
     def _save_manifests(self, jobs: list[Job], manifests: dict[Path, dict], *,
                         only_job: Job | Collection[Job] | None = None) -> None:
         """Enregistre l'état des sorties réellement produites (profil, source, taille).
 
-        Appelé par lots depuis les threads de conversion (``only_job`` : travail ou liste de
-        travaux terminés en attente) et complété en fin de famille et dans ``finally`` : un plantage
-        ne perd pas tout le lot. Le verrou sérialise les écritures du manifeste ; l'écriture du
-        fichier reste atomique.
+        Sans ``only_job``, traite tous les travaux fournis (contrat public). Les appels par lots
+        passent ``only_job`` ; le rattrapage interne passe par ``_save_pending_manifests`` pour ne
+        repasser que les travaux en attente. La file est protégée par ``_pending_lock``, distinct
+        du verrou d'écriture ``_manifest_lock``.
         """
         if not manifests:
             return
         if only_job is None:
-            targets = jobs
+            targets = list(jobs)
         elif isinstance(only_job, Job):
             targets = [only_job]
         else:
             targets = list(only_job)
+        eligible = [job for job in targets
+                    if job.dest is not None and job.final is not None
+                    and job.state in (STATE_DONE, STATE_KEPT, STATE_COPIED)
+                    and engine.path_key(job.final) != engine.path_key(job.item.path)]
+        if not eligible:
+            return
+        grouped: dict[Path, list[Job]] = {}
+        for job in eligible:
+            if job.output_base in manifests:
+                grouped.setdefault(job.output_base, []).append(job)
+                continue
+            for base in manifests:                             # repli si output_base ne correspond pas
+                try:
+                    job.final.relative_to(base)
+                except ValueError:
+                    continue
+                grouped.setdefault(base, []).append(job)
+        failed: list[Job] = []
         with self._manifest_lock:
             for base, current in list(manifests.items()):
+                base_targets = grouped.get(base)
+                if not base_targets:
+                    continue
                 updated = dict(current)
                 changed = False
-                for job in targets:
-                    if job.dest is None or job.final is None or job.state not in (STATE_DONE, STATE_KEPT, STATE_COPIED):
-                        continue
-                    if engine.path_key(job.final) == engine.path_key(job.item.path):
-                        continue                                   # source conservée : pas de sortie à décrire
+                changed_jobs: list[Job] = []
+                for job in base_targets:
                     try:
                         job.final.relative_to(base)
                     except ValueError:
-                        continue                                   # sortie d'une autre racine de sortie
+                        continue
                     try:
                         st = job.final.stat()
                     except OSError:
@@ -1217,12 +1484,22 @@ class ConvertWorker(BaseWorker):
                     if updated.get(key) != rec:
                         updated[key] = rec
                         changed = True
-                if changed:
-                    try:
-                        engine.save_manifest(base, updated, locked=True)
-                        manifests[base] = updated
-                    except OSError as exc:
-                        self.emit_log("WARN", f"État de reprise non enregistré ({base}) : {exc}")
+                        changed_jobs.append(job)
+                if not changed or base in self._manifest_full_bases:
+                    continue
+                try:
+                    engine.save_manifest(base, updated, locked=True)
+                    manifests[base] = updated
+                except engine.ManifestTooLargeError as exc:
+                    self._manifest_full_bases.add(base)
+                    self.emit_log(
+                        "ERR",
+                        f"Manifeste de reprise saturé ({base}) : {exc} Les conversions suivantes "
+                        "de ce dossier sont arrêtées pour ne pas perdre la reprise.")
+                except OSError as exc:
+                    failed.extend(changed_jobs)               # rattrapage en fin de famille / finally
+                    self.emit_log("WARN", f"État de reprise non enregistré ({base}) : {exc}")
+        self._requeue_manifest_jobs(failed)
 
     def _convert_one(self, job: Job) -> str:
         """Convertit un fichier. Renvoie « ok », « kept », « copied », « unsupported » ou « error »."""
@@ -1377,7 +1654,16 @@ class ConvertWorker(BaseWorker):
             raise RuntimeError(f"{src.name} : dossier de sortie non défini.")
         if self._refuse_outside_output(job, dest):
             return "error"
-        if imaging.is_multiframe(src):                         # GIF animé / TIFF multi-pages : rien ne doit se perdre
+        try:
+            try:
+                multiframe = imaging.is_multiframe(src, cancel=self.is_cancelled)
+            except TypeError as exc:                    # doublure de test sans paramètre cancel
+                if "cancel" not in str(exc):
+                    raise
+                multiframe = imaging.is_multiframe(src)
+        except InterruptedError as exc:
+            raise CancelledError() from exc
+        if multiframe:                                         # GIF animé / TIFF multi-pages : rien ne doit se perdre
             if self._options.strip_metadata:
                 self.emit_log("ERR", f"{src.name} : image à plusieurs vues ; retrait des métadonnées "
                                      "impossible sans perte, fichier non copié.")
@@ -1393,10 +1679,27 @@ class ConvertWorker(BaseWorker):
         self._publish_progress(job, 0.05)
         try:
             inp = src
-            if imaging.needs_pillow(src):
+            ext = src.suffix.lower()
+            special = (ext in imaging.RAW_EXTS or ext in imaging.HEIF_EXTS
+                       or ext in {".tif", ".tiff"})
+            size: tuple[int, int] | None = None
+            needs = False
+            try:
+                if special:
+                    needs = imaging.needs_pillow(src, cancel=self.is_cancelled)
+                else:
+                    size, needs = imaging.image_info(src, cancel=self.is_cancelled)
+            except InterruptedError as exc:
+                raise CancelledError() from exc
+            except Exception as exc:  # noqa: BLE001 - DecompressionBombError ou en-tête refusé
+                self.emit_log("ERR", f"{src.name} : image trop grande pour être convertie ({exc}).")
+                self._set_state(job, STATE_ERROR)
+                return "error"
+            if needs:
                 try:
                     prepared = imaging.prepare_png(src, tmp.parent,
-                                                   strip_metadata=self._options.strip_metadata)
+                                                   strip_metadata=self._options.strip_metadata,
+                                                   cancel=self.is_cancelled)
                     inp = prepared
                     self.job_updated.emit(job.index, {"progress": 20})
                     self._publish_progress(job, 0.20)
@@ -1408,25 +1711,43 @@ class ConvertWorker(BaseWorker):
                     self.emit_log("WARN", f"{src.name} : {exc}.")
                     self._set_state(job, STATE_UNSUPPORTED)
                     return "unsupported"
+                except CancelledError:
+                    raise
                 except Exception as exc:  # noqa: BLE001 - image corrompue ou trop grande pour Pillow
+                    if isinstance(exc, InterruptedError):
+                        raise CancelledError() from exc
                     self.emit_log("ERR", f"{src.name} : développement de l'image impossible ({exc}).")
                     self._set_state(job, STATE_ERROR)
                     return "error"
+                if not special:
+                    try:
+                        oriented = imaging.image_size(inp, cancel=self.is_cancelled)
+                    except InterruptedError as exc:
+                        raise CancelledError() from exc
+                    except Exception:  # noqa: BLE001 - dimensions d'en-tête suffisent
+                        oriented = None
+                    if oriented is not None:
+                        size = oriented
             else:
                 try:
-                    inp, alias_dir = engine.neutral_input(src)          # nom contenant « % » : motif de séquence FFmpeg
+                    inp, alias_dir = engine.neutral_input(src, cancel=self.is_cancelled)   # nom contenant « % »
+                except InterruptedError as exc:
+                    raise CancelledError() from exc
                 except OSError as exc:
                     self.emit_log("ERR", f"{src.name} : lecture impossible ({exc}).")
                     self._set_state(job, STATE_ERROR)
                     return "error"
             self.job_updated.emit(job.index, {"progress": 25})
             self._publish_progress(job, 0.25)
-            try:
-                size = imaging.image_size(inp)
-            except Exception as exc:  # noqa: BLE001 - image au-delà de la borne de décodage
-                self.emit_log("ERR", f"{src.name} : image trop grande pour être convertie ({exc}).")
-                self._set_state(job, STATE_ERROR)
-                return "error"
+            if special:
+                try:
+                    size = imaging.image_size(inp, cancel=self.is_cancelled)
+                except InterruptedError as exc:
+                    raise CancelledError() from exc
+                except Exception as exc:  # noqa: BLE001 - image au-delà de la borne de décodage
+                    self.emit_log("ERR", f"{src.name} : image trop grande pour être convertie ({exc}).")
+                    self._set_state(job, STATE_ERROR)
+                    return "error"
             if size is None:
                 # Format que ce Pillow ne sait pas ouvrir (JXL, AVIF sans plugin…) : FFprobe lit encore
                 # les dimensions d'en-tête sans décoder l'image, pour appliquer la même borne de pixels.
@@ -1532,45 +1853,53 @@ class ConvertWorker(BaseWorker):
             self._set_state(job, STATE_NO_ENCODER)
             return "error"
         tmp = engine.part_path(dest)
-        prepared: Path | None = None
         self.job_updated.emit(job.index, {"progress": 5})
         self._publish_progress(job, 0.05)
         try:
             self.check_cancelled()
             try:
-                prepared = imaging.prepare_png(src, tmp.parent,
-                                               strip_metadata=self._options.strip_metadata)
-            except RuntimeError as exc:
-                if "trop grande" in str(exc):
-                    self.emit_log("ERR", f"{src.name} : {exc}.")
-                    self._set_state(job, STATE_ERROR)
-                    return "error"
-                self.emit_log("WARN", f"{src.name} : {exc}.")
-                self._set_state(job, STATE_UNSUPPORTED)
-                return "unsupported"
-            except Exception as exc:  # noqa: BLE001 - image corrompue ou trop grande pour Pillow
-                self.emit_log("ERR", f"{src.name} : développement de l'image impossible ({exc}).")
-                self._set_state(job, STATE_ERROR)
-                return "error"
-            self.check_cancelled()
-            self.job_updated.emit(job.index, {"progress": 45})
-            self._publish_progress(job, 0.45)
-            t0 = time.monotonic()
-            try:
-                imaging.save_heic(prepared, tmp, profile.quality if profile.quality is not None else 80,
-                                  strip_metadata=self._options.strip_metadata)
-            except Exception as exc:  # noqa: BLE001 - encodeur HEIC absent ou image refusée
-                self.emit_log("ERR", f"{src.name} : écriture HEIC impossible ({exc}).")
-                self._set_state(job, STATE_ERROR)
-                return "error"
+                with imaging.pillow_slot(cancel=self.is_cancelled):
+                    try:
+                        im = imaging.develop_image(src,
+                                                    strip_metadata=self._options.strip_metadata,
+                                                    for_png=False)
+                    except RuntimeError as exc:
+                        if "trop grande" in str(exc):
+                            self.emit_log("ERR", f"{src.name} : {exc}.")
+                            self._set_state(job, STATE_ERROR)
+                            return "error"
+                        self.emit_log("WARN", f"{src.name} : {exc}.")
+                        self._set_state(job, STATE_UNSUPPORTED)
+                        return "unsupported"
+                    except CancelledError:
+                        raise
+                    except Exception as exc:  # noqa: BLE001 - image corrompue ou trop grande pour Pillow
+                        self.emit_log("ERR", f"{src.name} : développement de l'image impossible ({exc}).")
+                        self._set_state(job, STATE_ERROR)
+                        return "error"
+                    self.check_cancelled()
+                    self.job_updated.emit(job.index, {"progress": 45})
+                    self._publish_progress(job, 0.45)
+                    t0 = time.monotonic()
+                    try:
+                        imaging.save_heic_image(
+                            im, tmp, profile.quality if profile.quality is not None else 80,
+                            strip_metadata=self._options.strip_metadata)
+                    except CancelledError:
+                        raise
+                    except Exception as exc:  # noqa: BLE001 - encodeur HEIC absent ou image refusée
+                        self.emit_log("ERR", f"{src.name} : écriture HEIC impossible ({exc}).")
+                        self._set_state(job, STATE_ERROR)
+                        return "error"
+                    del im                                 # libère les pixels avant les métadonnées
+            except InterruptedError as exc:
+                raise CancelledError() from exc
             self.job_updated.emit(job.index, {"progress": 90})
             self._publish_progress(job, 0.90)
             if not self._options.strip_metadata:
                 self._copy_metadata(src, tmp, job.dest.name if job.dest else None, job=job)
             return self._finish(job, tmp, t0)
         finally:
-            if prepared is not None:
-                self._discard(prepared)
             self._discard(tmp)
 
     # ── Vidéo et audio ──
@@ -1579,7 +1908,8 @@ class ConvertWorker(BaseWorker):
         proc_timeout = max(300, int(size_mb * 2))
         slow = (SLOW_PRESET_FLOOR.get(int(job.profile.preset), 0)
                 if job.profile.kind == "video" and job.profile.preset.isdigit() else 0)   # pas le niveau FLAC
-        return float(max(STALL_FLOOR_MIN, slow, (proc_timeout + 59) // 60) * 60)
+        size_minutes = min(30, (proc_timeout + 59) // 60)
+        return float(max(STALL_FLOOR_MIN, slow, size_minutes) * 60)
 
     def _convert_stream(self, job: Job, sidecar: tk.Sidecar | None) -> str:
         src, dest, profile = job.item.path, job.dest, job.profile
@@ -1789,7 +2119,11 @@ class ConvertWorker(BaseWorker):
                     return "error"
                 low = res.stderr.lower()
                 if (engine.classify_failure(res.stderr, src.suffix) in (STATE_NO_ENCODER, STATE_UNSUPPORTED)
-                        or engine.container_refusal(res.stderr)):
+                        or engine.container_refusal(res.stderr)
+                        or any(token in low for token in (
+                            "no space left on device", "not enough space", "disk full",
+                            "permission denied", "read-only file system", "operation not permitted",
+                            "access is denied"))):
                     break                                  # refus définitif : une seule tentative suffit
                 if attempt + 1 < attempts:
                     self.emit_log("WARN", f"{src.name} : tentative {attempt + 1}/{attempts} échouée — "
@@ -1902,9 +2236,12 @@ class ConvertWorker(BaseWorker):
         if not engine.output_parent_confined(job.output_base, dest):
             raise OSError("dossier de sortie hors de la sortie (lien symbolique)")
         same = job.dest is not None and engine.path_key(dest) == engine.path_key(job.dest)
-        if same and job.replace_existing:
-            return publish_replacing(part, dest, job.replace_size)
-        return publish_no_replace(part, dest)
+        try:
+            if same and job.replace_existing:
+                return publish_replacing(part, dest, job.replace_size, cancel=self.is_cancelled)
+            return publish_no_replace(part, dest, cancel=self.is_cancelled)
+        except MoveCancelled as exc:
+            raise CancelledError() from exc
 
     def _finish(self, job: Job, tmp: Path, t0: float, attempt: int | None = None) -> str:
         src, dest, profile = job.item.path, job.dest, job.profile
@@ -1932,13 +2269,20 @@ class ConvertWorker(BaseWorker):
             self._set_state(job, STATE_ERROR)
             return "error"
         if profile.kind == "image":
-            problem = imaging.verify_image(tmp)
+            try:
+                problem = imaging.verify_image(tmp, cancel=self.is_cancelled)
+            except InterruptedError as exc:
+                raise CancelledError() from exc
             if problem is not None:
                 self._discard(tmp)
                 self.emit_log("ERR", f"{src.name} : image produite illisible ({problem}).")
                 self._set_state(job, STATE_ERROR)
                 return "error"
-        final = self._publish(job, tmp, dest)                    # jamais d'écrasement, sauf notre sortie
+        try:
+            final = self._publish(job, tmp, dest)                # jamais d'écrasement, sauf notre sortie
+        except CancelledError:
+            self._discard(tmp)
+            raise
         job.final = final
         self._add_bytes(size_in, size_out)
         self._set_state(job, STATE_DONE, 100)
@@ -1985,23 +2329,133 @@ class ConvertWorker(BaseWorker):
     # ── Takeout : dates et positions ──
     def _sidecar_for(self, item: SourceItem) -> tk.Sidecar | None:
         folder = item.path.parent
-        with self._lock:
-            index = self._indexes.get(folder)
-            if index is None:
-                index = self._indexes[folder] = tk.DirIndex(folder)
+        index = self._dir_index(folder)
         js = index.find(item.path)
         if js is None:
             with self._lock:
                 self._no_json += 1
             self._problem("SANS_JSON", item)
             return None
-        sc = tk.load_sidecar(js)
+        sc = self._load_sidecar(js)
         if sc is None:
             self.emit_log("WARN", f"{item.path.name} : JSON illisible ({js.name}).")
             self._problem("JSON_ILLISIBLE", item)
         elif sc.taken is None:
             self._problem("SANS_DATE", item)
         return sc
+
+    # ── Sessions ExifTool persistantes (une par thread de conversion) ──
+    def _exiftool_session_mode(self) -> bool:
+        """Vrai pour un vrai ConvertWorker ; les doublures qui surchargent run_process restent en legacy."""
+        if self._exiftool is None:
+            return False
+        if "run_process" in getattr(self, "__dict__", {}):
+            return False
+        if getattr(type(self), "run_process", None) is not BaseWorker.run_process:
+            return False
+        return all(hasattr(self, name) for name in (
+            "track_process", "untrack_process", "stop_process", "is_cancelled", "check_cancelled",
+            "_exiftool_sessions_lock"))
+
+    def _session_for_thread(self):
+        key = threading.get_ident()
+        with self._exiftool_sessions_lock:
+            session = self._exiftool_sessions.get(key)
+            if session is None:
+                session = tags._ExifToolSession(self)
+                self._exiftool_sessions[key] = session
+            return key, session
+
+    def _drop_session(self, key: int, session, *, force: bool = False) -> None:
+        with self._exiftool_sessions_lock:
+            if self._exiftool_sessions.get(key) is session:
+                self._exiftool_sessions.pop(key, None)
+        try:
+            session.close(force=force)
+        except Exception as exc:  # noqa: BLE001 - nettoyage au mieux
+            _log.debug("Fermeture de la session ExifTool impossible : %s", exc)
+
+    def _close_exiftool_sessions(self) -> None:
+        with self._exiftool_sessions_lock:
+            sessions = list(self._exiftool_sessions.values())
+            self._exiftool_sessions.clear()
+        for session in sessions:
+            try:
+                session.close()
+            except Exception as exc:  # noqa: BLE001 - nettoyage au mieux
+                _log.debug("Fermeture de la session ExifTool impossible : %s", exc)
+
+    def _exiftool_execute_lines(self, lines: list[str], timeout: float, *,
+                                target: Path | None = None) -> ProcessResult | None:
+        """Exécute une commande sur la session du thread ; None en mode legacy (doublure de test)."""
+        if not self._exiftool_session_mode():
+            return None
+        try:
+            tags.validate_session_lines(lines)
+        except ValueError as exc:
+            return ProcessResult(-1, "", str(exc))
+        self.check_cancelled()
+        key, session = self._session_for_thread()
+        try:
+            res = session.execute(lines, timeout)
+        except CancelledError:
+            if target is not None:
+                tags._cleanup_exiftool_temp(target)
+            self._drop_session(key, session, force=True)
+            raise
+        except Exception as exc:  # noqa: BLE001 - panne de session : repli en échec propre
+            if target is not None:
+                tags._cleanup_exiftool_temp(target)
+            self._drop_session(key, session, force=True)
+            return ProcessResult(-1, "", str(exc) or type(exc).__name__)
+        if res.timed_out:
+            if target is not None:
+                tags._cleanup_exiftool_temp(target)
+            self._drop_session(key, session, force=True)
+            return res
+        if self.is_cancelled():
+            if target is not None:
+                tags._cleanup_exiftool_temp(target)
+            self._drop_session(key, session, force=True)
+            raise CancelledError()
+        if not self._exiftool_batch:
+            self._drop_session(key, session)
+        return res
+
+    @staticmethod
+    def _write_timeout(target: Path) -> float:
+        try:
+            size = target.stat().st_size
+        except OSError:
+            size = 0
+        return tags.write_timeout_for_size(size)
+
+    @staticmethod
+    def _session_tag_args(args: list[str], target: Path) -> list[str]:
+        body = list(args)
+        target_text = str(target)
+        absolute = str(Path(target).absolute())
+        if body and body[-1] in (target_text, absolute):
+            body.pop()
+        while body and body[0] in ("-overwrite_original", "-m", "-P"):
+            body.pop(0)
+        return body
+
+    def _exiftool_write(self, target: Path, args: list[str], timeout: float) -> ProcessResult | None:
+        if not self._exiftool_session_mode():
+            return None
+        try:
+            lines = tags.session_command_lines(target, self._session_tag_args(args, target))
+        except ValueError as exc:
+            return ProcessResult(-1, "", str(exc))
+        return self._exiftool_execute_lines(lines, timeout, target=target)
+
+    def _exiftool_read_lines(self, path: Path, timeout: float) -> ProcessResult | None:
+        if not self._exiftool_session_mode():
+            return None
+        options = [opt for opt in tags.read_args() if opt != "-q"]   # -q masque {ready}
+        lines = [*options, str(Path(path).absolute())]
+        return self._exiftool_execute_lines(lines, timeout)
 
     def _copy_metadata(self, source: Path, target: Path, label: str | None = None, *,
                        job: Job | None = None) -> None:
@@ -2027,24 +2481,39 @@ class ConvertWorker(BaseWorker):
             return
         source, target = Path(source).absolute(), Path(target).absolute()
         try:
-            with _exiftool_source(source) as source_arg:
-                try:
-                    argfile = tags.write_argfile(engine.metadata_copy_args(source_arg, target))
-                except (OSError, ValueError) as exc:
-                    with self._lock:
-                        self._metadata_skipped += 1
-                    self.emit_log("WARN", f"{name} : copie des métadonnées impossible ({exc}).")
-                    return
-                try:
-                    res = self.run_process(tags.write_command(self._exiftool, argfile), timeout=120.0)
-                finally:
-                    self._discard(argfile)
+            with _exiftool_source(source, cancel=self.is_cancelled) as source_arg:
+                args = engine.metadata_copy_args(source_arg, target)
+                timeout = self._write_timeout(target)
+                res = self._exiftool_write(target, args, timeout)
+                if res is None:
+                    try:
+                        argfile = tags.write_argfile(args)
+                    except (OSError, ValueError) as exc:
+                        with self._lock:
+                            self._metadata_skipped += 1
+                        self.emit_log("WARN", f"{name} : copie des métadonnées impossible ({exc}).")
+                        return
+                    try:
+                        res = self.run_process(tags.write_command(self._exiftool, argfile), timeout=timeout)
+                    finally:
+                        self._discard(argfile)
+                    if res.timed_out or res.cancelled:
+                        tags._cleanup_exiftool_temp(target)
+        except ValueError as exc:
+            with self._lock:
+                self._metadata_skipped += 1
+            self.emit_log("WARN", f"{name} : copie des métadonnées impossible ({exc}).")
+            return
+        except InterruptedError as exc:
+            raise CancelledError() from exc
         except OSError as exc:
             with self._lock:
                 self._metadata_skipped += 1
             self.emit_log("WARN", f"{name} : copie des métadonnées impossible ({exc}).")
             return
         if res.cancelled or self.is_cancelled():
+            if res.cancelled:
+                tags._cleanup_exiftool_temp(target)
             raise CancelledError()
         ok, msg = tags.parse_write_result(res.returncode, res.stdout, res.stderr)
         if ok:
@@ -2074,24 +2543,39 @@ class ConvertWorker(BaseWorker):
             return
         source, target = Path(source).absolute(), Path(target).absolute()
         try:
-            with _exiftool_source(source) as source_arg:
-                try:
-                    argfile = tags.write_argfile(engine.location_copy_args(source_arg, target))
-                except (OSError, ValueError) as exc:
-                    with self._lock:
-                        self._metadata_skipped += 1
-                    self.emit_log("WARN", f"{name} : position GPS non recopiée ({exc}).")
-                    return
-                try:
-                    res = self.run_process(tags.write_command(self._exiftool, argfile), timeout=120.0)
-                finally:
-                    self._discard(argfile)
+            with _exiftool_source(source, cancel=self.is_cancelled) as source_arg:
+                args = engine.location_copy_args(source_arg, target)
+                timeout = self._write_timeout(target)
+                res = self._exiftool_write(target, args, timeout)
+                if res is None:
+                    try:
+                        argfile = tags.write_argfile(args)
+                    except (OSError, ValueError) as exc:
+                        with self._lock:
+                            self._metadata_skipped += 1
+                        self.emit_log("WARN", f"{name} : position GPS non recopiée ({exc}).")
+                        return
+                    try:
+                        res = self.run_process(tags.write_command(self._exiftool, argfile), timeout=timeout)
+                    finally:
+                        self._discard(argfile)
+                    if res.timed_out or res.cancelled:
+                        tags._cleanup_exiftool_temp(target)
+        except ValueError as exc:
+            with self._lock:
+                self._metadata_skipped += 1
+            self.emit_log("WARN", f"{name} : position GPS non recopiée ({exc}).")
+            return
+        except InterruptedError as exc:
+            raise CancelledError() from exc
         except OSError as exc:
             with self._lock:
                 self._metadata_skipped += 1
             self.emit_log("WARN", f"{name} : position GPS non recopiée ({exc}).")
             return
         if res.cancelled or self.is_cancelled():
+            if res.cancelled:
+                tags._cleanup_exiftool_temp(target)
             raise CancelledError()
         if res.returncode == 0 and engine.location_unchanged(res.stdout):
             return                                       # source sans position : rien à recopier
@@ -2108,15 +2592,18 @@ class ConvertWorker(BaseWorker):
         """Lit les tags du fichier produit ; None si ExifTool échoue (aucune entrée inventée)."""
         if self._exiftool is None:
             return None
-        try:
-            argfile = tags.write_argfile([str(Path(path).absolute())])
-        except (OSError, ValueError) as exc:
-            _log.debug("Lecture des tags de %s impossible (%s).", path, exc)
-            return None
-        try:
-            res = self.run_process(tags.read_command(self._exiftool, argfile), timeout=120.0)
-        finally:
-            self._discard(argfile)
+        read_lines = getattr(self, "_exiftool_read_lines", None)
+        res = read_lines(Path(path), 120.0) if read_lines is not None else None
+        if res is None:
+            try:
+                argfile = tags.write_argfile([str(Path(path).absolute())])
+            except (OSError, ValueError) as exc:
+                _log.debug("Lecture des tags de %s impossible (%s).", path, exc)
+                return None
+            try:
+                res = self.run_process(tags.read_command(self._exiftool, argfile), timeout=120.0)
+            finally:
+                self._discard(argfile)
         if res.cancelled or self.is_cancelled():
             raise CancelledError()
         if res.timed_out or (res.returncode != 0 and not res.stdout.strip()):
@@ -2154,11 +2641,26 @@ class ConvertWorker(BaseWorker):
         if sidecar.has_gps and self._exiftool is not None:
             entries = self._read_entries(final)
 
+        timeout = self._write_timeout(final)
+
         def run_inject(cmd: list[str]):
-            res = self.run_process(cmd, timeout=120.0)
+            res = self.run_process(cmd, timeout=timeout)
+            if res.timed_out or res.cancelled:
+                tags._cleanup_exiftool_temp(final)
             if res.cancelled or self.is_cancelled():
                 raise CancelledError()
             return res
+
+        def session_inject(lines: list[str]):
+            res = self._exiftool_execute_lines(lines, timeout, target=final)
+            if res is None:
+                return ProcessResult(-1, "", "session ExifTool indisponible")
+            if res.cancelled or self.is_cancelled():
+                raise CancelledError()
+            return res
+
+        if self._exiftool_session_mode():
+            run_inject.session = session_inject
 
         outcome = tk.inject_sidecar(
             final, sidecar, tz=self._options.tz, entries=entries, exiftool=self._exiftool,

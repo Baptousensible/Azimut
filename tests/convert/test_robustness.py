@@ -8,6 +8,7 @@ import subprocess
 import sys
 import threading
 import time
+import tracemalloc
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -1195,8 +1196,9 @@ def test_save_manifest_refuses_oversized_without_touching_previous(tmp_path, mon
     manifest = base / engine.MANIFEST_NAME
     manifest.write_text('{"old": {}}', encoding="utf-8")
     monkeypatch.setattr(engine, "MAX_MANIFEST_BYTES", 256)
-    with pytest.raises(OSError):
+    with pytest.raises(engine.ManifestTooLargeError) as exc:
         engine.save_manifest(base, {"k": "x" * 1000}, locked=True)
+    assert isinstance(exc.value, OSError)
     assert json.loads(manifest.read_text(encoding="utf-8")) == {"old": {}}
     assert [p.name for p in base.iterdir()] == [engine.MANIFEST_NAME]
 
@@ -1236,3 +1238,128 @@ def test_convert_refuses_symlink_and_fifo_sources(tmp_path):
         with pytest.raises(OSError):
             worker._copy_file(fifo, out / "copie-tube.pdf")
         assert time.monotonic() - started < 1.0
+
+
+# ── Performance disque, manifeste et capacité (R4) ───────────────────────────
+def test_disk_shortfalls_skips_headers_for_lossy_output_with_ample_space(tmp_path, monkeypatch):
+    calls: list[Path] = []
+    monkeypatch.setattr(engine.imaging, "image_info",
+                        lambda path: calls.append(path) or ((1000, 1000), False))
+    monkeypatch.setattr(engine.shutil, "disk_usage", lambda _path: SimpleNamespace(free=10**12))
+    avif = profiles.get_profile("image_avif")
+    items = [SourceItem(tmp_path / f"a{i}.jpg", None, "image", 1000) for i in range(5)]
+    assert engine.disk_shortfalls(items, tmp_path / "out", profiles={"image": avif}) == []
+    assert calls == []
+
+
+def test_disk_shortfalls_reads_headers_when_space_is_tight(tmp_path, monkeypatch):
+    calls: list[Path] = []
+    monkeypatch.setattr(engine.imaging, "image_info",
+                        lambda path: calls.append(path) or ((100, 100), True))
+    free = 10 * 1024 * 1024
+    monkeypatch.setattr(engine.shutil, "disk_usage", lambda _path: SimpleNamespace(free=free))
+    avif = profiles.get_profile("image_avif")
+    items = [SourceItem(tmp_path / f"a{i}.jpg", None, "image", 1000) for i in range(2)]
+    out = tmp_path / "out"
+    shortfalls = engine.disk_shortfalls(items, out, profiles={"image": avif})
+    assert calls == [items[0].path, items[1].path]
+    expected_required = 2 * 65_536 + engine.DISK_MARGIN + 4 * (100 * 100 * 4)
+    assert shortfalls == [(out, expected_required, free)]
+
+
+def test_manifest_json_is_compact_and_roundtrips(tmp_path):
+    data = {f"f{i:04d}.bin": {"dest_size": i} for i in range(1005)}
+    data["caf\ud800"] = {"dest_size": 1}
+    old = json.dumps(data, indent=2, sort_keys=True, ensure_ascii=True)
+    new = engine._encode_manifest_json(data)
+    assert json.loads(new) == json.loads(old)
+    assert "\n" not in new and ": " not in new and ", " not in new
+    base = tmp_path / "out"
+    base.mkdir()
+    engine.save_manifest(base, data, locked=True)
+    raw = (base / engine.MANIFEST_NAME).read_text(encoding="utf-8")
+    assert raw == new and json.loads(raw) == json.loads(old)
+
+
+def test_load_manifest_does_not_preallocate_max_bytes(tmp_path):
+    base = tmp_path / "out"
+    base.mkdir()
+    path = base / engine.MANIFEST_NAME
+    data = {f"f{i}": {"dest_size": i} for i in range(500)}
+    path.write_text(json.dumps(data), encoding="utf-8")
+    engine.load_manifest(base)                                  # imports et warm-up
+    tracemalloc.start()
+    try:
+        loaded = engine.load_manifest(base)
+        _current, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert loaded == data
+    assert peak < 2 * 1024 * 1024
+
+
+def test_worker_manifest_overflow_marks_base_full(qapp, tmp_path, monkeypatch):
+    from azimut.modules.convert.workers import ConvertWorker
+
+    out = tmp_path / "out"
+    out.mkdir()
+    source = tmp_path / "a.jpg"
+    source.write_bytes(b"source")
+    profile = profiles.get_profile("image_jpeg")
+    item = SourceItem(source, None, "image", source.stat().st_size)
+    dest = out / "a.jpg"
+    dest.write_bytes(b"out")
+    job = Job(0, item, profile, dest=dest, final=dest, state=engine.STATE_DONE, output_base=out)
+    worker = ConvertWorker([], {"image": profile}, out, Path("ffmpeg"), Path("ffprobe"), ALL_ENC)
+    logs: list[tuple[str, str]] = []
+    worker.log.connect(lambda level, text: logs.append((level, text)))
+    monkeypatch.setattr(engine, "MAX_MANIFEST_BYTES", 128)
+    worker._save_manifests([job], {out: {}}, only_job=job)
+    assert out in worker._manifest_full_bases
+    assert not (out / engine.MANIFEST_NAME).exists()
+    assert any(level == "ERR" and "saturé" in text for level, text in logs)
+
+
+def test_worker_warns_on_manifest_capacity_and_stops_following_jobs(qapp, tmp_path, monkeypatch):
+    from azimut.modules.convert.workers import ConvertOptions, ConvertWorker
+
+    out = tmp_path / "out"
+    out.mkdir()
+    src = tmp_path / "in"
+    src.mkdir()
+    profile = profiles.get_profile("image_jpeg")
+    jobs: list[Job] = []
+    for i in range(30):
+        source = src / f"img{i}.jpg"
+        source.write_bytes(b"x")
+        jobs.append(Job(i, SourceItem(source, src, "image", 1), profile,
+                        dest=out / f"img{i}.jpg", output_base=out))
+    converted: list[int] = []
+
+    class Fake(ConvertWorker):
+        def _convert_one(self, job):
+            converted.append(job.index)
+            job.dest.write_bytes(b"out")
+            job.final = job.dest
+            self._set_state(job, engine.STATE_DONE, 100)
+            return "ok"
+
+        def _verify(self, jobs):
+            return 0
+
+        def _write_problems(self, jobs):
+            return None
+
+    monkeypatch.setattr(engine, "plan_jobs", lambda *a, **k: jobs)
+    monkeypatch.setattr(engine, "MAX_MANIFEST_BYTES", 1024)
+    logs: list[tuple[str, str]] = []
+    worker = Fake([j.item for j in jobs], {"image": profile}, out, Path("ffmpeg"), Path("ffprobe"),
+                  ALL_ENC, options=ConvertOptions(memory_guard=False))
+    worker.log.connect(lambda level, text: logs.append((level, text)))
+    worker.do_work()
+    assert any(level == "WARN" and "Manifeste de reprise volumineux" in text for level, text in logs)
+    assert converted == list(range(25))                 # le lot périodique de 25 déclenche le refus
+    assert any(level == "ERR" and "saturé" in text for level, text in logs)
+    assert out in worker._manifest_full_bases
+    assert all(job.state == engine.STATE_ERROR for job in jobs[25:])
+    assert not (out / engine.MANIFEST_NAME).exists()

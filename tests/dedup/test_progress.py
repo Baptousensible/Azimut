@@ -76,3 +76,30 @@ def test_scan_worker_emits_one_global_scale(qapp, tmp_path, monkeypatch):
     for phase in (PHASE_QUICK, PHASE_FULL, PHASE_VISUAL):
         worker.emit_progress(10, 10, phase)          # fin de phase : toujours émise
     assert seen == [(35, 100), (65, 100), (90, 100)]
+
+
+def test_enter_folder_locks_deduplique_avant_path_key(monkeypatch):
+    import contextlib
+    from contextlib import ExitStack
+
+    from azimut.modules.dedup import workers as dedup_workers
+
+    calls: list[tuple[str, bool]] = []
+    locked: list[Path] = []
+
+    def fake_path_key(path, resolve=False):
+        calls.append((str(path), resolve))
+        return f"key-{path}"
+
+    @contextlib.contextmanager
+    def fake_lock(path):
+        locked.append(Path(path))
+        yield
+
+    monkeypatch.setattr(dedup_workers, "path_key", fake_path_key)
+    monkeypatch.setattr(dedup_workers, "folder_lock", fake_lock)
+    roots = [Path("/b"), Path("/a"), *([Path("/a")] * 10_000)]
+    with ExitStack() as stack:
+        dedup_workers._enter_folder_locks(stack, roots)
+    assert len(calls) == 2
+    assert locked == [Path("/a"), Path("/b")]

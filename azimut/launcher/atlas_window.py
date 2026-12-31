@@ -474,10 +474,15 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         sans quoi « Azimut » restait figé quand le reste de l'interface grandissait.
         """
         size = max(1, round(size * system_text_scale()))
-        if size == self._title_size:
+        font = brand_font(size)
+        current = self.title_label.font()
+        if (size == self._title_size and current.family() == font.family()
+                and current.pixelSize() == font.pixelSize() and current.weight() == font.weight()):
             return
         self._title_size = size
-        self.title_label.setFont(brand_font(size))
+        # Une repose de la feuille de style rend parfois au libellé la police de sa
+        # construction : comparer la police réelle, pas seulement la taille voulue.
+        self.title_label.setFont(font)
         # Sans ce minimum, la politique « Maximum » du libellé le laisse à son ancienne
         # largeur et « Azimut » est rogné après une augmentation du zoom.
         # Le minimum est remis à zéro avant d'être relu : Qt élargit le sizeHint de la

@@ -462,7 +462,8 @@ def test_cancel_stops_without_touching_remaining_files(tmp_path):
     stop = {"v": False}
 
     def progress(done, total, label):
-        stop["v"] = True
+        if done >= 1:
+            stop["v"] = True
 
     report = apply_groups(groups, ApplyOptions(MODE_DELETE), Hooks(cancel=lambda: stop["v"], progress=progress))
     assert report.cancelled and report.moved == 1
@@ -1454,3 +1455,201 @@ def test_dedup_double_click_revalidates_symlink_target(tmp_path, monkeypatch):
     link.symlink_to(real)
     dedup_window.DedupWindow._on_double_click(fake, Index(item))
     assert opened[-1].resolve() == real.resolve()
+
+
+def test_quarantine_prehash_par_lot_natif_et_journal_identique(tmp_path, monkeypatch):
+    from azimut.core import native
+
+    if os.name != "posix" or native.load() is None:
+        pytest.skip("préhachage POSIX avec extension native")
+    _a, b, groups = make_scene(tmp_path)
+    expected = {full_digest(b / "copie_one.bin"), full_digest(b / "deep" / "dir" / "copie_two.bin")}
+    calls: list[tuple[str, int]] = []
+    real_batch = native.digest_batch
+
+    def spy(paths, mode, sizes=None, **kwargs):
+        calls.append((mode, len(paths)))
+        return real_batch(paths, mode, sizes, **kwargs)
+
+    monkeypatch.setattr(native, "digest_batch", spy)
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    assert report.moved == 2 and report.errors == 0
+    assert calls == [("full", 2)]
+    rows = read_journal(report.journal)
+    assert len(rows) == 2 and {row["empreinte"] for row in rows} == expected
+
+
+def test_quarantine_prehash_decoupe_par_lots(tmp_path, monkeypatch):
+    from azimut.core import native
+
+    if os.name != "posix" or native.load() is None:
+        pytest.skip("préhachage POSIX avec extension native")
+    _a, _b, groups = make_scene(tmp_path)
+    calls: list[tuple[str, int]] = []
+    real_batch = native.digest_batch
+
+    def spy(paths, mode, sizes=None, **kwargs):
+        calls.append((mode, len(paths)))
+        return real_batch(paths, mode, sizes, **kwargs)
+
+    monkeypatch.setattr(native, "digest_batch", spy)
+    monkeypatch.setattr(actions, "QUARANTINE_PREHASH_FILES", 1)
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    assert report.moved == 2
+    assert calls == [("full", 1), ("full", 1)]
+
+
+def test_quarantine_prehash_respecte_la_borne_octets(tmp_path, monkeypatch):
+    from azimut.core import native
+
+    if os.name != "posix" or native.load() is None:
+        pytest.skip("préhachage POSIX avec extension native")
+    _a, _b, groups = make_scene(tmp_path)
+    calls: list[tuple[str, int]] = []
+    real_batch = native.digest_batch
+
+    def spy(paths, mode, sizes=None, **kwargs):
+        calls.append((mode, len(paths)))
+        return real_batch(paths, mode, sizes, **kwargs)
+
+    monkeypatch.setattr(native, "digest_batch", spy)
+    monkeypatch.setattr(actions, "QUARANTINE_PREHASH_BYTES", 400)
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    assert report.moved == 2 and report.errors == 0
+    assert calls == []
+
+
+def test_quarantine_prehash_natif_en_echec_log_warn_et_repli(tmp_path, monkeypatch):
+    from azimut.core import native
+
+    if os.name != "posix" or native.load() is None:
+        pytest.skip("préhachage POSIX avec extension native")
+    _a, b, groups = make_scene(tmp_path)
+    expected = {full_digest(b / "copie_one.bin"), full_digest(b / "deep" / "dir" / "copie_two.bin")}
+
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("extension en panne")
+
+    monkeypatch.setattr(native, "digest_batch", broken)
+    logs: list[tuple[str, str]] = []
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path),
+                          Hooks(log=lambda level, text: logs.append((level, text))))
+    assert report.moved == 2 and report.errors == 0
+    assert len([text for level, text in logs if level == "WARN" and "Préhachage" in text]) == 1
+    assert {row["empreinte"] for row in read_journal(report.journal)} == expected
+
+
+def test_quarantine_rehache_si_source_modifiee_apres_prehachage(tmp_path, monkeypatch):
+    import hashlib
+
+    from azimut.core import native
+
+    if os.name != "posix" or native.load() is None:
+        pytest.skip("préhachage POSIX avec extension native")
+    _a, b, groups = make_scene(tmp_path)
+    doomed = b / "copie_one.bin"
+    st = doomed.stat()
+    new_data = b"2" * 500
+    real_batch = native.digest_batch
+
+    def spy(paths, mode, sizes=None, **kwargs):
+        result = real_batch(paths, mode, sizes, **kwargs)
+        if mode == "full" and any(Path(p) == doomed for p in paths):
+            doomed.write_bytes(new_data)
+            os.utime(doomed, ns=(st.st_atime_ns, st.st_mtime_ns))
+        return result
+
+    monkeypatch.setattr(native, "digest_batch", spy)
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    assert report.moved == 2 and report.errors == 0
+    row = next(r for r in read_journal(report.journal)
+               if Path(r["chemin_original"]).name == "copie_one.bin")
+    assert int(row["taille"]) == len(new_data)
+    assert row["empreinte"] == hashlib.blake2b(new_data, digest_size=32).hexdigest()
+
+
+def test_apply_announce_le_fichier_courant_avant_le_travail(tmp_path, monkeypatch):
+    _a, _b, groups = make_scene(tmp_path)
+    seen: list[tuple[int, int, str]] = []
+    observed: list[tuple[str, list[tuple[int, int, str]]]] = []
+    real_check = actions.check_item
+
+    def check_spy(*args, **kwargs):
+        item = args[1] if len(args) > 1 else kwargs["item"]
+        observed.append((item.path.name, list(seen)))
+        return real_check(*args, **kwargs)
+
+    monkeypatch.setattr(actions, "check_item", check_spy)
+    report = apply_groups(groups, ApplyOptions(MODE_DELETE),
+                          Hooks(progress=lambda d, t, label: seen.append((d, t, label))))
+    assert report.moved == 2 and len(observed) == 2
+    for index, (name, events) in enumerate(observed):
+        assert (index, 2, name) in events
+
+
+def test_undo_announce_le_fichier_courant_avant_le_travail(tmp_path, monkeypatch):
+    _a, _b, groups = make_scene(tmp_path)
+    report = apply_groups(groups, ApplyOptions(MODE_QUARANTINE, quarantine_parent=tmp_path))
+    seen: list[tuple[int, int, str]] = []
+    during: list[tuple[str, list[tuple[int, int, str]]]] = []
+    real_digest = actions.full_digest
+
+    def spy(path, *args, **kwargs):
+        during.append((Path(path).name, list(seen)))
+        return real_digest(path, *args, **kwargs)
+
+    monkeypatch.setattr(actions, "full_digest", spy)
+    result = undo_journal(report.journal, Hooks(progress=lambda d, t, label: seen.append((d, t, label))))
+    assert result.restored == 2
+    assert {name for name, _events in during} == {"copie_one.bin", "copie_two.bin"}
+    for name, events in during:
+        assert any(done < 2 and total == 2 and label == name for done, total, label in events)
+
+
+def test_bounded_journal_lines_equivaut_a_l_ancien_parcours():
+    import random
+
+    def reference(lines):
+        chars = 0
+        commas = 0
+        in_quotes = False
+        for line in lines:
+            chars += len(line)
+            index = 0
+            while index < len(line):
+                char = line[index]
+                if char == '"':
+                    if in_quotes and index + 1 < len(line) and line[index + 1] == '"':
+                        index += 2
+                        continue
+                    in_quotes = not in_quotes
+                elif char == "," and not in_quotes:
+                    commas += 1
+                index += 1
+            if chars > actions.MAX_JOURNAL_LINE_CHARS:
+                raise ValueError("Journal invalide : ligne trop longue.")
+            if commas >= actions.MAX_JOURNAL_FIELDS:
+                raise ValueError("Journal invalide : trop de champs sur une ligne.")
+            if not in_quotes:
+                chars = 0
+                commas = 0
+            yield line
+
+    rng = random.Random(1234)
+    alphabet = ['"', ",", "a", "\n"]
+    for _trial in range(250):
+        chunks = ["".join(rng.choice(alphabet) for _ in range(rng.randrange(0, 25)))
+                  for _ in range(rng.randrange(1, 7))]
+        results = []
+        for fn in (reference, actions._bounded_journal_lines):
+            try:
+                results.append(("ok", list(fn(chunks))))
+            except Exception as exc:      # noqa: BLE001 - comparaison d'erreurs volontaire
+                results.append((type(exc), str(exc)))
+        assert results[0] == results[1], chunks
+
+
+def test_clean_text_encode_d_abord_garde_les_surrogates():
+    assert actions._clean_text("nom-é.txt") == "nom-é.txt"
+    assert actions._clean_text("a\ud800b") == "a\ufffdb"
+    assert actions._clean_text("\udcff") == "\ufffd"

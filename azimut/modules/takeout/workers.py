@@ -117,11 +117,13 @@ class AnalyzeWorker(BaseWorker):                          # pas besoin d'ExifToo
             self._base_done += len(part.items)
             self._base_total += len(part.items)
         if self._files:
-            self.check_cancelled()
-            missing = [f for f in self._files if not f.exists()]
-            for path in missing:
-                self.emit_log("WARN", f"Fichier introuvable : {path}")
-            present = [f for f in self._files if f.exists()]
+            present: list[Path] = []
+            for path in self._files:
+                self.check_cancelled()
+                if path.exists():
+                    present.append(path)
+                else:
+                    self.emit_log("WARN", f"Fichier introuvable : {path}")
             part = eng.analyze_selected(present, cancel=self.is_cancelled, progress=self._on_progress)
             self.check_cancelled()
             total.items += part.items
@@ -225,6 +227,7 @@ class ApplyWorker(ExifToolWorker):
                     if aborted:
                         break
         finally:
+            self.emit_status(self.tr("Enregistrement de l'annulation…"))
             key = self._save_undo(records, lock_roots)
             self.set_summary(QT_TRANSLATE_NOOP(
                 "ApplyWorker", "{ok} fichier(s) mis à jour, {errors} erreur(s)"),

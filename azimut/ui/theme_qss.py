@@ -48,6 +48,9 @@ QLabel#OptionGroupTitle { color: $muted; font-weight: 600; font-size: $caption_s
 /* Cartes de contenu : surface opaque ; le verre reste au chrome (en-tête, onglets, menus). */
 QFrame#ContentCard { background-color: $surface; border: 1px solid $border; border-radius: 8px; }
 QFrame#ContentCard QLabel#CardTitle { font-weight: 500; }
+/* Titres des sections dans les pages à onglets (Préférences, Conseils) : un cran plus affirmés. */
+QStackedWidget#PreferencesStack QLabel#CardTitle,
+QScrollArea#TipsScroll QLabel#CardTitle { font-weight: 600; }
 QLabel#ModuleName { font-size: $module_title_size; font-weight: 500; }
 QFrame#ContentCard[interactive="true"]:hover { background-color: $surface_sunken; border-color: $focus; }
 QFrame#ContentCard:focus[keyboardFocus="true"] { border-color: $focus; }
@@ -99,7 +102,8 @@ QPushButton#AtlasPageButton:focus[keyboardFocus="true"] { border-color: $focus; 
 QPushButton#AtlasPageButton:disabled { background: transparent; border-color: transparent; color: $muted; }
 QPushButton:disabled, QPushButton[kind]:disabled { background: $surface_alt; color: $muted;
                                                    border-color: $border; }
-QPushButton[kind="ghost"]:disabled { background: transparent; color: $muted; }
+QPushButton[kind="ghost"]:disabled { background: transparent; color: $muted;
+                                       border-color: transparent; }
 /* CTA des cartes en verre (boutons « Ouvrir » de l'Atlas) : libellé accentué dans les
    deux thèmes, avec une teinte lisible sur la carte et au survol. */
 QFrame#ContentCard[glass="true"] QPushButton:enabled { color: $card_cta; }
@@ -473,9 +477,10 @@ QSpinBox, QDoubleSpinBox {
 QLineEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover, QComboBox:hover {
     border-top: 1px solid $muted; border-left: 1px solid $muted;
     border-right: 1px solid $muted; border-bottom: 1px solid $muted; }
-QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {
-    border-top: 1px solid $focus; border-left: 1px solid $focus;
-    border-right: 1px solid $focus; border-bottom: 1px solid $focus; }
+QLineEdit:focus {
+    border: 2px solid $focus; padding: $field_pad_v $field_pad_h; }
+QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {
+    border: 2px solid $focus; padding: $field_pad_v $p32 $field_pad_v $field_pad_h; }
 QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QComboBox:disabled {
     color: $muted; background: $neu_inset; border: 1px solid $neu_border; }
 QSpinBox::up-button, QDoubleSpinBox::up-button {

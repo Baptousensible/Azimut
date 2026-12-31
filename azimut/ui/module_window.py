@@ -1,7 +1,6 @@
 """Fenêtre de base commune à tous les modules : en-tête, barre d'outils, journal, historique, progression."""
 from __future__ import annotations
 
-import html
 import os
 import sys
 import time
@@ -16,7 +15,6 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QApplication,
-    QDialogButtonBox,
     QDockWidget,
     QHBoxLayout,
     QLabel,
@@ -45,12 +43,13 @@ from azimut.ui.about import about_html
 from azimut.ui.action_morph import ActionMorphOverlay
 from azimut.ui.controls import CountdownButton, HoldConfirmButton
 from azimut.ui.flow_layout import FlowLayout
-from azimut.ui.glass import AuroraWindowMixin, GlassDialog, GlassFrame, LiquidButton
+from azimut.ui.glass import AuroraWindowMixin, GlassFrame, LiquidButton
+from azimut.ui.help_popover import HelpPopover
 from azimut.ui.notification import notify_window
 from azimut.ui.preferences_dialog import PreferencesDialog, source_labels
 from azimut.ui.updates_ui import UpdateController, ensure_update_controller
 from azimut.ui.theme import (
-    FILLED_BUTTON_KINDS, ThemeManager, connect_theme, ink_on, repolish, scaled, token,
+    FILLED_BUTTON_KINDS, ThemeManager, busy_cursor, connect_theme, ink_on, repolish, scaled, token,
 )
 from azimut.ui.widgets import Column, DataTable, ImportProgress, LiquidProgressBar, LogPanel, StatusChip, plain_tooltip
 
@@ -245,6 +244,8 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         self.log_button.setCheckable(True)
         self.help_button = self._make_button(self.tr("Aide"), self._show_help, "ghost", "F1",
                                              self.tr("Aide et raccourcis"))
+        # Le bouton reste enfoncé tant que l'infobulle d'aide est ouverte.
+        self.help_button.setCheckable(True)
         top.addWidget(self.log_button, 0, Qt.AlignmentFlag.AlignTop)
         top.addWidget(self.help_button, 0, Qt.AlignmentFlag.AlignTop)
         hl.addLayout(top)
@@ -366,7 +367,10 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         self.run_button.set_before_countdown(self.before_run)
         self.run_button.countdownStarted.connect(self._on_countdown_started)
         self.run_button.countdownCancelled.connect(self._on_countdown_cancelled)
-        self.run_button.countdownFinished.connect(self._on_countdown_finished)
+        self.run_button.countdownFinished.connect(partial(self._after_countdown_finished, self.run_button))
+        # Branché après l'action elle-même : le contrôle du décompte n'a lieu qu'une
+        # fois l'action revenue, même si elle traite des événements (curseur d'attente).
+        self.run_button.clicked.connect(partial(self._on_countdown_clicked, self.run_button))
         QShortcut(QKeySequence("Ctrl+Enter"), self, activated=lambda: self.run_button.click())
         # Échap annule aussi le décompte en cours : le bouton Annuler est masqué
         # pendant la capsule, son raccourci habituel ne serait pas actif.
@@ -731,7 +735,10 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         self._extra_countdown_buttons.append(button)
         button.countdownStarted.connect(partial(self._on_action_countdown_started, button))
         button.countdownCancelled.connect(partial(self._on_action_countdown_cancelled, button))
-        button.countdownFinished.connect(partial(self._on_action_countdown_finished, button))
+        button.countdownFinished.connect(partial(self._after_countdown_finished, button))
+        # Branché après l'action elle-même, comme pour Démarrer : rien ne referme la
+        # capsule pendant que l'action traite des événements (curseur d'attente).
+        button.clicked.connect(partial(self._on_countdown_clicked, button))
 
     def set_run_label(self, text: str) -> None:
         self._set_text_keep_shortcut(self.run_button, text)
@@ -915,11 +922,12 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
             return
         if self._cancel_requested:
             return
-        self._cancel_requested = True
-        worker.cancel()
-        self.log_panel.append_log("WARN", self.tr("Annulation demandée…"))
-        self._update_buttons()
-        self._action_morph.on_cancel_requested()
+        with busy_cursor():
+            self._cancel_requested = True
+            worker.cancel()
+            self.log_panel.append_log("WARN", self.tr("Annulation demandée…"))
+            self._update_buttons()
+            self._action_morph.on_cancel_requested()
 
     def _on_worker_progress(self, done: int, total: int, _label: str = "") -> None:
         if total <= 0:
@@ -1171,9 +1179,16 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         self._update_buttons()
         self._action_morph.on_countdown_cancelled()
 
-    def _on_countdown_finished(self) -> None:
+    def _after_countdown_finished(self, button: CountdownButton) -> None:
+        """Décompte fini : met les boutons à jour, sans refermer la capsule trop tôt."""
         self._update_buttons()
-        QTimer.singleShot(0, partial(self._revert_countdown_if_idle, self.run_button))
+        if not button.isEnabled():
+            # Bouton désactivé avant l'émission de clicked : personne ne refermera la capsule.
+            QTimer.singleShot(0, partial(self._revert_countdown_if_idle, button))
+
+    def _on_countdown_clicked(self, button: CountdownButton, _checked: bool = False) -> None:
+        """Le décompte a lancé l'action : referme la capsule si aucun traitement n'a suivi."""
+        QTimer.singleShot(0, partial(self._revert_countdown_if_idle, button))
 
     def _on_action_countdown_started(self, button: CountdownButton) -> None:
         if self.run_button.is_counting_down():
@@ -1185,10 +1200,6 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
     def _on_action_countdown_cancelled(self, button: CountdownButton) -> None:
         self._update_buttons()
         self._action_morph.on_countdown_cancelled(button)
-
-    def _on_action_countdown_finished(self, button: CountdownButton) -> None:
-        self._update_buttons()
-        QTimer.singleShot(0, partial(self._revert_countdown_if_idle, button))
 
     def _revert_countdown_if_idle(self, button: QPushButton) -> None:
         """Le décompte a fini sans lancer de traitement : la capsule se referme."""
@@ -1235,6 +1246,13 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
                 and not getattr(self, "_update_check_scheduled", False)):
             self._update_check_scheduled = True
             QTimer.singleShot(10_000, self._check_updates_quietly)
+
+    def hideEvent(self, event) -> None:  # noqa: N802 - API Qt
+        """Referme l'infobulle d'aide quand le module quitte son onglet."""
+        popover = getattr(self, "_help_popover", None)
+        if isinstance(popover, HelpPopover) and not popover._closed:
+            popover.close_immediately()
+        super().hideEvent(event)
 
     def event(self, event: QEvent) -> bool:  # noqa: N802 - API Qt
         """Le zoom suit l'écran : Qt prévient à l'affichage et à chaque changement d'écran."""
@@ -1316,63 +1334,33 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
             entries.append((self._shortcut_text("F11"), self.tr("Plein écran")))
         return entries
 
-    def _build_help_dialog(self) -> GlassDialog:
-        dlg = GlassDialog(self)
-        dlg.setWindowTitle(self.tr("Aide — {name}").format(name=self.spec.name))
-        lay = QVBoxLayout(dlg)
-        lay.setContentsMargins(18, 18, 18, 18)
-        lay.setSpacing(10)
-        title = QWidget()
-        title_row = QHBoxLayout(title)
-        title_row.setContentsMargins(0, 0, 0, 0)
-        title_row.setSpacing(10)
-        if icons.available(self.spec.icon):
-            logo = QLabel()
-            logo.setPixmap(icons.pixmap(self.spec.icon, 24, "muted"))
-            title_row.addWidget(logo)
-            heading = QLabel(self.spec.name)
-        else:                                              # texte ou emoji de repli
-            heading = QLabel(f"{self.spec.icon}\u00a0\u00a0{self.spec.name}")
-        heading.setObjectName("ModuleName")
-        heading.setTextFormat(Qt.TextFormat.PlainText)
-        title_row.addWidget(heading)
-        title_row.addStretch(1)
-        tagline = QLabel(QCoreApplication.translate("Modules", self.spec.tagline))
-        tagline.setWordWrap(True)
-        version = QLabel(self.tr("{app} · version {version}").format(app=APP_NAME, version=__version__))
-        version.setProperty("role", "muted")
-        rows = "".join(f"<tr><td><b>{html.escape(k)}</b>&nbsp;&nbsp;&nbsp;</td><td>{html.escape(v)}</td></tr>"
-                       for k, v in self._help_shortcuts())
-        shortcut_label = QLabel(f"<p><b>{html.escape(self.tr('Raccourcis clavier'))}</b></p>"
-                                f"<table cellspacing='4'>{rows}</table>")
-        shortcut_label.setTextFormat(Qt.TextFormat.RichText)
-        for w in (title, tagline, version, shortcut_label):
-            lay.addWidget(w)
-        box = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        box.button(QDialogButtonBox.StandardButton.Close).setText(self.tr("Fermer"))
+    def _build_help_popover(self) -> HelpPopover:
+        """Construit l'infobulle d'aide, ancrée au bouton « Aide » du module."""
         target = self._help_tips_target()
+        popover = HelpPopover(
+            self.centralWidget() or self,
+            anchor=getattr(self, "help_button", None),
+            icon_name=self.spec.icon,
+            title=self.tr("Aide — {name}").format(name=self.spec.name),
+            tagline=QCoreApplication.translate("Modules", self.spec.tagline),
+            version=self.tr("{app} · version {version}").format(app=APP_NAME, version=__version__),
+            shortcuts_title=self.tr("Raccourcis clavier"),
+            shortcuts=self._help_shortcuts(),
+        )
         if target is not None:
-            section, title = target
-            tips_button = box.addButton(
-                self.tr("Ouvrir les conseils : {section}").format(section=title),
-                QDialogButtonBox.ButtonRole.ActionRole)
-            tips_button.setObjectName("HelpTipsButton")
-            tips_button.setProperty("kind", "secondary")
-            tips_button.setAutoDefault(False)
-            tips_button.clicked.connect(
-                lambda _checked=False, help_dialog=dlg, index=section:
-                self._help_open_tips(help_dialog, index))
-        box.rejected.connect(dlg.reject)
-        lay.addWidget(box)
-        return dlg
+            section, section_title = target
+            popover.set_tips_action(
+                self.tr("Ouvrir les conseils : {section}").format(section=section_title),
+                lambda p=popover, index=section: self._help_open_tips(p, index))
+        return popover
 
     def _help_tips_target(self) -> tuple[int, str] | None:
         """Section de Conseils à proposer dans l'aide : (index, titre traduit), ou None."""
         return None
 
-    def _help_open_tips(self, dialog: GlassDialog, section: int) -> None:
+    def _help_open_tips(self, popover: HelpPopover, section: int) -> None:
         """Referme l'aide et ouvre la section de Conseils demandée."""
-        dialog.accept()
+        popover.close_immediately()
         self._open_tips_section(section)
 
     def _open_tips_section(self, section: int) -> None:
@@ -1394,11 +1382,33 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
             dialog.deleteLater()
 
     def _show_help(self) -> None:
-        dialog = self._build_help_dialog()
-        try:
-            dialog.exec()
-        finally:
-            dialog.deleteLater()
+        """Ouvre ou referme l'infobulle d'aide, sans fenêtre séparée."""
+        button = getattr(self, "help_button", None)
+        popover = getattr(self, "_help_popover", None)
+        if isinstance(popover, HelpPopover) and not popover._closed:
+            if popover.is_open():
+                popover.close_persistent()
+                if button is not None:
+                    button.setChecked(False)
+                return
+            # Fermeture animée en cours : on la termine pour rouvrir aussitôt.
+            popover.close_immediately()
+        popover = self._build_help_popover()
+        self._help_popover = popover
+        popover.closed.connect(partial(self._on_help_popover_closed, popover))
+        popover.show()
+        popover.raise_()
+        popover.play_open()
+        if button is not None:
+            button.setChecked(True)
+
+    def _on_help_popover_closed(self, popover: HelpPopover) -> None:
+        """Une fois l'infobulle refermée, le bouton « Aide » reprend son état repos."""
+        if getattr(self, "_help_popover", None) is popover:
+            self._help_popover = None
+        button = getattr(self, "help_button", None)
+        if button is not None:
+            button.setChecked(False)
 
     # ── Plein écran simple (modules sans mise en page concentrée) ──────────
     def _install_basic_focus_shortcut(self) -> None:

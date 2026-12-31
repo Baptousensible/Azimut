@@ -33,7 +33,7 @@ from azimut.ui.fonts import ui_font
 from azimut.ui.theme import connect_theme, scaled, token
 from azimut.ui.widgets import OPENABLE_EXTS, StatusChip, plain_tooltip
 from azimut.modules.scope.tree_model import (  # noqa: F401 - API historique
-    _signed, COL_NAME, COL_A, COL_B, COL_DELTA, COL_STATE, STATE_ROLE, FOLDER_ROLE, IS_FOLDER_ROLE, KIND_ROLE, COUNTS_ROLE, PRESENT_ROLE, COUNT_ROLE, IS_CATEGORY_ROLE, FILE_ROLE, ITEM_KEY_ROLE, AUDITED_ROLE, FILES_LOADED_ROLE, PLACEHOLDER_ROLE, FILE_PATH_ROLE, NAV_KEY_ROLE, DisplayRole, _STATE_STYLE, _STATE_HINT, _STATE_TEXT, _KIND_META, _kind_label, _kind_icon, _num, _fold, _sort_key, _plural, _folders, _files, _side_detail, _kind_side_detail, _side_tooltip, _delta, _mix, _line_is_flagged, _difference_paths, _nav_folder_key, _nav_kind_key, _nav_file_key, _folder_ancestors, _placeholder_item, _hover_veil, _Node, _NavTarget, _build_nodes, _sort_children, _file_matches, _folder_has_file_match, _kind_has_file_match, _file_row_matches, _visible_kind_rows, _visible_file_rows, _node_matches, _filter_nodes, _renumber, _walk, _CompareModel, _KindModel, _delegate_rtl, _KindDelegate, _ActivatableTreeView, _KindTreeView,
+    _signed, COL_NAME, COL_A, COL_B, COL_DELTA, COL_STATE, STATE_ROLE, FOLDER_ROLE, IS_FOLDER_ROLE, KIND_ROLE, COUNTS_ROLE, PRESENT_ROLE, COUNT_ROLE, IS_CATEGORY_ROLE, FILE_ROLE, ITEM_KEY_ROLE, AUDITED_ROLE, FILES_LOADED_ROLE, PLACEHOLDER_ROLE, FILE_PATH_ROLE, NAV_KEY_ROLE, DisplayRole, _STATE_STYLE, _STATE_HINT, _STATE_TEXT, _KIND_META, _kind_label, _kind_icon, _num, _fold, _sort_key, _plural, _folders, _files, _side_detail, _kind_side_detail, _side_tooltip, _delta, _mix, _line_is_flagged, _difference_paths, _nav_folder_key, _nav_kind_key, _nav_file_key, _folder_ancestors, _placeholder_item, _hover_veil, _AUTO_FILE_BUDGET, _Node, _NavTarget, _build_nodes, _sort_children, _file_matches, _folder_has_file_match, _kind_has_file_match, _file_row_matches, _visible_kind_rows, _visible_file_rows, _node_matches, _filter_nodes, _renumber, _walk, _KindModel, _delegate_rtl, _KindDelegate, _ActivatableTreeView, _KindTreeView,
 )
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -44,12 +44,18 @@ class _SideModel(QStandardItemModel):
 
     def __init__(self, side: str, cmp: eng.Comparison, roots: list[_Node],
                  only_differences: bool = False, parent: QWidget | None = None,
-                 needle: str = "") -> None:
+                 needle: str = "",
+                 file_rows_cache: dict | None = None,
+                 kind_rows_cache: dict | None = None,
+                 category_tips: dict | None = None) -> None:
         super().__init__(parent)
         self._side = side
         self._cmp = cmp
         self._only_differences = bool(only_differences)
         self._needle = needle
+        self._file_rows_cache = file_rows_cache if file_rows_cache is not None else {}
+        self._kind_rows_cache = kind_rows_cache if kind_rows_cache is not None else {}
+        self._category_tips = category_tips if category_tips is not None else {}
         self._folder_items: dict[str, QStandardItem] = {}
         self._category_items: dict[str, QStandardItem] = {}
         self._items: dict[str, QStandardItem] = {}
@@ -78,13 +84,17 @@ class _SideModel(QStandardItemModel):
                 self._items[current.folder] = item
                 container = item
             # Même ordre que l'explorateur : familles et fichiers avant les sous-dossiers.
+            categories: list[QStandardItem] = []
             for kind_row in _visible_kind_rows(self._cmp, current.folder, self._only_differences,
-                                               self._needle, current.row):
+                                               self._needle, current.row,
+                                               cache=self._kind_rows_cache):
                 category = self._category_item(kind_row)
-                container.appendRow(category)
+                categories.append(category)
                 key = self._category_key(current.folder, kind_row.kind)
                 self._items[key] = category
                 self._category_items[key] = category
+            if categories:
+                container.appendRows(categories)
             for child in reversed(current.children):
                 stack.append((container, child, True))
 
@@ -139,11 +149,16 @@ class _SideModel(QStandardItemModel):
         key = _nav_kind_key(row.folder, row.kind)
         item.setData(key, NAV_KEY_ROLE)
         self._nav_items[key] = item
-        details_a = _kind_side_detail(self._cmp.a, row.folder, row.present_a, row.count_a)
-        details_b = _kind_side_detail(self._cmp.b, row.folder, row.present_b, row.count_b)
-        item.setToolTip(plain_tooltip(
-            QCoreApplication.translate("ScopeTree", "MÈRE : {details}\nFILLE : {details2}")
-            .format(details=details_a, details2=details_b)))
+        tip_key = (row.folder, row.kind)
+        tip = self._category_tips.get(tip_key)
+        if tip is None:
+            details_a = _kind_side_detail(self._cmp.a, row.folder, row.present_a, row.count_a)
+            details_b = _kind_side_detail(self._cmp.b, row.folder, row.present_b, row.count_b)
+            tip = plain_tooltip(
+                QCoreApplication.translate("ScopeTree", "MÈRE : {details}\nFILLE : {details2}")
+                .format(details=details_a, details2=details_b))
+            self._category_tips[tip_key] = tip
+        item.setToolTip(tip)
         # Les noms sont construits au premier dépliage de la famille (voir load_files).
         has_files = bool(self._cmp.a.file_names.get(row.folder, {}).get(row.kind)
                          or self._cmp.b.file_names.get(row.folder, {}).get(row.kind))
@@ -216,13 +231,35 @@ class _SideModel(QStandardItemModel):
             item.removeRow(0)
         folder = str(item.data(FOLDER_ROLE) or "")
         kind = str(item.data(KIND_ROLE) or "")
+        children: list[QStandardItem] = []
         for file_row in _visible_file_rows(self._cmp, folder, kind,
-                                           self._only_differences, self._needle):
+                                           self._only_differences, self._needle,
+                                           cache=self._file_rows_cache):
             child = self._file_item(file_row)
-            item.appendRow(child)
+            children.append(child)
             name = file_row.name_a if self._side == "a" else file_row.name_b
             if name:
                 self._items[self._file_key(folder, kind, name)] = child
+        if children:
+            item.appendRows(children)
+
+    def bounded_categories(self, wanted: set[tuple[str, str]] | None = None,
+                           budget: int = _AUTO_FILE_BUDGET) -> list[tuple[str, str]]:
+        """Familles dont l'ouverture automatique tient dans le budget de fichiers."""
+        chosen: list[tuple[str, str]] = []
+        for item in self._category_items.values():
+            folder = str(item.data(FOLDER_ROLE) or "")
+            kind = str(item.data(KIND_ROLE) or "")
+            if wanted is not None and (folder, kind) not in wanted:
+                continue
+            rows = _visible_file_rows(self._cmp, folder, kind, self._only_differences,
+                                      self._needle, cache=self._file_rows_cache)
+            if len(rows) <= budget:
+                budget -= len(rows)
+                chosen.append((folder, kind))
+                if budget <= 0:
+                    break
+        return chosen
 
     def folder_index(self, folder: str) -> QModelIndex:
         item = self._folder_items.get(folder)
@@ -353,7 +390,7 @@ class _SideDelegate(QStyledItemDelegate):
             if not present:
                 icon_color = QColor(token("muted"))
             else:
-                icon_color = QColor(token("accent") if expanded else "text")
+                icon_color = QColor(token("accent") if expanded else token("text"))
             chevron_name = "chevron-down" if expanded else ("chevron-left" if rtl else "chevron-right")
             pixmap = icons.pixmap(chevron_name, scaled(16), icon_color)
             if not pixmap.isNull():
@@ -518,15 +555,25 @@ class _FaceToFaceView(QWidget):
                 lambda value, t=target: self._sync_scroll(t, value))
 
     def set_comparison(self, cmp: eng.Comparison | None, roots: list[_Node],
-                       only_differences: bool = False, needle: str = "") -> None:
+                       only_differences: bool = False, needle: str = "",
+                       file_rows_cache: dict | None = None) -> None:
         self._cmp = cmp
         old_models = [self.left_view.model(), self.right_view.model()]
         if cmp is None:
             self.left_view.setModel(None)
             self.right_view.setModel(None)
         else:
-            left_model = _SideModel("a", cmp, roots, only_differences, self, needle)
-            right_model = _SideModel("b", cmp, roots, only_differences, self, needle)
+            shared_files = file_rows_cache if file_rows_cache is not None else {}
+            shared_kinds: dict = {}
+            shared_tips: dict = {}
+            left_model = _SideModel("a", cmp, roots, only_differences, self, needle,
+                                    file_rows_cache=shared_files,
+                                    kind_rows_cache=shared_kinds,
+                                    category_tips=shared_tips)
+            right_model = _SideModel("b", cmp, roots, only_differences, self, needle,
+                                     file_rows_cache=shared_files,
+                                     kind_rows_cache=shared_kinds,
+                                     category_tips=shared_tips)
             self.left_view.setModel(left_model)
             self.right_view.setModel(right_model)
             for view in (self.left_view, self.right_view):
@@ -535,6 +582,7 @@ class _FaceToFaceView(QWidget):
             self._connect_current()
         for model in old_models:
             if isinstance(model, _SideModel):
+                model._cmp = None
                 model.deleteLater()
 
     def _connect_current(self) -> None:
@@ -582,18 +630,21 @@ class _FaceToFaceView(QWidget):
                 if (self.left_view.isExpanded(index := model.folder_index(folder))
                     and model.rowCount(index) > 0)}
 
-    def restore_expanded(self, folders: set[str]) -> None:
+    def restore_expanded(self, folders: set[str], collapse: bool = True) -> None:
         self._syncing = True
-        self.left_view.collapseAll()
-        self.right_view.collapseAll()
-        for folder in folders:
-            left = self.left_view.folder_index(folder)
-            right = self.right_view.folder_index(folder)
-            if left.isValid():
-                self.left_view.setExpanded(left, True)
-            if right.isValid():
-                self.right_view.setExpanded(right, True)
-        self._syncing = False
+        try:
+            if collapse:
+                self.left_view.collapseAll()
+                self.right_view.collapseAll()
+            for folder in folders:
+                left = self.left_view.folder_index(folder)
+                right = self.right_view.folder_index(folder)
+                if left.isValid():
+                    self.left_view.setExpanded(left, True)
+                if right.isValid():
+                    self.right_view.setExpanded(right, True)
+        finally:
+            self._syncing = False
 
     def expanded_categories(self) -> set[str]:
         return self.left_view.expanded_categories()
@@ -606,25 +657,28 @@ class _FaceToFaceView(QWidget):
         self.right_view.restore_expanded_categories(categories)
         self._syncing = False
 
-    def expand_folders_only(self) -> None:
+    def expand_folders_only(self, collapse: bool = True) -> None:
         """Déplie les dossiers des deux côtés, familles repliées : noms à la demande."""
         self._syncing = True
-        for view in (self.left_view, self.right_view):
-            view.collapseAll()
-            model = view.model()
-            if isinstance(model, _SideModel):
-                for folder in model.folder_keys():
-                    index = model.folder_index(folder)
-                    if index.isValid():
-                        view.expand(index)
-        self._syncing = False
+        try:
+            for view in (self.left_view, self.right_view):
+                if collapse:
+                    view.collapseAll()
+                model = view.model()
+                if isinstance(model, _SideModel):
+                    for folder in model.folder_keys():
+                        index = model.folder_index(folder)
+                        if index.isValid():
+                            view.expand(index)
+        finally:
+            self._syncing = False
 
     def expand_differences(self) -> bool:
         """Ouvre des deux côtés les seuls chemins qui mènent à un écart.
 
         Comme dans l'explorateur par type, les familles concernées sont dépliées
-        pour charger leurs noms ; les dossiers et familles identiques restent
-        repliés. Renvoie faux quand la comparaison ne contient aucun écart.
+        dans la limite du budget de fichiers pour charger leurs noms ; les dossiers
+        et familles identiques restent repliés. Renvoie faux sans écart.
         """
         model = self.left_view.model()
         if not isinstance(model, _SideModel):
@@ -634,12 +688,15 @@ class _FaceToFaceView(QWidget):
             return False
         self._syncing = True
         try:
+            chosen = model.bounded_categories(categories)
             for view in (self.left_view, self.right_view):
-                for folder in folders:
+                for folder in model.folder_keys():
+                    if folder not in folders:
+                        continue
                     index = view.folder_index(folder)
                     if index.isValid():
                         view.setExpanded(index, True)
-                for folder, kind in categories:
+                for folder, kind in chosen:
                     index = view.item_index(_SideModel._category_key(folder, kind))
                     if index.isValid():
                         view.setExpanded(index, True)
@@ -647,12 +704,37 @@ class _FaceToFaceView(QWidget):
             self._syncing = False
         return True
 
-    def expand_search(self) -> None:
+    def expand_search(self, collapse: bool = True) -> None:
         """Déplie des deux côtés les seuls chemins et familles qui mènent à un résultat."""
+        model = self.left_view.model()
+        if not isinstance(model, _SideModel):
+            return
+        chosen = model.bounded_categories()
+        self._syncing = True
+        try:
+            if collapse:
+                self.left_view.collapseAll()
+                self.right_view.collapseAll()
+            for view in (self.left_view, self.right_view):
+                view_model = view.model()
+                if not isinstance(view_model, _SideModel):
+                    continue
+                for folder in view_model.folder_keys():
+                    index = view_model.folder_index(folder)
+                    if index.isValid():
+                        view.setExpanded(index, True)
+                for folder, kind in chosen:
+                    index = view.item_index(_SideModel._category_key(folder, kind))
+                    if index.isValid():
+                        view.setExpanded(index, True)
+        finally:
+            self._syncing = False
+
+    def expand_all(self) -> None:
+        """Déplie tous les dossiers des deux côtés, sans charger les familles."""
         self._syncing = True
         try:
             for view in (self.left_view, self.right_view):
-                view.collapseAll()
                 model = view.model()
                 if not isinstance(model, _SideModel):
                     continue
@@ -660,16 +742,8 @@ class _FaceToFaceView(QWidget):
                     index = model.folder_index(folder)
                     if index.isValid():
                         view.setExpanded(index, True)
-                for item in model.category_items().values():
-                    view.setExpanded(item.index(), True)
         finally:
             self._syncing = False
-
-    def expand_all(self) -> None:
-        self._syncing = True
-        self.left_view.expandAll()
-        self.right_view.expandAll()
-        self._syncing = False
 
     def collapse_all(self) -> None:
         self._syncing = True
@@ -749,8 +823,10 @@ class _FaceToFaceView(QWidget):
     def sizeHintForRow(self, row: int) -> int:  # noqa: N802
         return self.left_view.sizeHintForRow(row)
 
-    def row_count(self) -> int:
-        """Nombre de lignes actuellement visibles (dépliées) dans l'arbre."""
+    def row_count(self, limit: int | None = None) -> int:
+        """Nombre de lignes visibles (dépliées) ; s'arrête dès ``limit`` atteint."""
+        if limit is not None and limit <= 0:
+            return 0
         model = self.left_view.model()
         if model is None:
             return 0
@@ -761,6 +837,8 @@ class _FaceToFaceView(QWidget):
             for row in range(model.rowCount(parent)):
                 index = model.index(row, 0, parent)
                 count += 1
+                if limit is not None and count >= limit:
+                    return count
                 if self.left_view.isExpanded(index):
                     stack.append(index)
         return count
@@ -939,7 +1017,7 @@ class ComparisonTree(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._cmp: eng.Comparison | None = None
-        self._model: _CompareModel | None = None
+        self._flat_nodes: list[_Node] = []
         self._kind_model: _KindModel | None = None
         self._tree_mode = "kinds"
         self._only_differences = False
@@ -952,6 +1030,13 @@ class ComparisonTree(QWidget):
         self._kind_categories_before_search: set[tuple[str, str]] = set()
         self._face_categories_before_search: set[str] = set()
         self._nav_targets_cache: list[_NavTarget] | None = None
+        self._nav_positions_cache: dict[str, int] | None = None
+        # Lignes visibles partagées entre les vues et la navigation F7.
+        self._file_rows_cache: dict = {}
+        self._counts_cmp: eng.Comparison | None = None
+        self._counts_cache: dict[str, int] | None = None
+        self._summary_cmp: eng.Comparison | None = None
+        self._summary_result: object | None = None
         # Nœuds de la comparaison, mis en cache par variante (tous / différences
         # seules) : une recherche ne les reconstruit pas et ne les modifie pas.
         self._nodes_cache: dict[bool, list[_Node]] = {}
@@ -1134,7 +1219,7 @@ class ComparisonTree(QWidget):
             return
         self._tree_mode = mode
         self.setFocusProxy(self.kind_view if mode == "kinds" else self.view.left_view)
-        if self._cmp is not None and self._model is not None:
+        if self._cmp is not None:
             if mode == "kinds":
                 if self._pending_kind is not None or self._kind_model is None:
                     meta = self._pending_kind or self._default_meta()
@@ -1149,7 +1234,7 @@ class ComparisonTree(QWidget):
                     self._apply_face_expansion(meta)
                 elif self._search_folded:
                     self.view.expand_search()
-            if self._model.nodes():
+            if self._flat_nodes:
                 self.stack.setCurrentWidget(self.kind_view if mode == "kinds" else self.view)
         self._update_stats()
         if mode == "kinds":
@@ -1189,12 +1274,20 @@ class ComparisonTree(QWidget):
             self.sources.setVisible(self.height() >= scaled(270))
 
     # ── API ──────────────────────────────────────────────────────────────────
-    def set_comparison(self, cmp: eng.Comparison | None, only_differences: bool = False) -> None:
+    def set_comparison(self, cmp: eng.Comparison | None, only_differences: bool = False, *,
+                       reset_search: bool = False) -> None:
+        new_comparison = cmp is not self._cmp
         expanded = self._expanded_folders()
         current = self._current_folder()
-        had_model = self._model is not None
-        new_comparison = cmp is not self._cmp
-
+        had_model = self._cmp is not None
+        kind_state = face_state = None
+        if reset_search and self._cmp is not None and self._search_folded:
+            expanded = self._expanded_before_search or set()
+            current = self._current_before_search
+            kind_state = self._pre_search_kind
+            face_state = self._pre_search_face
+        if reset_search:
+            self._clear_search_state()
         self._cmp = cmp
         self._only_differences = bool(only_differences)
         self.sources.setVisible(cmp is not None)
@@ -1202,7 +1295,23 @@ class ComparisonTree(QWidget):
         self._sync_compact()
         self.mother.set_structure(cmp.a if cmp is not None else None)
         self.daughter.set_structure(cmp.b if cmp is not None else None)
-        self._rebuild(expanded, current, had_model, default_expand=new_comparison)
+        self._rebuild(expanded, current, had_model, default_expand=new_comparison,
+                      kind_state=kind_state, face_state=face_state,
+                      release_hidden=new_comparison)
+
+    def _clear_search_state(self) -> None:
+        self._search_text = ""
+        self._search_folded = ""
+        self._expanded_before_search = None
+        self._current_before_search = ""
+        self._kind_categories_before_search = set()
+        self._face_categories_before_search = set()
+        self._pre_search_kind = self._pre_search_face = None
+
+    def discard(self) -> None:
+        """Efface la comparaison sans reconstruire l'ancien arbre pour une recherche effacée."""
+        self._clear_search_state()
+        self.set_comparison(None, False)
 
     def _base_nodes(self, only_differences: bool) -> list[_Node]:
         """Arbre de nœuds de la comparaison, construit une seule fois par variante."""
@@ -1223,7 +1332,7 @@ class ComparisonTree(QWidget):
             return
         old = self._kind_model
         model = _KindModel(self._cmp, self._roots, self._only_differences, self,
-                           needle=self._search_folded)
+                           needle=self._search_folded, file_rows_cache=self._file_rows_cache)
         self._kind_model = model
         self.kind_view.setModel(model)
         # Un modèle neuf laisse Qt sélectionner la première ligne : l'explorateur doit
@@ -1231,6 +1340,7 @@ class ComparisonTree(QWidget):
         self.kind_view.setCurrentIndex(QModelIndex())
         self._pending_kind = None
         if old is not None and old is not model:
+            old._cmp = None
             old.deleteLater()
 
     def _build_face_view(self) -> None:
@@ -1238,7 +1348,8 @@ class ComparisonTree(QWidget):
         if self._cmp is None:
             return
         self.view.set_comparison(self._cmp, self._roots, self._only_differences,
-                                 needle=self._search_folded)
+                                 needle=self._search_folded,
+                                 file_rows_cache=self._file_rows_cache)
         self._face_built = True
         self._pending_face = None
 
@@ -1248,10 +1359,10 @@ class ComparisonTree(QWidget):
             return
         if self._search_folded:
             if self._tree_mode == "kinds":
-                self.kind_view.expand_search()
+                self.kind_view.expand_search(collapse=False)
             return
         if meta.get("restore_exact"):
-            self.kind_view.restore_expanded(meta["expanded"])
+            self.kind_view.restore_expanded(meta["expanded"], collapse=False)
             self.kind_view.restore_expanded_categories(meta["categories"])
             return
         # Une nouvelle comparaison ouvre d'emblée le chemin de ses écarts, puis
@@ -1261,9 +1372,9 @@ class ComparisonTree(QWidget):
         opened = meta.get("default_expand") and self.kind_view.expand_differences()
         if not opened:
             if self._only_differences or not meta.get("had_model"):
-                self.kind_view.expand_folders_only()
+                self.kind_view.expand_folders_only(collapse=False)
             else:
-                self.kind_view.restore_expanded(meta["expanded"])
+                self.kind_view.restore_expanded(meta["expanded"], collapse=False)
                 self.kind_view.restore_expanded_categories(meta["categories"])
 
     def _apply_face_expansion(self, meta: dict) -> None:
@@ -1272,47 +1383,55 @@ class ComparisonTree(QWidget):
             return
         if self._search_folded:
             if self._tree_mode == "folders":
-                self.view.expand_search()
+                self.view.expand_search(collapse=False)
             return
         if meta.get("restore_exact"):
-            self.view.restore_expanded(meta["expanded"])
+            self.view.restore_expanded(meta["expanded"], collapse=False)
             self.view.restore_expanded_categories(meta["categories"])
             return
         opened = meta.get("default_expand") and self.view.expand_differences()
         if not opened:
             if self._only_differences or not meta.get("had_model") or not meta["expanded"]:
-                self.view.expand_folders_only()
+                self.view.expand_folders_only(collapse=False)
             else:
-                self.view.restore_expanded(meta["expanded"])
+                self.view.restore_expanded(meta["expanded"], collapse=False)
                 self.view.restore_expanded_categories(meta["categories"])
 
     def _rebuild(self, expanded: set[str] | None = None, current: str = "",
                  had_model: bool = False, restore_exact: bool = False,
-                 default_expand: bool = False) -> None:
+                 default_expand: bool = False,
+                 kind_state: tuple[set[str], set[tuple[str, str]]] | None = None,
+                 face_state: tuple[set[str], set[str]] | None = None,
+                 release_hidden: bool = False) -> None:
         """Reconstruit la vue active ; l'autre vue n'est construite qu'à son affichage."""
         self._nav_targets_cache = None
-        kind_expanded = self.kind_view.expanded_folders()
-        kind_categories = self.kind_view.expanded_categories()
-        kind_had_model = self._kind_model is not None
-        face_expanded = self.view.expanded_folders()
-        face_categories = self.view.expanded_categories()
-        face_had_model = self._face_built
+        self._nav_positions_cache = None
+        self._file_rows_cache = {}
+        old_kind = self._kind_model
+        kind_had_model = (old_kind is not None
+                          or bool(self._pending_kind and self._pending_kind.get("had_model")))
+        face_had_model = (self._face_built
+                          or bool(self._pending_face and self._pending_face.get("had_model")))
         # Les anciens modèles sont parents de ce widget : setModel() ne les détruit pas.
         # Sans cette libération, chaque recherche ou bascule laisse un modèle complet en mémoire.
-        old_kind, old_model = self._kind_model, self._model
         if self._cmp is None:
-            self._model = _CompareModel([], None, self)
+            self._clear_search_state()
             self._kind_model = None
             self.view.set_comparison(None, [])
             self.kind_view.setModel(None)
             self._face_built = False
+            self._flat_nodes = []
             self._roots = []
             self._pending_kind = self._pending_face = None
-            self._pre_search_kind = self._pre_search_face = None
+            self._nodes_cache = {}
+            self._nodes_cmp = None
+            self._counts_cmp = None
+            self._counts_cache = None
+            self._summary_cmp = None
+            self._summary_result = None
             if old_kind is not None:
+                old_kind._cmp = None
                 old_kind.deleteLater()
-            if old_model is not None:
-                old_model.deleteLater()
             self._search_matches, self._search_no_match = 0, False
             self._set_empty_message()
             self.stack.setCurrentWidget(self.empty)
@@ -1328,19 +1447,22 @@ class ComparisonTree(QWidget):
         else:
             roots, matches = all_roots, 0
         self._roots = roots
+        self._flat_nodes = list(_walk(roots))
         self._search_matches = matches
         self._search_no_match = bool(self._search_folded and all_roots and not roots)
-        self._model = _CompareModel(roots, self._cmp, self)
-        if old_model is not None and old_model is not self._model:
-            old_model.deleteLater()
 
         active = self._tree_mode
         if self._search_folded:
             # Pendant une recherche, la vue masquée retrouve l'état d'avant la
             # recherche ; quand elle deviendra visible, elle s'ouvrira elle-même sur
-            # les résultats. Une seule vue est reconstruite maintenant.
-            pre_k = self._pre_search_kind or (kind_expanded, kind_categories)
-            pre_f = self._pre_search_face or (face_expanded, face_categories)
+            # les résultats. Une seule vue est reconstruite maintenant, et les
+            # captures d'état ne sont faites que si l'état d'avant manque.
+            pre_k = self._pre_search_kind
+            if pre_k is None:
+                pre_k = (self.kind_view.expanded_folders(), self.kind_view.expanded_categories())
+            pre_f = self._pre_search_face
+            if pre_f is None:
+                pre_f = (self.view.expanded_folders(), self.view.expanded_categories())
             kind_meta = {"expanded": pre_k[0], "categories": pre_k[1],
                          "had_model": kind_had_model, "default_expand": False,
                          "restore_exact": False}
@@ -1350,15 +1472,38 @@ class ComparisonTree(QWidget):
         elif restore_exact and expanded is not None:
             # Retour à l'état d'avant la recherche : chaque vue retrouve son propre
             # dépliage et ses familles ouvertes (pas ceux de la vue active).
-            pre_k = self._pre_search_kind or (expanded, self._kind_categories_before_search)
-            pre_f = self._pre_search_face or (
-                expanded if active == "folders" else face_expanded,
-                self._face_categories_before_search)
+            pre_k = self._pre_search_kind
+            if pre_k is None:
+                pre_k = (expanded, self._kind_categories_before_search)
+            pre_f = self._pre_search_face
+            if pre_f is None:
+                face_folders = expanded if active == "folders" else self.view.expanded_folders()
+                pre_f = (face_folders, self._face_categories_before_search)
             kind_meta = {"expanded": pre_k[0], "categories": pre_k[1], "had_model": True,
                          "default_expand": False, "restore_exact": True}
             face_meta = {"expanded": pre_f[0], "categories": pre_f[1], "had_model": True,
                          "default_expand": False, "restore_exact": True}
         else:
+            if kind_state is not None:
+                kind_expanded, kind_categories = kind_state
+            elif active == "kinds" or self._kind_model is not None:
+                kind_expanded = self.kind_view.expanded_folders()
+                kind_categories = self.kind_view.expanded_categories()
+            elif self._pending_kind is not None:
+                kind_expanded = self._pending_kind["expanded"]
+                kind_categories = self._pending_kind["categories"]
+            else:
+                kind_expanded, kind_categories = set(), set()
+            if face_state is not None:
+                face_expanded, face_categories = face_state
+            elif active == "folders" or self._face_built:
+                face_expanded = self.view.expanded_folders()
+                face_categories = self.view.expanded_categories()
+            elif self._pending_face is not None:
+                face_expanded = self._pending_face["expanded"]
+                face_categories = self._pending_face["categories"]
+            else:
+                face_expanded, face_categories = set(), set()
             kind_meta = {"expanded": kind_expanded, "categories": kind_categories,
                          "had_model": kind_had_model, "default_expand": default_expand,
                          "restore_exact": False}
@@ -1370,10 +1515,19 @@ class ComparisonTree(QWidget):
             self._build_kind_view()
             self._apply_kind_expansion(kind_meta)
             self._pending_face = face_meta
+            if release_hidden and (self._face_built or self.view.left_view.model() is not None):
+                self.view.set_comparison(None, [])
+                self._face_built = False
         else:
             self._build_face_view()
             self._apply_face_expansion(face_meta)
             self._pending_kind = kind_meta
+            if release_hidden and self._kind_model is not None:
+                old_released = self._kind_model
+                self._kind_model = None
+                self.kind_view.setModel(None)
+                old_released._cmp = None
+                old_released.deleteLater()
         self._update_stats()
 
         if not roots:
@@ -1418,6 +1572,8 @@ class ComparisonTree(QWidget):
             self._expanded_before_search, self._current_before_search = None, ""
             self._rebuild(expanded, current, had_model=True, restore_exact=True)
             self._pre_search_kind = self._pre_search_face = None
+            self._kind_categories_before_search = set()
+            self._face_categories_before_search = set()
         else:
             # Garder la sélection courante si elle survit au filtre : F7 repart de là
             # au lieu de revenir au début de l'arbre à chaque frappe.
@@ -1431,11 +1587,19 @@ class ComparisonTree(QWidget):
         """Vrai si la recherche est active et ne trouve aucun dossier ni fichier dans toute la comparaison."""
         return self._search_no_match
 
-    def row_count(self) -> int:
+    def row_count(self, limit: int | None = None) -> int:
         """Lignes visibles dans la vue arbre active (les types compris)."""
         if self._tree_mode == "kinds":
-            return self.kind_view.row_count()
-        return self.view.row_count()
+            return self.kind_view.row_count(limit)
+        return self.view.row_count(limit)
+
+    def has_rows(self) -> bool:
+        """Vrai si la vue active porte au moins une ligne (test O(1) pour le défilement)."""
+        if self._tree_mode == "kinds":
+            models = (self.kind_view.model(),)
+        else:
+            models = (self.view.left_view.model(), self.view.right_view.model())
+        return any(model is not None and model.rowCount() > 0 for model in models)
 
     def active_view(self) -> QWidget:
         """Vue actuellement affichée : explorateur par type ou face-à-face complet."""
@@ -1447,23 +1611,39 @@ class ComparisonTree(QWidget):
 
     def folders(self) -> list[str]:
         """Clés des dossiers affichés, dans l'ordre de l'arbre."""
-        return [node.folder for node in self._model.nodes()] if self._model is not None else []
+        return [node.folder for node in self._flat_nodes]
 
     def counts(self) -> dict[str, int]:
-        """Nombre de dossiers par état, sur toute la comparaison (indépendamment de la recherche)."""
-        result = {state: 0 for state in _STATE_STYLE}
-        if self._cmp is not None:
+        """Nombre de dossiers par état, sur toute la comparaison (mis en cache par cmp)."""
+        if self._cmp is None:
+            return {state: 0 for state in _STATE_STYLE}
+        if self._counts_cmp is not self._cmp or self._counts_cache is None:
+            result = {state: 0 for state in _STATE_STYLE}
             for row in self._cmp.rows:
                 state = eng.row_state(self._cmp, row)
                 if state == eng.STATE_INACCESSIBLE:
                     state = eng.STATE_DIFF             # un dossier illisible compte comme différent
                 result[state] = result.get(state, 0) + 1
-        return result
+            self._counts_cmp = self._cmp
+            self._counts_cache = result
+        return dict(self._counts_cache)
+
+    def _content_summary(self) -> eng.ContentSummary | None:
+        """Résumé du contenu mis en cache pour la comparaison courante."""
+        cmp = self._cmp
+        if cmp is None:
+            self._summary_cmp = None
+            self._summary_result = None
+            return None
+        if self._summary_cmp is not cmp or self._summary_result is None:
+            self._summary_result = eng.content_summary(cmp)
+            self._summary_cmp = cmp
+        return self._summary_result  # type: ignore[return-value]
 
     def expand_all(self) -> None:
-        """Déplie la vue active seulement : la vue cachée reste légère."""
+        """Déplie tous les dossiers de la vue active sans ouvrir les familles."""
         if self._tree_mode == "kinds":
-            self.kind_view.expandAll()
+            self.kind_view.expand_all_folders()
         else:
             self.view.expand_all()
 
@@ -1514,10 +1694,10 @@ class ComparisonTree(QWidget):
             else QCoreApplication.translate("ScopeTree", "dossiers")
         fichiers = QCoreApplication.translate("ScopeTree", "fichier") if abs(cmp.file_delta) == 1 \
             else QCoreApplication.translate("ScopeTree", "fichiers")
-        summary = eng.content_summary(cmp)
-        file_diffs = summary.different_files if cmp.compare_content else 0
-        unverified = summary.unverified_files if cmp.compare_content else 0
-        links = summary.links
+        summary = self._content_summary()
+        file_diffs = summary.different_files if cmp.compare_content and summary is not None else 0
+        unverified = summary.unverified_files if cmp.compare_content and summary is not None else 0
+        links = summary.links if summary is not None else 0
         link_text = _plural(links, QCoreApplication.translate("ScopeTree", "lien symbolique non vérifié"),
                             QCoreApplication.translate("ScopeTree", "liens symboliques non vérifiés")) \
             if links else ""
@@ -1601,7 +1781,7 @@ class ComparisonTree(QWidget):
                                  "warn" if different else "neutre")
         self.chip_absent.set_state(_plural(absent, QCoreApplication.translate("ScopeTree", "absent"), QCoreApplication.translate("ScopeTree", "absents")),
                                    "err" if absent else "neutre")
-        summary = eng.content_summary(self._cmp) if self._cmp is not None else None
+        summary = self._content_summary()
         files = summary.different_files if content and summary is not None else 0
         unverified = summary.unverified_files if content and summary is not None else 0
         links = summary.links if summary is not None else 0
@@ -1656,7 +1836,7 @@ class ComparisonTree(QWidget):
                 links, QCoreApplication.translate("ScopeTree", "lien symbolique non vérifié"),
                 QCoreApplication.translate("ScopeTree", "liens symboliques non vérifiés")) + "."
         self.chip_files.setToolTip(tip_files)
-        visible = self._model.nodes() if self._model is not None else []
+        visible = self._flat_nodes
         has_differences = any(
             eng.row_has_differences(self._cmp, node.row) if self._cmp is not None
             else node.row.state != eng.STATE_EQUAL
@@ -1717,11 +1897,11 @@ class ComparisonTree(QWidget):
         """
         if self._nav_targets_cache is not None:
             return self._nav_targets_cache
-        if self._cmp is None or self._model is None:
+        if self._cmp is None or not self._flat_nodes:
             return []
         targets: list[_NavTarget] = []
         hidden: set[str] = set()
-        for order, node in enumerate(self._model.nodes()):
+        for order, node in enumerate(self._flat_nodes):
             if node.parent is not None and node.parent.folder in hidden:
                 hidden.add(node.folder)
                 continue
@@ -1737,7 +1917,8 @@ class ComparisonTree(QWidget):
             for kind_row in eng.kind_rows(self._cmp, node.folder, folder_row=row):
                 if kind_row.state == eng.STATE_EQUAL:
                     continue
-                for file_row in eng.file_rows(self._cmp, node.folder, kind_row.kind):
+                for file_row in _visible_file_rows(self._cmp, node.folder, kind_row.kind,
+                                                   True, "", cache=self._file_rows_cache):
                     if file_row.state == eng.STATE_EQUAL:
                         continue
                     if self._search_folded and not _file_row_matches(file_row, self._search_folded):
@@ -1752,6 +1933,7 @@ class ComparisonTree(QWidget):
                 targets.append(_NavTarget(_nav_folder_key(node.folder), node.folder,
                                           node_order=order))
         self._nav_targets_cache = targets
+        self._nav_positions_cache = {target.key: position for position, target in enumerate(targets)}
         return targets
 
     def _current_nav_key(self) -> str:
@@ -1784,9 +1966,9 @@ class ComparisonTree(QWidget):
 
     def _current_nav_node_order(self) -> int | None:
         folder = self._current_nav_folder()
-        if not folder or self._model is None:
+        if not folder or not self._flat_nodes:
             return None
-        for order, node in enumerate(self._model.nodes()):
+        for order, node in enumerate(self._flat_nodes):
             if node.folder == folder:
                 return order
         return None
@@ -1834,7 +2016,11 @@ class ComparisonTree(QWidget):
         if not targets:
             return
         key = self._current_nav_key()
-        position = next((i for i, target in enumerate(targets) if target.key == key), None)
+        positions = self._nav_positions_cache
+        if positions is not None:
+            position = positions.get(key)
+        else:
+            position = next((i for i, target in enumerate(targets) if target.key == key), None)
         if position is not None:
             index = position + 1 if forward else position - 1
         else:

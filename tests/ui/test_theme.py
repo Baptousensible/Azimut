@@ -337,26 +337,32 @@ def test_selected_table_row_keeps_semantic_colors(manager, qt_app):
 @pytest.mark.parametrize("style", ["bar", "outline"])
 def test_selected_table_row_keeps_its_alternate_background(manager, qt_app, style):
     """Une ligne sélectionnée garde sa bande alternée, en barre comme en encadré."""
+    from azimut.ui import neumorphism as neu
     from azimut.ui.widgets import Column, DataTable
 
     manager.set_theme("light")
     manager.apply(qt_app)
     manager.set_selection_style(style)
+    if neu.is_active():
+        tok = neu.tokens()
+        first, second = tok["neu_inset"], tok["neu_base"]
+    else:
+        first, second = token("surface"), token("surface_alt")
     table = DataTable([Column("name", "Nom", width=420)])
     table.data_model.set_rows([{"name": "a"}, {"name": "b"}, {"name": "c"}])
     table.resize(520, 160)
     table.show()
     try:
-        for row, expected in ((0, "surface"), (1, "surface_alt")):
+        for row, expected in ((0, first), (1, second)):
             table.selectRow(row)
             qt_app.processEvents()
             image = table.viewport().grab().toImage()
             selected = table.visualRect(table.model().index(row, 0))
-            assert _same_pixel(image, 320, selected.center().y(), token(expected))
+            assert _same_pixel(image, 320, selected.center().y(), expected)
         QTest.mouseMove(table.viewport(), QPoint(320, selected.center().y()))
         qt_app.processEvents()
         image = table.viewport().grab().toImage()
-        assert _same_pixel(image, 320, selected.center().y(), token("surface_alt"))
+        assert _same_pixel(image, 320, selected.center().y(), second)
     finally:
         manager.set_selection_style("bar")
         table.close()
@@ -365,6 +371,7 @@ def test_selected_table_row_keeps_its_alternate_background(manager, qt_app, styl
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_hovered_table_cell_keeps_its_row_colour(manager, qt_app, theme):
     """Le survol pose un voile translucide : la couleur verte, rouge ou ambre reste lisible."""
+    from azimut.ui import neumorphism as neu
     from azimut.ui.widgets import Column, DataTable
 
     manager.set_theme(theme)
@@ -376,7 +383,12 @@ def test_hovered_table_cell_keeps_its_row_colour(manager, qt_app, theme):
     try:
         veil = hover_veil(theme)
         alpha = veil.alphaF()
-        for row, base in ((0, "surface"), (1, "surface_alt"), (2, "err_bg")):
+        if neu.is_active():
+            tok = neu.tokens()
+            rows = ((0, tok["neu_inset"]), (1, tok["neu_base"]), (2, token("err_bg")))
+        else:
+            rows = ((0, token("surface")), (1, token("surface_alt")), (2, token("err_bg")))
+        for row, base in rows:
             rect = table.visualRect(table.model().index(row, 0))
             x, y = 320, rect.center().y()
             QTest.mouseMove(table.viewport(), QPoint(5, table.viewport().height() - 2))
@@ -384,7 +396,7 @@ def test_hovered_table_cell_keeps_its_row_colour(manager, qt_app, theme):
             QTest.mouseMove(table.viewport(), QPoint(x, y))
             qt_app.processEvents()
             image = table.viewport().grab().toImage()
-            background = QColor(token(base))
+            background = QColor(base)
             expected = QColor(
                 round(veil.red() * alpha + background.red() * (1 - alpha)),
                 round(veil.green() * alpha + background.green() * (1 - alpha)),
@@ -523,6 +535,7 @@ def test_horizontal_slider_fill_follows_reading_direction(manager, qt_app):
     assert 'QSlider[rtlFill="true"]::sub-page:horizontal' in qss
     assert 'QSlider[rtlFill="true"]::add-page:horizontal' in qss
     manager.set_theme("light")
+    manager.set_style("basic")
     manager.apply(qt_app)
     slider = SeekSlider(Qt.Orientation.Horizontal)
     slider.setRange(0, 100)
@@ -864,7 +877,7 @@ def test_appearance_preview_paints_the_pending_system_theme(qt_app, prefs, monke
     preview = AppearancePreview()
     try:
         preview.resize(420, 190)
-        preview.set_state("system", 1.0, "papicons", "bar")
+        preview.set_state("system", 1.0, "papicons", "bar", False, "azimut", "basic")
         preview.show()
         qt_app.processEvents()
         image = preview.grab().toImage()

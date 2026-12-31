@@ -2,14 +2,19 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
+from itertools import zip_longest
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QT_TRANSLATE_NOOP, Signal
 
 from azimut.core import native
+from azimut.core.fsutil import atomic_write_text
+from azimut.core.logs import get_logger
 from azimut.core.workers import BaseWorker
 from azimut.modules.scope import engine as eng
+
+_log = get_logger(__name__)
 
 # Quelques lectures simultanées suffisent : le disque reste le facteur limitant.
 HASH_WORKERS = 4
@@ -22,6 +27,127 @@ VISUAL_MEMORY_MAX_WAIT = 20.0
 # Lots du hachage natif : bornés pour publier la progression et s'arrêter vite à l'annulation.
 BATCH_FILES = 64
 BATCH_BYTES = 16 * 1024 * 1024
+
+
+def _same_volume(root_a: Path | str, root_b: Path | str) -> bool:
+    """Vrai si les deux racines sont sur le même volume (ou si l'information manque)."""
+    try:
+        return os.stat(root_a).st_dev == os.stat(root_b).st_dev
+    except (OSError, ValueError):
+        return True
+
+
+def _interleave_tasks(tasks_a: list, tasks_b: list) -> list:
+    """Alterne les tâches A et B pour faire travailler deux volumes en parallèle."""
+    merged = []
+    for left, right in zip_longest(tasks_a, tasks_b):
+        if left is not None:
+            merged.append(left)
+        if right is not None:
+            merged.append(right)
+    return merged
+
+
+class _ReportWriteError(Exception):
+    """Erreur d'écriture attendue : message court, sans trace inutile dans le journal."""
+
+    expected = True
+
+
+class ReportWorker(BaseWorker):
+    """Génère un rapport Scope, ou l'écrit, hors du fil de l'interface."""
+
+    keeps_awake = False
+
+    def __init__(self, cmp: eng.Comparison, only_differences: bool, fmt: str,
+                 *, path: str | None = None, mode: str = "copy",
+                 parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self._cmp = cmp
+        self._only_differences = bool(only_differences)
+        self._format = fmt
+        self._path = path
+        self.mode = mode
+        self.path = path
+
+    def do_work(self) -> str | None:
+        builders = {"txt": eng.report_text, "csv": eng.report_csv, "html": eng.report_html}
+        self.check_cancelled()
+        text = builders[self._format](self._cmp, self._only_differences)
+        self.check_cancelled()
+        if self._path is None:
+            return text
+        try:
+            atomic_write_text(Path(self._path), text, encoding="utf-8")
+        except (OSError, UnicodeError) as exc:
+            raise _ReportWriteError(str(exc)) from exc
+        try:                       # export choisi par l'utilisateur : droits d'un fichier ordinaire
+            os.chmod(self._path, 0o644)
+        except OSError as exc:
+            _log.debug("Droits du rapport exporté non modifiés (%s) : %s", self._path, exc)
+        return None
+
+
+class RecompareWorker(BaseWorker):
+    """Relance la comparaison des structures déjà analysées (audit du contenu)."""
+
+    keeps_awake = False
+
+    def __init__(self, a: eng.Structure, b: eng.Structure, compare_content: bool,
+                 parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self._a, self._b = a, b
+        self._compare_content = bool(compare_content)
+
+    def do_work(self) -> eng.Comparison:
+        self.check_cancelled()
+        result = eng.compare(self._a, self._b, compare_content=self._compare_content,
+                             cancel=self.is_cancelled)
+        self.check_cancelled()
+        return result
+
+
+class PathImportWorker(BaseWorker):
+    """Résout les dossiers des chemins importés sans appels disque sur le fil UI."""
+
+    announces_busy = False
+    keeps_awake = False
+
+    def __init__(self, paths: list[str], parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self._paths = list(paths)
+        self.directory_checks: dict[str, bool] = {}
+        self.same_folder = False
+
+    def do_work(self) -> list[str]:
+        self.check_cancelled()
+        dirs: list[str] = []
+        seen: set[str] = set()
+        for raw in self._paths:
+            self.check_cancelled()
+            cleaned = eng.clean_path(raw)
+            if not cleaned:
+                continue
+            path = Path(cleaned)
+            directory = str(path if path.is_dir() else path.parent)
+            if directory not in seen:
+                seen.add(directory)
+                dirs.append(directory)
+        checks: dict[str, bool] = {}
+        for directory in dirs[:2]:
+            self.check_cancelled()
+            checks[eng.clean_path(directory)] = Path(directory).is_dir()
+        same = False
+        if len(dirs) >= 2:
+            self.check_cancelled()
+            try:
+                same = Path(dirs[0]).resolve() == Path(dirs[1]).resolve()
+            except (ValueError, OSError):
+                same = False
+        self.directory_checks = checks
+        self.same_folder = same
+        self.check_cancelled()
+        return dirs
 
 
 class CompareWorker(BaseWorker):
@@ -99,17 +225,23 @@ class CompareWorker(BaseWorker):
         """Calcule les empreintes exactes, puis visuelles des images, avec progression."""
         self.emit_status(self.tr("Calcul des empreintes (lecture seule)…"))
         a.digests, b.digests = {}, {}
-        tasks: list[tuple[eng.Structure, str, str, str]] = []
-        image_capacity = 0
-        for structure in (a, b):
+
+        def collect(structure: eng.Structure) -> list[tuple[eng.Structure, str, str, str]]:
+            collected: list[tuple[eng.Structure, str, str, str]] = []
             for folder, kind, name in eng.iter_files(structure):
                 # Les vidéos ne sont pas vérifiées : aucun octet n'est lu. Leurs
                 # noms et effectifs restent comparés par la structure.
-                if not eng.content_audited(kind):
-                    continue
-                tasks.append((structure, folder, kind, name))
-                if kind == eng.FILE_KIND_IMAGES:
-                    image_capacity += 1                 # borne haute des tâches visuelles
+                if eng.content_audited(kind):
+                    collected.append((structure, folder, kind, name))
+            return collected
+
+        tasks_a = collect(a)
+        tasks_b = collect(b)
+        # Deux volumes distincts peuvent lire en parallèle : alterner les tâches
+        # évite que toutes celles de A précèdent celles de B dans les lots.
+        tasks = tasks_a + tasks_b if _same_volume(a.root, b.root) else _interleave_tasks(tasks_a, tasks_b)
+        image_capacity = sum(1 for _structure, _folder, kind, _name in tasks
+                             if kind == eng.FILE_KIND_IMAGES)
         if not tasks:
             return
         # La fonction renvoie le total des unités de travail annoncées, pour que
@@ -155,7 +287,9 @@ class CompareWorker(BaseWorker):
         default_digest = getattr(eng, "_DEFAULT_FULL_DIGEST", eng.full_digest)
         if eng.full_digest is not default_digest:
             return None                     # wrapper remplacé (test, personnalisation) : repli Python
-        for task in tasks:
+        for position, task in enumerate(tasks):
+            if position % 256 == 0:
+                self.check_cancelled()
             try:
                 raw_path = os.fspath(self._task_path(task))
                 raw_path.encode("utf-8")
@@ -165,37 +299,25 @@ class CompareWorker(BaseWorker):
                 return None                 # nom non UTF-8 : tout le lot passe par le repli Python
         self.check_cancelled()
         results = [""] * len(tasks)
-        done = 0
-        index = 0
+        sizes: list[int] = []
+        for position, task in enumerate(tasks):
+            if position % 256 == 0:
+                self.check_cancelled()
+            sizes.append(self._safe_size(self._task_path(task)))
+        self.check_cancelled()
         label = self.tr("Empreintes")
         self.emit_progress(0, progress_total, label)
-        while index < len(tasks):
+        done = 0
+        native_failed = False
+        python_jobs: list[int] = []
+        batch_cap = BATCH_BYTES * HASH_WORKERS
+
+        def flush_batch(batch_indices: list[int], batch_paths: list[Path]) -> None:
+            nonlocal done, native_failed
             self.check_cancelled()
-            task = tasks[index]
-            path = self._task_path(task)
-            size = self._safe_size(path)
-            if size > BATCH_BYTES:
-                # Gros fichier : le wrapper historique lit par blocs et s'arrête dès l'annulation.
-                results[index] = self._hash_task(task)
-                index += 1
-                done += 1
-                self.emit_progress(done, progress_total, label)
-                self.check_cancelled()
-                continue
-            batch_indices: list[int] = []
-            batch_paths: list[Path] = []
-            batch_bytes = 0
-            while index < len(tasks) and len(batch_indices) < BATCH_FILES:
-                current_path = self._task_path(tasks[index])
-                current_size = self._safe_size(current_path)
-                if current_size > BATCH_BYTES:
-                    break
-                if batch_indices and batch_bytes + current_size > BATCH_BYTES:
-                    break
-                batch_indices.append(index)
-                batch_paths.append(current_path)
-                batch_bytes += current_size
-                index += 1
+            if native_failed:
+                python_jobs.extend(batch_indices)
+                return
             try:
                 outcomes = native.digest_batch(
                     batch_paths, "full", workers=min(HASH_WORKERS, len(batch_indices)),
@@ -205,31 +327,63 @@ class CompareWorker(BaseWorker):
             if outcomes is None and self.is_cancelled():
                 self.check_cancelled()
             if outcomes is None:
-                for task_index in batch_indices:
-                    results[task_index] = self._hash_task(tasks[task_index])
-                    done += 1
-                    self.emit_progress(done, progress_total, label)
-            else:
-                for offset, task_index in enumerate(batch_indices):
-                    digest, _full, error = outcomes[offset]
-                    current_path = batch_paths[offset]
-                    if isinstance(error, native.BatchRetry):
-                        # Fichier agrandi entre l'inventaire et le lot : lecture par blocs,
-                        # annulable, comme les gros fichiers.
-                        results[task_index] = self._hash_task(tasks[task_index])
-                        continue
-                    if error is None and digest is None:
-                        error = OSError(f"lecture incomplète : {current_path}")
-                    if error is not None:
-                        self.emit_log("WARN", self.tr(
-                            "Fichier illisible, contenu non vérifié : {path} ({error})"
-                        ).format(path=current_path, error=error))
-                        results[task_index] = ""
-                    else:
-                        results[task_index] = digest
-                done += len(batch_indices)
-                self.emit_progress(done, progress_total, label)
-            self.check_cancelled()
+                if not native_failed:
+                    native_failed = True
+                    self.emit_log("WARN", self.tr(
+                        "Extension native en échec pour les empreintes : repli Python fichier par fichier."
+                    ))
+                python_jobs.extend(batch_indices)
+                return
+            retry_indices: list[int] = []
+            for offset, task_index in enumerate(batch_indices):
+                digest, _full, error = outcomes[offset]
+                current_path = batch_paths[offset]
+                if isinstance(error, native.BatchRetry):
+                    # Fichier agrandi entre l'inventaire et le lot : il rejoint le
+                    # pool Python différé, sans bloquer les lots suivants.
+                    retry_indices.append(task_index)
+                    continue
+                if error is None and digest is None:
+                    error = OSError(f"lecture incomplète : {current_path}")
+                if error is not None:
+                    self.emit_log("WARN", self.tr(
+                        "Fichier illisible, contenu non vérifié : {path} ({error})"
+                    ).format(path=current_path, error=error))
+                    results[task_index] = ""
+                else:
+                    results[task_index] = digest
+            python_jobs.extend(retry_indices)
+            done += len(batch_indices) - len(retry_indices)
+            self.emit_progress(done, progress_total, label)
+
+        batch_indices: list[int] = []
+        batch_paths: list[Path] = []
+        batch_bytes = 0
+        for index, size in enumerate(sizes):
+            if index % 256 == 0:
+                self.check_cancelled()
+            if size > BATCH_BYTES:
+                # Gros fichier : pool Python parallèle et annulable, avec les autres gros.
+                python_jobs.append(index)
+                continue
+            if batch_indices and (len(batch_indices) >= BATCH_FILES
+                                  or batch_bytes + size > batch_cap):
+                flush_batch(batch_indices, batch_paths)
+                batch_indices, batch_paths = [], []
+                batch_bytes = 0
+            batch_indices.append(index)
+            batch_paths.append(self._task_path(tasks[index]))
+            batch_bytes += size
+        if batch_indices:
+            flush_batch(batch_indices, batch_paths)
+        if python_jobs:
+            python_tasks = [tasks[index] for index in python_jobs]
+            python_results = self.map_parallel(
+                self._hash_task, python_tasks, workers=HASH_WORKERS, label=label,
+                progress_base=done, progress_total=progress_total)
+            for task_index, digest in zip(python_jobs, python_results, strict=False):
+                results[task_index] = digest or ""
+        self.check_cancelled()
         return results
 
     def _announce_steps(self, hashed: int, images: int) -> int:
@@ -296,8 +450,18 @@ class CompareWorker(BaseWorker):
                 key = (folder, kind, digest)
                 if mine.get(key, 0) > theirs.get(key, 0):
                     candidates.append((structure, folder, kind, name))
-        visual_total = self._announce_steps(progress_base, len(candidates))
-        if not candidates:
+        # Les copies identiques d'un même contenu partagent un seul décodage ; le
+        # représentant illisible cède la place à la copie suivante du groupe.
+        groups_by_digest: dict[str, list[tuple[eng.Structure, str, str, str]]] = {}
+        for task in candidates:
+            structure, folder, kind, name = task
+            digest = (structure.digests or {}).get(folder, {}).get(kind, {}).get(name)
+            if not digest or digest.startswith("\x00"):
+                continue
+            groups_by_digest.setdefault(digest, []).append(task)
+        groups = list(groups_by_digest.values())
+        visual_total = self._announce_steps(progress_base, len(groups))
+        if not groups:
             # Aucune image à décoder : la barre rejoint tout de suite la fin de
             # l'échelle recalculée, sans laisser une phase visuelle fantôme.
             self.emit_progress(progress_base, visual_total,
@@ -307,21 +471,22 @@ class CompareWorker(BaseWorker):
                           .format(count=eng.fr_count(progress_base, "fichier empreinté", "fichiers empreintés")))
             return
         # Rebase explicite : la capacité visuelle initiale est remplacée par les
-        # seules images réellement à analyser, et le total diminue d'autant. Le
+        # seuls contenus réellement à décoder, et le total diminue d'autant. Le
         # pourcentage ne peut donc qu'avancer, jamais revenir en arrière.
         self.emit_progress(progress_base, visual_total,
                            self.tr("Analyse visuelle"), force=True)
         self.emit_status(self.tr("Analyse visuelle des images…"))
-        results = self.map_parallel(self._visual_task, candidates, workers=VISUAL_WORKERS,
+        results = self.map_parallel(self._visual_group_task, groups, workers=VISUAL_WORKERS,
                                     label=self.tr("Analyse visuelle"),
                                     progress_base=progress_base, progress_total=visual_total)
         image_count = 0
-        for (structure, folder, kind, name), signature in zip(candidates, results, strict=False):
+        for group, signature in zip(groups, results, strict=False):
             if signature is None:
                 continue
-            eng.record_visual(structure, folder, kind, name, signature)
-            image_count += 1
-        self._finish_visual_progress(progress_base + len(candidates), visual_total)
+            for structure, folder, kind, name in group:
+                eng.record_visual(structure, folder, kind, name, signature)
+                image_count += 1
+        self._finish_visual_progress(progress_base + len(groups), visual_total)
         self.emit_log("INFO", self.tr(
             "Empreintes BLAKE2b : {count} · images analysées : {images}."
         ).format(count=eng.fr_count(progress_base, "fichier empreinté", "fichiers empreintés"),
@@ -346,12 +511,15 @@ class CompareWorker(BaseWorker):
             self.check_cancelled()
         return digest or ""
 
-    def _visual_task(self, task: tuple[eng.Structure, str, str, str]) -> object | None:
-        structure, folder, _kind, name = task
+    def _visual_group_task(self, tasks: Sequence[tuple[eng.Structure, str, str, str]]) -> object | None:
         self.wait_for_memory(max_wait=VISUAL_MEMORY_MAX_WAIT)   # annulable ; protège contre une grosse image
-        try:
-            return eng.image_signature(eng.file_path(structure, folder, name))
-        except OSError:
-            # L'empreinte exacte reste valable ; l'image sera simplement
-            # comparée comme les autres fichiers si elle est réencodée.
-            return None
+        for structure, folder, _kind, name in tasks:
+            self.check_cancelled()
+            try:
+                return eng.image_signature(eng.file_path(structure, folder, name))
+            except OSError:
+                # L'empreinte exacte reste valable ; l'image sera simplement
+                # comparée comme les autres fichiers si elle est réencodée. Une
+                # copie identique lisible peut encore fournir la signature.
+                continue
+        return None

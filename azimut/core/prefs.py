@@ -23,9 +23,11 @@ _APPEARANCES = ("system", "dark", "light")
 # couleur pour relire les préférences ; les noms affichés suivent la couleur d'accent
 # (voir kit_display_name dans theme.py). Toute valeur inconnue retombe sur « azimut ».
 KITS: tuple[str, ...] = ("azimut", "dune", "boreale", "graphite", "amethyste")
-# Styles d'interface : « basic » est le rendu historique ; « neumorphism » sculpte les
-# surfaces en relief doux (ombres claires et sombres). Toute valeur inconnue revient à « basic ».
+# Styles d'interface : « neumorphism » sculpte les surfaces en relief doux (ombres claires
+# et sombres) et s'applique par défaut ; « basic » est le rendu historique.
+# Toute valeur inconnue revient au style par défaut.
 STYLES: tuple[str, ...] = ("basic", "neumorphism")
+DEFAULT_STYLE = "neumorphism"
 _BOOL_KEYS = ("reduce_motion", "reduce_transparency", "high_contrast", "notification_sound",
               "welcome_seen", "updates.check")
 _STR_KEYS = ("binaries.ffmpeg", "binaries.ffprobe", "binaries.exiftool", "last_dir",
@@ -36,8 +38,8 @@ DEFAULTS: dict[str, Any] = {
     "theme": "system",
     # Kit de couleurs, indépendant du mode clair/sombre ; « azimut » est l'original.
     "kit": "azimut",
-    # Style des surfaces, indépendant du thème et du kit ; « basic » est le rendu historique.
-    "style": "basic",
+    # Style des surfaces, indépendant du thème et du kit ; Neumorphism est le défaut.
+    "style": DEFAULT_STYLE,
     "zoom": 1.0,
     "reduce_motion": False,
     "reduce_transparency": False,
@@ -70,9 +72,9 @@ def normalize_kit(value: Any) -> str:
 
 
 def normalize_style(value: Any) -> str:
-    """Style d'interface valide ; toute valeur absente ou inconnue revient à « basic »."""
+    """Style d'interface valide ; toute valeur absente ou inconnue revient au style par défaut."""
     name = str(value or "").strip().lower()
-    return name if name in STYLES else "basic"
+    return name if name in STYLES else DEFAULT_STYLE
 
 
 def _normalize(key: str, value: Any) -> Any:

@@ -12,6 +12,7 @@ import threading
 import time
 import unicodedata
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Callable, Iterable, Iterator
 
@@ -84,14 +85,14 @@ def format_duration(seconds: float) -> str:
     return f"{s} s"
 
 
-def atomic_write_text(path: Path, text: str, encoding: str = "utf-8") -> None:
-    """Écrit via un fichier temporaire voisin puis ``os.replace`` (jamais de fichier à moitié écrit)."""
+def _atomic_write(path: Path, data: bytes) -> None:
+    """Écrit des octets via un fichier temporaire voisin puis ``os.replace``."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(dir=str(path.parent), prefix=path.name + ".", suffix=".tmp")
     try:
-        with os.fdopen(fd, "w", encoding=encoding, errors="backslashreplace", newline="") as f:
-            f.write(text)
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp_name, path)
@@ -101,6 +102,16 @@ def atomic_write_text(path: Path, text: str, encoding: str = "utf-8") -> None:
         except OSError as exc:
             _log.debug("Fichier temporaire non supprimé (%s) : %s", tmp_name, exc)
         raise
+
+
+def atomic_write_text(path: Path, text: str, encoding: str = "utf-8") -> None:
+    """Écrit via un fichier temporaire voisin puis ``os.replace`` (jamais de fichier à moitié écrit)."""
+    _atomic_write(Path(path), text.encode(encoding, errors="backslashreplace"))
+
+
+def atomic_write_bytes(path: Path, data: bytes) -> None:
+    """Écrit des octets via un fichier temporaire voisin puis ``os.replace``."""
+    _atomic_write(Path(path), data)
 
 
 MAX_NAME_BYTES = 255
@@ -154,6 +165,7 @@ class MoveCancelled(Exception):
 
 
 COPY_BLOCK_BYTES = 1024 * 1024
+COPY_SYNC_BYTES = 64 * 1024 * 1024   # borne de données non synchronisées pendant une copie
 
 
 def open_regular_fd(path: Path | str, *, max_bytes: int | None = None) -> int:
@@ -333,6 +345,68 @@ def _fsync_dir(directory: Path) -> None:
         os.close(fd)
 
 
+class _DeferredDirBatch:
+    """Dossiers sources à synchroniser en fin de lot, partagés entre threads d'un pool."""
+
+    __slots__ = ("_lock", "_pending", "_closed")
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._pending: dict[Path, None] = {}
+        self._closed = False
+
+    def add(self, directory: Path) -> bool:
+        with self._lock:
+            if self._closed:
+                return False
+            self._pending[Path(directory)] = None
+            return True
+
+    def close(self) -> list[Path]:
+        with self._lock:
+            self._closed = True
+            directories = list(self._pending)
+            self._pending.clear()
+            return directories
+
+
+_DEFERRED_SYNC: ContextVar[_DeferredDirBatch | None] = ContextVar(
+    "azimut_deferred_dir_sync", default=None)
+
+
+@contextmanager
+def deferred_dir_sync() -> Iterator[None]:
+    """Regroupe les synchronisations de dossiers sources d'un lot de renommages.
+
+    La synchronisation de la destination reste immédiate ; celle du retrait de la source
+    est différée à la sortie du lot, y compris après une erreur ou une annulation. Le
+    contexte est propagé aux tâches de ``BaseWorker.map_parallel`` : leurs déplacements
+    sont regroupés dans le même lot. Sans contexte, ``move_no_replace`` et
+    ``publish_no_replace`` gardent leur synchronisation immédiate pour préserver la
+    durabilité fichier par fichier.
+    """
+    if _DEFERRED_SYNC.get() is not None:
+        yield
+        return
+    batch = _DeferredDirBatch()
+    token = _DEFERRED_SYNC.set(batch)
+    try:
+        yield
+    finally:
+        try:
+            for directory in batch.close():
+                _fsync_dir(directory)
+        finally:
+            _DEFERRED_SYNC.reset(token)
+
+
+def _fsync_source_dir(directory: Path) -> None:
+    """Synchronise le dossier source, ou le met en attente dans un lot ``deferred_dir_sync``."""
+    batch = _DEFERRED_SYNC.get()
+    if batch is None or not batch.add(directory):
+        _fsync_dir(directory)
+
+
 def _source_matches_stat(current: os.stat_result, expected: os.stat_result) -> bool:
     """Vrai si la source n'a pas changé depuis l'état relevé (nature, inode, taille, dates)."""
     if stat.S_ISLNK(current.st_mode) or not stat.S_ISREG(current.st_mode):
@@ -429,6 +503,7 @@ def _copy_to_claimed(source: Path, dst: Path, marker_stat: os.stat_result | None
         tmp = Path(tmp_name)
         with os.fdopen(fd, "wb") as dst_handle:
             fd = -1
+            pending_bytes = 0
             while True:
                 if cancel is not None and cancel():
                     raise MoveCancelled(f"Copie annulée : {source}")
@@ -436,6 +511,13 @@ def _copy_to_claimed(source: Path, dst: Path, marker_stat: os.stat_result | None
                 shutil.copyfileobj(reader, dst_handle, COPY_BLOCK_BYTES)
                 if reader.read_bytes == 0:
                     break
+                pending_bytes += reader.read_bytes
+                if pending_bytes >= COPY_SYNC_BYTES:
+                    if cancel is not None and cancel():
+                        raise MoveCancelled(f"Copie annulée : {source}")
+                    dst_handle.flush()
+                    getattr(os, "fdatasync", os.fsync)(dst_handle.fileno())
+                    pending_bytes = 0
             if cancel is not None and cancel():
                 raise MoveCancelled(f"Copie annulée : {source}")
             dst_handle.flush()
@@ -460,7 +542,8 @@ def _copy_to_claimed(source: Path, dst: Path, marker_stat: os.stat_result | None
                 _log.debug("Fichier temporaire non supprimé (%s) : %s", tmp, exc)
 
 
-def publish_no_replace(part: Path, target: Path, attempts: int = 100) -> Path:
+def publish_no_replace(part: Path, target: Path, attempts: int = 100, *,
+                       cancel: Callable[[], bool] | None = None) -> Path:
     """Publie ``part`` sous ``target`` **sans jamais écraser** (création exclusive).
 
     ``os.replace`` écrase silencieusement : un fichier apparu entre la vérification et l'appel serait perdu.
@@ -469,8 +552,11 @@ def publish_no_replace(part: Path, target: Path, attempts: int = 100) -> Path:
     exclusive (``O_CREAT | O_EXCL``), puis remplacent ce marqueur qui nous appartient : une course ne peut
     jamais écraser le fichier d'un autre (REV-S4). Entre deux volumes, le contenu est copié dans un
     temporaire voisin de la destination puis publié atomiquement à la place de notre marqueur.
+    ``cancel`` interrompt la copie entre volumes (``MoveCancelled``) sans retirer la source.
     """
     part, target = Path(part), Path(target)
+    if cancel is not None and cancel():
+        raise MoveCancelled(f"Publication annulée : {part}")
     part_stat = os.lstat(part)
     if stat.S_ISLNK(part_stat.st_mode):
         raise NonRegularFileError(f"lien symbolique refusé : {part}")
@@ -504,21 +590,29 @@ def publish_no_replace(part: Path, target: Path, attempts: int = 100) -> Path:
                     # Copie d'abord dans un temporaire voisin : le nom final reste libre.
                     _unlink_if_matches(candidate, marker_stat)
                     try:
-                        copied_stat = _copy_to_claimed(part, candidate, None)
+                        if cancel is None:
+                            copied_stat = _copy_to_claimed(part, candidate, None)
+                        else:
+                            copied_stat = _copy_to_claimed(part, candidate, None, cancel=cancel)
                     except FileExistsError:
                         continue                      # apparu pendant la copie : nom suivant
                     except BaseException:
                         raise
+                    if cancel is not None and cancel():
+                        _unlink_if_matches(candidate, copied_stat)
+                        raise MoveCancelled(f"Publication annulée : {part}") from None
                     try:
                         os.unlink(part)
                     except OSError:
                         _unlink_if_matches(candidate, copied_stat)
                         raise
-                    _fsync_dir(part.parent)
+                    _fsync_source_dir(part.parent)
                     return candidate
                 _unlink_if_matches(candidate, marker_stat)
                 raise
             _fsync_dir(candidate.parent)
+            if part.parent != candidate.parent:
+                _fsync_source_dir(part.parent)
             return candidate
         _refuse_non_regular_link(candidate, part)
         _fsync_dir(candidate.parent)
@@ -529,18 +623,21 @@ def publish_no_replace(part: Path, target: Path, attempts: int = 100) -> Path:
             # ce fichier-là, jamais celui d'un autre apparu entre-temps.
             _unlink_if_matches(candidate, part_stat)
             raise
-        _fsync_dir(part.parent)
+        _fsync_source_dir(part.parent)
         return candidate
     raise OSError(f"Impossible de publier « {target} » sans écrasement.")
 
 
-def publish_replacing(part: Path, target: Path, replace_size: int | None = None) -> Path:
+def publish_replacing(part: Path, target: Path, replace_size: int | None = None, *,
+                      cancel: Callable[[], bool] | None = None) -> Path:
     """Publie ``part`` sous ``target`` : remplace notre sortie si sa taille est encore ``replace_size``.
 
     Le remplacement n'est permis que si la destination est un fichier ordinaire de la taille attendue
     (celle que le manifeste a écrite). Sinon, publication sans écrasement.
     """
     part, target = Path(part), Path(target)
+    if cancel is not None and cancel():
+        raise MoveCancelled(f"Publication annulée : {part}")
     if replace_size is not None and target.exists() and not target.is_symlink():
         try:
             if target.stat().st_size == replace_size:
@@ -548,7 +645,7 @@ def publish_replacing(part: Path, target: Path, replace_size: int | None = None)
                 return target
         except OSError as exc:
             _log.debug("Remplacement de %s impossible (%s) : publication sans écrasement.", target, exc)
-    return publish_no_replace(part, target)
+    return publish_no_replace(part, target, cancel=cancel)
 
 
 def move_no_replace(src: Path, dst: Path, *, expected_stat: os.stat_result | None = None,
@@ -632,12 +729,12 @@ def move_no_replace(src: Path, dst: Path, *, expected_stat: os.stat_result | Non
                 except OSError:
                     _unlink_if_matches(dst, copied_stat)
                     raise
-                _fsync_dir(src.parent)
+                _fsync_source_dir(src.parent)
                 return
             _unlink_if_matches(dst, marker_stat)
             raise
         _fsync_dir(dst.parent)
-        _fsync_dir(src.parent)
+        _fsync_source_dir(src.parent)
         return
     _refuse_non_regular_link(dst, src)
     # La destination doit être durable avant que la source ne disparaisse (P3).
@@ -647,7 +744,7 @@ def move_no_replace(src: Path, dst: Path, *, expected_stat: os.stat_result | Non
     except OSError:
         _unlink_if_matches(dst, source_stat)
         raise
-    _fsync_dir(src.parent)
+    _fsync_source_dir(src.parent)
 
 
 def safe_relative(path: Path, root: Path) -> Path:
@@ -769,7 +866,8 @@ def iter_files(root: Path, *, recursive: bool = True, extensions: Iterable[str] 
                on_link: Callable[[Path], None] | None = None,
                on_error: Callable[[Path, OSError], None] | None = None,
                skip_cloud_only: bool = False,
-               on_cloud: Callable[[Path], None] | None = None) -> Iterator[Path]:
+               on_cloud: Callable[[Path], None] | None = None,
+               sizes: dict[Path, int | None] | None = None) -> Iterator[Path]:
     """Parcourt ``root`` et produit les fichiers (ordre alphabétique par dossier).
 
     ``extensions`` : minuscules avec le point (« .jpg ») ; ``None`` = tous.
@@ -781,6 +879,9 @@ def iter_files(root: Path, *, recursive: bool = True, extensions: Iterable[str] 
     l'appelant peut ainsi signaler les dossiers illisibles au lieu de les taire.
     ``skip_cloud_only`` écarte les fichiers uniquement dans le cloud (OneDrive à la demande…) et
     appelle ``on_cloud(chemin)`` pour chacun : les lire déclencherait leur téléchargement (AZ-C13).
+    Si ``sizes`` est fourni, il reçoit la taille de chaque fichier produit (ou None si son statut
+    est illisible) : le parcours réutilise le statut déjà demandé par ``DirEntry`` (gratuit pour
+    les fichiers ordinaires sous Windows), au lieu de refaire un ``stat`` après coup.
     """
     wanted = None if extensions is None else {_norm_ext(e) for e in extensions}
     stack: list[Path] = [Path(root)]
@@ -799,7 +900,12 @@ def iter_files(root: Path, *, recursive: bool = True, extensions: Iterable[str] 
             seen.add(real)
         try:
             with os.scandir(folder) as it:
-                entries = sorted(it, key=lambda e: e.name)
+                entries = []
+                for entry in it:
+                    if cancel is not None and cancel():
+                        return
+                    entries.append(entry)
+            entries.sort(key=lambda e: e.name)
         except OSError as exc:
             if on_error is not None:
                 on_error(folder, exc)
@@ -818,23 +924,33 @@ def iter_files(root: Path, *, recursive: bool = True, extensions: Iterable[str] 
                     continue
                 if not entry.is_file(follow_symlinks=follow_symlinks):
                     if on_link is not None and entry.is_symlink() and (
-                            wanted is None or Path(name).suffix.lower() in wanted):
+                            wanted is None or file_suffix(name).lower() in wanted):
                         on_link(Path(entry.path))
                     continue
             except OSError:
                 continue
-            if wanted is not None and Path(name).suffix.lower() not in wanted:
+            if wanted is not None and file_suffix(name).lower() not in wanted:
                 continue
-            if skip_cloud_only:
+            entry_stat = None
+            if skip_cloud_only and sys.platform == "win32":
                 try:
-                    cloud_stat = entry.stat(follow_symlinks=follow_symlinks)
+                    entry_stat = entry.stat(follow_symlinks=follow_symlinks)
                 except OSError:
-                    cloud_stat = None
-                if cloud_stat is not None and is_cloud_only(cloud_stat):
+                    entry_stat = None
+                if entry_stat is not None and is_cloud_only(entry_stat):
                     if on_cloud is not None:
                         on_cloud(Path(entry.path))
                     continue
-            yield Path(entry.path)
+            path = Path(entry.path)
+            if sizes is not None:
+                if entry_stat is None:
+                    try:
+                        entry_stat = entry.stat(follow_symlinks=follow_symlinks)
+                    except OSError:
+                        entry_stat = None
+                sizes[path] = (int(entry_stat.st_size)
+                               if entry_stat is not None and stat.S_ISREG(entry_stat.st_mode) else None)
+            yield path
         stack.extend(reversed(subdirs))
 
 
@@ -937,9 +1053,11 @@ def _acquire_os_lock(handle, *, timeout: float) -> bool:
                 fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             return True
         except OSError as exc:
-            busy = (sys.platform != "win32"
-                    and getattr(exc, "errno", None) in (errno.EAGAIN, errno.EACCES, errno.EWOULDBLOCK))
-            if not busy and sys.platform != "win32":
+            busy = (getattr(exc, "errno", None)
+                    in (errno.EAGAIN, errno.EACCES, errno.EWOULDBLOCK)
+                    or (sys.platform == "win32"
+                        and getattr(exc, "winerror", None) in (32, 33)))
+            if not busy:
                 raise
             if time.monotonic() >= deadline:
                 return False

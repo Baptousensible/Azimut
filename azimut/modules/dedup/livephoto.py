@@ -167,7 +167,10 @@ def video_duration(ffprobe: Path | str, path: Path, timeout: float = 30,
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 break
-            time.sleep(min(_POLL_SECONDS, remaining))
+            try:
+                proc.wait(timeout=min(_POLL_SECONDS, remaining))
+            except subprocess.TimeoutExpired:
+                continue
     finally:
         if proc.poll() is None:                       # annulé, timeout ou sortie inattendue
             _kill_tree(proc)

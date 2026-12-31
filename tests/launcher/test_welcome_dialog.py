@@ -359,6 +359,7 @@ def test_appearance_tracks_keep_the_same_contrast_on_the_glass_card(
     """Le reflet de la carte ne doit pas éclaircir la piste du bas par rapport aux autres."""
     manager.set_theme(theme)
     manager.set_kit("azimut")
+    manager.set_style("basic")
     dlg = WelcomeDialog(prefs=prefs, specs=specs)
     dlg._available_screen = lambda: (1600, 1000)
     dlg._fit_welcome()

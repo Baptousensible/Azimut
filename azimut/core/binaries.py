@@ -9,6 +9,7 @@ import stat
 import subprocess
 import sys
 import threading
+from concurrent.futures import Future
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -77,6 +78,7 @@ _cache: dict[str, BinaryInfo] = {}
 _cache_lock = threading.RLock()
 _cache_epoch = 0                                 # incrémenté à chaque refresh() : invalide les sondes en cours
 _refresh_thread: threading.Thread | None = None   # dernier sondage de versions lancé en arrière-plan
+_inflight: dict[tuple[str, int], Future[BinaryInfo]] = {}   # une seule sonde par (binaire, epoch)
 
 
 def platform_tag() -> str:
@@ -279,9 +281,8 @@ def _log_binary(info: BinaryInfo) -> None:
     _log.info("%s — %s : %s", label, _SOURCE_LABELS.get(info.source, info.source), info.path)
 
 
-def _resolve_with_fallback(name: str, prefs: Preferences) -> BinaryInfo:
-    """Localise et sonde ; un binaire embarqué muet est un fichier invalide, le candidat suivant prend sa place."""
-    path, source = _locate(name, prefs)
+def _probe_located(name: str, prefs: Preferences, path: Path | None, source: str) -> BinaryInfo:
+    """Sonde un candidat déjà localisé ; repli sur le candidat suivant si l'embarqué est muet."""
     version = probe_version(name, path) if path is not None else ""
     if source == "bundled" and path is not None and not version:
         _log.warning("Binaire embarqué « %s » inutilisable (aucune version lisible) : ignoré (%s).", name, path)
@@ -290,20 +291,54 @@ def _resolve_with_fallback(name: str, prefs: Preferences) -> BinaryInfo:
     return _detected(name, path, source, version)
 
 
+def _resolve_with_fallback(name: str, prefs: Preferences) -> BinaryInfo:
+    """Localise et sonde ; un binaire embarqué muet est un fichier invalide, le candidat suivant prend sa place."""
+    path, source = _locate(name, prefs)
+    return _probe_located(name, prefs, path, source)
+
+
 def resolve(name: str, prefs: Preferences | None = None) -> BinaryInfo:
     """Localise un binaire (résultat mis en cache jusqu'au prochain ``refresh()``).
 
     Ordre : 1) embarqué ; 2) chemin personnalisé (préférence « binaries.<name> ») ; 3) PATH système.
+    Les appels simultanés pour le même binaire et le même epoch partagent une seule sonde : un
+    cache froid ou plusieurs threads ne lancent pas chacun leur processus.
     """
     with _cache_lock:
         cached = _cache.get(name)
-    if cached is not None:
-        return cached
-    if prefs is None:
-        prefs = Preferences.instance()
-    info = _resolve_with_fallback(name, prefs)
-    with _cache_lock:
-        return _cache.setdefault(name, info)
+        if cached is not None:
+            return cached
+        epoch = _cache_epoch
+        key = (name, epoch)
+        future = _inflight.get(key)
+        if future is None:
+            future = Future()
+            _inflight[key] = future
+            owner = True
+        else:
+            owner = False
+    if not owner:
+        return future.result()
+    try:
+        if prefs is None:
+            prefs = Preferences.instance()
+        info = _resolve_with_fallback(name, prefs)
+        with _cache_lock:
+            if _cache_epoch == epoch:
+                result = _cache.setdefault(name, info)
+            else:
+                result = info
+            if _inflight.get(key) is future:
+                _inflight.pop(key, None)
+        future.set_result(result)
+        return result
+    except BaseException as exc:
+        with _cache_lock:
+            if _inflight.get(key) is future:
+                _inflight.pop(key, None)
+        if not future.done():
+            future.set_exception(exc)
+        raise
 
 
 def require(name: str, prefs: Preferences | None = None) -> Path:
@@ -333,29 +368,55 @@ def refresh_in_progress() -> bool:
 def refresh(prefs: Preferences | None = None, *, background: bool = False) -> dict[str, BinaryInfo]:
     """Vide le cache, re-détecte les binaires connus et journalise le résultat.
 
-    ``background=True`` rend la main sans lancer de processus : la localisation (rapide) est publiée
-    tout de suite, les versions sont sondées dans un fil d'arrière-plan puis remplacées dans le cache.
-    Un ``refresh()`` ultérieur invalide la publication du fil précédent.
+    ``background=True`` rend la main sans lancer de processus sur le fil appelant : la localisation
+    est publiée tout de suite, les versions sont sondées en parallèle dans des fils d'arrière-plan
+    puis remplacées dans le cache. Un ``refresh()`` ultérieur invalide leur publication.
+    La localisation elle-même se fait hors verrou : un chemin réseau lent ne bloque pas les
+    ``resolve()``, qui continuent de recevoir l'ancien cache jusqu'à la publication atomique.
     """
     global _cache_epoch, _refresh_thread
     if prefs is None:
         prefs = Preferences.instance()
+    located_pairs = {name: _locate(name, prefs) for name in KNOWN_BINARIES}
     with _cache_lock:
         _cache.clear()
         _cache_epoch += 1
         epoch = _cache_epoch
         located: dict[str, BinaryInfo] = {}
-        for name in KNOWN_BINARIES:
-            path, source = _locate(name, prefs)
+        for name, (path, source) in located_pairs.items():
             located[name] = _detected(name, path, source, "")
             _cache[name] = located[name]
+        for key in list(_inflight):
+            if key[1] != epoch:
+                _inflight.pop(key, None)
     if not background:
-        found: dict[str, BinaryInfo] = {}
-        for name in KNOWN_BINARIES:
-            info = _resolve_with_fallback(name, prefs)
+        results: dict[str, BinaryInfo] = {}
+        errors: dict[str, Exception] = {}
+
+        def probe_sync(name: str) -> None:
+            path, source = located_pairs[name]
+            try:
+                info = _probe_located(name, prefs, path, source)
+            except Exception as exc:                     # première erreur relevée après la jointure
+                errors[name] = exc
+                return
             with _cache_lock:
+                results[name] = info
                 if _cache_epoch == epoch:
                     _cache[name] = info
+
+        workers = [threading.Thread(target=probe_sync, args=(name,), name=f"azimut-binaries-{name}",
+                                    daemon=True) for name in KNOWN_BINARIES]
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join()
+        for name in KNOWN_BINARIES:
+            if name in errors:
+                raise errors[name]
+        found: dict[str, BinaryInfo] = {}
+        for name in KNOWN_BINARIES:
+            info = results[name]
             found[name] = info
             _log_binary(info)
         return found
@@ -363,17 +424,28 @@ def refresh(prefs: Preferences | None = None, *, background: bool = False) -> di
     _log.info("Détection des binaires en arrière-plan (versions sondées hors de l'interface)…")
 
     def probe_all() -> None:
-        for name in KNOWN_BINARIES:
+        def probe_one(name: str) -> None:
+            with _cache_lock:
+                if _cache_epoch != epoch:
+                    return
+            path, source = located_pairs[name]
             try:
-                info = _resolve_with_fallback(name, prefs)
-            except Exception:                            # une sonde fautive ne prive pas les suivantes de résultat
+                info = _probe_located(name, prefs, path, source)
+            except Exception:                            # une sonde fautive ne prive pas les autres de résultat
                 _log.exception("Sonde de version impossible pour « %s »", name)
-                continue
+                return
             with _cache_lock:
                 if _cache_epoch != epoch:                # un refresh() est passé entre-temps : ne rien écraser
                     return
                 _cache[name] = info
             _log_binary(info)
+
+        workers = [threading.Thread(target=probe_one, args=(name,), name=f"azimut-binaries-{name}",
+                                    daemon=True) for name in KNOWN_BINARIES]
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join()
 
     thread = threading.Thread(target=probe_all, name="azimut-binaries", daemon=True)
     with _cache_lock:

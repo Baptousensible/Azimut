@@ -16,7 +16,7 @@ from PySide6.QtCore import QMimeData, QPoint, QPointF, QRectF, QUrl, Qt, qInstal
 from PySide6.QtGui import QAction, QCloseEvent, QColor, QFontMetricsF, QKeySequence, QPainter, QPixmap, QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
-    QApplication, QGraphicsOpacityEffect, QLabel, QMainWindow, QPushButton, QScrollArea,
+    QApplication, QDialog, QGraphicsOpacityEffect, QLabel, QMainWindow, QPushButton, QScrollArea,
     QVBoxLayout, QWidget,
 )
 
@@ -705,9 +705,9 @@ def _shortcut_label(sequence: str) -> str:
     return label
 
 
-def test_help_dialog_content(make_window):
+def test_help_popover_content(make_window):
     win = make_window()
-    dlg = win._build_help_dialog()
+    dlg = win._build_help_popover()
     text = " ".join(lbl.text() for lbl in dlg.findChildren(QLabel))
     for needle in ("Azimut Fake", "Module de test.", __version__, _shortcut_label("Ctrl+Return"),
                    _shortcut_label("F1"), _shortcut_label("Esc")):
@@ -715,16 +715,18 @@ def test_help_dialog_content(make_window):
     assert dlg.findChild(QPushButton, "HelpTipsButton") is None     # aucun bouton Conseils par défaut
 
 
-def test_help_tips_button_closes_help_and_opens_the_section(make_window, qt_app):
+def test_help_tips_button_closes_help_popover_and_opens_the_section(make_window, qt_app):
     """Un module qui déclare une section de Conseils obtient un bouton dans son aide."""
     class TipsWindow(ProbeWindow):
         def _help_tips_target(self):
             return 3, "Qualité et CRF"
 
     win = make_window(TipsWindow)
+    win.show()
+    qt_app.processEvents()
     calls: list[int] = []
     win._open_tips_section = calls.append
-    dlg = win._build_help_dialog()
+    dlg = win._build_help_popover()
     button = dlg.findChild(QPushButton, "HelpTipsButton")
     assert button is not None and button.text() == "Ouvrir les conseils : Qualité et CRF"
     assert button.property("kind") == "secondary"
@@ -734,6 +736,59 @@ def test_help_tips_button_closes_help_and_opens_the_section(make_window, qt_app)
     qt_app.processEvents()
     assert calls == [3] and not dlg.isVisible()
     dlg.deleteLater()
+    win.close()
+
+
+def test_help_button_toggles_inline_popover_without_dialog(make_window, qt_app):
+    """Le bouton Aide ouvre une carte dans la fenêtre, jamais une boîte séparée."""
+    from azimut.ui.help_popover import HelpPopover
+
+    win = make_window()
+    win.show()
+    qt_app.processEvents()
+    win.help_button.click()
+    qt_app.processEvents()
+    popover = getattr(win, "_help_popover", None)
+    assert isinstance(popover, HelpPopover)
+    assert popover.parentWidget() is win.centralWidget()
+    assert popover.window() is win and popover.isVisible()
+    assert win.help_button.isChecked()
+    assert not any(isinstance(w, QDialog) and w.isVisible()
+                   for w in QApplication.topLevelWidgets())
+
+    win.help_button.click()                       # second clic : fermeture animée
+    QTest.qWait(300)
+    qt_app.processEvents()
+    assert getattr(win, "_help_popover", None) is None
+    assert not win.help_button.isChecked()
+
+    win.help_button.click()
+    qt_app.processEvents()
+    popover = win._help_popover
+    popover.close_button.click()                  # la croix referme et décoche
+    QTest.qWait(300)
+    qt_app.processEvents()
+    assert getattr(win, "_help_popover", None) is None
+    assert not win.help_button.isChecked()
+
+    win.help_button.click()
+    qt_app.processEvents()
+    first = win._help_popover
+    win.help_button.click()                       # lance la fermeture animée
+    win.help_button.click()                       # clic rapide : rouvre aussitôt
+    qt_app.processEvents()
+    second = win._help_popover
+    assert second is not None and second is not first
+    assert win.help_button.isChecked()
+    QTest.qWait(300)
+    qt_app.processEvents()
+    assert win._help_popover is second and second.isVisible()
+    assert win.help_button.isChecked()
+
+    win.hide()                                    # quitter l'onglet referme l'aide
+    qt_app.processEvents()
+    assert getattr(win, "_help_popover", None) is None
+    assert not win.help_button.isChecked()
 
 
 def test_open_tips_section_prefers_atlas_and_falls_back_to_dialog(monkeypatch, qt_app):
@@ -2794,3 +2849,42 @@ def test_module_chrome_and_tagline_follow_language(env, qt_app):
     finally:
         i18n.uninstall(qt_app)
     assert ProbeWindow(spec).run_button.text() == "Démarrer"        # retour à la langue source
+
+
+class _ReentrantRunWindow(MorphProbeWindow):
+    """Démarre un worker après avoir laissé tourner la boucle d'événements."""
+
+    def __init__(self, spec, parent=None):
+        super().__init__(spec, parent)
+        self.worker: BlockingWorker | None = None
+
+    def on_run(self):
+        self.calls.append("run")
+        with mw.busy_cursor():
+            QApplication.processEvents()
+        self.worker = BlockingWorker()
+        self.run_worker(self.worker)
+
+
+def test_primary_capsule_survives_a_reentrant_action_before_worker(make_window, qt_app):
+    """Un démarrage qui traite des événements avant le worker ne referme pas la capsule."""
+    win = make_window(_ReentrantRunWindow)
+    _speed_up_morph(win)
+    win.resize(1200, 700)
+    win.show()
+    qt_app.processEvents()
+    morph = win._action_morph
+    worker = None
+    try:
+        win.run_button._countdown_ms = 20
+        win.run_button.click()
+        assert wait_until(qt_app, lambda: win.worker is not None)
+        worker = win.worker
+        assert worker is not None and worker.started.wait(5)
+        assert wait_until(qt_app, lambda: morph.state() == "running")
+        assert win.cancel_button.isVisible()
+        assert win.action_layout.indexOf(win.cancel_button) == win.action_layout.indexOf(win.run_button) + 1
+    finally:
+        if worker is not None and worker.isRunning():
+            worker.release.set()
+            worker.wait(3000)

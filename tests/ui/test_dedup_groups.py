@@ -1123,22 +1123,30 @@ def test_min_size_spin_is_locked_and_swap_disabled_while_busy(qapp, tmp_path):
     worker = _SlowWorker()
     try:
         assert win.spin_min_size in win._lockable()
+        assert not win.btn_swap.isEnabled() and win.btn_swap.property("kind") == "ghost"
         a, b = tmp_path / "A", tmp_path / "B"
         a.mkdir()
         b.mkdir()
         win.field_a.set_path(str(a))
+        assert not win.btn_swap.isEnabled() and win.btn_swap.property("kind") == "ghost"
         win.field_b.set_path(str(b))
-        assert win.btn_swap.isEnabled()
+        assert win.btn_swap.isEnabled() and win.btn_swap.property("kind") == "secondary"
+        win.field_b.set_path(str(a))                  # même dossier : rien à échanger
+        assert not win.btn_swap.isEnabled() and win.btn_swap.property("kind") == "ghost"
+        win.field_b.set_path(str(b))
+        assert win.btn_swap.isEnabled() and win.btn_swap.property("kind") == "secondary"
         win.run_worker(worker, lock_widgets=win._lockable())
         qapp.processEvents()
         assert win.is_busy()
-        assert not win.btn_swap.isEnabled()
+        assert not win.btn_swap.isEnabled() and win.btn_swap.property("kind") == "ghost"
         assert not win.spin_min_size.isEnabled()
         worker.running = False
         worker.finished.emit()
         qapp.processEvents()
-        assert win.btn_swap.isEnabled()
+        assert win.btn_swap.isEnabled() and win.btn_swap.property("kind") == "secondary"
         assert win.spin_min_size.isEnabled()
+        win.field_b.clear()
+        assert not win.btn_swap.isEnabled() and win.btn_swap.property("kind") == "ghost"
     finally:
         worker.running = False
         win.close()

@@ -10,6 +10,7 @@ import pytest
 
 from azimut.modules.dedup import engine as dedup_engine
 from azimut.modules.dedup.engine import (
+    PHASE_DURATIONS,
     PHASE_QUICK,
     PHASE_VISUAL,
     Hooks,
@@ -325,6 +326,28 @@ def test_native_digest_batch_cancels_large_files(tmp_path, monkeypatch):
         dedup._native_digest_batch([(item, "full") for item in items], hooks, "Test")
 
 
+def test_native_digest_batch_propage_exception_rappel_annulation(tmp_path):
+    from azimut.core import native
+
+    if native.load() is None:
+        pytest.skip("extension Rust absente (python native/build.py)")
+    item = FileItem(write(tmp_path / "a.bin", b"x" * 100), "A", tmp_path, 100, 0.0)
+    calls = {"count": 0}
+
+    class Boom(Exception):
+        pass
+
+    def cancel() -> bool:
+        calls["count"] += 1
+        if calls["count"] >= 2:
+            raise Boom("stop")
+        return False
+
+    hooks = Hooks(cancel=cancel, workers=1)
+    with pytest.raises(Boom, match="stop"):
+        dedup_engine._native_digest_batch([(item, "full")], hooks, "Test")
+
+
 def test_hooks_local_map_bounds_pending_tasks(monkeypatch):
     """Le pool local de Hooks ne soumet lui aussi que deux fois ses threads d'avance."""
     real_executor = dedup_engine.ThreadPoolExecutor
@@ -428,3 +451,167 @@ def test_unreadable_file_counted_once_across_phases(tmp_path, monkeypatch):
     res = scan(ScanOptions(folder_a=a, exact=True, similar=True, live=False, find_modified=False,
                            tolerance=0))
     assert res.stats.unreadable == 1
+
+
+def test_native_digest_batch_relaie_la_progression_des_gros_fichiers(tmp_path, monkeypatch):
+    a = tmp_path / "A"
+    paths = [write(a / f"big{i}.bin", b"x" * 10) for i in range(4)]
+    items = [FileItem(path, "A", a, 20, 0.0) for path in paths]
+    monkeypatch.setattr(dedup_engine, "DIGEST_BATCH_BYTES", 10)
+    monkeypatch.setattr(dedup_engine.native, "load", lambda: object())
+    release = threading.Event()
+    seen: list[int] = []
+    blocked = paths[-1]
+
+    def fake_digest(path, cancel=None):
+        if Path(path) == blocked:
+            assert release.wait(2), "la progression n'a pas atteint le fichier bloqué"
+        return "d" * 64
+
+    monkeypatch.setattr(dedup_engine, "full_digest", fake_digest)
+    monkeypatch.setattr(dedup_engine, "_DEFAULT_FULL_DIGEST", fake_digest)
+
+    def progress(done, total, _label):
+        seen.append(done)
+        if done == 3:
+            release.set()
+
+    outcomes = dedup_engine._native_digest_batch(
+        [(item, "full") for item in items], Hooks(progress=progress, workers=1), "Test")
+    assert outcomes is not None and len(outcomes) == 4
+    assert all(outcome[0] == "d" * 64 and outcome[2] is None for outcome in outcomes)
+    assert seen == [1, 2, 3, 4]
+
+
+def test_native_digest_batch_rapide_budgete_les_octets_lus(tmp_path, monkeypatch):
+    a = tmp_path / "A"
+    a.mkdir()
+    size = 20 * 1024 * 1024
+    items: list[FileItem] = []
+    for i in range(100):
+        path = a / f"sparse{i}.bin"
+        with open(path, "wb") as fh:
+            fh.truncate(size)
+        items.append(FileItem(path, "A", a, size, 0.0))
+    if dedup_engine.native.load() is None:
+        pytest.skip("extension native absente")
+    calls: list[tuple[str, int]] = []
+    real_batch = dedup_engine.native.digest_batch
+
+    def spy(paths, mode, sizes=None, **kwargs):
+        calls.append((mode, len(paths)))
+        return real_batch(paths, mode, sizes, **kwargs)
+
+    monkeypatch.setattr(dedup_engine.native, "digest_batch", spy)
+    outcomes = dedup_engine._native_digest_batch(
+        [(item, "quick") for item in items], Hooks(workers=1), PHASE_QUICK)
+    assert outcomes is not None and len(outcomes) == 100
+    assert calls == [("quick", 64), ("quick", 36)]
+    assert all(digest and error is None for digest, _full, error in outcomes)
+
+
+def test_native_digest_batch_extension_en_echec_un_warn_et_repli(tmp_path, monkeypatch):
+    a = tmp_path / "A"
+    paths = [write(a / f"f{i}.bin", b"x" * 10) for i in range(5)]
+    items = [FileItem(path, "A", a, 10, 0.0) for path in paths]
+    monkeypatch.setattr(dedup_engine.native, "load", lambda: object())
+    monkeypatch.setattr(dedup_engine, "DIGEST_BATCH_FILES", 2)
+    barrier = threading.Barrier(2)
+    counter = {"value": 0}
+    lock = threading.Lock()
+
+    def fake_digest(path, cancel=None):
+        with lock:
+            counter["value"] += 1
+            position = counter["value"]
+        if position <= 2:
+            barrier.wait(timeout=2)
+        return "d" * 64
+
+    monkeypatch.setattr(dedup_engine, "full_digest", fake_digest)
+    monkeypatch.setattr(dedup_engine, "_DEFAULT_FULL_DIGEST", fake_digest)
+
+    def broken_batch(*_args, **_kwargs):
+        raise RuntimeError("extension en panne")
+
+    monkeypatch.setattr(dedup_engine.native, "digest_batch", broken_batch)
+    logs: list[tuple[str, str]] = []
+    seen: list[int] = []
+    hooks = Hooks(log=lambda level, text: logs.append((level, text)),
+                  progress=lambda done, _total, _label: seen.append(done), workers=2)
+    outcomes = dedup_engine._native_digest_batch(
+        [(item, "full") for item in items], hooks, "Test")
+    assert outcomes is not None and len(outcomes) == 5
+    assert all(digest == "d" * 64 and error is None for digest, _full, error in outcomes)
+    assert seen == [1, 2, 3, 4, 5]
+    assert len([entry for entry in logs if entry[0] == "WARN"]) == 1
+
+
+def test_scan_worker_progression_reste_monotone_au_repli_natif(tmp_path, monkeypatch):
+    from azimut.modules.dedup import workers as dedup_workers
+    from azimut.modules.dedup.engine import PHASE_QUICK, ScanOptions
+
+    a = tmp_path / "A"
+    a.mkdir()
+    for i in range(5):
+        (a / f"f{i}.bin").write_bytes(bytes([i]) * 100)
+    if dedup_engine.native.load() is None:
+        pytest.skip("extension native absente")
+    monkeypatch.setattr("azimut.core.workers._PROGRESS_INTERVAL", 0)
+    monkeypatch.setattr(dedup_engine, "DIGEST_BATCH_FILES", 2)
+
+    def broken_batch(*_args, **_kwargs):
+        raise RuntimeError("extension en panne")
+
+    monkeypatch.setattr(dedup_engine.native, "digest_batch", broken_batch)
+    worker = dedup_workers.ScanWorker(ScanOptions(
+        folder_a=a, exact=True, similar=False, live=False, find_modified=False))
+    seen: list[tuple[int, int, str]] = []
+    worker.progress.connect(lambda done, total, label: seen.append((done, total, label)))
+    worker.do_work()
+    quick = [done for done, _total, label in seen if label == PHASE_QUICK]
+    assert quick and quick == sorted(quick)
+    assert quick[-1] == 35
+
+
+@pytest.mark.skipif(os.name != "posix", reason="noms de fichiers binaires POSIX")
+def test_native_digest_batch_isole_les_noms_non_utf8(tmp_path, monkeypatch):
+    import hashlib
+
+    if dedup_engine.native.load() is None:
+        pytest.skip("extension native absente")
+    a = tmp_path / "A"
+    a.mkdir()
+    ok1 = write(a / "ok1.bin", b"same")
+    ok2 = write(a / "ok2.bin", b"same")
+    raw_root = os.fsencode(str(a))
+    try:
+        fd = os.open(os.path.join(raw_root, b"bad\xff.bin"), os.O_WRONLY | os.O_CREAT, 0o600)
+        os.write(fd, b"same")
+        os.close(fd)
+    except OSError:
+        pytest.skip("système de fichiers sans noms binaires")
+    bad = Path(os.fsdecode(os.path.join(raw_root, b"bad\xff.bin")))
+    items = [FileItem(ok1, "A", a, 4, 0.0), FileItem(bad, "A", a, 4, 0.0),
+             FileItem(ok2, "A", a, 4, 0.0)]
+    calls: list[list[Path]] = []
+    real_batch = dedup_engine.native.digest_batch
+
+    def spy(paths, mode, sizes=None, **kwargs):
+        calls.append([Path(p) for p in paths])
+        return real_batch(paths, mode, sizes, **kwargs)
+
+    monkeypatch.setattr(dedup_engine.native, "digest_batch", spy)
+    outcomes = dedup_engine._native_digest_batch(
+        [(item, "quick") for item in items], Hooks(workers=1), PHASE_QUICK)
+    assert outcomes is not None and len(outcomes) == 3
+    assert calls == [[ok1, ok2]]
+    expected = hashlib.blake2b(b"same", digest_size=32).hexdigest()
+    assert all(digest == expected and full and error is None for digest, full, error in outcomes)
+
+
+def test_phase_durations_a_son_propre_nombre_de_threads(tmp_path, monkeypatch):
+    items = [FileItem(tmp_path / f"v{i}.mov", "A", tmp_path, 3 * 1024 * 1024, 0.0) for i in range(6)]
+    monkeypatch.setattr(os, "cpu_count", lambda: 8)
+    assert phase_worker_count(items, PHASE_DURATIONS) == 4
+    assert phase_worker_count([], PHASE_DURATIONS) == 1

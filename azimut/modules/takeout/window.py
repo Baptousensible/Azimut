@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import os
+from collections import Counter
 from pathlib import Path
 
-from PySide6.QtCore import QCoreApplication, QItemSelectionModel, QT_TRANSLATE_NOOP, QTimer
+from PySide6.QtCore import (QCoreApplication, QEvent, QItemSelection, QItemSelectionModel,
+                            QT_TRANSLATE_NOOP, QTimer)
 from PySide6.QtWidgets import (QComboBox, QFrame, QGridLayout, QLabel, QMessageBox,
                                QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
@@ -66,7 +68,8 @@ class TakeoutWindow(ModuleWindow):
         self._orphans = 0
         self._exiftool: Path | None = None
         self._pending_selection: tuple[list[Path], list[Path]] | None = None
-        self._rendered_keys: list[str] = []      # clé de chaque ligne affichée (sélection conservée)
+        self._rendered_keys: list[Path] = []     # chemin de chaque ligne affichée (sélection conservée)
+        self._row_cache: dict[Path, tuple[tuple, dict]] = {}
         self._build_ui()
         self._undo_btn = self.add_action_button(
             self.tr("Annuler la dernière application"), self._undo_last, kind="secondary",
@@ -217,6 +220,13 @@ class TakeoutWindow(ModuleWindow):
         super().showEvent(event)
         self._queue_side_width()
 
+    def changeEvent(self, event) -> None:  # noqa: N802 - API Qt
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.LanguageChange:
+            self._row_cache.clear()
+            if hasattr(self, "table"):
+                self._render()
+
     def _sync_side_width(self) -> None:
         """Donne au panneau de réglages la largeur de son contenu réel.
 
@@ -303,13 +313,16 @@ class TakeoutWindow(ModuleWindow):
         return path_key(path, resolve=True)
 
     @staticmethod
-    def _is_under(path: Path, folder: Path) -> bool:
+    def _is_under_keys(real_path: str, real_folder: str) -> bool:
         try:
-            real_path = path_key(path, resolve=True)
-            real_folder = path_key(folder, resolve=True)
             return os.path.commonpath([real_path, real_folder]) == real_folder
         except ValueError:
             return False
+
+    @staticmethod
+    def _is_under(path: Path, folder: Path) -> bool:
+        return TakeoutWindow._is_under_keys(path_key(path, resolve=True),
+                                            path_key(folder, resolve=True))
 
     def open_paths(self, paths: list[str]) -> None:
         if self.is_busy():
@@ -335,24 +348,29 @@ class TakeoutWindow(ModuleWindow):
                 dirs.append(path)              # dossier introuvable : signalé par l'analyse
         if not dirs and not files:
             return
-        roots = list(self._roots)
-        root_keys = {self._path_key(r) for r in roots}
+        root_pairs = [(root, self._path_key(root)) for root in self._roots]
         for folder in dirs:
-            if any(self._is_under(folder, existing) for existing in roots):
+            folder_key = self._path_key(folder)
+            if any(self._is_under_keys(folder_key, existing_key) for _root, existing_key in root_pairs):
                 continue                       # déjà couvert par un dossier analysé
             # Un nouveau dossier parent remplace les racines qu'il contient (pas de doublon).
-            roots = [existing for existing in roots if not self._is_under(existing, folder)]
-            root_keys = {self._path_key(r) for r in roots}
-            key = self._path_key(folder)
-            if key not in root_keys:
-                roots.append(folder)
-                root_keys.add(key)
-        selected = [f for f in self._files if not any(self._is_under(f, r) for r in roots)]
-        file_keys = {self._path_key(f) for f in selected}
+            root_pairs = [(root, key) for root, key in root_pairs
+                          if not self._is_under_keys(key, folder_key)]
+            if all(key != folder_key for _root, key in root_pairs):
+                root_pairs.append((folder, folder_key))
+        roots = [root for root, _key in root_pairs]
+        root_keys = [key for _root, key in root_pairs]
+        selected: list[Path] = []
+        file_keys: set[str] = set()
+        for existing in self._files:
+            key = self._path_key(existing)
+            if not any(self._is_under_keys(key, root_key) for root_key in root_keys):
+                selected.append(existing)
+                file_keys.add(key)
         for path in files:
-            if any(self._is_under(path, r) for r in roots):
-                continue                       # déjà couvert par un dossier analysé
             key = self._path_key(path)
+            if any(self._is_under_keys(key, root_key) for root_key in root_keys):
+                continue                       # déjà couvert par un dossier analysé
             if key not in file_keys:
                 selected.append(path)
                 file_keys.add(key)
@@ -374,12 +392,18 @@ class TakeoutWindow(ModuleWindow):
             if self._pending_selection is not None:
                 self._roots, self._files = self._pending_selection
                 self._pending_selection = None
-            fresh_keys = {self._path_key(item.path) for item in result.items}
-            # Les lignes retirées par l'utilisateur restent retirées après une nouvelle analyse.
-            self._removed = [item for item in self._removed if self._path_key(item.path) in fresh_keys]
-            removed_keys = {self._path_key(item.path) for item in self._removed}
-            self._items = [item for item in result.items if self._path_key(item.path) not in removed_keys]
+            if self._removed:
+                keyed = [(self._path_key(item.path), item) for item in result.items]
+                fresh_keys = {key for key, _item in keyed}
+                # Les lignes retirées par l'utilisateur restent retirées après une nouvelle analyse.
+                removed_keyed = [(self._path_key(item.path), item) for item in self._removed]
+                self._removed = [item for key, item in removed_keyed if key in fresh_keys]
+                removed_keys = {key for key, _item in removed_keyed if key in fresh_keys}
+                self._items = [item for key, item in keyed if key not in removed_keys]
+            else:
+                self._items = list(result.items)
             self._orphans = result.orphan_json
+        self._row_cache.clear()
         self._render()
 
     def _reanalyze(self) -> None:
@@ -394,6 +418,7 @@ class TakeoutWindow(ModuleWindow):
             return
         self._roots, self._files, self._items, self._removed, self._orphans = [], [], [], [], 0
         self._pending_selection = None
+        self._row_cache.clear()
         self._render()
 
     def _display_name(self, path: Path) -> str:
@@ -425,20 +450,28 @@ class TakeoutWindow(ModuleWindow):
         scroll = self.table.verticalScrollBar().value()
         rows = []
         keys = []
+        cache = self._row_cache
         for i in self._visible:
             it = source[i]
-            date, gps = eng.describe(it.sidecar, opts)
-            state_text = _translate_state(STATE_TEXT.get(it.state, it.state))
-            message = self._detail_text(it)
-            keys.append(self._path_key(it.path))
-            rows.append({"file": self._display_name(it.path),
-                         "json": tags.safe_text(it.sidecar.path.name) if it.sidecar else "",
-                         "date": date, "gps": gps, "state": state_text, "detail": message,
-                         "_tag": eng.state_tag(it.state),
-                         "_tip_file": str(it.path),
-                         "_tip_json": str(it.sidecar.path) if it.sidecar else "",
-                         "_tip_state": message or state_text,
-                         "_tip_detail": message or ""})
+            validity = (it.state, it.message, opts, it.sidecar)
+            cached = cache.get(it.path)
+            if cached is not None and cached[0] == validity:
+                row = dict(cached[1])
+            else:
+                date, gps = eng.describe(it.sidecar, opts)
+                state_text = _translate_state(STATE_TEXT.get(it.state, it.state))
+                message = self._detail_text(it)
+                row = {"file": self._display_name(it.path),
+                       "json": tags.safe_text(it.sidecar.path.name) if it.sidecar else "",
+                       "date": date, "gps": gps, "state": state_text, "detail": message,
+                       "_tag": eng.state_tag(it.state),
+                       "_tip_file": str(it.path),
+                       "_tip_json": str(it.sidecar.path) if it.sidecar else "",
+                       "_tip_state": message or state_text,
+                       "_tip_detail": message or ""}
+                cache[it.path] = (validity, row)
+            keys.append(it.path)
+            rows.append(row)
         self.table.data_model.set_rows(rows)
         self._rendered_keys = keys
         self._restore_view(selected_keys, scroll)
@@ -459,16 +492,17 @@ class TakeoutWindow(ModuleWindow):
             else:
                 self.lbl_summary.setText(self.tr("Aucun dossier analysé."))
             return
-        count = lambda s: sum(1 for i in self._items if i.state == s)       # noqa: E731
+        counts = Counter(item.state for item in self._items)
         self.lbl_summary.setText(self.tr(
             "{total} média(s) · {ready} prêt(s) · {done} mis à jour · {unchanged} déjà renseigné(s) · "
             "{mtime} date du fichier seule · {nodata} sans date ni position · {nojson} sans JSON · "
             "{illisible} JSON illisible · {errors} erreur(s) · {orphans} JSON sans média."
         ).format(
-            total=len(self._items), ready=count(eng.STATE_READY), done=count(eng.STATE_DONE),
-            unchanged=count(eng.STATE_UNCHANGED), mtime=count(eng.STATE_MTIME_ONLY),
-            nodata=count(eng.STATE_NO_DATA), nojson=count(eng.STATE_NO_JSON),
-            illisible=count(eng.STATE_ILLEGIBLE), errors=count(eng.STATE_ERROR), orphans=self._orphans))
+            total=len(self._items), ready=counts[eng.STATE_READY], done=counts[eng.STATE_DONE],
+            unchanged=counts[eng.STATE_UNCHANGED], mtime=counts[eng.STATE_MTIME_ONLY],
+            nodata=counts[eng.STATE_NO_DATA], nojson=counts[eng.STATE_NO_JSON],
+            illisible=counts[eng.STATE_ILLEGIBLE], errors=counts[eng.STATE_ERROR],
+            orphans=self._orphans))
 
     def _detail_text(self, item: eng.TakeoutItem) -> str:
         """Traduit à l'affichage les messages d'analyse (stockés en français par le moteur)."""
@@ -482,7 +516,7 @@ class TakeoutWindow(ModuleWindow):
             return self.tr("JSON illisible : {name}").format(name=message[len(prefix):])
         return message
 
-    def _restore_view(self, selected_keys: set[str], scroll: int) -> None:
+    def _restore_view(self, selected_keys: set[Path], scroll: int) -> None:
         """Rétablit la sélection (mêmes fichiers) et le défilement après un reset du modèle."""
         model = self.table.data_model
         proxy = self.table.model()
@@ -490,17 +524,26 @@ class TakeoutWindow(ModuleWindow):
         if selection is not None and selected_keys and proxy is not None:
             flags = (QItemSelectionModel.SelectionFlag.Select
                      | QItemSelectionModel.SelectionFlag.Rows)
-            first = None
+            picked = []
             for row, key in enumerate(self._rendered_keys):
                 if key not in selected_keys:
                     continue
                 proxy_index = proxy.mapFromSource(model.index(row, 0))
                 if proxy_index.isValid():
-                    selection.select(proxy_index, flags)
-                    if first is None:
-                        first = proxy_index
-            if first is not None and not selection.currentIndex().isValid():
-                selection.setCurrentIndex(first, QItemSelectionModel.SelectionFlag.NoUpdate)
+                    picked.append(proxy_index)
+            if picked:
+                lines = sorted({index.row() for index in picked})
+                ranges = QItemSelection()
+                start = prev = lines[0]
+                for line in lines[1:]:
+                    if line != prev + 1:
+                        ranges.select(proxy.index(start, 0), proxy.index(prev, 0))
+                        start = line
+                    prev = line
+                ranges.select(proxy.index(start, 0), proxy.index(prev, 0))
+                selection.select(ranges, flags)
+                if not selection.currentIndex().isValid():
+                    selection.setCurrentIndex(picked[0], QItemSelectionModel.SelectionFlag.NoUpdate)
         bar = self.table.verticalScrollBar()
         bar.setValue(max(bar.minimum(), min(scroll, bar.maximum())))
 
@@ -536,9 +579,10 @@ class TakeoutWindow(ModuleWindow):
         if getattr(self, "btn_remove", None) is None:
             return
         busy = self.is_busy()
+        selection = self.table.selectionModel()
         set_action_available(self.btn_remove,
                              self.cmb_filter.currentData() != FILTER_REMOVED
-                             and bool(self.table.selected_rows()) and not busy)
+                             and selection is not None and selection.hasSelection() and not busy)
         set_action_available(self.btn_clear,
                              bool(self._items or self._removed or self._roots or self._files) and not busy)
 
@@ -635,6 +679,8 @@ class TakeoutWindow(ModuleWindow):
             return
         self._undo_key = key
         self.run_worker(TakeoutUndoWorker(exiftool, key), on_completed=self._on_undone,
+                        on_cancelled=lambda: self._on_undone(None),
+                        on_failed=lambda _msg: self._on_undone(None),
                         lock_widgets=self._lockables, history_action="Annulation Takeout")
 
     def _on_undone(self, result: object) -> None:

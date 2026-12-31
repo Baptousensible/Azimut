@@ -6,12 +6,11 @@ import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterator
-from PySide6.QtCore import QAbstractItemModel, QCoreApplication, QModelIndex, QPoint, QRect, QRectF, QSize, QT_TRANSLATE_NOOP, Qt, Signal
+from PySide6.QtCore import QCoreApplication, QModelIndex, QPoint, QRect, QRectF, QSize, QT_TRANSLATE_NOOP, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import QAbstractItemView, QStyledItemDelegate, QStyleOptionViewItem, QTreeView, QWidget
 from azimut.modules.scope import engine as eng
 from azimut.ui import icons
-from azimut.ui.fonts import ui_font
 from azimut.ui.selection import attach_row_marker, paint_row_markers
 from azimut.ui.theme import connect_theme, hover_veil, scaled, token
 from azimut.ui.widgets import plain_tooltip
@@ -46,6 +45,9 @@ FILE_PATH_ROLE = int(Qt.ItemDataRole.UserRole) + 14
 # mère/fille : elle permet de suivre le même fichier dans les deux vues.
 NAV_KEY_ROLE = int(Qt.ItemDataRole.UserRole) + 15
 DisplayRole = Qt.ItemDataRole.DisplayRole
+# Budget de fichiers chargés automatiquement par côté (écarts et recherche) :
+# au-delà, les familles restent repliées et F7 les ouvre à la demande.
+_AUTO_FILE_BUDGET = 2000
 
 _STATE_STYLE = {
     eng.STATE_EQUAL: ("ok_bg", "ok_txt", "check"),
@@ -336,26 +338,53 @@ def _file_row_matches(row: eng.FileRow, needle: str) -> bool:
 
 
 def _visible_kind_rows(cmp: eng.Comparison, folder: str, only_differences: bool,
-                       needle: str, folder_row: eng.Row | None = None) -> list[eng.KindRow]:
+                       needle: str, folder_row: eng.Row | None = None,
+                       cache: dict | None = None) -> list[eng.KindRow]:
     """Familles à afficher : avec une recherche, seules celles qui contiennent un résultat.
 
     Le filtre « différences » est ignoré pendant la recherche : masquer une famille
     identique cacherait le fichier que l'utilisateur vient justement de demander.
     """
+    key = (folder, bool(only_differences), needle)
+    if cache is not None:
+        cached = cache.get(key)
+        if cached is not None:
+            return cached
     rows = eng.kind_rows(cmp, folder, only_differences and not needle, folder_row)
-    if not needle:
-        return rows
-    return [row for row in rows
-            if _kind_has_file_match(cmp, row.folder, row.kind, needle)]
+    if needle:
+        rows = [row for row in rows
+                if _kind_has_file_match(cmp, row.folder, row.kind, needle)]
+    if cache is not None:
+        cache[key] = rows
+    return rows
 
 
 def _visible_file_rows(cmp: eng.Comparison, folder: str, kind: str,
-                       only_differences: bool, needle: str) -> list[eng.FileRow]:
-    """Fichiers à afficher : avec une recherche, les seuls noms concernés."""
-    rows = eng.file_rows(cmp, folder, kind, only_differences and not needle)
-    if not needle:
-        return rows
-    return [row for row in rows if _file_row_matches(row, needle)]
+                       only_differences: bool, needle: str,
+                       cache: dict | None = None) -> list[eng.FileRow]:
+    """Fichiers à afficher : avec une recherche, les seuls noms concernés.
+
+    Un cache partagé (dossier, famille) évite de refiltrer les mêmes lignes pour
+    les deux côtés du face-à-face et pour la navigation F7.
+    """
+    result_key = (folder, kind, bool(only_differences), needle)
+    if cache is not None:
+        cached = cache.get(result_key)
+        if cached is not None:
+            return cached
+    raw_key = (folder, kind)
+    rows = cache.get(raw_key) if cache is not None else None
+    if rows is None:
+        rows = eng.file_rows(cmp, folder, kind)
+        if cache is not None:
+            cache[raw_key] = rows
+    if only_differences and not needle and cmp.compare_content and eng.content_audited(kind):
+        rows = [row for row in rows if row.state != eng.STATE_EQUAL]
+    if needle:
+        rows = [row for row in rows if _file_row_matches(row, needle)]
+    if cache is not None:
+        cache[result_key] = rows
+    return rows
 
 
 def _node_matches(cmp: eng.Comparison, node: _Node, needle: str) -> bool:
@@ -433,181 +462,18 @@ def _walk(nodes: list[_Node]) -> Iterator[_Node]:
         stack.extend(reversed(node.children))
 
 
-class _CompareModel(QAbstractItemModel):
-    """Modèle de l'arbre comparatif : une ligne par dossier, cinq colonnes alignées."""
-
-    HEADERS = (
-        QT_TRANSLATE_NOOP("ScopeTree", "Dossier"),
-        QT_TRANSLATE_NOOP("ScopeTree", "Mère"),
-        QT_TRANSLATE_NOOP("ScopeTree", "Fille"),
-        QT_TRANSLATE_NOOP("ScopeTree", "Écart"),
-        QT_TRANSLATE_NOOP("ScopeTree", "État"),
-    )
-
-    def __init__(self, roots: list[_Node], cmp: eng.Comparison | None, parent=None) -> None:
-        super().__init__(parent)
-        self._roots = roots
-        self._cmp = cmp
-        self._flat = list(_walk(roots))
-        self._by_folder = {node.folder: node for node in self._flat}
-
-    # ── API ──────────────────────────────────────────────────────────────────
-    def nodes(self) -> list[_Node]:
-        return self._flat
-
-    def node_index(self, node: _Node) -> QModelIndex:
-        return self.createIndex(node.position, COL_NAME, node)
-
-    def folder_index(self, folder: str) -> QModelIndex:
-        node = self._by_folder.get(folder)
-        return self.node_index(node) if node is not None else QModelIndex()
-
-    # ── QAbstractItemModel ───────────────────────────────────────────────────
-    def index(self, row: int, column: int, parent: QModelIndex = QModelIndex()) -> QModelIndex:
-        if not self.hasIndex(row, column, parent):
-            return QModelIndex()
-        parent_node = parent.internalPointer() if parent.isValid() else None
-        children = parent_node.children if parent_node is not None else self._roots
-        return self.createIndex(row, column, children[row])
-
-    def parent(self, index: QModelIndex = QModelIndex()) -> QModelIndex:  # type: ignore[override]
-        if not index.isValid():
-            return QModelIndex()
-        node = index.internalPointer()
-        if node is None or node.parent is None:
-            return QModelIndex()
-        return self.createIndex(node.parent.position, COL_NAME, node.parent)
-
-    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:  # noqa: N802
-        if parent.column() > 0:
-            return 0
-        node = parent.internalPointer() if parent.isValid() else None
-        return len(node.children if node is not None else self._roots)
-
-    def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:  # noqa: N802
-        return 0 if parent.isValid() and parent.column() > 0 else len(self.HEADERS)
-
-    def headerData(self, section: int, orientation: Qt.Orientation,  # noqa: N802
-                   role: int = Qt.ItemDataRole.DisplayRole):
-        if orientation != Qt.Orientation.Horizontal or not 0 <= section < len(self.HEADERS):
-            return None
-        if role == Qt.ItemDataRole.DisplayRole:
-            return QCoreApplication.translate("ScopeTree", self.HEADERS[section])
-        if role == Qt.ItemDataRole.ToolTipRole:
-            return (
-                QCoreApplication.translate("ScopeTree", "Dossier et effectif du dossier lui-même (hors sous-dossiers)."),
-                QCoreApplication.translate("ScopeTree", "Fichiers valides dans la mère, pour ce dossier."),
-                QCoreApplication.translate("ScopeTree", "Fichiers valides dans la fille, pour ce dossier."),
-                QCoreApplication.translate("ScopeTree", "Fille − mère : nombre de fichiers manquants (négatif) ou en plus (positif)."),
-                QCoreApplication.translate("ScopeTree", "Identique, différent, ou présent d'un seul côté."),
-            )[section]
-        if role == Qt.ItemDataRole.TextAlignmentRole:
-            if section in (COL_A, COL_B, COL_DELTA):
-                return Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-            return Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
-        return None
-
-    def data(self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole):  # noqa: C901
-        if not index.isValid():
-            return None
-        node: _Node = index.internalPointer()
-        row, col = node.row, index.column()
-        state = eng.row_state(self._cmp, row) if self._cmp is not None else row.state
-
-        if role == DisplayRole:
-            if col == COL_NAME:
-                return QCoreApplication.translate("ScopeTree", "Racine") if node.folder == "." else node.name
-            if col == COL_A:
-                return "—" if row.count_a is None else _num(row.count_a)
-            if col == COL_B:
-                return "—" if row.count_b is None else _num(row.count_b)
-            if col == COL_DELTA:
-                return _delta(row.delta)
-            return state
-
-        if role == STATE_ROLE:
-            return state
-        if role == FOLDER_ROLE:
-            return node.folder
-
-        if role == Qt.ItemDataRole.ForegroundRole:
-            if col == COL_NAME:
-                return QColor(token("err_txt" if state in (
-                    eng.STATE_ONLY_A, eng.STATE_ONLY_B, eng.STATE_INACCESSIBLE) else "text"))
-            if col == COL_STATE:
-                return None                                  # peint par la pastille
-            if col in (COL_A, COL_B):
-                value = row.count_a if col == COL_A else row.count_b
-                if value is None:
-                    return QColor(token("err_txt"))
-                if state == eng.STATE_DIFF:
-                    return QColor(token("warn_txt"))
-                return QColor(token("text"))
-            if state == eng.STATE_EQUAL:
-                return QColor(token("muted"))
-            if state == eng.STATE_DIFF:
-                return QColor(token("warn_txt"))
-            return QColor(token("err_txt"))
-
-        if role == Qt.ItemDataRole.FontRole:
-            if (col == COL_NAME and node.folder == ".") or (col == COL_DELTA and row.delta != 0):
-                font = ui_font()
-                font.setBold(True)
-                return font
-            return None
-
-        if role == Qt.ItemDataRole.TextAlignmentRole:
-            if col in (COL_A, COL_B, COL_DELTA):
-                return Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-            return Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
-
-        if role == Qt.ItemDataRole.ToolTipRole:
-            return self._tooltip(node, col)
-        return None
-
-    def flags(self, index: QModelIndex) -> Qt.ItemFlag:
-        if not index.isValid():
-            return Qt.ItemFlag.NoItemFlags
-        return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
-
-    # ── Interne ──────────────────────────────────────────────────────────────
-    def _tooltip(self, node: _Node, column: int) -> str:
-        if self._cmp is None:
-            return ""
-        row = node.row
-        side_a = _side_detail(self._cmp.a, node.folder, row.count_a)
-        side_b = _side_detail(self._cmp.b, node.folder, row.count_b)
-        if column == COL_A:
-            return plain_tooltip(
-                QCoreApplication.translate("ScopeTree", "MÈRE : {details}").format(details=side_a))
-        if column == COL_B:
-            return plain_tooltip(
-                QCoreApplication.translate("ScopeTree", "FILLE : {details}").format(details=side_b))
-        state_name = eng.row_state(self._cmp, row)
-        state = QCoreApplication.translate("ScopeTree", _STATE_TEXT.get(state_name, state_name))
-        if column == COL_DELTA:
-            return plain_tooltip(
-                QCoreApplication.translate("ScopeTree", "Écart (fille − mère) : {delta} fichier(s)\n{state}").format(
-                    delta=f"{row.delta:+d}", state=state))
-        hint = QCoreApplication.translate("ScopeTree", _STATE_HINT.get(state_name, ""))
-        if (self._cmp.compare_content and self._cmp.has_videos
-                and state_name in (eng.STATE_EQUAL, eng.STATE_DIFF)):
-            hint += " " + QCoreApplication.translate(
-                "ScopeTree", "Les vidéos ne sont pas comparées.")
-        return plain_tooltip(
-            QCoreApplication.translate("ScopeTree", "MÈRE : {a}\n\nFILLE : {b}\n\n{state} — {hint}")
-            .format(a=side_a, b=side_b, state=state, hint=hint))
-
-
 class _KindModel(QStandardItemModel):
     """Arbre « explorateur » : dossiers, puis familles de fichiers avec leur icône."""
 
     def __init__(self, cmp: eng.Comparison, roots: list[_Node], only_differences: bool,
-                 parent: QWidget | None = None, needle: str = "") -> None:
+                 parent: QWidget | None = None, needle: str = "",
+                 file_rows_cache: dict | None = None) -> None:
         super().__init__(parent)
         self._cmp = cmp
         self._only_differences = bool(only_differences)
         self._needle = needle
+        self._file_rows_cache = file_rows_cache if file_rows_cache is not None else {}
+        self._kind_rows_cache: dict = {}
         self._folder_items: dict[str, QStandardItem] = {}
         self._category_items: dict[tuple[str, str], QStandardItem] = {}
         self._nav_items: dict[str, QStandardItem] = {}
@@ -657,12 +523,16 @@ class _KindModel(QStandardItemModel):
                 container.appendRow(item)
                 self._folder_items[current.folder] = item
                 container = item
+            categories: list[QStandardItem] = []
             for kind_row in _visible_kind_rows(self._cmp, current.folder, only_differences,
                                                self._needle,
-                                               self._folder_rows.get(current.folder)):
+                                               self._folder_rows.get(current.folder),
+                                               cache=self._kind_rows_cache):
                 kind_item = self._kind_item(kind_row, only_differences)
-                container.appendRow(kind_item)
+                categories.append(kind_item)
                 self._category_items[(kind_row.folder, kind_row.kind)] = kind_item
+            if categories:
+                container.appendRows(categories)
             for child in reversed(current.children):
                 stack.append((container, child, True))
 
@@ -767,9 +637,29 @@ class _KindModel(QStandardItemModel):
             item.removeRow(0)
         folder = str(item.data(FOLDER_ROLE) or "")
         kind = str(item.data(KIND_ROLE) or "")
-        for file_row in _visible_file_rows(self._cmp, folder, kind,
-                                           self._only_differences, self._needle):
-            item.appendRow(self._file_item(file_row))
+        children = [self._file_item(file_row)
+                    for file_row in _visible_file_rows(self._cmp, folder, kind,
+                                                       self._only_differences, self._needle,
+                                                       cache=self._file_rows_cache)]
+        if children:
+            item.appendRows(children)
+
+    def bounded_categories(self, wanted: set[tuple[str, str]] | None = None,
+                           budget: int = _AUTO_FILE_BUDGET) -> list[tuple[str, str]]:
+        """Familles dont l'ouverture automatique tient dans le budget de fichiers."""
+        chosen: list[tuple[str, str]] = []
+        for key in self._category_items:
+            if wanted is not None and key not in wanted:
+                continue
+            folder, kind = key
+            rows = _visible_file_rows(self._cmp, folder, kind, self._only_differences,
+                                      self._needle, cache=self._file_rows_cache)
+            if len(rows) <= budget:
+                budget -= len(rows)
+                chosen.append(key)
+                if budget <= 0:
+                    break
+        return chosen
 
     def folder_index(self, folder: str) -> QModelIndex:
         item = self._folder_items.get(folder)
@@ -788,7 +678,9 @@ class _KindModel(QStandardItemModel):
     def comparison(self) -> eng.Comparison:
         return self._cmp
 
-    def row_count(self) -> int:
+    def row_count(self, limit: int | None = None) -> int:
+        if limit is not None and limit <= 0:
+            return 0
         total = 0
         stack = [self.item(row) for row in range(self.rowCount())]
         while stack:
@@ -796,6 +688,8 @@ class _KindModel(QStandardItemModel):
             if item is None:
                 continue
             total += 1
+            if limit is not None and total >= limit:
+                return total
             for row in range(item.rowCount()):
                 child = item.child(row)
                 if child is not None:
@@ -947,9 +841,9 @@ class _KindTreeView(_ActivatableTreeView):
         model = self.model()
         return model.folder_index(folder) if isinstance(model, _KindModel) else QModelIndex()
 
-    def row_count(self) -> int:
+    def row_count(self, limit: int | None = None) -> int:
         model = self.model()
-        return model.row_count() if isinstance(model, _KindModel) else 0
+        return model.row_count(limit) if isinstance(model, _KindModel) else 0
 
     def expanded_folders(self) -> set[str]:
         model = self.model()
@@ -958,8 +852,9 @@ class _KindTreeView(_ActivatableTreeView):
         return {folder for folder, _state in model.folder_states()
                 if self.isExpanded(model.folder_index(folder))}
 
-    def restore_expanded(self, folders: set[str]) -> None:
-        self.collapseAll()
+    def restore_expanded(self, folders: set[str], collapse: bool = True) -> None:
+        if collapse:
+            self.collapseAll()
         model = self.model()
         if isinstance(model, _KindModel):
             for folder in folders:
@@ -967,9 +862,19 @@ class _KindTreeView(_ActivatableTreeView):
                 if index.isValid():
                     self.expand(index)
 
-    def expand_folders_only(self) -> None:
+    def expand_folders_only(self, collapse: bool = True) -> None:
         """Déplie les dossiers mais laisse les familles repliées : noms à la demande."""
-        self.collapseAll()
+        if collapse:
+            self.collapseAll()
+        model = self.model()
+        if isinstance(model, _KindModel):
+            for folder, _state in model.folder_states():
+                index = model.folder_index(folder)
+                if index.isValid():
+                    self.expand(index)
+
+    def expand_all_folders(self) -> None:
+        """Déplie tous les dossiers sans ouvrir les familles ni replier l'existant."""
         model = self.model()
         if isinstance(model, _KindModel):
             for folder, _state in model.folder_states():
@@ -980,9 +885,9 @@ class _KindTreeView(_ActivatableTreeView):
     def expand_differences(self) -> bool:
         """Ouvre les seuls chemins qui mènent à un écart ; faux s'il n'y en a aucun.
 
-        Les familles concernées sont dépliées, ce qui charge leurs noms et rend les
-        fichiers différents visibles d'emblée ; les dossiers et familles identiques
-        restent repliés.
+        Les familles concernées sont dépliées dans la limite du budget de fichiers,
+        ce qui charge leurs noms et rend les fichiers différents visibles d'emblée ;
+        les dossiers et familles identiques restent repliés.
         """
         model = self.model()
         if not isinstance(model, _KindModel):
@@ -990,11 +895,13 @@ class _KindTreeView(_ActivatableTreeView):
         folders, categories = _difference_paths(model.comparison())
         if not folders:
             return False
-        for folder in folders:
+        for folder, _state in model.folder_states():
+            if folder not in folders:
+                continue
             index = model.folder_index(folder)
             if index.isValid():
                 self.expand(index)
-        for key in categories:
+        for key in model.bounded_categories(categories):
             item = model.category_items().get(key)
             if item is not None:
                 self.expand(item.index())
@@ -1032,9 +939,10 @@ class _KindTreeView(_ActivatableTreeView):
             if item is not None:
                 self.expand(item.index())
 
-    def expand_search(self) -> None:
+    def expand_search(self, collapse: bool = True) -> None:
         """Déplie les seuls chemins et familles qui mènent à un résultat de recherche."""
-        self.collapseAll()
+        if collapse:
+            self.collapseAll()
         model = self.model()
         if not isinstance(model, _KindModel):
             return
@@ -1042,10 +950,12 @@ class _KindTreeView(_ActivatableTreeView):
             index = model.folder_index(folder)
             if index.isValid():
                 self.expand(index)
-        # Le modèle ne garde que les familles qui contiennent un résultat : les ouvrir
-        # charge leurs seuls fichiers concernés et rend le résultat visible d'emblée.
-        for item in model.category_items().values():
-            self.expand(item.index())
+        # Le modèle ne garde que les familles qui contiennent un résultat : ouvrir
+        # dans la limite du budget charge leurs fichiers concernés d'emblée.
+        for key in model.bounded_categories():
+            item = model.category_items().get(key)
+            if item is not None:
+                self.expand(item.index())
 
     def _load_files(self, index: QModelIndex) -> None:
         model = self.model()

@@ -5,18 +5,19 @@ import inspect
 import math
 import time
 import weakref
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from functools import lru_cache
 from typing import Any
 
-from PySide6.QtCore import QCoreApplication, QEvent, QObject, QT_TRANSLATE_NOOP, Qt, Signal
+from PySide6.QtCore import QCoreApplication, QEvent, QEventLoop, QObject, QT_TRANSLATE_NOOP, Qt, Signal
 from PySide6.QtGui import QColor, QFocusEvent, QFont, QGuiApplication, QPalette, QScreen
 from PySide6.QtWidgets import QAbstractButton, QApplication, QWidget
 from shiboken6 import isValid
 
 from azimut.core import system_accessibility
 from azimut.core.logs import get_logger
-from azimut.core.prefs import KITS, Preferences, normalize_kit, normalize_style
+from azimut.core.prefs import DEFAULT_STYLE, KITS, Preferences, normalize_kit, normalize_style
 from azimut.core.prefs import STYLES as STYLES
 from azimut.ui.fonts import ui_base_font
 from azimut.ui.indicators import build_images
@@ -517,9 +518,14 @@ def _neu_style_cached(theme: str, high_contrast: bool, kit: str) -> dict[str, st
         hover = "#14" + p["text"][1:]
         border = _mix_hex(base, p["border"], 0.62)
     if high_contrast:
-        edge_dark = _mix_hex(edge_dark, "#000000", 0.30 if theme == "dark" else 0.24)
-        edge_light = _mix_hex(edge_light, "#ffffff", 0.22)
-        border = _mix_hex(border, p["border"], 0.55)
+        # Contraste élevé : le bord et le contour atteignent 3:1 face à tous les fonds
+        # de relief, dégradés de face et survols compris (WCAG 1.4.11).
+        edge_dark = _mix_hex(edge_dark, "#000000", 0.30 if theme == "dark" else 0.45)
+        edge_light = _mix_hex(edge_light, "#ffffff", 0.50 if theme == "dark" else 0.22)
+        if theme == "dark":
+            border = _mix_hex(border, "#ffffff", 0.55)
+        else:
+            border = _mix_hex(border, p["text"], 0.65)
     return {
         "neu_base": base, "neu_top": top, "neu_bottom": bottom,
         "neu_top_hover": top_hover, "neu_bottom_hover": bottom_hover,
@@ -587,7 +593,7 @@ _STYLE_LABELS: dict[str, str] = {
 
 
 def style_display_name(style: str) -> str:
-    """Nom traduit d'un style d'interface ; un identifiant inconnu retombe sur Basic."""
+    """Nom traduit d'un style d'interface ; un identifiant inconnu retombe sur le style par défaut."""
     return QCoreApplication.translate("PreferencesPage", _STYLE_LABELS[normalize_style(style)])
 
 
@@ -665,6 +671,35 @@ def repolish(widget: QWidget) -> None:
     style.unpolish(widget)
     style.polish(widget)
     widget.update()
+
+
+_busy_cursor_depth = 0
+
+
+@contextmanager
+def busy_cursor() -> Iterator[None]:
+    """Affiche le curseur système d'attente pendant une opération bloquante.
+
+    Qt ne met le curseur à jour qu'en traitant la boucle d'événements : on la laisse
+    peindre le curseur d'attente avant l'opération, sans accepter de nouveaux clics.
+    Les appels imbriqués partagent le même curseur, restauré une seule fois.
+    """
+    global _busy_cursor_depth
+    if QApplication.instance() is None:
+        yield
+        return
+    if _busy_cursor_depth == 0:
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+    _busy_cursor_depth += 1
+    try:
+        if _busy_cursor_depth == 1:
+            QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
+        yield
+    finally:
+        _busy_cursor_depth -= 1
+        if _busy_cursor_depth == 0 and QApplication.instance() is not None:
+            QApplication.restoreOverrideCursor()
+            QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -933,13 +968,29 @@ def _neu_kind_rules(p: dict[str, str], g: dict[str, str], neu: dict[str, str], *
                     f'stop:0.5 {neu["neu_base"]}, stop:1 {bottom_hover})')
     bevel = (f'border-top: 1px solid {neu["neu_edge_light"]}; border-left: 1px solid {neu["neu_edge_light"]}; '
              f'border-right: 1px solid {neu["neu_edge_dark"]}; border-bottom: 1px solid {neu["neu_edge_dark"]};')
+    pressed = (f'background-color: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {neu["neu_inset_top"]}, '
+               f'stop:0.55 {neu["neu_inset"]}, stop:1 {neu["neu_inset_bottom"]})')
+    pressed_bevel = (f'border-top: 1px solid {neu["neu_edge_dark"]}; '
+                     f'border-left: 1px solid {neu["neu_edge_dark"]}; '
+                     f'border-right: 1px solid {neu["neu_edge_light"]}; '
+                     f'border-bottom: 1px solid {neu["neu_edge_light"]};')
     out.append(f'QPushButton[kind="secondary"] {{ {raised}; color: {p["text"]}; {bevel} }}')
     out.append(f'QPushButton[kind="secondary"]:hover {{ {raised_hover}; {bevel} }}')
+    out.append(f'QPushButton[kind="secondary"]:pressed {{ {pressed}; {pressed_bevel} }}')
     out.append(f'QPushButton[kind="ghost"] {{ background: transparent; color: {p["muted"]}; border-color: transparent; }}')
     out.append(f'QPushButton[kind="ghost"]:hover {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:1, '
                f'stop:0 {top_hover}, stop:1 {bottom_hover}); color: {p["text"]}; border-color: transparent; }}')
+    out.append(f'QPushButton[kind="ghost"]:pressed {{ background-color: {neu["neu_inset"]}; '
+               f'color: {p["text"]}; border-color: transparent; }}')
     out.append(f'QPushButton[kind="ghost"]:checked {{ {raised}; color: {p["text"]}; {bevel} }}')
     out.append(f'QPushButton[kind="ghost"]:checked:hover {{ {raised_hover}; color: {p["text"]}; {bevel} }}')
+    out.append(f'QPushButton[kind="ghost"]:checked:pressed {{ {pressed}; {pressed_bevel} '
+               f'color: {p["text"]}; }}')
+    # Le focus clavier reste visible dans tous les états (coché ou pressé compris).
+    out.append(f'QPushButton[kind="secondary"]:focus[keyboardFocus="true"] {{ '
+               f'border: 2px solid {p["focus"]}; padding: {pad_v}px {pad_h}px; }}')
+    out.append(f'QPushButton[kind="ghost"]:focus[keyboardFocus="true"] {{ '
+               f'border: 2px solid {p["focus"]}; padding: {pad_v}px {pad_h}px; }}')
     return "\n".join(out)
 
 
@@ -970,6 +1021,10 @@ def build_qss(theme: str, zoom: float = 1.0, *,
     scale = {n: max(1, round(n * z)) for n in (2, 4, 6, 8, 10, 12, 14, 16, 24, 32)}
     for n, value in scale.items():
         mapping[f"p{n}"] = f"{value}px"
+    # Focus des champs sur 2 px : le padding perd 1 px de chaque côté pour garder
+    # exactement le gabarit Basic (même contrat que les boutons).
+    mapping["field_pad_v"] = f"{max(1, scale[6] - 1)}px"
+    mapping["field_pad_h"] = f"{max(1, scale[10] - 1)}px"
     indicator = max(12, round(16 * z))
     mapping["ind"] = f"{indicator}px"                     # cases et radios suivent le zoom
     mapping["ind_r"] = f"{max(3, round(indicator * 0.31))}px"
@@ -1069,7 +1124,7 @@ class ThemeManager(QObject):
         self._appearance: str = self._stored_appearance()
         self._theme: str = self._resolve(self._appearance)
         self._kit: str = normalize_kit(self._prefs.get("kit", "azimut"))
-        self._style: str = normalize_style(self._prefs.get("style", "basic"))
+        self._style: str = normalize_style(self._prefs.get("style", DEFAULT_STYLE))
         self._icon_theme: str = normalize_icon_theme(self._prefs.get("icon_theme", "papicons"))
         stored_selection = self._prefs.get("selection_style", "bar")
         if not self._prefs.contains("selection_style"):
@@ -1110,7 +1165,7 @@ class ThemeManager(QObject):
         return self._kit
 
     def style(self) -> str:
-        """Style d'interface courant : « basic » (historique) ou « neumorphism »."""
+        """Style d'interface courant : « neumorphism » (par défaut) ou « basic » (historique)."""
         return self._style
 
     def resolved_theme(self, appearance: str | None = None) -> str:
@@ -1293,13 +1348,14 @@ class ThemeManager(QObject):
     def set_style(self, name: str) -> None:
         """Choisit le style d'interface, le mémorise et rafraîchit toute l'interface.
 
-        Une valeur inconnue retombe sur « basic » : une préférence abîmée ne doit jamais
-        empêcher l'application de démarrer. Thème, kit et zoom restent indépendants.
+        Une valeur inconnue retombe sur le style par défaut (Neumorphism) : une préférence
+        abîmée ne doit jamais empêcher l'application de démarrer. Thème, kit et zoom restent
+        indépendants.
         """
         style = normalize_style(name)
         changed = style != self._style
         self._style = style
-        if self._prefs.get("style", "basic") != style:
+        if self._prefs.get("style", DEFAULT_STYLE) != style:
             self._prefs.set("style", style)
         if not changed:
             return
@@ -1327,20 +1383,22 @@ class ThemeManager(QObject):
         theme = normalize_icon_theme(name)
         if theme == self._icon_theme:
             return
-        self._icon_theme = theme
-        self._prefs.set("icon_theme", theme)
-        from azimut.ui import icons               # import tardif : icons lit ThemeManager
-        icons.clear_cache()
-        self.changed.emit(self._theme)
+        with busy_cursor():
+            self._icon_theme = theme
+            self._prefs.set("icon_theme", theme)
+            from azimut.ui import icons               # import tardif : icons lit ThemeManager
+            icons.clear_cache()
+            self.changed.emit(self._theme)
 
     def set_selection_style(self, name: str) -> None:
         """Change le marquage de la ligne choisie dans toute l'application et le mémorise."""
         style = normalize_selection_style(name)
         if style == self._selection_style:
             return
-        self._selection_style = style
-        self._prefs.set("selection_style", style)
-        self.selection_style_changed.emit(style)
+        with busy_cursor():
+            self._selection_style = style
+            self._prefs.set("selection_style", style)
+            self.selection_style_changed.emit(style)
 
     def set_zoom(self, z: float) -> None:
         """Choisit le zoom, mémorisé pour l'écran d'où vient le choix."""
@@ -1444,7 +1502,8 @@ class ThemeManager(QObject):
 
     def _reapply(self) -> None:
         if self._app is not None:
-            self.apply(self._app)
+            with busy_cursor():
+                self.apply(self._app)
 
     def _resolve(self, appearance: str) -> str:
         """Thème effectif : le choix explicite, sinon la préférence système."""
@@ -1484,7 +1543,7 @@ class ThemeManager(QObject):
         elif key == "kit":
             self.set_kit(str(value or "azimut"))
         elif key == "style":
-            self.set_style(str(value or "basic"))
+            self.set_style(str(value or DEFAULT_STYLE))
         elif key == "zoom":
             z = clamp_zoom(value)
             if abs(z - self._zoom) >= 1e-9:

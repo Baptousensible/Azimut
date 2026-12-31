@@ -123,7 +123,8 @@ def phase_worker_count(items: Sequence[Any], label: str) -> int:
     if label == PHASE_VISUAL:
         # Décodage d'image : 2 threads maximum, comme Scope, pour contenir les pics mémoire.
         return max(1, min(2, os.cpu_count() or 1, len(items)))
-    if label in CPU_BOUND_PHASES:
+    if label in CPU_BOUND_PHASES or label == PHASE_DURATIONS:
+        # Sondes ffprobe et calculs CPU : la taille des fichiers ne prédit pas leur durée.
         return max(1, min(4, os.cpu_count() or 1, len(items)))
     return worker_count(items)
 
@@ -487,9 +488,10 @@ def _native_digest_batch(jobs: list[tuple[FileItem, str]], hooks: Hooks, label: 
                          ) -> list[tuple[str | None, bool, OSError | None]] | None:
     """Hache des emplois (fichier, « quick » ou « full ») par lots Rust.
 
-    Retourne None si l'extension manque ou si un chemin n'est pas encodable en UTF-8 :
-    tout le lot repasse alors par le pmap Python d'origine. Les gros fichiers sont
-    isolés dans le wrapper historique pour que l'annulation réponde pendant la lecture.
+    Retourne None si l'extension manque ou si des wrappers de hachage ont été remplacés :
+    tout le lot repasse alors par le pmap Python d'origine. Un nom non UTF-8 isolé passe
+    par le wrapper Python fichier par fichier sans priver les autres du lot natif. Les gros
+    fichiers sont isolés dans le wrapper historique pour que l'annulation réponde pendant la lecture.
     """
     if native.load() is None:
         return None
@@ -498,20 +500,34 @@ def _native_digest_batch(jobs: list[tuple[FileItem, str]], hooks: Hooks, label: 
         return None
     if not jobs:
         return []
-    for item, _mode in jobs:
+    direct_indices: set[int] = set()
+    for index, (item, _mode) in enumerate(jobs):
         try:
             raw_path = os.fspath(item.path)
+            if isinstance(raw_path, bytes):
+                raw_path = os.fsdecode(raw_path)
             raw_path.encode("utf-8")
             if "\x00" in raw_path:
-                return None
+                direct_indices.add(index)
         except (TypeError, UnicodeEncodeError):
-            return None
+            direct_indices.add(index)
     outcomes: list[tuple[str | None, bool, OSError | None]] = [(None, False, None)] * len(jobs)
     by_mode: dict[str, list[int]] = {}
     for index, (_item, mode) in enumerate(jobs):
         by_mode.setdefault(mode, []).append(index)
     done = 0
     total = len(jobs)
+    cancel_errors: list[BaseException] = []
+    native_failed = False
+
+    def tracked_cancel() -> bool:
+        try:
+            return bool(hooks.cancel())
+        except BaseException as exc:        # remonte tel quel après l'arrêt des threads Rust
+            if not cancel_errors:
+                cancel_errors.append(exc)
+            raise
+
     for mode, indices in by_mode.items():
         if mode not in ("quick", "full"):
             return None
@@ -519,8 +535,9 @@ def _native_digest_batch(jobs: list[tuple[FileItem, str]], hooks: Hooks, label: 
         batch_bytes = 0
         large_jobs: list[tuple[int, FileItem, str]] = []
 
-        def flush(batch: list[int], mode: str = mode) -> None:
-            nonlocal done
+        def flush(batch: list[int], mode: str = mode,
+                  large_jobs: list[tuple[int, FileItem, str]] = large_jobs) -> None:
+            nonlocal done, native_failed
             if not batch:
                 return
             hooks.memory_gate()
@@ -533,41 +550,56 @@ def _native_digest_batch(jobs: list[tuple[FileItem, str]], hooks: Hooks, label: 
                     raw = native.digest_batch(
                         paths, "quick", sizes, limit=QUICK_LIMIT, sample=SAMPLE,
                         workers=_batch_workers(batch_items, label, hooks),
-                        cancel=hooks.cancel)
+                        cancel=tracked_cancel)
                 else:
                     raw = native.digest_batch(
                         paths, "full", workers=_batch_workers(batch_items, label, hooks),
-                        max_full_bytes=DIGEST_BATCH_BYTES, cancel=hooks.cancel)
-            except Exception:             # noqa: BLE001 - repli fichier par fichier si l'extension échoue
+                        max_full_bytes=DIGEST_BATCH_BYTES, cancel=tracked_cancel)
+            except Exception as exc:      # noqa: BLE001 - repli fichier par fichier si l'extension échoue
+                if cancel_errors:
+                    raise
+                if hooks.cancel():
+                    hooks.check()
+                if not native_failed:
+                    native_failed = True
+                    hooks.log("WARN", f"Extension native en échec pour {label} : "
+                                      f"repli Python fichier par fichier ({exc}).")
                 raw = None
             if raw is None and hooks.cancel():
                 hooks.check()
             if raw is None:
-                raw = [_python_digest_outcome(item, mode, hooks) for item in batch_items]
-            else:
-                # Fichier agrandi après l'inventaire : l'extension a refusé de le lire dans le
-                # lot ; le wrapper historique le lit par blocs et répond à l'annulation.
-                def retry_outcome(item: FileItem, item_mode: str) -> tuple[str | None, bool, OSError | None]:
-                    if item_mode == "quick":
-                        # La taille d'inventaire ne vaut plus : une empreinte complète reste
-                        # sûre (elle couvre tout le contenu actuel) et le moteur garde le fichier.
-                        try:
-                            digest = full_digest(item.path, hooks.cancel)
-                        except OSError as exc:
-                            return None, False, exc
-                        if digest is None:
-                            return None, False, OSError(f"lecture incomplète : {item.path}")
-                        return digest, True, None
-                    return _python_digest_outcome(item, item_mode, hooks)
+                # Repli Python : le même pool local que les gros fichiers prendra ces emplois,
+                # avec une progression relayée sur le total de la phase.
+                if not native_failed:
+                    native_failed = True
+                    hooks.log("WARN", f"Extension native en échec pour {label} : "
+                                      "repli Python fichier par fichier.")
+                for job_index in batch:
+                    large_jobs.append((job_index, jobs[job_index][0], mode))
+                return
+            # Fichier agrandi après l'inventaire : l'extension a refusé de le lire dans le
+            # lot ; le wrapper historique le lit par blocs et répond à l'annulation.
+            def retry_outcome(item: FileItem, item_mode: str) -> tuple[str | None, bool, OSError | None]:
+                if item_mode == "quick":
+                    # La taille d'inventaire ne vaut plus : une empreinte complète reste
+                    # sûre (elle couvre tout le contenu actuel) et le moteur garde le fichier.
+                    try:
+                        digest = full_digest(item.path, hooks.cancel)
+                    except OSError as exc:
+                        return None, False, exc
+                    if digest is None:
+                        return None, False, OSError(f"lecture incomplète : {item.path}")
+                    return digest, True, None
+                return _python_digest_outcome(item, item_mode, hooks)
 
-                def needs_retry(outcome: tuple[str | None, bool, OSError | None]) -> bool:
-                    error = outcome[2]
-                    return isinstance(error, (native.BatchRetry, native.SizeChanged))
+            def needs_retry(outcome: tuple[str | None, bool, OSError | None]) -> bool:
+                error = outcome[2]
+                return isinstance(error, (native.BatchRetry, native.SizeChanged))
 
-                raw = [
-                    retry_outcome(batch_items[pos], mode) if needs_retry(outcome) else outcome
-                    for pos, outcome in enumerate(raw)
-                ]
+            raw = [
+                retry_outcome(batch_items[pos], mode) if needs_retry(outcome) else outcome
+                for pos, outcome in enumerate(raw)
+            ]
             hooks.check()
             for job_index, outcome in zip(batch, raw, strict=True):
                 outcomes[job_index] = outcome
@@ -580,7 +612,12 @@ def _native_digest_batch(jobs: list[tuple[FileItem, str]], hooks: Hooks, label: 
                 size = max(0, int(item.size))
             except (TypeError, ValueError):
                 size = 0
-            if size > DIGEST_BATCH_BYTES:
+            if index in direct_indices:
+                # Nom non UTF-8 ou octet nul : seul ce fichier passe par le wrapper Python ;
+                # les fichiers valides du même appel restent groupés dans le lot natif.
+                large_jobs.append((index, item, mode))
+                continue
+            if mode == "full" and size > DIGEST_BATCH_BYTES:
                 # Gros fichier : hachage Python (annulable pendant la lecture) mais en
                 # parallèle via le pool de la phase, comme le repli sans extension.
                 if batch_indices:
@@ -589,23 +626,29 @@ def _native_digest_batch(jobs: list[tuple[FileItem, str]], hooks: Hooks, label: 
                     batch_bytes = 0
                 large_jobs.append((index, item, mode))
                 continue
+            cost = size if mode == "full" or size <= QUICK_LIMIT else 3 * SAMPLE
             if batch_indices and (len(batch_indices) >= DIGEST_BATCH_FILES
-                                  or batch_bytes + size > DIGEST_BATCH_BYTES):
+                                  or batch_bytes + cost > DIGEST_BATCH_BYTES):
                 flush(batch_indices)
                 batch_indices = []
                 batch_bytes = 0
             batch_indices.append(index)
-            batch_bytes += size
+            batch_bytes += cost
         flush(batch_indices)
         if large_jobs:
-            # Pool local de ce sous-lot (map_parallel=None) : sa progression porterait sur
-            # le sous-lot, pas sur le total, et le pmap du worker lèverait CancelledError
-            # au socle au lieu de ScanCancelled. La garde mémoire et l'annulation restent
-            # branchées sur le Hooks d'origine.
+            # Pool local unique pour les gros fichiers et le repli d'extension : sa progression
+            # est relayée avec le décalage du total de la phase, sans passer par map_parallel
+            # (dont la progression par lot ferait reculer la barre globale). La garde mémoire
+            # et l'annulation restent branchées sur le Hooks d'origine.
             large_items = [item for _index, item, _mode in large_jobs]
             pool_size = (hooks.workers if hooks.workers is not None
                          else _batch_workers(large_items, label, hooks))
-            runner = Hooks(cancel=hooks.cancel, log=hooks.log, progress=_no_progress,
+            base = done
+
+            def relay_progress(d: int, _t: int, _l: str, base: int = base) -> None:
+                hooks.progress(base + d, total, label)
+
+            runner = Hooks(cancel=hooks.cancel, log=hooks.log, progress=relay_progress,
                            status=hooks.status, map_parallel=None,
                            workers=pool_size, wait_memory=hooks.wait_memory)
 
@@ -620,7 +663,6 @@ def _native_digest_batch(jobs: list[tuple[FileItem, str]], hooks: Hooks, label: 
                     outcome = (None, False, OSError(f"lecture incomplète : {item.path}"))
                 outcomes[index] = outcome
                 done += 1
-                hooks.progress(done, total, label)
     return outcomes
 
 

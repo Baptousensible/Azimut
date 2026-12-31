@@ -573,7 +573,7 @@ def test_convert_help_offers_the_quality_tips_section(window):
     w = window
     section, title = w._help_tips_target()
     assert section == TipsPage.QUALITY and title == "Qualité et CRF"
-    dlg = w._build_help_dialog()
+    dlg = w._build_help_popover()
     button = dlg.findChild(QPushButton, "HelpTipsButton")
     assert button is not None and button.text() == "Ouvrir les conseils : Qualité et CRF"
     calls: list[int] = []

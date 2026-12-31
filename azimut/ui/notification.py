@@ -17,6 +17,7 @@ from PySide6.QtCore import (
     QEvent,
     QPoint,
     QPointF,
+    QRect,
     QRectF,
     QSize,
     Qt,
@@ -586,6 +587,8 @@ class PersistentNotification(QWidget):
     WIDTH = 540          # largeur de lecture de la carte, avant mise à l'échelle
     MARGIN = 20          # retrait par rapport aux bords de la fenêtre
     TOP_GAP = 12         # respiration sous la barre d'en-tête
+    ANCHOR_ALIGN = "left"      # « left » : bord gauche de l'ancre ; « right » : bord droit
+    ANCHOR_VERTICAL = "header"  # « header » : sous l'en-tête ; « below » : sous l'ancre
     RADIUS = 18
     PAD = 18             # place laissée au halo et à l'ombre autour de la carte
     OPEN_MS = 200        # aussi vif que la fermeture : la carte doit jaillir du logo
@@ -647,6 +650,7 @@ class PersistentNotification(QWidget):
         self._body_label.setTextFormat(Qt.TextFormat.PlainText)
         self._body_label.setWordWrap(True)
         layout.addWidget(self._body_label)
+        self._add_extra_content(layout)
 
         self._animation = QVariantAnimation(self)
         self._animation.valueChanged.connect(self._on_frame)
@@ -828,8 +832,14 @@ class PersistentNotification(QWidget):
         pad = float(self._pad)
         return QRectF(self.rect()).adjusted(pad, pad, -pad, -pad)
 
+    def _add_extra_content(self, layout: QVBoxLayout) -> None:
+        """Point d'extension : ajoute du contenu sous le message de la carte."""
+
+    def _prepare_card_width(self, card_width: int) -> None:
+        """Point d'extension : adapte le contenu à la largeur fixée de la carte."""
+
     def _target_position(self) -> QPoint:
-        """Coin supérieur gauche de la carte ouverte, centré sous l'en-tête."""
+        """Coin supérieur gauche de la carte ouverte, centré sous l'en-tête ou ancré."""
         parent = self.parentWidget()
         if parent is None:
             return QPoint(0, 0)
@@ -838,6 +848,7 @@ class PersistentNotification(QWidget):
         available = max(240, parent.width() - 2 * margin)
         card_width = min(max(280, round(self.WIDTH * z)), available)
         self.setFixedWidth(card_width + 2 * self._pad)
+        self._prepare_card_width(card_width)
         layout = self._content.layout()
         height = layout.heightForWidth(self.width()) if layout is not None else -1
         if height <= 0 and layout is not None:
@@ -848,18 +859,29 @@ class PersistentNotification(QWidget):
         header = getattr(parent.window(), "header_host", None)
         if isinstance(header, QWidget) and header.parentWidget() is parent and header.isVisible():
             top = header.geometry().bottom() + max(6, round(self.TOP_GAP * z))
-        top = max(margin, min(top, parent.height() - self.height() - margin))
         x = max(0, (parent.width() - self.width()) // 2)
         if self._anchor is not None:
-            # Une carte ancrée au logo reste sous le bloc de marque : elle ne
-            # s'étale pas au centre de la fenêtre pendant l'effet de génie.
             try:
-                anchor_left = self._anchor.mapTo(parent, QPoint(0, 0)).x()
+                anchor = QRect(self._anchor.mapTo(parent, QPoint(0, 0)), self._anchor.size())
             except RuntimeError:
-                anchor_left = x
-            # La carte visible, et non son halo transparent, commence sous le logo.
-            x = max(margin, min(anchor_left - self._pad,
-                                parent.width() - self.width() - margin))
+                anchor = None
+            if anchor is not None:
+                if self.ANCHOR_VERTICAL == "below":
+                    gap = max(6, round(8 * z))
+                    if self.ANCHOR_ALIGN == "right":
+                        x = anchor.right() + 1 - card_width - self._pad
+                    else:
+                        x = anchor.left() - self._pad
+                    top = anchor.bottom() + 1 + gap - self._pad
+                else:
+                    # Une carte ancrée au logo reste sous le bloc de marque : elle ne
+                    # s'étale pas au centre de la fenêtre pendant l'effet de génie.
+                    # La carte visible, et non son halo transparent, commence sous le logo.
+                    x = max(margin, min(anchor.left() - self._pad,
+                                        parent.width() - self.width() - margin))
+        top = max(margin, min(top, parent.height() - self.height() - margin))
+        if self._anchor is not None and self.ANCHOR_VERTICAL == "below":
+            x = max(margin, min(x, parent.width() - self.width() - margin))
         return QPoint(x, top)
 
     def _start_position(self) -> QPointF | None:

@@ -362,3 +362,48 @@ def test_verify_worker_without_ffprobe_counts_media_as_unverified(qapp, tmp_path
     result = worker.do_work()
     assert result.checked == 0 and result.damaged == []
     assert result.unverified == 1 and result.unverified_media == 1
+
+
+# ── Performance et clés hostiles du manifeste (R4) ───────────────────────────
+def test_manifest_size_problems_does_not_resolve_healthy_entries(tmp_path, monkeypatch):
+    base = tmp_path / "S_Converted"
+    base.mkdir()
+    manifest = {}
+    for i in range(10_000):
+        name = f"f{i}.bin"
+        (base / name).write_bytes(b"abc")
+        manifest[name] = {"dest_size": 3}
+    calls: list[Path] = []
+    real_resolve = Path.resolve
+
+    def counting(self, *args, **kwargs):
+        calls.append(self)
+        return real_resolve(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "resolve", counting)
+    assert engine.manifest_size_problems(base, manifest) == []
+    assert calls == [base]
+
+
+def test_manifest_size_problems_handles_hostile_keys_without_raising(tmp_path):
+    base = tmp_path / "S_Converted"
+    base.mkdir()
+    manifest = {
+        "\ud800": {"dest_size": 1},
+        "a\x00b": {"dest_size": 1},
+        "../x": {"dest_size": 1},
+    }
+    assert engine.manifest_size_problems(base, manifest) == []
+
+
+def test_manifest_size_problems_ignores_linked_outside_folder(tmp_path):
+    base = tmp_path / "S_Converted"
+    base.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.bin").write_bytes(b"x")
+    try:
+        (base / "lien").symlink_to(outside, target_is_directory=True)
+    except OSError:
+        pytest.skip("liens symboliques indisponibles")
+    assert engine.manifest_size_problems(base, {"lien/secret.bin": {"dest_size": 99}}) == []

@@ -853,3 +853,23 @@ def test_large_size_different_modified_group_stores_full_digest_and_delete_catch
     assert after == before
     report = apply_groups([group], ApplyOptions(MODE_DELETE))
     assert target.exists() and report.moved == 0 and doomed in report.skipped
+
+
+def test_video_duration_utilise_wait_sans_sleep(tmp_path, monkeypatch):
+    probe = script(tmp_path / "fake_ffprobe.py", """\
+import sys
+print('2.5')
+""")
+    real_time = livephoto.time
+
+    class ForbiddenTime:
+        @staticmethod
+        def monotonic():
+            return real_time.monotonic()
+
+        @staticmethod
+        def sleep(_seconds):
+            raise AssertionError("time.sleep ne doit plus être utilisé")
+
+    monkeypatch.setattr(livephoto, "time", ForbiddenTime)
+    assert livephoto.video_duration(probe, tmp_path / "instant.mov") == 2.5

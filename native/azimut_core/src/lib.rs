@@ -21,8 +21,9 @@ mod probe;
 use std::collections::{HashMap, VecDeque};
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use blake2b_simd::Params;
 use pyo3::exceptions::{PyOSError, PyRuntimeError, PyValueError};
@@ -42,7 +43,114 @@ const BK_TREE_THRESHOLD: usize = 256;
 /// Plafond du nombre total d'arêtes d'appariement visuel (mémoire bornée).
 const MAX_VISUAL_EDGES: usize = 5_000_000;
 /// Version de l'API native ; le pont Python refuse une extension d'une autre version.
-const API_VERSION: u32 = 1;
+const API_VERSION: u32 = 2;
+/// Intervalle minimal entre deux appels au rappel d'annulation Python.
+const CANCEL_CHECK_INTERVAL: Duration = Duration::from_millis(20);
+
+/// État partagé d'annulation entre threads Rust et rappel Python.
+///
+/// Le rappel Python n'est appelé qu'après le délai minimal `CANCEL_CHECK_INTERVAL` ;
+/// le premier contrôle est immédiat. Une exception du rappel est mémorisée et remonte
+/// à l'appelant après l'arrêt des threads.
+pub(crate) struct CancelShared {
+    callback: Option<Py<PyAny>>,
+    last: Mutex<Option<Instant>>,
+    cancelled: AtomicBool,
+    error: Mutex<Option<PyErr>>,
+}
+
+impl CancelShared {
+    pub(crate) fn new(cancel: Option<&Bound<'_, PyAny>>) -> Self {
+        Self {
+            callback: cancel.map(|callback| callback.clone().unbind()),
+            last: Mutex::new(None),
+            cancelled: AtomicBool::new(false),
+            error: Mutex::new(None),
+        }
+    }
+
+    pub(crate) fn is_cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::Relaxed)
+    }
+
+    fn record_error(&self, error: PyErr) {
+        if let Ok(mut slot) = self.error.lock() {
+            if slot.is_none() {
+                *slot = Some(error);
+            }
+        }
+        self.cancelled.store(true, Ordering::Relaxed);
+    }
+
+    /// Vrai si l'annulation est demandée ou si le rappel a levé une exception.
+    ///
+    /// Le rappel est limité à un appel par `CANCEL_CHECK_INTERVAL` ; sans rappel,
+    /// la fonction revient tout de suite.
+    pub(crate) fn check(&self) -> bool {
+        if self.is_cancelled() {
+            return true;
+        }
+        let Some(callback) = &self.callback else {
+            return false;
+        };
+        let now = Instant::now();
+        let mut last = match self.last.try_lock() {
+            Ok(guard) => guard,
+            Err(_) => return false,
+        };
+        if let Some(previous) = *last {
+            if now.duration_since(previous) < CANCEL_CHECK_INTERVAL {
+                return false;
+            }
+        }
+        *last = Some(now);
+        drop(last);
+        let outcome = Python::attach(|py| -> PyResult<bool> {
+            Ok(callback.bind(py).call0()?.is_truthy()?)
+        });
+        match outcome {
+            Ok(true) => {
+                self.cancelled.store(true, Ordering::Relaxed);
+                true
+            }
+            Ok(false) => false,
+            Err(error) => {
+                self.record_error(error);
+                true
+            }
+        }
+    }
+
+    pub(crate) fn take_error(&self) -> Option<PyErr> {
+        self.error.lock().ok().and_then(|mut slot| slot.take())
+    }
+}
+
+/// Limiteur des points de contrôle Python dans `similar_groups`.
+struct CheckThrottle {
+    last: Instant,
+}
+
+impl CheckThrottle {
+    fn new() -> Self {
+        Self {
+            last: Instant::now()
+                .checked_sub(CANCEL_CHECK_INTERVAL)
+                .unwrap_or_else(Instant::now),
+        }
+    }
+
+    fn tick(&mut self, cancel: &Option<Py<PyAny>>) -> PyResult<()> {
+        if cancel.is_none() {
+            return Ok(());
+        }
+        if self.last.elapsed() >= CANCEL_CHECK_INTERVAL {
+            checkpoint(cancel)?;
+            self.last = Instant::now();
+        }
+        Ok(())
+    }
+}
 
 /// Nombre de threads effectifs pour un lot de `count` éléments.
 ///
@@ -380,6 +488,7 @@ fn similar_groups(
         return Ok((Vec::new(), Vec::new(), 0));
     }
     py.detach(move || -> PyResult<(Vec<Vec<usize>>, Vec<usize>, usize)> {
+        let mut throttle = CheckThrottle::new();
         // Rang de chaque indice dans le classement des ancres (0 = meilleur).
         let mut priority = vec![0usize; n];
         for (rank, &idx) in order.iter().enumerate() {
@@ -436,14 +545,14 @@ fn similar_groups(
                 if members.len() < 2 {
                     continue;
                 }
-                checkpoint(&check_obj)?;
+                throttle.tick(&check_obj)?;
                 let chunk = key.0;
                 if members.len() > BK_TREE_THRESHOLD {
                     // Gros paquet : l'arbre BK ne visite que les empreintes à distance <= tolérance.
                     let mut tree = BkTree::new();
                     for (pos, &position) in members.iter().enumerate() {
                         if pos.is_multiple_of(128) {
-                            checkpoint(&check_obj)?;
+                            throttle.tick(&check_obj)?;
                         }
                         let hash = rep_hashes[position];
                         for other in tree.query(hash, tolerance) {
@@ -457,7 +566,7 @@ fn similar_groups(
                         let ha = rep_hashes[ia];
                         let base_a = ia * parts;
                         if a.is_multiple_of(128) {
-                            checkpoint(&check_obj)?;
+                            throttle.tick(&check_obj)?;
                         }
                         for &ib in &members[a + 1..] {
                             if (ha ^ rep_hashes[ib]).count_ones() > tolerance {
@@ -521,7 +630,7 @@ fn similar_groups(
                 if !pending[anchor] {
                     continue;
                 }
-                checkpoint(&check_obj)?;
+                throttle.tick(&check_obj)?;
                 let anchor_hash = hashes[component[anchor]];
                 let mut cluster: Vec<usize> = Vec::new();
                 match &tree {
@@ -585,6 +694,80 @@ fn visual_similar(
         return false;
     }
     (dhash_a ^ dhash_b).count_ones() <= tolerance
+}
+
+/// Index des dHash de B pour l'appariement visuel.
+///
+/// Pour une tolérance <= 3 et un lot assez grand, quatre tranches de 16 bits suffisent
+/// (pigeonhole) au lieu de huit tranches de 8 bits. Les seaux sont stockés dans des
+/// tableaux contigus (offsets et indices) pour éviter des dizaines de milliers de `Vec`.
+struct VisualBucketIndex {
+    chunks: Vec<(u32, u32)>,
+    bucket_count: usize,
+    offsets: Vec<usize>,
+    indices: Vec<usize>,
+}
+
+impl VisualBucketIndex {
+    fn new(tolerance: u32, count: usize) -> Self {
+        let chunks = if tolerance <= 3 && count >= 256 {
+            vec![(0, 0xFFFF), (16, 0xFFFF), (32, 0xFFFF), (48, 0xFFFF)]
+        } else {
+            (0..8u32).map(|chunk| (chunk * 8, 0xFF)).collect()
+        };
+        let bucket_count = if chunks.len() == 4 { 65_536 } else { 256 };
+        Self {
+            chunks,
+            bucket_count,
+            offsets: Vec::new(),
+            indices: Vec::new(),
+        }
+    }
+
+    fn build(&mut self, order: &[usize], hashes: &[u64], valid: &[bool]) {
+        let total = self.chunks.len() * self.bucket_count;
+        let mut counts = vec![0usize; total];
+        for &idx in order {
+            if !valid[idx] {
+                continue;
+            }
+            let hash = hashes[idx];
+            for (chunk_index, &(shift, mask)) in self.chunks.iter().enumerate() {
+                let value = ((hash >> shift) & mask as u64) as usize;
+                counts[chunk_index * self.bucket_count + value] += 1;
+            }
+        }
+        let mut offsets = Vec::with_capacity(total + 1);
+        offsets.push(0);
+        for count in &counts {
+            let next = offsets[offsets.len() - 1] + count;
+            offsets.push(next);
+        }
+        let mut next = offsets[..total].to_vec();
+        let mut indices = vec![0usize; offsets[total]];
+        for &idx in order {
+            if !valid[idx] {
+                continue;
+            }
+            let hash = hashes[idx];
+            for (chunk_index, &(shift, mask)) in self.chunks.iter().enumerate() {
+                let value = ((hash >> shift) & mask as u64) as usize;
+                let slot = chunk_index * self.bucket_count + value;
+                let position = next[slot];
+                indices[position] = idx;
+                next[slot] = position + 1;
+            }
+        }
+        self.offsets = offsets;
+        self.indices = indices;
+    }
+
+    fn bucket(&self, chunk_index: usize, hash: u64) -> &[usize] {
+        let (shift, mask) = self.chunks[chunk_index];
+        let value = ((hash >> shift) & mask as u64) as usize;
+        let slot = chunk_index * self.bucket_count + value;
+        &self.indices[self.offsets[slot]..self.offsets[slot + 1]]
+    }
 }
 
 /// Appariement biparti maximal des images visuellement proches.
@@ -678,18 +861,10 @@ fn pair_visual_images(
             rank_b[idx] = rank;
         }
 
-        // Index des B par octet de dHash, dans l'ordre de `order_b` (départage déterministe).
-        let mut buckets: Vec<Vec<usize>> = vec![Vec::new(); 8 * 256];
-        for &idx in &order_b {
-            if !valid_b[idx] {
-                continue;
-            }
-            let hash = dhashes_b[idx];
-            for chunk in 0..8 {
-                let value = ((hash >> (8 * chunk)) & 0xFF) as usize;
-                buckets[chunk * 256 + value].push(idx);
-            }
-        }
+        // Index des B par tranches de dHash, dans l'ordre de `order_b` (départage déterministe).
+        let valid_b_count = valid_b.iter().filter(|&&value| value).count();
+        let mut visual_index = VisualBucketIndex::new(tolerance, valid_b_count);
+        visual_index.build(&order_b, &dhashes_b, &valid_b);
 
         let mut adjacency: Vec<Vec<usize>> = vec![Vec::new(); n_a];
         let mut seen_b = vec![usize::MAX; n_b];
@@ -706,9 +881,8 @@ fn pair_visual_images(
             let hash_a = dhashes_a[idx_a];
             let mut edges: Vec<(u32, f64, usize, usize)> = Vec::new();
             let mark = idx_a;
-            for chunk in 0..8 {
-                let value = ((hash_a >> (8 * chunk)) & 0xFF) as usize;
-                for &idx_b in &buckets[chunk * 256 + value] {
+            for chunk in 0..visual_index.chunks.len() {
+                for &idx_b in visual_index.bucket(chunk, hash_a) {
                     if seen_b[idx_b] == mark {
                         continue;
                     }
@@ -825,7 +999,6 @@ fn pair_visual_images(
                         continue;
                     }
                 };
-                dead_b.fill(false);
                 loop {
                     let name_a = parent_b[name_b];
                     let previous = pair_a[name_a];
@@ -1187,14 +1360,20 @@ fn open_regular(path: &str) -> Result<(File, u64), FileOutcome> {
 }
 
 /// Lit jusqu'à `amount` octets (ou la fin du fichier) et met à jour BLAKE2b par blocs de 64 Kio.
+///
+/// Retourne `Ok(false)` si l'annulation est demandée pendant la lecture.
 fn hash_amount(
     state: &mut blake2b_simd::State,
     file: &mut File,
     amount: u64,
-) -> std::io::Result<()> {
+    buffer: &mut [u8],
+    cancel: &CancelShared,
+) -> std::io::Result<bool> {
     let mut remaining = amount;
-    let mut buffer = [0u8; 64 * 1024];
     while remaining > 0 {
+        if cancel.check() {
+            return Ok(false);
+        }
         let wanted = remaining.min(buffer.len() as u64) as usize;
         let read = file.read(&mut buffer[..wanted])?;
         if read == 0 {
@@ -1203,21 +1382,26 @@ fn hash_amount(
         state.update(&buffer[..read]);
         remaining -= read as u64;
     }
-    Ok(())
+    Ok(true)
 }
 
 /// Hache exactement `expected` octets, sans jamais lire au-delà.
 ///
 /// Une croissance ou une troncature pendant la lecture est refusée : le hachage d'un fichier
-/// agrandi en cours de route ne peut pas consommer un flux sans fin.
+/// agrandi en cours de route ne peut pas consommer un flux sans fin. Retourne `Ok(false)` si
+/// l'annulation est demandée entre deux blocs.
 fn hash_exact_len(
     state: &mut blake2b_simd::State,
     reader: &mut impl Read,
     expected: u64,
-) -> std::io::Result<()> {
+    cancel: &CancelShared,
+) -> std::io::Result<bool> {
     let mut buffer = [0u8; 64 * 1024];
     let mut total = 0u64;
     loop {
+        if cancel.check() {
+            return Ok(false);
+        }
         let read = reader.read(&mut buffer)?;
         if read == 0 {
             break;
@@ -1244,7 +1428,7 @@ fn hash_exact_len(
             format!("taille modifiée pendant la lecture (attendue {expected}, {total} lus)"),
         ));
     }
-    Ok(())
+    Ok(true)
 }
 
 fn digest_one(
@@ -1254,67 +1438,75 @@ fn digest_one(
     limit: u64,
     sample: u64,
     max_full_bytes: u64,
-) -> FileOutcome {
+    cancel: &CancelShared,
+) -> Option<FileOutcome> {
     let (mut file, file_len) = match open_regular(path) {
         Ok(opened) => opened,
-        Err(outcome) => return outcome,
+        Err(outcome) => return Some(outcome),
     };
     match kind {
         DigestKind::Full => {
             if let Some(expected) = size {
                 if file_len != expected {
-                    return FileOutcome::error(
+                    return Some(FileOutcome::error(
                         0,
                         Some(format!(
                             "taille modifiée depuis l'inventaire : {path} (attendue {expected}, réelle {file_len})"
                         )),
-                    );
+                    ));
                 }
             }
             if max_full_bytes > 0 && file_len > max_full_bytes {
-                return FileOutcome::error(0, Some(RETRY_MARKER.to_string()));
+                return Some(FileOutcome::error(0, Some(RETRY_MARKER.to_string())));
             }
             let mut state = Params::new().hash_length(32).to_state();
-            if let Err(error) = hash_exact_len(&mut state, &mut file, file_len) {
-                if error.kind() == std::io::ErrorKind::InvalidData {
-                    return FileOutcome::error(0, Some(format!("{error} : {path}")));
+            match hash_exact_len(&mut state, &mut file, file_len, cancel) {
+                Ok(true) => {}
+                Ok(false) => return None,
+                Err(error) => {
+                    if error.kind() == std::io::ErrorKind::InvalidData {
+                        return Some(FileOutcome::error(0, Some(format!("{error} : {path}"))));
+                    }
+                    return Some(io_failure(error));
                 }
-                return io_failure(error);
             }
             match file.metadata() {
                 Ok(actual) if actual.len() != file_len => {
-                    return FileOutcome::error(
+                    return Some(FileOutcome::error(
                         0,
                         Some(format!(
                             "taille modifiée pendant la lecture : {path} (attendue {file_len}, réelle {})",
                             actual.len()
                         )),
-                    );
+                    ));
                 }
                 Ok(_) => {}
-                Err(error) => return io_failure(error),
+                Err(error) => return Some(io_failure(error)),
             }
-            FileOutcome {
+            Some(FileOutcome {
                 digest: Some(state.finalize().to_hex().to_string()),
                 full: true,
                 error_code: 0,
                 error_message: None,
-            }
+            })
         }
         DigestKind::Quick => {
             let size = size.unwrap_or(0);
             if file_len != size {
-                return FileOutcome::error(
+                return Some(FileOutcome::error(
                     0,
                     Some(format!(
                         "taille modifiée depuis l'inventaire : {path} (attendue {size}, réelle {file_len})"
                     )),
-                );
+                ));
             }
+            let mut buffer = [0u8; 64 * 1024];
             let outcome = if size <= limit {
                 let mut state = Params::new().hash_length(32).to_state();
-                if let Err(error) = hash_amount(&mut state, &mut file, size) {
-                    return io_failure(error);
+                match hash_amount(&mut state, &mut file, size, &mut buffer, cancel) {
+                    Ok(true) => {}
+                    Ok(false) => return None,
+                    Err(error) => return Some(io_failure(error)),
                 }
                 FileOutcome {
                     digest: Some(state.finalize().to_hex().to_string()),
@@ -1325,22 +1517,28 @@ fn digest_one(
             } else {
                 let mut state = Params::new().hash_length(16).to_state();
                 state.update(&size.to_le_bytes());
-                if let Err(error) = hash_amount(&mut state, &mut file, sample) {
-                    return io_failure(error);
+                match hash_amount(&mut state, &mut file, sample, &mut buffer, cancel) {
+                    Ok(true) => {}
+                    Ok(false) => return None,
+                    Err(error) => return Some(io_failure(error)),
                 }
                 let middle = (size / 2).saturating_sub(sample / 2);
                 if let Err(error) = file.seek(SeekFrom::Start(middle)) {
-                    return io_failure(error);
+                    return Some(io_failure(error));
                 }
-                if let Err(error) = hash_amount(&mut state, &mut file, sample) {
-                    return io_failure(error);
+                match hash_amount(&mut state, &mut file, sample, &mut buffer, cancel) {
+                    Ok(true) => {}
+                    Ok(false) => return None,
+                    Err(error) => return Some(io_failure(error)),
                 }
                 let end = size.saturating_sub(sample);
                 if let Err(error) = file.seek(SeekFrom::Start(end)) {
-                    return io_failure(error);
+                    return Some(io_failure(error));
                 }
-                if let Err(error) = hash_amount(&mut state, &mut file, sample) {
-                    return io_failure(error);
+                match hash_amount(&mut state, &mut file, sample, &mut buffer, cancel) {
+                    Ok(true) => {}
+                    Ok(false) => return None,
+                    Err(error) => return Some(io_failure(error)),
                 }
                 FileOutcome {
                     digest: Some(state.finalize().to_hex().to_string()),
@@ -1350,15 +1548,15 @@ fn digest_one(
                 }
             };
             match file.metadata() {
-                Ok(actual) if actual.len() != size => FileOutcome::error(
+                Ok(actual) if actual.len() != size => Some(FileOutcome::error(
                     0,
                     Some(format!(
                         "taille modifiée pendant la lecture : {path} (attendue {size}, réelle {})",
                         actual.len()
                     )),
-                ),
-                Ok(_) => outcome,
-                Err(error) => io_failure(error),
+                )),
+                Ok(_) => Some(outcome),
+                Err(error) => Some(io_failure(error)),
             }
         }
     }
@@ -1372,10 +1570,12 @@ fn digest_one(
 /// Un code d'erreur nul avec un message décrit un refus (lien symbolique, fichier non régulier) ;
 /// un code non nul est un errno système (sous Windows, le code Win32 est traduit vers l'errno
 /// du CRT attendu par Python). Aucune exception Python n'est levée par fichier.
+/// Avec `cancel`, le lot entier est traité en un appel et le rappel est interrogé
+/// périodiquement ; une annulation renvoie `None`, une exception du rappel remonte.
 type DigestBatch = Vec<(Option<String>, bool, u32, Option<String>)>;
 
 #[pyfunction]
-#[pyo3(signature = (paths, mode, sizes=None, limit=0, sample=0, workers=1, max_full_bytes=0))]
+#[pyo3(signature = (paths, mode, sizes=None, limit=0, sample=0, workers=1, max_full_bytes=0, cancel=None))]
 #[allow(clippy::too_many_arguments)] // paramètres positionnels imposés par la signature Python
 fn digest_files(
     py: Python<'_>,
@@ -1386,7 +1586,8 @@ fn digest_files(
     sample: u64,
     workers: usize,
     max_full_bytes: u64,
-) -> PyResult<DigestBatch> {
+    cancel: Option<&Bound<'_, PyAny>>,
+) -> PyResult<Option<DigestBatch>> {
     let kind = match mode {
         "full" => DigestKind::Full,
         "quick" => DigestKind::Quick,
@@ -1420,7 +1621,14 @@ fn digest_files(
     };
     let n = paths.len();
     if n == 0 {
-        return Ok(Vec::new());
+        return Ok(Some(Vec::new()));
+    }
+    let cancellation = CancelShared::new(cancel);
+    if cancellation.check() {
+        if let Some(error) = cancellation.take_error() {
+            return Err(error);
+        }
+        return Ok(None);
     }
     let available = std::thread::available_parallelism()
         .map(|value| value.get())
@@ -1434,50 +1642,79 @@ fn digest_files(
         let results_ref = &results;
         let paths_ref = &paths;
         let sizes_ref = &sizes;
+        let cancellation_ref = &cancellation;
         let work = |index: usize| {
             let size = sizes_ref.as_ref().map(|list| list[index]);
-            let outcome = digest_one(&paths_ref[index], kind, size, limit, sample, max_full_bytes);
-            if let Ok(mut slot) = results_ref[index].lock() {
-                *slot = Some(outcome);
+            let outcome = digest_one(
+                &paths_ref[index],
+                kind,
+                size,
+                limit,
+                sample,
+                max_full_bytes,
+                cancellation_ref,
+            );
+            if let Some(outcome) = outcome {
+                if let Ok(mut slot) = results_ref[index].lock() {
+                    *slot = Some(outcome);
+                }
             }
         };
         let worker = || loop {
+            if cancellation_ref.check() {
+                break;
+            }
             let index = next_ref.fetch_add(1, Ordering::Relaxed);
             if index >= n {
                 break;
             }
             work(index);
-        };
-        std::thread::scope(|scope| {
-            let mut handles = Vec::with_capacity(thread_count);
-            for _ in 0..thread_count {
-                // Création faillible : si le système refuse un thread, les autres
-                // (ou le thread courant) traitent la file, sans panique PyO3.
-                match std::thread::Builder::new()
-                    .name("azimut-digest".into())
-                    .spawn_scoped(scope, worker)
-                {
-                    Ok(handle) => handles.push(handle),
-                    Err(_) => break,
-                }
+            if cancellation_ref.is_cancelled() {
+                break;
             }
-            if handles.is_empty()
-                && std::panic::catch_unwind(std::panic::AssertUnwindSafe(worker)).is_err()
-            {
+        };
+        if thread_count <= 1 {
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(worker)).is_err() {
                 had_panic = true;
             }
-            for handle in handles {
-                if handle.join().is_err() {
+        } else {
+            std::thread::scope(|scope| {
+                let mut handles = Vec::with_capacity(thread_count);
+                for _ in 0..thread_count {
+                    // Création faillible : si le système refuse un thread, les autres
+                    // (ou le thread courant) traitent la file, sans panique PyO3.
+                    match std::thread::Builder::new()
+                        .name("azimut-digest".into())
+                        .spawn_scoped(scope, worker)
+                    {
+                        Ok(handle) => handles.push(handle),
+                        Err(_) => break,
+                    }
+                }
+                if handles.is_empty()
+                    && std::panic::catch_unwind(std::panic::AssertUnwindSafe(worker)).is_err()
+                {
                     had_panic = true;
                 }
-            }
-        });
+                for handle in handles {
+                    if handle.join().is_err() {
+                        had_panic = true;
+                    }
+                }
+            });
+        }
         had_panic
     });
+    if let Some(error) = cancellation.take_error() {
+        return Err(error);
+    }
     if panicked {
         return Err(PyRuntimeError::new_err(
             "échec interne du hachage parallèle",
         ));
+    }
+    if cancellation.is_cancelled() {
+        return Ok(None);
     }
     let mut output = Vec::with_capacity(n);
     for slot in results {
@@ -1492,7 +1729,7 @@ fn digest_files(
             outcome.error_message,
         ));
     }
-    Ok(output)
+    Ok(Some(output))
 }
 
 #[pymodule]
@@ -1614,20 +1851,23 @@ mod tests {
 
     #[test]
     fn hash_exact_len_refuse_croissance_et_troncature() {
+        let cancel = CancelShared::new(None);
         let mut state = Params::new().hash_length(32).to_state();
         let mut growing = std::io::repeat(0u8);
-        let error =
-            hash_exact_len(&mut state, &mut growing, 1024 * 1024).expect_err("croissance refusée");
+        let error = hash_exact_len(&mut state, &mut growing, 1024 * 1024, &cancel)
+            .expect_err("croissance refusée");
         assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
 
         let mut short = &b"abc"[..];
         let mut state = Params::new().hash_length(32).to_state();
-        let error = hash_exact_len(&mut state, &mut short, 6).expect_err("troncature refusée");
+        let error = hash_exact_len(&mut state, &mut short, 6, &cancel)
+            .expect_err("troncature refusée");
         assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
 
         let mut exact = &b"abcdef"[..];
         let mut state = Params::new().hash_length(32).to_state();
-        hash_exact_len(&mut state, &mut exact, 6).expect("taille exacte acceptée");
+        assert!(hash_exact_len(&mut state, &mut exact, 6, &cancel)
+            .expect("taille exacte acceptée"));
     }
 
     #[test]

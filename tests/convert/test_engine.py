@@ -7,6 +7,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import json
 import subprocess
 import sys
+import time
 from dataclasses import replace
 from pathlib import Path
 
@@ -14,7 +15,7 @@ import pytest
 
 from azimut.core.fsutil import unique_path
 from azimut.modules.convert import advanced, engine, profiles
-from azimut.modules.convert.engine import SourceItem
+from azimut.modules.convert.engine import Job, SourceItem
 from azimut.modules.convert.probe import MediaProbe
 from azimut.modules.convert.workers import conversion_notification
 
@@ -899,6 +900,30 @@ def test_scan_inputs_options(tmp_path):
     assert len(res.ignored) == 1 and "notes.txt" in res.ignored[0] and len(res.items) == 2   # dédoublonné
 
 
+def test_scan_inputs_matches_iter_files_sizes_with_links_and_duplicates(tmp_path):
+    d = tmp_path / "D"
+    (d / "sub").mkdir(parents=True)
+    (d / "a.jpg").write_bytes(b"12")
+    (d / "sub" / "b.png").write_bytes(b"123")
+    (d / ".hidden.jpg").write_bytes(b"x")
+    link = d / "lien.jpg"
+    try:
+        link.symlink_to(d / "a.jpg")
+    except OSError:
+        linked = False
+    else:
+        linked = True
+    res = engine.scan_inputs([str(d), str(d / "a.jpg"), str(d)])
+    sizes: dict[Path, int | None] = {}
+    walked = list(engine.iter_files(d, recursive=True, extensions=profiles.ALL_EXTS, sizes=sizes))
+    assert set(sizes) == set(walked)
+    assert sizes == {path: path.stat().st_size for path in walked}
+    assert {item.path for item in res.items} == set(walked)
+    assert {item.path: item.size for item in res.items} == sizes
+    if linked:
+        assert link not in set(walked) and all(item.path != link for item in res.items)
+
+
 # ── États ───────────────────────────────────────────────────────────────────
 def test_missing_encoder_state():
     enc = ALL_ENC - {"libsvtav1", "libaom-av1"}
@@ -1051,3 +1076,242 @@ def test_module_import_is_light():
     r = subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True, text=True,
                        env={**os.environ, "PYTHONPATH": str(root)})
     assert r.returncode == 0, r.stderr
+
+
+# ── Performance de la planification (R4) ────────────────────────────────────
+def test_plan_jobs_caches_resolve_per_base_and_parent(tmp_path, monkeypatch):
+    src = tmp_path / "S"
+    (src / "sub").mkdir(parents=True)
+    for i in range(4):
+        (src / f"top{i}.jpg").write_bytes(b"1")
+        (src / "sub" / f"deep{i}.jpg").write_bytes(b"1")
+    items = engine.scan_inputs([src]).items
+    out = tmp_path / "out"
+    calls: list[Path] = []
+    real_resolve = Path.resolve
+
+    def counting(self, *args, **kwargs):
+        calls.append(self)
+        return real_resolve(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "resolve", counting)
+    jobs = engine.plan_jobs(items, {"image": profiles.get_profile("image_avif")}, out, ALL_ENC)
+    bases = {job.output_base for job in jobs}
+    parents = {job.dest.parent for job in jobs}
+    assert all(job.state == engine.STATE_PENDING for job in jobs)
+    assert {job.dest for job in jobs} == {
+        *(out / f"top{i}.avif" for i in range(4)),
+        *(out / "sub" / f"deep{i}.avif" for i in range(4)),
+    }
+    assert len(calls) <= len(bases) + len(parents)
+
+
+def test_plan_jobs_rejects_output_subfolder_linked_outside(tmp_path):
+    src = tmp_path / "S"
+    (src / "sub").mkdir(parents=True)
+    (src / "sub" / "a.jpg").write_bytes(b"1")
+    out = tmp_path / "out"
+    out.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    try:
+        (out / "sub").symlink_to(outside, target_is_directory=True)
+    except OSError:
+        pytest.skip("liens symboliques indisponibles")
+    items = engine.scan_inputs([src]).items
+    job = engine.plan_jobs(items, {"image": profiles.get_profile("image_avif")}, out, ALL_ENC)[0]
+    assert job.state == engine.STATE_ERROR and job.dest is None
+    assert "lien symbolique" in job.message
+
+
+def test_collisions_resolve_names_linearly(tmp_path, monkeypatch):
+    calls = 0
+    real_numbered = engine.numbered_path
+
+    def counting(dest, index):
+        nonlocal calls
+        calls += 1
+        return real_numbered(dest, index)
+
+    monkeypatch.setattr(engine, "numbered_path", counting)
+    items = [SourceItem(tmp_path / "src" / str(i) / "photo.jpg", None, "image", 10)
+             for i in range(1000)]
+    out = tmp_path / "out"
+    jobs = engine.plan_jobs(items, {"image": profiles.get_profile("image_avif")}, out, ALL_ENC)
+    assert all(job.state == engine.STATE_PENDING and job.dest is not None for job in jobs)
+    assert len({job.dest for job in jobs}) == 1000
+    desired = out / "photo.avif"
+    expected = {desired} | {real_numbered(desired, i) for i in range(1, 1000)}
+    assert {job.dest for job in jobs} == expected
+    assert calls <= 1100
+
+
+def test_collisions_with_foreign_and_done_outputs_match_naive_order(tmp_path):
+    profile = profiles.get_profile("image_avif")
+    src = tmp_path / "in"
+    out = tmp_path / "out"
+    out.mkdir()
+    items: list[SourceItem] = []
+    for i in range(6):
+        path = src / str(i) / "photo.jpg"
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"source")
+        items.append(SourceItem(path, None, "image", path.stat().st_size))
+    order = sorted(range(len(items)), key=lambda k: str(items[k].path).lower())
+    foreign = out / "photo__1.avif"
+    foreign.write_bytes(b"foreign")
+    done_job_index = order[-1]
+    done_item = items[done_job_index]
+    done_path = out / "photo__4.avif"
+    done_path.write_bytes(b"out")
+    rec = {"profile": engine.fingerprint_for(Job(0, done_item, profile)),
+           "source": str(done_item.path), "source_size": done_item.size,
+           "source_mtime": done_item.mtime, "dest_size": 3,
+           "dest_mtime_ns": done_path.stat().st_mtime_ns}
+    manifests = {out: {"photo__4.avif": rec}}
+    taken = {engine.path_key(item.path) for item in items}
+    desired = out / "photo.avif"
+    expected: dict[int, tuple[Path, str]] = {}
+    for n in order:
+        job = Job(n, items[n], profile)
+        for attempt in range(1, 100_000):
+            cand = desired if attempt == 1 else engine.numbered_path(desired, attempt - 1)
+            if engine.path_key(cand) in taken:
+                continue
+            status, _size = engine._classify_existing(job, out, manifests[out], cand,
+                                                      deinterlace=True, strip_metadata=False)
+            if status == "blocked":
+                continue
+            taken.add(engine.path_key(cand))
+            expected[n] = (cand, status)
+            break
+    jobs = engine.plan_jobs(items, {"image": profile}, out, ALL_ENC, manifests=manifests)
+    for job in jobs:
+        dest, status = expected[job.index]
+        assert job.dest == dest
+        if status == "done":
+            assert job.state == engine.STATE_SKIPPED and job.final == dest
+        else:
+            assert job.state == engine.STATE_PENDING
+    assert foreign.read_bytes() == b"foreign" and done_path.read_bytes() == b"out"
+    assert not any(job.replace_existing for job in jobs)
+
+
+def test_manifest_source_stat_failure_is_error_without_new_dest(tmp_path, monkeypatch):
+    src = tmp_path / "src" / "a.jpg"
+    src.parent.mkdir()
+    src.write_bytes(b"source")
+    out = tmp_path / "out"
+    out.mkdir()
+    dest = out / "a.avif"
+    dest.write_bytes(b"out")
+    profile = profiles.get_profile("image_avif")
+    item = SourceItem(src, None, "image", src.stat().st_size)
+    rec = {"profile": engine.fingerprint_for(Job(0, item, profile)),
+           "source": str(src), "source_size": item.size, "source_mtime": src.stat().st_mtime,
+           "dest_size": 3, "dest_mtime_ns": dest.stat().st_mtime_ns}
+    real_stat = Path.stat
+
+    def failing(self, *args, **kwargs):
+        if self == src:
+            raise OSError("partage momentanément indisponible")
+        return real_stat(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "stat", failing)
+    job = engine.plan_jobs([item], {"image": profile}, out, ALL_ENC,
+                           manifests={out: {"a.avif": rec}})[0]
+    assert job.state == engine.STATE_ERROR
+    assert job.dest is None and job.final is None and not job.replace_existing
+    assert "illisible" in job.message.lower()
+
+
+def test_plan_jobs_skips_lstat_under_absent_output_parent(tmp_path, monkeypatch):
+    src = tmp_path / "S"
+    src.mkdir()
+    items = []
+    for i in range(10):
+        path = src / f"img{i}.jpg"
+        path.write_bytes(b"1")
+        items.append(SourceItem(path, src, "image", 1))
+    out = tmp_path / "absent_out"
+    lstat_paths: list[Path] = []
+    real_lstat = Path.lstat
+
+    def counting(self, *args, **kwargs):
+        if self == out or out in self.parents:
+            lstat_paths.append(self)
+        return real_lstat(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "lstat", counting)
+    jobs = engine.plan_jobs(items, {"image": profiles.get_profile("image_avif")}, out, ALL_ENC)
+    assert all(job.state == engine.STATE_PENDING for job in jobs)
+    assert {job.dest.name for job in jobs} == {f"img{i}.avif" for i in range(10)}
+    assert lstat_paths == []
+
+
+def test_plan_jobs_honors_cancel_and_returns_empty(tmp_path):
+    items = [SourceItem(tmp_path / "src" / f"{i:05d}" / "a.jpg", None, "image", 10)
+             for i in range(200)]
+    out = tmp_path / "out"
+    profile = profiles.get_profile("image_avif")
+    seen = 0
+
+    def cancel():
+        nonlocal seen
+        seen += 1
+        return seen > 3
+
+    started = time.monotonic()
+    assert engine.plan_jobs(items, {"image": profile}, out, ALL_ENC, cancel=cancel) == []
+    assert time.monotonic() - started < 0.1
+    assert engine.plan_jobs(items, {"image": profile}, out, ALL_ENC, cancel=lambda: True) == []
+
+
+def test_plan_jobs_caches_profile_checks_per_plan(tmp_path, monkeypatch):
+    profile = profiles.get_profile("video_mp4_h264_vaapi")
+    vaapi_calls = 0
+
+    def find_device():
+        nonlocal vaapi_calls
+        vaapi_calls += 1
+        return "/dev/dri/renderD128"
+
+    monkeypatch.setattr(engine, "find_vaapi_device", find_device)
+    items = [SourceItem(tmp_path / "src" / f"img{i}.mp4", None, "video", 10) for i in range(20)]
+    out = tmp_path / "out"
+    jobs = engine.plan_jobs(items, {"video": profile}, out, ALL_ENC)
+    assert all(job.state == engine.STATE_PENDING for job in jobs)
+    assert vaapi_calls == 1
+
+
+def test_plan_jobs_caches_fingerprints_for_done_outputs(tmp_path, monkeypatch):
+    profile = profiles.get_profile("image_avif")
+    src = tmp_path / "src"
+    src.mkdir()
+    out = tmp_path / "out"
+    out.mkdir()
+    items: list[SourceItem] = []
+    manifests: dict[Path, dict] = {out: {}}
+    for i in range(10):
+        source = src / f"img{i}.jpg"
+        source.write_bytes(b"source")
+        item = SourceItem(source, None, "image", source.stat().st_size)
+        items.append(item)
+        dest = out / f"img{i}.avif"
+        dest.write_bytes(b"output")
+        rec = {"profile": engine.fingerprint_for(Job(0, item, profile)),
+               "source": str(source), "source_size": item.size, "source_mtime": source.stat().st_mtime,
+               "dest_size": 6, "dest_mtime_ns": dest.stat().st_mtime_ns}
+        manifests[out][dest.name] = rec
+    calls = 0
+    real_fingerprint = engine.profile_fingerprint
+
+    def counting(profile_arg, *, deinterlace=False):
+        nonlocal calls
+        calls += 1
+        return real_fingerprint(profile_arg, deinterlace=deinterlace)
+
+    monkeypatch.setattr(engine, "profile_fingerprint", counting)
+    jobs = engine.plan_jobs(items, {"image": profile}, out, ALL_ENC, manifests=manifests)
+    assert all(job.state == engine.STATE_SKIPPED for job in jobs)
+    assert calls == 1

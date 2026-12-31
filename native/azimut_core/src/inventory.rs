@@ -7,6 +7,7 @@
 #![cfg_attr(not(unix), allow(dead_code))]
 
 use std::collections::HashSet;
+use std::ffi::OsStr;
 use std::fs;
 use std::path::Path;
 #[cfg(unix)]
@@ -70,7 +71,50 @@ fn dir_identity(_path: &Path) -> Option<(u64, u64)> {
     None
 }
 
-fn read_dir_names(path: &Path, expected: Option<(u64, u64)>) -> Result<Vec<RawEntry>, i32> {
+/// Vrai si un nom non UTF-8 serait de toute façon écarté par les filtres de l'inventaire
+/// (entrée cachée ou fichier d'extension non retenue). Un nom conservé impose encore le
+/// repli Python complet, car le résultat natif ne peut pas le représenter en UTF-8.
+#[cfg(unix)]
+fn non_utf8_name_is_filtered(
+    os_name: &OsStr,
+    kind: Kind,
+    skip_hidden: bool,
+    wanted: &Option<HashSet<String>>,
+) -> bool {
+    use std::os::unix::ffi::OsStrExt;
+    let bytes = os_name.as_bytes();
+    if skip_hidden && bytes.first() == Some(&b'.') {
+        return true;
+    }
+    if kind == Kind::File {
+        if let Some(set) = wanted {
+            let suffix = match bytes.iter().rposition(|&byte| byte == b'.') {
+                Some(dot) if dot > 0 && dot + 1 < bytes.len() => &bytes[dot..],
+                _ => &[][..],
+            };
+            let suffix = suffix.to_ascii_lowercase();
+            return !set.iter().any(|extension| extension.as_bytes() == suffix.as_slice());
+        }
+    }
+    false
+}
+
+#[cfg(not(unix))]
+fn non_utf8_name_is_filtered(
+    _os_name: &OsStr,
+    _kind: Kind,
+    _skip_hidden: bool,
+    _wanted: &Option<HashSet<String>>,
+) -> bool {
+    false
+}
+
+fn read_dir_names(
+    path: &Path,
+    expected: Option<(u64, u64)>,
+    skip_hidden: bool,
+    wanted: &Option<HashSet<String>>,
+) -> Result<Vec<RawEntry>, i32> {
     if expected.is_some() && dir_identity(path) != expected {
         return Ok(Vec::new()); // dossier remplacé par un lien ou un autre dossier
     }
@@ -78,10 +122,6 @@ fn read_dir_names(path: &Path, expected: Option<(u64, u64)>) -> Result<Vec<RawEn
     let mut entries = Vec::new();
     for item in iterator {
         let entry = item.map_err(|error| error.raw_os_error().unwrap_or(0))?;
-        let name = match entry.file_name().into_string() {
-            Ok(name) => name,
-            Err(_) => return Err(-1),
-        };
         let kind = match entry.file_type() {
             Ok(file_type) => {
                 if file_type.is_dir() {
@@ -95,6 +135,15 @@ fn read_dir_names(path: &Path, expected: Option<(u64, u64)>) -> Result<Vec<RawEn
                 }
             }
             Err(_) => Kind::Unknown,
+        };
+        let name = match entry.file_name().into_string() {
+            Ok(name) => name,
+            Err(os_name) => {
+                if non_utf8_name_is_filtered(os_name.as_os_str(), kind, skip_hidden, wanted) {
+                    continue;
+                }
+                return Err(-1);
+            }
         };
         let dir_id = if kind == Kind::Dir {
             dir_identity(&entry.path())
@@ -163,6 +212,19 @@ fn extension_matches(name: &str, wanted: &Option<HashSet<String>>) -> bool {
     }
 }
 
+/// Vrai si l'entrée sera écartée par les filtres de l'inventaire : inutile alors de lire
+/// ses métadonnées. On ne l'applique pas à un `Kind::Unknown` non caché, qui peut être un
+/// dossier à explorer.
+fn should_skip_metadata(
+    name: &str,
+    kind: Kind,
+    skip_hidden: bool,
+    wanted: &Option<HashSet<String>>,
+) -> bool {
+    (skip_hidden && name.starts_with('.'))
+        || (kind == Kind::File && !extension_matches(name, wanted))
+}
+
 fn is_cancelled(cancel: &Option<&Bound<'_, PyAny>>) -> PyResult<bool> {
     match cancel {
         Some(callback) => Ok(callback.call0()?.is_truthy()?),
@@ -209,7 +271,7 @@ fn inventory_unix(
                 was_cancelled = true;
                 break 'roots;
             }
-            let entries = match py.detach(|| read_dir_names(&dir_path, expected)) {
+            let entries = match py.detach(|| read_dir_names(&dir_path, expected, skip_hidden, &wanted)) {
                 Ok(list) => list,
                 Err(-1) => return Ok(None),
                 Err(code) => {
@@ -231,12 +293,21 @@ fn inventory_unix(
                     entries[cursor..end]
                         .iter()
                         .map(|raw| {
-                            let meta = match raw.kind {
-                                Kind::File => raw.entry.metadata().ok().map(meta_from),
-                                Kind::Unknown => {
-                                    fs::symlink_metadata(raw.entry.path()).ok().map(meta_from)
+                            let meta = if should_skip_metadata(
+                                &raw.name,
+                                raw.kind,
+                                skip_hidden,
+                                &wanted,
+                            ) {
+                                None
+                            } else {
+                                match raw.kind {
+                                    Kind::File => raw.entry.metadata().ok().map(meta_from),
+                                    Kind::Unknown => fs::symlink_metadata(raw.entry.path())
+                                        .ok()
+                                        .map(meta_from),
+                                    Kind::Dir | Kind::Symlink | Kind::Other => None,
                                 }
-                                Kind::Dir | Kind::Symlink | Kind::Other => None,
                             };
                             (raw.name.clone(), raw.kind, meta, raw.dir_id)
                         })
@@ -403,5 +474,30 @@ mod tests {
         assert!(!extension_matches("clip.mp4", &wanted));
         assert!(!extension_matches("sans_extension", &wanted));
         assert!(extension_matches("tout.bin", &None));
+    }
+
+    #[test]
+    fn metadonnees_ignorees_pour_les_entrees_filtrees() {
+        let wanted = Some(HashSet::from([".jpg".to_string()]));
+        assert!(should_skip_metadata(".cache", Kind::File, true, &wanted));
+        assert!(should_skip_metadata("notes.txt", Kind::File, false, &wanted));
+        assert!(!should_skip_metadata("photo.jpg", Kind::File, false, &wanted));
+        assert!(!should_skip_metadata("inconnu", Kind::Unknown, false, &wanted));
+        assert!(should_skip_metadata(".cache", Kind::Unknown, true, &wanted));
+        assert!(!should_skip_metadata("photo.jpg", Kind::File, false, &None));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn nom_non_utf8_filtre_est_ignore_sans_repli() {
+        use std::os::unix::ffi::OsStrExt;
+        let hidden = OsStr::from_bytes(b".cache\xff.bin");
+        let wrong_ext = OsStr::from_bytes(b"notes\xff.txt");
+        let kept = OsStr::from_bytes(b"photo\xff.bin");
+        let wanted = Some(HashSet::from([".bin".to_string()]));
+        assert!(non_utf8_name_is_filtered(hidden, Kind::File, true, &wanted));
+        assert!(non_utf8_name_is_filtered(wrong_ext, Kind::File, false, &wanted));
+        assert!(!non_utf8_name_is_filtered(kept, Kind::File, false, &wanted));
+        assert!(!non_utf8_name_is_filtered(kept, Kind::File, true, &None));
     }
 }

@@ -12,6 +12,7 @@ import traceback
 from collections import deque
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import nullcontext
+from contextvars import copy_context
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Sequence, TypeVar
@@ -88,7 +89,9 @@ class _BoundedLineQueue:
 
     @staticmethod
     def _cost(item) -> int:
-        return _line_bytes(item) if isinstance(item, str) else 0
+        if not isinstance(item, str):
+            return 0
+        return len(item) + 1 if item.isascii() else _line_bytes(item)
 
     def _can_put(self, cost: int) -> bool:
         if not self._items:
@@ -109,7 +112,7 @@ class _BoundedLineQueue:
                 if remaining <= 0:
                     raise queue.Full
                 self._cond.wait(remaining)
-            self._items.append(item)
+            self._items.append((item, cost))
             self._bytes += cost
             self._cond.notify_all()
 
@@ -129,8 +132,8 @@ class _BoundedLineQueue:
                 if remaining <= 0:
                     raise queue.Empty
                 self._cond.wait(remaining)
-            item = self._items.popleft()
-            self._bytes -= self._cost(item)
+            item, cost = self._items.popleft()
+            self._bytes -= cost
             self._cond.notify_all()
             return item
 
@@ -500,7 +503,7 @@ class BaseWorker(QThread):
             def handle(line: str) -> None:
                 nonlocal out_chars
                 if capture_stdout:
-                    out_chars += _line_bytes(line)
+                    out_chars += (len(line) + 1 if line.isascii() else _line_bytes(line))
                     if out_chars > _STDOUT_MAX:
                         overflow.append("sortie trop volumineuse")
                         return
@@ -515,6 +518,7 @@ class BaseWorker(QThread):
             stdout_overflow = False
             last_key: object = _NOTHING
             last_change = time.monotonic()
+            next_probe = last_change
             while True:
                 if self.is_cancelled():
                     if proc.poll() is not None:
@@ -522,10 +526,19 @@ class BaseWorker(QThread):
                         # encore les tubes : signaler l'annulation et laisser le finally nettoyer.
                         return ProcessResult(-1, "", "", cancelled=True)
                     break
-                try:
-                    item = lines.get(timeout=_POLL)
-                except queue.Empty:
-                    item = _NOTHING
+                item = _NOTHING
+                if stdout_done:
+                    # Le tube est fermé : plus rien ne peut arriver dans la file. Attendre le
+                    # processus directement évite de perdre jusqu'à _POLL après une course.
+                    try:
+                        proc.wait(timeout=_POLL)
+                    except subprocess.TimeoutExpired:
+                        item = _NOTHING                  # processus encore en cours : on repollera
+                else:
+                    try:
+                        item = lines.get(timeout=_POLL)
+                    except queue.Empty:
+                        item = _NOTHING
                 if item is _LINE_OVERFLOW:
                     overflow.append("ligne trop longue")
                     stdout_overflow = True
@@ -563,15 +576,17 @@ class BaseWorker(QThread):
                     break
                 if stall_timeout is not None and activity is not None:
                     now = time.monotonic()
-                    try:
-                        key = activity()
-                    except Exception:  # noqa: BLE001 - une sonde défaillante ne doit pas tuer le traitement
-                        key = last_key
-                    if key != last_key:
-                        last_key, last_change = key, now
-                    elif now - last_change >= stall_timeout:
-                        timed_out = stalled = True
-                        break
+                    if now >= next_probe:
+                        next_probe = now + _POLL
+                        try:
+                            key = activity()
+                        except Exception:  # noqa: BLE001 - une sonde défaillante ne doit pas tuer le traitement
+                            key = last_key
+                        if key != last_key:
+                            last_key, last_change = key, now
+                        elif now - last_change >= stall_timeout:
+                            timed_out = stalled = True
+                            break
             if stdout_overflow:
                 stop_event.set()                         # libère le lecteur bloqué sur la file pleine
                 _stop_and_reap(proc)
@@ -593,9 +608,11 @@ class BaseWorker(QThread):
                     timed_out=False,
                     cancelled=False,
                     stalled=False)
+            out_lines.append("")
+            stdout_text = "\n".join(out_lines)
             return ProcessResult(
                 returncode=returncode,
-                stdout="".join(line + "\n" for line in out_lines),
+                stdout=stdout_text,
                 stderr=stderr,
                 timed_out=timed_out,
                 cancelled=self.is_cancelled() and not timed_out and returncode != 0,
@@ -631,7 +648,10 @@ class BaseWorker(QThread):
                 self.check_cancelled()
                 status = memory_status()
                 if memory_ok(status, threshold_pct, reserve_pct):
-                    self._memory_waiver = False
+                    # Hystérésis : une seule mesure tout juste sous le seuil ne doit pas
+                    # réarmer la garde et relancer une attente de 30 s à la prochaine oscillation.
+                    if memory_ok(status, threshold_pct - 5.0, reserve_pct):
+                        self._memory_waiver = False
                     return
                 if self._memory_waiver:                       # pression chronique déjà signalée : ne pas réattendre
                     return
@@ -656,7 +676,8 @@ class BaseWorker(QThread):
     # ── Parallélisme ─────────────────────────────────────────────────────
     def map_parallel(self, fn: Callable[[T], R], items: Sequence[T], *, workers: int = 4,
                      label: str = "", report_progress: bool = True,
-                     progress_base: int = 0, progress_total: int | None = None) -> list[R | None]:
+                     progress_base: int = 0, progress_total: int | None = None,
+                     on_result: Callable[[int, R | None], None] | None = None) -> list[R | None]:
         """Applique ``fn`` à chaque élément sur ``workers`` threads ; résultats dans l'ordre de ``items``.
 
         Une exception dans ``fn`` donne ``None`` + un WARN. L'annulation lève ``CancelledError`` :
@@ -665,6 +686,8 @@ class BaseWorker(QThread):
         une progression globale, comme Convert, ne doit pas voir la barre repartir de zéro).
         ``progress_base`` et ``progress_total`` permettent d'enchaîner plusieurs pools sur une même
         échelle : le second reprend après le premier au lieu de repartir de 0 avec un autre total.
+        ``on_result(index, résultat)`` est appelé dans le thread appelant dès qu'un élément est
+        terminé (échec compris, résultat ``None``), pour publier une progression ordonnée.
 
         La file est bornée à deux fois le nombre de threads : sur des centaines de milliers de
         fichiers, les tâches en attente et leurs objets Python ne s'accumulent pas en mémoire.
@@ -689,7 +712,10 @@ class BaseWorker(QThread):
         def submit_more() -> None:
             nonlocal next_index
             while next_index < total and len(pending) < window:
-                future = executor.submit(fn, items[next_index])
+                # Copier le contexte propage notamment ``deferred_dir_sync()`` aux
+                # threads du pool : leurs synchronisations sont regroupées avec le lot.
+                context = copy_context()
+                future = executor.submit(context.run, fn, items[next_index])
                 pending[future] = next_index
                 next_index += 1
 
@@ -715,6 +741,8 @@ class BaseWorker(QThread):
                     done_count += 1
                     if report_progress:
                         self.emit_progress(base + done_count, span, label)
+                    if on_result is not None:
+                        on_result(i, results[i])
                 submit_more()
         finally:
             executor.shutdown(wait=True, cancel_futures=True)
