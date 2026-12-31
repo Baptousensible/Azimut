@@ -1041,11 +1041,19 @@ def test_delete_all_forces_original_backup(tmp_path, store, qapp):
     assert Path(f"{jpg}_original").is_file()
 
 
-def test_write_timeout_scales_with_size_and_cleans_temp(tmp_path):
+def test_write_timeout_scales_with_size_and_cleans_temp(tmp_path, monkeypatch):
     assert wk.write_timeout_for_size(10 * 1024**3) > 120.0
     source = tmp_path / "big.jpg"
-    with open(source, "wb") as fh:
-        fh.truncate(10 * 1024**3)
+    source.write_bytes(b"x")
+    real_stat = Path.stat
+
+    def fake_stat(path, *args, **kwargs):
+        st = real_stat(path, *args, **kwargs)
+        if path == source:
+            return os.stat_result((*st[:6], 10 * 1024**3, *st[7:10]))
+        return st
+
+    monkeypatch.setattr(Path, "stat", fake_stat)
     temp = Path(f"{source}_exiftool_tmp")
 
     class TimeoutWorker(wk.ExifToolWorker):

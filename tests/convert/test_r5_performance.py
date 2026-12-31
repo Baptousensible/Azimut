@@ -193,12 +193,14 @@ def test_exiftool_session_is_reused_per_thread_and_counts_tags(tmp_path, monkeyp
 def test_exiftool_timeout_scales_with_target_size(tmp_path, monkeypatch):
     from PIL import Image
     from azimut.modules.tags import api as tags
+    from types import SimpleNamespace
+
     sparse = tmp_path / "big.mp4"
-    with open(sparse, "wb") as handle:
-        handle.truncate(20 * 1024 ** 3)
-    assert tags.write_timeout_for_size(sparse.stat().st_size) >= 4000
+    sparse.write_bytes(b"")
+    assert tags.write_timeout_for_size(20 * 1024 ** 3) >= 4000
     worker = _worker(tmp_path, exiftool=Path("exiftool"))
-    assert worker._write_timeout(sparse) >= 4000
+    fake_target = SimpleNamespace(stat=lambda: SimpleNamespace(st_size=20 * 1024 ** 3))
+    assert worker._write_timeout(fake_target) >= 4000
 
     source = tmp_path / "src.jpg"
     target = tmp_path / "dst.jpg"

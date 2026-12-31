@@ -321,6 +321,7 @@ def test_read_records_uses_constant_inactivity_timeout(monkeypatch):
         worker._cleanup()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="script exécutable POSIX")
 def test_session_output_too_large_is_refused(tmp_path, qapp, monkeypatch):
     script = _fake_script(tmp_path, """
 marker = ''

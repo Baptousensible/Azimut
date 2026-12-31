@@ -105,9 +105,8 @@ impl CancelShared {
         }
         *last = Some(now);
         drop(last);
-        let outcome = Python::attach(|py| -> PyResult<bool> {
-            Ok(callback.bind(py).call0()?.is_truthy()?)
-        });
+        let outcome =
+            Python::attach(|py| -> PyResult<bool> { callback.bind(py).call0()?.is_truthy() });
         match outcome {
             Ok(true) => {
                 self.cancelled.store(true, Ordering::Relaxed);
@@ -1860,14 +1859,13 @@ mod tests {
 
         let mut short = &b"abc"[..];
         let mut state = Params::new().hash_length(32).to_state();
-        let error = hash_exact_len(&mut state, &mut short, 6, &cancel)
-            .expect_err("troncature refusée");
+        let error =
+            hash_exact_len(&mut state, &mut short, 6, &cancel).expect_err("troncature refusée");
         assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
 
         let mut exact = &b"abcdef"[..];
         let mut state = Params::new().hash_length(32).to_state();
-        assert!(hash_exact_len(&mut state, &mut exact, 6, &cancel)
-            .expect("taille exacte acceptée"));
+        assert!(hash_exact_len(&mut state, &mut exact, 6, &cancel).expect("taille exacte acceptée"));
     }
 
     #[test]

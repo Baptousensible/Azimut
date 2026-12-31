@@ -93,7 +93,9 @@ fn non_utf8_name_is_filtered(
                 _ => &[][..],
             };
             let suffix = suffix.to_ascii_lowercase();
-            return !set.iter().any(|extension| extension.as_bytes() == suffix.as_slice());
+            return !set
+                .iter()
+                .any(|extension| extension.as_bytes() == suffix.as_slice());
         }
     }
     false
@@ -271,14 +273,15 @@ fn inventory_unix(
                 was_cancelled = true;
                 break 'roots;
             }
-            let entries = match py.detach(|| read_dir_names(&dir_path, expected, skip_hidden, &wanted)) {
-                Ok(list) => list,
-                Err(-1) => return Ok(None),
-                Err(code) => {
-                    errors.push((side, rel_dir.clone(), code));
-                    continue;
-                }
-            };
+            let entries =
+                match py.detach(|| read_dir_names(&dir_path, expected, skip_hidden, &wanted)) {
+                    Ok(list) => list,
+                    Err(-1) => return Ok(None),
+                    Err(code) => {
+                        errors.push((side, rel_dir.clone(), code));
+                        continue;
+                    }
+                };
             let mut subdirs: Vec<DirWork> = Vec::new();
             let mut cursor = 0usize;
             while cursor < entries.len() {
@@ -303,9 +306,9 @@ fn inventory_unix(
                             } else {
                                 match raw.kind {
                                     Kind::File => raw.entry.metadata().ok().map(meta_from),
-                                    Kind::Unknown => fs::symlink_metadata(raw.entry.path())
-                                        .ok()
-                                        .map(meta_from),
+                                    Kind::Unknown => {
+                                        fs::symlink_metadata(raw.entry.path()).ok().map(meta_from)
+                                    }
                                     Kind::Dir | Kind::Symlink | Kind::Other => None,
                                 }
                             };
@@ -480,9 +483,24 @@ mod tests {
     fn metadonnees_ignorees_pour_les_entrees_filtrees() {
         let wanted = Some(HashSet::from([".jpg".to_string()]));
         assert!(should_skip_metadata(".cache", Kind::File, true, &wanted));
-        assert!(should_skip_metadata("notes.txt", Kind::File, false, &wanted));
-        assert!(!should_skip_metadata("photo.jpg", Kind::File, false, &wanted));
-        assert!(!should_skip_metadata("inconnu", Kind::Unknown, false, &wanted));
+        assert!(should_skip_metadata(
+            "notes.txt",
+            Kind::File,
+            false,
+            &wanted
+        ));
+        assert!(!should_skip_metadata(
+            "photo.jpg",
+            Kind::File,
+            false,
+            &wanted
+        ));
+        assert!(!should_skip_metadata(
+            "inconnu",
+            Kind::Unknown,
+            false,
+            &wanted
+        ));
         assert!(should_skip_metadata(".cache", Kind::Unknown, true, &wanted));
         assert!(!should_skip_metadata("photo.jpg", Kind::File, false, &None));
     }
@@ -496,7 +514,12 @@ mod tests {
         let kept = OsStr::from_bytes(b"photo\xff.bin");
         let wanted = Some(HashSet::from([".bin".to_string()]));
         assert!(non_utf8_name_is_filtered(hidden, Kind::File, true, &wanted));
-        assert!(non_utf8_name_is_filtered(wrong_ext, Kind::File, false, &wanted));
+        assert!(non_utf8_name_is_filtered(
+            wrong_ext,
+            Kind::File,
+            false,
+            &wanted
+        ));
         assert!(!non_utf8_name_is_filtered(kept, Kind::File, false, &wanted));
         assert!(!non_utf8_name_is_filtered(kept, Kind::File, true, &None));
     }

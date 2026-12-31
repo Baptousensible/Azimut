@@ -907,6 +907,11 @@ def test_worker_and_window(tmp_path, qapp, monkeypatch):
     while "STRUCTURE MÈRE" not in QApplication.clipboard().text() and time.monotonic() < deadline:
         QTest.qWait(10)
     assert "STRUCTURE MÈRE" in QApplication.clipboard().text()
+    # La copie tourne hors du fil de l'interface : attendre sa fin avant d'exporter.
+    deadline = time.monotonic() + 5
+    while (w._report_worker is not None or not w.export_button.isEnabled()) and time.monotonic() < deadline:
+        QTest.qWait(10)
+    assert w._report_worker is None and w.export_button.isEnabled()
     target = tmp_path / "rapport.txt"
     monkeypatch.setattr("azimut.modules.scope.window.choose_save_file", lambda *a, **k: str(target))
     w._export()

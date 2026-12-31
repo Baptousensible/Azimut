@@ -300,7 +300,9 @@ fn parse_jpeg(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)
             } else if payload_len >= 29 {
                 let mut data = vec![0u8; payload_len as usize];
                 window.read_at(payload_start, &mut data)?;
-                if data.starts_with(b"http://ns.adobe.com/xap/1.0/\0") && xmp_orientation_value.is_none() {
+                if data.starts_with(b"http://ns.adobe.com/xap/1.0/\0")
+                    && xmp_orientation_value.is_none()
+                {
                     xmp_orientation_value = xmp_orientation(&data[29..]);
                 }
             }
@@ -470,7 +472,11 @@ fn parse_png(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)>
         return None;
     }
     let parsed_orientation = orientation
-        .or(if has_exif_chunk { None } else { raw_orientation_value })
+        .or(if has_exif_chunk {
+            None
+        } else {
+            raw_orientation_value
+        })
         .or(xmp_orientation_value)
         .unwrap_or(1);
     Some((w, h, parsed_orientation, Some(is_animated)))
@@ -790,7 +796,12 @@ fn parse_webp(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)
     } else if !has_image {
         return None;
     }
-    Some((w, h, orientation.or(xmp_orientation_value).unwrap_or(1), Some(is_animated)))
+    Some((
+        w,
+        h,
+        orientation.or(xmp_orientation_value).unwrap_or(1),
+        Some(is_animated),
+    ))
 }
 
 fn parse_tiff(file: &mut File, len: u64) -> Option<(u32, u32, u16, Option<bool>)> {
