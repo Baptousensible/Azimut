@@ -195,8 +195,6 @@ def test_exiftool_timeout_scales_with_target_size(tmp_path, monkeypatch):
     from azimut.modules.tags import api as tags
     from types import SimpleNamespace
 
-    sparse = tmp_path / "big.mp4"
-    sparse.write_bytes(b"")
     assert tags.write_timeout_for_size(20 * 1024 ** 3) >= 4000
     worker = _worker(tmp_path, exiftool=Path("exiftool"))
     fake_target = SimpleNamespace(stat=lambda: SimpleNamespace(st_size=20 * 1024 ** 3))

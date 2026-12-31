@@ -210,7 +210,7 @@ fn raw_profile_orientation(text: &[u8]) -> Option<u16> {
     let text = std::str::from_utf8(text).ok()?;
     let joined: String = text.split('\n').skip(3).collect();
     let hex = joined.trim();
-    if hex.len() % 2 != 0 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+    if !hex.len().is_multiple_of(2) || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;
     }
     let mut bytes = Vec::with_capacity(hex.len() / 2);
