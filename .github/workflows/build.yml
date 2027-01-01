@@ -630,8 +630,8 @@ jobs:
             fixe `Azimut.AppImage` dans `~/Applications` (créé si besoin) et de créer un raccourci sur
             le Bureau. Un raccourci Azimut déjà présent est mis à jour au lieu d'être dupliqué ;
             l'action reste disponible dans Préférences → Mises à jour. La désinstallation retire le
-            raccourci et l'icône créés par Azimut (un raccourci ou une icône modifiés par
-            l'utilisateur sont conservés). Une AppImage rangée dans `~/Applications` conserve son
+            raccourci et l'icône créés par Azimut (vos propres raccourcis et icônes sont
+            conservés). Une AppImage rangée dans `~/Applications` conserve son
             lien fixe et son raccourci après chaque mise à jour.
 
           ### Tags
@@ -659,7 +659,7 @@ jobs:
             passages séparés par du vrai stéréo ne se cumulent pas. Le mélange en mono est pondéré
             selon l'énergie mesurée de chaque voie (0,5 / 0,5 pour un stéréo équilibré) pour garder
             le niveau de la voie active. Le marquage « Mono » s'applique aux vidéos et aux audios ;
-            les sorties déjà converties avec l'ancien downmix fixe sont refaites.
+            les sorties déjà converties en mono avec l'ancien recentrage par passages sont refaites.
 
           ### Interface et apparence
 

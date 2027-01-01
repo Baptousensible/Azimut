@@ -89,18 +89,28 @@ def _restart_process_exited(pid: int) -> bool:
     if sys.platform == "win32":
         try:
             import ctypes
+            from ctypes import wintypes
 
-            handle = ctypes.windll.kernel32.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+            kernel32.OpenProcess.restype = wintypes.HANDLE
+            kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+            kernel32.WaitForSingleObject.restype = wintypes.DWORD
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            kernel32.CloseHandle.restype = wintypes.BOOL
+            handle = kernel32.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
         except Exception:
             return False
         if not handle:
-            return True          # processus déjà terminé ou introuvable
+            # ERROR_INVALID_PARAMETER (87) : aucun processus avec ce PID. Un accès refusé
+            # (5) signifie au contraire que le processus existe encore.
+            return ctypes.get_last_error() == 87
         try:
-            return ctypes.windll.kernel32.WaitForSingleObject(handle, 0) == 0  # WAIT_OBJECT_0
+            return kernel32.WaitForSingleObject(handle, 0) == 0  # WAIT_OBJECT_0
         except Exception:
             return False
         finally:
-            ctypes.windll.kernel32.CloseHandle(handle)
+            kernel32.CloseHandle(handle)
     if hasattr(os, "waitpid") and hasattr(os, "WNOHANG"):
         try:
             reaped, _status = os.waitpid(pid, os.WNOHANG)

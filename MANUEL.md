@@ -139,8 +139,8 @@ ou dossier `.tar.gz`, installeur Windows (désinstalleur `unins000.exe`), dossie
 Windows ou application macOS (déplacée dans la Corbeille). Les préférences, l'historique, les
 journaux et vos fichiers ne sont pas supprimés ; les paquets de mise à jour téléchargés sont
 retirés du cache. Pour une AppImage, le lien fixe `Azimut.AppImage` est retiré avec le
-fichier, ainsi que le raccourci du Bureau et l'icône créés par Azimut (un raccourci ou une
-icône modifiés par l'utilisateur sont conservés). Une installation Microsoft Store se
+fichier, ainsi que le raccourci du Bureau et l'icône créés par Azimut (vos propres raccourcis
+et icônes sont conservés). Une installation Microsoft Store se
 désinstalle dans
 *Paramètres → Applications*. Pour une version antérieure ou manuellement :
 

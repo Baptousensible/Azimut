@@ -791,8 +791,8 @@ def fingerprint_for(job: Job, deinterlace: bool = True, strip_metadata: bool = F
     avec ses métadonnées, sinon le fichier resterait « Déjà converti » avec son GPS.
     `mono_repair` ajoute un suffixe : une sortie passée en mono ne doit pas passer pour « Déjà
     convertie » si l'option est désactivée ensuite, et inversement. Le suffixe `-mono5` change par
-    rapport aux sorties en mono au downmix fixe (`-mono4`) : elles sont refaites avec le downmix
-    pondéré qui préserve le niveau de la voie active.
+    rapport au suffixe `-mono3` des sorties déjà converties en mono : elles sont refaites avec le
+    downmix pondéré qui préserve le niveau de la voie active.
     """
     salt = (deinterlace and job.profile.kind == "video" and not job.profile.video_copy
             and job.item.path.suffix.lower() in INTERLACED_PRONE_EXTS)
