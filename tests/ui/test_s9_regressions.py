@@ -263,6 +263,8 @@ def test_apply_finished_failure_box_is_plain_text(qapp, monkeypatch):
         close_button = Button()
         status_label = Label()
         install_button = Button()
+        install_close_button = Button()
+        later_button = Button()
 
         def tr(self, text):
             return text

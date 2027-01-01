@@ -26,7 +26,7 @@ from azimut.ui.glass import AuroraPanel, AuroraWindowMixin, GlassFrame, GlassSeg
 from azimut.ui.page_stack import SlidingPageStack
 from azimut.ui.notification import PersistentNotification, SleepGuardNotification, notify_persistent
 from azimut.ui.preferences_dialog import PreferencesPage
-from azimut.ui.updates_ui import UpdateController
+from azimut.ui.updates_ui import UpdateController, run_pending_update_on_close
 from azimut.ui.theme import ThemeManager, caption_point_size, connect_theme, repolish, scaled, system_text_scale, token
 from azimut.ui.widgets import GOLDEN_RATIO, IconLabel
 
@@ -170,6 +170,8 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         self._fullscreen_shortcut.activated.connect(self._toggle_fullscreen)
         self._build_menu()
         self._update_check_scheduled = False
+        self._update_install_checked = False
+        self._skip_update_on_close = False
         self._update_controller = UpdateController(self, busy_provider=lambda: bool(self._tab_busy))
 
     def event(self, event: QEvent) -> bool:  # noqa: N802 - API Qt
@@ -392,7 +394,7 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         quit_action = app_menu.addAction(self.tr("Quitter"))
         quit_action.setMenuRole(QAction.MenuRole.QuitRole)
         quit_action.setShortcut(QKeySequence.StandardKey.Quit)
-        quit_action.triggered.connect(lambda: QApplication.quit())
+        quit_action.triggered.connect(self.close)
 
         file_menu = bar.addMenu(self.tr("Fichier"))
         close_action = file_menu.addAction(self.tr("Fermer la fenêtre"))
@@ -1511,7 +1513,7 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
                 self, self.tr("Relance impossible"),
                 self.tr("Azimut n'a pas pu être relancé automatiquement. Fermez puis rouvrez l'application."))
             return False
-        self._shutting_down = True
+        self._shutdown_skip_update_install()
         self.close()
         return True
 
@@ -1548,6 +1550,11 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
         box.deleteLater()
         return accepted
 
+    def _shutdown_skip_update_install(self) -> None:
+        """Prépare une fermeture qui ne doit pas installer la mise à jour programmée."""
+        self._shutting_down = True
+        self._skip_update_on_close = True
+
     def closeEvent(self, event) -> None:  # noqa: N802
         # Ne pas interrompre un traitement sans accord (une fermeture programmée pendant
         # l'arrêt de l'application concerne une fenêtre déjà cachée : pas de dialogue).
@@ -1556,6 +1563,16 @@ class AtlasWindow(AuroraWindowMixin, QMainWindow):
                 event.ignore()
                 return
         self._shutting_down = True
+        if not self._skip_update_on_close and not self._update_install_checked:
+            # Une mise à jour programmée à la fermeture s'installe maintenant, avec
+            # progression ; un échec garde Azimut ouvert (modules compris) pour montrer
+            # la raison. L'installation passe avant la fermeture des modules pour ne rien
+            # perdre si elle échoue.
+            if not run_pending_update_on_close(self, self._update_controller.service):
+                self._shutting_down = False
+                event.ignore()
+                return
+            self._update_install_checked = True
         self._stop_tab_icon_timer()
         self._tab_busy.clear()
         pending = False

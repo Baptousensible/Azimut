@@ -49,12 +49,16 @@ from azimut.core.updates.package_install import (
 from azimut.launcher import cli as launcher_cli
 from azimut.core.updates import (
     IGNORED_CHECK_STATUSES,
+    INSTALL_AT_CLOSE_KINDS,
     RELEASES_URL,
+    Asset,
     CancelledError,
     CheckResult,
     InstallKind,
+    InstallTarget,
     ManualUpdateRequired,
     Manifest,
+    PendingInstall,
     UpdateError,
     UpdateService,
     verify_file,
@@ -75,6 +79,10 @@ _APPLY_STAGE_RANGES: dict[str, tuple[int, int]] = {
     "verify_installed": (85, 100),
     "extract": (0, 88),
 }
+#: Installations appliquées dans le processus même (les autres passent par un aide externe).
+_APPLY_IN_APP_KINDS = (
+    InstallKind.APPIMAGE, InstallKind.TAR, InstallKind.DMG, InstallKind.DEB, InstallKind.RPM,
+)
 
 
 def _restart_process_exited(pid: int) -> bool:
@@ -144,7 +152,7 @@ def _install_label(kind: InstallKind, *, auto_apply: bool = False) -> str:
     """Libellé du bouton de handoff selon la forme d'installation."""
     if auto_apply and kind in (InstallKind.APPIMAGE, InstallKind.TAR, InstallKind.DMG,
                                InstallKind.PORTABLE, InstallKind.DEB, InstallKind.RPM):
-        return QCoreApplication.translate("UpdateDialog", "Installer et redémarrer")
+        return QCoreApplication.translate("UpdateDialog", "Installer maintenant")
     if kind is InstallKind.INNO:
         return QCoreApplication.translate("UpdateDialog", "Ouvrir l'installeur")
     if kind is InstallKind.DMG:
@@ -642,6 +650,61 @@ def _is_downgrade(result: CheckResult | None) -> bool:
         return False
 
 
+def _apply_downloaded_package(source: Path, target: InstallTarget, asset: Asset,
+                              version_text: str, *, downgrade: bool = False,
+                              progress: Callable[[str, int, int], None] | None = None) -> Path:
+    """Applique le paquet téléchargé vérifié selon la forme d'installation détectée."""
+    kind = target.kind
+    if kind is InstallKind.APPIMAGE:
+        if target.install_path is None:
+            raise UpdateApplyError("Chemin d'installation introuvable.",
+                                   code="apply_target_missing")
+        return apply_appimage_update(
+            source, target.install_path,
+            expected_size=asset.size, expected_sha256=asset.sha256,
+            new_name=asset.name, progress=progress)
+    if kind is InstallKind.TAR:
+        if target.install_path is None or target.install_root is None:
+            raise UpdateApplyError("Chemin d'installation introuvable.",
+                                   code="apply_target_missing")
+        return apply_tar_update(
+            source, target.install_path, target.install_root,
+            expected_size=asset.size, expected_sha256=asset.sha256,
+            expected_version=version_text, progress=progress)
+    if kind is InstallKind.DMG:
+        if target.install_path is None or target.install_root is None:
+            raise UpdateApplyError("Chemin d'installation introuvable.",
+                                   code="apply_target_missing")
+        return apply_macos_dmg_update(
+            source, target.install_path, target.install_root,
+            expected_size=asset.size, expected_sha256=asset.sha256,
+            expected_version=version_text,
+            expected_team_id=os.environ.get("AZIMUT_MACOS_TEAM_ID") or None)
+    if kind in (InstallKind.DEB, InstallKind.RPM):
+        if target.install_path is None:
+            raise UpdateApplyError("Chemin d'installation introuvable.",
+                                   code="apply_target_missing")
+        if progress is not None:
+            progress("install", 0, 0)
+        install_system_package(
+            source, kind, expected_size=asset.size,
+            expected_sha256=asset.sha256, downgrade=downgrade)
+        installed = installed_package_version(kind)
+        if (installed is not None and installed != version_text
+                and not installed.startswith(f"{version_text}-")):
+            raise UpdateApplyError("Version installée inattendue.",
+                                   code="apply_version_mismatch")
+        new_executable = target.install_path
+        if not Path(new_executable).exists():
+            new_executable = Path("/opt/azimut/Azimut")
+            if not new_executable.exists():
+                raise UpdateApplyError("Nouvelle version introuvable après installation.",
+                                       code="apply_target_missing")
+        return new_executable
+    raise UpdateApplyError("Type d'installation non pris en charge.",
+                           code="apply_target_invalid")
+
+
 def _busy_provider_for(owner: object) -> Callable[[], bool] | None:
     """Garde-fou « traitement en cours » exposé par une fenêtre, s'il existe."""
     tab_busy = getattr(owner, "_tab_busy", None)
@@ -843,7 +906,7 @@ class UpdateDialog(GlassDialog):
         self.later_button = QPushButton(self.tr("Plus tard"))
         self.later_button.setProperty("kind", "secondary")
         self.later_button.clicked.connect(self.reject)
-        self.download_button = QPushButton(self.tr("Télécharger la mise à jour"))
+        self.download_button = QPushButton(self.tr("Télécharger maintenant"))
         self.download_button.setProperty("kind", "primary")
         self.download_button.clicked.connect(self._start_download)
         self.cancel_button = HoldConfirmButton(self.tr("Annuler"))
@@ -854,6 +917,10 @@ class UpdateDialog(GlassDialog):
             auto_apply=self._auto_apply))
         self.install_button.setProperty("kind", "primary")
         self.install_button.clicked.connect(self._install)
+        self.install_close_button = QPushButton(
+            self.tr("Installer à la fermeture d'Azimut"))
+        self.install_close_button.setProperty("kind", "secondary")
+        self.install_close_button.clicked.connect(self._schedule_at_close)
         self.close_button = QPushButton(self.tr("Fermer"))
         self.close_button.setProperty("kind", "secondary")
         self.close_button.clicked.connect(self.reject)
@@ -865,12 +932,14 @@ class UpdateDialog(GlassDialog):
         bottom_buttons.addWidget(self.close_button)
         bottom_buttons.addWidget(self.cancel_button)
         bottom_buttons.addWidget(self.download_button)
+        bottom_buttons.addWidget(self.install_close_button)
         bottom_buttons.addWidget(self.install_button)
         layout.addLayout(top_buttons)
         layout.addLayout(bottom_buttons)
 
         self.close_button.hide()
         self.cancel_button.hide()
+        self.install_close_button.hide()
         self.install_button.hide()
         if self.manual_required or result is None or result.asset is None:
             self.download_button.hide()
@@ -1023,23 +1092,15 @@ class UpdateDialog(GlassDialog):
         self.status_label.show()
         self.cancel_button.hide()
         self.skip_button.hide()
-        self.later_button.hide()
         self.download_button.hide()
-        self.close_button.show()
+        self.close_button.hide()
+        self.later_button.setEnabled(True)
+        self.later_button.show()
         self.install_button.show()
+        if self._can_install_at_close():
+            self.install_close_button.setEnabled(True)
+            self.install_close_button.show()
         self._update_install_availability()
-        if (self._auto_apply and not self._cancel.is_set() and self.check_result is not None
-                and self.check_result.target.kind in (InstallKind.DEB, InstallKind.RPM)):
-            # Paquet système : dès que le téléchargement est vérifié, proposer
-            # l'installation (confirmation puis mot de passe administrateur).
-            QTimer.singleShot(0, self._start_auto_install)
-
-    def _start_auto_install(self) -> None:
-        """Lance la vérification puis la confirmation d'installation d'un paquet système."""
-        if (self._closing or self._cancel.is_set() or self._downloaded is None
-                or not self.install_button.isEnabled()):
-            return
-        self._install()
 
     def _on_download_failed(self, message: str) -> None:
         self._thread = None
@@ -1067,6 +1128,35 @@ class UpdateDialog(GlassDialog):
     def _cancel_download(self) -> None:
         self._cancel.set()
         self.cancel_button.setEnabled(False)
+
+    def _can_install_at_close(self) -> bool:
+        """Vrai si Azimut peut installer ce paquet lui-même à sa fermeture."""
+        return (self.check_result is not None and self._auto_apply
+                and self.manifest is not None
+                and self.check_result.target.kind in INSTALL_AT_CLOSE_KINDS)
+
+    def _schedule_at_close(self) -> None:
+        """Programme l'installation vérifiée à la fermeture d'Azimut."""
+        if (self._downloaded is None or self.check_result is None or self._verifying
+                or self._applying or not self._can_install_at_close()):
+            return
+        assert self.manifest is not None
+        if not self.service.schedule_install_at_close(self.check_result):
+            QMessageBox.warning(
+                self, self.tr("Mise à jour d'Azimut"),
+                _translated_error(UpdateError("", code="download_write_failed")))
+            return
+        self._availability_timer.stop()
+        self.progress.hide()
+        self.install_button.hide()
+        self.install_close_button.hide()
+        self.later_button.hide()
+        self.close_button.show()
+        self.close_button.setEnabled(True)
+        self.status_label.setText(self.tr(
+            "La version {version} sera installée à la fermeture d'Azimut."
+        ).format(version=self.manifest.version_text))
+        self.status_label.show()
 
     def _skip(self) -> None:
         assert self.manifest is not None
@@ -1154,7 +1244,11 @@ class UpdateDialog(GlassDialog):
                     "Téléchargez à nouveau la mise à jour."))
         self._downloaded = None
         self.install_button.hide()
+        self.install_close_button.hide()
         self.download_button.show()
+        self.later_button.setEnabled(True)
+        self.later_button.show()
+        self.close_button.hide()
         self.status_label.clear()
         self.status_label.hide()
         self._update_install_availability()
@@ -1186,13 +1280,6 @@ class UpdateDialog(GlassDialog):
                 and self.check_result.target.install_root is not None
                 and self.manifest is not None):
             target = self.check_result.target
-            answer = QMessageBox.question(
-                self, self.tr("Mise à jour d'Azimut"),
-                self.tr("Cette version va remplacer Azimut et le redémarrer. Continuer ?"),
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No)
-            if answer != QMessageBox.StandardButton.Yes:
-                return
             argv = [sys.executable]
             if not getattr(sys, "frozen", False):
                 argv.append(str(Path(sys.argv[0]).resolve()))
@@ -1217,27 +1304,12 @@ class UpdateDialog(GlassDialog):
         if (self._auto_apply and kind in (InstallKind.DEB, InstallKind.RPM)
                 and self.check_result.target.install_path is not None
                 and self.manifest is not None):
-            answer = QMessageBox.question(
-                self, self.tr("Mise à jour d'Azimut"),
-                self.tr("L'installation va demander le mot de passe administrateur, "
-                        "remplacer Azimut et le redémarrer. Continuer ?"),
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No)
-            if answer != QMessageBox.StandardButton.Yes:
-                return
             # Le paquet système est installé pendant que cette fenêtre reste ouverte :
             # elle montre l'étape en cours jusqu'à l'affichage de la nouvelle version.
             self._record_outcome("started")
             self._start_apply()
             return
         if self._auto_apply and kind in (InstallKind.APPIMAGE, InstallKind.TAR, InstallKind.DMG):
-            answer = QMessageBox.question(
-                self, self.tr("Mise à jour d'Azimut"),
-                self.tr("Cette version va remplacer Azimut et le redémarrer. Continuer ?"),
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No)
-            if answer != QMessageBox.StandardButton.Yes:
-                return
             self._record_outcome("started")
             self._start_apply()
             return
@@ -1363,56 +1435,11 @@ class UpdateDialog(GlassDialog):
         target = result.target
         version = self.manifest.version_text
         try:
-
             if asset is None:
                 raise UpdateApplyError("Paquet introuvable.", code="apply_source_invalid")
-            if target.kind is InstallKind.APPIMAGE:
-                if target.install_path is None:
-                    raise UpdateApplyError("Chemin d'installation introuvable.",
-                                           code="apply_target_missing")
-                new_executable = apply_appimage_update(
-                    path, target.install_path,
-                    expected_size=asset.size, expected_sha256=asset.sha256,
-                    new_name=asset.name, progress=self._emit_apply_progress)
-            elif target.kind is InstallKind.TAR:
-                if target.install_path is None or target.install_root is None:
-                    raise UpdateApplyError("Chemin d'installation introuvable.",
-                                           code="apply_target_missing")
-                new_executable = apply_tar_update(
-                    path, target.install_path, target.install_root,
-                    expected_size=asset.size, expected_sha256=asset.sha256,
-                    expected_version=version, progress=self._emit_apply_progress)
-            elif target.kind is InstallKind.DMG:
-                if target.install_path is None or target.install_root is None:
-                    raise UpdateApplyError("Chemin d'installation introuvable.",
-                                           code="apply_target_missing")
-                new_executable = apply_macos_dmg_update(
-                    path, target.install_path, target.install_root,
-                    expected_size=asset.size, expected_sha256=asset.sha256,
-                    expected_version=version,
-                    expected_team_id=os.environ.get("AZIMUT_MACOS_TEAM_ID") or None)
-            elif target.kind in (InstallKind.DEB, InstallKind.RPM):
-                if target.install_path is None:
-                    raise UpdateApplyError("Chemin d'installation introuvable.",
-                                           code="apply_target_missing")
-                self._emit_apply_progress("install", 0, 0)
-                install_system_package(
-                    path, target.kind, expected_size=asset.size,
-                    expected_sha256=asset.sha256, downgrade=self.is_downgrade)
-                installed = installed_package_version(target.kind)
-                if (installed is not None and installed != version
-                        and not installed.startswith(f"{version}-")):
-                    raise UpdateApplyError("Version installée inattendue.",
-                                           code="apply_version_mismatch")
-                new_executable = target.install_path
-                if not Path(new_executable).exists():
-                    new_executable = Path("/opt/azimut/Azimut")
-                    if not new_executable.exists():
-                        raise UpdateApplyError("Nouvelle version introuvable après installation.",
-                                               code="apply_target_missing")
-            else:
-                raise UpdateApplyError("Type d'installation non pris en charge.",
-                                       code="apply_target_invalid")
+            new_executable = _apply_downloaded_package(
+                path, target, asset, version, downgrade=self.is_downgrade,
+                progress=self._emit_apply_progress)
         except UpdateError as exc:
             self.service.record_update_outcome(version, "failed", exc.code)
             if not self._closing:
@@ -1446,6 +1473,9 @@ class UpdateDialog(GlassDialog):
             self._auto_apply = False
             self.install_button.setText(_install_label(self.check_result.target.kind))
         self.install_button.setEnabled(True)
+        self.install_close_button.hide()
+        self.later_button.hide()
+        self.close_button.show()
         self._update_install_availability()
         detail = payload or self.tr("Erreur inconnue.")
         plain_message(
@@ -1597,6 +1627,277 @@ class UpdateDialog(GlassDialog):
         self._cancel.set()
         self._availability_timer.stop()
         super().closeEvent(event)
+
+
+class ScheduledInstallDialog(GlassDialog):
+    """Installe à la fermeture la mise à jour programmée, avec progression."""
+
+    applyProgress = Signal(str, int, int)
+    applyFinished = Signal(bool, str)
+
+    def __init__(self, parent: QWidget | None, service: UpdateService,
+                 pending: PendingInstall, target: InstallTarget) -> None:
+        super().__init__(parent)
+        self.service = service
+        self.pending = pending
+        self.target = target
+        self.succeeded = False
+        self._running = False
+        self._closing = False
+        self._apply_percent = 0
+        title = QCoreApplication.translate("UpdateDialog", "Mise à jour d'Azimut")
+        subtitle = QCoreApplication.translate(
+            "UpdateDialog",
+            "La version {version} sera installée à la fermeture d'Azimut."
+        ).format(version=pending.version_text)
+        self.setWindowTitle(title)
+        self.setModal(True)
+        self.setMinimumWidth(480)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 18, 20, 16)
+        layout.setSpacing(12)
+        self.header = DialogHeader(title, subtitle, "download")
+        layout.addWidget(self.header)
+        self.progress = LiquidProgressBar()
+        self.progress.setRange(0, 0)
+        self.progress.setTextVisible(True)
+        self.progress.setAccessibleName(QCoreApplication.translate(
+            "UpdateDialog", "Progression de l'installation"))
+        self.progress.show()
+        layout.addWidget(self.progress)
+        self.status_label = QLabel(QCoreApplication.translate(
+            "UpdateDialog", "Installation de la mise à jour…"))
+        self.status_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.status_label.setProperty("role", "muted")
+        self.status_label.setWordWrap(True)
+        layout.addWidget(self.status_label)
+        self.error_label = QLabel("")
+        self.error_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.error_label.setWordWrap(True)
+        self.error_label.hide()
+        layout.addWidget(self.error_label)
+        self.close_button = QPushButton(QCoreApplication.translate("UpdateDialog", "Fermer"))
+        self.close_button.setProperty("kind", "secondary")
+        self.close_button.clicked.connect(self.reject)
+        self.close_button.hide()
+        buttons = QHBoxLayout()
+        buttons.addStretch(1)
+        buttons.addWidget(self.close_button)
+        layout.addLayout(buttons)
+        self.applyProgress.connect(self._on_apply_progress)
+        self.applyFinished.connect(self._on_apply_finished)
+        self.adjustSize()
+
+    def start(self) -> None:
+        """Lance l'installation hors du fil de l'interface."""
+        if self._running:
+            return
+        self._running = True
+        threading.Thread(target=self._apply_worker, name="azimut-update-close-apply",
+                         daemon=True).start()
+
+    def _emit_apply_progress(self, stage: str, done: int, total: int) -> None:
+        if not self._closing:
+            self.applyProgress.emit(stage, done, total)
+
+    def _on_apply_progress(self, stage: str, done: int, total: int) -> None:
+        if self._closing or not self._running:
+            return
+        labels = {
+            "verify": QCoreApplication.translate("UpdateDialog", "Vérification du fichier…"),
+            "copy": QCoreApplication.translate("UpdateDialog", "Copie des fichiers…"),
+            "extract": QCoreApplication.translate("UpdateDialog", "Extraction des fichiers…"),
+            "verify_installed": QCoreApplication.translate(
+                "UpdateDialog", "Vérification du fichier…"),
+        }
+        self.status_label.setText(labels.get(
+            stage, QCoreApplication.translate("UpdateDialog", "Installation de la mise à jour…")))
+        bounds = _APPLY_STAGE_RANGES.get(stage)
+        if bounds is not None and total > 0 and done >= 0:
+            low, high = bounds
+            percent = low + round((high - low) * min(1.0, done / total))
+            self._apply_percent = max(self._apply_percent, min(high, percent))
+            if self.progress.minimum() != 0 or self.progress.maximum() != 100:
+                self.progress.setRange(0, 100)
+            self.progress.setValue(max(0, min(100, self._apply_percent)))
+        elif self.progress.maximum() != 0 or self.progress.minimum() != 0:
+            self.progress.setRange(0, 0)
+
+    def _apply_worker(self) -> None:
+        try:
+            new_executable = _apply_downloaded_package(
+                self.pending.path, self.target, self.pending.asset,
+                self.pending.version_text, downgrade=self.pending.downgrade,
+                progress=self._emit_apply_progress)
+        except UpdateError as exc:
+            self.service.record_update_outcome(self.pending.version_text, "failed", exc.code)
+            if not self._closing:
+                self.applyFinished.emit(False, _translated_error(exc))
+        except Exception:                              # noqa: BLE001 - dernier rempart du fil
+            log.exception("Échec inattendu de la mise à jour programmée")
+            self.service.record_update_outcome(self.pending.version_text, "failed", "apply_failed")
+            if not self._closing:
+                self.applyFinished.emit(False, "")
+        else:
+            self.service.discard_download(self.pending.version_text)
+            self.service.record_update_outcome(self.pending.version_text, "done")
+            if not self._closing:
+                self.applyFinished.emit(True, str(new_executable))
+
+    def _on_apply_finished(self, success: bool, payload: str) -> None:
+        self._running = False
+        if success:
+            self.succeeded = True
+            self._closing = True
+            self.accept()
+            return
+        self.progress.hide()
+        self.status_label.hide()
+        detail = payload or QCoreApplication.translate("UpdateController", "Erreur inconnue.")
+        self.error_label.setText(QCoreApplication.translate(
+            "UpdateDialog", "L'installation n'a pas pu être terminée : {message}"
+        ).format(message=detail))
+        self.error_label.show()
+        self.close_button.show()
+        self.close_button.setEnabled(True)
+        self.adjustSize()
+
+    def reject(self) -> None:
+        if self._running:
+            return
+        self._closing = True
+        super().reject()
+
+    def closeEvent(self, event) -> None:  # noqa: N802 - API Qt
+        if self._running:
+            event.ignore()
+            return
+        self._closing = True
+        super().closeEvent(event)
+
+
+def _portable_update_argv(pending: PendingInstall, target: InstallTarget) -> list[str] | None:
+    """Arguments de l'aide qui installe l'archive portable après la fermeture d'Azimut."""
+    if target.install_path is None or target.install_root is None:
+        return None
+    argv = [sys.executable]
+    if not getattr(sys, "frozen", False):
+        argv.append(str(Path(sys.argv[0]).resolve()))
+    argv += ["--apply-portable-update", str(pending.path), str(os.getpid()),
+             str(pending.asset.size), pending.asset.sha256, pending.version_text,
+             str(target.install_path), str(target.install_root), "norestart"]
+    return argv
+
+
+def _pending_update_problem(pending: PendingInstall, target: InstallTarget) -> str | None:
+    """Code d'erreur stable si le plan programmé ne correspond plus à l'installation."""
+    if target.kind is not pending.kind:
+        return "download_asset_mismatch"
+    if (target.asset_key is not None and pending.asset_key
+            and target.asset_key != pending.asset_key):
+        return "download_asset_mismatch"
+    if pending.kind is InstallKind.APPIMAGE:
+        return "apply_target_missing" if target.install_path is None else None
+    if pending.kind in (InstallKind.TAR, InstallKind.DMG):
+        if target.install_path is None or target.install_root is None:
+            return "apply_target_missing"
+        return None
+    if pending.kind in (InstallKind.DEB, InstallKind.RPM):
+        return "apply_target_missing" if target.install_path is None else None
+    if pending.kind is InstallKind.PORTABLE:
+        if target.install_path is None or target.install_root is None:
+            return "apply_target_missing"
+        if (target.install_path.name.lower() != "azimut.exe"
+                or target.install_path.parent != target.install_root
+                or not target.install_root.is_dir()):
+            return "apply_target_invalid"
+        return None
+    return "apply_target_invalid"
+
+
+def _pending_package_problem(pending: PendingInstall) -> str | None:
+    """Code d'erreur stable si le paquet téléchargé n'est plus utilisable tel quel."""
+    try:
+        info = os.lstat(pending.path)
+    except OSError:
+        return "download_file_missing"
+    if not stat.S_ISREG(info.st_mode):
+        return "download_file_missing"
+    if info.st_size != pending.asset.size:
+        return "download_size_mismatch"
+    return None
+
+
+def _pending_install_refused(parent: QWidget | None, service: UpdateService,
+                             pending: PendingInstall, code: str) -> bool:
+    """Efface le plan devenu inapplicable, prévient l'utilisateur et garde Azimut ouvert."""
+    service.cancel_pending_install()
+    message = QCoreApplication.translate(
+        "UpdateDialog", "L'installation n'a pas pu être terminée : {message}"
+    ).format(message=_translated_error(UpdateError("", code=code)))
+    plain_message(parent, QMessageBox.Icon.Warning,
+                  QCoreApplication.translate("UpdateDialog", "Mise à jour d'Azimut"), message)
+    return False
+
+
+def _launch_portable_on_close(parent: QWidget | None, service: UpdateService,
+                              pending: PendingInstall,
+                              target: InstallTarget) -> bool:
+    """Confie l'archive portable à l'aide externe, sans relancer Azimut ensuite."""
+    argv = _portable_update_argv(pending, target)
+    started = False
+    if argv is not None:
+        try:
+            detached = QProcess.startDetached(argv[0], argv[1:])
+            started = detached[0] if isinstance(detached, tuple) else bool(detached)
+        except (OSError, RuntimeError):
+            started = False
+    if not started:
+        service.record_update_outcome(
+            pending.version_text, "failed", "handoff_installer_failed")
+        message = QCoreApplication.translate(
+            "UpdateDialog", "L'installation n'a pas pu être terminée : {message}"
+        ).format(message=_translated_error(
+            UpdateError("", code="handoff_installer_failed")))
+        plain_message(parent, QMessageBox.Icon.Warning,
+                      QCoreApplication.translate("UpdateDialog", "Mise à jour d'Azimut"), message)
+        return False
+    service.record_update_outcome(pending.version_text, "started")
+    return True
+
+
+def run_pending_update_on_close(parent: QWidget | None, service: UpdateService) -> bool:
+    """Installe la mise à jour programmée à la fermeture d'Azimut.
+
+    Retourne True si la fermeture peut continuer (aucune mise à jour programmée, ou
+    installation réussie), False si elle a échoué et que la fenêtre doit rester ouverte
+    pour montrer pourquoi.
+    """
+    pending_lookup = getattr(service, "pending_install", None)
+    if not callable(pending_lookup):
+        return True
+    pending = pending_lookup()
+    if pending is None:
+        return True
+    target = service.target
+    problem = _pending_update_problem(pending, target)
+    if problem is not None:
+        return _pending_install_refused(parent, service, pending, problem)
+    package_problem = _pending_package_problem(pending)
+    if package_problem is not None:
+        return _pending_install_refused(parent, service, pending, package_problem)
+    if pending.kind is InstallKind.PORTABLE:
+        return _launch_portable_on_close(parent, service, pending, target)
+    if pending.kind not in _APPLY_IN_APP_KINDS:
+        return _pending_install_refused(parent, service, pending, "apply_target_invalid")
+    dialog = ScheduledInstallDialog(parent, service, pending, target)
+    try:
+        dialog.start()
+        dialog.exec()
+        return bool(dialog.succeeded)
+    finally:
+        dialog.deleteLater()
 
 
 class OlderVersionsDialog(GlassDialog):
@@ -1979,8 +2280,33 @@ class UpdateController(QObject):
             return
         if not manual:
             if self._deferred is not None and self._deferred[0] == "manual":
-                # Une mise à jour manuelle en attente est plus urgente qu'un résultat normal.
+                # Une mise à jour manuelle en attente est plus urgente qu'un résultat normal,
+                # y compris une version déjà programmée à la fermeture.
                 return
+            # Une mise à jour déjà programmée à la fermeture n'est pas reproposée par
+            # une vérification automatique : une vérification manuelle reste possible.
+            pending_lookup = getattr(self.service, "pending_install", None)
+            if callable(pending_lookup):
+                try:
+                    pending = pending_lookup()
+                except Exception:
+                    log.debug("Mise à jour programmée illisible", exc_info=True)
+                    pending = None
+                if (pending is not None
+                        and pending.version_text == result.manifest.version_text):
+                    deferred = self._deferred
+                    if deferred is None:
+                        self._deferred_timer.stop()
+                    elif deferred[0] == "check":
+                        # Ne retirer que la vérification différée de cette même version.
+                        deferred_manifest = getattr(deferred[1], "manifest", None)
+                        if (getattr(deferred_manifest, "version_text", None)
+                                == result.manifest.version_text):
+                            self._deferred = None
+                            self._deferred_timer.stop()
+                    log.info("Mise à jour %s déjà programmée à la fermeture d'Azimut",
+                             result.manifest.version_text)
+                    return
             if result.asset is None:                   # plateforme non couverte : page en manuel
                 self._deferred = None
                 self._deferred_timer.stop()

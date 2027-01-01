@@ -45,6 +45,7 @@ from azimut.core.updates.catalog import (
     verify_catalog_manifest,
 )
 from azimut.core.updates.install import (
+    InstallKind,
     InstallTarget,
     asset_key_matches_kind,
     detect_install_target,
@@ -92,6 +93,12 @@ MAX_TOTAL_DOWNLOAD_ATTEMPTS = 64
 DOWNLOAD_RETRY_DELAYS = (1.0, 2.0, 4.0, 8.0, 16.0, 30.0, 30.0)
 OUTCOME_FILE_NAME = "last-result.json"
 OUTCOME_STATUSES = frozenset({"started", "done", "failed"})
+PENDING_FILE_NAME = "pending-install.json"
+#: Installations qu'Azimut peut appliquer lui-même, donc programmer à la fermeture.
+INSTALL_AT_CLOSE_KINDS = frozenset({
+    InstallKind.APPIMAGE, InstallKind.TAR, InstallKind.DMG,
+    InstallKind.DEB, InstallKind.RPM, InstallKind.PORTABLE,
+})
 IGNORED_CHECK_STATUSES = frozenset({
     "ignored_published", "ignored_future", "ignored_stored_date",
     "ignored_replay", "ignored_version",
@@ -118,6 +125,8 @@ _ALLOWED_HOSTS = frozenset({
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 _CONTENT_RANGE_RE = re.compile(r"^bytes\s+(\d+)-(\d+)/(\d+|\*)$", re.IGNORECASE)
 _VERSION_TEXT_RE = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$")
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_ASSET_KEY_RE = re.compile(r"^[a-z0-9-]{1,64}$")
 _RELEASES_TAG_PREFIX = f"https://github.com/{REPOSITORY}/releases/tag/"
 
 
@@ -181,6 +190,18 @@ class AvailableVersion:
     version_text: str
     tag: str
     published_at: str = ""
+
+
+@dataclass(frozen=True)
+class PendingInstall:
+    """Mise à jour téléchargée et vérifiée, programmée pour la fermeture d'Azimut."""
+
+    version_text: str
+    asset: Asset
+    kind: InstallKind
+    asset_key: str
+    downgrade: bool
+    path: Path
 
 
 def is_allowed_url(url: str, *, allow_loopback: bool = False) -> bool:
@@ -544,6 +565,32 @@ def _matches(path: Path, asset: Asset, *, cancel: threading.Event | None = None)
     return verify_file(path, asset.size, asset.sha256, cancel=cancel)
 
 
+def _atomic_write_private_json(root: Path, name: str, payload: Mapping[str, object]) -> None:
+    """Écrit un petit JSON privé (0600) de façon atomique dans un dossier existant."""
+    fd, temporary = tempfile.mkstemp(prefix=f".{name}.", suffix=".tmp", dir=root)
+    tmp = Path(temporary)
+    try:
+        try:
+            if hasattr(os, "fchmod"):
+                os.fchmod(fd, 0o600)
+            handle = os.fdopen(fd, "w", encoding="utf-8", newline="\n")
+        except BaseException:
+            os.close(fd)
+            raise
+        with handle:
+            handle.write(json.dumps(payload, ensure_ascii=False, sort_keys=True) + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        replace_with_retry(tmp, root / name)
+        if os.name == "posix":
+            with suppress(OSError):
+                os.chmod(root / name, 0o600)
+    except BaseException:
+        with suppress(OSError):
+            tmp.unlink(missing_ok=True)
+        raise
+
+
 def write_update_outcome(cache_root: Path, version_text: str, status: str,
                          message: str = "", *, now: datetime | None = None) -> None:
     """Écrit le résultat d'une installation dans le cache, sans Qt et sans secret."""
@@ -564,28 +611,10 @@ def write_update_outcome(cache_root: Path, version_text: str, status: str,
     }
     root = Path(cache_root)
     _ensure_private_dir(root)
-    fd, temporary = tempfile.mkstemp(prefix=f".{OUTCOME_FILE_NAME}.", suffix=".tmp", dir=root)
-    tmp = Path(temporary)
-    try:
-        try:
-            if hasattr(os, "fchmod"):
-                os.fchmod(fd, 0o600)
-            handle = os.fdopen(fd, "w", encoding="utf-8", newline="\n")
-        except BaseException:
-            os.close(fd)
-            raise
-        with handle:
-            handle.write(json.dumps(payload, ensure_ascii=False, sort_keys=True) + "\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        replace_with_retry(tmp, root / OUTCOME_FILE_NAME)
-        if os.name == "posix":
-            with suppress(OSError):
-                os.chmod(root / OUTCOME_FILE_NAME, 0o600)
-    except BaseException:
-        with suppress(OSError):
-            tmp.unlink(missing_ok=True)
-        raise
+    _atomic_write_private_json(root, OUTCOME_FILE_NAME, payload)
+    # Un résultat d'installation remplace toute mise à jour programmée à la fermeture.
+    with suppress(OSError):
+        (root / PENDING_FILE_NAME).unlink(missing_ok=True)
 
 
 def read_update_outcome(cache_root: Path) -> dict[str, object] | None:
@@ -619,6 +648,111 @@ def read_update_outcome(cache_root: Path) -> dict[str, object] | None:
         return None
     return {"version": version, "status": status, "message": message[:500],
             "at": value.get("at", "") if isinstance(value.get("at", ""), str) else ""}
+
+
+def write_pending_install(cache_root: Path, version_text: str, asset: Asset,
+                          kind: InstallKind, asset_key: str, downgrade: bool,
+                          *, now: datetime | None = None) -> bool:
+    """Écrit la mise à jour programmée à la fermeture, sans jamais lever."""
+    if (not isinstance(version_text, str) or not _VERSION_TEXT_RE.fullmatch(version_text)
+            or not isinstance(asset_key, str)
+            or (asset_key and not _ASSET_KEY_RE.fullmatch(asset_key))
+            or not isinstance(downgrade, bool)
+            or kind not in INSTALL_AT_CLOSE_KINDS):
+        return False
+    if (not is_valid_asset_name(asset.name) or not 1 <= asset.size <= MAX_ASSET_BYTES
+            or not _SHA256_RE.fullmatch(asset.sha256)):
+        return False
+    timestamp = now if now is not None else datetime.now(timezone.utc)
+    if timestamp.tzinfo is None:
+        timestamp = timestamp.replace(tzinfo=timezone.utc)
+    payload = {
+        "version": version_text,
+        "asset": {"name": asset.name, "size": asset.size, "sha256": asset.sha256},
+        "kind": kind.value,
+        "asset_key": asset_key,
+        "downgrade": downgrade,
+        "at": timestamp.astimezone(timezone.utc).replace(microsecond=0).isoformat(),
+    }
+    root = Path(cache_root)
+    try:
+        _ensure_private_dir(root)
+        _atomic_write_private_json(root, PENDING_FILE_NAME, payload)
+    except OSError as exc:
+        log.warning("Mise à jour non programmée : %s", exc)
+        return False
+    return True
+
+
+def read_pending_install(cache_root: Path | None = None) -> PendingInstall | None:
+    """Lit la mise à jour programmée à la fermeture, ou None si absente ou invalide."""
+    root = _checked_cache_root(cache_root)
+    if root is None:
+        return None
+    path = root / PENDING_FILE_NAME
+    try:
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+        fd = os.open(path, flags)
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                return None
+            with os.fdopen(fd, "r", encoding="utf-8") as handle:
+                fd = -1
+                raw = handle.read(4096)
+        finally:
+            if fd >= 0:
+                os.close(fd)
+    except (OSError, UnicodeError):
+        return None
+    try:
+        value = json.loads(raw)
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(value, dict):
+        return None
+    version_text = value.get("version")
+    asset_raw = value.get("asset")
+    kind_raw = value.get("kind")
+    asset_key = value.get("asset_key")
+    downgrade = value.get("downgrade")
+    if (not isinstance(version_text, str) or not _VERSION_TEXT_RE.fullmatch(version_text)
+            or not isinstance(asset_raw, dict)):
+        return None
+    name = asset_raw.get("name")
+    size = asset_raw.get("size")
+    digest = asset_raw.get("sha256")
+    if (not isinstance(name, str) or not is_valid_asset_name(name)
+            or not isinstance(size, int) or isinstance(size, bool)
+            or not 1 <= size <= MAX_ASSET_BYTES
+            or not isinstance(digest, str) or not _SHA256_RE.fullmatch(digest)
+            or not isinstance(kind_raw, str)):
+        return None
+    try:
+        kind = InstallKind(kind_raw)
+    except ValueError:
+        return None
+    if (kind not in INSTALL_AT_CLOSE_KINDS
+            or not isinstance(asset_key, str)
+            or (asset_key and not _ASSET_KEY_RE.fullmatch(asset_key))
+            or not isinstance(downgrade, bool)):
+        return None
+    return PendingInstall(
+        version_text=version_text,
+        asset=Asset(name=name, size=size, sha256=digest),
+        kind=kind,
+        asset_key=asset_key,
+        downgrade=downgrade,
+        path=root / version_text / name,
+    )
+
+
+def clear_pending_install(cache_root: Path | None = None) -> None:
+    """Retire la mise à jour programmée à la fermeture, sans toucher au paquet."""
+    root = _checked_cache_root(cache_root)
+    if root is None:
+        return
+    with suppress(OSError):
+        (root / PENDING_FILE_NAME).unlink(missing_ok=True)
 
 
 def _remove_cache_entry(entry: Path) -> None:
@@ -816,6 +950,50 @@ class UpdateService:
     def discard_download(self, version_text: str) -> None:
         """Supprime le paquet téléchargé d'une version, une fois installée."""
         remove_cached_version(self._cache_root, version_text)
+
+    def schedule_install_at_close(self, result: CheckResult) -> bool:
+        """Programme l'installation du paquet vérifié à la fermeture d'Azimut."""
+        try:
+            asset, _url = self._validated_download(result)
+        except UpdateError:
+            return False
+        target = result.target
+        if target.kind not in INSTALL_AT_CLOSE_KINDS:
+            return False
+        try:
+            downgrade = Version(result.manifest.version_text) < self._current
+        except InvalidVersion:
+            return False
+        path = self.download_path(result)
+        try:
+            info = os.lstat(path)
+        except OSError:
+            return False
+        if not stat.S_ISREG(info.st_mode) or info.st_size != asset.size:
+            return False
+        return write_pending_install(
+            self._cache_root, result.manifest.version_text, asset,
+            target.kind, target.asset_key or "", downgrade)
+
+    def pending_install(self) -> PendingInstall | None:
+        """Mise à jour programmée à la fermeture encore applicable, ou None."""
+        pending = read_pending_install(self._cache_root)
+        if pending is None:
+            return None
+        try:
+            version = Version(pending.version_text)
+        except InvalidVersion:
+            self.cancel_pending_install()
+            return None
+        if version == self._current or (not pending.downgrade and version < self._current):
+            # Déjà installée ou remplacée par une version plus récente.
+            self.cancel_pending_install()
+            return None
+        return pending
+
+    def cancel_pending_install(self) -> None:
+        """Annule une installation programmée à la fermeture."""
+        clear_pending_install(self._cache_root)
 
     def _highest_seen(self) -> Version | None:
         value = self._prefs.get("updates.highest_seen", "")

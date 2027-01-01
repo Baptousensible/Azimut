@@ -135,52 +135,52 @@
     <name>AtlasWindow</name>
     <message>
         <location filename="../../launcher/atlas_window.py" line="114"/>
-        <location filename="../../launcher/atlas_window.py" line="328"/>
-        <location filename="../../launcher/atlas_window.py" line="383"/>
+        <location filename="../../launcher/atlas_window.py" line="330"/>
+        <location filename="../../launcher/atlas_window.py" line="385"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="203"/>
+        <location filename="../../launcher/atlas_window.py" line="205"/>
         <source>Ouvrez un module, ou déposez-y des fichiers ou des dossiers.</source>
         <translation>Open een module of zet er bestanden of mappen neer.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="263"/>
-        <location filename="../../launcher/atlas_window.py" line="403"/>
+        <location filename="../../launcher/atlas_window.py" line="265"/>
+        <location filename="../../launcher/atlas_window.py" line="405"/>
         <source>Tous les outils</source>
         <translation>Alle gereedschappen</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="339"/>
+        <location filename="../../launcher/atlas_window.py" line="341"/>
         <location filename="../../launcher/welcome_dialog.py" line="1435"/>
         <source>Version {version}</source>
         <translation>Versie {version}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="585"/>
+        <location filename="../../launcher/atlas_window.py" line="587"/>
         <source>Conseils</source>
         <translation>Tips</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="387"/>
-        <location filename="../../launcher/atlas_window.py" line="580"/>
+        <location filename="../../launcher/atlas_window.py" line="389"/>
+        <location filename="../../launcher/atlas_window.py" line="582"/>
         <source>Préférences…</source>
         <translation>Voorkeuren…</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="582"/>
+        <location filename="../../launcher/atlas_window.py" line="584"/>
         <source>Outils</source>
         <translation>Gereedschap</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="582"/>
+        <location filename="../../launcher/atlas_window.py" line="584"/>
         <source>Afficher les outils Azimut</source>
         <translation>Toon de Azimut-tools</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="405"/>
-        <location filename="../../launcher/atlas_window.py" line="583"/>
+        <location filename="../../launcher/atlas_window.py" line="407"/>
+        <location filename="../../launcher/atlas_window.py" line="585"/>
         <source>Journaux et historique</source>
         <translation>Logboeken en geschiedenis</translation>
     </message>
@@ -190,88 +190,88 @@
         <translation>Deze module kan niet worden geladen.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="256"/>
+        <location filename="../../launcher/atlas_window.py" line="258"/>
         <source>Maj+clic ou Maj+flèches : sélectionner plusieurs onglets. Suppr : fermer l&apos;onglet actif ou la sélection. Glissez un onglet sélectionné pour déplacer le groupe.</source>
         <translation>Shift+klik of Shift+pijlen: selecteer meerdere tabbladen. Verwijderen: sluit het actieve tabblad of de selectie. Versleep een geselecteerd tabblad om de groep te verplaatsen.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="337"/>
+        <location filename="../../launcher/atlas_window.py" line="339"/>
         <source>Le couteau suisse pour convertir, dédoublonner et ranger vos médias</source>
         <translation>Het Zwitserse zakmes voor het converteren, ontdubbelen en opslaan van uw media</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="384"/>
-        <location filename="../../launcher/atlas_window.py" line="447"/>
+        <location filename="../../launcher/atlas_window.py" line="386"/>
+        <location filename="../../launcher/atlas_window.py" line="449"/>
         <source>À propos d&apos;Azimut</source>
         <translation>Over Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="392"/>
+        <location filename="../../launcher/atlas_window.py" line="394"/>
         <source>Quitter</source>
         <translation>Om te vertrekken</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="397"/>
+        <location filename="../../launcher/atlas_window.py" line="399"/>
         <source>Fichier</source>
         <translation>Bestand</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="398"/>
+        <location filename="../../launcher/atlas_window.py" line="400"/>
         <source>Fermer la fenêtre</source>
         <translation>Sluit venster</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="402"/>
+        <location filename="../../launcher/atlas_window.py" line="404"/>
         <source>Présentation</source>
         <translation>Presentatie</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="408"/>
+        <location filename="../../launcher/atlas_window.py" line="410"/>
         <source>Conseils de démarrage…</source>
         <translation>Tips om aan de slag te gaan...</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="410"/>
+        <location filename="../../launcher/atlas_window.py" line="412"/>
         <source>Basculer entre thème sombre et clair</source>
         <translation>Schakel tussen donker en licht thema</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="414"/>
+        <location filename="../../launcher/atlas_window.py" line="416"/>
         <source>Agrandir le texte</source>
         <translation>Vergroot tekst</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="417"/>
+        <location filename="../../launcher/atlas_window.py" line="419"/>
         <source>Réduire le texte</source>
         <translation>Tekst verkleinen</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="421"/>
+        <location filename="../../launcher/atlas_window.py" line="423"/>
         <source>Fenêtre</source>
         <translation>Raam</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="422"/>
+        <location filename="../../launcher/atlas_window.py" line="424"/>
         <source>Réduire</source>
         <translation>Verminderen</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="425"/>
+        <location filename="../../launcher/atlas_window.py" line="427"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="429"/>
+        <location filename="../../launcher/atlas_window.py" line="431"/>
         <source>Aide</source>
         <translation>Hulp</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="430"/>
+        <location filename="../../launcher/atlas_window.py" line="432"/>
         <source>Vérifier les mises à jour…</source>
         <translation>Controleer op updates…</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="433"/>
+        <location filename="../../launcher/atlas_window.py" line="435"/>
         <source>Conseils de démarrage</source>
         <translation>Aan de slag-tips</translation>
     </message>
@@ -281,57 +281,57 @@
         <translation>Het Zwitserse zakmes voor uw media</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="571"/>
+        <location filename="../../launcher/atlas_window.py" line="573"/>
         <source>Navigation d&apos;Azimut</source>
         <translation>Azimut-navigatie</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="584"/>
+        <location filename="../../launcher/atlas_window.py" line="586"/>
         <source>Afficher l&apos;historique, le journal et les binaires</source>
         <translation>Toon geschiedenis, log en binaire bestanden</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="586"/>
+        <location filename="../../launcher/atlas_window.py" line="588"/>
         <source>Afficher l&apos;ordre conseillé pour traiter un export Google Photos</source>
         <translation>Toon de aanbevolen volgorde voor het verwerken van een Google Foto&apos;s-export</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="588"/>
+        <location filename="../../launcher/atlas_window.py" line="590"/>
         <source>Apparence, langue et outils externes</source>
         <translation>Uiterlijk, taal en externe hulpmiddelen</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="642"/>
+        <location filename="../../launcher/atlas_window.py" line="644"/>
         <source>Aucun module disponible.</source>
         <translation>Geen modules beschikbaar.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="960"/>
+        <location filename="../../launcher/atlas_window.py" line="962"/>
         <source>Binaire(s) requis introuvable(s) : {list}. Indiquez leur chemin dans « Préférences… » ou déposez-les dans le dossier bin/.</source>
         <translation>Vereiste binaire bestanden niet gevonden: {list}. Geef hun pad aan in &quot;Voorkeuren...&quot; of plaats ze in de prullenbak/map.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1007"/>
+        <location filename="../../launcher/atlas_window.py" line="1009"/>
         <source>Merci !</source>
         <translation>BEDANKT !</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1196"/>
+        <location filename="../../launcher/atlas_window.py" line="1198"/>
         <source>Fermer les {count} onglets sélectionnés</source>
         <translation>Sluit geselecteerde {count} tabbladen</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1198"/>
+        <location filename="../../launcher/atlas_window.py" line="1200"/>
         <source>Fermer l&apos;onglet</source>
         <translation>Tabblad sluiten</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1208"/>
+        <location filename="../../launcher/atlas_window.py" line="1210"/>
         <source>{count} onglets sélectionnés — glissez pour les déplacer, Suppr pour les fermer.</source>
         <translation>{count} geselecteerde tabbladen: sleep om ze te verplaatsen, verwijder ze om ze te sluiten.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1355"/>
+        <location filename="../../launcher/atlas_window.py" line="1357"/>
         <source>Impossible d&apos;ouvrir {name}.
 
 {message}</source>
@@ -340,54 +340,54 @@
 {message}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1390"/>
+        <location filename="../../launcher/atlas_window.py" line="1392"/>
         <source>Les fichiers n&apos;ont pas pu être transmis au module.</source>
         <translation>De bestanden konden niet naar de module worden verzonden.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1511"/>
+        <location filename="../../launcher/atlas_window.py" line="1513"/>
         <source>Relance impossible</source>
         <translation>Opnieuw opstarten mislukt</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1512"/>
+        <location filename="../../launcher/atlas_window.py" line="1514"/>
         <source>Azimut n&apos;a pas pu être relancé automatiquement. Fermez puis rouvrez l&apos;application.</source>
         <translation>Azimut kon niet automatisch opnieuw worden opgestart. Sluit de applicatie en open deze opnieuw.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1532"/>
+        <location filename="../../launcher/atlas_window.py" line="1534"/>
         <source>Traitements en cours</source>
         <translation>Taken in uitvoering</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1533"/>
+        <location filename="../../launcher/atlas_window.py" line="1535"/>
         <source>Traitement en cours dans :
 {modules}</source>
         <translation>Binnenlopend: 
 {modules}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1536"/>
+        <location filename="../../launcher/atlas_window.py" line="1538"/>
         <source>Fermer ces onglets interrompra les traitements en cours.</source>
         <translation>Als u deze tabbladen sluit, wordt de huidige verwerking onderbroken.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1538"/>
+        <location filename="../../launcher/atlas_window.py" line="1540"/>
         <source>Fermer cet onglet interrompra le traitement en cours.</source>
         <translation>Als u dit tabblad sluit, wordt de actieve taak gestopt.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1540"/>
+        <location filename="../../launcher/atlas_window.py" line="1542"/>
         <source>Fermer Azimut interrompra les traitements en cours.</source>
         <translation>Als u Azimut afsluit, worden de actieve taken stopgezet.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1542"/>
+        <location filename="../../launcher/atlas_window.py" line="1544"/>
         <source>Fermer quand même</source>
         <translation>Toch sluiten</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1543"/>
+        <location filename="../../launcher/atlas_window.py" line="1545"/>
         <source>Annuler</source>
         <translation>Annuleren</translation>
     </message>
@@ -3672,48 +3672,48 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>OlderVersionsDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1597"/>
+        <location filename="../../ui/updates_ui.py" line="1929"/>
         <source>Choisissez une version antérieure à celle qui est installée.</source>
         <translation>Kies een versie ouder dan de geïnstalleerde.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1601"/>
-        <location filename="../../ui/updates_ui.py" line="1656"/>
+        <location filename="../../ui/updates_ui.py" line="1933"/>
+        <location filename="../../ui/updates_ui.py" line="1988"/>
         <source>Chargement des anciennes versions…</source>
         <translation>Oudere versies laden…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1607"/>
+        <location filename="../../ui/updates_ui.py" line="1939"/>
         <source>Version à installer</source>
         <translation>Te installeren versie</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1620"/>
+        <location filename="../../ui/updates_ui.py" line="1952"/>
         <source>Réessayer</source>
         <translation>Opnieuw proberen</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1627"/>
+        <location filename="../../ui/updates_ui.py" line="1959"/>
         <source>Installer cette version</source>
         <translation>Deze versie installeren</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1681"/>
+        <location filename="../../ui/updates_ui.py" line="2013"/>
         <source>Aucune version plus ancienne n&apos;est publiée.</source>
         <translation>Er is geen oudere versie gepubliceerd.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1702"/>
+        <location filename="../../ui/updates_ui.py" line="2034"/>
         <source>Impossible de charger les anciennes versions : {message}</source>
         <translation>Oudere versies konden niet worden geladen: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1723"/>
+        <location filename="../../ui/updates_ui.py" line="2055"/>
         <source>Vérification de la version…</source>
         <translation>Versie controleren…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1750"/>
+        <location filename="../../ui/updates_ui.py" line="2082"/>
         <source>Impossible de vérifier cette version : {message}</source>
         <translation>Deze versie kon niet worden gecontroleerd: {message}</translation>
     </message>
@@ -3878,7 +3878,7 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>✔ {source}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1263"/>
+        <location filename="../../ui/preferences_dialog.py" line="1351"/>
         <source>Préférences</source>
         <translation>Voorkeuren</translation>
     </message>
@@ -3886,12 +3886,12 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PreferencesPage</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="730"/>
+        <location filename="../../ui/preferences_dialog.py" line="743"/>
         <source>… non vérifié</source>
         <translation>…niet geverifieerd</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="856"/>
+        <location filename="../../ui/preferences_dialog.py" line="869"/>
         <source>Détection en cours…</source>
         <translation>Detecteren…</translation>
     </message>
@@ -4104,86 +4104,86 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>Totdat hier een optie wordt gewijzigd, volgt deze de toegankelijkheidsinstelling van het systeem, indien beschikbaar.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="329"/>
+        <location filename="../../ui/preferences_dialog.py" line="342"/>
         <source>Retire Azimut de cet ordinateur (paquet, AppImage, archive, Windows, macOS ou Microsoft Store). Vos préférences, votre historique et vos fichiers ne sont pas supprimés.</source>
         <translation>Azimut van deze computer verwijderen (pakket, AppImage, archief, Windows, macOS of Microsoft Store). Uw voorkeuren, geschiedenis en bestanden worden niet verwijderd.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="342"/>
-        <location filename="../../ui/preferences_dialog.py" line="363"/>
+        <location filename="../../ui/preferences_dialog.py" line="355"/>
+        <location filename="../../ui/preferences_dialog.py" line="376"/>
         <source>Langue</source>
         <translation>Taal</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1357"/>
-        <location filename="../../ui/preferences_dialog.py" line="348"/>
+        <location filename="../../ui/preferences_dialog.py" line="361"/>
         <source>Langue de l&apos;interface</source>
         <translation>Interfacetaal</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="354"/>
+        <location filename="../../ui/preferences_dialog.py" line="367"/>
         <source>« Automatique » suit la langue du système. Les langues marquées « traduction à venir » n&apos;ont pas encore de catalogue : l&apos;anglais, puis le français, sont utilisés. Le changement prend effet au prochain démarrage d&apos;Azimut.</source>
         <translation>“Automatisch” volgt de systeemtaal. Talen gemarkeerd met “toekomstige vertaling” hebben nog geen catalogus: Engels en vervolgens Frans worden gebruikt. De wijziging wordt van kracht de volgende keer dat u Azimut start.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="367"/>
-        <location filename="../../ui/preferences_dialog.py" line="422"/>
+        <location filename="../../ui/preferences_dialog.py" line="380"/>
+        <location filename="../../ui/preferences_dialog.py" line="435"/>
         <source>Outils externes</source>
         <translation>Externe hulpmiddelen</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="369"/>
+        <location filename="../../ui/preferences_dialog.py" line="382"/>
         <source>Un exemplaire embarqué est utilisé en priorité ; sinon le chemin saisi, puis le PATH du système. Les changements sont enregistrés avec « Enregistrer ».</source>
         <translation>Een kopie aan boord wordt als prioriteit gebruikt; anders het ingevoerde pad en vervolgens het systeemPATH. Wijzigingen worden opgeslagen met “Opslaan”.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="386"/>
+        <location filename="../../ui/preferences_dialog.py" line="399"/>
         <source>Tous les fichiers (*)</source>
         <translation>Alle bestanden (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="377"/>
-        <location filename="../../ui/preferences_dialog.py" line="858"/>
+        <location filename="../../ui/preferences_dialog.py" line="390"/>
+        <location filename="../../ui/preferences_dialog.py" line="871"/>
         <source>Détecter</source>
         <translation>Detecteer</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="455"/>
-        <location filename="../../ui/preferences_dialog.py" line="1215"/>
+        <location filename="../../ui/preferences_dialog.py" line="468"/>
+        <location filename="../../ui/preferences_dialog.py" line="1303"/>
         <source>Préférences enregistrées.</source>
         <translation>Opgeslagen voorkeuren.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="460"/>
+        <location filename="../../ui/preferences_dialog.py" line="473"/>
         <source>Annuler</source>
         <translation>Annuleren</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="464"/>
-        <location filename="../../ui/preferences_dialog.py" line="671"/>
+        <location filename="../../ui/preferences_dialog.py" line="477"/>
+        <location filename="../../ui/preferences_dialog.py" line="684"/>
         <source>Enregistrer</source>
         <translation>Redden</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1450"/>
         <location filename="../../launcher/welcome_dialog.py" line="1479"/>
-        <location filename="../../ui/preferences_dialog.py" line="600"/>
+        <location filename="../../ui/preferences_dialog.py" line="613"/>
         <source>Automatique (système)</source>
         <translation>Automatisch (systeem)</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1482"/>
-        <location filename="../../ui/preferences_dialog.py" line="601"/>
+        <location filename="../../ui/preferences_dialog.py" line="614"/>
         <source>Suit la langue de l&apos;interface du système.</source>
         <translation>Volgt de taal van de systeeminterface.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="609"/>
+        <location filename="../../ui/preferences_dialog.py" line="622"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: catalogus volgt, terugvallen op Engels en vervolgens Frans.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="671"/>
+        <location filename="../../ui/preferences_dialog.py" line="684"/>
         <source>Enregistrer et relancer</source>
         <translation>Opslaan en opnieuw opstarten</translation>
     </message>
@@ -4220,8 +4220,8 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="286"/>
-        <location filename="../../ui/preferences_dialog.py" line="338"/>
-        <location filename="../../ui/preferences_dialog.py" line="1005"/>
+        <location filename="../../ui/preferences_dialog.py" line="351"/>
+        <location filename="../../ui/preferences_dialog.py" line="1092"/>
         <source>Mises à jour</source>
         <translation>Updates</translation>
     </message>
@@ -4246,187 +4246,187 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>Controleer nu</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="304"/>
+        <location filename="../../ui/preferences_dialog.py" line="317"/>
         <source>Choisir une ancienne version…</source>
         <translation>Oudere versie kiezen…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="324"/>
+        <location filename="../../ui/preferences_dialog.py" line="337"/>
         <source>Désinstaller Azimut…</source>
         <translation>Azimut verwijderen…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="674"/>
+        <location filename="../../ui/preferences_dialog.py" line="687"/>
         <source>Enregistre les préférences et redémarre Azimut pour les appliquer.</source>
         <translation>Slaat de voorkeuren op en start Azimut opnieuw op om ze toe te passen.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="753"/>
+        <location filename="../../ui/preferences_dialog.py" line="766"/>
         <source>… vérification</source>
         <translation>… verificatie</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="754"/>
+        <location filename="../../ui/preferences_dialog.py" line="767"/>
         <source>Exécution du binaire saisi pour lire sa version.</source>
         <translation>Het ingevoerde binaire bestand uitvoeren om de versie ervan te lezen.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="803"/>
+        <location filename="../../ui/preferences_dialog.py" line="816"/>
         <source>✔ saisi</source>
         <translation>✔ ingevoerd</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="804"/>
+        <location filename="../../ui/preferences_dialog.py" line="817"/>
         <source>Chemin saisi, pas encore enregistré.</source>
         <translation>Pad ingevoerd, nog niet opgeslagen.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="806"/>
+        <location filename="../../ui/preferences_dialog.py" line="819"/>
         <source>✖ chemin saisi inutilisable</source>
         <translation>✖ ingevoerd pad onbruikbaar</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="807"/>
+        <location filename="../../ui/preferences_dialog.py" line="820"/>
         <source>Le fichier saisi n&apos;a pas pu être exécuté.</source>
         <translation>Het ingevoerde bestand kon niet worden uitgevoerd.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="868"/>
+        <location filename="../../ui/preferences_dialog.py" line="881"/>
         <source>✖ détection impossible</source>
         <translation>✖ detectie onmogelijk</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="869"/>
+        <location filename="../../ui/preferences_dialog.py" line="882"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>Detectie mislukt (zie log).</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1006"/>
+        <location filename="../../ui/preferences_dialog.py" line="1093"/>
         <source>Les anciennes versions ne sont pas proposées pour cette installation.</source>
         <translation>Oudere versies worden niet aangeboden voor deze installatie.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1026"/>
+        <location filename="../../ui/preferences_dialog.py" line="1114"/>
         <source>Le gestionnaire de paquets requis ou l&apos;autorisation administrateur est indisponible. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>De vereiste pakketbeheerder of beheerdersmachtiging is niet beschikbaar. Verwijder Azimut met uw pakketbeheerder.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1028"/>
+        <location filename="../../ui/preferences_dialog.py" line="1116"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu désinstaller Azimut.</source>
         <translation>De pakketbeheerder kon Azimut niet verwijderen.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1031"/>
+        <location filename="../../ui/preferences_dialog.py" line="1119"/>
         <source>La désinstallation automatique n&apos;est pas disponible pour cette installation. Supprimez Azimut avec l&apos;outil prévu par votre système ou manuellement.</source>
         <translation>Automatische de-installatie is niet beschikbaar voor deze installatie. Verwijder Azimut met het hulpmiddel van uw systeem of handmatig.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1036"/>
+        <location filename="../../ui/preferences_dialog.py" line="1124"/>
         <source>Azimut se trouve dans un dossier non modifiable par votre compte. Supprimez-le avec les droits administrateur.</source>
         <translation>Azimut staat in een map die uw account niet kan wijzigen. Verwijder het met beheerdersrechten.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1034"/>
+        <location filename="../../ui/preferences_dialog.py" line="1122"/>
         <source>L&apos;emplacement de l&apos;installation n&apos;a pas pu être vérifié. Supprimez Azimut manuellement.</source>
         <translation>De installatielocatie kon niet worden gecontroleerd. Verwijder Azimut handmatig.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1039"/>
+        <location filename="../../ui/preferences_dialog.py" line="1127"/>
         <source>Le paquet système de cette installation n&apos;a pas pu être identifié. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>Het systeempakket van deze installatie kon niet worden geïdentificeerd. Verwijder Azimut met uw pakketbeheerder.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1044"/>
+        <location filename="../../ui/preferences_dialog.py" line="1132"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>De beheerdersmachtiging is geweigerd of geannuleerd.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1046"/>
+        <location filename="../../ui/preferences_dialog.py" line="1134"/>
         <source>La désinstallation a dépassé le délai imparti.</source>
         <translation>Het verwijderen duurde te lang.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1050"/>
+        <location filename="../../ui/preferences_dialog.py" line="1138"/>
         <source>Azimut est installé depuis le Microsoft Store : désinstallez-le dans Paramètres → Applications.</source>
         <translation>Azimut is geïnstalleerd via Microsoft Store: verwijder het in Instellingen → Apps.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1057"/>
+        <location filename="../../ui/preferences_dialog.py" line="1145"/>
         <source>La désinstallation a échoué.</source>
         <translation>Het verwijderen is mislukt.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1089"/>
-        <location filename="../../ui/preferences_dialog.py" line="1105"/>
-        <location filename="../../ui/preferences_dialog.py" line="1129"/>
-        <location filename="../../ui/preferences_dialog.py" line="1140"/>
-        <location filename="../../ui/preferences_dialog.py" line="1147"/>
-        <location filename="../../ui/preferences_dialog.py" line="1153"/>
+        <location filename="../../ui/preferences_dialog.py" line="1177"/>
+        <location filename="../../ui/preferences_dialog.py" line="1193"/>
+        <location filename="../../ui/preferences_dialog.py" line="1217"/>
+        <location filename="../../ui/preferences_dialog.py" line="1228"/>
+        <location filename="../../ui/preferences_dialog.py" line="1235"/>
+        <location filename="../../ui/preferences_dialog.py" line="1241"/>
         <source>Désinstaller Azimut</source>
         <translation>Azimut verwijderen</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1090"/>
+        <location filename="../../ui/preferences_dialog.py" line="1178"/>
         <source>Un traitement est en cours. Terminez-le avant de désinstaller Azimut.</source>
         <translation>Er wordt een taak uitgevoerd. Voltooi deze voordat u Azimut verwijdert.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1109"/>
+        <location filename="../../ui/preferences_dialog.py" line="1197"/>
         <source>Désinstaller le paquet « {package} » avec le gestionnaire de paquets de votre système ? Une autorisation administrateur sera demandée. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Het pakket « {package} » verwijderen met de pakketbeheerder van uw systeem? Er wordt om beheerdersmachtiging gevraagd. Uw voorkeuren en bestanden worden niet verwijderd.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1114"/>
+        <location filename="../../ui/preferences_dialog.py" line="1202"/>
         <source>Supprimer le fichier AppImage « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Het AppImage-bestand « {path} » verwijderen? Uw voorkeuren en bestanden worden niet verwijderd.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1118"/>
+        <location filename="../../ui/preferences_dialog.py" line="1206"/>
         <source>Lancer le désinstalleur Windows d&apos;Azimut ? Azimut va se fermer. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Het Windows-verwijderprogramma van Azimut starten? Azimut wordt gesloten. Uw voorkeuren en bestanden worden niet verwijderd.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1122"/>
+        <location filename="../../ui/preferences_dialog.py" line="1210"/>
         <source>Déplacer « {path} » dans la Corbeille ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>« {path} » naar de Prullenbak verplaatsen? Uw voorkeuren en bestanden worden niet verwijderd.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1126"/>
+        <location filename="../../ui/preferences_dialog.py" line="1214"/>
         <source>Supprimer le dossier d&apos;installation « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>De installatiemap « {path} » verwijderen? Uw voorkeuren en bestanden worden niet verwijderd.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1141"/>
+        <location filename="../../ui/preferences_dialog.py" line="1229"/>
         <source>La désinstallation a échoué : {message}</source>
         <translation>Het verwijderen is mislukt: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1148"/>
+        <location filename="../../ui/preferences_dialog.py" line="1236"/>
         <source>Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés.</source>
         <translation>Azimut is verwijderd. Uw voorkeuren en bestanden blijven behouden.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1154"/>
+        <location filename="../../ui/preferences_dialog.py" line="1242"/>
         <source>La suppression n&apos;a pas pu être lancée. Supprimez Azimut manuellement : {path}</source>
         <translation>Het verwijderen kon niet worden gestart. Verwijder Azimut handmatig: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1193"/>
+        <location filename="../../ui/preferences_dialog.py" line="1281"/>
         <source>Enregistrement impossible : {reason}</source>
         <translation>Opslaan mislukt: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1194"/>
+        <location filename="../../ui/preferences_dialog.py" line="1282"/>
         <source>erreur d&apos;écriture</source>
         <translation>schrijffout</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="309"/>
+        <location filename="../../ui/preferences_dialog.py" line="322"/>
         <source>Installer l&apos;AppImage et créer un raccourci…</source>
         <translation>De AppImage installeren en een snelkoppeling maken…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="312"/>
+        <location filename="../../ui/preferences_dialog.py" line="325"/>
         <source>Déplace l&apos;AppImage et son lien fixe dans ~/Applications, puis crée ou met à jour le raccourci du Bureau.</source>
         <translation>Verplaatst de AppImage en de vaste link naar ~/Applications en maakt of werkt de snelkoppeling op het bureaublad bij.</translation>
     </message>
@@ -7595,51 +7595,52 @@ De vorige status wordt opgeslagen om ongedaan maken mogelijk te maken.</translat
 <context>
     <name>UpdateController</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="117"/>
-        <location filename="../../ui/updates_ui.py" line="1844"/>
-        <location filename="../../ui/updates_ui.py" line="1855"/>
-        <location filename="../../ui/updates_ui.py" line="1860"/>
-        <location filename="../../ui/updates_ui.py" line="1940"/>
-        <location filename="../../ui/updates_ui.py" line="1944"/>
+        <location filename="../../ui/updates_ui.py" line="175"/>
+        <location filename="../../ui/updates_ui.py" line="2176"/>
+        <location filename="../../ui/updates_ui.py" line="2187"/>
+        <location filename="../../ui/updates_ui.py" line="2192"/>
+        <location filename="../../ui/updates_ui.py" line="2272"/>
+        <location filename="../../ui/updates_ui.py" line="2276"/>
         <source>Mises à jour</source>
         <translation>Updates</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1845"/>
+        <location filename="../../ui/updates_ui.py" line="2177"/>
         <source>Azimut utilise maintenant la version {version}.</source>
         <translation>Azimut gebruikt nu versie {version}.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1856"/>
+        <location filename="../../ui/updates_ui.py" line="2188"/>
         <source>L&apos;installation de la version {version} a échoué : {message}</source>
         <translation>De installatie van versie {version} is mislukt: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1861"/>
+        <location filename="../../ui/updates_ui.py" line="2193"/>
         <source>L&apos;installation de la version {version} a été lancée.</source>
         <translation>De installatie van versie {version} is gestart.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1941"/>
+        <location filename="../../ui/updates_ui.py" line="2273"/>
         <source>Aucune mise à jour n&apos;a été retenue : la release publiée a été ignorée (date ou version incohérente).</source>
         <translation>Geen update behouden: de gepubliceerde release is genegeerd (inconsistente datum of versie).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1945"/>
+        <location filename="../../ui/updates_ui.py" line="2277"/>
         <source>Azimut est à jour.</source>
         <translation>Azimut is up-to-date.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="560"/>
-        <location filename="../../ui/updates_ui.py" line="1700"/>
-        <location filename="../../ui/updates_ui.py" line="1748"/>
-        <location filename="../../ui/updates_ui.py" line="1853"/>
-        <location filename="../../ui/updates_ui.py" line="1982"/>
+        <location filename="../../ui/updates_ui.py" line="618"/>
+        <location filename="../../ui/updates_ui.py" line="1757"/>
+        <location filename="../../ui/updates_ui.py" line="2032"/>
+        <location filename="../../ui/updates_ui.py" line="2080"/>
+        <location filename="../../ui/updates_ui.py" line="2185"/>
+        <location filename="../../ui/updates_ui.py" line="2339"/>
         <source>Erreur inconnue.</source>
         <translation>Onbekende fout.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="119"/>
+        <location filename="../../ui/updates_ui.py" line="177"/>
         <source>Impossible de vérifier les mises à jour.
 {message}</source>
         <translation>Kan niet controleren op updates.
@@ -7649,791 +7650,809 @@ De vorige status wordt opgeslagen om ongedaan maken mogelijk te maken.</translat
 <context>
     <name>UpdateDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="99"/>
+        <location filename="../../ui/updates_ui.py" line="157"/>
         <source>Ouvrir l&apos;installeur</source>
         <translation>Open het installatieprogramma</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="101"/>
+        <location filename="../../ui/updates_ui.py" line="159"/>
         <source>Ouvrir le DMG</source>
         <translation>Open DMG</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="105"/>
+        <location filename="../../ui/updates_ui.py" line="163"/>
         <source>Ouvrir le dossier</source>
         <translation>Map openen</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="720"/>
-        <location filename="../../ui/updates_ui.py" line="1029"/>
-        <location filename="../../ui/updates_ui.py" line="1039"/>
-        <location filename="../../ui/updates_ui.py" line="1102"/>
-        <location filename="../../ui/updates_ui.py" line="1124"/>
-        <location filename="../../ui/updates_ui.py" line="1140"/>
-        <location filename="../../ui/updates_ui.py" line="1160"/>
-        <location filename="../../ui/updates_ui.py" line="1171"/>
-        <location filename="../../ui/updates_ui.py" line="1185"/>
-        <location filename="../../ui/updates_ui.py" line="1196"/>
-        <location filename="../../ui/updates_ui.py" line="1218"/>
-        <location filename="../../ui/updates_ui.py" line="1231"/>
-        <location filename="../../ui/updates_ui.py" line="1237"/>
-        <location filename="../../ui/updates_ui.py" line="1248"/>
-        <location filename="../../ui/updates_ui.py" line="1257"/>
-        <location filename="../../ui/updates_ui.py" line="1402"/>
-        <location filename="../../ui/updates_ui.py" line="1448"/>
-        <location filename="../../ui/updates_ui.py" line="1549"/>
+        <location filename="../../ui/updates_ui.py" line="833"/>
+        <location filename="../../ui/updates_ui.py" line="1146"/>
+        <location filename="../../ui/updates_ui.py" line="1169"/>
+        <location filename="../../ui/updates_ui.py" line="1179"/>
+        <location filename="../../ui/updates_ui.py" line="1242"/>
+        <location filename="../../ui/updates_ui.py" line="1268"/>
+        <location filename="../../ui/updates_ui.py" line="1297"/>
+        <location filename="../../ui/updates_ui.py" line="1318"/>
+        <location filename="../../ui/updates_ui.py" line="1340"/>
+        <location filename="../../ui/updates_ui.py" line="1353"/>
+        <location filename="../../ui/updates_ui.py" line="1359"/>
+        <location filename="../../ui/updates_ui.py" line="1370"/>
+        <location filename="../../ui/updates_ui.py" line="1379"/>
+        <location filename="../../ui/updates_ui.py" line="1482"/>
+        <location filename="../../ui/updates_ui.py" line="1528"/>
+        <location filename="../../ui/updates_ui.py" line="1610"/>
+        <location filename="../../ui/updates_ui.py" line="1648"/>
+        <location filename="../../ui/updates_ui.py" line="1840"/>
+        <location filename="../../ui/updates_ui.py" line="1864"/>
         <source>Mise à jour d&apos;Azimut</source>
         <translation>Azimut-update</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="729"/>
+        <location filename="../../ui/updates_ui.py" line="842"/>
         <source>La version {version} est disponible.</source>
         <translation>Versie {version} is beschikbaar.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="735"/>
+        <location filename="../../ui/updates_ui.py" line="848"/>
         <source>Version installée : {version}</source>
         <translation>Geïnstalleerde versie: {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="747"/>
+        <location filename="../../ui/updates_ui.py" line="860"/>
         <source>Cette version doit être installée manuellement.</source>
         <translation>Deze versie moet handmatig worden geïnstalleerd.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="752"/>
+        <location filename="../../ui/updates_ui.py" line="865"/>
         <source>Aucun paquet n&apos;est proposé pour cette installation. Ouvrez la page de téléchargement.</source>
         <translation>Voor deze installatie worden geen pakketten aangeboden. Open de downloadpagina.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="756"/>
+        <location filename="../../ui/updates_ui.py" line="869"/>
         <source>Voir les nouveautés</source>
         <translation>Kijk wat er nieuw is</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="772"/>
-        <location filename="../../ui/updates_ui.py" line="899"/>
+        <location filename="../../ui/updates_ui.py" line="885"/>
+        <location filename="../../ui/updates_ui.py" line="1018"/>
         <source>Progression du téléchargement</source>
         <translation>Voortgang downloaden</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="790"/>
+        <location filename="../../ui/updates_ui.py" line="903"/>
         <source>Ignorer cette version</source>
         <translation>Sla deze versie over</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="793"/>
+        <location filename="../../ui/updates_ui.py" line="906"/>
         <source>Plus tard</source>
         <translation>Later</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="796"/>
-        <source>Télécharger la mise à jour</source>
-        <translation>Download de update</translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="799"/>
+        <location filename="../../ui/updates_ui.py" line="912"/>
         <source>Annuler</source>
         <translation>Annuleren</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="807"/>
-        <location filename="../../ui/updates_ui.py" line="1624"/>
+        <location filename="../../ui/updates_ui.py" line="924"/>
+        <location filename="../../ui/updates_ui.py" line="1680"/>
+        <location filename="../../ui/updates_ui.py" line="1956"/>
         <source>Fermer</source>
         <translation>Dichtbij</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="126"/>
-        <location filename="../../ui/updates_ui.py" line="828"/>
-        <location filename="../../ui/updates_ui.py" line="1617"/>
+        <location filename="../../ui/updates_ui.py" line="184"/>
+        <location filename="../../ui/updates_ui.py" line="947"/>
+        <location filename="../../ui/updates_ui.py" line="1949"/>
         <source>Ouvrir la page de téléchargement</source>
         <translation>Downloadpagina openen</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="97"/>
-        <source>Installer et redémarrer</source>
-        <extracomment>Attente maximale de la nouvelle fenêtre avant de fermer l&apos;ancienne. Plage de la barre (en pourcents) pour les étapes dont l&apos;avancement est mesurable.</extracomment>
-        <translation>Installeren en opnieuw opstarten</translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="103"/>
+        <location filename="../../ui/updates_ui.py" line="161"/>
         <source>Ouvrir dans le centre de logiciels</source>
         <translation>Openen in Softwarecentrum</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="551"/>
+        <location filename="../../ui/updates_ui.py" line="609"/>
         <source>L&apos;installation n&apos;a pas pu démarrer. Ouvrez le dossier et installez le paquet manuellement.</source>
         <translation>De installatie kon niet worden gestart. Open de map en installeer het pakket handmatig.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="719"/>
-        <location filename="../../ui/updates_ui.py" line="1587"/>
+        <location filename="../../ui/updates_ui.py" line="832"/>
+        <location filename="../../ui/updates_ui.py" line="1919"/>
         <source>Installer une ancienne version</source>
         <translation>Oudere versie installeren</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="728"/>
+        <location filename="../../ui/updates_ui.py" line="841"/>
         <source>La version {version} est antérieure à la version installée.</source>
         <translation>Versie {version} is ouder dan de geïnstalleerde versie.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="858"/>
+        <location filename="../../ui/updates_ui.py" line="909"/>
+        <source>Télécharger maintenant</source>
+        <translation>Nu downloaden</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="921"/>
+        <source>Installer à la fermeture d&apos;Azimut</source>
+        <translation>Installeren bij sluiten van Azimut</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="977"/>
         <source>{size} · publiée le {date}</source>
         <translation>{size} · gepubliceerd op {date}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="862"/>
+        <location filename="../../ui/updates_ui.py" line="981"/>
         <source>Publiée le {date}</source>
         <translation>Gepubliceerd op {date}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="882"/>
+        <location filename="../../ui/updates_ui.py" line="1001"/>
         <source>Terminez le traitement en cours avant d&apos;installer la mise à jour.</source>
         <translation>Voltooi de huidige verwerking voordat u de update installeert.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="902"/>
+        <location filename="../../ui/updates_ui.py" line="1021"/>
         <source>Téléchargement en cours…</source>
         <translation>Bezig met downloaden…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="972"/>
+        <location filename="../../ui/updates_ui.py" line="1091"/>
         <source>Téléchargement terminé et vérifié.</source>
         <translation>Download voltooid en geverifieerd.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1002"/>
-        <location filename="../../ui/updates_ui.py" line="1400"/>
+        <location filename="../../ui/updates_ui.py" line="1113"/>
+        <location filename="../../ui/updates_ui.py" line="1480"/>
         <source>Erreur inconnue.</source>
         <translation>Onbekende fout.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1003"/>
+        <location filename="../../ui/updates_ui.py" line="1114"/>
         <source>Téléchargement impossible : {message}</source>
         <translation>Kan niet downloaden: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1014"/>
+        <location filename="../../ui/updates_ui.py" line="1125"/>
         <source>Téléchargement annulé ; il reprendra à cet endroit.</source>
         <translation>Downloaden geannuleerd; het wordt op deze locatie hervat.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1030"/>
+        <location filename="../../ui/updates_ui.py" line="1170"/>
         <source>Le dossier de téléchargement n&apos;a pas pu être ouvert.</source>
         <translation>De downloadmap kon niet worden geopend.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1040"/>
-        <location filename="../../ui/updates_ui.py" line="1125"/>
+        <location filename="../../ui/updates_ui.py" line="1180"/>
+        <location filename="../../ui/updates_ui.py" line="1269"/>
         <source>Un traitement est en cours. Terminez-le avant d&apos;installer la mise à jour.</source>
         <translation>De behandeling is aan de gang. Voltooi het voordat u de update installeert.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1064"/>
-        <location filename="../../ui/updates_ui.py" line="1285"/>
-        <location filename="../../ui/updates_ui.py" line="1288"/>
+        <location filename="../../ui/updates_ui.py" line="1204"/>
+        <location filename="../../ui/updates_ui.py" line="1407"/>
+        <location filename="../../ui/updates_ui.py" line="1410"/>
+        <location filename="../../ui/updates_ui.py" line="1708"/>
+        <location filename="../../ui/updates_ui.py" line="1711"/>
         <source>Vérification du fichier…</source>
         <translation>Het bestand controleren...</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1103"/>
+        <location filename="../../ui/updates_ui.py" line="1243"/>
         <source>Le fichier téléchargé est incomplet ou a changé. Téléchargez à nouveau la mise à jour.</source>
         <translation>Het gedownloade bestand is onvolledig of is gewijzigd. Download de update opnieuw.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1403"/>
+        <location filename="../../ui/updates_ui.py" line="1483"/>
+        <location filename="../../ui/updates_ui.py" line="1758"/>
+        <location filename="../../ui/updates_ui.py" line="1836"/>
+        <location filename="../../ui/updates_ui.py" line="1859"/>
         <source>L&apos;installation n&apos;a pas pu être terminée : {message}</source>
         <translation>De installatie kon niet worden voltooid: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1172"/>
-        <source>L&apos;installation va demander le mot de passe administrateur, remplacer Azimut et le redémarrer. Continuer ?</source>
-        <translation>De installatie vraagt om het beheerderswachtwoord, vervangt Azimut en start het opnieuw. Doorgaan?</translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="1197"/>
+        <location filename="../../ui/updates_ui.py" line="1319"/>
         <source>L&apos;installeur va s&apos;ouvrir et fermer Azimut. Continuer ?</source>
         <translation>Het installatieprogramma opent en sluit Azimut. Doorgaan ?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1271"/>
-        <location filename="../../ui/updates_ui.py" line="1290"/>
+        <location filename="../../ui/updates_ui.py" line="1393"/>
+        <location filename="../../ui/updates_ui.py" line="1412"/>
+        <location filename="../../ui/updates_ui.py" line="1669"/>
+        <location filename="../../ui/updates_ui.py" line="1715"/>
         <source>Installation de la mise à jour…</source>
         <translation>De update installeren…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1461"/>
+        <location filename="../../ui/updates_ui.py" line="1541"/>
         <source>Mise à jour installée. Redémarrage…</source>
         <translation>Update geïnstalleerd. Opnieuw opstarten…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1449"/>
-        <location filename="../../ui/updates_ui.py" line="1550"/>
+        <location filename="../../ui/updates_ui.py" line="1529"/>
+        <location filename="../../ui/updates_ui.py" line="1611"/>
         <source>Mise à jour installée. Redémarrez Azimut.</source>
         <translation>Update geïnstalleerd. Start Azimut opnieuw.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="543"/>
-        <location filename="../../ui/updates_ui.py" line="1161"/>
-        <location filename="../../ui/updates_ui.py" line="1219"/>
+        <location filename="../../ui/updates_ui.py" line="155"/>
+        <source>Installer maintenant</source>
+        <extracomment>Attente maximale de la nouvelle fenêtre avant de fermer l&apos;ancienne. Plage de la barre (en pourcents) pour les étapes dont l&apos;avancement est mesurable. Installations appliquées dans le processus même (les autres passent par un aide externe).</extracomment>
+        <translation>Nu installeren</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="601"/>
+        <location filename="../../ui/updates_ui.py" line="1298"/>
+        <location filename="../../ui/updates_ui.py" line="1341"/>
         <source>L&apos;installeur n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>Het installatieprogramma kon niet worden geopend. Open de map en start deze handmatig.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="547"/>
-        <location filename="../../ui/updates_ui.py" line="1232"/>
+        <location filename="../../ui/updates_ui.py" line="605"/>
+        <location filename="../../ui/updates_ui.py" line="1354"/>
         <source>Le DMG n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>De DMG kon niet worden geopend. Open de map en start deze handmatig.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1141"/>
-        <location filename="../../ui/updates_ui.py" line="1186"/>
-        <source>Cette version va remplacer Azimut et le redémarrer. Continuer ?</source>
-        <translation>Deze versie vervangt Azimut en start het opnieuw. Doorgaan?</translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="1258"/>
+        <location filename="../../ui/updates_ui.py" line="1380"/>
         <source>Fermez Azimut avant de remplacer l&apos;ancienne version.</source>
         <translation>Sluit Azimut voordat u de oude versie vervangt.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="555"/>
-        <location filename="../../ui/updates_ui.py" line="1249"/>
+        <location filename="../../ui/updates_ui.py" line="613"/>
+        <location filename="../../ui/updates_ui.py" line="1371"/>
         <source>Le paquet a été téléchargé. Installez-le avec le centre de logiciels de votre système.</source>
         <translation>Het pakket is gedownload. Installeer het met het softwarecentrum van uw systeem.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1238"/>
+        <location filename="../../ui/updates_ui.py" line="1360"/>
         <source>Le paquet va s&apos;ouvrir dans le centre de logiciels. Continuer ?</source>
         <translation>Het pakket wordt geopend in het Software Center. Doorgaan ?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1060"/>
-        <location filename="../../ui/updates_ui.py" line="1268"/>
+        <location filename="../../ui/updates_ui.py" line="1200"/>
+        <location filename="../../ui/updates_ui.py" line="1390"/>
+        <location filename="../../ui/updates_ui.py" line="1665"/>
         <source>Progression de l&apos;installation</source>
         <translation>Voortgang van de installatie</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1286"/>
+        <location filename="../../ui/updates_ui.py" line="1408"/>
+        <location filename="../../ui/updates_ui.py" line="1709"/>
         <source>Copie des fichiers…</source>
         <translation>Bestanden kopiëren...</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1287"/>
+        <location filename="../../ui/updates_ui.py" line="1409"/>
+        <location filename="../../ui/updates_ui.py" line="1710"/>
         <source>Extraction des fichiers…</source>
         <translation>Bestanden uitpakken...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="309"/>
+        <source>Annuler l&apos;installation à la fermeture</source>
+        <translation>Installatie bij afsluiten annuleren</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="1039"/>
+        <location filename="../../ui/updates_ui.py" line="1157"/>
+        <location filename="../../ui/updates_ui.py" line="1649"/>
+        <source>La version {version} sera installée à la fermeture d&apos;Azimut.</source>
+        <translation>Versie {version} wordt geïnstalleerd wanneer Azimut wordt gesloten.</translation>
     </message>
 </context>
 <context>
     <name>UpdateErrors</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="139"/>
+        <location filename="../../ui/updates_ui.py" line="197"/>
         <source>Signature de mise à jour invalide.</source>
         <translation>Ongeldige updatehandtekening.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="143"/>
+        <location filename="../../ui/updates_ui.py" line="201"/>
         <source>Taille de manifeste invalide.</source>
         <translation>Ongeldige manifestgrootte.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="147"/>
+        <location filename="../../ui/updates_ui.py" line="205"/>
         <source>Taille de signature invalide.</source>
         <translation>Ongeldige handtekeninggrootte.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="151"/>
+        <location filename="../../ui/updates_ui.py" line="209"/>
         <source>Signature de mise à jour illisible.</source>
         <translation>Onleesbare updatehandtekening.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="155"/>
+        <location filename="../../ui/updates_ui.py" line="213"/>
         <source>Identifiant de clé invalide.</source>
         <translation>Ongeldige sleutel-ID.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="159"/>
+        <location filename="../../ui/updates_ui.py" line="217"/>
         <source>Cette mise à jour a été signée par une clé inconnue.</source>
         <translation>Deze update is ondertekend met een onbekende sleutel.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="163"/>
+        <location filename="../../ui/updates_ui.py" line="221"/>
         <source>La signature de la mise à jour ne correspond pas au manifeste.</source>
         <translation>De updatehandtekening komt niet overeen met het manifest.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="167"/>
+        <location filename="../../ui/updates_ui.py" line="225"/>
         <source>Manifeste de mise à jour illisible.</source>
         <translation>Onleesbaar updatemanifest.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="171"/>
+        <location filename="../../ui/updates_ui.py" line="229"/>
         <source>Version de manifeste non prise en charge.</source>
         <translation>Niet-ondersteunde manifestversie.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="175"/>
+        <location filename="../../ui/updates_ui.py" line="233"/>
         <source>Champ « {field} » invalide.</source>
         <translation>Ongeldig veld &apos;{field}&apos;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="179"/>
+        <location filename="../../ui/updates_ui.py" line="237"/>
         <source>Version invalide dans « {field} ».</source>
         <translation>Ongeldige versie in “{field}”.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="183"/>
+        <location filename="../../ui/updates_ui.py" line="241"/>
         <source>Date de publication invalide.</source>
         <translation>Ongeldige publicatiedatum.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="187"/>
+        <location filename="../../ui/updates_ui.py" line="245"/>
         <source>Adresse des notes de version invalide.</source>
         <translation>Ongeldig adres voor release-opmerkingen.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="191"/>
+        <location filename="../../ui/updates_ui.py" line="249"/>
         <source>Adresse des notes de version hors du dépôt officiel.</source>
         <translation>Adres van release-opmerkingen buiten de officiële repository.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="195"/>
+        <location filename="../../ui/updates_ui.py" line="253"/>
         <source>Aucun fichier publié dans le manifeste.</source>
         <translation>Geen bestanden gepubliceerd in manifest.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="199"/>
+        <location filename="../../ui/updates_ui.py" line="257"/>
         <source>Identifiant de fichier invalide.</source>
         <translation>Ongeldige bestands-ID.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="203"/>
+        <location filename="../../ui/updates_ui.py" line="261"/>
         <source>Description du fichier « {key} » invalide.</source>
         <translation>Ongeldige bestandsbeschrijving “{key}”.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="207"/>
+        <location filename="../../ui/updates_ui.py" line="265"/>
         <source>Nom de fichier invalide pour « {key} ».</source>
         <translation>Ongeldige bestandsnaam voor &apos;{key}&apos;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="211"/>
+        <location filename="../../ui/updates_ui.py" line="269"/>
         <source>Nom de fichier invalide.</source>
         <translation>Ongeldige bestandsnaam.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="215"/>
+        <location filename="../../ui/updates_ui.py" line="273"/>
         <source>Le nom du fichier ne correspond pas à la version publiée.</source>
         <translation>De bestandsnaam komt niet overeen met de gepubliceerde versie.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="219"/>
+        <location filename="../../ui/updates_ui.py" line="277"/>
         <source>Deux fichiers publiés portent le même nom.</source>
         <translation>Twee gepubliceerde bestanden hebben dezelfde naam.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="223"/>
+        <location filename="../../ui/updates_ui.py" line="281"/>
         <source>Taille de fichier invalide pour « {key} ».</source>
         <translation>Ongeldige bestandsgrootte voor &apos;{key}&apos;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="227"/>
+        <location filename="../../ui/updates_ui.py" line="285"/>
         <source>Empreinte SHA-256 invalide pour « {key} ».</source>
         <translation>Ongeldige SHA-256-vingerafdruk voor &quot;{key}&quot;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="231"/>
+        <location filename="../../ui/updates_ui.py" line="289"/>
         <source>Version client minimale invalide.</source>
         <translation>Ongeldige minimale clientversie.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="235"/>
+        <location filename="../../ui/updates_ui.py" line="293"/>
         <source>Le tag de release ne correspond pas à la version.</source>
         <translation>De releasetag komt niet overeen met de versie.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="239"/>
+        <location filename="../../ui/updates_ui.py" line="297"/>
         <source>Tag de release invalide.</source>
         <translation>Ongeldige releasetag.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="243"/>
+        <location filename="../../ui/updates_ui.py" line="301"/>
         <source>Une mise à jour manuelle est nécessaire.</source>
         <translation>Een handmatige update is vereist.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="247"/>
+        <location filename="../../ui/updates_ui.py" line="305"/>
         <source>Le certificat HTTPS du serveur n&apos;a pas pu être vérifié. Vérifiez la date de l&apos;ordinateur, puis réessayez.</source>
         <translation>Het HTTPS-certificaat van de server kan niet worden geverifieerd. Controleer de computerdatum en probeer het opnieuw.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="251"/>
+        <location filename="../../ui/updates_ui.py" line="309"/>
         <source>La connexion sécurisée avec le serveur de mises à jour a échoué.</source>
         <translation>Beveiligde verbinding met updateserver mislukt.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="255"/>
+        <location filename="../../ui/updates_ui.py" line="313"/>
         <source>Le nom du serveur de mises à jour n&apos;a pas pu être trouvé (DNS).</source>
         <translation>De naam van de updateserver kan niet worden gevonden (DNS).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="259"/>
+        <location filename="../../ui/updates_ui.py" line="317"/>
         <source>Le serveur de mises à jour ne répond pas (délai dépassé).</source>
         <translation>De updateserver reageert niet (time-out).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="263"/>
+        <location filename="../../ui/updates_ui.py" line="321"/>
         <source>La connexion au serveur de mises à jour a été refusée.</source>
         <translation>De verbinding met de updateserver is geweigerd.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="267"/>
+        <location filename="../../ui/updates_ui.py" line="325"/>
         <source>Le serveur de mises à jour est injoignable ({detail}).</source>
         <translation>De updateserver kan niet worden bereikt ({detail}).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="271"/>
+        <location filename="../../ui/updates_ui.py" line="329"/>
         <source>Le serveur de mises à jour est injoignable.</source>
         <translation>De updateserver is onbereikbaar.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="275"/>
+        <location filename="../../ui/updates_ui.py" line="333"/>
         <source>La redirection de mise à jour a été refusée.</source>
         <translation>Update-omleiding is geweigerd.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="279"/>
+        <location filename="../../ui/updates_ui.py" line="337"/>
         <source>GitHub a refusé la requête de mise à jour (HTTP 403).</source>
         <translation>GitHub heeft een updateverzoek geweigerd (HTTP 403).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="283"/>
+        <location filename="../../ui/updates_ui.py" line="341"/>
         <source>Le serveur de mises à jour ne trouve pas le fichier demandé (HTTP 404).</source>
         <translation>De updateserver kan het gevraagde bestand (HTTP 404) niet vinden.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="287"/>
+        <location filename="../../ui/updates_ui.py" line="345"/>
         <source>Trop de demandes au serveur de mises à jour (HTTP 429). Réessayez plus tard.</source>
         <translation>Te veel verzoeken aan de updateserver (HTTP 429). Probeer het later opnieuw.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="291"/>
+        <location filename="../../ui/updates_ui.py" line="349"/>
         <source>Le serveur de mises à jour a renvoyé une erreur (HTTP {status}).</source>
         <translation>De updateserver heeft een fout geretourneerd (HTTP {status}).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="295"/>
+        <location filename="../../ui/updates_ui.py" line="353"/>
         <source>Réponse HTTP {status}.</source>
         <translation>HTTP-antwoord {status}.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="299"/>
+        <location filename="../../ui/updates_ui.py" line="357"/>
         <source>Réponse de mise à jour incomplète.</source>
         <translation>Onvolledige updatereactie.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="303"/>
-        <location filename="../../ui/updates_ui.py" line="383"/>
+        <location filename="../../ui/updates_ui.py" line="361"/>
+        <location filename="../../ui/updates_ui.py" line="441"/>
         <source>Le serveur a renvoyé un contenu compressé inattendu.</source>
         <translation>De server retourneerde onverwachte gecomprimeerde inhoud.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="307"/>
+        <location filename="../../ui/updates_ui.py" line="365"/>
         <source>Réponse de mise à jour illisible.</source>
         <translation>Onleesbare updatereactie.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="311"/>
+        <location filename="../../ui/updates_ui.py" line="369"/>
         <source>Réponse de mise à jour trop volumineuse.</source>
         <translation>Updatereactie te groot.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="315"/>
+        <location filename="../../ui/updates_ui.py" line="373"/>
         <source>Adresse de mise à jour refusée.</source>
         <translation>Update-adres geweigerd.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="319"/>
+        <location filename="../../ui/updates_ui.py" line="377"/>
         <source>Aucun paquet à télécharger pour cette installation.</source>
         <translation>Er zijn geen pakketten om te downloaden voor deze installatie.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="323"/>
+        <location filename="../../ui/updates_ui.py" line="381"/>
         <source>Taille de paquet invalide.</source>
         <translation>Ongeldige pakketgrootte.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="327"/>
+        <location filename="../../ui/updates_ui.py" line="385"/>
         <source>Nom de paquet invalide.</source>
         <translation>Ongeldige pakketnaam.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="331"/>
+        <location filename="../../ui/updates_ui.py" line="389"/>
         <source>Le paquet ne correspond pas à cette installation.</source>
         <translation>Het pakket komt niet overeen met deze installatie.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="335"/>
+        <location filename="../../ui/updates_ui.py" line="393"/>
         <source>L&apos;adresse de téléchargement ne correspond pas au manifeste.</source>
         <translation>Het downloadadres komt niet overeen met het manifest.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="339"/>
+        <location filename="../../ui/updates_ui.py" line="397"/>
         <source>Téléchargement en pause après plusieurs échecs réseau. Réessayez plus tard ; la reprise continuera.</source>
         <translation>Downloaden onderbroken na meerdere netwerkstoringen. Probeer het later opnieuw; het downloaden wordt hervat.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="343"/>
+        <location filename="../../ui/updates_ui.py" line="401"/>
         <source>Version de cache invalide.</source>
         <translation>Ongeldige cacheversie.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="347"/>
+        <location filename="../../ui/updates_ui.py" line="405"/>
         <source>Le dossier de téléchargement est inaccessible.</source>
         <translation>De downloadmap is niet toegankelijk.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="351"/>
+        <location filename="../../ui/updates_ui.py" line="409"/>
         <source>L&apos;ancien téléchargement ne peut pas être remplacé.</source>
         <translation>De oude download kan niet worden overschreven.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="355"/>
+        <location filename="../../ui/updates_ui.py" line="413"/>
         <source>Le paquet vérifié ne peut pas être installé dans le cache.</source>
         <translation>Het geverifieerde pakket kan niet in de cache worden geïnstalleerd.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="359"/>
+        <location filename="../../ui/updates_ui.py" line="417"/>
         <source>Espace disque insuffisant pour télécharger la mise à jour.</source>
         <translation>Onvoldoende schijfruimte om de update te downloaden.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="363"/>
+        <location filename="../../ui/updates_ui.py" line="421"/>
         <source>L&apos;empreinte SHA-256 du paquet ne correspond pas.</source>
         <translation>De SHA-256-vingerafdruk van het pakket komt niet overeen.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="367"/>
+        <location filename="../../ui/updates_ui.py" line="425"/>
         <source>Téléchargement impossible.</source>
         <translation>Kan niet downloaden.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="371"/>
+        <location filename="../../ui/updates_ui.py" line="429"/>
         <source>Réponse HTTP {status} pendant le téléchargement.</source>
         <translation>HTTP-antwoord {status} tijdens downloaden.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="375"/>
+        <location filename="../../ui/updates_ui.py" line="433"/>
         <source>Téléchargement interrompu par le réseau.</source>
         <translation>Download onderbroken door netwerk.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="379"/>
+        <location filename="../../ui/updates_ui.py" line="437"/>
         <source>Le fichier de mise à jour ne peut pas être écrit.</source>
         <translation>Het updatebestand kan niet worden geschreven.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="435"/>
+        <location filename="../../ui/updates_ui.py" line="493"/>
         <source>Le catalogue de mise à jour est trop ancien.</source>
         <translation>De updatecatalogus is te oud.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="439"/>
+        <location filename="../../ui/updates_ui.py" line="497"/>
         <source>Le catalogue de mise à jour est daté dans le futur.</source>
         <translation>De updatecatalogus is in de toekomst gedateerd.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="443"/>
+        <location filename="../../ui/updates_ui.py" line="501"/>
         <source>Le manifeste ne correspond pas au catalogue signé.</source>
         <translation>Het manifest komt niet overeen met de ondertekende catalogus.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="447"/>
+        <location filename="../../ui/updates_ui.py" line="505"/>
         <source>Le catalogue de mise à jour est introuvable sur la release.</source>
         <translation>De updatecatalogus is niet gevonden in de release.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="451"/>
+        <location filename="../../ui/updates_ui.py" line="509"/>
         <source>Catalogue de mise à jour non configuré.</source>
         <translation>Updatecatalogus is niet geconfigureerd.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="455"/>
+        <location filename="../../ui/updates_ui.py" line="513"/>
         <source>La liste des anciennes versions est illisible.</source>
         <translation>De lijst met oudere versies is onleesbaar.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="459"/>
+        <location filename="../../ui/updates_ui.py" line="517"/>
         <source>Aucun paquet n&apos;est proposé pour cette version et cette installation.</source>
         <translation>Er wordt geen pakket aangeboden voor deze versie en deze installatie.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="463"/>
+        <location filename="../../ui/updates_ui.py" line="521"/>
         <source>Cette version n&apos;est pas plus ancienne que la version installée.</source>
         <translation>Deze versie is niet ouder dan de geïnstalleerde versie.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="467"/>
+        <location filename="../../ui/updates_ui.py" line="525"/>
         <source>Le paquet de mise à jour est invalide ou a changé.</source>
         <translation>Het updatepakket is ongeldig of gewijzigd.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="471"/>
+        <location filename="../../ui/updates_ui.py" line="529"/>
         <source>La copie de mise à jour ne peut pas être écrite.</source>
         <translation>De updatekopie kan niet worden geschreven.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="475"/>
+        <location filename="../../ui/updates_ui.py" line="533"/>
         <source>L&apos;installation actuelle d&apos;Azimut est introuvable.</source>
         <translation>De huidige Azimut-installatie is niet gevonden.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="479"/>
+        <location filename="../../ui/updates_ui.py" line="537"/>
         <source>L&apos;installation actuelle d&apos;Azimut n&apos;est pas valide.</source>
         <translation>De huidige Azimut-installatie is niet geldig.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="487"/>
+        <location filename="../../ui/updates_ui.py" line="545"/>
         <source>Le fichier installé ne correspond pas au paquet vérifié.</source>
         <translation>Het geïnstalleerde bestand komt niet overeen met het geverifieerde pakket.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="491"/>
+        <location filename="../../ui/updates_ui.py" line="549"/>
         <source>L&apos;ancienne installation ne peut pas être sauvegardée.</source>
         <translation>De vorige installatie kan niet worden geback-upt.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="495"/>
+        <location filename="../../ui/updates_ui.py" line="553"/>
         <source>Le nouveau fichier ne peut pas être installé.</source>
         <translation>Het nieuwe bestand kan niet worden geïnstalleerd.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="499"/>
+        <location filename="../../ui/updates_ui.py" line="557"/>
         <source>L&apos;archive de mise à jour est illisible ou invalide.</source>
         <translation>Het updatearchief is onleesbaar of ongeldig.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="503"/>
+        <location filename="../../ui/updates_ui.py" line="561"/>
         <source>Un outil nécessaire à l&apos;installation est introuvable.</source>
         <translation>Een hulpmiddel dat nodig is voor de installatie is niet gevonden.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="507"/>
+        <location filename="../../ui/updates_ui.py" line="565"/>
         <source>Impossible de vérifier la version du nouveau paquet.</source>
         <translation>De versie van het nieuwe pakket kon niet worden geverifieerd.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="511"/>
+        <location filename="../../ui/updates_ui.py" line="569"/>
         <source>La version du nouveau paquet ne correspond pas.</source>
         <translation>De versie van het nieuwe pakket komt niet overeen.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="515"/>
+        <location filename="../../ui/updates_ui.py" line="573"/>
         <source>La signature du paquet de mise à jour est invalide.</source>
         <translation>De handtekening van het updatepakket is ongeldig.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="519"/>
+        <location filename="../../ui/updates_ui.py" line="577"/>
         <source>Le gestionnaire de paquets requis est introuvable.</source>
         <translation>De vereiste pakketbeheerder is niet gevonden.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="523"/>
+        <location filename="../../ui/updates_ui.py" line="581"/>
         <source>La demande d&apos;autorisation administrateur n&apos;a pas pu s&apos;afficher.</source>
         <translation>De aanvraag voor beheerdersautorisatie kon niet worden weergegeven.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="527"/>
+        <location filename="../../ui/updates_ui.py" line="585"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>De beheerdersautorisatie is geweigerd of geannuleerd.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="531"/>
+        <location filename="../../ui/updates_ui.py" line="589"/>
         <source>Le gestionnaire de paquets n&apos;a pas terminé dans le délai imparti.</source>
         <translation>De pakketbeheerder is niet binnen de tijdslimiet klaar.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="535"/>
+        <location filename="../../ui/updates_ui.py" line="593"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu installer la mise à jour.</source>
         <translation>De pakketbeheerder kon de update niet installeren.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="539"/>
+        <location filename="../../ui/updates_ui.py" line="597"/>
         <source>La mise à jour est installée, mais Azimut n&apos;a pas pu redémarrer.</source>
         <translation>De update is geïnstalleerd, maar Azimut kon niet opnieuw worden gestart.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="483"/>
+        <location filename="../../ui/updates_ui.py" line="541"/>
         <source>Le dossier d&apos;installation n&apos;est pas accessible en écriture.</source>
         <translation>De installatiemap is niet beschrijfbaar.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="134"/>
+        <location filename="../../ui/updates_ui.py" line="192"/>
         <source>Catalogue de mise à jour invalide.</source>
         <translation>Ongeldige updatecatalogus.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="135"/>
+        <location filename="../../ui/updates_ui.py" line="193"/>
         <source>La mise à jour n&apos;a pas pu être installée.</source>
         <translation>De update kon niet worden geïnstalleerd.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="387"/>
+        <location filename="../../ui/updates_ui.py" line="445"/>
         <source>Contenu de mise à jour illisible.</source>
         <translation>Onleesbare update-inhoud.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="391"/>
+        <location filename="../../ui/updates_ui.py" line="449"/>
         <source>Le paquet reçu dépasse la taille annoncée.</source>
         <translation>Het ontvangen pakket overschrijdt de aangekondigde grootte.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="395"/>
+        <location filename="../../ui/updates_ui.py" line="453"/>
         <source>Le fichier de mise à jour n&apos;a pas pu être finalisé.</source>
         <translation>Het updatebestand kon niet worden voltooid.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="399"/>
+        <location filename="../../ui/updates_ui.py" line="457"/>
         <source>Le fichier de mise à jour est introuvable.</source>
         <translation>Het updatebestand kon niet worden gevonden.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="403"/>
+        <location filename="../../ui/updates_ui.py" line="461"/>
         <source>Téléchargement incomplet ; reprise en cours.</source>
         <translation>Onvolledige download; herstel gaande.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="407"/>
+        <location filename="../../ui/updates_ui.py" line="465"/>
         <source>Le paquet téléchargé n&apos;a pas la taille annoncée.</source>
         <translation>Het gedownloade pakket heeft niet het geadverteerde formaat.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="411"/>
+        <location filename="../../ui/updates_ui.py" line="469"/>
         <source>Le paquet téléchargé ne peut pas être relu.</source>
         <translation>Het gedownloade pakket kan niet opnieuw worden afgespeeld.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="415"/>
+        <location filename="../../ui/updates_ui.py" line="473"/>
         <source>Le téléchargement n&apos;a pas pu reprendre.</source>
         <translation>Het downloaden kon niet worden hervat.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="419"/>
+        <location filename="../../ui/updates_ui.py" line="477"/>
         <source>Téléchargement annulé.</source>
         <translation>Downloaden geannuleerd.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="423"/>
+        <location filename="../../ui/updates_ui.py" line="481"/>
         <source>Le verrou du cache de mise à jour est inaccessible.</source>
         <translation>De update-cachevergrendeling is niet toegankelijk.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="427"/>
+        <location filename="../../ui/updates_ui.py" line="485"/>
         <source>Le verrou du cache de mise à jour est indisponible.</source>
         <translation>De updatecachevergrendeling is niet beschikbaar.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="431"/>
+        <location filename="../../ui/updates_ui.py" line="489"/>
         <source>Un autre téléchargement de cette version est déjà en cours.</source>
         <translation>Een andere download van deze versie is al bezig.</translation>
     </message>

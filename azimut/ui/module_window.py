@@ -47,7 +47,7 @@ from azimut.ui.glass import AuroraWindowMixin, GlassFrame, LiquidButton
 from azimut.ui.help_popover import HelpPopover
 from azimut.ui.notification import notify_window
 from azimut.ui.preferences_dialog import PreferencesDialog, source_labels
-from azimut.ui.updates_ui import UpdateController, ensure_update_controller
+from azimut.ui.updates_ui import UpdateController, ensure_update_controller, run_pending_update_on_close
 from azimut.ui.theme import (
     FILLED_BUTTON_KINDS, ThemeManager, busy_cursor, connect_theme, ink_on, repolish, scaled, token,
 )
@@ -413,7 +413,7 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
         quit_action = app_menu.addAction(self.tr("Quitter"))
         quit_action.setMenuRole(QAction.MenuRole.QuitRole)
         quit_action.setShortcut(QKeySequence.StandardKey.Quit)
-        quit_action.triggered.connect(lambda: QApplication.quit())
+        quit_action.triggered.connect(self.close)
 
         file_menu = bar.addMenu(self.tr("Fichier"))
         add_files = file_menu.addAction(self.tr("Ajouter des fichiers…"))
@@ -1490,6 +1490,16 @@ class ModuleWindow(AuroraWindowMixin, QMainWindow):
                 log_panel.append_log("WARN", self.tr("Fermeture reportée : le traitement doit s'arrêter."))
             event.ignore()
             return
+        if not getattr(self, "_embedded", False):
+            # Module lancé seul : la fermeture d'Azimut installe la mise à jour programmée.
+            try:
+                service = self._ensure_update_controller().service
+            except Exception:
+                log.debug("Service de mise à jour indisponible à la fermeture", exc_info=True)
+                service = None
+            if service is not None and not run_pending_update_on_close(self, service):
+                event.ignore()
+                return
         morph = getattr(self, "_action_morph", None)
         if morph is not None:
             morph.stop()

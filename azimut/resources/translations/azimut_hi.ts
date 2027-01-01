@@ -135,52 +135,52 @@
     <name>AtlasWindow</name>
     <message>
         <location filename="../../launcher/atlas_window.py" line="114"/>
-        <location filename="../../launcher/atlas_window.py" line="328"/>
-        <location filename="../../launcher/atlas_window.py" line="383"/>
+        <location filename="../../launcher/atlas_window.py" line="330"/>
+        <location filename="../../launcher/atlas_window.py" line="385"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="203"/>
+        <location filename="../../launcher/atlas_window.py" line="205"/>
         <source>Ouvrez un module, ou déposez-y des fichiers ou des dossiers.</source>
         <translation>कोई मॉड्यूल खोलें, या उस पर फ़ाइलें या फ़ोल्डर छोड़ें।</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="263"/>
-        <location filename="../../launcher/atlas_window.py" line="403"/>
+        <location filename="../../launcher/atlas_window.py" line="265"/>
+        <location filename="../../launcher/atlas_window.py" line="405"/>
         <source>Tous les outils</source>
         <translation>सभी उपकरण</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="339"/>
+        <location filename="../../launcher/atlas_window.py" line="341"/>
         <location filename="../../launcher/welcome_dialog.py" line="1435"/>
         <source>Version {version}</source>
         <translation>संस्करण {version}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="585"/>
+        <location filename="../../launcher/atlas_window.py" line="587"/>
         <source>Conseils</source>
         <translation>टिप्स</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="387"/>
-        <location filename="../../launcher/atlas_window.py" line="580"/>
+        <location filename="../../launcher/atlas_window.py" line="389"/>
+        <location filename="../../launcher/atlas_window.py" line="582"/>
         <source>Préférences…</source>
         <translation>प्राथमिकताएँ…</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="582"/>
+        <location filename="../../launcher/atlas_window.py" line="584"/>
         <source>Outils</source>
         <translation>उपकरण</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="582"/>
+        <location filename="../../launcher/atlas_window.py" line="584"/>
         <source>Afficher les outils Azimut</source>
         <translation>Azimut उपकरण दिखाएँ</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="405"/>
-        <location filename="../../launcher/atlas_window.py" line="583"/>
+        <location filename="../../launcher/atlas_window.py" line="407"/>
+        <location filename="../../launcher/atlas_window.py" line="585"/>
         <source>Journaux et historique</source>
         <translation>लॉग और इतिहास</translation>
     </message>
@@ -190,88 +190,88 @@
         <translation>यह मॉड्यूल लोड नहीं किया जा सका.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="256"/>
+        <location filename="../../launcher/atlas_window.py" line="258"/>
         <source>Maj+clic ou Maj+flèches : sélectionner plusieurs onglets. Suppr : fermer l&apos;onglet actif ou la sélection. Glissez un onglet sélectionné pour déplacer le groupe.</source>
         <translation>Shift+क्लिक या Shift+तीर: एकाधिक टैब चुनें। हटाएँ: सक्रिय टैब या चयन बंद करें। समूह को स्थानांतरित करने के लिए चयनित टैब को खींचें।</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="337"/>
+        <location filename="../../launcher/atlas_window.py" line="339"/>
         <source>Le couteau suisse pour convertir, dédoublonner et ranger vos médias</source>
         <translation>आपके मीडिया को परिवर्तित करने, डुप्लिकेट बनाने और संग्रहीत करने के लिए स्विस सेना चाकू</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="384"/>
-        <location filename="../../launcher/atlas_window.py" line="447"/>
+        <location filename="../../launcher/atlas_window.py" line="386"/>
+        <location filename="../../launcher/atlas_window.py" line="449"/>
         <source>À propos d&apos;Azimut</source>
         <translation>अज़ीमुत के बारे में</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="392"/>
+        <location filename="../../launcher/atlas_window.py" line="394"/>
         <source>Quitter</source>
         <translation>छोड़ जाना</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="397"/>
+        <location filename="../../launcher/atlas_window.py" line="399"/>
         <source>Fichier</source>
         <translation>फ़ाइल</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="398"/>
+        <location filename="../../launcher/atlas_window.py" line="400"/>
         <source>Fermer la fenêtre</source>
         <translation>विंडो बंद</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="402"/>
+        <location filename="../../launcher/atlas_window.py" line="404"/>
         <source>Présentation</source>
         <translation>प्रस्तुति</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="408"/>
+        <location filename="../../launcher/atlas_window.py" line="410"/>
         <source>Conseils de démarrage…</source>
         <translation>आरंभ करने संबंधी युक्तियाँ…</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="410"/>
+        <location filename="../../launcher/atlas_window.py" line="412"/>
         <source>Basculer entre thème sombre et clair</source>
         <translation>गहरे और हल्के थीम के बीच स्विच करें</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="414"/>
+        <location filename="../../launcher/atlas_window.py" line="416"/>
         <source>Agrandir le texte</source>
         <translation>पाठ बड़ा करें</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="417"/>
+        <location filename="../../launcher/atlas_window.py" line="419"/>
         <source>Réduire le texte</source>
         <translation>पाठ कम करें</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="421"/>
+        <location filename="../../launcher/atlas_window.py" line="423"/>
         <source>Fenêtre</source>
         <translation>खिड़की</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="422"/>
+        <location filename="../../launcher/atlas_window.py" line="424"/>
         <source>Réduire</source>
         <translation>कम करना</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="425"/>
+        <location filename="../../launcher/atlas_window.py" line="427"/>
         <source>Zoom</source>
         <translation>ज़ूम</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="429"/>
+        <location filename="../../launcher/atlas_window.py" line="431"/>
         <source>Aide</source>
         <translation>मदद</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="430"/>
+        <location filename="../../launcher/atlas_window.py" line="432"/>
         <source>Vérifier les mises à jour…</source>
         <translation>अद्यतन के लिए जाँच…</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="433"/>
+        <location filename="../../launcher/atlas_window.py" line="435"/>
         <source>Conseils de démarrage</source>
         <translation>आरंभ करने संबंधी युक्तियाँ</translation>
     </message>
@@ -281,57 +281,57 @@
         <translation>आपके मीडिया के लिए स्विस सेना चाकू</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="571"/>
+        <location filename="../../launcher/atlas_window.py" line="573"/>
         <source>Navigation d&apos;Azimut</source>
         <translation>अज़ीमुथ नेविगेशन</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="584"/>
+        <location filename="../../launcher/atlas_window.py" line="586"/>
         <source>Afficher l&apos;historique, le journal et les binaires</source>
         <translation>इतिहास, लॉग और बायनेरिज़ दिखाएँ</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="586"/>
+        <location filename="../../launcher/atlas_window.py" line="588"/>
         <source>Afficher l&apos;ordre conseillé pour traiter un export Google Photos</source>
         <translation>Google फ़ोटो निर्यात को संसाधित करने के लिए अनुशंसित आदेश दिखाएं</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="588"/>
+        <location filename="../../launcher/atlas_window.py" line="590"/>
         <source>Apparence, langue et outils externes</source>
         <translation>रूप, भाषा और बाह्य उपकरण</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="642"/>
+        <location filename="../../launcher/atlas_window.py" line="644"/>
         <source>Aucun module disponible.</source>
         <translation>कोई मॉड्यूल उपलब्ध नहीं है.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="960"/>
+        <location filename="../../launcher/atlas_window.py" line="962"/>
         <source>Binaire(s) requis introuvable(s) : {list}. Indiquez leur chemin dans « Préférences… » ou déposez-les dans le dossier bin/.</source>
         <translation>आवश्यक बाइनरी नहीं मिली: {list}. &quot;प्राथमिकताएँ...&quot; में उनका पथ इंगित करें या उन्हें बिन/फ़ोल्डर में छोड़ दें।</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1007"/>
+        <location filename="../../launcher/atlas_window.py" line="1009"/>
         <source>Merci !</source>
         <translation>धन्यवाद !</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1196"/>
+        <location filename="../../launcher/atlas_window.py" line="1198"/>
         <source>Fermer les {count} onglets sélectionnés</source>
         <translation>{count} चयनित टैब बंद करें</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1198"/>
+        <location filename="../../launcher/atlas_window.py" line="1200"/>
         <source>Fermer l&apos;onglet</source>
         <translation>टैब बंद करें</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1208"/>
+        <location filename="../../launcher/atlas_window.py" line="1210"/>
         <source>{count} onglets sélectionnés — glissez pour les déplacer, Suppr pour les fermer.</source>
         <translation>{count} चयनित टैब - उन्हें स्थानांतरित करने के लिए खींचें, उन्हें बंद करने के लिए हटाएं।</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1355"/>
+        <location filename="../../launcher/atlas_window.py" line="1357"/>
         <source>Impossible d&apos;ouvrir {name}.
 
 {message}</source>
@@ -340,54 +340,54 @@
 {message}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1390"/>
+        <location filename="../../launcher/atlas_window.py" line="1392"/>
         <source>Les fichiers n&apos;ont pas pu être transmis au module.</source>
         <translation>फ़ाइलें मॉड्यूल में प्रेषित नहीं की जा सकीं.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1511"/>
+        <location filename="../../launcher/atlas_window.py" line="1513"/>
         <source>Relance impossible</source>
         <translation>पुनरारंभ विफल रहा</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1512"/>
+        <location filename="../../launcher/atlas_window.py" line="1514"/>
         <source>Azimut n&apos;a pas pu être relancé automatiquement. Fermez puis rouvrez l&apos;application.</source>
         <translation>अज़ीमुत को स्वचालित रूप से पुनः प्रारंभ नहीं किया जा सका. एप्लिकेशन को बंद करें और दोबारा खोलें.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1532"/>
+        <location filename="../../launcher/atlas_window.py" line="1534"/>
         <source>Traitements en cours</source>
         <translation>कार्य प्रगति पर हैं</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1533"/>
+        <location filename="../../launcher/atlas_window.py" line="1535"/>
         <source>Traitement en cours dans :
 {modules}</source>
         <translation>में चल रहा है:
 {modules}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1536"/>
+        <location filename="../../launcher/atlas_window.py" line="1538"/>
         <source>Fermer ces onglets interrompra les traitements en cours.</source>
         <translation>इन टैब को बंद करने से वर्तमान प्रसंस्करण बाधित हो जाएगा।</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1538"/>
+        <location filename="../../launcher/atlas_window.py" line="1540"/>
         <source>Fermer cet onglet interrompra le traitement en cours.</source>
         <translation>इस टैब को बंद करने से चल रहा कार्य रुक जाएगा।</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1540"/>
+        <location filename="../../launcher/atlas_window.py" line="1542"/>
         <source>Fermer Azimut interrompra les traitements en cours.</source>
         <translation>Azimut को बंद करने से चल रहे कार्य बंद हो जायेंगे।</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1542"/>
+        <location filename="../../launcher/atlas_window.py" line="1544"/>
         <source>Fermer quand même</source>
         <translation>फिर भी बंद करें</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1543"/>
+        <location filename="../../launcher/atlas_window.py" line="1545"/>
         <source>Annuler</source>
         <translation>रद्द करें</translation>
     </message>
@@ -3672,48 +3672,48 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>OlderVersionsDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1597"/>
+        <location filename="../../ui/updates_ui.py" line="1929"/>
         <source>Choisissez une version antérieure à celle qui est installée.</source>
         <translation>स्थापित संस्करण से पुराना संस्करण चुनें।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1601"/>
-        <location filename="../../ui/updates_ui.py" line="1656"/>
+        <location filename="../../ui/updates_ui.py" line="1933"/>
+        <location filename="../../ui/updates_ui.py" line="1988"/>
         <source>Chargement des anciennes versions…</source>
         <translation>पुराने संस्करण लोड हो रहे हैं…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1607"/>
+        <location filename="../../ui/updates_ui.py" line="1939"/>
         <source>Version à installer</source>
         <translation>स्थापित करने वाला संस्करण</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1620"/>
+        <location filename="../../ui/updates_ui.py" line="1952"/>
         <source>Réessayer</source>
         <translation>फिर कोशिश करें</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1627"/>
+        <location filename="../../ui/updates_ui.py" line="1959"/>
         <source>Installer cette version</source>
         <translation>यह संस्करण स्थापित करें</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1681"/>
+        <location filename="../../ui/updates_ui.py" line="2013"/>
         <source>Aucune version plus ancienne n&apos;est publiée.</source>
         <translation>कोई पुराना संस्करण प्रकाशित नहीं है।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1702"/>
+        <location filename="../../ui/updates_ui.py" line="2034"/>
         <source>Impossible de charger les anciennes versions : {message}</source>
         <translation>पुराने संस्करण लोड नहीं हो सके: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1723"/>
+        <location filename="../../ui/updates_ui.py" line="2055"/>
         <source>Vérification de la version…</source>
         <translation>संस्करण की जाँच हो रही है…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1750"/>
+        <location filename="../../ui/updates_ui.py" line="2082"/>
         <source>Impossible de vérifier cette version : {message}</source>
         <translation>इस संस्करण की जाँच नहीं हो सकी: {message}</translation>
     </message>
@@ -3878,7 +3878,7 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>✔{source}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1263"/>
+        <location filename="../../ui/preferences_dialog.py" line="1351"/>
         <source>Préférences</source>
         <translation>प्राथमिकताएँ</translation>
     </message>
@@ -3886,12 +3886,12 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PreferencesPage</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="730"/>
+        <location filename="../../ui/preferences_dialog.py" line="743"/>
         <source>… non vérifié</source>
         <translation>…सत्यापित नहीं है</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="856"/>
+        <location filename="../../ui/preferences_dialog.py" line="869"/>
         <source>Détection en cours…</source>
         <translation>पता लगाया जा रहा है...</translation>
     </message>
@@ -4104,86 +4104,86 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>जब तक यहां कोई विकल्प नहीं बदला जाता है, तब तक यह उपलब्ध होने पर सिस्टम की पहुंच सेटिंग का पालन करता है।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="329"/>
+        <location filename="../../ui/preferences_dialog.py" line="342"/>
         <source>Retire Azimut de cet ordinateur (paquet, AppImage, archive, Windows, macOS ou Microsoft Store). Vos préférences, votre historique et vos fichiers ne sont pas supprimés.</source>
         <translation>Azimut को इस कंप्यूटर से हटाएँ (पैकेज, AppImage, संग्रह, Windows, macOS या Microsoft Store)। आपकी प्राथमिकताएँ, इतिहास और फ़ाइलें नहीं मिटाई जाएँगी।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="342"/>
-        <location filename="../../ui/preferences_dialog.py" line="363"/>
+        <location filename="../../ui/preferences_dialog.py" line="355"/>
+        <location filename="../../ui/preferences_dialog.py" line="376"/>
         <source>Langue</source>
         <translation>भाषा</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1357"/>
-        <location filename="../../ui/preferences_dialog.py" line="348"/>
+        <location filename="../../ui/preferences_dialog.py" line="361"/>
         <source>Langue de l&apos;interface</source>
         <translation>इंटरफ़ेस भाषा</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="354"/>
+        <location filename="../../ui/preferences_dialog.py" line="367"/>
         <source>« Automatique » suit la langue du système. Les langues marquées « traduction à venir » n&apos;ont pas encore de catalogue : l&apos;anglais, puis le français, sont utilisés. Le changement prend effet au prochain démarrage d&apos;Azimut.</source>
         <translation>&quot;स्वचालित&quot; सिस्टम भाषा का अनुसरण करता है। &quot;भविष्य के अनुवाद&quot; के रूप में चिह्नित भाषाओं में अभी तक कोई कैटलॉग नहीं है: अंग्रेजी, फिर फ्रेंच का उपयोग किया जाता है। अगली बार जब आप अज़ीमुत शुरू करेंगे तो परिवर्तन प्रभावी हो जाएगा।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="367"/>
-        <location filename="../../ui/preferences_dialog.py" line="422"/>
+        <location filename="../../ui/preferences_dialog.py" line="380"/>
+        <location filename="../../ui/preferences_dialog.py" line="435"/>
         <source>Outils externes</source>
         <translation>बाहरी उपकरण</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="369"/>
+        <location filename="../../ui/preferences_dialog.py" line="382"/>
         <source>Un exemplaire embarqué est utilisé en priorité ; sinon le chemin saisi, puis le PATH du système. Les changements sont enregistrés avec « Enregistrer ».</source>
         <translation>ऑनबोर्ड प्रतिलिपि को प्राथमिकता के रूप में उपयोग किया जाता है; अन्यथा पथ दर्ज किया गया, तो सिस्टम पथ। परिवर्तन &quot;सहेजें&quot; के साथ सहेजे जाते हैं।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="386"/>
+        <location filename="../../ui/preferences_dialog.py" line="399"/>
         <source>Tous les fichiers (*)</source>
         <translation>सभी फाइलें (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="377"/>
-        <location filename="../../ui/preferences_dialog.py" line="858"/>
+        <location filename="../../ui/preferences_dialog.py" line="390"/>
+        <location filename="../../ui/preferences_dialog.py" line="871"/>
         <source>Détecter</source>
         <translation>पता लगाना</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="455"/>
-        <location filename="../../ui/preferences_dialog.py" line="1215"/>
+        <location filename="../../ui/preferences_dialog.py" line="468"/>
+        <location filename="../../ui/preferences_dialog.py" line="1303"/>
         <source>Préférences enregistrées.</source>
         <translation>प्राथमिकताएँ सहेजी गईं.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="460"/>
+        <location filename="../../ui/preferences_dialog.py" line="473"/>
         <source>Annuler</source>
         <translation>रद्द करना</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="464"/>
-        <location filename="../../ui/preferences_dialog.py" line="671"/>
+        <location filename="../../ui/preferences_dialog.py" line="477"/>
+        <location filename="../../ui/preferences_dialog.py" line="684"/>
         <source>Enregistrer</source>
         <translation>बचाना</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1450"/>
         <location filename="../../launcher/welcome_dialog.py" line="1479"/>
-        <location filename="../../ui/preferences_dialog.py" line="600"/>
+        <location filename="../../ui/preferences_dialog.py" line="613"/>
         <source>Automatique (système)</source>
         <translation>स्वचालित (प्रणाली)</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1482"/>
-        <location filename="../../ui/preferences_dialog.py" line="601"/>
+        <location filename="../../ui/preferences_dialog.py" line="614"/>
         <source>Suit la langue de l&apos;interface du système.</source>
         <translation>सिस्टम इंटरफ़ेस भाषा का अनुसरण करता है.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="609"/>
+        <location filename="../../ui/preferences_dialog.py" line="622"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: कैटलॉग आएगा, अंग्रेजी और फिर फ्रेंच पर वापस आएगा।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="671"/>
+        <location filename="../../ui/preferences_dialog.py" line="684"/>
         <source>Enregistrer et relancer</source>
         <translation>सहेजें और पुनः आरंभ करें</translation>
     </message>
@@ -4220,8 +4220,8 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="286"/>
-        <location filename="../../ui/preferences_dialog.py" line="338"/>
-        <location filename="../../ui/preferences_dialog.py" line="1005"/>
+        <location filename="../../ui/preferences_dialog.py" line="351"/>
+        <location filename="../../ui/preferences_dialog.py" line="1092"/>
         <source>Mises à jour</source>
         <translation>अपडेट</translation>
     </message>
@@ -4246,187 +4246,187 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>अब जांचें</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="304"/>
+        <location filename="../../ui/preferences_dialog.py" line="317"/>
         <source>Choisir une ancienne version…</source>
         <translation>पुराना संस्करण चुनें…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="324"/>
+        <location filename="../../ui/preferences_dialog.py" line="337"/>
         <source>Désinstaller Azimut…</source>
         <translation>Azimut को अनइंस्टॉल करें…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="674"/>
+        <location filename="../../ui/preferences_dialog.py" line="687"/>
         <source>Enregistre les préférences et redémarre Azimut pour les appliquer.</source>
         <translation>प्राथमिकताओं को सहेजता है और उन्हें लागू करने के लिए Azimut को पुनरारंभ करता है।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="753"/>
+        <location filename="../../ui/preferences_dialog.py" line="766"/>
         <source>… vérification</source>
         <translation>...सत्यापन</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="754"/>
+        <location filename="../../ui/preferences_dialog.py" line="767"/>
         <source>Exécution du binaire saisi pour lire sa version.</source>
         <translation>इसके संस्करण को पढ़ने के लिए दर्ज बाइनरी को निष्पादित करना।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="803"/>
+        <location filename="../../ui/preferences_dialog.py" line="816"/>
         <source>✔ saisi</source>
         <translation>✔ दर्ज किया गया</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="804"/>
+        <location filename="../../ui/preferences_dialog.py" line="817"/>
         <source>Chemin saisi, pas encore enregistré.</source>
         <translation>पथ प्रविष्ट हुआ, अभी तक सहेजा नहीं गया।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="806"/>
+        <location filename="../../ui/preferences_dialog.py" line="819"/>
         <source>✖ chemin saisi inutilisable</source>
         <translation>✖ प्रविष्ट पथ अनुपयोगी</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="807"/>
+        <location filename="../../ui/preferences_dialog.py" line="820"/>
         <source>Le fichier saisi n&apos;a pas pu être exécuté.</source>
         <translation>दर्ज की गई फ़ाइल निष्पादित नहीं की जा सकी.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="868"/>
+        <location filename="../../ui/preferences_dialog.py" line="881"/>
         <source>✖ détection impossible</source>
         <translation>✖ पता लगाना असंभव</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="869"/>
+        <location filename="../../ui/preferences_dialog.py" line="882"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>पता लगाना विफल रहा (लॉग देखें)।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1006"/>
+        <location filename="../../ui/preferences_dialog.py" line="1093"/>
         <source>Les anciennes versions ne sont pas proposées pour cette installation.</source>
         <translation>इस स्थापना के लिए पुराने संस्करण नहीं दिए जाते।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1026"/>
+        <location filename="../../ui/preferences_dialog.py" line="1114"/>
         <source>Le gestionnaire de paquets requis ou l&apos;autorisation administrateur est indisponible. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>आवश्यक पैकेज मैनेजर या व्यवस्थापक अनुमति उपलब्ध नहीं है। अपने पैकेज मैनेजर से Azimut को अनइंस्टॉल करें।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1028"/>
+        <location filename="../../ui/preferences_dialog.py" line="1116"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu désinstaller Azimut.</source>
         <translation>पैकेज मैनेजर Azimut को अनइंस्टॉल नहीं कर सका।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1031"/>
+        <location filename="../../ui/preferences_dialog.py" line="1119"/>
         <source>La désinstallation automatique n&apos;est pas disponible pour cette installation. Supprimez Azimut avec l&apos;outil prévu par votre système ou manuellement.</source>
         <translation>इस इंस्टॉलेशन के लिए स्वचालित अनइंस्टॉलेशन उपलब्ध नहीं है। Azimut को अपने सिस्टम के उपकरण से या मैन्युअल रूप से हटाएँ।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1036"/>
+        <location filename="../../ui/preferences_dialog.py" line="1124"/>
         <source>Azimut se trouve dans un dossier non modifiable par votre compte. Supprimez-le avec les droits administrateur.</source>
         <translation>Azimut एक ऐसे फ़ोल्डर में है जिसे आपका खाता संशोधित नहीं कर सकता। इसे व्यवस्थापक अधिकारों के साथ हटाएँ।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1034"/>
+        <location filename="../../ui/preferences_dialog.py" line="1122"/>
         <source>L&apos;emplacement de l&apos;installation n&apos;a pas pu être vérifié. Supprimez Azimut manuellement.</source>
         <translation>इंस्टॉलेशन का स्थान सत्यापित नहीं किया जा सका। Azimut को मैन्युअल रूप से हटाएँ।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1039"/>
+        <location filename="../../ui/preferences_dialog.py" line="1127"/>
         <source>Le paquet système de cette installation n&apos;a pas pu être identifié. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>इस इंस्टॉलेशन का सिस्टम पैकेज पहचाना नहीं जा सका। अपने पैकेज मैनेजर से Azimut को अनइंस्टॉल करें।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1044"/>
+        <location filename="../../ui/preferences_dialog.py" line="1132"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>व्यवस्थापक अनुमति अस्वीकृत या रद्द कर दी गई।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1046"/>
+        <location filename="../../ui/preferences_dialog.py" line="1134"/>
         <source>La désinstallation a dépassé le délai imparti.</source>
         <translation>अनइंस्टॉलेशन ने समय-सीमा पार कर ली।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1050"/>
+        <location filename="../../ui/preferences_dialog.py" line="1138"/>
         <source>Azimut est installé depuis le Microsoft Store : désinstallez-le dans Paramètres → Applications.</source>
         <translation>Azimut Microsoft Store से इंस्टॉल है: इसे सेटिंग्स → ऐप्स में अनइंस्टॉल करें।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1057"/>
+        <location filename="../../ui/preferences_dialog.py" line="1145"/>
         <source>La désinstallation a échoué.</source>
         <translation>अनइंस्टॉलेशन विफल रहा।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1089"/>
-        <location filename="../../ui/preferences_dialog.py" line="1105"/>
-        <location filename="../../ui/preferences_dialog.py" line="1129"/>
-        <location filename="../../ui/preferences_dialog.py" line="1140"/>
-        <location filename="../../ui/preferences_dialog.py" line="1147"/>
-        <location filename="../../ui/preferences_dialog.py" line="1153"/>
+        <location filename="../../ui/preferences_dialog.py" line="1177"/>
+        <location filename="../../ui/preferences_dialog.py" line="1193"/>
+        <location filename="../../ui/preferences_dialog.py" line="1217"/>
+        <location filename="../../ui/preferences_dialog.py" line="1228"/>
+        <location filename="../../ui/preferences_dialog.py" line="1235"/>
+        <location filename="../../ui/preferences_dialog.py" line="1241"/>
         <source>Désinstaller Azimut</source>
         <translation>Azimut को अनइंस्टॉल करें</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1090"/>
+        <location filename="../../ui/preferences_dialog.py" line="1178"/>
         <source>Un traitement est en cours. Terminez-le avant de désinstaller Azimut.</source>
         <translation>एक कार्य चल रहा है। Azimut को अनइंस्टॉल करने से पहले उसे पूरा करें।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1109"/>
+        <location filename="../../ui/preferences_dialog.py" line="1197"/>
         <source>Désinstaller le paquet « {package} » avec le gestionnaire de paquets de votre système ? Une autorisation administrateur sera demandée. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>अपने सिस्टम के पैकेज मैनेजर से « {package} » पैकेज को अनइंस्टॉल करें? व्यवस्थापक अनुमति माँगी जाएगी। आपकी प्राथमिकताएँ और फ़ाइलें नहीं मिटाई जाएँगी।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1114"/>
+        <location filename="../../ui/preferences_dialog.py" line="1202"/>
         <source>Supprimer le fichier AppImage « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>AppImage फ़ाइल « {path} » को हटाएँ? आपकी प्राथमिकताएँ और फ़ाइलें नहीं मिटाई जाएँगी।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1118"/>
+        <location filename="../../ui/preferences_dialog.py" line="1206"/>
         <source>Lancer le désinstalleur Windows d&apos;Azimut ? Azimut va se fermer. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Azimut का Windows अनइंस्टॉलर लॉन्च करें? Azimut बंद हो जाएगा। आपकी प्राथमिकताएँ और फ़ाइलें नहीं मिटाई जाएँगी।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1122"/>
+        <location filename="../../ui/preferences_dialog.py" line="1210"/>
         <source>Déplacer « {path} » dans la Corbeille ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>« {path} » को रीसायकल बिन में ले जाएँ? आपकी प्राथमिकताएँ और फ़ाइलें नहीं मिटाई जाएँगी।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1126"/>
+        <location filename="../../ui/preferences_dialog.py" line="1214"/>
         <source>Supprimer le dossier d&apos;installation « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>इंस्टॉलेशन फ़ोल्डर « {path} » को हटाएँ? आपकी प्राथमिकताएँ और फ़ाइलें नहीं मिटाई जाएँगी।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1141"/>
+        <location filename="../../ui/preferences_dialog.py" line="1229"/>
         <source>La désinstallation a échoué : {message}</source>
         <translation>अनइंस्टॉलेशन विफल रहा: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1148"/>
+        <location filename="../../ui/preferences_dialog.py" line="1236"/>
         <source>Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés.</source>
         <translation>Azimut अनइंस्टॉल हो गया। आपकी प्राथमिकताएँ और फ़ाइलें सुरक्षित हैं।</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1154"/>
+        <location filename="../../ui/preferences_dialog.py" line="1242"/>
         <source>La suppression n&apos;a pas pu être lancée. Supprimez Azimut manuellement : {path}</source>
         <translation>हटाना शुरू नहीं किया जा सका। Azimut को मैन्युअल रूप से हटाएँ: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1193"/>
+        <location filename="../../ui/preferences_dialog.py" line="1281"/>
         <source>Enregistrement impossible : {reason}</source>
         <translation>सहेजा नहीं जा सका: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1194"/>
+        <location filename="../../ui/preferences_dialog.py" line="1282"/>
         <source>erreur d&apos;écriture</source>
         <translation>लिखने में त्रुटि</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="309"/>
+        <location filename="../../ui/preferences_dialog.py" line="322"/>
         <source>Installer l&apos;AppImage et créer un raccourci…</source>
         <translation>AppImage स्थापित करें और शॉर्टकट बनाएँ…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="312"/>
+        <location filename="../../ui/preferences_dialog.py" line="325"/>
         <source>Déplace l&apos;AppImage et son lien fixe dans ~/Applications, puis crée ou met à jour le raccourci du Bureau.</source>
         <translation>AppImage और उसके निश्चित लिंक को ~/Applications में ले जाता है, फिर डेस्कटॉप शॉर्टकट बनाता या अपडेट करता है।</translation>
     </message>
@@ -7595,51 +7595,52 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>UpdateController</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="117"/>
-        <location filename="../../ui/updates_ui.py" line="1844"/>
-        <location filename="../../ui/updates_ui.py" line="1855"/>
-        <location filename="../../ui/updates_ui.py" line="1860"/>
-        <location filename="../../ui/updates_ui.py" line="1940"/>
-        <location filename="../../ui/updates_ui.py" line="1944"/>
+        <location filename="../../ui/updates_ui.py" line="175"/>
+        <location filename="../../ui/updates_ui.py" line="2176"/>
+        <location filename="../../ui/updates_ui.py" line="2187"/>
+        <location filename="../../ui/updates_ui.py" line="2192"/>
+        <location filename="../../ui/updates_ui.py" line="2272"/>
+        <location filename="../../ui/updates_ui.py" line="2276"/>
         <source>Mises à jour</source>
         <translation>अपडेट</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1845"/>
+        <location filename="../../ui/updates_ui.py" line="2177"/>
         <source>Azimut utilise maintenant la version {version}.</source>
         <translation>Azimut अब संस्करण {version} का उपयोग करता है।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1856"/>
+        <location filename="../../ui/updates_ui.py" line="2188"/>
         <source>L&apos;installation de la version {version} a échoué : {message}</source>
         <translation>संस्करण {version} की स्थापना विफल रही: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1861"/>
+        <location filename="../../ui/updates_ui.py" line="2193"/>
         <source>L&apos;installation de la version {version} a été lancée.</source>
         <translation>संस्करण {version} की स्थापना शुरू हुई।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1941"/>
+        <location filename="../../ui/updates_ui.py" line="2273"/>
         <source>Aucune mise à jour n&apos;a été retenue : la release publiée a été ignorée (date ou version incohérente).</source>
         <translation>कोई अद्यतन नहीं रखा गया: प्रकाशित रिलीज़ को अनदेखा किया गया (तारीख या संस्करण असंगत)।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1945"/>
+        <location filename="../../ui/updates_ui.py" line="2277"/>
         <source>Azimut est à jour.</source>
         <translation>Azimut अद्यतित है।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="560"/>
-        <location filename="../../ui/updates_ui.py" line="1700"/>
-        <location filename="../../ui/updates_ui.py" line="1748"/>
-        <location filename="../../ui/updates_ui.py" line="1853"/>
-        <location filename="../../ui/updates_ui.py" line="1982"/>
+        <location filename="../../ui/updates_ui.py" line="618"/>
+        <location filename="../../ui/updates_ui.py" line="1757"/>
+        <location filename="../../ui/updates_ui.py" line="2032"/>
+        <location filename="../../ui/updates_ui.py" line="2080"/>
+        <location filename="../../ui/updates_ui.py" line="2185"/>
+        <location filename="../../ui/updates_ui.py" line="2339"/>
         <source>Erreur inconnue.</source>
         <translation>अज्ञात त्रुटि.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="119"/>
+        <location filename="../../ui/updates_ui.py" line="177"/>
         <source>Impossible de vérifier les mises à jour.
 {message}</source>
         <translation>अद्यतनों की जाँच करने में असमर्थ.
@@ -7649,791 +7650,809 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>UpdateDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="99"/>
+        <location filename="../../ui/updates_ui.py" line="157"/>
         <source>Ouvrir l&apos;installeur</source>
         <translation>इंस्टॉलर खोलें</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="101"/>
+        <location filename="../../ui/updates_ui.py" line="159"/>
         <source>Ouvrir le DMG</source>
         <translation>DMG खोलें</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="105"/>
+        <location filename="../../ui/updates_ui.py" line="163"/>
         <source>Ouvrir le dossier</source>
         <translation>फोल्डर खोलें</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="720"/>
-        <location filename="../../ui/updates_ui.py" line="1029"/>
-        <location filename="../../ui/updates_ui.py" line="1039"/>
-        <location filename="../../ui/updates_ui.py" line="1102"/>
-        <location filename="../../ui/updates_ui.py" line="1124"/>
-        <location filename="../../ui/updates_ui.py" line="1140"/>
-        <location filename="../../ui/updates_ui.py" line="1160"/>
-        <location filename="../../ui/updates_ui.py" line="1171"/>
-        <location filename="../../ui/updates_ui.py" line="1185"/>
-        <location filename="../../ui/updates_ui.py" line="1196"/>
-        <location filename="../../ui/updates_ui.py" line="1218"/>
-        <location filename="../../ui/updates_ui.py" line="1231"/>
-        <location filename="../../ui/updates_ui.py" line="1237"/>
-        <location filename="../../ui/updates_ui.py" line="1248"/>
-        <location filename="../../ui/updates_ui.py" line="1257"/>
-        <location filename="../../ui/updates_ui.py" line="1402"/>
-        <location filename="../../ui/updates_ui.py" line="1448"/>
-        <location filename="../../ui/updates_ui.py" line="1549"/>
+        <location filename="../../ui/updates_ui.py" line="833"/>
+        <location filename="../../ui/updates_ui.py" line="1146"/>
+        <location filename="../../ui/updates_ui.py" line="1169"/>
+        <location filename="../../ui/updates_ui.py" line="1179"/>
+        <location filename="../../ui/updates_ui.py" line="1242"/>
+        <location filename="../../ui/updates_ui.py" line="1268"/>
+        <location filename="../../ui/updates_ui.py" line="1297"/>
+        <location filename="../../ui/updates_ui.py" line="1318"/>
+        <location filename="../../ui/updates_ui.py" line="1340"/>
+        <location filename="../../ui/updates_ui.py" line="1353"/>
+        <location filename="../../ui/updates_ui.py" line="1359"/>
+        <location filename="../../ui/updates_ui.py" line="1370"/>
+        <location filename="../../ui/updates_ui.py" line="1379"/>
+        <location filename="../../ui/updates_ui.py" line="1482"/>
+        <location filename="../../ui/updates_ui.py" line="1528"/>
+        <location filename="../../ui/updates_ui.py" line="1610"/>
+        <location filename="../../ui/updates_ui.py" line="1648"/>
+        <location filename="../../ui/updates_ui.py" line="1840"/>
+        <location filename="../../ui/updates_ui.py" line="1864"/>
         <source>Mise à jour d&apos;Azimut</source>
         <translation>Azimut अद्यतन</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="729"/>
+        <location filename="../../ui/updates_ui.py" line="842"/>
         <source>La version {version} est disponible.</source>
         <translation>संस्करण {version} उपलब्ध है.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="735"/>
+        <location filename="../../ui/updates_ui.py" line="848"/>
         <source>Version installée : {version}</source>
         <translation>स्थापित संस्करण: {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="747"/>
+        <location filename="../../ui/updates_ui.py" line="860"/>
         <source>Cette version doit être installée manuellement.</source>
         <translation>यह संस्करण मैन्युअल रूप से इंस्टॉल किया जाना चाहिए.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="752"/>
+        <location filename="../../ui/updates_ui.py" line="865"/>
         <source>Aucun paquet n&apos;est proposé pour cette installation. Ouvrez la page de téléchargement.</source>
         <translation>इस स्थापना के लिए कोई पैकेज प्रस्तावित नहीं है. डाउनलोड पेज खोलें.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="756"/>
+        <location filename="../../ui/updates_ui.py" line="869"/>
         <source>Voir les nouveautés</source>
         <translation>देखें, क्या नया है</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="772"/>
-        <location filename="../../ui/updates_ui.py" line="899"/>
+        <location filename="../../ui/updates_ui.py" line="885"/>
+        <location filename="../../ui/updates_ui.py" line="1018"/>
         <source>Progression du téléchargement</source>
         <translation>प्रगति डाउनलोड करें</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="790"/>
+        <location filename="../../ui/updates_ui.py" line="903"/>
         <source>Ignorer cette version</source>
         <translation>इस संस्करण को छोड़ दें</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="793"/>
+        <location filename="../../ui/updates_ui.py" line="906"/>
         <source>Plus tard</source>
         <translation>बाद में</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="796"/>
-        <source>Télécharger la mise à jour</source>
-        <translation>अद्यतन डाउनलोड करें</translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="799"/>
+        <location filename="../../ui/updates_ui.py" line="912"/>
         <source>Annuler</source>
         <translation>रद्द करें</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="807"/>
-        <location filename="../../ui/updates_ui.py" line="1624"/>
+        <location filename="../../ui/updates_ui.py" line="924"/>
+        <location filename="../../ui/updates_ui.py" line="1680"/>
+        <location filename="../../ui/updates_ui.py" line="1956"/>
         <source>Fermer</source>
         <translation>बंद करना</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="126"/>
-        <location filename="../../ui/updates_ui.py" line="828"/>
-        <location filename="../../ui/updates_ui.py" line="1617"/>
+        <location filename="../../ui/updates_ui.py" line="184"/>
+        <location filename="../../ui/updates_ui.py" line="947"/>
+        <location filename="../../ui/updates_ui.py" line="1949"/>
         <source>Ouvrir la page de téléchargement</source>
         <translation>डाउनलोड पेज खोलें</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="97"/>
-        <source>Installer et redémarrer</source>
-        <extracomment>Attente maximale de la nouvelle fenêtre avant de fermer l&apos;ancienne. Plage de la barre (en pourcents) pour les étapes dont l&apos;avancement est mesurable.</extracomment>
-        <translation>स्थापित करें और पुनः आरंभ करें</translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="103"/>
+        <location filename="../../ui/updates_ui.py" line="161"/>
         <source>Ouvrir dans le centre de logiciels</source>
         <translation>सॉफ्टवेयर सेंटर में खोलें</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="551"/>
+        <location filename="../../ui/updates_ui.py" line="609"/>
         <source>L&apos;installation n&apos;a pas pu démarrer. Ouvrez le dossier et installez le paquet manuellement.</source>
         <translation>इंस्टॉलेशन शुरू नहीं हो सका। फ़ोल्डर खोलें और पैकेज को मैन्युअल रूप से इंस्टॉल करें।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="719"/>
-        <location filename="../../ui/updates_ui.py" line="1587"/>
+        <location filename="../../ui/updates_ui.py" line="832"/>
+        <location filename="../../ui/updates_ui.py" line="1919"/>
         <source>Installer une ancienne version</source>
         <translation>पुराना संस्करण स्थापित करें</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="728"/>
+        <location filename="../../ui/updates_ui.py" line="841"/>
         <source>La version {version} est antérieure à la version installée.</source>
         <translation>संस्करण {version} स्थापित संस्करण से पुराना है।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="858"/>
+        <location filename="../../ui/updates_ui.py" line="909"/>
+        <source>Télécharger maintenant</source>
+        <translation>अभी डाउनलोड करें</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="921"/>
+        <source>Installer à la fermeture d&apos;Azimut</source>
+        <translation>Azimut बंद होने पर इंस्टॉल करें</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="977"/>
         <source>{size} · publiée le {date}</source>
         <translation>{size} · {date} पर प्रकाशित</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="862"/>
+        <location filename="../../ui/updates_ui.py" line="981"/>
         <source>Publiée le {date}</source>
         <translation>{date} पर प्रकाशित</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="882"/>
+        <location filename="../../ui/updates_ui.py" line="1001"/>
         <source>Terminez le traitement en cours avant d&apos;installer la mise à jour.</source>
         <translation>अद्यतन स्थापित करने से पहले वर्तमान प्रसंस्करण पूरा करें।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="902"/>
+        <location filename="../../ui/updates_ui.py" line="1021"/>
         <source>Téléchargement en cours…</source>
         <translation>डाउनलोड जारी है…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="972"/>
+        <location filename="../../ui/updates_ui.py" line="1091"/>
         <source>Téléchargement terminé et vérifié.</source>
         <translation>डाउनलोड पूर्ण और सत्यापित.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1002"/>
-        <location filename="../../ui/updates_ui.py" line="1400"/>
+        <location filename="../../ui/updates_ui.py" line="1113"/>
+        <location filename="../../ui/updates_ui.py" line="1480"/>
         <source>Erreur inconnue.</source>
         <translation>अज्ञात त्रुटि.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1003"/>
+        <location filename="../../ui/updates_ui.py" line="1114"/>
         <source>Téléchargement impossible : {message}</source>
         <translation>डाउनलोड करने में असमर्थ: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1014"/>
+        <location filename="../../ui/updates_ui.py" line="1125"/>
         <source>Téléchargement annulé ; il reprendra à cet endroit.</source>
         <translation>डाउनलोड रद्द किया गया; यह इस स्थान पर फिर से शुरू होगा.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1030"/>
+        <location filename="../../ui/updates_ui.py" line="1170"/>
         <source>Le dossier de téléchargement n&apos;a pas pu être ouvert.</source>
         <translation>डाउनलोड फ़ोल्डर खोला नहीं जा सका.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1040"/>
-        <location filename="../../ui/updates_ui.py" line="1125"/>
+        <location filename="../../ui/updates_ui.py" line="1180"/>
+        <location filename="../../ui/updates_ui.py" line="1269"/>
         <source>Un traitement est en cours. Terminez-le avant d&apos;installer la mise à jour.</source>
         <translation>इलाज चल रहा है. अपडेट इंस्टॉल करने से पहले इसे पूरा करें।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1064"/>
-        <location filename="../../ui/updates_ui.py" line="1285"/>
-        <location filename="../../ui/updates_ui.py" line="1288"/>
+        <location filename="../../ui/updates_ui.py" line="1204"/>
+        <location filename="../../ui/updates_ui.py" line="1407"/>
+        <location filename="../../ui/updates_ui.py" line="1410"/>
+        <location filename="../../ui/updates_ui.py" line="1708"/>
+        <location filename="../../ui/updates_ui.py" line="1711"/>
         <source>Vérification du fichier…</source>
         <translation>फ़ाइल की जाँच हो रही है...</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1103"/>
+        <location filename="../../ui/updates_ui.py" line="1243"/>
         <source>Le fichier téléchargé est incomplet ou a changé. Téléchargez à nouveau la mise à jour.</source>
         <translation>डाउनलोड की गई फ़ाइल अधूरी है या बदल गई है. अपडेट दोबारा डाउनलोड करें.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1403"/>
+        <location filename="../../ui/updates_ui.py" line="1483"/>
+        <location filename="../../ui/updates_ui.py" line="1758"/>
+        <location filename="../../ui/updates_ui.py" line="1836"/>
+        <location filename="../../ui/updates_ui.py" line="1859"/>
         <source>L&apos;installation n&apos;a pas pu être terminée : {message}</source>
         <translation>स्थापना पूरी नहीं हो सकी: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1172"/>
-        <source>L&apos;installation va demander le mot de passe administrateur, remplacer Azimut et le redémarrer. Continuer ?</source>
-        <translation>इंस्टॉलेशन व्यवस्थापक पासवर्ड मांगेगा, Azimut को बदलेगा और उसे फिर से शुरू करेगा। जारी रखें?</translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="1197"/>
+        <location filename="../../ui/updates_ui.py" line="1319"/>
         <source>L&apos;installeur va s&apos;ouvrir et fermer Azimut. Continuer ?</source>
         <translation>इंस्टॉलर Azimut को खोलेगा और बंद करेगा। जारी रखना ?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1271"/>
-        <location filename="../../ui/updates_ui.py" line="1290"/>
+        <location filename="../../ui/updates_ui.py" line="1393"/>
+        <location filename="../../ui/updates_ui.py" line="1412"/>
+        <location filename="../../ui/updates_ui.py" line="1669"/>
+        <location filename="../../ui/updates_ui.py" line="1715"/>
         <source>Installation de la mise à jour…</source>
         <translation>अद्यतन स्थापित किया जा रहा है…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1461"/>
+        <location filename="../../ui/updates_ui.py" line="1541"/>
         <source>Mise à jour installée. Redémarrage…</source>
         <translation>अद्यतन स्थापित किया गया. रिबूट…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1449"/>
-        <location filename="../../ui/updates_ui.py" line="1550"/>
+        <location filename="../../ui/updates_ui.py" line="1529"/>
+        <location filename="../../ui/updates_ui.py" line="1611"/>
         <source>Mise à jour installée. Redémarrez Azimut.</source>
         <translation>अद्यतन स्थापित किया गया. Azimut को पुनरारंभ करें।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="543"/>
-        <location filename="../../ui/updates_ui.py" line="1161"/>
-        <location filename="../../ui/updates_ui.py" line="1219"/>
+        <location filename="../../ui/updates_ui.py" line="155"/>
+        <source>Installer maintenant</source>
+        <extracomment>Attente maximale de la nouvelle fenêtre avant de fermer l&apos;ancienne. Plage de la barre (en pourcents) pour les étapes dont l&apos;avancement est mesurable. Installations appliquées dans le processus même (les autres passent par un aide externe).</extracomment>
+        <translation>अभी इंस्टॉल करें</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="601"/>
+        <location filename="../../ui/updates_ui.py" line="1298"/>
+        <location filename="../../ui/updates_ui.py" line="1341"/>
         <source>L&apos;installeur n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>इंस्टॉलर खोला नहीं जा सका. फ़ोल्डर खोलें और इसे मैन्युअल रूप से लॉन्च करें।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="547"/>
-        <location filename="../../ui/updates_ui.py" line="1232"/>
+        <location filename="../../ui/updates_ui.py" line="605"/>
+        <location filename="../../ui/updates_ui.py" line="1354"/>
         <source>Le DMG n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>DMG खोला नहीं जा सका. फ़ोल्डर खोलें और इसे मैन्युअल रूप से लॉन्च करें।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1141"/>
-        <location filename="../../ui/updates_ui.py" line="1186"/>
-        <source>Cette version va remplacer Azimut et le redémarrer. Continuer ?</source>
-        <translation>यह संस्करण Azimut को बदलकर उसे फिर से शुरू करेगा। जारी रखें?</translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="1258"/>
+        <location filename="../../ui/updates_ui.py" line="1380"/>
         <source>Fermez Azimut avant de remplacer l&apos;ancienne version.</source>
         <translation>पुराने संस्करण को बदलने से पहले Azimut को बंद कर दें।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="555"/>
-        <location filename="../../ui/updates_ui.py" line="1249"/>
+        <location filename="../../ui/updates_ui.py" line="613"/>
+        <location filename="../../ui/updates_ui.py" line="1371"/>
         <source>Le paquet a été téléchargé. Installez-le avec le centre de logiciels de votre système.</source>
         <translation>पैकेज डाउनलोड कर लिया गया है. इसे अपने सिस्टम के सॉफ़्टवेयर केंद्र से इंस्टॉल करें.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1238"/>
+        <location filename="../../ui/updates_ui.py" line="1360"/>
         <source>Le paquet va s&apos;ouvrir dans le centre de logiciels. Continuer ?</source>
         <translation>पैकेज सॉफ्टवेयर सेंटर में खुलेगा. जारी रखना ?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1060"/>
-        <location filename="../../ui/updates_ui.py" line="1268"/>
+        <location filename="../../ui/updates_ui.py" line="1200"/>
+        <location filename="../../ui/updates_ui.py" line="1390"/>
+        <location filename="../../ui/updates_ui.py" line="1665"/>
         <source>Progression de l&apos;installation</source>
         <translation>इंस्टॉलेशन की प्रगति</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1286"/>
+        <location filename="../../ui/updates_ui.py" line="1408"/>
+        <location filename="../../ui/updates_ui.py" line="1709"/>
         <source>Copie des fichiers…</source>
         <translation>फ़ाइलें कॉपी की जा रही हैं…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1287"/>
+        <location filename="../../ui/updates_ui.py" line="1409"/>
+        <location filename="../../ui/updates_ui.py" line="1710"/>
         <source>Extraction des fichiers…</source>
         <translation>फ़ाइलें निकाली जा रही हैं…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="309"/>
+        <source>Annuler l&apos;installation à la fermeture</source>
+        <translation>बंद होने पर इंस्टॉलेशन रद्द करें</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="1039"/>
+        <location filename="../../ui/updates_ui.py" line="1157"/>
+        <location filename="../../ui/updates_ui.py" line="1649"/>
+        <source>La version {version} sera installée à la fermeture d&apos;Azimut.</source>
+        <translation>संस्करण {version} को Azimut बंद होने पर इंस्टॉल किया जाएगा।</translation>
     </message>
 </context>
 <context>
     <name>UpdateErrors</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="139"/>
+        <location filename="../../ui/updates_ui.py" line="197"/>
         <source>Signature de mise à jour invalide.</source>
         <translation>अमान्य अद्यतन हस्ताक्षर.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="143"/>
+        <location filename="../../ui/updates_ui.py" line="201"/>
         <source>Taille de manifeste invalide.</source>
         <translation>अमान्य मैनिफ़ेस्ट आकार.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="147"/>
+        <location filename="../../ui/updates_ui.py" line="205"/>
         <source>Taille de signature invalide.</source>
         <translation>अमान्य हस्ताक्षर आकार.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="151"/>
+        <location filename="../../ui/updates_ui.py" line="209"/>
         <source>Signature de mise à jour illisible.</source>
         <translation>अपठनीय अद्यतन हस्ताक्षर.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="155"/>
+        <location filename="../../ui/updates_ui.py" line="213"/>
         <source>Identifiant de clé invalide.</source>
         <translation>अमान्य कुंजी आईडी.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="159"/>
+        <location filename="../../ui/updates_ui.py" line="217"/>
         <source>Cette mise à jour a été signée par une clé inconnue.</source>
         <translation>इस अद्यतन पर किसी अज्ञात कुंजी द्वारा हस्ताक्षर किया गया था.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="163"/>
+        <location filename="../../ui/updates_ui.py" line="221"/>
         <source>La signature de la mise à jour ne correspond pas au manifeste.</source>
         <translation>अद्यतन हस्ताक्षर मैनिफ़ेस्ट से मेल नहीं खाता.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="167"/>
+        <location filename="../../ui/updates_ui.py" line="225"/>
         <source>Manifeste de mise à jour illisible.</source>
         <translation>अपठनीय अद्यतन प्रकटीकरण.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="171"/>
+        <location filename="../../ui/updates_ui.py" line="229"/>
         <source>Version de manifeste non prise en charge.</source>
         <translation>असमर्थित मेनिफेस्ट संस्करण.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="175"/>
+        <location filename="../../ui/updates_ui.py" line="233"/>
         <source>Champ « {field} » invalide.</source>
         <translation>अमान्य &quot;{field}&quot; फ़ील्ड.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="179"/>
+        <location filename="../../ui/updates_ui.py" line="237"/>
         <source>Version invalide dans « {field} ».</source>
         <translation>&quot;{field}&quot; में अमान्य संस्करण।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="183"/>
+        <location filename="../../ui/updates_ui.py" line="241"/>
         <source>Date de publication invalide.</source>
         <translation>अमान्य प्रकाशन दिनांक.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="187"/>
+        <location filename="../../ui/updates_ui.py" line="245"/>
         <source>Adresse des notes de version invalide.</source>
         <translation>अमान्य रिलीज़ नोट पता.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="191"/>
+        <location filename="../../ui/updates_ui.py" line="249"/>
         <source>Adresse des notes de version hors du dépôt officiel.</source>
         <translation>आधिकारिक भंडार के बाहर रिलीज़ नोट्स का पता।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="195"/>
+        <location filename="../../ui/updates_ui.py" line="253"/>
         <source>Aucun fichier publié dans le manifeste.</source>
         <translation>मेनिफ़ेस्ट में कोई फ़ाइल प्रकाशित नहीं हुई.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="199"/>
+        <location filename="../../ui/updates_ui.py" line="257"/>
         <source>Identifiant de fichier invalide.</source>
         <translation>अमान्य फ़ाइल पहचानकर्ता.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="203"/>
+        <location filename="../../ui/updates_ui.py" line="261"/>
         <source>Description du fichier « {key} » invalide.</source>
         <translation>अमान्य फ़ाइल विवरण &quot;{key}&quot;।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="207"/>
+        <location filename="../../ui/updates_ui.py" line="265"/>
         <source>Nom de fichier invalide pour « {key} ».</source>
         <translation>&apos;{key}&apos; के लिए अमान्य फ़ाइल नाम।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="211"/>
+        <location filename="../../ui/updates_ui.py" line="269"/>
         <source>Nom de fichier invalide.</source>
         <translation>अमान्य फ़ाइल नाम.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="215"/>
+        <location filename="../../ui/updates_ui.py" line="273"/>
         <source>Le nom du fichier ne correspond pas à la version publiée.</source>
         <translation>फ़ाइल नाम प्रकाशित संस्करण से मेल नहीं खाता.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="219"/>
+        <location filename="../../ui/updates_ui.py" line="277"/>
         <source>Deux fichiers publiés portent le même nom.</source>
         <translation>दो प्रकाशित फ़ाइलों का नाम समान है.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="223"/>
+        <location filename="../../ui/updates_ui.py" line="281"/>
         <source>Taille de fichier invalide pour « {key} ».</source>
         <translation>&apos;{key}&apos; के लिए अमान्य फ़ाइल आकार।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="227"/>
+        <location filename="../../ui/updates_ui.py" line="285"/>
         <source>Empreinte SHA-256 invalide pour « {key} ».</source>
         <translation>&quot;{key}&quot; के लिए अमान्य SHA-256 फिंगरप्रिंट।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="231"/>
+        <location filename="../../ui/updates_ui.py" line="289"/>
         <source>Version client minimale invalide.</source>
         <translation>अमान्य न्यूनतम क्लाइंट संस्करण.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="235"/>
+        <location filename="../../ui/updates_ui.py" line="293"/>
         <source>Le tag de release ne correspond pas à la version.</source>
         <translation>रिलीज़ टैग संस्करण से मेल नहीं खाता.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="239"/>
+        <location filename="../../ui/updates_ui.py" line="297"/>
         <source>Tag de release invalide.</source>
         <translation>अमान्य रिलीज़ टैग.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="243"/>
+        <location filename="../../ui/updates_ui.py" line="301"/>
         <source>Une mise à jour manuelle est nécessaire.</source>
         <translation>मैन्युअल अद्यतन की आवश्यकता है.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="247"/>
+        <location filename="../../ui/updates_ui.py" line="305"/>
         <source>Le certificat HTTPS du serveur n&apos;a pas pu être vérifié. Vérifiez la date de l&apos;ordinateur, puis réessayez.</source>
         <translation>सर्वर का HTTPS प्रमाणपत्र सत्यापित नहीं किया जा सका. कंप्यूटर दिनांक जाँचें, फिर पुनः प्रयास करें।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="251"/>
+        <location filename="../../ui/updates_ui.py" line="309"/>
         <source>La connexion sécurisée avec le serveur de mises à jour a échoué.</source>
         <translation>सर्वर को अद्यतन करने के लिए सुरक्षित कनेक्शन विफल रहा।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="255"/>
+        <location filename="../../ui/updates_ui.py" line="313"/>
         <source>Le nom du serveur de mises à jour n&apos;a pas pu être trouvé (DNS).</source>
         <translation>अद्यतन सर्वर नाम नहीं मिल सका (DNS)।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="259"/>
+        <location filename="../../ui/updates_ui.py" line="317"/>
         <source>Le serveur de mises à jour ne répond pas (délai dépassé).</source>
         <translation>अद्यतन सर्वर प्रतिसाद नहीं दे रहा है (समयबाह्य)।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="263"/>
+        <location filename="../../ui/updates_ui.py" line="321"/>
         <source>La connexion au serveur de mises à jour a été refusée.</source>
         <translation>अद्यतन सर्वर से कनेक्शन अस्वीकार कर दिया गया था।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="267"/>
+        <location filename="../../ui/updates_ui.py" line="325"/>
         <source>Le serveur de mises à jour est injoignable ({detail}).</source>
         <translation>अद्यतन सर्वर तक नहीं पहुंचा जा सकता ({detail})।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="271"/>
+        <location filename="../../ui/updates_ui.py" line="329"/>
         <source>Le serveur de mises à jour est injoignable.</source>
         <translation>अद्यतन सर्वर पहुंच योग्य नहीं है.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="275"/>
+        <location filename="../../ui/updates_ui.py" line="333"/>
         <source>La redirection de mise à jour a été refusée.</source>
         <translation>अद्यतन रीडायरेक्ट अस्वीकार कर दिया गया था.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="279"/>
+        <location filename="../../ui/updates_ui.py" line="337"/>
         <source>GitHub a refusé la requête de mise à jour (HTTP 403).</source>
         <translation>GitHub ने अद्यतन अनुरोध (HTTP 403) अस्वीकार कर दिया।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="283"/>
+        <location filename="../../ui/updates_ui.py" line="341"/>
         <source>Le serveur de mises à jour ne trouve pas le fichier demandé (HTTP 404).</source>
         <translation>अद्यतन सर्वर अनुरोधित फ़ाइल (HTTP 404) नहीं ढूँढ सकता।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="287"/>
+        <location filename="../../ui/updates_ui.py" line="345"/>
         <source>Trop de demandes au serveur de mises à jour (HTTP 429). Réessayez plus tard.</source>
         <translation>अद्यतन सर्वर (HTTP 429) के लिए बहुत अधिक अनुरोध। बाद में पुन: प्रयास।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="291"/>
+        <location filename="../../ui/updates_ui.py" line="349"/>
         <source>Le serveur de mises à jour a renvoyé une erreur (HTTP {status}).</source>
         <translation>अद्यतन सर्वर ने एक त्रुटि (HTTP {status}) लौटा दी।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="295"/>
+        <location filename="../../ui/updates_ui.py" line="353"/>
         <source>Réponse HTTP {status}.</source>
         <translation>HTTP प्रतिक्रिया {status}.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="299"/>
+        <location filename="../../ui/updates_ui.py" line="357"/>
         <source>Réponse de mise à jour incomplète.</source>
         <translation>अपूर्ण अद्यतन प्रतिक्रिया.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="303"/>
-        <location filename="../../ui/updates_ui.py" line="383"/>
+        <location filename="../../ui/updates_ui.py" line="361"/>
+        <location filename="../../ui/updates_ui.py" line="441"/>
         <source>Le serveur a renvoyé un contenu compressé inattendu.</source>
         <translation>सर्वर ने अप्रत्याशित संपीड़ित सामग्री लौटाई।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="307"/>
+        <location filename="../../ui/updates_ui.py" line="365"/>
         <source>Réponse de mise à jour illisible.</source>
         <translation>अपठनीय अद्यतन प्रतिक्रिया.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="311"/>
+        <location filename="../../ui/updates_ui.py" line="369"/>
         <source>Réponse de mise à jour trop volumineuse.</source>
         <translation>अद्यतन प्रतिक्रिया बहुत बड़ी है.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="315"/>
+        <location filename="../../ui/updates_ui.py" line="373"/>
         <source>Adresse de mise à jour refusée.</source>
         <translation>पता अपडेट करने से इनकार कर दिया गया.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="319"/>
+        <location filename="../../ui/updates_ui.py" line="377"/>
         <source>Aucun paquet à télécharger pour cette installation.</source>
         <translation>इस इंस्टॉलेशन के लिए डाउनलोड करने के लिए कोई पैकेज नहीं है.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="323"/>
+        <location filename="../../ui/updates_ui.py" line="381"/>
         <source>Taille de paquet invalide.</source>
         <translation>अमान्य पैकेट आकार.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="327"/>
+        <location filename="../../ui/updates_ui.py" line="385"/>
         <source>Nom de paquet invalide.</source>
         <translation>अमान्य पैकेज नाम.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="331"/>
+        <location filename="../../ui/updates_ui.py" line="389"/>
         <source>Le paquet ne correspond pas à cette installation.</source>
         <translation>पैकेज इस स्थापना से मेल नहीं खाता.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="335"/>
+        <location filename="../../ui/updates_ui.py" line="393"/>
         <source>L&apos;adresse de téléchargement ne correspond pas au manifeste.</source>
         <translation>डाउनलोड पता मैनिफ़ेस्ट से मेल नहीं खाता.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="339"/>
+        <location filename="../../ui/updates_ui.py" line="397"/>
         <source>Téléchargement en pause après plusieurs échecs réseau. Réessayez plus tard ; la reprise continuera.</source>
         <translation>कई नेटवर्क विफलताओं के बाद डाउनलोड रुका हुआ है। बाद में पुन: प्रयास; डाउनलोड फिर से शुरू हो जाएगा.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="343"/>
+        <location filename="../../ui/updates_ui.py" line="401"/>
         <source>Version de cache invalide.</source>
         <translation>अमान्य कैश संस्करण.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="347"/>
+        <location filename="../../ui/updates_ui.py" line="405"/>
         <source>Le dossier de téléchargement est inaccessible.</source>
         <translation>डाउनलोड फ़ोल्डर पहुंच योग्य नहीं है.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="351"/>
+        <location filename="../../ui/updates_ui.py" line="409"/>
         <source>L&apos;ancien téléchargement ne peut pas être remplacé.</source>
         <translation>पुराने डाउनलोड को अधिलेखित नहीं किया जा सकता.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="355"/>
+        <location filename="../../ui/updates_ui.py" line="413"/>
         <source>Le paquet vérifié ne peut pas être installé dans le cache.</source>
         <translation>सत्यापित पैकेज कैश में स्थापित नहीं किया जा सकता.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="359"/>
+        <location filename="../../ui/updates_ui.py" line="417"/>
         <source>Espace disque insuffisant pour télécharger la mise à jour.</source>
         <translation>अद्यतन डाउनलोड करने के लिए अपर्याप्त डिस्क स्थान।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="363"/>
+        <location filename="../../ui/updates_ui.py" line="421"/>
         <source>L&apos;empreinte SHA-256 du paquet ne correspond pas.</source>
         <translation>पैकेट का SHA-256 फ़िंगरप्रिंट मेल नहीं खाता.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="367"/>
+        <location filename="../../ui/updates_ui.py" line="425"/>
         <source>Téléchargement impossible.</source>
         <translation>डाउनलोड करने में असमर्थ.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="371"/>
+        <location filename="../../ui/updates_ui.py" line="429"/>
         <source>Réponse HTTP {status} pendant le téléchargement.</source>
         <translation>डाउनलोड के दौरान HTTP प्रतिक्रिया {status}।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="375"/>
+        <location filename="../../ui/updates_ui.py" line="433"/>
         <source>Téléchargement interrompu par le réseau.</source>
         <translation>नेटवर्क के कारण डाउनलोड बाधित।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="379"/>
+        <location filename="../../ui/updates_ui.py" line="437"/>
         <source>Le fichier de mise à jour ne peut pas être écrit.</source>
         <translation>अद्यतन फ़ाइल लिखी नहीं जा सकती.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="435"/>
+        <location filename="../../ui/updates_ui.py" line="493"/>
         <source>Le catalogue de mise à jour est trop ancien.</source>
         <translation>अद्यतन कैटलॉग बहुत पुराना है.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="439"/>
+        <location filename="../../ui/updates_ui.py" line="497"/>
         <source>Le catalogue de mise à jour est daté dans le futur.</source>
         <translation>अद्यतन कैटलॉग भविष्य में दिनांकित है।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="443"/>
+        <location filename="../../ui/updates_ui.py" line="501"/>
         <source>Le manifeste ne correspond pas au catalogue signé.</source>
         <translation>मेनिफेस्ट हस्ताक्षरित कैटलॉग के अनुरूप नहीं है.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="447"/>
+        <location filename="../../ui/updates_ui.py" line="505"/>
         <source>Le catalogue de mise à jour est introuvable sur la release.</source>
         <translation>रिलीज़ में अपडेट कैटलॉग नहीं मिला।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="451"/>
+        <location filename="../../ui/updates_ui.py" line="509"/>
         <source>Catalogue de mise à jour non configuré.</source>
         <translation>अपडेट कैटलॉग कॉन्फ़िगर नहीं है।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="455"/>
+        <location filename="../../ui/updates_ui.py" line="513"/>
         <source>La liste des anciennes versions est illisible.</source>
         <translation>पुराने संस्करणों की सूची पढ़ी नहीं जा सकती।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="459"/>
+        <location filename="../../ui/updates_ui.py" line="517"/>
         <source>Aucun paquet n&apos;est proposé pour cette version et cette installation.</source>
         <translation>इस संस्करण और इस इंस्टॉलेशन के लिए कोई पैकेज नहीं दिया गया है।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="463"/>
+        <location filename="../../ui/updates_ui.py" line="521"/>
         <source>Cette version n&apos;est pas plus ancienne que la version installée.</source>
         <translation>यह संस्करण इंस्टॉल किए गए संस्करण से पुराना नहीं है।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="467"/>
+        <location filename="../../ui/updates_ui.py" line="525"/>
         <source>Le paquet de mise à jour est invalide ou a changé.</source>
         <translation>अपडेट पैकेज अमान्य है या बदल गया है।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="471"/>
+        <location filename="../../ui/updates_ui.py" line="529"/>
         <source>La copie de mise à jour ne peut pas être écrite.</source>
         <translation>अपडेट की प्रति लिखी नहीं जा सकती।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="475"/>
+        <location filename="../../ui/updates_ui.py" line="533"/>
         <source>L&apos;installation actuelle d&apos;Azimut est introuvable.</source>
         <translation>Azimut का वर्तमान इंस्टॉलेशन नहीं मिला।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="479"/>
+        <location filename="../../ui/updates_ui.py" line="537"/>
         <source>L&apos;installation actuelle d&apos;Azimut n&apos;est pas valide.</source>
         <translation>Azimut का वर्तमान इंस्टॉलेशन मान्य नहीं है।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="487"/>
+        <location filename="../../ui/updates_ui.py" line="545"/>
         <source>Le fichier installé ne correspond pas au paquet vérifié.</source>
         <translation>इंस्टॉल की गई फ़ाइल सत्यापित पैकेज से मेल नहीं खाती।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="491"/>
+        <location filename="../../ui/updates_ui.py" line="549"/>
         <source>L&apos;ancienne installation ne peut pas être sauvegardée.</source>
         <translation>पिछले इंस्टॉलेशन का बैकअप नहीं बनाया जा सकता।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="495"/>
+        <location filename="../../ui/updates_ui.py" line="553"/>
         <source>Le nouveau fichier ne peut pas être installé.</source>
         <translation>नई फ़ाइल इंस्टॉल नहीं की जा सकती।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="499"/>
+        <location filename="../../ui/updates_ui.py" line="557"/>
         <source>L&apos;archive de mise à jour est illisible ou invalide.</source>
         <translation>अपडेट आर्काइव पठनीय या मान्य नहीं है।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="503"/>
+        <location filename="../../ui/updates_ui.py" line="561"/>
         <source>Un outil nécessaire à l&apos;installation est introuvable.</source>
         <translation>इंस्टॉलेशन के लिए आवश्यक उपकरण नहीं मिला।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="507"/>
+        <location filename="../../ui/updates_ui.py" line="565"/>
         <source>Impossible de vérifier la version du nouveau paquet.</source>
         <translation>नए पैकेज का संस्करण सत्यापित नहीं किया जा सका।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="511"/>
+        <location filename="../../ui/updates_ui.py" line="569"/>
         <source>La version du nouveau paquet ne correspond pas.</source>
         <translation>नए पैकेज का संस्करण मेल नहीं खाता।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="515"/>
+        <location filename="../../ui/updates_ui.py" line="573"/>
         <source>La signature du paquet de mise à jour est invalide.</source>
         <translation>अपडेट पैकेज की हस्ताक्षर अमान्य है।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="519"/>
+        <location filename="../../ui/updates_ui.py" line="577"/>
         <source>Le gestionnaire de paquets requis est introuvable.</source>
         <translation>आवश्यक पैकेज मैनेजर नहीं मिला।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="523"/>
+        <location filename="../../ui/updates_ui.py" line="581"/>
         <source>La demande d&apos;autorisation administrateur n&apos;a pas pu s&apos;afficher.</source>
         <translation>व्यवस्थापक प्राधिकरण का अनुरोध दिखाया नहीं जा सका।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="527"/>
+        <location filename="../../ui/updates_ui.py" line="585"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>व्यवस्थापक प्राधिकरण अस्वीकार या रद्द किया गया।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="531"/>
+        <location filename="../../ui/updates_ui.py" line="589"/>
         <source>Le gestionnaire de paquets n&apos;a pas terminé dans le délai imparti.</source>
         <translation>पैकेज मैनेजर निर्धारित समय में पूरा नहीं हुआ।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="535"/>
+        <location filename="../../ui/updates_ui.py" line="593"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu installer la mise à jour.</source>
         <translation>पैकेज मैनेजर अपडेट इंस्टॉल नहीं कर सका।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="539"/>
+        <location filename="../../ui/updates_ui.py" line="597"/>
         <source>La mise à jour est installée, mais Azimut n&apos;a pas pu redémarrer.</source>
         <translation>अपडेट इंस्टॉल हो गया है, लेकिन Azimut फिर से शुरू नहीं हो सका।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="483"/>
+        <location filename="../../ui/updates_ui.py" line="541"/>
         <source>Le dossier d&apos;installation n&apos;est pas accessible en écriture.</source>
         <translation>संस्थापन फ़ोल्डर लिखने योग्य नहीं है.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="134"/>
+        <location filename="../../ui/updates_ui.py" line="192"/>
         <source>Catalogue de mise à jour invalide.</source>
         <translation>अद्यतन कैटलॉग अमान्य है।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="135"/>
+        <location filename="../../ui/updates_ui.py" line="193"/>
         <source>La mise à jour n&apos;a pas pu être installée.</source>
         <translation>अद्यतन इंस्टॉल नहीं किया जा सका।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="387"/>
+        <location filename="../../ui/updates_ui.py" line="445"/>
         <source>Contenu de mise à jour illisible.</source>
         <translation>अपठनीय अद्यतन सामग्री.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="391"/>
+        <location filename="../../ui/updates_ui.py" line="449"/>
         <source>Le paquet reçu dépasse la taille annoncée.</source>
         <translation>प्राप्त पैकेज घोषित आकार से अधिक है।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="395"/>
+        <location filename="../../ui/updates_ui.py" line="453"/>
         <source>Le fichier de mise à jour n&apos;a pas pu être finalisé.</source>
         <translation>अद्यतन फ़ाइल को अंतिम रूप नहीं दिया जा सका.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="399"/>
+        <location filename="../../ui/updates_ui.py" line="457"/>
         <source>Le fichier de mise à jour est introuvable.</source>
         <translation>अद्यतन फ़ाइल नहीं मिल सकी.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="403"/>
+        <location filename="../../ui/updates_ui.py" line="461"/>
         <source>Téléchargement incomplet ; reprise en cours.</source>
         <translation>अधूरा डाउनलोड; पुनर्प्राप्ति प्रगति पर है.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="407"/>
+        <location filename="../../ui/updates_ui.py" line="465"/>
         <source>Le paquet téléchargé n&apos;a pas la taille annoncée.</source>
         <translation>डाउनलोड किया गया पैकेज विज्ञापित आकार का नहीं है।</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="411"/>
+        <location filename="../../ui/updates_ui.py" line="469"/>
         <source>Le paquet téléchargé ne peut pas être relu.</source>
         <translation>डाउनलोड किया गया पैकेज दोबारा नहीं चलाया जा सकता.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="415"/>
+        <location filename="../../ui/updates_ui.py" line="473"/>
         <source>Le téléchargement n&apos;a pas pu reprendre.</source>
         <translation>डाउनलोड फिर से शुरू नहीं किया जा सका.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="419"/>
+        <location filename="../../ui/updates_ui.py" line="477"/>
         <source>Téléchargement annulé.</source>
         <translation>डाउनलोड रद्द कर दिया गया.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="423"/>
+        <location filename="../../ui/updates_ui.py" line="481"/>
         <source>Le verrou du cache de mise à jour est inaccessible.</source>
         <translation>अद्यतन कैश लॉक पहुंच योग्य नहीं है.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="427"/>
+        <location filename="../../ui/updates_ui.py" line="485"/>
         <source>Le verrou du cache de mise à jour est indisponible.</source>
         <translation>अद्यतन कैश लॉक अनुपलब्ध है.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="431"/>
+        <location filename="../../ui/updates_ui.py" line="489"/>
         <source>Un autre téléchargement de cette version est déjà en cours.</source>
         <translation>इस संस्करण का एक और डाउनलोड पहले से ही प्रगति पर है.</translation>
     </message>

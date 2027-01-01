@@ -70,18 +70,35 @@ désactive le catalogue. Le paquet
 proposé est toujours celui du type d'installation détecté : un paquet RPM pour une
 installation RPM, un `.deb` pour Debian/Ubuntu, l'AppImage pour une AppImage, etc.
 
-Lorsqu'une version est disponible, une boîte indique la version, la taille et la date, avec un
-lien vers les notes. « Télécharger la mise à jour » affiche la progression ; le fichier est
-vérifié (taille et SHA-256) avant d'être proposé, puis retiré du cache après une installation
-réussie. Pendant l'installation automatique, la boîte indique l'étape en cours et sa
-progression (copie, extraction, synchronisation, installation), puis reste ouverte jusqu'à ce
-que la nouvelle version affiche sa fenêtre. Pour un paquet Linux (`.rpm` ou `.deb`), le processus administrateur copie le paquet
-dans un dossier privé et le revérifie avant de lancer le gestionnaire. « Plus tard » ferme la boîte ; « Ignorer cette
-version » évite qu'elle soit reproposée automatiquement (le bouton « Vérifier maintenant » la
-montre toujours). Un téléchargement interrompu reprend à l'endroit atteint ; si le fichier
+Lorsqu'une version est disponible (détection automatique ou « Vérifier maintenant »), une boîte
+indique la version, la taille et la date, avec un lien vers les notes. Elle propose
+« Télécharger maintenant », « Plus tard » et « Ignorer cette version ». « Plus tard » ferme la
+boîte ; « Ignorer cette version » évite qu'elle soit reproposée automatiquement (le bouton
+« Vérifier maintenant » la montre toujours). « Télécharger maintenant » affiche la progression ;
+le fichier est vérifié (taille et SHA-256) avant d'être proposé, puis retiré du cache après une
+installation réussie. Un téléchargement interrompu reprend à l'endroit atteint ; si le fichier
 partiel est corrompu, il est effacé et retéléchargé depuis le début. Le bouton « Annuler »
 reste disponible pendant tout le téléchargement ; un maintien d'une seconde évite de
 l'interrompre par erreur.
+
+Quand le paquet est téléchargé et vérifié, Azimut propose « Installer maintenant » et, si le type
+d'installation s'y prête (AppImage, `.tar.gz`, DMG, `.deb`, `.rpm`, dossier portable),
+« Installer à la fermeture d'Azimut » ; « Plus tard » ferme la boîte sans rien programmer.
+« Installer maintenant » installe tout de suite, affiche l'étape en cours et sa progression
+(copie, extraction, synchronisation, installation), puis garde la boîte ouverte jusqu'à ce que
+la nouvelle version affiche sa fenêtre. « Installer à la fermeture d'Azimut » enregistre le
+paquet vérifié : il est installé au moment où vous quittez Azimut (menu Quitter ou fermeture de
+la fenêtre), avec la même progression. Une vérification automatique ne repropose pas cette
+version ; « Vérifier maintenant » et « Choisir une ancienne version… » restent disponibles.
+*Préférences → Mises à jour* affiche la version programmée et permet d'annuler avec « Annuler
+l'installation à la fermeture ». Une fois l'installation terminée à la fermeture, Azimut se
+ferme sans se relancer ; au prochain lancement, la nouvelle version affiche « Azimut utilise
+maintenant la version … ». Si l'installation échoue, un message explique pourquoi et Azimut
+reste ouvert ; pour le dossier portable, un échec survenu après la fermeture d'Azimut est
+signalé au lancement suivant. Pour un paquet Linux (`.rpm` ou `.deb`), le processus administrateur copie le
+paquet dans un dossier privé et le revérifie avant de lancer le gestionnaire. Les installations
+sans mise à jour automatique (installeur Windows Inno, centre de logiciels, ouverture du
+dossier) conservent leur confirmation et leurs actions manuelles.
 
 ### macOS : versions 0.2.2 et 0.3.0
 
@@ -92,28 +109,31 @@ page *Releases* : elle charge automatiquement `/etc/ssl/cert.pem`, puis les mise
 suivantes fonctionnent normalement. Pour débloquer une 0.2.2 ou une 0.3.0 sans réinstallation,
 lancez-la depuis le Terminal avec `SSL_CERT_FILE=/etc/ssl/cert.pem` en préfixe.
 
-L'installation se lance après votre confirmation et remplace l'ancienne version :
+« Installer maintenant » ou « Installer à la fermeture d'Azimut » remplace l'ancienne version :
 
-- **Linux — `.deb` / `.rpm`** : après confirmation, Azimut reste ouvert pendant que le paquet
-  vérifié est installé par le gestionnaire de la distribution (`apt-get` pour `.deb` ; `dnf`,
-  `zypper` ou `rpm` pour `.rpm`) et affiche la progression. Une fenêtre d'autorisation
+- **Linux — `.deb` / `.rpm`** : le paquet vérifié est installé par le gestionnaire de la
+  distribution (`apt-get` pour `.deb` ; `dnf`, `zypper` ou `rpm` pour `.rpm`) avec la
+  progression affichée. Une fenêtre d'autorisation
   administrateur (polkit) peut demander votre mot de passe ; Azimut ne le lit ni ne le
   stocke, et n'utilise jamais `sudo`. Le gestionnaire remplace l'ancienne version installée,
-  puis la nouvelle version démarre et affiche sa fenêtre avant que l'ancienne ne se ferme. Si
+  puis la nouvelle version démarre et affiche sa fenêtre avant que l'ancienne ne se ferme
+  (pour une installation programmée à la fermeture, Azimut se ferme sans se relancer). Si
   l'autorisation manque ou si le gestionnaire n'est pas disponible, le paquet reste téléchargé
   et le centre de logiciels ou son dossier est proposé.
 - **Windows** : l'installeur Inno s'ouvre après confirmation, puis Azimut se ferme pour le
-  laisser travailler. Windows peut afficher SmartScreen car l'application n'a pas de certificat
+  laisser travailler ; il n'est pas proposé à la fermeture d'Azimut. Windows peut afficher SmartScreen car l'application n'a pas de certificat
   commercial ; la signature Ed25519 du manifeste et le SHA-256 protègent le fichier téléchargé.
 - **macOS** : le DMG vérifié est monté et le bundle remplace l'ancienne application dans
-  *Applications* s'il est accessible en écriture, puis Azimut redémarre ; sinon le DMG s'ouvre
-  et vous faites glisser Azimut dans *Applications*. Gatekeeper peut demander une confirmation,
+  *Applications* s'il est accessible en écriture, puis Azimut redémarre (sans se relancer si
+  l'installation était programmée à la fermeture) ; sinon le DMG s'ouvre et vous faites
+  glisser Azimut dans *Applications*. Gatekeeper peut demander une confirmation,
   l'application étant signée localement (ad hoc), pas notariée.
 - **Linux — AppImage / `.tar.gz`** : si le dossier est accessible en écriture, Azimut remplace
   l'ancien fichier ou dossier (avec sauvegarde et retour arrière en cas d'échec), en affichant
   la progression, puis redémarre ; l'ancienne fenêtre reste ouverte jusqu'à l'affichage de la
-  nouvelle. L'AppImage prend le nom de la nouvelle version (par exemple
-  `Azimut-0.8.2-linux-x86_64.AppImage`). Quand ce nom est libre, un lien fixe
+  nouvelle. Si l'installation était programmée à la fermeture, Azimut se ferme sans se
+  relancer et la nouvelle version s'ouvre au lancement suivant. L'AppImage prend le nom de la nouvelle version (par exemple
+  `Azimut-0.8.3-linux-x86_64.AppImage`). Quand ce nom est libre, un lien fixe
   `Azimut.AppImage`, dans le même dossier, pointe vers la version installée ; les raccourcis
   `.desktop` de votre compte qui visaient l'ancien fichier sont redirigés vers ce lien (ou vers
   le nouveau fichier s'il est déjà occupé par autre chose, ce qui n'est jamais écrasé). Pour
@@ -124,8 +144,9 @@ L'installation se lance après votre confirmation et remplace l'ancienne version
   `~/Applications` (créé si besoin) et de créer un raccourci sur le Bureau ; un raccourci
   Azimut déjà présent est mis à jour, pas dupliqué. L'action reste dans
   *Préférences → Mises à jour*.
-- **Windows portable** : Azimut remplace le dossier portable après fermeture et le relance ; en
-  cas d'échec, le dossier est ouvert pour un remplacement manuel.
+- **Windows portable** : Azimut remplace le dossier portable par un processus d'aide après
+  fermeture et le relance ; si l'installation était programmée à la fermeture, Azimut se ferme
+  sans se relancer. En cas d'échec, le dossier est ouvert pour un remplacement manuel.
 
 Les versions installées depuis le Microsoft Store sont mises à jour par le Store : Azimut ne
 propose pas de téléchargement dans ce cas.

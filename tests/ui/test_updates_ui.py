@@ -27,7 +27,10 @@ from azimut.core.updates import (
     Manifest,
     UpdateError,
     UpdateService,
+    build_asset_url,
+    read_pending_install,
     read_update_outcome,
+    write_pending_install,
 )
 from azimut.ui.controls import HoldConfirmButton
 from azimut.ui.preferences_dialog import PreferencesPage
@@ -62,7 +65,8 @@ def _result(tmp_path: Path, *, asset: Asset | None = ASSET) -> CheckResult:
 def _service(tmp_prefs, tmp_path: Path) -> UpdateService:
     return UpdateService(tmp_prefs, target=InstallTarget(
         InstallKind.PORTABLE, "windows-x64-portable"),
-        cache_dir=tmp_path / "cache", opener=lambda *_args: None)
+        cache_dir=tmp_path / "cache", current_version="0.2.1",
+        opener=lambda *_args: None)
 
 
 def _wait_for(predicate, timeout: float = 3.0) -> bool:
@@ -82,7 +86,10 @@ def test_dialog_shows_version_size_and_download_action(tmp_path, tmp_prefs):
         assert "0.3.0" in dialog.header.subtitle_label.text()
         assert "0.2.1" in dialog.version_label.text()
         assert dialog.download_button.isHidden() is False
+        assert dialog.download_button.text() == "Télécharger maintenant"
+        assert dialog.later_button.text() == "Plus tard"
         assert dialog.install_button.isHidden() is True
+        assert dialog.install_close_button.isHidden() is True
         assert dialog.cancel_button.isHidden() is True
         assert isinstance(dialog.cancel_button, HoldConfirmButton)
         assert "Maintenez" in dialog.cancel_button.toolTip()
@@ -662,19 +669,26 @@ def test_linux_package_button_offers_the_software_center(qapp):
 
     assert updates_ui._install_label(InstallKind.DEB) == "Ouvrir dans le centre de logiciels"
     assert updates_ui._install_label(InstallKind.RPM) == "Ouvrir dans le centre de logiciels"
-    assert updates_ui._install_label(InstallKind.RPM, auto_apply=True) == "Installer et redémarrer"
-    assert updates_ui._install_label(InstallKind.DEB, auto_apply=True) == "Installer et redémarrer"
+    assert updates_ui._install_label(InstallKind.RPM, auto_apply=True) == "Installer maintenant"
+    assert updates_ui._install_label(InstallKind.DEB, auto_apply=True) == "Installer maintenant"
     assert updates_ui._install_label(InstallKind.TAR) == "Ouvrir le dossier"
 
 
 def _rpm_result(tmp_path: Path, package: Path, *, install_path: Path | None) -> CheckResult:
-    asset = Asset(name=package.name, size=3, sha256="0" * 64)
+    body = package.read_bytes() if package.exists() else b"rpm"
+    asset = Asset(name=package.name, size=len(body),
+                  sha256=hashlib.sha256(body).hexdigest())
+    manifest = Manifest(
+        schema=1, version=Version("0.3.0"), version_text="0.3.0", tag="v0.3.0",
+        published_at="2026-12-06T12:00:00Z",
+        notes_url="https://github.com/Baptousensible/Azimut/releases/tag/v0.3.0",
+        assets={"linux-x64-rpm": asset})
     return CheckResult(
-        manifest=MANIFEST,
+        manifest=manifest,
         target=InstallTarget(InstallKind.RPM, "linux-x64-rpm",
                              install_path=install_path),
         asset=asset,
-        url="https://github.com/Baptousensible/Azimut/releases/download/v0.3.0/x.rpm",
+        url=build_asset_url(manifest.tag, asset.name),
         current_version="0.2.1")
 
 
@@ -688,8 +702,11 @@ def test_rpm_auto_handoff_installs_in_app_and_waits_for_new_window(
     executable.write_bytes(b"binaire")
     result = _rpm_result(tmp_path, package, install_path=executable)
     monkeypatch.setattr(updates_ui, "can_install_package", lambda kind: kind is InstallKind.RPM)
-    monkeypatch.setattr(updates_ui.QMessageBox, "question",
-                        lambda *_args, **_kwargs: QMessageBox.StandardButton.Yes)
+
+    def no_question(*_args, **_kwargs):
+        raise AssertionError("aucune confirmation redondante attendue")
+
+    monkeypatch.setattr(updates_ui.QMessageBox, "question", no_question)
     installed: list[tuple[object, object, bool]] = []
 
     def fake_install(path, kind, *, expected_size, expected_sha256, downgrade=False):
@@ -709,7 +726,7 @@ def test_rpm_auto_handoff_installs_in_app_and_waits_for_new_window(
     dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
     try:
         assert dialog._auto_apply is True
-        assert "redémarrer" in dialog.install_button.text()
+        assert dialog.install_button.text() == "Installer maintenant"
         dialog._downloaded = package
         dialog._handoff()
         assert read_update_outcome(tmp_path / "cache")["status"] == "started"
@@ -771,29 +788,6 @@ def test_rpm_install_wrong_version_reports_failure_without_restart(
         dialog.deleteLater()
 
 
-def test_rpm_auto_handoff_does_nothing_when_the_user_declines(qapp, tmp_path, tmp_prefs,
-                                                              monkeypatch):
-    import azimut.ui.updates_ui as updates_ui
-
-    package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
-    package.write_bytes(b"rpm")
-    result = _rpm_result(tmp_path, package, install_path=Path("/opt/azimut/Azimut"))
-    monkeypatch.setattr(updates_ui, "can_install_package", lambda _kind: True)
-    monkeypatch.setattr(updates_ui.QMessageBox, "question",
-                        lambda *_args, **_kwargs: QMessageBox.StandardButton.No)
-    launched: list[object] = []
-    monkeypatch.setattr(updates_ui.QProcess, "startDetached",
-                        lambda *_args: launched.append(True))
-    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
-    try:
-        dialog._downloaded = package
-        dialog._handoff()
-        assert launched == []
-        assert read_update_outcome(tmp_path / "cache") is None
-    finally:
-        dialog.deleteLater()
-
-
 def test_rpm_auto_handoff_falls_back_to_software_center_without_install_path(
         qapp, tmp_path, tmp_prefs, monkeypatch):
     import azimut.ui.updates_ui as updates_ui
@@ -818,10 +812,13 @@ def test_rpm_auto_handoff_falls_back_to_software_center_without_install_path(
         dialog.deleteLater()
 
 
-def test_deb_download_cancel_does_not_start_auto_install(qapp, tmp_path, tmp_prefs, monkeypatch):
+def test_deb_download_offers_install_now_or_at_close_without_auto_start(
+        qapp, tmp_path, tmp_prefs, monkeypatch):
+    import azimut.ui.updates_ui as updates_ui
+
     package = tmp_path / "Azimut-0.3.0-linux-amd64.deb"
     package.write_bytes(b"deb")
-    asset = Asset(name=package.name, size=3, sha256="0" * 64)
+    asset = Asset(name=package.name, size=3, sha256=hashlib.sha256(b"deb").hexdigest())
     manifest = Manifest(
         schema=1, version=Version("0.3.0"), version_text="0.3.0", tag="v0.3.0",
         published_at="2026-12-06T12:00:00Z",
@@ -831,18 +828,35 @@ def test_deb_download_cancel_does_not_start_auto_install(qapp, tmp_path, tmp_pre
         manifest=manifest,
         target=InstallTarget(InstallKind.DEB, "linux-x64-deb", install_path=Path("/usr/bin/azimut")),
         asset=asset,
-        url="https://github.com/Baptousensible/Azimut/releases/download/v0.3.0/x.deb",
+        url=build_asset_url(manifest.tag, asset.name),
         current_version="0.2.1")
-    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    monkeypatch.setattr(updates_ui, "can_install_package", lambda _kind: True)
+    service = _service(tmp_prefs, tmp_path)
+    cached = tmp_path / "cache" / "0.3.0" / package.name
+    cached.parent.mkdir(parents=True)
+    cached.write_bytes(b"deb")
+    dialog = UpdateDialog(None, service, result)
     try:
-        dialog._auto_apply = True
         started: list[bool] = []
-        monkeypatch.setattr(dialog, "_start_auto_install", lambda: started.append(True))
-        dialog._cancel.set()
-        dialog._on_download_finished(str(package))
+        monkeypatch.setattr(dialog, "_install", lambda: started.append(True))
+        monkeypatch.setattr(dialog, "_handoff", lambda: started.append(True))
+        dialog._on_download_finished(str(cached))
         for _ in range(3):
             QApplication.processEvents()
         assert started == []
+        assert dialog.install_button.text() == "Installer maintenant"
+        assert dialog.install_close_button.isHidden() is False
+        assert dialog.later_button.isHidden() is False and dialog.later_button.isEnabled()
+        assert dialog.close_button.isHidden() is True
+        # Choisir l'installation à la fermeture programme le paquet vérifié.
+        dialog._schedule_at_close()
+        pending = service.pending_install()
+        assert pending is not None
+        assert pending.version_text == "0.3.0" and pending.kind is InstallKind.DEB
+        assert pending.path == cached
+        assert "fermeture" in dialog.status_label.text()
+        assert dialog.close_button.isHidden() is False
+        assert dialog.install_button.isHidden() and dialog.install_close_button.isHidden()
     finally:
         dialog.deleteLater()
 
@@ -872,26 +886,6 @@ def test_download_worker_does_not_announce_finished_after_cancel(
         dialog.deleteLater()
 
 
-def test_rpm_download_automatically_starts_the_install_prompt(
-        qapp, tmp_path, tmp_prefs, monkeypatch):
-    import azimut.ui.updates_ui as updates_ui
-
-    package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
-    package.write_bytes(b"rpm")
-    result = _rpm_result(tmp_path, package, install_path=Path("/opt/azimut/Azimut"))
-    monkeypatch.setattr(updates_ui, "can_install_package", lambda _kind: True)
-    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
-    try:
-        started: list[bool] = []
-        monkeypatch.setattr(dialog, "_install", lambda: started.append(True))
-        dialog._on_download_finished(str(package))
-        for _ in range(3):
-            QApplication.processEvents()
-        assert started == [True]
-    finally:
-        dialog.deleteLater()
-
-
 def test_rpm_without_package_manager_stays_manual(qapp, tmp_path, tmp_prefs, monkeypatch):
     import azimut.ui.updates_ui as updates_ui
 
@@ -903,6 +897,9 @@ def test_rpm_without_package_manager_stays_manual(qapp, tmp_path, tmp_prefs, mon
     try:
         assert dialog._auto_apply is False
         assert dialog.install_button.text() == "Ouvrir dans le centre de logiciels"
+        assert dialog._can_install_at_close() is False
+        dialog._on_download_finished(str(package))
+        assert dialog.install_close_button.isHidden() is True
     finally:
         dialog.deleteLater()
 
@@ -1219,3 +1216,131 @@ def test_new_old_version_error_codes_are_translated(qapp):
     assert "Aucun paquet" in updates_ui._translated_error(asset)
     older = UpdateError("", code="release_not_older")
     assert "plus ancienne" in updates_ui._translated_error(older)
+
+
+# ── Installation programmée à la fermeture ───────────────────────────────
+def _small_portable_result(body: bytes = b"zip") -> CheckResult:
+    asset = Asset(name="Azimut-0.3.0-windows-x64-portable.zip", size=len(body),
+                  sha256=hashlib.sha256(body).hexdigest())
+    manifest = Manifest(
+        schema=1, version=Version("0.3.0"), version_text="0.3.0", tag="v0.3.0",
+        published_at="2026-12-06T12:00:00Z",
+        notes_url="https://github.com/Baptousensible/Azimut/releases/tag/v0.3.0",
+        assets={"windows-x64-portable": asset})
+    target = InstallTarget(InstallKind.PORTABLE, "windows-x64-portable")
+    return CheckResult(manifest=manifest, target=target, asset=asset,
+                       url=build_asset_url(manifest.tag, asset.name), current_version="0.2.1")
+
+
+def test_preferences_shows_and_cancels_a_scheduled_install(qapp, tmp_path, monkeypatch):
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    monkeypatch.setattr("azimut.core.paths.update_cache_dir", lambda: cache)
+    monkeypatch.setattr("azimut.core.updates.service.update_cache_dir", lambda: cache)
+    asset = Asset(name="Azimut-999.0.0-linux-x86_64.rpm", size=3,
+                  sha256=hashlib.sha256(b"rpm").hexdigest())
+    assert write_pending_install(cache, "999.0.0", asset, InstallKind.RPM,
+                                 "linux-x64-rpm", False)
+    owner = QWidget()
+    page = PreferencesPage(owner)
+    try:
+        assert page.pending_update_label.isHidden() is False
+        assert "999.0.0" in page.pending_update_label.text()
+        assert "fermeture" in page.pending_update_label.text()
+        assert page.cancel_pending_button.isHidden() is False
+        assert page.cancel_pending_button.text() == "Annuler l'installation à la fermeture"
+        page._cancel_pending_update()
+        assert page.pending_update_label.isHidden() is True
+        assert page.cancel_pending_button.isHidden() is True
+        assert read_pending_install(cache) is None
+        # Un plan créé pendant que la page était ailleurs réapparaît au retour.
+        assert write_pending_install(cache, "999.0.0", asset, InstallKind.RPM,
+                                     "linux-x64-rpm", False)
+        page.refresh()
+        assert page.pending_update_label.isHidden() is False
+        assert "999.0.0" in page.pending_update_label.text()
+        page._cancel_pending_update()
+        assert read_pending_install(cache) is None
+    finally:
+        page.deleteLater()
+        owner.deleteLater()
+
+
+def test_preferences_hides_and_clears_a_stale_scheduled_install(
+        qapp, tmp_path, monkeypatch):
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    monkeypatch.setattr("azimut.core.paths.update_cache_dir", lambda: cache)
+    monkeypatch.setattr("azimut.core.updates.service.update_cache_dir", lambda: cache)
+    asset = Asset(name="Azimut-0.0.1-linux-x86_64.rpm", size=3,
+                  sha256=hashlib.sha256(b"rpm").hexdigest())
+    # Version antérieure à la version courante : ce plan n'est plus applicable.
+    assert write_pending_install(cache, "0.0.1", asset, InstallKind.RPM,
+                                 "linux-x64-rpm", False)
+    owner = QWidget()
+    page = PreferencesPage(owner)
+    try:
+        assert page.pending_update_label.isHidden() is True
+        assert page.cancel_pending_button.isHidden() is True
+        assert read_pending_install(cache) is None
+    finally:
+        page.deleteLater()
+        owner.deleteLater()
+
+
+def test_automatic_check_keeps_a_deferred_manual_notification_when_version_is_scheduled(
+        qapp, tmp_path, tmp_prefs):
+    service = _service(tmp_prefs, tmp_path)
+    result = _small_portable_result()
+    cached = tmp_path / "cache" / "0.3.0" / result.asset.name
+    cached.parent.mkdir(parents=True)
+    cached.write_bytes(b"zip")
+    assert service.schedule_install_at_close(result) is True
+    controller = UpdateController(None, service=service)
+    try:
+        controller._deferred = ("manual", result.manifest, True)
+        controller._on_checked(result, False)
+        assert controller._deferred is not None
+        assert controller._deferred[0] == "manual"
+        # Une vérification différée de la même version est bien retirée.
+        controller._deferred = ("check", result, False)
+        controller._on_checked(result, False)
+        assert controller._deferred is None
+    finally:
+        controller.deleteLater()
+
+
+def test_automatic_check_skips_a_version_scheduled_at_close(
+        qapp, tmp_path, tmp_prefs, monkeypatch):
+    import azimut.ui.updates_ui as updates_ui
+
+    service = _service(tmp_prefs, tmp_path)
+    result = _small_portable_result()
+    cached = tmp_path / "cache" / "0.3.0" / result.asset.name
+    cached.parent.mkdir(parents=True)
+    cached.write_bytes(b"zip")
+    assert service.schedule_install_at_close(result) is True
+    opened: list[bool] = []
+
+    class FakeDialog:
+        def __init__(self, *_args, **_kwargs):
+            opened.append(True)
+
+        def exec(self):
+            return 0
+
+        def deleteLater(self):
+            pass
+
+    monkeypatch.setattr(updates_ui, "UpdateDialog", FakeDialog)
+    controller = UpdateController(None, service=service)
+    try:
+        controller._on_checked(result, False)
+        assert opened == []
+        controller._on_checked(result, False)
+        assert opened == []
+        # La vérification manuelle montre toujours la version programmée.
+        controller._on_checked(result, True)
+        assert opened == [True]
+    finally:
+        controller.deleteLater()

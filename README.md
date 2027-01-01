@@ -164,7 +164,9 @@ remplace la version courante de la même façon qu'une mise à jour.
 Le manifeste est **signé Ed25519** (`.sig`), ainsi que le catalogue lorsqu'il est consulté ;
 l'application vérifie la signature avant d'en lire le moindre champ. Le type de paquet correspond toujours à
 l'installation détectée (RPM pour une installation RPM, `.deb` pour Debian/Ubuntu,
-AppImage pour une AppImage, installeur Windows, DMG macOS, archive portable). Le téléchargement :
+AppImage pour une AppImage, installeur Windows, DMG macOS, archive portable). La boîte de
+mise à jour propose « Télécharger maintenant », « Plus tard » et « Ignorer cette version ».
+Le téléchargement :
 
 - reprend après une coupure (`Range`) ;
 - affiche sa progression et peut être annulé ;
@@ -172,27 +174,41 @@ AppImage pour une AppImage, installeur Windows, DMG macOS, archive portable). Le
 - écrit dans un fichier `.part`, puis renomme atomiquement après vérification ;
 - est retiré du cache après une installation réussie.
 
-**L'installation se lance après votre confirmation** et remplace logiquement l'ancienne version :
+**Après le téléchargement vérifié, l'installation propose « Installer maintenant » ou
+« Installer à la fermeture d'Azimut »** pour l'AppImage, l'archive `.tar.gz`, le DMG, les
+paquets `.rpm`/`.deb` et le dossier portable Windows ; les autres formes d'installation gardent
+leur action manuelle avec confirmation. « Installer à la fermeture d'Azimut » enregistre le
+paquet vérifié et l'installe au moment où Azimut se ferme ; une vérification automatique ne
+repropose pas cette version, *Préférences → Mises à jour* permet d'annuler ce plan, et un
+échec laisse Azimut ouvert avec un message (pour le dossier portable, un échec après la
+fermeture est signalé au lancement suivant). Après une installation à la fermeture, Azimut se
+ferme sans se relancer ; la nouvelle version signale au lancement suivant qu'elle est maintenant
+utilisée. « Installer maintenant » remplace l'ancienne version immédiatement :
 
 - **Linux — `.rpm` / `.deb`** : le paquet vérifié est confié au gestionnaire de la distribution
   (`dnf`, `zypper` ou `rpm` ; `apt-get`), avec la fenêtre d'autorisation administrateur de
   polkit (`pkexec`). Le processus élevé copie d'abord le paquet dans un dossier privé et
-  revérifie sa taille et son SHA-256 avant de lancer le gestionnaire. Azimut se ferme
-  d'abord, puis le gestionnaire met à niveau le paquet installé et Azimut redémarre dans sa
-  nouvelle version. Si `pkexec` ou le gestionnaire manque
-  (ou sur un système immuable rpm-ostree), le centre de logiciels ou le dossier reste proposé.
+  revérifie sa taille et son SHA-256 avant de lancer le gestionnaire. Azimut reste ouvert
+  pendant l'installation et affiche la progression, puis la nouvelle version démarre ;
+  programmée à la fermeture, l'installation se fait pendant qu'Azimut se ferme, sans relance.
+  Si `pkexec` ou le gestionnaire manque (ou sur un système immuable rpm-ostree), le centre de
+  logiciels ou le dossier reste proposé.
 - **Linux — AppImage / `.tar.gz`** : remplacement transactionnel du fichier ou du dossier
   (sauvegarde et retour arrière en cas d'échec) quand le dossier est accessible en écriture ;
   l'AppImage prend le nom de la nouvelle version. Quand ce nom est libre, un lien fixe
   `Azimut.AppImage`, dans le même dossier, suit la version installée ; les raccourcis
   `.desktop` du compte qui visaient l'ancien fichier sont redirigés vers ce lien (ou vers le
-  nouveau fichier s'il est déjà occupé, sans jamais l'écraser), puis Azimut redémarre. Sinon
-  le dossier est ouvert avec les instructions. Une AppImage rangée dans `~/Applications`
-  conserve ce lien fixe et le raccourci du Bureau après chaque mise à jour.
+  nouveau fichier s'il est déjà occupé, sans jamais l'écraser), puis Azimut redémarre (ou se
+  ferme sans se relancer si l'installation était programmée à la fermeture). Sinon le dossier
+  est ouvert avec les instructions. Une AppImage rangée dans `~/Applications` conserve ce lien
+  fixe et le raccourci du Bureau après chaque mise à jour.
 - **Windows** : l'installeur Inno s'ouvre après confirmation, Azimut se ferme pour le laisser
-  travailler ; l'archive portable est remplacée par un processus d'aide après fermeture.
+  travailler ; il n'est pas proposé à la fermeture. L'archive portable est remplacée par un
+  processus d'aide après fermeture, avec relance, ou sans relance si l'installation était
+  programmée à la fermeture.
 - **macOS** : le DMG vérifié est monté et le bundle est remplacé dans *Applications* s'il est
-  accessible en écriture ; sinon le DMG est ouvert.
+  accessible en écriture ; sinon le DMG est ouvert. Une installation programmée à la fermeture
+  se termine pendant la fermeture d'Azimut, sans relance.
 
 Azimut ne lance jamais `sudo` lui-même. Les fichiers téléchargés portent la marque « venant
 d'Internet » (SmartScreen/Gatekeeper) lorsque le système le permet.

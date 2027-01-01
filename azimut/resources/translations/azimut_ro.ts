@@ -135,52 +135,52 @@
     <name>AtlasWindow</name>
     <message>
         <location filename="../../launcher/atlas_window.py" line="114"/>
-        <location filename="../../launcher/atlas_window.py" line="328"/>
-        <location filename="../../launcher/atlas_window.py" line="383"/>
+        <location filename="../../launcher/atlas_window.py" line="330"/>
+        <location filename="../../launcher/atlas_window.py" line="385"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="203"/>
+        <location filename="../../launcher/atlas_window.py" line="205"/>
         <source>Ouvrez un module, ou déposez-y des fichiers ou des dossiers.</source>
         <translation>Deschideți un modul sau trageți fișiere ori foldere în el.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="263"/>
-        <location filename="../../launcher/atlas_window.py" line="403"/>
+        <location filename="../../launcher/atlas_window.py" line="265"/>
+        <location filename="../../launcher/atlas_window.py" line="405"/>
         <source>Tous les outils</source>
         <translation>Toate uneltele</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="339"/>
+        <location filename="../../launcher/atlas_window.py" line="341"/>
         <location filename="../../launcher/welcome_dialog.py" line="1435"/>
         <source>Version {version}</source>
         <translation>Versiunea {version}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="585"/>
+        <location filename="../../launcher/atlas_window.py" line="587"/>
         <source>Conseils</source>
         <translation>Sfaturi</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="387"/>
-        <location filename="../../launcher/atlas_window.py" line="580"/>
+        <location filename="../../launcher/atlas_window.py" line="389"/>
+        <location filename="../../launcher/atlas_window.py" line="582"/>
         <source>Préférences…</source>
         <translation>Preferințe…</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="582"/>
+        <location filename="../../launcher/atlas_window.py" line="584"/>
         <source>Outils</source>
         <translation>Unelte</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="582"/>
+        <location filename="../../launcher/atlas_window.py" line="584"/>
         <source>Afficher les outils Azimut</source>
         <translation>Arată uneltele Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="405"/>
-        <location filename="../../launcher/atlas_window.py" line="583"/>
+        <location filename="../../launcher/atlas_window.py" line="407"/>
+        <location filename="../../launcher/atlas_window.py" line="585"/>
         <source>Journaux et historique</source>
         <translation>Jurnale și istoric</translation>
     </message>
@@ -190,88 +190,88 @@
         <translation>Acest modul nu a putut fi încărcat.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="256"/>
+        <location filename="../../launcher/atlas_window.py" line="258"/>
         <source>Maj+clic ou Maj+flèches : sélectionner plusieurs onglets. Suppr : fermer l&apos;onglet actif ou la sélection. Glissez un onglet sélectionné pour déplacer le groupe.</source>
         <translation>Shift+clic sau Shift+săgeți: selectați mai multe file. Ștergere: închideți fila sau selecția activă. Trageți o filă selectată pentru a muta grupul.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="337"/>
+        <location filename="../../launcher/atlas_window.py" line="339"/>
         <source>Le couteau suisse pour convertir, dédoublonner et ranger vos médias</source>
         <translation>Cuțitul elvețian pentru conversia, deduplicarea și stocarea conținutului media</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="384"/>
-        <location filename="../../launcher/atlas_window.py" line="447"/>
+        <location filename="../../launcher/atlas_window.py" line="386"/>
+        <location filename="../../launcher/atlas_window.py" line="449"/>
         <source>À propos d&apos;Azimut</source>
         <translation>Despre Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="392"/>
+        <location filename="../../launcher/atlas_window.py" line="394"/>
         <source>Quitter</source>
         <translation>Să plece</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="397"/>
+        <location filename="../../launcher/atlas_window.py" line="399"/>
         <source>Fichier</source>
         <translation>Fişier</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="398"/>
+        <location filename="../../launcher/atlas_window.py" line="400"/>
         <source>Fermer la fenêtre</source>
         <translation>Închide fereastra</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="402"/>
+        <location filename="../../launcher/atlas_window.py" line="404"/>
         <source>Présentation</source>
         <translation>Prezentare</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="408"/>
+        <location filename="../../launcher/atlas_window.py" line="410"/>
         <source>Conseils de démarrage…</source>
         <translation>Sfaturi pentru început...</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="410"/>
+        <location filename="../../launcher/atlas_window.py" line="412"/>
         <source>Basculer entre thème sombre et clair</source>
         <translation>Comutați între tema întunecată și cea deschisă</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="414"/>
+        <location filename="../../launcher/atlas_window.py" line="416"/>
         <source>Agrandir le texte</source>
         <translation>Măriți textul</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="417"/>
+        <location filename="../../launcher/atlas_window.py" line="419"/>
         <source>Réduire le texte</source>
         <translation>Reduceți textul</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="421"/>
+        <location filename="../../launcher/atlas_window.py" line="423"/>
         <source>Fenêtre</source>
         <translation>Fereastră</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="422"/>
+        <location filename="../../launcher/atlas_window.py" line="424"/>
         <source>Réduire</source>
         <translation>Reduce</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="425"/>
+        <location filename="../../launcher/atlas_window.py" line="427"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="429"/>
+        <location filename="../../launcher/atlas_window.py" line="431"/>
         <source>Aide</source>
         <translation>Ajutor</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="430"/>
+        <location filename="../../launcher/atlas_window.py" line="432"/>
         <source>Vérifier les mises à jour…</source>
         <translation>Verificați actualizările...</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="433"/>
+        <location filename="../../launcher/atlas_window.py" line="435"/>
         <source>Conseils de démarrage</source>
         <translation>Sfaturi pentru început</translation>
     </message>
@@ -281,57 +281,57 @@
         <translation>Cuțitul elvețian al conținutului tău media</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="571"/>
+        <location filename="../../launcher/atlas_window.py" line="573"/>
         <source>Navigation d&apos;Azimut</source>
         <translation>Navigare azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="584"/>
+        <location filename="../../launcher/atlas_window.py" line="586"/>
         <source>Afficher l&apos;historique, le journal et les binaires</source>
         <translation>Afișați istoricul, jurnalul și binarele</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="586"/>
+        <location filename="../../launcher/atlas_window.py" line="588"/>
         <source>Afficher l&apos;ordre conseillé pour traiter un export Google Photos</source>
         <translation>Afișați comanda recomandată pentru procesarea unui export Google Foto</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="588"/>
+        <location filename="../../launcher/atlas_window.py" line="590"/>
         <source>Apparence, langue et outils externes</source>
         <translation>Aspectul, limbajul și instrumentele externe</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="642"/>
+        <location filename="../../launcher/atlas_window.py" line="644"/>
         <source>Aucun module disponible.</source>
         <translation>Nu sunt disponibile module.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="960"/>
+        <location filename="../../launcher/atlas_window.py" line="962"/>
         <source>Binaire(s) requis introuvable(s) : {list}. Indiquez leur chemin dans « Préférences… » ou déposez-les dans le dossier bin/.</source>
         <translation>Fișierul(e) binar(e) necesar(e) nu a fost(nu au fost) găsit(e): {list}. Setează calea lor în „Preferințe…” sau plasează-le în folderul bin/.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1007"/>
+        <location filename="../../launcher/atlas_window.py" line="1009"/>
         <source>Merci !</source>
         <translation>MULTUMESC!</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1196"/>
+        <location filename="../../launcher/atlas_window.py" line="1198"/>
         <source>Fermer les {count} onglets sélectionnés</source>
         <translation>Închideți {count} file selectate</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1198"/>
+        <location filename="../../launcher/atlas_window.py" line="1200"/>
         <source>Fermer l&apos;onglet</source>
         <translation>Închide fila</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1208"/>
+        <location filename="../../launcher/atlas_window.py" line="1210"/>
         <source>{count} onglets sélectionnés — glissez pour les déplacer, Suppr pour les fermer.</source>
         <translation>{count} file selectate — trageți pentru a le muta, Ștergeți pentru a le închide.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1355"/>
+        <location filename="../../launcher/atlas_window.py" line="1357"/>
         <source>Impossible d&apos;ouvrir {name}.
 
 {message}</source>
@@ -340,54 +340,54 @@
 {message}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1390"/>
+        <location filename="../../launcher/atlas_window.py" line="1392"/>
         <source>Les fichiers n&apos;ont pas pu être transmis au module.</source>
         <translation>Fișierele nu au putut fi transmise la modul.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1511"/>
+        <location filename="../../launcher/atlas_window.py" line="1513"/>
         <source>Relance impossible</source>
         <translation>Repornirea a eșuat</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1512"/>
+        <location filename="../../launcher/atlas_window.py" line="1514"/>
         <source>Azimut n&apos;a pas pu être relancé automatiquement. Fermez puis rouvrez l&apos;application.</source>
         <translation>Azimut nu a putut fi repornit automat. Închideți și redeschideți aplicația.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1532"/>
+        <location filename="../../launcher/atlas_window.py" line="1534"/>
         <source>Traitements en cours</source>
         <translation>Sarcini în desfășurare</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1533"/>
+        <location filename="../../launcher/atlas_window.py" line="1535"/>
         <source>Traitement en cours dans :
 {modules}</source>
         <translation>Rulând în:
 {modules}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1536"/>
+        <location filename="../../launcher/atlas_window.py" line="1538"/>
         <source>Fermer ces onglets interrompra les traitements en cours.</source>
         <translation>Închiderea acestor file va întrerupe procesarea curentă.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1538"/>
+        <location filename="../../launcher/atlas_window.py" line="1540"/>
         <source>Fermer cet onglet interrompra le traitement en cours.</source>
         <translation>Închiderea acestui tab va opri sarcina în desfășurare.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1540"/>
+        <location filename="../../launcher/atlas_window.py" line="1542"/>
         <source>Fermer Azimut interrompra les traitements en cours.</source>
         <translation>Închiderea Azimut va opri sarcinile care rulează.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1542"/>
+        <location filename="../../launcher/atlas_window.py" line="1544"/>
         <source>Fermer quand même</source>
         <translation>Oricum aproape</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1543"/>
+        <location filename="../../launcher/atlas_window.py" line="1545"/>
         <source>Annuler</source>
         <translation>Anulează</translation>
     </message>
@@ -3672,48 +3672,48 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>OlderVersionsDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1597"/>
+        <location filename="../../ui/updates_ui.py" line="1929"/>
         <source>Choisissez une version antérieure à celle qui est installée.</source>
         <translation>Alegeți o versiune anterioară celei instalate.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1601"/>
-        <location filename="../../ui/updates_ui.py" line="1656"/>
+        <location filename="../../ui/updates_ui.py" line="1933"/>
+        <location filename="../../ui/updates_ui.py" line="1988"/>
         <source>Chargement des anciennes versions…</source>
         <translation>Se încarcă versiunile anterioare…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1607"/>
+        <location filename="../../ui/updates_ui.py" line="1939"/>
         <source>Version à installer</source>
         <translation>Versiunea de instalat</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1620"/>
+        <location filename="../../ui/updates_ui.py" line="1952"/>
         <source>Réessayer</source>
         <translation>Reîncearcă</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1627"/>
+        <location filename="../../ui/updates_ui.py" line="1959"/>
         <source>Installer cette version</source>
         <translation>Instalează această versiune</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1681"/>
+        <location filename="../../ui/updates_ui.py" line="2013"/>
         <source>Aucune version plus ancienne n&apos;est publiée.</source>
         <translation>Nu este publicată nicio versiune mai veche.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1702"/>
+        <location filename="../../ui/updates_ui.py" line="2034"/>
         <source>Impossible de charger les anciennes versions : {message}</source>
         <translation>Nu s-au putut încărca versiunile anterioare: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1723"/>
+        <location filename="../../ui/updates_ui.py" line="2055"/>
         <source>Vérification de la version…</source>
         <translation>Se verifică versiunea…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1750"/>
+        <location filename="../../ui/updates_ui.py" line="2082"/>
         <source>Impossible de vérifier cette version : {message}</source>
         <translation>Nu s-a putut verifica această versiune: {message}</translation>
     </message>
@@ -3878,7 +3878,7 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>✔ {source}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1263"/>
+        <location filename="../../ui/preferences_dialog.py" line="1351"/>
         <source>Préférences</source>
         <translation>Preferințe</translation>
     </message>
@@ -3886,12 +3886,12 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PreferencesPage</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="730"/>
+        <location filename="../../ui/preferences_dialog.py" line="743"/>
         <source>… non vérifié</source>
         <translation>… neverificat</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="856"/>
+        <location filename="../../ui/preferences_dialog.py" line="869"/>
         <source>Détection en cours…</source>
         <translation>Detectare…</translation>
     </message>
@@ -4104,86 +4104,86 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>Până când o opțiune este schimbată aici, aceasta urmează setarea de accesibilitate a sistemului atunci când este disponibilă.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="329"/>
+        <location filename="../../ui/preferences_dialog.py" line="342"/>
         <source>Retire Azimut de cet ordinateur (paquet, AppImage, archive, Windows, macOS ou Microsoft Store). Vos préférences, votre historique et vos fichiers ne sont pas supprimés.</source>
         <translation>Elimină Azimut de pe acest computer (pachet, AppImage, arhivă, Windows, macOS sau Microsoft Store). Preferințele, istoricul și fișierele tale nu sunt șterse.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="342"/>
-        <location filename="../../ui/preferences_dialog.py" line="363"/>
+        <location filename="../../ui/preferences_dialog.py" line="355"/>
+        <location filename="../../ui/preferences_dialog.py" line="376"/>
         <source>Langue</source>
         <translation>Limbă</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1357"/>
-        <location filename="../../ui/preferences_dialog.py" line="348"/>
+        <location filename="../../ui/preferences_dialog.py" line="361"/>
         <source>Langue de l&apos;interface</source>
         <translation>Limbajul interfeței</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="354"/>
+        <location filename="../../ui/preferences_dialog.py" line="367"/>
         <source>« Automatique » suit la langue du système. Les langues marquées « traduction à venir » n&apos;ont pas encore de catalogue : l&apos;anglais, puis le français, sont utilisés. Le changement prend effet au prochain démarrage d&apos;Azimut.</source>
         <translation>„Automat” urmează limba sistemului. Limbile marcate „traducere viitoare” nu au încă un catalog: se folosesc engleza, apoi franceza. Modificarea va intra în vigoare data viitoare când porniți Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="367"/>
-        <location filename="../../ui/preferences_dialog.py" line="422"/>
+        <location filename="../../ui/preferences_dialog.py" line="380"/>
+        <location filename="../../ui/preferences_dialog.py" line="435"/>
         <source>Outils externes</source>
         <translation>Instrumente externe</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="369"/>
+        <location filename="../../ui/preferences_dialog.py" line="382"/>
         <source>Un exemplaire embarqué est utilisé en priorité ; sinon le chemin saisi, puis le PATH du système. Les changements sont enregistrés avec « Enregistrer ».</source>
         <translation>O copie integrată este utilizată cu prioritate; în caz contrar calea introdusă, apoi calea sistemului. Modificările sunt salvate cu „Salvare”.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="386"/>
+        <location filename="../../ui/preferences_dialog.py" line="399"/>
         <source>Tous les fichiers (*)</source>
         <translation>Toate fișierele (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="377"/>
-        <location filename="../../ui/preferences_dialog.py" line="858"/>
+        <location filename="../../ui/preferences_dialog.py" line="390"/>
+        <location filename="../../ui/preferences_dialog.py" line="871"/>
         <source>Détecter</source>
         <translation>Detecta</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="455"/>
-        <location filename="../../ui/preferences_dialog.py" line="1215"/>
+        <location filename="../../ui/preferences_dialog.py" line="468"/>
+        <location filename="../../ui/preferences_dialog.py" line="1303"/>
         <source>Préférences enregistrées.</source>
         <translation>Preferințe salvate.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="460"/>
+        <location filename="../../ui/preferences_dialog.py" line="473"/>
         <source>Annuler</source>
         <translation>Anula</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="464"/>
-        <location filename="../../ui/preferences_dialog.py" line="671"/>
+        <location filename="../../ui/preferences_dialog.py" line="477"/>
+        <location filename="../../ui/preferences_dialog.py" line="684"/>
         <source>Enregistrer</source>
         <translation>Salva</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1450"/>
         <location filename="../../launcher/welcome_dialog.py" line="1479"/>
-        <location filename="../../ui/preferences_dialog.py" line="600"/>
+        <location filename="../../ui/preferences_dialog.py" line="613"/>
         <source>Automatique (système)</source>
         <translation>automat (sistem)</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1482"/>
-        <location filename="../../ui/preferences_dialog.py" line="601"/>
+        <location filename="../../ui/preferences_dialog.py" line="614"/>
         <source>Suit la langue de l&apos;interface du système.</source>
         <translation>Urmează limba interfeței sistemului.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="609"/>
+        <location filename="../../ui/preferences_dialog.py" line="622"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: va veni catalog, reveniți la engleză, apoi la franceză.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="671"/>
+        <location filename="../../ui/preferences_dialog.py" line="684"/>
         <source>Enregistrer et relancer</source>
         <translation>Salvați și reporniți</translation>
     </message>
@@ -4220,8 +4220,8 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="286"/>
-        <location filename="../../ui/preferences_dialog.py" line="338"/>
-        <location filename="../../ui/preferences_dialog.py" line="1005"/>
+        <location filename="../../ui/preferences_dialog.py" line="351"/>
+        <location filename="../../ui/preferences_dialog.py" line="1092"/>
         <source>Mises à jour</source>
         <translation>Actualizări</translation>
     </message>
@@ -4246,187 +4246,187 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>Verificați acum</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="304"/>
+        <location filename="../../ui/preferences_dialog.py" line="317"/>
         <source>Choisir une ancienne version…</source>
         <translation>Alege o versiune anterioară…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="324"/>
+        <location filename="../../ui/preferences_dialog.py" line="337"/>
         <source>Désinstaller Azimut…</source>
         <translation>Dezinstalează Azimut…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="674"/>
+        <location filename="../../ui/preferences_dialog.py" line="687"/>
         <source>Enregistre les préférences et redémarre Azimut pour les appliquer.</source>
         <translation>Salvează preferințele și repornește Azimut pentru a le aplica.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="753"/>
+        <location filename="../../ui/preferences_dialog.py" line="766"/>
         <source>… vérification</source>
         <translation>… verificare</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="754"/>
+        <location filename="../../ui/preferences_dialog.py" line="767"/>
         <source>Exécution du binaire saisi pour lire sa version.</source>
         <translation>Executarea binarului introdus pentru a citi versiunea acestuia.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="803"/>
+        <location filename="../../ui/preferences_dialog.py" line="816"/>
         <source>✔ saisi</source>
         <translation>✔ intrat</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="804"/>
+        <location filename="../../ui/preferences_dialog.py" line="817"/>
         <source>Chemin saisi, pas encore enregistré.</source>
         <translation>Calea introdusă, nu a fost încă salvată.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="806"/>
+        <location filename="../../ui/preferences_dialog.py" line="819"/>
         <source>✖ chemin saisi inutilisable</source>
         <translation>✖ cale introdusă inutilizabilă</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="807"/>
+        <location filename="../../ui/preferences_dialog.py" line="820"/>
         <source>Le fichier saisi n&apos;a pas pu être exécuté.</source>
         <translation>Fișierul introdus nu a putut fi executat.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="868"/>
+        <location filename="../../ui/preferences_dialog.py" line="881"/>
         <source>✖ détection impossible</source>
         <translation>✖ detectarea imposibilă</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="869"/>
+        <location filename="../../ui/preferences_dialog.py" line="882"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>Detectarea a eșuat (vezi jurnalul).</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1006"/>
+        <location filename="../../ui/preferences_dialog.py" line="1093"/>
         <source>Les anciennes versions ne sont pas proposées pour cette installation.</source>
         <translation>Versiunile anterioare nu sunt propuse pentru această instalare.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1026"/>
+        <location filename="../../ui/preferences_dialog.py" line="1114"/>
         <source>Le gestionnaire de paquets requis ou l&apos;autorisation administrateur est indisponible. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>Managerul de pachete necesar sau autorizația de administrator nu sunt disponibile. Dezinstalează Azimut cu managerul de pachete.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1028"/>
+        <location filename="../../ui/preferences_dialog.py" line="1116"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu désinstaller Azimut.</source>
         <translation>Managerul de pachete nu a putut dezinstala Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1031"/>
+        <location filename="../../ui/preferences_dialog.py" line="1119"/>
         <source>La désinstallation automatique n&apos;est pas disponible pour cette installation. Supprimez Azimut avec l&apos;outil prévu par votre système ou manuellement.</source>
         <translation>Dezinstalarea automată nu este disponibilă pentru această instalare. Elimină Azimut cu instrumentul sistemului tău sau manual.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1036"/>
+        <location filename="../../ui/preferences_dialog.py" line="1124"/>
         <source>Azimut se trouve dans un dossier non modifiable par votre compte. Supprimez-le avec les droits administrateur.</source>
         <translation>Azimut se află într-un folder pe care contul tău nu îl poate modifica. Elimină-l cu drepturi de administrator.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1034"/>
+        <location filename="../../ui/preferences_dialog.py" line="1122"/>
         <source>L&apos;emplacement de l&apos;installation n&apos;a pas pu être vérifié. Supprimez Azimut manuellement.</source>
         <translation>Locația instalării nu a putut fi verificată. Elimină Azimut manual.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1039"/>
+        <location filename="../../ui/preferences_dialog.py" line="1127"/>
         <source>Le paquet système de cette installation n&apos;a pas pu être identifié. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>Pachetul de sistem al acestei instalări nu a putut fi identificat. Dezinstalează Azimut cu managerul de pachete.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1044"/>
+        <location filename="../../ui/preferences_dialog.py" line="1132"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>Autorizația de administrator a fost refuzată sau anulată.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1046"/>
+        <location filename="../../ui/preferences_dialog.py" line="1134"/>
         <source>La désinstallation a dépassé le délai imparti.</source>
         <translation>Dezinstalarea a depășit termenul limită.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1050"/>
+        <location filename="../../ui/preferences_dialog.py" line="1138"/>
         <source>Azimut est installé depuis le Microsoft Store : désinstallez-le dans Paramètres → Applications.</source>
         <translation>Azimut este instalat din Microsoft Store: dezinstalează-l în Setări → Aplicații.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1057"/>
+        <location filename="../../ui/preferences_dialog.py" line="1145"/>
         <source>La désinstallation a échoué.</source>
         <translation>Dezinstalarea nu a reușit.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1089"/>
-        <location filename="../../ui/preferences_dialog.py" line="1105"/>
-        <location filename="../../ui/preferences_dialog.py" line="1129"/>
-        <location filename="../../ui/preferences_dialog.py" line="1140"/>
-        <location filename="../../ui/preferences_dialog.py" line="1147"/>
-        <location filename="../../ui/preferences_dialog.py" line="1153"/>
+        <location filename="../../ui/preferences_dialog.py" line="1177"/>
+        <location filename="../../ui/preferences_dialog.py" line="1193"/>
+        <location filename="../../ui/preferences_dialog.py" line="1217"/>
+        <location filename="../../ui/preferences_dialog.py" line="1228"/>
+        <location filename="../../ui/preferences_dialog.py" line="1235"/>
+        <location filename="../../ui/preferences_dialog.py" line="1241"/>
         <source>Désinstaller Azimut</source>
         <translation>Dezinstalează Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1090"/>
+        <location filename="../../ui/preferences_dialog.py" line="1178"/>
         <source>Un traitement est en cours. Terminez-le avant de désinstaller Azimut.</source>
         <translation>O sarcină este în curs. Termină-o înainte de a dezinstala Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1109"/>
+        <location filename="../../ui/preferences_dialog.py" line="1197"/>
         <source>Désinstaller le paquet « {package} » avec le gestionnaire de paquets de votre système ? Une autorisation administrateur sera demandée. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Dezinstalezi pachetul « {package} » cu managerul de pachete al sistemului? Va fi solicitată o autorizație de administrator. Preferințele și fișierele tale nu vor fi șterse.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1114"/>
+        <location filename="../../ui/preferences_dialog.py" line="1202"/>
         <source>Supprimer le fichier AppImage « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Ștergi fișierul AppImage « {path} »? Preferințele și fișierele tale nu vor fi șterse.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1118"/>
+        <location filename="../../ui/preferences_dialog.py" line="1206"/>
         <source>Lancer le désinstalleur Windows d&apos;Azimut ? Azimut va se fermer. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Lansezi dezinstalatorul Windows al Azimut? Azimut se va închide. Preferințele și fișierele tale nu vor fi șterse.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1122"/>
+        <location filename="../../ui/preferences_dialog.py" line="1210"/>
         <source>Déplacer « {path} » dans la Corbeille ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Muți « {path} » în Coșul de reciclare? Preferințele și fișierele tale nu vor fi șterse.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1126"/>
+        <location filename="../../ui/preferences_dialog.py" line="1214"/>
         <source>Supprimer le dossier d&apos;installation « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Ștergi folderul de instalare « {path} »? Preferințele și fișierele tale nu vor fi șterse.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1141"/>
+        <location filename="../../ui/preferences_dialog.py" line="1229"/>
         <source>La désinstallation a échoué : {message}</source>
         <translation>Dezinstalarea nu a reușit: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1148"/>
+        <location filename="../../ui/preferences_dialog.py" line="1236"/>
         <source>Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés.</source>
         <translation>Azimut a fost dezinstalat. Preferințele și fișierele tale sunt păstrate.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1154"/>
+        <location filename="../../ui/preferences_dialog.py" line="1242"/>
         <source>La suppression n&apos;a pas pu être lancée. Supprimez Azimut manuellement : {path}</source>
         <translation>Eliminarea nu a putut fi pornită. Elimină Azimut manual: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1193"/>
+        <location filename="../../ui/preferences_dialog.py" line="1281"/>
         <source>Enregistrement impossible : {reason}</source>
         <translation>Nu se poate salva: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1194"/>
+        <location filename="../../ui/preferences_dialog.py" line="1282"/>
         <source>erreur d&apos;écriture</source>
         <translation>eroare de scriere</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="309"/>
+        <location filename="../../ui/preferences_dialog.py" line="322"/>
         <source>Installer l&apos;AppImage et créer un raccourci…</source>
         <translation>Instalează AppImage și creează o scurtătură…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="312"/>
+        <location filename="../../ui/preferences_dialog.py" line="325"/>
         <source>Déplace l&apos;AppImage et son lien fixe dans ~/Applications, puis crée ou met à jour le raccourci du Bureau.</source>
         <translation>Mută AppImage și legătura sa fixă în ~/Applications, apoi creează sau actualizează scurtătura de pe desktop.</translation>
     </message>
@@ -7595,51 +7595,52 @@ Starea anterioară este salvată pentru a permite anularea.</translation>
 <context>
     <name>UpdateController</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="117"/>
-        <location filename="../../ui/updates_ui.py" line="1844"/>
-        <location filename="../../ui/updates_ui.py" line="1855"/>
-        <location filename="../../ui/updates_ui.py" line="1860"/>
-        <location filename="../../ui/updates_ui.py" line="1940"/>
-        <location filename="../../ui/updates_ui.py" line="1944"/>
+        <location filename="../../ui/updates_ui.py" line="175"/>
+        <location filename="../../ui/updates_ui.py" line="2176"/>
+        <location filename="../../ui/updates_ui.py" line="2187"/>
+        <location filename="../../ui/updates_ui.py" line="2192"/>
+        <location filename="../../ui/updates_ui.py" line="2272"/>
+        <location filename="../../ui/updates_ui.py" line="2276"/>
         <source>Mises à jour</source>
         <translation>Actualizări</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1845"/>
+        <location filename="../../ui/updates_ui.py" line="2177"/>
         <source>Azimut utilise maintenant la version {version}.</source>
         <translation>Azimut folosește acum versiunea {version}.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1856"/>
+        <location filename="../../ui/updates_ui.py" line="2188"/>
         <source>L&apos;installation de la version {version} a échoué : {message}</source>
         <translation>Instalarea versiunii {version} a eșuat: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1861"/>
+        <location filename="../../ui/updates_ui.py" line="2193"/>
         <source>L&apos;installation de la version {version} a été lancée.</source>
         <translation>Instalarea versiunii {version} a fost pornită.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1941"/>
+        <location filename="../../ui/updates_ui.py" line="2273"/>
         <source>Aucune mise à jour n&apos;a été retenue : la release publiée a été ignorée (date ou version incohérente).</source>
         <translation>Nu a fost reținută nicio actualizare: versiunea publicată a fost ignorată (dată sau versiune incoerentă).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1945"/>
+        <location filename="../../ui/updates_ui.py" line="2277"/>
         <source>Azimut est à jour.</source>
         <translation>Azimut este actualizat.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="560"/>
-        <location filename="../../ui/updates_ui.py" line="1700"/>
-        <location filename="../../ui/updates_ui.py" line="1748"/>
-        <location filename="../../ui/updates_ui.py" line="1853"/>
-        <location filename="../../ui/updates_ui.py" line="1982"/>
+        <location filename="../../ui/updates_ui.py" line="618"/>
+        <location filename="../../ui/updates_ui.py" line="1757"/>
+        <location filename="../../ui/updates_ui.py" line="2032"/>
+        <location filename="../../ui/updates_ui.py" line="2080"/>
+        <location filename="../../ui/updates_ui.py" line="2185"/>
+        <location filename="../../ui/updates_ui.py" line="2339"/>
         <source>Erreur inconnue.</source>
         <translation>Eroare necunoscută.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="119"/>
+        <location filename="../../ui/updates_ui.py" line="177"/>
         <source>Impossible de vérifier les mises à jour.
 {message}</source>
         <translation>Nu se pot verifica actualizări.
@@ -7649,791 +7650,809 @@ Starea anterioară este salvată pentru a permite anularea.</translation>
 <context>
     <name>UpdateDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="99"/>
+        <location filename="../../ui/updates_ui.py" line="157"/>
         <source>Ouvrir l&apos;installeur</source>
         <translation>Deschideți programul de instalare</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="101"/>
+        <location filename="../../ui/updates_ui.py" line="159"/>
         <source>Ouvrir le DMG</source>
         <translation>Deschideți DMG</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="105"/>
+        <location filename="../../ui/updates_ui.py" line="163"/>
         <source>Ouvrir le dossier</source>
         <translation>Deschide folderul</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="720"/>
-        <location filename="../../ui/updates_ui.py" line="1029"/>
-        <location filename="../../ui/updates_ui.py" line="1039"/>
-        <location filename="../../ui/updates_ui.py" line="1102"/>
-        <location filename="../../ui/updates_ui.py" line="1124"/>
-        <location filename="../../ui/updates_ui.py" line="1140"/>
-        <location filename="../../ui/updates_ui.py" line="1160"/>
-        <location filename="../../ui/updates_ui.py" line="1171"/>
-        <location filename="../../ui/updates_ui.py" line="1185"/>
-        <location filename="../../ui/updates_ui.py" line="1196"/>
-        <location filename="../../ui/updates_ui.py" line="1218"/>
-        <location filename="../../ui/updates_ui.py" line="1231"/>
-        <location filename="../../ui/updates_ui.py" line="1237"/>
-        <location filename="../../ui/updates_ui.py" line="1248"/>
-        <location filename="../../ui/updates_ui.py" line="1257"/>
-        <location filename="../../ui/updates_ui.py" line="1402"/>
-        <location filename="../../ui/updates_ui.py" line="1448"/>
-        <location filename="../../ui/updates_ui.py" line="1549"/>
+        <location filename="../../ui/updates_ui.py" line="833"/>
+        <location filename="../../ui/updates_ui.py" line="1146"/>
+        <location filename="../../ui/updates_ui.py" line="1169"/>
+        <location filename="../../ui/updates_ui.py" line="1179"/>
+        <location filename="../../ui/updates_ui.py" line="1242"/>
+        <location filename="../../ui/updates_ui.py" line="1268"/>
+        <location filename="../../ui/updates_ui.py" line="1297"/>
+        <location filename="../../ui/updates_ui.py" line="1318"/>
+        <location filename="../../ui/updates_ui.py" line="1340"/>
+        <location filename="../../ui/updates_ui.py" line="1353"/>
+        <location filename="../../ui/updates_ui.py" line="1359"/>
+        <location filename="../../ui/updates_ui.py" line="1370"/>
+        <location filename="../../ui/updates_ui.py" line="1379"/>
+        <location filename="../../ui/updates_ui.py" line="1482"/>
+        <location filename="../../ui/updates_ui.py" line="1528"/>
+        <location filename="../../ui/updates_ui.py" line="1610"/>
+        <location filename="../../ui/updates_ui.py" line="1648"/>
+        <location filename="../../ui/updates_ui.py" line="1840"/>
+        <location filename="../../ui/updates_ui.py" line="1864"/>
         <source>Mise à jour d&apos;Azimut</source>
         <translation>Actualizare Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="729"/>
+        <location filename="../../ui/updates_ui.py" line="842"/>
         <source>La version {version} est disponible.</source>
         <translation>Versiunea {version} este disponibilă.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="735"/>
+        <location filename="../../ui/updates_ui.py" line="848"/>
         <source>Version installée : {version}</source>
         <translation>Versiunea instalată: {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="747"/>
+        <location filename="../../ui/updates_ui.py" line="860"/>
         <source>Cette version doit être installée manuellement.</source>
         <translation>Această versiune trebuie instalată manual.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="752"/>
+        <location filename="../../ui/updates_ui.py" line="865"/>
         <source>Aucun paquet n&apos;est proposé pour cette installation. Ouvrez la page de téléchargement.</source>
         <translation>Nu sunt oferite pachete pentru această instalare. Deschide pagina de descărcare.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="756"/>
+        <location filename="../../ui/updates_ui.py" line="869"/>
         <source>Voir les nouveautés</source>
         <translation>Vezi ce este nou</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="772"/>
-        <location filename="../../ui/updates_ui.py" line="899"/>
+        <location filename="../../ui/updates_ui.py" line="885"/>
+        <location filename="../../ui/updates_ui.py" line="1018"/>
         <source>Progression du téléchargement</source>
         <translation>Progresul descărcării</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="790"/>
+        <location filename="../../ui/updates_ui.py" line="903"/>
         <source>Ignorer cette version</source>
         <translation>Omite această versiune</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="793"/>
+        <location filename="../../ui/updates_ui.py" line="906"/>
         <source>Plus tard</source>
         <translation>Mai târziu</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="796"/>
-        <source>Télécharger la mise à jour</source>
-        <translation>Descărcați actualizarea</translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="799"/>
+        <location filename="../../ui/updates_ui.py" line="912"/>
         <source>Annuler</source>
         <translation>Anulează</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="807"/>
-        <location filename="../../ui/updates_ui.py" line="1624"/>
+        <location filename="../../ui/updates_ui.py" line="924"/>
+        <location filename="../../ui/updates_ui.py" line="1680"/>
+        <location filename="../../ui/updates_ui.py" line="1956"/>
         <source>Fermer</source>
         <translation>Aproape</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="126"/>
-        <location filename="../../ui/updates_ui.py" line="828"/>
-        <location filename="../../ui/updates_ui.py" line="1617"/>
+        <location filename="../../ui/updates_ui.py" line="184"/>
+        <location filename="../../ui/updates_ui.py" line="947"/>
+        <location filename="../../ui/updates_ui.py" line="1949"/>
         <source>Ouvrir la page de téléchargement</source>
         <translation>Deschide pagina de descărcare</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="97"/>
-        <source>Installer et redémarrer</source>
-        <extracomment>Attente maximale de la nouvelle fenêtre avant de fermer l&apos;ancienne. Plage de la barre (en pourcents) pour les étapes dont l&apos;avancement est mesurable.</extracomment>
-        <translation>Instalați și reporniți</translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="103"/>
+        <location filename="../../ui/updates_ui.py" line="161"/>
         <source>Ouvrir dans le centre de logiciels</source>
         <translation>Deschideți în Centrul de software</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="551"/>
+        <location filename="../../ui/updates_ui.py" line="609"/>
         <source>L&apos;installation n&apos;a pas pu démarrer. Ouvrez le dossier et installez le paquet manuellement.</source>
         <translation>Instalarea nu a putut fi pornită. Deschideți dosarul și instalați pachetul manual.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="719"/>
-        <location filename="../../ui/updates_ui.py" line="1587"/>
+        <location filename="../../ui/updates_ui.py" line="832"/>
+        <location filename="../../ui/updates_ui.py" line="1919"/>
         <source>Installer une ancienne version</source>
         <translation>Instalează o versiune anterioară</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="728"/>
+        <location filename="../../ui/updates_ui.py" line="841"/>
         <source>La version {version} est antérieure à la version installée.</source>
         <translation>Versiunea {version} este anterioară versiunii instalate.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="858"/>
+        <location filename="../../ui/updates_ui.py" line="909"/>
+        <source>Télécharger maintenant</source>
+        <translation>Descarcă acum</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="921"/>
+        <source>Installer à la fermeture d&apos;Azimut</source>
+        <translation>Instalează la închiderea Azimut</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="977"/>
         <source>{size} · publiée le {date}</source>
         <translation>{size} · publicat pe {date}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="862"/>
+        <location filename="../../ui/updates_ui.py" line="981"/>
         <source>Publiée le {date}</source>
         <translation>Publicat pe {date}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="882"/>
+        <location filename="../../ui/updates_ui.py" line="1001"/>
         <source>Terminez le traitement en cours avant d&apos;installer la mise à jour.</source>
         <translation>Finalizați procesarea curentă înainte de a instala actualizarea.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="902"/>
+        <location filename="../../ui/updates_ui.py" line="1021"/>
         <source>Téléchargement en cours…</source>
         <translation>Descărcare în curs...</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="972"/>
+        <location filename="../../ui/updates_ui.py" line="1091"/>
         <source>Téléchargement terminé et vérifié.</source>
         <translation>Descărcarea finalizată și verificată.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1002"/>
-        <location filename="../../ui/updates_ui.py" line="1400"/>
+        <location filename="../../ui/updates_ui.py" line="1113"/>
+        <location filename="../../ui/updates_ui.py" line="1480"/>
         <source>Erreur inconnue.</source>
         <translation>Eroare necunoscută.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1003"/>
+        <location filename="../../ui/updates_ui.py" line="1114"/>
         <source>Téléchargement impossible : {message}</source>
         <translation>Nu se poate descărca: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1014"/>
+        <location filename="../../ui/updates_ui.py" line="1125"/>
         <source>Téléchargement annulé ; il reprendra à cet endroit.</source>
         <translation>Descărcarea anulată; se va relua în această locație.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1030"/>
+        <location filename="../../ui/updates_ui.py" line="1170"/>
         <source>Le dossier de téléchargement n&apos;a pas pu être ouvert.</source>
         <translation>Dosarul de descărcare nu a putut fi deschis.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1040"/>
-        <location filename="../../ui/updates_ui.py" line="1125"/>
+        <location filename="../../ui/updates_ui.py" line="1180"/>
+        <location filename="../../ui/updates_ui.py" line="1269"/>
         <source>Un traitement est en cours. Terminez-le avant d&apos;installer la mise à jour.</source>
         <translation>Tratamentul este în curs de desfășurare. Completați-l înainte de a instala actualizarea.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1064"/>
-        <location filename="../../ui/updates_ui.py" line="1285"/>
-        <location filename="../../ui/updates_ui.py" line="1288"/>
+        <location filename="../../ui/updates_ui.py" line="1204"/>
+        <location filename="../../ui/updates_ui.py" line="1407"/>
+        <location filename="../../ui/updates_ui.py" line="1410"/>
+        <location filename="../../ui/updates_ui.py" line="1708"/>
+        <location filename="../../ui/updates_ui.py" line="1711"/>
         <source>Vérification du fichier…</source>
         <translation>Se verifică fișierul...</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1103"/>
+        <location filename="../../ui/updates_ui.py" line="1243"/>
         <source>Le fichier téléchargé est incomplet ou a changé. Téléchargez à nouveau la mise à jour.</source>
         <translation>Fișierul descărcat este incomplet sau s-a modificat. Descărcați din nou actualizarea.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1403"/>
+        <location filename="../../ui/updates_ui.py" line="1483"/>
+        <location filename="../../ui/updates_ui.py" line="1758"/>
+        <location filename="../../ui/updates_ui.py" line="1836"/>
+        <location filename="../../ui/updates_ui.py" line="1859"/>
         <source>L&apos;installation n&apos;a pas pu être terminée : {message}</source>
         <translation>Instalarea nu a putut fi finalizată: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1172"/>
-        <source>L&apos;installation va demander le mot de passe administrateur, remplacer Azimut et le redémarrer. Continuer ?</source>
-        <translation>Instalarea va cere parola de administrator, va înlocui Azimut și îl va reporni. Continuați?</translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="1197"/>
+        <location filename="../../ui/updates_ui.py" line="1319"/>
         <source>L&apos;installeur va s&apos;ouvrir et fermer Azimut. Continuer ?</source>
         <translation>Programul de instalare va deschide și închide Azimut. Continuați?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1271"/>
-        <location filename="../../ui/updates_ui.py" line="1290"/>
+        <location filename="../../ui/updates_ui.py" line="1393"/>
+        <location filename="../../ui/updates_ui.py" line="1412"/>
+        <location filename="../../ui/updates_ui.py" line="1669"/>
+        <location filename="../../ui/updates_ui.py" line="1715"/>
         <source>Installation de la mise à jour…</source>
         <translation>Se instalează actualizarea…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1461"/>
+        <location filename="../../ui/updates_ui.py" line="1541"/>
         <source>Mise à jour installée. Redémarrage…</source>
         <translation>Actualizare instalată. Reporniți…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1449"/>
-        <location filename="../../ui/updates_ui.py" line="1550"/>
+        <location filename="../../ui/updates_ui.py" line="1529"/>
+        <location filename="../../ui/updates_ui.py" line="1611"/>
         <source>Mise à jour installée. Redémarrez Azimut.</source>
         <translation>Actualizare instalată. Reporniți Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="543"/>
-        <location filename="../../ui/updates_ui.py" line="1161"/>
-        <location filename="../../ui/updates_ui.py" line="1219"/>
+        <location filename="../../ui/updates_ui.py" line="155"/>
+        <source>Installer maintenant</source>
+        <extracomment>Attente maximale de la nouvelle fenêtre avant de fermer l&apos;ancienne. Plage de la barre (en pourcents) pour les étapes dont l&apos;avancement est mesurable. Installations appliquées dans le processus même (les autres passent par un aide externe).</extracomment>
+        <translation>Instalează acum</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="601"/>
+        <location filename="../../ui/updates_ui.py" line="1298"/>
+        <location filename="../../ui/updates_ui.py" line="1341"/>
         <source>L&apos;installeur n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>Programul de instalare nu a putut fi deschis. Deschideți folderul și lansați-l manual.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="547"/>
-        <location filename="../../ui/updates_ui.py" line="1232"/>
+        <location filename="../../ui/updates_ui.py" line="605"/>
+        <location filename="../../ui/updates_ui.py" line="1354"/>
         <source>Le DMG n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>DMG nu a putut fi deschis. Deschideți folderul și lansați-l manual.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1141"/>
-        <location filename="../../ui/updates_ui.py" line="1186"/>
-        <source>Cette version va remplacer Azimut et le redémarrer. Continuer ?</source>
-        <translation>Această versiune va înlocui Azimut și îl va reporni. Continuați?</translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="1258"/>
+        <location filename="../../ui/updates_ui.py" line="1380"/>
         <source>Fermez Azimut avant de remplacer l&apos;ancienne version.</source>
         <translation>Închideți Azimut înainte de a înlocui versiunea veche.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="555"/>
-        <location filename="../../ui/updates_ui.py" line="1249"/>
+        <location filename="../../ui/updates_ui.py" line="613"/>
+        <location filename="../../ui/updates_ui.py" line="1371"/>
         <source>Le paquet a été téléchargé. Installez-le avec le centre de logiciels de votre système.</source>
         <translation>Pachetul a fost descărcat. Instalați-l cu centrul software al sistemului dvs.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1238"/>
+        <location filename="../../ui/updates_ui.py" line="1360"/>
         <source>Le paquet va s&apos;ouvrir dans le centre de logiciels. Continuer ?</source>
         <translation>Pachetul se va deschide în Centrul de software. Continuați?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1060"/>
-        <location filename="../../ui/updates_ui.py" line="1268"/>
+        <location filename="../../ui/updates_ui.py" line="1200"/>
+        <location filename="../../ui/updates_ui.py" line="1390"/>
+        <location filename="../../ui/updates_ui.py" line="1665"/>
         <source>Progression de l&apos;installation</source>
         <translation>Progresul instalării</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1286"/>
+        <location filename="../../ui/updates_ui.py" line="1408"/>
+        <location filename="../../ui/updates_ui.py" line="1709"/>
         <source>Copie des fichiers…</source>
         <translation>Copiere fișiere...</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1287"/>
+        <location filename="../../ui/updates_ui.py" line="1409"/>
+        <location filename="../../ui/updates_ui.py" line="1710"/>
         <source>Extraction des fichiers…</source>
         <translation>Extragere fișiere...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="309"/>
+        <source>Annuler l&apos;installation à la fermeture</source>
+        <translation>Anulează instalarea la închidere</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="1039"/>
+        <location filename="../../ui/updates_ui.py" line="1157"/>
+        <location filename="../../ui/updates_ui.py" line="1649"/>
+        <source>La version {version} sera installée à la fermeture d&apos;Azimut.</source>
+        <translation>Versiunea {version} va fi instalată la închiderea Azimut.</translation>
     </message>
 </context>
 <context>
     <name>UpdateErrors</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="139"/>
+        <location filename="../../ui/updates_ui.py" line="197"/>
         <source>Signature de mise à jour invalide.</source>
         <translation>Semnătură de actualizare nevalidă.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="143"/>
+        <location filename="../../ui/updates_ui.py" line="201"/>
         <source>Taille de manifeste invalide.</source>
         <translation>Dimensiunea manifestului nevalidă.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="147"/>
+        <location filename="../../ui/updates_ui.py" line="205"/>
         <source>Taille de signature invalide.</source>
         <translation>Dimensiune nevalidă a semnăturii.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="151"/>
+        <location filename="../../ui/updates_ui.py" line="209"/>
         <source>Signature de mise à jour illisible.</source>
         <translation>Semnătură de actualizare ilizibilă.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="155"/>
+        <location filename="../../ui/updates_ui.py" line="213"/>
         <source>Identifiant de clé invalide.</source>
         <translation>ID cheie nevalid.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="159"/>
+        <location filename="../../ui/updates_ui.py" line="217"/>
         <source>Cette mise à jour a été signée par une clé inconnue.</source>
         <translation>Această actualizare a fost semnată de o cheie necunoscută.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="163"/>
+        <location filename="../../ui/updates_ui.py" line="221"/>
         <source>La signature de la mise à jour ne correspond pas au manifeste.</source>
         <translation>Semnătura actualizării nu se potrivește cu manifestul.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="167"/>
+        <location filename="../../ui/updates_ui.py" line="225"/>
         <source>Manifeste de mise à jour illisible.</source>
         <translation>Manifest de actualizare imposibil de citit.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="171"/>
+        <location filename="../../ui/updates_ui.py" line="229"/>
         <source>Version de manifeste non prise en charge.</source>
         <translation>Versiune manifest neacceptată.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="175"/>
+        <location filename="../../ui/updates_ui.py" line="233"/>
         <source>Champ « {field} » invalide.</source>
         <translation>Câmp „{field}” nevalid.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="179"/>
+        <location filename="../../ui/updates_ui.py" line="237"/>
         <source>Version invalide dans « {field} ».</source>
         <translation>Versiune nevalidă în „{field}”.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="183"/>
+        <location filename="../../ui/updates_ui.py" line="241"/>
         <source>Date de publication invalide.</source>
         <translation>Data publicării nevalidă.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="187"/>
+        <location filename="../../ui/updates_ui.py" line="245"/>
         <source>Adresse des notes de version invalide.</source>
         <translation>Adresă nevalidă pentru note de lansare.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="191"/>
+        <location filename="../../ui/updates_ui.py" line="249"/>
         <source>Adresse des notes de version hors du dépôt officiel.</source>
         <translation>Adresa notelor de lansare în afara depozitului oficial.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="195"/>
+        <location filename="../../ui/updates_ui.py" line="253"/>
         <source>Aucun fichier publié dans le manifeste.</source>
         <translation>Niciun fișier publicat în manifest.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="199"/>
+        <location filename="../../ui/updates_ui.py" line="257"/>
         <source>Identifiant de fichier invalide.</source>
         <translation>Identificator de fișier nevalid.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="203"/>
+        <location filename="../../ui/updates_ui.py" line="261"/>
         <source>Description du fichier « {key} » invalide.</source>
         <translation>Descrierea fișierului nevalidă „{key}”.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="207"/>
+        <location filename="../../ui/updates_ui.py" line="265"/>
         <source>Nom de fichier invalide pour « {key} ».</source>
         <translation>Nume de fișier nevalid pentru „{key}”.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="211"/>
+        <location filename="../../ui/updates_ui.py" line="269"/>
         <source>Nom de fichier invalide.</source>
         <translation>Nume de fișier nevalid.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="215"/>
+        <location filename="../../ui/updates_ui.py" line="273"/>
         <source>Le nom du fichier ne correspond pas à la version publiée.</source>
         <translation>Numele fișierului nu se potrivește cu versiunea publicată.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="219"/>
+        <location filename="../../ui/updates_ui.py" line="277"/>
         <source>Deux fichiers publiés portent le même nom.</source>
         <translation>Două fișiere publicate au același nume.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="223"/>
+        <location filename="../../ui/updates_ui.py" line="281"/>
         <source>Taille de fichier invalide pour « {key} ».</source>
         <translation>Dimensiunea fișierului nevalidă pentru „{key}”.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="227"/>
+        <location filename="../../ui/updates_ui.py" line="285"/>
         <source>Empreinte SHA-256 invalide pour « {key} ».</source>
         <translation>Amprenta digitală SHA-256 nevalidă pentru „{key}”.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="231"/>
+        <location filename="../../ui/updates_ui.py" line="289"/>
         <source>Version client minimale invalide.</source>
         <translation>Versiune client minimă nevalidă.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="235"/>
+        <location filename="../../ui/updates_ui.py" line="293"/>
         <source>Le tag de release ne correspond pas à la version.</source>
         <translation>Eticheta de lansare nu se potrivește cu versiunea.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="239"/>
+        <location filename="../../ui/updates_ui.py" line="297"/>
         <source>Tag de release invalide.</source>
         <translation>Etichetă de lansare nevalidă.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="243"/>
+        <location filename="../../ui/updates_ui.py" line="301"/>
         <source>Une mise à jour manuelle est nécessaire.</source>
         <translation>Este necesară o actualizare manuală.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="247"/>
+        <location filename="../../ui/updates_ui.py" line="305"/>
         <source>Le certificat HTTPS du serveur n&apos;a pas pu être vérifié. Vérifiez la date de l&apos;ordinateur, puis réessayez.</source>
         <translation>Certificatul HTTPS al serverului nu a putut fi verificat. Verificați data computerului, apoi încercați din nou.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="251"/>
+        <location filename="../../ui/updates_ui.py" line="309"/>
         <source>La connexion sécurisée avec le serveur de mises à jour a échoué.</source>
         <translation>Conexiunea securizată la serverul de actualizare a eșuat.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="255"/>
+        <location filename="../../ui/updates_ui.py" line="313"/>
         <source>Le nom du serveur de mises à jour n&apos;a pas pu être trouvé (DNS).</source>
         <translation>Numele serverului de actualizare nu a putut fi găsit (DNS).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="259"/>
+        <location filename="../../ui/updates_ui.py" line="317"/>
         <source>Le serveur de mises à jour ne répond pas (délai dépassé).</source>
         <translation>Serverul de actualizare nu răspunde (timeout).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="263"/>
+        <location filename="../../ui/updates_ui.py" line="321"/>
         <source>La connexion au serveur de mises à jour a été refusée.</source>
         <translation>Conexiunea la serverul de actualizare a fost refuzată.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="267"/>
+        <location filename="../../ui/updates_ui.py" line="325"/>
         <source>Le serveur de mises à jour est injoignable ({detail}).</source>
         <translation>Serverul de actualizare nu poate fi accesat ({detail}).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="271"/>
+        <location filename="../../ui/updates_ui.py" line="329"/>
         <source>Le serveur de mises à jour est injoignable.</source>
         <translation>Serverul de actualizare este inaccesibil.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="275"/>
+        <location filename="../../ui/updates_ui.py" line="333"/>
         <source>La redirection de mise à jour a été refusée.</source>
         <translation>Redirecționarea actualizării a fost refuzată.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="279"/>
+        <location filename="../../ui/updates_ui.py" line="337"/>
         <source>GitHub a refusé la requête de mise à jour (HTTP 403).</source>
         <translation>GitHub a refuzat cererea de actualizare (HTTP 403).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="283"/>
+        <location filename="../../ui/updates_ui.py" line="341"/>
         <source>Le serveur de mises à jour ne trouve pas le fichier demandé (HTTP 404).</source>
         <translation>Serverul de actualizare nu poate găsi fișierul solicitat (HTTP 404).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="287"/>
+        <location filename="../../ui/updates_ui.py" line="345"/>
         <source>Trop de demandes au serveur de mises à jour (HTTP 429). Réessayez plus tard.</source>
         <translation>Prea multe solicitări către serverul de actualizare (HTTP 429). Încercați din nou mai târziu.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="291"/>
+        <location filename="../../ui/updates_ui.py" line="349"/>
         <source>Le serveur de mises à jour a renvoyé une erreur (HTTP {status}).</source>
         <translation>Serverul de actualizare a returnat o eroare (HTTP {status}).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="295"/>
+        <location filename="../../ui/updates_ui.py" line="353"/>
         <source>Réponse HTTP {status}.</source>
         <translation>Răspuns HTTP {status}.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="299"/>
+        <location filename="../../ui/updates_ui.py" line="357"/>
         <source>Réponse de mise à jour incomplète.</source>
         <translation>Răspuns de actualizare incomplet.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="303"/>
-        <location filename="../../ui/updates_ui.py" line="383"/>
+        <location filename="../../ui/updates_ui.py" line="361"/>
+        <location filename="../../ui/updates_ui.py" line="441"/>
         <source>Le serveur a renvoyé un contenu compressé inattendu.</source>
         <translation>Serverul a returnat conținut comprimat neașteptat.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="307"/>
+        <location filename="../../ui/updates_ui.py" line="365"/>
         <source>Réponse de mise à jour illisible.</source>
         <translation>Răspuns de actualizare imposibil de citit.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="311"/>
+        <location filename="../../ui/updates_ui.py" line="369"/>
         <source>Réponse de mise à jour trop volumineuse.</source>
         <translation>Răspunsul de actualizare este prea mare.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="315"/>
+        <location filename="../../ui/updates_ui.py" line="373"/>
         <source>Adresse de mise à jour refusée.</source>
         <translation>Actualizare adresa refuzată.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="319"/>
+        <location filename="../../ui/updates_ui.py" line="377"/>
         <source>Aucun paquet à télécharger pour cette installation.</source>
         <translation>Nu există pachete de descărcat pentru această instalare.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="323"/>
+        <location filename="../../ui/updates_ui.py" line="381"/>
         <source>Taille de paquet invalide.</source>
         <translation>Dimensiunea pachetului nevalidă.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="327"/>
+        <location filename="../../ui/updates_ui.py" line="385"/>
         <source>Nom de paquet invalide.</source>
         <translation>Nume de pachet nevalid.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="331"/>
+        <location filename="../../ui/updates_ui.py" line="389"/>
         <source>Le paquet ne correspond pas à cette installation.</source>
         <translation>Pachetul nu se potrivește cu această instalare.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="335"/>
+        <location filename="../../ui/updates_ui.py" line="393"/>
         <source>L&apos;adresse de téléchargement ne correspond pas au manifeste.</source>
         <translation>Adresa de descărcare nu se potrivește cu manifestul.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="339"/>
+        <location filename="../../ui/updates_ui.py" line="397"/>
         <source>Téléchargement en pause après plusieurs échecs réseau. Réessayez plus tard ; la reprise continuera.</source>
         <translation>Descărcarea a fost întreruptă după mai multe erori de rețea. Încercați din nou mai târziu; descărcarea se va relua.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="343"/>
+        <location filename="../../ui/updates_ui.py" line="401"/>
         <source>Version de cache invalide.</source>
         <translation>Versiune cache nevalidă.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="347"/>
+        <location filename="../../ui/updates_ui.py" line="405"/>
         <source>Le dossier de téléchargement est inaccessible.</source>
         <translation>Dosarul de descărcare este inaccesibil.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="351"/>
+        <location filename="../../ui/updates_ui.py" line="409"/>
         <source>L&apos;ancien téléchargement ne peut pas être remplacé.</source>
         <translation>Vechea descărcare nu poate fi suprascrisă.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="355"/>
+        <location filename="../../ui/updates_ui.py" line="413"/>
         <source>Le paquet vérifié ne peut pas être installé dans le cache.</source>
         <translation>Pachetul verificat nu poate fi instalat în cache.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="359"/>
+        <location filename="../../ui/updates_ui.py" line="417"/>
         <source>Espace disque insuffisant pour télécharger la mise à jour.</source>
         <translation>Spațiu insuficient pe disc pentru a descărca actualizarea.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="363"/>
+        <location filename="../../ui/updates_ui.py" line="421"/>
         <source>L&apos;empreinte SHA-256 du paquet ne correspond pas.</source>
         <translation>Amprenta SHA-256 a pachetului nu se potrivește.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="367"/>
+        <location filename="../../ui/updates_ui.py" line="425"/>
         <source>Téléchargement impossible.</source>
         <translation>Nu se poate descărca.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="371"/>
+        <location filename="../../ui/updates_ui.py" line="429"/>
         <source>Réponse HTTP {status} pendant le téléchargement.</source>
         <translation>Răspuns HTTP {status} în timpul descărcării.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="375"/>
+        <location filename="../../ui/updates_ui.py" line="433"/>
         <source>Téléchargement interrompu par le réseau.</source>
         <translation>Descărcarea întreruptă de rețea.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="379"/>
+        <location filename="../../ui/updates_ui.py" line="437"/>
         <source>Le fichier de mise à jour ne peut pas être écrit.</source>
         <translation>Fișierul de actualizare nu poate fi scris.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="435"/>
+        <location filename="../../ui/updates_ui.py" line="493"/>
         <source>Le catalogue de mise à jour est trop ancien.</source>
         <translation>Catalogul de actualizare este prea vechi.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="439"/>
+        <location filename="../../ui/updates_ui.py" line="497"/>
         <source>Le catalogue de mise à jour est daté dans le futur.</source>
         <translation>Catalogul de actualizare este datat în viitor.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="443"/>
+        <location filename="../../ui/updates_ui.py" line="501"/>
         <source>Le manifeste ne correspond pas au catalogue signé.</source>
         <translation>Manifestul nu corespunde catalogului semnat.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="447"/>
+        <location filename="../../ui/updates_ui.py" line="505"/>
         <source>Le catalogue de mise à jour est introuvable sur la release.</source>
         <translation>Catalogul de actualizări nu a fost găsit în versiune.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="451"/>
+        <location filename="../../ui/updates_ui.py" line="509"/>
         <source>Catalogue de mise à jour non configuré.</source>
         <translation>Catalogul de actualizări nu este configurat.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="455"/>
+        <location filename="../../ui/updates_ui.py" line="513"/>
         <source>La liste des anciennes versions est illisible.</source>
         <translation>Lista versiunilor anterioare este ilizibilă.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="459"/>
+        <location filename="../../ui/updates_ui.py" line="517"/>
         <source>Aucun paquet n&apos;est proposé pour cette version et cette installation.</source>
         <translation>Nu este oferit niciun pachet pentru această versiune și această instalare.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="463"/>
+        <location filename="../../ui/updates_ui.py" line="521"/>
         <source>Cette version n&apos;est pas plus ancienne que la version installée.</source>
         <translation>Această versiune nu este mai veche decât versiunea instalată.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="467"/>
+        <location filename="../../ui/updates_ui.py" line="525"/>
         <source>Le paquet de mise à jour est invalide ou a changé.</source>
         <translation>Pachetul de actualizare este invalid sau s-a schimbat.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="471"/>
+        <location filename="../../ui/updates_ui.py" line="529"/>
         <source>La copie de mise à jour ne peut pas être écrite.</source>
         <translation>Copia actualizării nu poate fi scrisă.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="475"/>
+        <location filename="../../ui/updates_ui.py" line="533"/>
         <source>L&apos;installation actuelle d&apos;Azimut est introuvable.</source>
         <translation>Instalarea actuală a Azimut nu a fost găsită.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="479"/>
+        <location filename="../../ui/updates_ui.py" line="537"/>
         <source>L&apos;installation actuelle d&apos;Azimut n&apos;est pas valide.</source>
         <translation>Instalarea actuală a Azimut nu este validă.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="487"/>
+        <location filename="../../ui/updates_ui.py" line="545"/>
         <source>Le fichier installé ne correspond pas au paquet vérifié.</source>
         <translation>Fișierul instalat nu corespunde pachetului verificat.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="491"/>
+        <location filename="../../ui/updates_ui.py" line="549"/>
         <source>L&apos;ancienne installation ne peut pas être sauvegardée.</source>
         <translation>Instalarea anterioară nu poate fi salvată.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="495"/>
+        <location filename="../../ui/updates_ui.py" line="553"/>
         <source>Le nouveau fichier ne peut pas être installé.</source>
         <translation>Noul fișier nu poate fi instalat.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="499"/>
+        <location filename="../../ui/updates_ui.py" line="557"/>
         <source>L&apos;archive de mise à jour est illisible ou invalide.</source>
         <translation>Arhiva de actualizare este ilizibilă sau invalidă.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="503"/>
+        <location filename="../../ui/updates_ui.py" line="561"/>
         <source>Un outil nécessaire à l&apos;installation est introuvable.</source>
         <translation>Un instrument necesar instalării nu a fost găsit.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="507"/>
+        <location filename="../../ui/updates_ui.py" line="565"/>
         <source>Impossible de vérifier la version du nouveau paquet.</source>
         <translation>Versiunea noului pachet nu a putut fi verificată.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="511"/>
+        <location filename="../../ui/updates_ui.py" line="569"/>
         <source>La version du nouveau paquet ne correspond pas.</source>
         <translation>Versiunea noului pachet nu corespunde.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="515"/>
+        <location filename="../../ui/updates_ui.py" line="573"/>
         <source>La signature du paquet de mise à jour est invalide.</source>
         <translation>Semnătura pachetului de actualizare este invalidă.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="519"/>
+        <location filename="../../ui/updates_ui.py" line="577"/>
         <source>Le gestionnaire de paquets requis est introuvable.</source>
         <translation>Managerul de pachete necesar nu a fost găsit.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="523"/>
+        <location filename="../../ui/updates_ui.py" line="581"/>
         <source>La demande d&apos;autorisation administrateur n&apos;a pas pu s&apos;afficher.</source>
         <translation>Cererea de autorizare a administratorului nu a putut fi afișată.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="527"/>
+        <location filename="../../ui/updates_ui.py" line="585"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>Autorizația de administrator a fost refuzată sau anulată.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="531"/>
+        <location filename="../../ui/updates_ui.py" line="589"/>
         <source>Le gestionnaire de paquets n&apos;a pas terminé dans le délai imparti.</source>
         <translation>Managerul de pachete nu s-a terminat în timpul alocat.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="535"/>
+        <location filename="../../ui/updates_ui.py" line="593"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu installer la mise à jour.</source>
         <translation>Managerul de pachete nu a putut instala actualizarea.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="539"/>
+        <location filename="../../ui/updates_ui.py" line="597"/>
         <source>La mise à jour est installée, mais Azimut n&apos;a pas pu redémarrer.</source>
         <translation>Actualizarea este instalată, dar Azimut nu a putut reporni.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="483"/>
+        <location filename="../../ui/updates_ui.py" line="541"/>
         <source>Le dossier d&apos;installation n&apos;est pas accessible en écriture.</source>
         <translation>Folderul de instalare nu poate fi scris.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="134"/>
+        <location filename="../../ui/updates_ui.py" line="192"/>
         <source>Catalogue de mise à jour invalide.</source>
         <translation>Catalog de actualizări invalid.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="135"/>
+        <location filename="../../ui/updates_ui.py" line="193"/>
         <source>La mise à jour n&apos;a pas pu être installée.</source>
         <translation>Actualizarea nu a putut fi instalată.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="387"/>
+        <location filename="../../ui/updates_ui.py" line="445"/>
         <source>Contenu de mise à jour illisible.</source>
         <translation>Conținut de actualizare imposibil de citit.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="391"/>
+        <location filename="../../ui/updates_ui.py" line="449"/>
         <source>Le paquet reçu dépasse la taille annoncée.</source>
         <translation>Pachetul primit depășește dimensiunea anunțată.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="395"/>
+        <location filename="../../ui/updates_ui.py" line="453"/>
         <source>Le fichier de mise à jour n&apos;a pas pu être finalisé.</source>
         <translation>Fișierul de actualizare nu a putut fi finalizat.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="399"/>
+        <location filename="../../ui/updates_ui.py" line="457"/>
         <source>Le fichier de mise à jour est introuvable.</source>
         <translation>Fișierul de actualizare nu a putut fi găsit.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="403"/>
+        <location filename="../../ui/updates_ui.py" line="461"/>
         <source>Téléchargement incomplet ; reprise en cours.</source>
         <translation>Descărcare incompletă; recuperare în curs.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="407"/>
+        <location filename="../../ui/updates_ui.py" line="465"/>
         <source>Le paquet téléchargé n&apos;a pas la taille annoncée.</source>
         <translation>Pachetul descărcat nu are dimensiunea anunțată.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="411"/>
+        <location filename="../../ui/updates_ui.py" line="469"/>
         <source>Le paquet téléchargé ne peut pas être relu.</source>
         <translation>Pachetul descărcat nu poate fi reluat.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="415"/>
+        <location filename="../../ui/updates_ui.py" line="473"/>
         <source>Le téléchargement n&apos;a pas pu reprendre.</source>
         <translation>Descărcarea nu a putut fi reluată.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="419"/>
+        <location filename="../../ui/updates_ui.py" line="477"/>
         <source>Téléchargement annulé.</source>
         <translation>Descărcarea a fost anulată.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="423"/>
+        <location filename="../../ui/updates_ui.py" line="481"/>
         <source>Le verrou du cache de mise à jour est inaccessible.</source>
         <translation>Blocarea cache-ului de actualizare este inaccesibilă.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="427"/>
+        <location filename="../../ui/updates_ui.py" line="485"/>
         <source>Le verrou du cache de mise à jour est indisponible.</source>
         <translation>Blocarea cache-ului de actualizare nu este disponibilă.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="431"/>
+        <location filename="../../ui/updates_ui.py" line="489"/>
         <source>Un autre téléchargement de cette version est déjà en cours.</source>
         <translation>O altă descărcare a acestei versiuni este deja în curs.</translation>
     </message>

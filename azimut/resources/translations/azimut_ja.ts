@@ -135,52 +135,52 @@
     <name>AtlasWindow</name>
     <message>
         <location filename="../../launcher/atlas_window.py" line="114"/>
-        <location filename="../../launcher/atlas_window.py" line="328"/>
-        <location filename="../../launcher/atlas_window.py" line="383"/>
+        <location filename="../../launcher/atlas_window.py" line="330"/>
+        <location filename="../../launcher/atlas_window.py" line="385"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="203"/>
+        <location filename="../../launcher/atlas_window.py" line="205"/>
         <source>Ouvrez un module, ou déposez-y des fichiers ou des dossiers.</source>
         <translation>モジュールを開くか、ファイルやフォルダーをそこにドロップしてください。</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="263"/>
-        <location filename="../../launcher/atlas_window.py" line="403"/>
+        <location filename="../../launcher/atlas_window.py" line="265"/>
+        <location filename="../../launcher/atlas_window.py" line="405"/>
         <source>Tous les outils</source>
         <translation>すべてのツール</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="339"/>
+        <location filename="../../launcher/atlas_window.py" line="341"/>
         <location filename="../../launcher/welcome_dialog.py" line="1435"/>
         <source>Version {version}</source>
         <translation>バージョン {version}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="585"/>
+        <location filename="../../launcher/atlas_window.py" line="587"/>
         <source>Conseils</source>
         <translation>ヒント</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="387"/>
-        <location filename="../../launcher/atlas_window.py" line="580"/>
+        <location filename="../../launcher/atlas_window.py" line="389"/>
+        <location filename="../../launcher/atlas_window.py" line="582"/>
         <source>Préférences…</source>
         <translation>設定…</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="582"/>
+        <location filename="../../launcher/atlas_window.py" line="584"/>
         <source>Outils</source>
         <translation>ツール</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="582"/>
+        <location filename="../../launcher/atlas_window.py" line="584"/>
         <source>Afficher les outils Azimut</source>
         <translation>Azimut ツールを表示する</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="405"/>
-        <location filename="../../launcher/atlas_window.py" line="583"/>
+        <location filename="../../launcher/atlas_window.py" line="407"/>
+        <location filename="../../launcher/atlas_window.py" line="585"/>
         <source>Journaux et historique</source>
         <translation>ログと履歴</translation>
     </message>
@@ -190,88 +190,88 @@
         <translation>このモジュールをロードできませんでした。</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="256"/>
+        <location filename="../../launcher/atlas_window.py" line="258"/>
         <source>Maj+clic ou Maj+flèches : sélectionner plusieurs onglets. Suppr : fermer l&apos;onglet actif ou la sélection. Glissez un onglet sélectionné pour déplacer le groupe.</source>
         <translation>Shift+クリックまたはShift+矢印: 複数のタブを選択します。削除: アクティブなタブまたは選択範囲を閉じます。選択したタブをドラッグしてグループを移動します。</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="337"/>
+        <location filename="../../launcher/atlas_window.py" line="339"/>
         <source>Le couteau suisse pour convertir, dédoublonner et ranger vos médias</source>
         <translation>メディアの変換、重複排除、保存のためのスイス アーミー ナイフ</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="384"/>
-        <location filename="../../launcher/atlas_window.py" line="447"/>
+        <location filename="../../launcher/atlas_window.py" line="386"/>
+        <location filename="../../launcher/atlas_window.py" line="449"/>
         <source>À propos d&apos;Azimut</source>
         <translation>アジムットについて</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="392"/>
+        <location filename="../../launcher/atlas_window.py" line="394"/>
         <source>Quitter</source>
         <translation>終了</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="397"/>
+        <location filename="../../launcher/atlas_window.py" line="399"/>
         <source>Fichier</source>
         <translation>ファイル</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="398"/>
+        <location filename="../../launcher/atlas_window.py" line="400"/>
         <source>Fermer la fenêtre</source>
         <translation>ウィンドウを閉じる</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="402"/>
+        <location filename="../../launcher/atlas_window.py" line="404"/>
         <source>Présentation</source>
         <translation>表示</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="408"/>
+        <location filename="../../launcher/atlas_window.py" line="410"/>
         <source>Conseils de démarrage…</source>
         <translation>始めるためのヒント…</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="410"/>
+        <location filename="../../launcher/atlas_window.py" line="412"/>
         <source>Basculer entre thème sombre et clair</source>
         <translation>ダークテーマとライトテーマを切り替える</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="414"/>
+        <location filename="../../launcher/atlas_window.py" line="416"/>
         <source>Agrandir le texte</source>
         <translation>文字を拡大する</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="417"/>
+        <location filename="../../launcher/atlas_window.py" line="419"/>
         <source>Réduire le texte</source>
         <translation>テキストを減らす</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="421"/>
+        <location filename="../../launcher/atlas_window.py" line="423"/>
         <source>Fenêtre</source>
         <translation>ウィンドウ</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="422"/>
+        <location filename="../../launcher/atlas_window.py" line="424"/>
         <source>Réduire</source>
         <translation>減らす</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="425"/>
+        <location filename="../../launcher/atlas_window.py" line="427"/>
         <source>Zoom</source>
         <translation>ズーム</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="429"/>
+        <location filename="../../launcher/atlas_window.py" line="431"/>
         <source>Aide</source>
         <translation>ヘルプ</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="430"/>
+        <location filename="../../launcher/atlas_window.py" line="432"/>
         <source>Vérifier les mises à jour…</source>
         <translation>アップデートを確認してください…</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="433"/>
+        <location filename="../../launcher/atlas_window.py" line="435"/>
         <source>Conseils de démarrage</source>
         <translation>始めるためのヒント</translation>
     </message>
@@ -281,57 +281,57 @@
         <translation>あなたのメディアのためのスイス アーミー ナイフ</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="571"/>
+        <location filename="../../launcher/atlas_window.py" line="573"/>
         <source>Navigation d&apos;Azimut</source>
         <translation>方位ナビゲーション</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="584"/>
+        <location filename="../../launcher/atlas_window.py" line="586"/>
         <source>Afficher l&apos;historique, le journal et les binaires</source>
         <translation>履歴、ログ、バイナリを表示する</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="586"/>
+        <location filename="../../launcher/atlas_window.py" line="588"/>
         <source>Afficher l&apos;ordre conseillé pour traiter un export Google Photos</source>
         <translation>Google フォトのエクスポートを処理するための推奨順序を表示する</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="588"/>
+        <location filename="../../launcher/atlas_window.py" line="590"/>
         <source>Apparence, langue et outils externes</source>
         <translation>外観、言語、外部ツール</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="642"/>
+        <location filename="../../launcher/atlas_window.py" line="644"/>
         <source>Aucun module disponible.</source>
         <translation>利用可能なモジュールがありません。</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="960"/>
+        <location filename="../../launcher/atlas_window.py" line="962"/>
         <source>Binaire(s) requis introuvable(s) : {list}. Indiquez leur chemin dans « Préférences… » ou déposez-les dans le dossier bin/.</source>
         <translation>必要なバイナリが見つかりません: {list}。 「設定…」でパスを設定するか、bin/ フォルダーにドロップします。</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1007"/>
+        <location filename="../../launcher/atlas_window.py" line="1009"/>
         <source>Merci !</source>
         <translation>ありがとう ！</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1196"/>
+        <location filename="../../launcher/atlas_window.py" line="1198"/>
         <source>Fermer les {count} onglets sélectionnés</source>
         <translation>選択した {count} 個のタブを閉じます</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1198"/>
+        <location filename="../../launcher/atlas_window.py" line="1200"/>
         <source>Fermer l&apos;onglet</source>
         <translation>タブを閉じる</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1208"/>
+        <location filename="../../launcher/atlas_window.py" line="1210"/>
         <source>{count} onglets sélectionnés — glissez pour les déplacer, Suppr pour les fermer.</source>
         <translation>{count} 個の選択したタブ — ドラッグして移動し、削除して閉じます。</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1355"/>
+        <location filename="../../launcher/atlas_window.py" line="1357"/>
         <source>Impossible d&apos;ouvrir {name}.
 
 {message}</source>
@@ -340,54 +340,54 @@
 {message}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1390"/>
+        <location filename="../../launcher/atlas_window.py" line="1392"/>
         <source>Les fichiers n&apos;ont pas pu être transmis au module.</source>
         <translation>ファイルをモジュールに送信できませんでした。</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1511"/>
+        <location filename="../../launcher/atlas_window.py" line="1513"/>
         <source>Relance impossible</source>
         <translation>再起動に失敗しました</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1512"/>
+        <location filename="../../launcher/atlas_window.py" line="1514"/>
         <source>Azimut n&apos;a pas pu être relancé automatiquement. Fermez puis rouvrez l&apos;application.</source>
         <translation>Azimut を自動的に再起動できませんでした。アプリケーションを閉じて再度開きます。</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1532"/>
+        <location filename="../../launcher/atlas_window.py" line="1534"/>
         <source>Traitements en cours</source>
         <translation>進行中のタスク</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1533"/>
+        <location filename="../../launcher/atlas_window.py" line="1535"/>
         <source>Traitement en cours dans :
 {modules}</source>
         <translation>実行中:
 {modules}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1536"/>
+        <location filename="../../launcher/atlas_window.py" line="1538"/>
         <source>Fermer ces onglets interrompra les traitements en cours.</source>
         <translation>これらのタブを閉じると、現在の処理が中断されます。</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1538"/>
+        <location filename="../../launcher/atlas_window.py" line="1540"/>
         <source>Fermer cet onglet interrompra le traitement en cours.</source>
         <translation>このタブを閉じると実行中のタスクが停止します。</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1540"/>
+        <location filename="../../launcher/atlas_window.py" line="1542"/>
         <source>Fermer Azimut interrompra les traitements en cours.</source>
         <translation>Azimut を閉じると、実行中のタスクが停止します。</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1542"/>
+        <location filename="../../launcher/atlas_window.py" line="1544"/>
         <source>Fermer quand même</source>
         <translation>とにかく閉じてください</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1543"/>
+        <location filename="../../launcher/atlas_window.py" line="1545"/>
         <source>Annuler</source>
         <translation>キャンセル</translation>
     </message>
@@ -3672,48 +3672,48 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>OlderVersionsDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1597"/>
+        <location filename="../../ui/updates_ui.py" line="1929"/>
         <source>Choisissez une version antérieure à celle qui est installée.</source>
         <translation>インストール済みより古いバージョンを選択してください。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1601"/>
-        <location filename="../../ui/updates_ui.py" line="1656"/>
+        <location filename="../../ui/updates_ui.py" line="1933"/>
+        <location filename="../../ui/updates_ui.py" line="1988"/>
         <source>Chargement des anciennes versions…</source>
         <translation>古いバージョンを読み込んでいます…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1607"/>
+        <location filename="../../ui/updates_ui.py" line="1939"/>
         <source>Version à installer</source>
         <translation>インストールするバージョン</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1620"/>
+        <location filename="../../ui/updates_ui.py" line="1952"/>
         <source>Réessayer</source>
         <translation>再試行</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1627"/>
+        <location filename="../../ui/updates_ui.py" line="1959"/>
         <source>Installer cette version</source>
         <translation>このバージョンをインストール</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1681"/>
+        <location filename="../../ui/updates_ui.py" line="2013"/>
         <source>Aucune version plus ancienne n&apos;est publiée.</source>
         <translation>それより古いバージョンは公開されていません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1702"/>
+        <location filename="../../ui/updates_ui.py" line="2034"/>
         <source>Impossible de charger les anciennes versions : {message}</source>
         <translation>古いバージョンを読み込めませんでした: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1723"/>
+        <location filename="../../ui/updates_ui.py" line="2055"/>
         <source>Vérification de la version…</source>
         <translation>バージョンを検証しています…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1750"/>
+        <location filename="../../ui/updates_ui.py" line="2082"/>
         <source>Impossible de vérifier cette version : {message}</source>
         <translation>このバージョンを検証できませんでした: {message}</translation>
     </message>
@@ -3878,7 +3878,7 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>✔ {source}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1263"/>
+        <location filename="../../ui/preferences_dialog.py" line="1351"/>
         <source>Préférences</source>
         <translation>環境設定</translation>
     </message>
@@ -3886,12 +3886,12 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PreferencesPage</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="730"/>
+        <location filename="../../ui/preferences_dialog.py" line="743"/>
         <source>… non vérifié</source>
         <translation>…未確認</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="856"/>
+        <location filename="../../ui/preferences_dialog.py" line="869"/>
         <source>Détection en cours…</source>
         <translation>検出中…</translation>
     </message>
@@ -4104,86 +4104,86 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>ここでオプションが変更されるまでは、システムのアクセシビリティ設定 (利用可能な場合) に従います。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="329"/>
+        <location filename="../../ui/preferences_dialog.py" line="342"/>
         <source>Retire Azimut de cet ordinateur (paquet, AppImage, archive, Windows, macOS ou Microsoft Store). Vos préférences, votre historique et vos fichiers ne sont pas supprimés.</source>
         <translation>このコンピューターから Azimut を削除します（パッケージ、AppImage、アーカイブ、Windows、macOS、Microsoft Store）。設定、履歴、ファイルは削除されません。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="342"/>
-        <location filename="../../ui/preferences_dialog.py" line="363"/>
+        <location filename="../../ui/preferences_dialog.py" line="355"/>
+        <location filename="../../ui/preferences_dialog.py" line="376"/>
         <source>Langue</source>
         <translation>言語</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1357"/>
-        <location filename="../../ui/preferences_dialog.py" line="348"/>
+        <location filename="../../ui/preferences_dialog.py" line="361"/>
         <source>Langue de l&apos;interface</source>
         <translation>インターフェース言語</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="354"/>
+        <location filename="../../ui/preferences_dialog.py" line="367"/>
         <source>« Automatique » suit la langue du système. Les langues marquées « traduction à venir » n&apos;ont pas encore de catalogue : l&apos;anglais, puis le français, sont utilisés. Le changement prend effet au prochain démarrage d&apos;Azimut.</source>
         <translation>「自動」はシステム言語に従います。 「将来の翻訳」とマークされている言語にはまだカタログがありません。英語、フランス語の順に使用されます。変更は、次回 Azimut を起動したときに有効になります。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="367"/>
-        <location filename="../../ui/preferences_dialog.py" line="422"/>
+        <location filename="../../ui/preferences_dialog.py" line="380"/>
+        <location filename="../../ui/preferences_dialog.py" line="435"/>
         <source>Outils externes</source>
         <translation>外部ツール</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="369"/>
+        <location filename="../../ui/preferences_dialog.py" line="382"/>
         <source>Un exemplaire embarqué est utilisé en priorité ; sinon le chemin saisi, puis le PATH du système. Les changements sont enregistrés avec « Enregistrer ».</source>
         <translation>オンボードのコピーが優先的に使用されます。それ以外の場合は、入力されたパス、次にシステム PATH。変更は「保存」で保存されます。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="386"/>
+        <location filename="../../ui/preferences_dialog.py" line="399"/>
         <source>Tous les fichiers (*)</source>
         <translation>すべてのファイル (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="377"/>
-        <location filename="../../ui/preferences_dialog.py" line="858"/>
+        <location filename="../../ui/preferences_dialog.py" line="390"/>
+        <location filename="../../ui/preferences_dialog.py" line="871"/>
         <source>Détecter</source>
         <translation>検出する</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="455"/>
-        <location filename="../../ui/preferences_dialog.py" line="1215"/>
+        <location filename="../../ui/preferences_dialog.py" line="468"/>
+        <location filename="../../ui/preferences_dialog.py" line="1303"/>
         <source>Préférences enregistrées.</source>
         <translation>設定を保存しました。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="460"/>
+        <location filename="../../ui/preferences_dialog.py" line="473"/>
         <source>Annuler</source>
         <translation>キャンセル</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="464"/>
-        <location filename="../../ui/preferences_dialog.py" line="671"/>
+        <location filename="../../ui/preferences_dialog.py" line="477"/>
+        <location filename="../../ui/preferences_dialog.py" line="684"/>
         <source>Enregistrer</source>
         <translation>保存</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1450"/>
         <location filename="../../launcher/welcome_dialog.py" line="1479"/>
-        <location filename="../../ui/preferences_dialog.py" line="600"/>
+        <location filename="../../ui/preferences_dialog.py" line="613"/>
         <source>Automatique (système)</source>
         <translation>自動（システム）</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1482"/>
-        <location filename="../../ui/preferences_dialog.py" line="601"/>
+        <location filename="../../ui/preferences_dialog.py" line="614"/>
         <source>Suit la langue de l&apos;interface du système.</source>
         <translation>システムインターフェース言語に従います。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="609"/>
+        <location filename="../../ui/preferences_dialog.py" line="622"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: カタログが登場します。英語、その後フランス語に戻ります。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="671"/>
+        <location filename="../../ui/preferences_dialog.py" line="684"/>
         <source>Enregistrer et relancer</source>
         <translation>保存して再起動する</translation>
     </message>
@@ -4220,8 +4220,8 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="286"/>
-        <location filename="../../ui/preferences_dialog.py" line="338"/>
-        <location filename="../../ui/preferences_dialog.py" line="1005"/>
+        <location filename="../../ui/preferences_dialog.py" line="351"/>
+        <location filename="../../ui/preferences_dialog.py" line="1092"/>
         <source>Mises à jour</source>
         <translation>アップデート</translation>
     </message>
@@ -4246,187 +4246,187 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>今すぐチェック</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="304"/>
+        <location filename="../../ui/preferences_dialog.py" line="317"/>
         <source>Choisir une ancienne version…</source>
         <translation>古いバージョンを選ぶ…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="324"/>
+        <location filename="../../ui/preferences_dialog.py" line="337"/>
         <source>Désinstaller Azimut…</source>
         <translation>Azimut をアンインストール…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="674"/>
+        <location filename="../../ui/preferences_dialog.py" line="687"/>
         <source>Enregistre les préférences et redémarre Azimut pour les appliquer.</source>
         <translation>設定を保存し、Azimut を再起動して適用します。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="753"/>
+        <location filename="../../ui/preferences_dialog.py" line="766"/>
         <source>… vérification</source>
         <translation>… 検証</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="754"/>
+        <location filename="../../ui/preferences_dialog.py" line="767"/>
         <source>Exécution du binaire saisi pour lire sa version.</source>
         <translation>入力したバイナリを実行してバージョンを読み取ります。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="803"/>
+        <location filename="../../ui/preferences_dialog.py" line="816"/>
         <source>✔ saisi</source>
         <translation>✔ 入力済み</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="804"/>
+        <location filename="../../ui/preferences_dialog.py" line="817"/>
         <source>Chemin saisi, pas encore enregistré.</source>
         <translation>パスが入力されましたが、まだ保存されていません。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="806"/>
+        <location filename="../../ui/preferences_dialog.py" line="819"/>
         <source>✖ chemin saisi inutilisable</source>
         <translation>✖ 入力されたパスは使用できません</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="807"/>
+        <location filename="../../ui/preferences_dialog.py" line="820"/>
         <source>Le fichier saisi n&apos;a pas pu être exécuté.</source>
         <translation>入力されたファイルを実行できませんでした。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="868"/>
+        <location filename="../../ui/preferences_dialog.py" line="881"/>
         <source>✖ détection impossible</source>
         <translation>✖ 検出不可能</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="869"/>
+        <location filename="../../ui/preferences_dialog.py" line="882"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>検出に失敗しました (ログを参照)。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1006"/>
+        <location filename="../../ui/preferences_dialog.py" line="1093"/>
         <source>Les anciennes versions ne sont pas proposées pour cette installation.</source>
         <translation>このインストール向けに古いバージョンは提供されていません。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1026"/>
+        <location filename="../../ui/preferences_dialog.py" line="1114"/>
         <source>Le gestionnaire de paquets requis ou l&apos;autorisation administrateur est indisponible. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>必要なパッケージマネージャーまたは管理者権限を利用できません。パッケージマネージャーで Azimut をアンインストールしてください。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1028"/>
+        <location filename="../../ui/preferences_dialog.py" line="1116"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu désinstaller Azimut.</source>
         <translation>パッケージマネージャーは Azimut をアンインストールできませんでした。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1031"/>
+        <location filename="../../ui/preferences_dialog.py" line="1119"/>
         <source>La désinstallation automatique n&apos;est pas disponible pour cette installation. Supprimez Azimut avec l&apos;outil prévu par votre système ou manuellement.</source>
         <translation>このインストールでは自動アンインストールを利用できません。システムのツールまたは手動で Azimut を削除してください。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1036"/>
+        <location filename="../../ui/preferences_dialog.py" line="1124"/>
         <source>Azimut se trouve dans un dossier non modifiable par votre compte. Supprimez-le avec les droits administrateur.</source>
         <translation>Azimut はお使いのアカウントでは変更できないフォルダーにあります。管理者権限で削除してください。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1034"/>
+        <location filename="../../ui/preferences_dialog.py" line="1122"/>
         <source>L&apos;emplacement de l&apos;installation n&apos;a pas pu être vérifié. Supprimez Azimut manuellement.</source>
         <translation>インストール場所を確認できませんでした。Azimut を手動で削除してください。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1039"/>
+        <location filename="../../ui/preferences_dialog.py" line="1127"/>
         <source>Le paquet système de cette installation n&apos;a pas pu être identifié. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>このインストールのシステムパッケージを特定できませんでした。パッケージマネージャーで Azimut をアンインストールしてください。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1044"/>
+        <location filename="../../ui/preferences_dialog.py" line="1132"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>管理者権限が拒否またはキャンセルされました。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1046"/>
+        <location filename="../../ui/preferences_dialog.py" line="1134"/>
         <source>La désinstallation a dépassé le délai imparti.</source>
         <translation>アンインストールがタイムアウトしました。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1050"/>
+        <location filename="../../ui/preferences_dialog.py" line="1138"/>
         <source>Azimut est installé depuis le Microsoft Store : désinstallez-le dans Paramètres → Applications.</source>
         <translation>Azimut は Microsoft Store からインストールされています：設定 → アプリ でアンインストールしてください。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1057"/>
+        <location filename="../../ui/preferences_dialog.py" line="1145"/>
         <source>La désinstallation a échoué.</source>
         <translation>アンインストールに失敗しました。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1089"/>
-        <location filename="../../ui/preferences_dialog.py" line="1105"/>
-        <location filename="../../ui/preferences_dialog.py" line="1129"/>
-        <location filename="../../ui/preferences_dialog.py" line="1140"/>
-        <location filename="../../ui/preferences_dialog.py" line="1147"/>
-        <location filename="../../ui/preferences_dialog.py" line="1153"/>
+        <location filename="../../ui/preferences_dialog.py" line="1177"/>
+        <location filename="../../ui/preferences_dialog.py" line="1193"/>
+        <location filename="../../ui/preferences_dialog.py" line="1217"/>
+        <location filename="../../ui/preferences_dialog.py" line="1228"/>
+        <location filename="../../ui/preferences_dialog.py" line="1235"/>
+        <location filename="../../ui/preferences_dialog.py" line="1241"/>
         <source>Désinstaller Azimut</source>
         <translation>Azimut をアンインストール</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1090"/>
+        <location filename="../../ui/preferences_dialog.py" line="1178"/>
         <source>Un traitement est en cours. Terminez-le avant de désinstaller Azimut.</source>
         <translation>タスクが実行中です。Azimut をアンインストールする前に終了してください。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1109"/>
+        <location filename="../../ui/preferences_dialog.py" line="1197"/>
         <source>Désinstaller le paquet « {package} » avec le gestionnaire de paquets de votre système ? Une autorisation administrateur sera demandée. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>システムのパッケージマネージャーでパッケージ「{package}」をアンインストールしますか？管理者権限が要求されます。設定とファイルは削除されません。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1114"/>
+        <location filename="../../ui/preferences_dialog.py" line="1202"/>
         <source>Supprimer le fichier AppImage « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>AppImage ファイル「{path}」を削除しますか？設定とファイルは削除されません。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1118"/>
+        <location filename="../../ui/preferences_dialog.py" line="1206"/>
         <source>Lancer le désinstalleur Windows d&apos;Azimut ? Azimut va se fermer. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>Azimut の Windows アンインストーラーを起動しますか？Azimut は終了します。設定とファイルは削除されません。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1122"/>
+        <location filename="../../ui/preferences_dialog.py" line="1210"/>
         <source>Déplacer « {path} » dans la Corbeille ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>「{path}」をごみ箱に移動しますか？設定とファイルは削除されません。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1126"/>
+        <location filename="../../ui/preferences_dialog.py" line="1214"/>
         <source>Supprimer le dossier d&apos;installation « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>インストールフォルダー「{path}」を削除しますか？設定とファイルは削除されません。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1141"/>
+        <location filename="../../ui/preferences_dialog.py" line="1229"/>
         <source>La désinstallation a échoué : {message}</source>
         <translation>アンインストールに失敗しました: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1148"/>
+        <location filename="../../ui/preferences_dialog.py" line="1236"/>
         <source>Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés.</source>
         <translation>Azimut をアンインストールしました。設定とファイルは保持されます。</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1154"/>
+        <location filename="../../ui/preferences_dialog.py" line="1242"/>
         <source>La suppression n&apos;a pas pu être lancée. Supprimez Azimut manuellement : {path}</source>
         <translation>削除を開始できませんでした。Azimut を手動で削除してください: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1193"/>
+        <location filename="../../ui/preferences_dialog.py" line="1281"/>
         <source>Enregistrement impossible : {reason}</source>
         <translation>保存できません: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1194"/>
+        <location filename="../../ui/preferences_dialog.py" line="1282"/>
         <source>erreur d&apos;écriture</source>
         <translation>書き込みエラー</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="309"/>
+        <location filename="../../ui/preferences_dialog.py" line="322"/>
         <source>Installer l&apos;AppImage et créer un raccourci…</source>
         <translation>AppImage をインストールしてショートカットを作成…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="312"/>
+        <location filename="../../ui/preferences_dialog.py" line="325"/>
         <source>Déplace l&apos;AppImage et son lien fixe dans ~/Applications, puis crée ou met à jour le raccourci du Bureau.</source>
         <translation>AppImage と固定リンクを ~/Applications に移動し、デスクトップのショートカットを作成または更新します。</translation>
     </message>
@@ -7595,51 +7595,52 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>UpdateController</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="117"/>
-        <location filename="../../ui/updates_ui.py" line="1844"/>
-        <location filename="../../ui/updates_ui.py" line="1855"/>
-        <location filename="../../ui/updates_ui.py" line="1860"/>
-        <location filename="../../ui/updates_ui.py" line="1940"/>
-        <location filename="../../ui/updates_ui.py" line="1944"/>
+        <location filename="../../ui/updates_ui.py" line="175"/>
+        <location filename="../../ui/updates_ui.py" line="2176"/>
+        <location filename="../../ui/updates_ui.py" line="2187"/>
+        <location filename="../../ui/updates_ui.py" line="2192"/>
+        <location filename="../../ui/updates_ui.py" line="2272"/>
+        <location filename="../../ui/updates_ui.py" line="2276"/>
         <source>Mises à jour</source>
         <translation>アップデート</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1845"/>
+        <location filename="../../ui/updates_ui.py" line="2177"/>
         <source>Azimut utilise maintenant la version {version}.</source>
         <translation>Azimut は現在バージョン {version} を使用しています。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1856"/>
+        <location filename="../../ui/updates_ui.py" line="2188"/>
         <source>L&apos;installation de la version {version} a échoué : {message}</source>
         <translation>バージョン {version} のインストールに失敗しました: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1861"/>
+        <location filename="../../ui/updates_ui.py" line="2193"/>
         <source>L&apos;installation de la version {version} a été lancée.</source>
         <translation>バージョン {version} のインストールを開始しました。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1941"/>
+        <location filename="../../ui/updates_ui.py" line="2273"/>
         <source>Aucune mise à jour n&apos;a été retenue : la release publiée a été ignorée (date ou version incohérente).</source>
         <translation>更新は採用されませんでした。公開されたリリースは無視されました（日付またはバージョンの不整合）。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1945"/>
+        <location filename="../../ui/updates_ui.py" line="2277"/>
         <source>Azimut est à jour.</source>
         <translation>Azimut は最新です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="560"/>
-        <location filename="../../ui/updates_ui.py" line="1700"/>
-        <location filename="../../ui/updates_ui.py" line="1748"/>
-        <location filename="../../ui/updates_ui.py" line="1853"/>
-        <location filename="../../ui/updates_ui.py" line="1982"/>
+        <location filename="../../ui/updates_ui.py" line="618"/>
+        <location filename="../../ui/updates_ui.py" line="1757"/>
+        <location filename="../../ui/updates_ui.py" line="2032"/>
+        <location filename="../../ui/updates_ui.py" line="2080"/>
+        <location filename="../../ui/updates_ui.py" line="2185"/>
+        <location filename="../../ui/updates_ui.py" line="2339"/>
         <source>Erreur inconnue.</source>
         <translation>不明なエラー。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="119"/>
+        <location filename="../../ui/updates_ui.py" line="177"/>
         <source>Impossible de vérifier les mises à jour.
 {message}</source>
         <translation>更新を確認できません。
@@ -7649,791 +7650,809 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>UpdateDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="99"/>
+        <location filename="../../ui/updates_ui.py" line="157"/>
         <source>Ouvrir l&apos;installeur</source>
         <translation>インストーラーを開く</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="101"/>
+        <location filename="../../ui/updates_ui.py" line="159"/>
         <source>Ouvrir le DMG</source>
         <translation>DMGを開く</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="105"/>
+        <location filename="../../ui/updates_ui.py" line="163"/>
         <source>Ouvrir le dossier</source>
         <translation>フォルダーを開く</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="720"/>
-        <location filename="../../ui/updates_ui.py" line="1029"/>
-        <location filename="../../ui/updates_ui.py" line="1039"/>
-        <location filename="../../ui/updates_ui.py" line="1102"/>
-        <location filename="../../ui/updates_ui.py" line="1124"/>
-        <location filename="../../ui/updates_ui.py" line="1140"/>
-        <location filename="../../ui/updates_ui.py" line="1160"/>
-        <location filename="../../ui/updates_ui.py" line="1171"/>
-        <location filename="../../ui/updates_ui.py" line="1185"/>
-        <location filename="../../ui/updates_ui.py" line="1196"/>
-        <location filename="../../ui/updates_ui.py" line="1218"/>
-        <location filename="../../ui/updates_ui.py" line="1231"/>
-        <location filename="../../ui/updates_ui.py" line="1237"/>
-        <location filename="../../ui/updates_ui.py" line="1248"/>
-        <location filename="../../ui/updates_ui.py" line="1257"/>
-        <location filename="../../ui/updates_ui.py" line="1402"/>
-        <location filename="../../ui/updates_ui.py" line="1448"/>
-        <location filename="../../ui/updates_ui.py" line="1549"/>
+        <location filename="../../ui/updates_ui.py" line="833"/>
+        <location filename="../../ui/updates_ui.py" line="1146"/>
+        <location filename="../../ui/updates_ui.py" line="1169"/>
+        <location filename="../../ui/updates_ui.py" line="1179"/>
+        <location filename="../../ui/updates_ui.py" line="1242"/>
+        <location filename="../../ui/updates_ui.py" line="1268"/>
+        <location filename="../../ui/updates_ui.py" line="1297"/>
+        <location filename="../../ui/updates_ui.py" line="1318"/>
+        <location filename="../../ui/updates_ui.py" line="1340"/>
+        <location filename="../../ui/updates_ui.py" line="1353"/>
+        <location filename="../../ui/updates_ui.py" line="1359"/>
+        <location filename="../../ui/updates_ui.py" line="1370"/>
+        <location filename="../../ui/updates_ui.py" line="1379"/>
+        <location filename="../../ui/updates_ui.py" line="1482"/>
+        <location filename="../../ui/updates_ui.py" line="1528"/>
+        <location filename="../../ui/updates_ui.py" line="1610"/>
+        <location filename="../../ui/updates_ui.py" line="1648"/>
+        <location filename="../../ui/updates_ui.py" line="1840"/>
+        <location filename="../../ui/updates_ui.py" line="1864"/>
         <source>Mise à jour d&apos;Azimut</source>
         <translation>Azimut アップデート</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="729"/>
+        <location filename="../../ui/updates_ui.py" line="842"/>
         <source>La version {version} est disponible.</source>
         <translation>バージョン{version}が利用可能です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="735"/>
+        <location filename="../../ui/updates_ui.py" line="848"/>
         <source>Version installée : {version}</source>
         <translation>インストールされているバージョン: {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="747"/>
+        <location filename="../../ui/updates_ui.py" line="860"/>
         <source>Cette version doit être installée manuellement.</source>
         <translation>このバージョンは手動でインストールする必要があります。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="752"/>
+        <location filename="../../ui/updates_ui.py" line="865"/>
         <source>Aucun paquet n&apos;est proposé pour cette installation. Ouvrez la page de téléchargement.</source>
         <translation>このインストール用のパッケージは提供されていません。ダウンロードページを開きます。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="756"/>
+        <location filename="../../ui/updates_ui.py" line="869"/>
         <source>Voir les nouveautés</source>
         <translation>新機能を見る</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="772"/>
-        <location filename="../../ui/updates_ui.py" line="899"/>
+        <location filename="../../ui/updates_ui.py" line="885"/>
+        <location filename="../../ui/updates_ui.py" line="1018"/>
         <source>Progression du téléchargement</source>
         <translation>ダウンロードの進行状況</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="790"/>
+        <location filename="../../ui/updates_ui.py" line="903"/>
         <source>Ignorer cette version</source>
         <translation>このバージョンをスキップする</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="793"/>
+        <location filename="../../ui/updates_ui.py" line="906"/>
         <source>Plus tard</source>
         <translation>後で</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="796"/>
-        <source>Télécharger la mise à jour</source>
-        <translation>アップデートをダウンロードする</translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="799"/>
+        <location filename="../../ui/updates_ui.py" line="912"/>
         <source>Annuler</source>
         <translation>キャンセル</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="807"/>
-        <location filename="../../ui/updates_ui.py" line="1624"/>
+        <location filename="../../ui/updates_ui.py" line="924"/>
+        <location filename="../../ui/updates_ui.py" line="1680"/>
+        <location filename="../../ui/updates_ui.py" line="1956"/>
         <source>Fermer</source>
         <translation>閉じる</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="126"/>
-        <location filename="../../ui/updates_ui.py" line="828"/>
-        <location filename="../../ui/updates_ui.py" line="1617"/>
+        <location filename="../../ui/updates_ui.py" line="184"/>
+        <location filename="../../ui/updates_ui.py" line="947"/>
+        <location filename="../../ui/updates_ui.py" line="1949"/>
         <source>Ouvrir la page de téléchargement</source>
         <translation>ダウンロードページを開く</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="97"/>
-        <source>Installer et redémarrer</source>
-        <extracomment>Attente maximale de la nouvelle fenêtre avant de fermer l&apos;ancienne. Plage de la barre (en pourcents) pour les étapes dont l&apos;avancement est mesurable.</extracomment>
-        <translation>インストールして再起動する</translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="103"/>
+        <location filename="../../ui/updates_ui.py" line="161"/>
         <source>Ouvrir dans le centre de logiciels</source>
         <translation>ソフトウェア センターで開く</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="551"/>
+        <location filename="../../ui/updates_ui.py" line="609"/>
         <source>L&apos;installation n&apos;a pas pu démarrer. Ouvrez le dossier et installez le paquet manuellement.</source>
         <translation>インストールを開始できませんでした。フォルダーを開き、パッケージを手動でインストールしてください。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="719"/>
-        <location filename="../../ui/updates_ui.py" line="1587"/>
+        <location filename="../../ui/updates_ui.py" line="832"/>
+        <location filename="../../ui/updates_ui.py" line="1919"/>
         <source>Installer une ancienne version</source>
         <translation>古いバージョンをインストール</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="728"/>
+        <location filename="../../ui/updates_ui.py" line="841"/>
         <source>La version {version} est antérieure à la version installée.</source>
         <translation>バージョン {version} はインストール済みのバージョンより古いです。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="858"/>
+        <location filename="../../ui/updates_ui.py" line="909"/>
+        <source>Télécharger maintenant</source>
+        <translation>今すぐダウンロード</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="921"/>
+        <source>Installer à la fermeture d&apos;Azimut</source>
+        <translation>Azimut を閉じるときにインストール</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="977"/>
         <source>{size} · publiée le {date}</source>
         <translation>{size} · {date} で公開</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="862"/>
+        <location filename="../../ui/updates_ui.py" line="981"/>
         <source>Publiée le {date}</source>
         <translation>{date} で公開</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="882"/>
+        <location filename="../../ui/updates_ui.py" line="1001"/>
         <source>Terminez le traitement en cours avant d&apos;installer la mise à jour.</source>
         <translation>アップデートをインストールする前に、現在の処理を完了してください。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="902"/>
+        <location filename="../../ui/updates_ui.py" line="1021"/>
         <source>Téléchargement en cours…</source>
         <translation>ダウンロード中です…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="972"/>
+        <location filename="../../ui/updates_ui.py" line="1091"/>
         <source>Téléchargement terminé et vérifié.</source>
         <translation>ダウンロードが完了し、確認されました。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1002"/>
-        <location filename="../../ui/updates_ui.py" line="1400"/>
+        <location filename="../../ui/updates_ui.py" line="1113"/>
+        <location filename="../../ui/updates_ui.py" line="1480"/>
         <source>Erreur inconnue.</source>
         <translation>不明なエラー。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1003"/>
+        <location filename="../../ui/updates_ui.py" line="1114"/>
         <source>Téléchargement impossible : {message}</source>
         <translation>ダウンロードできません: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1014"/>
+        <location filename="../../ui/updates_ui.py" line="1125"/>
         <source>Téléchargement annulé ; il reprendra à cet endroit.</source>
         <translation>ダウンロードがキャンセルされました。この場所で再開されます。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1030"/>
+        <location filename="../../ui/updates_ui.py" line="1170"/>
         <source>Le dossier de téléchargement n&apos;a pas pu être ouvert.</source>
         <translation>ダウンロードフォルダーを開けませんでした。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1040"/>
-        <location filename="../../ui/updates_ui.py" line="1125"/>
+        <location filename="../../ui/updates_ui.py" line="1180"/>
+        <location filename="../../ui/updates_ui.py" line="1269"/>
         <source>Un traitement est en cours. Terminez-le avant d&apos;installer la mise à jour.</source>
         <translation>処理が進行中です。アップデートをインストールする前に完了してください。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1064"/>
-        <location filename="../../ui/updates_ui.py" line="1285"/>
-        <location filename="../../ui/updates_ui.py" line="1288"/>
+        <location filename="../../ui/updates_ui.py" line="1204"/>
+        <location filename="../../ui/updates_ui.py" line="1407"/>
+        <location filename="../../ui/updates_ui.py" line="1410"/>
+        <location filename="../../ui/updates_ui.py" line="1708"/>
+        <location filename="../../ui/updates_ui.py" line="1711"/>
         <source>Vérification du fichier…</source>
         <translation>ファイルをチェック中…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1103"/>
+        <location filename="../../ui/updates_ui.py" line="1243"/>
         <source>Le fichier téléchargé est incomplet ou a changé. Téléchargez à nouveau la mise à jour.</source>
         <translation>ダウンロードされたファイルは不完全であるか、変更されています。アップデートを再度ダウンロードします。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1403"/>
+        <location filename="../../ui/updates_ui.py" line="1483"/>
+        <location filename="../../ui/updates_ui.py" line="1758"/>
+        <location filename="../../ui/updates_ui.py" line="1836"/>
+        <location filename="../../ui/updates_ui.py" line="1859"/>
         <source>L&apos;installation n&apos;a pas pu être terminée : {message}</source>
         <translation>インストールを完了できませんでした: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1172"/>
-        <source>L&apos;installation va demander le mot de passe administrateur, remplacer Azimut et le redémarrer. Continuer ?</source>
-        <translation>インストールは管理者パスワードを要求し、Azimut を置き換えて再起動します。続けますか？</translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="1197"/>
+        <location filename="../../ui/updates_ui.py" line="1319"/>
         <source>L&apos;installeur va s&apos;ouvrir et fermer Azimut. Continuer ?</source>
         <translation>インストーラーは Azimut を開いたり閉じたりします。続行しますか？</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1271"/>
-        <location filename="../../ui/updates_ui.py" line="1290"/>
+        <location filename="../../ui/updates_ui.py" line="1393"/>
+        <location filename="../../ui/updates_ui.py" line="1412"/>
+        <location filename="../../ui/updates_ui.py" line="1669"/>
+        <location filename="../../ui/updates_ui.py" line="1715"/>
         <source>Installation de la mise à jour…</source>
         <translation>アップデートをインストールしています…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1461"/>
+        <location filename="../../ui/updates_ui.py" line="1541"/>
         <source>Mise à jour installée. Redémarrage…</source>
         <translation>アップデートがインストールされました。再起動…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1449"/>
-        <location filename="../../ui/updates_ui.py" line="1550"/>
+        <location filename="../../ui/updates_ui.py" line="1529"/>
+        <location filename="../../ui/updates_ui.py" line="1611"/>
         <source>Mise à jour installée. Redémarrez Azimut.</source>
         <translation>アップデートがインストールされました。Azimut を再起動します。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="543"/>
-        <location filename="../../ui/updates_ui.py" line="1161"/>
-        <location filename="../../ui/updates_ui.py" line="1219"/>
+        <location filename="../../ui/updates_ui.py" line="155"/>
+        <source>Installer maintenant</source>
+        <extracomment>Attente maximale de la nouvelle fenêtre avant de fermer l&apos;ancienne. Plage de la barre (en pourcents) pour les étapes dont l&apos;avancement est mesurable. Installations appliquées dans le processus même (les autres passent par un aide externe).</extracomment>
+        <translation>今すぐインストール</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="601"/>
+        <location filename="../../ui/updates_ui.py" line="1298"/>
+        <location filename="../../ui/updates_ui.py" line="1341"/>
         <source>L&apos;installeur n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>インストーラーを開けませんでした。フォルダーを開いて手動で起動します。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="547"/>
-        <location filename="../../ui/updates_ui.py" line="1232"/>
+        <location filename="../../ui/updates_ui.py" line="605"/>
+        <location filename="../../ui/updates_ui.py" line="1354"/>
         <source>Le DMG n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>DMGを開けませんでした。フォルダーを開いて手動で起動します。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1141"/>
-        <location filename="../../ui/updates_ui.py" line="1186"/>
-        <source>Cette version va remplacer Azimut et le redémarrer. Continuer ?</source>
-        <translation>このバージョンは Azimut を置き換えて再起動します。続行しますか？</translation>
-    </message>
-    <message>
-        <location filename="../../ui/updates_ui.py" line="1258"/>
+        <location filename="../../ui/updates_ui.py" line="1380"/>
         <source>Fermez Azimut avant de remplacer l&apos;ancienne version.</source>
         <translation>古いバージョンを置き換える前に、Azimut を閉じてください。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="555"/>
-        <location filename="../../ui/updates_ui.py" line="1249"/>
+        <location filename="../../ui/updates_ui.py" line="613"/>
+        <location filename="../../ui/updates_ui.py" line="1371"/>
         <source>Le paquet a été téléchargé. Installez-le avec le centre de logiciels de votre système.</source>
         <translation>パッケージがダウンロードされました。システムのソフトウェア センターを使用してインストールします。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1238"/>
+        <location filename="../../ui/updates_ui.py" line="1360"/>
         <source>Le paquet va s&apos;ouvrir dans le centre de logiciels. Continuer ?</source>
         <translation>パッケージはソフトウェア センターで開きます。続行しますか？</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1060"/>
-        <location filename="../../ui/updates_ui.py" line="1268"/>
+        <location filename="../../ui/updates_ui.py" line="1200"/>
+        <location filename="../../ui/updates_ui.py" line="1390"/>
+        <location filename="../../ui/updates_ui.py" line="1665"/>
         <source>Progression de l&apos;installation</source>
         <translation>インストールの進行状況</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1286"/>
+        <location filename="../../ui/updates_ui.py" line="1408"/>
+        <location filename="../../ui/updates_ui.py" line="1709"/>
         <source>Copie des fichiers…</source>
         <translation>ファイルをコピーしています…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1287"/>
+        <location filename="../../ui/updates_ui.py" line="1409"/>
+        <location filename="../../ui/updates_ui.py" line="1710"/>
         <source>Extraction des fichiers…</source>
         <translation>ファイルを展開しています…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="309"/>
+        <source>Annuler l&apos;installation à la fermeture</source>
+        <translation>終了時のインストールをキャンセル</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="1039"/>
+        <location filename="../../ui/updates_ui.py" line="1157"/>
+        <location filename="../../ui/updates_ui.py" line="1649"/>
+        <source>La version {version} sera installée à la fermeture d&apos;Azimut.</source>
+        <translation>バージョン {version} は Azimut を閉じるときにインストールされます。</translation>
     </message>
 </context>
 <context>
     <name>UpdateErrors</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="139"/>
+        <location filename="../../ui/updates_ui.py" line="197"/>
         <source>Signature de mise à jour invalide.</source>
         <translation>無効な更新署名です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="143"/>
+        <location filename="../../ui/updates_ui.py" line="201"/>
         <source>Taille de manifeste invalide.</source>
         <translation>マニフェストのサイズが無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="147"/>
+        <location filename="../../ui/updates_ui.py" line="205"/>
         <source>Taille de signature invalide.</source>
         <translation>署名のサイズが無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="151"/>
+        <location filename="../../ui/updates_ui.py" line="209"/>
         <source>Signature de mise à jour illisible.</source>
         <translation>判読できない更新署名。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="155"/>
+        <location filename="../../ui/updates_ui.py" line="213"/>
         <source>Identifiant de clé invalide.</source>
         <translation>無効なキーIDです。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="159"/>
+        <location filename="../../ui/updates_ui.py" line="217"/>
         <source>Cette mise à jour a été signée par une clé inconnue.</source>
         <translation>この更新は不明なキーで署名されました。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="163"/>
+        <location filename="../../ui/updates_ui.py" line="221"/>
         <source>La signature de la mise à jour ne correspond pas au manifeste.</source>
         <translation>更新署名がマニフェストと一致しません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="167"/>
+        <location filename="../../ui/updates_ui.py" line="225"/>
         <source>Manifeste de mise à jour illisible.</source>
         <translation>更新マニフェストを読み取れません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="171"/>
+        <location filename="../../ui/updates_ui.py" line="229"/>
         <source>Version de manifeste non prise en charge.</source>
         <translation>サポートされていないマニフェストのバージョンです。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="175"/>
+        <location filename="../../ui/updates_ui.py" line="233"/>
         <source>Champ « {field} » invalide.</source>
         <translation>「{field}」フィールドが無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="179"/>
+        <location filename="../../ui/updates_ui.py" line="237"/>
         <source>Version invalide dans « {field} ».</source>
         <translation>「{field}」のバージョンが無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="183"/>
+        <location filename="../../ui/updates_ui.py" line="241"/>
         <source>Date de publication invalide.</source>
         <translation>出版日が無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="187"/>
+        <location filename="../../ui/updates_ui.py" line="245"/>
         <source>Adresse des notes de version invalide.</source>
         <translation>リリース ノートのアドレスが無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="191"/>
+        <location filename="../../ui/updates_ui.py" line="249"/>
         <source>Adresse des notes de version hors du dépôt officiel.</source>
         <translation>公式リポジトリ外のリリース ノートのアドレス。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="195"/>
+        <location filename="../../ui/updates_ui.py" line="253"/>
         <source>Aucun fichier publié dans le manifeste.</source>
         <translation>マニフェストで公開されたファイルはありません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="199"/>
+        <location filename="../../ui/updates_ui.py" line="257"/>
         <source>Identifiant de fichier invalide.</source>
         <translation>無効なファイル識別子です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="203"/>
+        <location filename="../../ui/updates_ui.py" line="261"/>
         <source>Description du fichier « {key} » invalide.</source>
         <translation>ファイル説明「{key}」が無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="207"/>
+        <location filename="../../ui/updates_ui.py" line="265"/>
         <source>Nom de fichier invalide pour « {key} ».</source>
         <translation>「{key}」のファイル名が無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="211"/>
+        <location filename="../../ui/updates_ui.py" line="269"/>
         <source>Nom de fichier invalide.</source>
         <translation>ファイル名が無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="215"/>
+        <location filename="../../ui/updates_ui.py" line="273"/>
         <source>Le nom du fichier ne correspond pas à la version publiée.</source>
         <translation>ファイル名が公開バージョンと一致しません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="219"/>
+        <location filename="../../ui/updates_ui.py" line="277"/>
         <source>Deux fichiers publiés portent le même nom.</source>
         <translation>公開された 2 つのファイルが同じ名前です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="223"/>
+        <location filename="../../ui/updates_ui.py" line="281"/>
         <source>Taille de fichier invalide pour « {key} ».</source>
         <translation>「{key}」のファイル サイズが無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="227"/>
+        <location filename="../../ui/updates_ui.py" line="285"/>
         <source>Empreinte SHA-256 invalide pour « {key} ».</source>
         <translation>「{key}」の SHA-256 フィンガープリントが無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="231"/>
+        <location filename="../../ui/updates_ui.py" line="289"/>
         <source>Version client minimale invalide.</source>
         <translation>クライアントの最小バージョンが無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="235"/>
+        <location filename="../../ui/updates_ui.py" line="293"/>
         <source>Le tag de release ne correspond pas à la version.</source>
         <translation>リリースタグがバージョンと一致しません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="239"/>
+        <location filename="../../ui/updates_ui.py" line="297"/>
         <source>Tag de release invalide.</source>
         <translation>リリースタグが無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="243"/>
+        <location filename="../../ui/updates_ui.py" line="301"/>
         <source>Une mise à jour manuelle est nécessaire.</source>
         <translation>手動アップデートが必要です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="247"/>
+        <location filename="../../ui/updates_ui.py" line="305"/>
         <source>Le certificat HTTPS du serveur n&apos;a pas pu être vérifié. Vérifiez la date de l&apos;ordinateur, puis réessayez.</source>
         <translation>サーバーの HTTPS 証明書を検証できませんでした。コンピュータの日付を確認して、再試行してください。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="251"/>
+        <location filename="../../ui/updates_ui.py" line="309"/>
         <source>La connexion sécurisée avec le serveur de mises à jour a échoué.</source>
         <translation>更新サーバーへの安全な接続に失敗しました。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="255"/>
+        <location filename="../../ui/updates_ui.py" line="313"/>
         <source>Le nom du serveur de mises à jour n&apos;a pas pu être trouvé (DNS).</source>
         <translation>更新サーバー名が見つかりませんでした (DNS)。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="259"/>
+        <location filename="../../ui/updates_ui.py" line="317"/>
         <source>Le serveur de mises à jour ne répond pas (délai dépassé).</source>
         <translation>更新サーバーが応答しません (タイムアウト)。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="263"/>
+        <location filename="../../ui/updates_ui.py" line="321"/>
         <source>La connexion au serveur de mises à jour a été refusée.</source>
         <translation>アップデートサーバーへの接続が拒否されました。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="267"/>
+        <location filename="../../ui/updates_ui.py" line="325"/>
         <source>Le serveur de mises à jour est injoignable ({detail}).</source>
         <translation>更新サーバーにアクセスできません ({detail})。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="271"/>
+        <location filename="../../ui/updates_ui.py" line="329"/>
         <source>Le serveur de mises à jour est injoignable.</source>
         <translation>アップデートサーバーにアクセスできません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="275"/>
+        <location filename="../../ui/updates_ui.py" line="333"/>
         <source>La redirection de mise à jour a été refusée.</source>
         <translation>更新のリダイレクトが拒否されました。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="279"/>
+        <location filename="../../ui/updates_ui.py" line="337"/>
         <source>GitHub a refusé la requête de mise à jour (HTTP 403).</source>
         <translation>GitHub が更新リクエストを拒否しました (HTTP 403)。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="283"/>
+        <location filename="../../ui/updates_ui.py" line="341"/>
         <source>Le serveur de mises à jour ne trouve pas le fichier demandé (HTTP 404).</source>
         <translation>更新サーバーは要求されたファイルを見つけることができません (HTTP 404)。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="287"/>
+        <location filename="../../ui/updates_ui.py" line="345"/>
         <source>Trop de demandes au serveur de mises à jour (HTTP 429). Réessayez plus tard.</source>
         <translation>更新サーバー (HTTP 429) へのリクエストが多すぎます。後でもう一度試してください。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="291"/>
+        <location filename="../../ui/updates_ui.py" line="349"/>
         <source>Le serveur de mises à jour a renvoyé une erreur (HTTP {status}).</source>
         <translation>更新サーバーがエラーを返しました (HTTP {status})。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="295"/>
+        <location filename="../../ui/updates_ui.py" line="353"/>
         <source>Réponse HTTP {status}.</source>
         <translation>HTTP レスポンス {status}。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="299"/>
+        <location filename="../../ui/updates_ui.py" line="357"/>
         <source>Réponse de mise à jour incomplète.</source>
         <translation>不完全な更新応答。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="303"/>
-        <location filename="../../ui/updates_ui.py" line="383"/>
+        <location filename="../../ui/updates_ui.py" line="361"/>
+        <location filename="../../ui/updates_ui.py" line="441"/>
         <source>Le serveur a renvoyé un contenu compressé inattendu.</source>
         <translation>サーバーが予期しない圧縮コンテンツを返しました。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="307"/>
+        <location filename="../../ui/updates_ui.py" line="365"/>
         <source>Réponse de mise à jour illisible.</source>
         <translation>更新応答を読み取れません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="311"/>
+        <location filename="../../ui/updates_ui.py" line="369"/>
         <source>Réponse de mise à jour trop volumineuse.</source>
         <translation>更新応答が大きすぎます。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="315"/>
+        <location filename="../../ui/updates_ui.py" line="373"/>
         <source>Adresse de mise à jour refusée.</source>
         <translation>アドレスの更新が拒否されました。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="319"/>
+        <location filename="../../ui/updates_ui.py" line="377"/>
         <source>Aucun paquet à télécharger pour cette installation.</source>
         <translation>このインストール用にダウンロードするパッケージはありません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="323"/>
+        <location filename="../../ui/updates_ui.py" line="381"/>
         <source>Taille de paquet invalide.</source>
         <translation>パケットサイズが無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="327"/>
+        <location filename="../../ui/updates_ui.py" line="385"/>
         <source>Nom de paquet invalide.</source>
         <translation>無効なパッケージ名です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="331"/>
+        <location filename="../../ui/updates_ui.py" line="389"/>
         <source>Le paquet ne correspond pas à cette installation.</source>
         <translation>パッケージはこのインストールと一致しません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="335"/>
+        <location filename="../../ui/updates_ui.py" line="393"/>
         <source>L&apos;adresse de téléchargement ne correspond pas au manifeste.</source>
         <translation>ダウンロード アドレスがマニフェストと一致しません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="339"/>
+        <location filename="../../ui/updates_ui.py" line="397"/>
         <source>Téléchargement en pause après plusieurs échecs réseau. Réessayez plus tard ; la reprise continuera.</source>
         <translation>複数のネットワーク障害の後、ダウンロードが一時停止されました。後でもう一度試してください。ダウンロードが再開されます。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="343"/>
+        <location filename="../../ui/updates_ui.py" line="401"/>
         <source>Version de cache invalide.</source>
         <translation>キャッシュのバージョンが無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="347"/>
+        <location filename="../../ui/updates_ui.py" line="405"/>
         <source>Le dossier de téléchargement est inaccessible.</source>
         <translation>ダウンロードフォルダーにアクセスできません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="351"/>
+        <location filename="../../ui/updates_ui.py" line="409"/>
         <source>L&apos;ancien téléchargement ne peut pas être remplacé.</source>
         <translation>古いダウンロードは上書きできません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="355"/>
+        <location filename="../../ui/updates_ui.py" line="413"/>
         <source>Le paquet vérifié ne peut pas être installé dans le cache.</source>
         <translation>検証されたパッケージをキャッシュにインストールできません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="359"/>
+        <location filename="../../ui/updates_ui.py" line="417"/>
         <source>Espace disque insuffisant pour télécharger la mise à jour.</source>
         <translation>アップデートをダウンロードするにはディスク容量が不十分です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="363"/>
+        <location filename="../../ui/updates_ui.py" line="421"/>
         <source>L&apos;empreinte SHA-256 du paquet ne correspond pas.</source>
         <translation>パケットの SHA-256 フィンガープリントが一致しません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="367"/>
+        <location filename="../../ui/updates_ui.py" line="425"/>
         <source>Téléchargement impossible.</source>
         <translation>ダウンロードできません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="371"/>
+        <location filename="../../ui/updates_ui.py" line="429"/>
         <source>Réponse HTTP {status} pendant le téléchargement.</source>
         <translation>ダウンロード中のHTTPレスポンス{status}。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="375"/>
+        <location filename="../../ui/updates_ui.py" line="433"/>
         <source>Téléchargement interrompu par le réseau.</source>
         <translation>ネットワークによりダウンロードが中断されました。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="379"/>
+        <location filename="../../ui/updates_ui.py" line="437"/>
         <source>Le fichier de mise à jour ne peut pas être écrit.</source>
         <translation>アップデートファイルを書き込むことができません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="435"/>
+        <location filename="../../ui/updates_ui.py" line="493"/>
         <source>Le catalogue de mise à jour est trop ancien.</source>
         <translation>アップデートカタログが古すぎます。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="439"/>
+        <location filename="../../ui/updates_ui.py" line="497"/>
         <source>Le catalogue de mise à jour est daté dans le futur.</source>
         <translation>更新カタログの日付は将来のものです。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="443"/>
+        <location filename="../../ui/updates_ui.py" line="501"/>
         <source>Le manifeste ne correspond pas au catalogue signé.</source>
         <translation>マニフェストは署名されたカタログに対応しません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="447"/>
+        <location filename="../../ui/updates_ui.py" line="505"/>
         <source>Le catalogue de mise à jour est introuvable sur la release.</source>
         <translation>リリースに更新カタログが見つかりません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="451"/>
+        <location filename="../../ui/updates_ui.py" line="509"/>
         <source>Catalogue de mise à jour non configuré.</source>
         <translation>更新カタログが設定されていません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="455"/>
+        <location filename="../../ui/updates_ui.py" line="513"/>
         <source>La liste des anciennes versions est illisible.</source>
         <translation>古いバージョンの一覧を読み取れません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="459"/>
+        <location filename="../../ui/updates_ui.py" line="517"/>
         <source>Aucun paquet n&apos;est proposé pour cette version et cette installation.</source>
         <translation>このバージョンとこのインストールに利用できるパッケージはありません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="463"/>
+        <location filename="../../ui/updates_ui.py" line="521"/>
         <source>Cette version n&apos;est pas plus ancienne que la version installée.</source>
         <translation>このバージョンはインストール済みのバージョンより古くありません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="467"/>
+        <location filename="../../ui/updates_ui.py" line="525"/>
         <source>Le paquet de mise à jour est invalide ou a changé.</source>
         <translation>更新パッケージが無効か、変更されています。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="471"/>
+        <location filename="../../ui/updates_ui.py" line="529"/>
         <source>La copie de mise à jour ne peut pas être écrite.</source>
         <translation>更新のコピーを書き込めません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="475"/>
+        <location filename="../../ui/updates_ui.py" line="533"/>
         <source>L&apos;installation actuelle d&apos;Azimut est introuvable.</source>
         <translation>現在の Azimut のインストールが見つかりません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="479"/>
+        <location filename="../../ui/updates_ui.py" line="537"/>
         <source>L&apos;installation actuelle d&apos;Azimut n&apos;est pas valide.</source>
         <translation>現在の Azimut のインストールが無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="487"/>
+        <location filename="../../ui/updates_ui.py" line="545"/>
         <source>Le fichier installé ne correspond pas au paquet vérifié.</source>
         <translation>インストールされたファイルが検証済みのパッケージと一致しません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="491"/>
+        <location filename="../../ui/updates_ui.py" line="549"/>
         <source>L&apos;ancienne installation ne peut pas être sauvegardée.</source>
         <translation>以前のインストールをバックアップできません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="495"/>
+        <location filename="../../ui/updates_ui.py" line="553"/>
         <source>Le nouveau fichier ne peut pas être installé.</source>
         <translation>新しいファイルをインストールできません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="499"/>
+        <location filename="../../ui/updates_ui.py" line="557"/>
         <source>L&apos;archive de mise à jour est illisible ou invalide.</source>
         <translation>更新アーカイブが読み取れないか無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="503"/>
+        <location filename="../../ui/updates_ui.py" line="561"/>
         <source>Un outil nécessaire à l&apos;installation est introuvable.</source>
         <translation>インストールに必要なツールが見つかりません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="507"/>
+        <location filename="../../ui/updates_ui.py" line="565"/>
         <source>Impossible de vérifier la version du nouveau paquet.</source>
         <translation>新しいパッケージのバージョンを確認できません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="511"/>
+        <location filename="../../ui/updates_ui.py" line="569"/>
         <source>La version du nouveau paquet ne correspond pas.</source>
         <translation>新しいパッケージのバージョンが一致しません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="515"/>
+        <location filename="../../ui/updates_ui.py" line="573"/>
         <source>La signature du paquet de mise à jour est invalide.</source>
         <translation>更新パッケージの署名が無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="519"/>
+        <location filename="../../ui/updates_ui.py" line="577"/>
         <source>Le gestionnaire de paquets requis est introuvable.</source>
         <translation>必要なパッケージマネージャーが見つかりません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="523"/>
+        <location filename="../../ui/updates_ui.py" line="581"/>
         <source>La demande d&apos;autorisation administrateur n&apos;a pas pu s&apos;afficher.</source>
         <translation>管理者の承認画面を表示できませんでした。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="527"/>
+        <location filename="../../ui/updates_ui.py" line="585"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>管理者の承認が拒否またはキャンセルされました。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="531"/>
+        <location filename="../../ui/updates_ui.py" line="589"/>
         <source>Le gestionnaire de paquets n&apos;a pas terminé dans le délai imparti.</source>
         <translation>パッケージマネージャーが制限時間内に終了しませんでした。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="535"/>
+        <location filename="../../ui/updates_ui.py" line="593"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu installer la mise à jour.</source>
         <translation>パッケージマネージャーが更新をインストールできませんでした。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="539"/>
+        <location filename="../../ui/updates_ui.py" line="597"/>
         <source>La mise à jour est installée, mais Azimut n&apos;a pas pu redémarrer.</source>
         <translation>更新はインストールされましたが、Azimut を再起動できませんでした。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="483"/>
+        <location filename="../../ui/updates_ui.py" line="541"/>
         <source>Le dossier d&apos;installation n&apos;est pas accessible en écriture.</source>
         <translation>インストールフォルダーは書き込み可能ではありません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="134"/>
+        <location filename="../../ui/updates_ui.py" line="192"/>
         <source>Catalogue de mise à jour invalide.</source>
         <translation>更新カタログが無効です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="135"/>
+        <location filename="../../ui/updates_ui.py" line="193"/>
         <source>La mise à jour n&apos;a pas pu être installée.</source>
         <translation>更新をインストールできませんでした。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="387"/>
+        <location filename="../../ui/updates_ui.py" line="445"/>
         <source>Contenu de mise à jour illisible.</source>
         <translation>更新内容が読めません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="391"/>
+        <location filename="../../ui/updates_ui.py" line="449"/>
         <source>Le paquet reçu dépasse la taille annoncée.</source>
         <translation>受け取った荷物が公表されているサイズを超えています。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="395"/>
+        <location filename="../../ui/updates_ui.py" line="453"/>
         <source>Le fichier de mise à jour n&apos;a pas pu être finalisé.</source>
         <translation>アップデートファイルをファイナライズできませんでした。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="399"/>
+        <location filename="../../ui/updates_ui.py" line="457"/>
         <source>Le fichier de mise à jour est introuvable.</source>
         <translation>アップデートファイルが見つかりませんでした。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="403"/>
+        <location filename="../../ui/updates_ui.py" line="461"/>
         <source>Téléchargement incomplet ; reprise en cours.</source>
         <translation>不完全なダウンロード。回復中です。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="407"/>
+        <location filename="../../ui/updates_ui.py" line="465"/>
         <source>Le paquet téléchargé n&apos;a pas la taille annoncée.</source>
         <translation>ダウンロードされたパッケージは、宣伝されているサイズではありません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="411"/>
+        <location filename="../../ui/updates_ui.py" line="469"/>
         <source>Le paquet téléchargé ne peut pas être relu.</source>
         <translation>ダウンロードしたパッケージは再生できません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="415"/>
+        <location filename="../../ui/updates_ui.py" line="473"/>
         <source>Le téléchargement n&apos;a pas pu reprendre.</source>
         <translation>ダウンロードを再開できませんでした。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="419"/>
+        <location filename="../../ui/updates_ui.py" line="477"/>
         <source>Téléchargement annulé.</source>
         <translation>ダウンロードがキャンセルされました。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="423"/>
+        <location filename="../../ui/updates_ui.py" line="481"/>
         <source>Le verrou du cache de mise à jour est inaccessible.</source>
         <translation>更新キャッシュ ロックにアクセスできません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="427"/>
+        <location filename="../../ui/updates_ui.py" line="485"/>
         <source>Le verrou du cache de mise à jour est indisponible.</source>
         <translation>更新キャッシュ ロックは使用できません。</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="431"/>
+        <location filename="../../ui/updates_ui.py" line="489"/>
         <source>Un autre téléchargement de cette version est déjà en cours.</source>
         <translation>このバージョンの別のダウンロードがすでに進行中です。</translation>
     </message>

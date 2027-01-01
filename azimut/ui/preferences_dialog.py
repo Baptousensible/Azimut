@@ -301,6 +301,19 @@ class PreferencesPage(QWidget):
         self.check_updates_button.setProperty("kind", "secondary")
         self.check_updates_button.clicked.connect(self._check_updates_now)
         updates_card.body_layout.addWidget(self.check_updates_button, 0, Qt.AlignmentFlag.AlignLeft)
+        self.pending_update_label = QLabel("")
+        self.pending_update_label.setWordWrap(True)
+        self.pending_update_label.setProperty("role", "muted")
+        self.pending_update_label.hide()
+        updates_card.body_layout.addWidget(self.pending_update_label, 0, Qt.AlignmentFlag.AlignLeft)
+        self.cancel_pending_button = QPushButton(QCoreApplication.translate(
+            "UpdateDialog", "Annuler l'installation à la fermeture"))
+        self.cancel_pending_button.setProperty("kind", "secondary")
+        self.cancel_pending_button.clicked.connect(self._cancel_pending_update)
+        self.cancel_pending_button.hide()
+        updates_card.body_layout.addWidget(
+            self.cancel_pending_button, 0, Qt.AlignmentFlag.AlignLeft)
+        self._refresh_pending_update()
         self.old_version_button = QPushButton(self.tr("Choisir une ancienne version…"))
         self.old_version_button.setProperty("kind", "secondary")
         self.old_version_button.clicked.connect(self._choose_old_version)
@@ -906,6 +919,7 @@ class PreferencesPage(QWidget):
     def refresh(self) -> None:
         """Relit l'état appliqué et les outils externes quand la page redevient visible."""
         self._sync_controls()
+        self._refresh_pending_update()
         self._refresh_chips(None)
         self._update_save_button()
         if binaries.refresh_in_progress() and not self._detect_timer.isActive():
@@ -978,6 +992,72 @@ class PreferencesPage(QWidget):
         if binaries.refresh_in_progress() and not self._detect_timer.isActive():
             self._detect_timer.start()
 
+    def _update_service(self):
+        """Service de mise à jour partagé s'il existe, sinon service local de lecture."""
+        node = self.parentWidget()
+        seen: set[int] = set()
+        while node is not None and id(node) not in seen:
+            seen.add(id(node))
+            controller = getattr(node, "_update_controller", None)
+            service = getattr(controller, "service", None)
+            if service is not None:
+                return service
+            node = node.parentWidget()
+        controller = getattr(self, "_update_controller", None)
+        service = getattr(controller, "service", None)
+        if service is not None:
+            return service
+        try:
+            from azimut.core.updates import UpdateService
+
+            return UpdateService(self._prefs)
+        except Exception:
+            log.debug("Service de mise à jour indisponible pour le plan", exc_info=True)
+            return None
+
+    def _pending_install(self):
+        """Mise à jour programmée à la fermeture encore applicable, ou None."""
+        service = self._update_service()
+        lookup = getattr(service, "pending_install", None)
+        if callable(lookup):
+            try:
+                return lookup()
+            except Exception:
+                log.debug("Mise à jour programmée illisible", exc_info=True)
+                return None
+        from azimut.core.updates import read_pending_install
+
+        return read_pending_install()
+
+    def _refresh_pending_update(self, *_args: object) -> None:
+        """Montre la mise à jour programmée à la fermeture et son annulation."""
+        pending = self._pending_install()
+        if pending is None:
+            self.pending_update_label.hide()
+            self.cancel_pending_button.hide()
+            return
+        self.pending_update_label.setText(QCoreApplication.translate(
+            "UpdateDialog",
+            "La version {version} sera installée à la fermeture d'Azimut."
+        ).format(version=pending.version_text))
+        self.pending_update_label.show()
+        self.cancel_pending_button.show()
+
+    def _cancel_pending_update(self) -> None:
+        """Retire la mise à jour programmée à la fermeture d'Azimut."""
+        service = self._update_service()
+        cancel = getattr(service, "cancel_pending_install", None)
+        if callable(cancel):
+            try:
+                cancel()
+            except Exception:
+                log.debug("Mise à jour programmée non annulée", exc_info=True)
+        else:
+            from azimut.core.updates import clear_pending_install
+
+            clear_pending_install()
+        self._refresh_pending_update()
+
     def _check_updates_now(self) -> None:
         """Vérifie les mises à jour depuis les préférences, sans bloquer l'interface."""
         from azimut.ui.updates_ui import ensure_update_controller
@@ -986,6 +1066,13 @@ class PreferencesPage(QWidget):
         # Atlas ou sur le module propriétaire, jamais sur cette page.
         controller = ensure_update_controller(self)
         self._update_controller = controller
+        if getattr(self, "_pending_watch_controller", None) is not controller:
+            for signal_name in ("checked", "failed"):
+                signal = getattr(controller, signal_name, None)
+                connect = getattr(signal, "connect", None)
+                if callable(connect):
+                    connect(self._refresh_pending_update)
+            self._pending_watch_controller = controller
         controller.check(manual=True)
 
     def _choose_old_version(self) -> None:
@@ -1018,6 +1105,7 @@ class PreferencesPage(QWidget):
             dialog.exec()
         finally:
             dialog.deleteLater()
+            self._refresh_pending_update()
 
     def _uninstall_error_text(self, exc: object) -> str:
         """Message affichable d'une erreur de désinstallation, traduit par code stable."""

@@ -259,7 +259,10 @@ def _cmd_apply_update(args: list[str]) -> int:
 
 def _cmd_apply_portable_update(args: list[str]) -> int:
     """Installe une archive portable Windows après la fermeture d'Azimut (interne)."""
-    if len(args) != 7:
+    if len(args) not in (7, 8):
+        return 2
+    no_restart = len(args) == 8
+    if no_restart and args[7] != "norestart":
         return 2
     try:
         pid = int(args[1])
@@ -331,6 +334,9 @@ def _cmd_apply_portable_update(args: list[str]) -> int:
         remove_cached_version(cache_root, version)
         _release_instance_lock(lock)
         lock = None
+        if no_restart:
+            # Installation demandée pour la fermeture : Azimut ne se rouvre pas tout seul.
+            return 0
         starter = getattr(os, "startfile", None)
         try:
             if starter is not None:

@@ -7,6 +7,7 @@ import json
 import os
 import socket
 import ssl
+import stat
 import sys
 import threading
 import urllib.error
@@ -16,6 +17,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from packaging.version import Version
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
@@ -30,6 +32,8 @@ from azimut.core.updates.install import (
 )
 from azimut.core.updates.manifest import (
     MAX_MANIFEST_BYTES,
+    Asset,
+    Manifest,
     ManifestError,
     SignatureError,
     UpdateError,
@@ -1436,3 +1440,134 @@ def test_downloading_an_older_version_keeps_a_pending_future_package(tmp_prefs, 
 
     assert path.read_bytes() == ASSET_BODY
     assert (pending / "paquet").read_bytes() == b"en attente"
+
+
+# ── Mise à jour programmée à la fermeture ────────────────────────────────
+def _portable_check_result(tmp_path: Path, *, version: str = "0.3.0",
+                           body: bytes = ASSET_BODY) -> service_mod.CheckResult:
+    name = f"Azimut-{version}-windows-x64-portable.zip"
+    asset = Asset(name=name, size=len(body), sha256=hashlib.sha256(body).hexdigest())
+    manifest = Manifest(
+        schema=1, version=Version(version), version_text=version, tag=f"v{version}",
+        published_at="2026-12-06T12:00:00Z",
+        notes_url=f"https://github.com/Baptousensible/Azimut/releases/tag/v{version}",
+        assets={"windows-x64-portable": asset})
+    return service_mod.CheckResult(
+        manifest=manifest,
+        target=InstallTarget(InstallKind.PORTABLE, "windows-x64-portable",
+                             install_path=tmp_path / "Azimut" / "Azimut.exe",
+                             install_root=tmp_path / "Azimut"),
+        asset=asset, url=build_asset_url(manifest.tag, name), current_version="0.2.1")
+
+
+def _cache_package(tmp_path: Path, result: service_mod.CheckResult,
+                   body: bytes = ASSET_BODY) -> Path:
+    path = tmp_path / "cache" / result.manifest.version_text / result.asset.name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(body)
+    return path
+
+
+def test_schedule_install_at_close_persists_and_survives_restart(tmp_prefs, tmp_path):
+    service = _service(tmp_prefs, tmp_path, lambda *_args: None)
+    result = _portable_check_result(tmp_path)
+    cached = _cache_package(tmp_path, result)
+
+    assert service.schedule_install_at_close(result) is True
+
+    pending_file = tmp_path / "cache" / service_mod.PENDING_FILE_NAME
+    assert pending_file.is_file()
+    if os.name == "posix":
+        assert stat.S_IMODE(pending_file.stat().st_mode) == 0o600
+    pending = service.pending_install()
+    assert pending is not None
+    assert pending.version_text == "0.3.0"
+    assert pending.kind is InstallKind.PORTABLE
+    assert pending.path == cached
+    assert pending.asset == result.asset and pending.downgrade is False
+    # Un nouveau service (redémarrage d'Azimut) relit le même plan.
+    restarted = _service(tmp_prefs, tmp_path, lambda *_args: None)
+    again = restarted.pending_install()
+    assert again is not None and again.path == cached
+    # Un résultat d'installation remplace le plan programmé.
+    restarted.record_update_outcome("0.3.0", "started")
+    assert service_mod.read_pending_install(tmp_path / "cache") is None
+
+
+def test_pending_install_rejects_corrupt_state_and_clears_stale_plan(tmp_prefs, tmp_path):
+    service = _service(tmp_prefs, tmp_path, lambda *_args: None)
+    result = _portable_check_result(tmp_path)
+    _cache_package(tmp_path, result)
+    assert service.schedule_install_at_close(result) is True
+    cache = tmp_path / "cache"
+    pending_file = cache / service_mod.PENDING_FILE_NAME
+    good = json.loads(pending_file.read_text(encoding="utf-8"))
+
+    # JSON illisible ou champs invalides : refusés sans exception.
+    pending_file.write_text("{", encoding="utf-8")
+    assert service_mod.read_pending_install(cache) is None
+    wrong_sha = json.loads(json.dumps(good))
+    wrong_sha["asset"]["sha256"] = "0" * 63
+    pending_file.write_text(json.dumps(wrong_sha), encoding="utf-8")
+    assert service_mod.read_pending_install(cache) is None
+    traversal = json.loads(json.dumps(good))
+    traversal["asset"]["name"] = "../evil.zip"
+    pending_file.write_text(json.dumps(traversal), encoding="utf-8")
+    assert service_mod.read_pending_install(cache) is None
+    wrong_kind = json.loads(json.dumps(good))
+    wrong_kind["kind"] = "inno"
+    pending_file.write_text(json.dumps(wrong_kind), encoding="utf-8")
+    assert service_mod.read_pending_install(cache) is None
+
+    # Un lien symbolique n'est jamais suivi.
+    pending_file.unlink()
+    elsewhere = tmp_path / "ailleurs.json"
+    elsewhere.write_text(json.dumps(good), encoding="utf-8")
+    pending_file.symlink_to(elsewhere)
+    assert service_mod.read_pending_install(cache) is None
+    pending_file.unlink()
+    pending_file.write_text(json.dumps(good), encoding="utf-8")
+
+    # Version déjà installée : le plan est effacé et la mise à jour n'est pas rejouée.
+    installed = _service(tmp_prefs, tmp_path, lambda *_args: None, current="0.3.0")
+    assert installed.pending_install() is None
+    assert not pending_file.exists()
+    # Mise à jour dépassée par une version plus récente : même chose.
+    pending_file.write_text(json.dumps(good), encoding="utf-8")
+    newer = _service(tmp_prefs, tmp_path, lambda *_args: None, current="0.4.0")
+    assert newer.pending_install() is None
+    assert not pending_file.exists()
+
+
+def test_downgrade_scheduled_at_close_survives_until_installed(tmp_prefs, tmp_path):
+    service = _service(tmp_prefs, tmp_path, lambda *_args: None, current="0.4.0")
+    result = _portable_check_result(tmp_path, version="0.3.0")
+    cached = _cache_package(tmp_path, result)
+
+    assert service.schedule_install_at_close(result) is True
+    pending = service.pending_install()
+    assert pending is not None and pending.downgrade is True
+    assert pending.version_text == "0.3.0" and pending.path == cached
+    # Une fois la version antérieure installée, le plan ne reste pas armé.
+    downgraded = _service(tmp_prefs, tmp_path, lambda *_args: None, current="0.3.0")
+    assert downgraded.pending_install() is None
+
+
+def test_schedule_install_at_close_refuses_unsupported_or_missing_package(
+        tmp_prefs, tmp_path):
+    service = _service(tmp_prefs, tmp_path, lambda *_args: None)
+    result = _portable_check_result(tmp_path)
+
+    # Aucun paquet en cache : rien à programmer.
+    assert service.schedule_install_at_close(result) is False
+    assert service_mod.read_pending_install(tmp_path / "cache") is None
+    # Paquet tronqué : la taille annoncée ne correspond plus.
+    cached = _cache_package(tmp_path, result, body=b"court")
+    assert service.schedule_install_at_close(result) is False
+    cached.unlink()
+    _cache_package(tmp_path, result)
+    assert service.schedule_install_at_close(result) is True
+    # Type d'installation non programmable (installeur interactif).
+    assert service_mod.write_pending_install(
+        tmp_path / "cache", "0.3.0", result.asset, InstallKind.INNO,
+        "windows-x64-installer", False) is False

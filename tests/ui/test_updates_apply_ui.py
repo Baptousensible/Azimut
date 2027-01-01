@@ -21,13 +21,19 @@ from azimut.core.updates import (
     InstallTarget,
     Manifest,
     UpdateService,
+    read_pending_install,
     read_update_outcome,
     write_update_outcome,
 )
 from azimut.core.updates.apply import UpdateApplyError
 from azimut.core.updates.manifest import build_asset_url
 from azimut.ui import updates_ui
-from azimut.ui.updates_ui import UpdateController, UpdateDialog
+from azimut.ui.updates_ui import (
+    ScheduledInstallDialog,
+    UpdateController,
+    UpdateDialog,
+    run_pending_update_on_close,
+)
 
 BODY = b"nouvelle version appimage" * 512
 OLD_BODY = b"ancienne version appimage"
@@ -45,10 +51,11 @@ def _wait_for(predicate, timeout: float = 3.0) -> bool:
     return bool(predicate())
 
 
-def _service(tmp_prefs, tmp_path: Path, *, current: str = "0.2.1") -> UpdateService:
+def _service(tmp_prefs, tmp_path: Path, *, current: str = "0.2.1",
+             target: InstallTarget | None = None) -> UpdateService:
     return UpdateService(
         tmp_prefs,
-        target=InstallTarget(InstallKind.PORTABLE, "windows-x64-portable"),
+        target=target or InstallTarget(InstallKind.PORTABLE, "windows-x64-portable"),
         cache_dir=tmp_path / "cache",
         current_version=current,
         opener=lambda *_args: None,
@@ -211,7 +218,7 @@ def test_dialog_auto_applies_appimage_and_records_done(tmp_path, tmp_prefs, monk
     dialog = UpdateDialog(None, service, result)
     try:
         assert dialog._auto_apply is True
-        assert "redémarrer" in dialog.install_button.text()
+        assert dialog.install_button.text() == "Installer maintenant"
         dialog._downloaded = downloaded
         dialog._start_apply()
         assert _wait_for(lambda: dialog._restarting)
@@ -466,3 +473,160 @@ def test_dialog_failed_apply_keeps_old_file_and_records_failure(qapp, tmp_path, 
         assert outcome is not None and outcome["status"] == "failed"
     finally:
         dialog.deleteLater()
+
+
+# ── Installation programmée à la fermeture ───────────────────────────────
+def _schedule_appimage(tmp_path, tmp_prefs):
+    target_path = tmp_path / "Azimut.AppImage"
+    target_path.write_bytes(OLD_BODY)
+    result, _manifest = _appimage_result(tmp_path, target_path)
+    service = _service(tmp_prefs, tmp_path, target=result.target)
+    downloaded = tmp_path / "cache" / "0.3.0" / result.asset.name
+    downloaded.parent.mkdir(parents=True, exist_ok=True)
+    downloaded.write_bytes(BODY)
+    assert service.schedule_install_at_close(result) is True
+    return service, result, downloaded
+
+
+def test_run_pending_update_on_close_installs_appimage_without_restart(
+        qapp, tmp_path, tmp_prefs, monkeypatch):
+    service, result, _downloaded = _schedule_appimage(tmp_path, tmp_prefs)
+    target_path = result.target.install_path
+    launched: list[bool] = []
+    monkeypatch.setattr(updates_ui.QProcess, "startDetached",
+                        lambda *_args: launched.append(True) or (True, 1))
+
+    assert run_pending_update_on_close(None, service) is True
+
+    renamed = tmp_path / "Azimut-0.3.0-linux-x86_64.AppImage"
+    assert renamed.read_bytes() == BODY
+    if os.name == "posix":
+        assert target_path.is_symlink() and target_path.resolve() == renamed.resolve()
+    assert launched == []
+    assert read_pending_install(tmp_path / "cache") is None
+    outcome = read_update_outcome(tmp_path / "cache")
+    assert outcome is not None and outcome["status"] == "done"
+
+
+def test_run_pending_update_on_close_refuses_a_missing_package(
+        qapp, tmp_path, tmp_prefs, monkeypatch):
+    service, _result, downloaded = _schedule_appimage(tmp_path, tmp_prefs)
+    downloaded.unlink()
+    warnings: list[str] = []
+    monkeypatch.setattr(updates_ui, "plain_message",
+                        lambda _parent, _icon, _title, text: warnings.append(text))
+
+    assert run_pending_update_on_close(None, service) is False
+    assert warnings and "introuvable" in warnings[0]
+    assert read_pending_install(tmp_path / "cache") is None
+    # Une fois le plan effacé, la fermeture suivante se fait sans bloquer.
+    assert run_pending_update_on_close(None, service) is True
+
+
+def test_run_pending_update_on_close_refuses_another_installation_kind(
+        qapp, tmp_path, tmp_prefs, monkeypatch):
+    service, _result, _downloaded = _schedule_appimage(tmp_path, tmp_prefs)
+    service._target = InstallTarget(InstallKind.PORTABLE, "windows-x64-portable")
+    warnings: list[str] = []
+    monkeypatch.setattr(updates_ui, "plain_message",
+                        lambda _parent, _icon, _title, text: warnings.append(text))
+
+    assert run_pending_update_on_close(None, service) is False
+    assert warnings and "ne correspond pas" in warnings[0]
+    assert read_pending_install(tmp_path / "cache") is None
+
+
+def test_scheduled_install_dialog_reports_failure_and_keeps_azimut_open(
+        qapp, tmp_path, tmp_prefs, monkeypatch):
+    service, result, _downloaded = _schedule_appimage(tmp_path, tmp_prefs)
+    pending = service.pending_install()
+    assert pending is not None
+
+    def fail(*_args, **_kwargs):
+        raise UpdateApplyError("Remplacement impossible.", code="apply_replace_failed")
+
+    monkeypatch.setattr(updates_ui, "_apply_downloaded_package", fail)
+    dialog = ScheduledInstallDialog(None, service, pending, result.target)
+    try:
+        dialog._running = True
+        dialog.reject()
+        assert dialog._closing is False          # fermeture refusée pendant l'installation
+        dialog._running = False
+        dialog.start()
+        assert _wait_for(lambda: not dialog._running)
+        assert dialog.succeeded is False
+        assert dialog.error_label.isHidden() is False
+        assert "L'installation n'a pas pu être terminée" in dialog.error_label.text()
+        assert "ne peut pas être installé" in dialog.error_label.text()
+        assert dialog.close_button.isHidden() is False and dialog.close_button.isEnabled()
+        assert dialog.progress.isHidden() is True
+        outcome = read_update_outcome(tmp_path / "cache")
+        assert outcome is not None and outcome["status"] == "failed"
+        assert outcome["message"] == "apply_replace_failed"
+        assert read_pending_install(tmp_path / "cache") is None
+        dialog.reject()
+        assert dialog._closing is True
+    finally:
+        dialog.deleteLater()
+
+
+def _scheduled_portable(tmp_path, tmp_prefs):
+    body = b"zip portable"
+    install_root = tmp_path / "Azimut"
+    install_root.mkdir()
+    target_exe = install_root / "Azimut.exe"
+    target_exe.write_bytes(b"ancien")
+    asset = Asset(name="Azimut-0.3.0-windows-x64-portable.zip", size=len(body),
+                  sha256=hashlib.sha256(body).hexdigest())
+    manifest = Manifest(
+        schema=1, version=Version("0.3.0"), version_text="0.3.0", tag="v0.3.0",
+        published_at="2026-12-06T12:00:00Z",
+        notes_url="https://github.com/Baptousensible/Azimut/releases/tag/v0.3.0",
+        assets={"windows-x64-portable": asset})
+    target = InstallTarget(InstallKind.PORTABLE, "windows-x64-portable",
+                           install_path=target_exe, install_root=install_root)
+    result = CheckResult(manifest=manifest, target=target, asset=asset,
+                         url=build_asset_url(manifest.tag, asset.name),
+                         current_version="0.2.1")
+    service = _service(tmp_prefs, tmp_path, target=target)
+    downloaded = tmp_path / "cache" / "0.3.0" / asset.name
+    downloaded.parent.mkdir(parents=True, exist_ok=True)
+    downloaded.write_bytes(body)
+    assert service.schedule_install_at_close(result) is True
+    return service, downloaded
+
+
+def test_run_pending_update_on_close_hands_portable_to_helper_without_restart(
+        qapp, tmp_path, tmp_prefs, monkeypatch):
+    service, downloaded = _scheduled_portable(tmp_path, tmp_prefs)
+    launched: list[tuple[str, list[str]]] = []
+    monkeypatch.setattr(
+        updates_ui.QProcess, "startDetached",
+        lambda program, args: launched.append((program, list(args))) or (True, 1))
+
+    assert run_pending_update_on_close(None, service) is True
+
+    assert len(launched) == 1
+    args = launched[0][1]
+    assert "--apply-portable-update" in args
+    assert str(downloaded) in args
+    assert args[-1] == "norestart"
+    outcome = read_update_outcome(tmp_path / "cache")
+    assert outcome is not None and outcome["status"] == "started"
+    assert read_pending_install(tmp_path / "cache") is None
+
+
+def test_run_pending_update_on_close_reports_a_portable_launch_failure(
+        qapp, tmp_path, tmp_prefs, monkeypatch):
+    service, _downloaded = _scheduled_portable(tmp_path, tmp_prefs)
+    monkeypatch.setattr(updates_ui.QProcess, "startDetached", lambda *_args: (False, 0))
+    warnings: list[str] = []
+    monkeypatch.setattr(updates_ui, "plain_message",
+                        lambda _parent, _icon, _title, text: warnings.append(text))
+
+    assert run_pending_update_on_close(None, service) is False
+    assert warnings and "L'installation n'a pas pu être terminée" in warnings[0]
+    outcome = read_update_outcome(tmp_path / "cache")
+    assert outcome is not None and outcome["status"] == "failed"
+    assert outcome["message"] == "handoff_installer_failed"
+    assert read_pending_install(tmp_path / "cache") is None

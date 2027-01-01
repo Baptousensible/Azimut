@@ -571,6 +571,70 @@ def test_close_without_busy_does_not_ask(make_atlas, monkeypatch):
     assert win.close()
 
 
+def test_close_installs_a_scheduled_update_before_quitting(make_atlas, monkeypatch):
+    calls: list[bool] = []
+    monkeypatch.setattr(atlas_window, "run_pending_update_on_close",
+                        lambda _win, _service: calls.append(True) or True)
+    win = make_atlas([_spec("fa")])
+    win.show()
+    assert win.close()
+    assert calls == [True]
+    assert win._shutting_down and not win.isVisible()
+
+
+def test_close_stays_open_when_the_scheduled_update_fails(make_atlas, monkeypatch):
+    calls: list[bool] = []
+    monkeypatch.setattr(atlas_window, "run_pending_update_on_close",
+                        lambda _win, _service: calls.append(True) or False)
+    win = make_atlas([_spec("fa")])
+    win.show()
+    assert not win.close()
+    assert calls == [True]
+    assert not win._shutting_down and win.isVisible()
+    # Le plan a été effacé après l'échec : la fermeture suivante aboutit.
+    monkeypatch.setattr(atlas_window, "run_pending_update_on_close",
+                        lambda _win, _service: True)
+    assert win.close()
+    assert not win.isVisible()
+
+
+def test_close_keeps_module_windows_open_when_the_scheduled_update_fails(
+        make_atlas, monkeypatch):
+    class FakeModuleWindow:
+        def __init__(self):
+            self.close_calls = 0
+
+        def close(self):
+            self.close_calls += 1
+            return True
+
+    win = make_atlas([_spec("fa")])
+    win.show()
+    fake = FakeModuleWindow()
+    win._windows["fa"] = fake
+    monkeypatch.setattr(atlas_window, "run_pending_update_on_close",
+                        lambda _win, _service: False)
+    assert not win.close()
+    assert fake.close_calls == 0
+    assert win._windows.get("fa") is fake
+    assert win.isVisible() and not win._shutting_down
+    win._windows.clear()
+
+
+def test_restart_does_not_run_the_scheduled_update_install(make_atlas, monkeypatch):
+    spawned: list[bool] = []
+    calls: list[bool] = []
+    monkeypatch.setattr(atlas_window, "restart_application",
+                        lambda: spawned.append(True) or True)
+    monkeypatch.setattr(atlas_window, "run_pending_update_on_close",
+                        lambda _win, _service: calls.append(True) or True)
+    win = make_atlas([_spec("fa")])
+    win.show()
+    assert win.restart()
+    assert spawned == [True] and calls == []
+    assert win._shutting_down and not win.isVisible()
+
+
 def test_restart_spawns_a_new_instance_and_closes(make_atlas, monkeypatch):
     spawned: list[bool] = []
     monkeypatch.setattr(atlas_window, "restart_application", lambda: spawned.append(True) or True)
