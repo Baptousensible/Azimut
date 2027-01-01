@@ -99,7 +99,10 @@ Les releases GitHub proposent, en plus des paquets Windows et macOS :
 Au lancement d'une AppImage, Azimut propose une fois de déplacer l'AppImage et son lien
 fixe `Azimut.AppImage` dans `~/Applications` (créé si besoin) et de créer un raccourci sur
 le Bureau. Un raccourci Azimut déjà présent sur le Bureau est mis à jour vers ce lien au
-lieu d'être dupliqué. L'action reste disponible dans *Préférences → Mises à jour*.
+lieu d'être dupliqué. Azimut installe aussi ses icônes dans le thème du compte (hicolor)
+et son entrée d'application dans `~/.local/share/applications/azimut.desktop`, pour un
+affichage net dans Plank et les menus. L'action reste disponible dans
+*Préférences → Mises à jour*.
 
 FFmpeg, FFprobe et ExifTool sont inclus dans tous ces paquets. La construction est décrite dans
 [BUILD.md](BUILD.md) et la publication dans [RELEASING.md](RELEASING.md).
@@ -116,14 +119,15 @@ sudo rpm -Uvh --replacepkgs --nosignature Azimut-…-linux-x86_64.rpm   # paquet
 ```
 
 Quand ce bouton est présent, *Préférences → Mises à jour → « Désinstaller Azimut… »* retire
-l'application de cet ordinateur : paquet `.deb`/`.rpm` via le gestionnaire de la distribution
-(`apt-get`, `dnf`, `zypper` ou `rpm` avec la fenêtre polkit), AppImage (avec son lien fixe
-`Azimut.AppImage`, ainsi que le raccourci du Bureau et l'icône créés par Azimut) ou dossier
-`.tar.gz`, installeur Windows (lance `unins000.exe` en mode
-silencieux), dossier portable Windows ou application macOS (déplacée dans la Corbeille). Les préférences, l'historique, les journaux et
-vos fichiers ne sont pas supprimés ; les paquets de mise à jour téléchargés sont retirés du
-cache. Une installation Microsoft Store se désinstalle dans *Paramètres → Applications*. Sur
-une version antérieure ou en cas de souci :
+l'application de cet ordinateur : paquet `.deb`/`.rpm` via le gestionnaire de la
+distribution (`apt-get`, `dnf`, `zypper` ou `rpm` avec la fenêtre polkit), AppImage (avec
+son lien fixe `Azimut.AppImage`, ainsi que le raccourci du Bureau, l'entrée d'application
+et les icônes du thème au nom d'Azimut), dossier `.tar.gz`, installeur Windows (lance
+`unins000.exe` en mode silencieux), dossier portable Windows ou application macOS
+(déplacée dans la Corbeille). Les préférences, l'historique, les journaux et vos fichiers
+ne sont pas supprimés ; les paquets de mise à jour téléchargés sont retirés du cache. Une
+installation Microsoft Store se désinstalle dans *Paramètres → Applications*. Sur une
+version antérieure ou en cas de souci :
 
 | Format | Désinstallation |
 |---|---|

@@ -7,7 +7,6 @@ peut être refusée sans blocage ; l'action reste disponible dans les préféren
 """
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication
@@ -18,6 +17,7 @@ from azimut.core.prefs import Preferences
 from azimut.core.updates.launchers import (
     AppImageSetup,
     AppImageSetupError,
+    appimage_icon_source,
     appimage_setup_needed,
     current_appimage_file,
     default_applications_dir,
@@ -52,15 +52,8 @@ def proposal_needed(prefs: Preferences | None = None) -> bool:
 
 
 def _appimage_icon_source() -> Path | None:
-    """Icône embarquée dans l'AppImage en cours, utilisée pour le raccourci du Bureau."""
-    appdir = os.environ.get("APPDIR", "").strip()
-    if not appdir or not os.path.isabs(appdir):
-        return None
-    candidate = Path(appdir) / "azimut.png"
-    try:
-        return candidate if candidate.is_file() else None
-    except OSError:
-        return None
+    """Icônes embarquées dans l'AppImage en cours : thème hicolor, sinon icône seule."""
+    return appimage_icon_source()
 
 
 def install_current_appimage(parent: QWidget | None = None, *, home: Path | None = None,

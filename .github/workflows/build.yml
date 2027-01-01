@@ -611,39 +611,32 @@ jobs:
         run: |
           set -euo pipefail
           cat > notes.md <<'EOF'
-          ## Nouveautés de la 0.8.3
+          ## Nouveautés de la 0.8.4
 
-          ### Mises à jour et installation
+          ### AppImage : icônes du thème et entrée d'application
 
-          - **Installer à la fermeture d'Azimut** : après le téléchargement vérifié, la boîte de
-            mise à jour propose « Installer maintenant » et « Installer à la fermeture d'Azimut »
-            pour l'AppImage, l'archive `.tar.gz`, le DMG, les paquets `.deb` / `.rpm` et le dossier
-            portable Windows. « Installer à la fermeture d'Azimut » enregistre le paquet vérifié et
-            l'installe au moment où vous quittez Azimut (menu Quitter ou fermeture de la fenêtre) :
-            l'AppImage, l'archive `.tar.gz`, le DMG et les paquets `.deb` / `.rpm` affichent
-            l'étape en cours et leur progression, puis Azimut se ferme sans se relancer ; pour le
-            dossier portable, un processus d'aide remplace le dossier après la fermeture, sans
-            relance. Au prochain lancement, la nouvelle version indique qu'elle est maintenant
-            utilisée. Si l'installation échoue, un message explique pourquoi et Azimut reste ouvert,
-            modules compris ; pour le dossier portable, un échec survenu après la fermeture est
-            signalé au lancement suivant. Une vérification automatique ne repropose pas la version
-            programmée ; « Vérifier maintenant » et « Choisir une ancienne version… » restent
-            disponibles, et une version antérieure peut aussi être programmée.
-          - **Préférences → Mises à jour** : affiche la version programmée à la fermeture et permet
-            d'annuler avec « Annuler l'installation à la fermeture ». Le plan survit à un
-            redémarrage d'Azimut et s'efface une fois la version installée ou remplacée par une
-            plus récente. Si le paquet a disparu ou si le type d'installation ne correspond plus au
-            moment de la fermeture, un message explique pourquoi et Azimut reste ouvert.
-          - **Boîte de mise à jour simplifiée** : « Télécharger maintenant », « Plus tard » et
-            « Ignorer cette version ». Après un téléchargement vérifié, « Installer maintenant »
-            remplace « Installer et redémarrer » et installe sans boîte de confirmation
-            supplémentaire : l'AppImage, l'archive `.tar.gz`, le DMG et les paquets `.deb` / `.rpm`
-            affichent la progression et l'attente de la nouvelle fenêtre, le dossier portable est
-            remplacé par un processus d'aide après la fermeture. Pour les paquets `.deb` / `.rpm`,
-            l'installation ne démarre plus automatiquement à la fin du téléchargement : la boîte
-            propose de l'installer maintenant ou à la fermeture. L'installeur Windows Inno et les
-            installations sans mise à jour automatique gardent leurs actions manuelles et leur
-            confirmation.
+          - **Icône nette dans Plank et les menus** : au lancement d'une AppImage, et après
+            une installation ou un déplacement, Azimut copie ses icônes dans le thème du
+            compte (`~/.local/share/icons/hicolor/<taille>/apps/azimut.png`, avec le SVG
+            s'il existe) et crée ou met à jour son entrée d'application
+            `~/.local/share/applications/azimut.desktop`. Plank et les menus trouvent
+            l'icône à la bonne taille et rattachent la fenêtre d'Azimut à cette entrée.
+            Les raccourcis Azimut du Bureau et du menu passent à `Icon=azimut`. Une entrée
+            d'application personnelle (sans le marqueur Azimut) n'est jamais remplacée.
+            Les fichiers `azimut.png` et `azimut.svg` du thème hicolor appartiennent à
+            Azimut. Si l'AppImage ne contient pas de jeu d'icônes valide, l'ancien
+            fonctionnement (icône `.azimut.png` près de l'AppImage) reste utilisé.
+          - **Désinstallation** : « Désinstaller Azimut… » retire aussi l'entrée
+            d'application et les icônes du thème au nom d'Azimut, en plus du raccourci du
+            Bureau et du lien `Azimut.AppImage` ; vos autres raccourcis et icônes sont
+            conservés.
+
+          ### Mises à jour
+
+          - **Fermeture après l'installation** : quand Azimut quitte pour laisser place à la
+            nouvelle version ou à une ancienne version choisie, la boîte de mise à jour se
+            ferme maintenant proprement au lieu de rester ouverte et de bloquer la
+            fermeture.
 
           ## Téléchargements
 

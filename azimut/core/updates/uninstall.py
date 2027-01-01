@@ -38,8 +38,12 @@ from azimut.core.updates.launchers import (
     MANAGED_ICON_NAME,
     appimage_alias_for,
     link_points_to,
+    managed_application_entries,
     managed_desktop_icon,
     managed_desktop_shortcuts,
+    managed_legacy_icon,
+    managed_theme_icon_in_use,
+    managed_theme_icons,
     resolve_appimage_file,
 )
 from azimut.core.updates.manifest import UpdateError
@@ -167,7 +171,27 @@ def _plan_appimage(target: InstallTarget) -> UninstallPlan:
     for shortcut in managed:
         cleanup.append(shortcut)
         icon = managed_desktop_icon(shortcut, real)
-        if icon is not None:
+        if icon is not None and icon not in cleanup:
+            cleanup.append(icon)
+    legacy_icon = managed_legacy_icon(real)
+    if legacy_icon is not None and legacy_icon not in cleanup:
+        cleanup.append(legacy_icon)
+    try:
+        entries = managed_application_entries(real)
+    except Exception:
+        entries = []
+    for entry in entries:
+        if entry not in cleanup:
+            cleanup.append(entry)
+    # Les icônes du thème hicolor ne sont retirées que si un raccourci ou l'entrée
+    # d'application créés par Azimut les utilisent (``Icon=azimut``).
+    try:
+        use_theme_icons = managed_theme_icon_in_use(real)
+    except Exception:
+        use_theme_icons = False
+    theme_icons = managed_theme_icons() if use_theme_icons else []
+    for icon in theme_icons:
+        if icon not in cleanup:
             cleanup.append(icon)
     return UninstallPlan(InstallKind.APPIMAGE, "appimage", path=real,
                          aliases=tuple(aliases), cleanup=tuple(cleanup))
@@ -446,6 +470,12 @@ def removal_command(plan: UninstallPlan, *, pid: int,
                       'if [ -f "$azimut_file" ] && [ ! -L "$azimut_file" ] && '
                       '[ "${azimut_file%/*}" = "${azimut_real%/*}" ]; '
                       'then rm -f -- "$azimut_file"; fi ;; '
+                      'azimut.png|azimut.svg) '
+                      'case "${azimut_file%/*}" in '
+                      '*/icons/hicolor/*/apps) '
+                      'if [ -f "$azimut_file" ] && [ ! -L "$azimut_file" ]; '
+                      'then rm -f -- "$azimut_file"; fi ;; '
+                      'esac ;; '
                       '*) if [ -L "$azimut_file" ]; then rm -f -- "$azimut_file"; fi ;; '
                       'esac; done')
         paths = [str(plan.path), *(str(alias_path) for alias_path in aliases),

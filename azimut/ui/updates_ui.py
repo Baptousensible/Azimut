@@ -1588,6 +1588,14 @@ class UpdateDialog(GlassDialog):
     def _finish_restart(self) -> None:
         self._stop_restart_timer()
         self._cleanup_ready_marker()
+        # Un dialogue modal dont closeEvent() refuse la fermeture empêche
+        # QApplication.quit() de terminer la boucle : on le rend fermable et on l'accepte
+        # explicitement avant de quitter.
+        self._restarting = False
+        self._closing = True
+        self._cancel.set()
+        self._availability_timer.stop()
+        self.accept()
         QApplication.quit()
 
     def _restart_failed(self) -> None:

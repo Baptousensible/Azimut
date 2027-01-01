@@ -26,67 +26,67 @@
 <context>
     <name>AppImageSetup</name>
     <message>
-        <location filename="../../launcher/appimage_setup.py" line="85"/>
-        <location filename="../../launcher/appimage_setup.py" line="96"/>
-        <location filename="../../launcher/appimage_setup.py" line="106"/>
-        <location filename="../../launcher/appimage_setup.py" line="130"/>
-        <location filename="../../launcher/appimage_setup.py" line="149"/>
+        <location filename="../../launcher/appimage_setup.py" line="78"/>
+        <location filename="../../launcher/appimage_setup.py" line="89"/>
+        <location filename="../../launcher/appimage_setup.py" line="99"/>
+        <location filename="../../launcher/appimage_setup.py" line="123"/>
+        <location filename="../../launcher/appimage_setup.py" line="142"/>
         <source>Installer Azimut</source>
         <extracomment>Clé de préférence : la proposition de démarrage n&apos;est faite qu&apos;une fois.</extracomment>
         <translation>Install Azimut</translation>
     </message>
     <message>
-        <location filename="../../launcher/appimage_setup.py" line="86"/>
+        <location filename="../../launcher/appimage_setup.py" line="79"/>
         <source>L&apos;installation de l&apos;AppImage a échoué : {message}</source>
         <translation>Installing the AppImage failed: {message}</translation>
     </message>
     <message>
-        <location filename="../../launcher/appimage_setup.py" line="97"/>
+        <location filename="../../launcher/appimage_setup.py" line="90"/>
         <source>L&apos;installation de l&apos;AppImage a échoué. Consultez le journal pour le détail.</source>
         <translation>Installing the AppImage failed. See the log for details.</translation>
     </message>
     <message>
-        <location filename="../../launcher/appimage_setup.py" line="114"/>
+        <location filename="../../launcher/appimage_setup.py" line="107"/>
         <source>Azimut a été déplacé dans « {folder} » et un raccourci a été créé sur le Bureau.</source>
         <translation>Azimut was moved to “{folder}” and a desktop shortcut was created.</translation>
     </message>
     <message>
-        <location filename="../../launcher/appimage_setup.py" line="119"/>
+        <location filename="../../launcher/appimage_setup.py" line="112"/>
         <source>Azimut a été déplacé dans « {folder} » ; le raccourci du Bureau a été mis à jour.</source>
         <translation>Azimut was moved to “{folder}”; the desktop shortcut was updated.</translation>
     </message>
     <message>
-        <location filename="../../launcher/appimage_setup.py" line="124"/>
+        <location filename="../../launcher/appimage_setup.py" line="117"/>
         <source>Un raccourci a été créé sur le Bureau.</source>
         <translation>A desktop shortcut was created.</translation>
     </message>
     <message>
-        <location filename="../../launcher/appimage_setup.py" line="127"/>
+        <location filename="../../launcher/appimage_setup.py" line="120"/>
         <source>Le raccourci du Bureau est à jour.</source>
         <translation>The desktop shortcut is up to date.</translation>
     </message>
     <message>
-        <location filename="../../launcher/appimage_setup.py" line="151"/>
+        <location filename="../../launcher/appimage_setup.py" line="144"/>
         <source>Installer Azimut dans « {folder} » et créer un raccourci sur le Bureau ?</source>
         <translation>Install Azimut in “{folder}” and create a desktop shortcut?</translation>
     </message>
     <message>
-        <location filename="../../launcher/appimage_setup.py" line="155"/>
+        <location filename="../../launcher/appimage_setup.py" line="148"/>
         <source>L&apos;AppImage et son lien fixe « Azimut.AppImage » seront placés dans ce dossier s&apos;ils ne s&apos;y trouvent pas déjà. Un raccourci Azimut déjà présent sur le Bureau sera mis à jour au lieu d&apos;être dupliqué.</source>
         <translation>The AppImage and its fixed link “Azimut.AppImage” will be placed in this folder if they are not already there. An existing Azimut desktop shortcut will be updated instead of duplicated.</translation>
     </message>
     <message>
-        <location filename="../../launcher/appimage_setup.py" line="161"/>
+        <location filename="../../launcher/appimage_setup.py" line="154"/>
         <source>Installer</source>
         <translation>Install</translation>
     </message>
     <message>
-        <location filename="../../launcher/appimage_setup.py" line="164"/>
+        <location filename="../../launcher/appimage_setup.py" line="157"/>
         <source>Non merci</source>
         <translation>No thanks</translation>
     </message>
     <message>
-        <location filename="../../launcher/appimage_setup.py" line="107"/>
+        <location filename="../../launcher/appimage_setup.py" line="100"/>
         <source>Azimut est installé dans « {folder} », mais le raccourci du Bureau n&apos;a pas pu être créé : {message}</source>
         <translation>Azimut is installed in “{folder}”, but the desktop shortcut could not be created: {message}</translation>
     </message>
@@ -3672,48 +3672,48 @@ Install it or set its path in Preferences.</translation>
 <context>
     <name>OlderVersionsDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1929"/>
+        <location filename="../../ui/updates_ui.py" line="1937"/>
         <source>Choisissez une version antérieure à celle qui est installée.</source>
         <translation>Choose a version older than the installed one.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1933"/>
-        <location filename="../../ui/updates_ui.py" line="1988"/>
+        <location filename="../../ui/updates_ui.py" line="1941"/>
+        <location filename="../../ui/updates_ui.py" line="1996"/>
         <source>Chargement des anciennes versions…</source>
         <translation>Loading older versions…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1939"/>
+        <location filename="../../ui/updates_ui.py" line="1947"/>
         <source>Version à installer</source>
         <translation>Version to install</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1952"/>
+        <location filename="../../ui/updates_ui.py" line="1960"/>
         <source>Réessayer</source>
         <translation>Retry</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1959"/>
+        <location filename="../../ui/updates_ui.py" line="1967"/>
         <source>Installer cette version</source>
         <translation>Install this version</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="2013"/>
+        <location filename="../../ui/updates_ui.py" line="2021"/>
         <source>Aucune version plus ancienne n&apos;est publiée.</source>
         <translation>No older version is published.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="2034"/>
+        <location filename="../../ui/updates_ui.py" line="2042"/>
         <source>Impossible de charger les anciennes versions : {message}</source>
         <translation>Could not load older versions: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="2055"/>
+        <location filename="../../ui/updates_ui.py" line="2063"/>
         <source>Vérification de la version…</source>
         <translation>Checking the version…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="2082"/>
+        <location filename="../../ui/updates_ui.py" line="2090"/>
         <source>Impossible de vérifier cette version : {message}</source>
         <translation>Could not check this version: {message}</translation>
     </message>
@@ -7596,46 +7596,46 @@ The previous state is saved so the action can be undone.</translation>
     <name>UpdateController</name>
     <message>
         <location filename="../../ui/updates_ui.py" line="175"/>
-        <location filename="../../ui/updates_ui.py" line="2176"/>
-        <location filename="../../ui/updates_ui.py" line="2187"/>
-        <location filename="../../ui/updates_ui.py" line="2192"/>
-        <location filename="../../ui/updates_ui.py" line="2272"/>
-        <location filename="../../ui/updates_ui.py" line="2276"/>
+        <location filename="../../ui/updates_ui.py" line="2184"/>
+        <location filename="../../ui/updates_ui.py" line="2195"/>
+        <location filename="../../ui/updates_ui.py" line="2200"/>
+        <location filename="../../ui/updates_ui.py" line="2280"/>
+        <location filename="../../ui/updates_ui.py" line="2284"/>
         <source>Mises à jour</source>
         <translation>Updates</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="2177"/>
+        <location filename="../../ui/updates_ui.py" line="2185"/>
         <source>Azimut utilise maintenant la version {version}.</source>
         <translation>Azimut now uses version {version}.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="2188"/>
+        <location filename="../../ui/updates_ui.py" line="2196"/>
         <source>L&apos;installation de la version {version} a échoué : {message}</source>
         <translation>Installing version {version} failed: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="2193"/>
+        <location filename="../../ui/updates_ui.py" line="2201"/>
         <source>L&apos;installation de la version {version} a été lancée.</source>
         <translation>The installation of version {version} has started.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="2273"/>
+        <location filename="../../ui/updates_ui.py" line="2281"/>
         <source>Aucune mise à jour n&apos;a été retenue : la release publiée a été ignorée (date ou version incohérente).</source>
         <translation>No update was retained: the published release was ignored (inconsistent date or version).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="2277"/>
+        <location filename="../../ui/updates_ui.py" line="2285"/>
         <source>Azimut est à jour.</source>
         <translation>Azimut is up to date.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="618"/>
-        <location filename="../../ui/updates_ui.py" line="1757"/>
-        <location filename="../../ui/updates_ui.py" line="2032"/>
-        <location filename="../../ui/updates_ui.py" line="2080"/>
-        <location filename="../../ui/updates_ui.py" line="2185"/>
-        <location filename="../../ui/updates_ui.py" line="2339"/>
+        <location filename="../../ui/updates_ui.py" line="1765"/>
+        <location filename="../../ui/updates_ui.py" line="2040"/>
+        <location filename="../../ui/updates_ui.py" line="2088"/>
+        <location filename="../../ui/updates_ui.py" line="2193"/>
+        <location filename="../../ui/updates_ui.py" line="2347"/>
         <source>Erreur inconnue.</source>
         <translation>Unknown error.</translation>
     </message>
@@ -7680,10 +7680,10 @@ The previous state is saved so the action can be undone.</translation>
         <location filename="../../ui/updates_ui.py" line="1379"/>
         <location filename="../../ui/updates_ui.py" line="1482"/>
         <location filename="../../ui/updates_ui.py" line="1528"/>
-        <location filename="../../ui/updates_ui.py" line="1610"/>
-        <location filename="../../ui/updates_ui.py" line="1648"/>
-        <location filename="../../ui/updates_ui.py" line="1840"/>
-        <location filename="../../ui/updates_ui.py" line="1864"/>
+        <location filename="../../ui/updates_ui.py" line="1618"/>
+        <location filename="../../ui/updates_ui.py" line="1656"/>
+        <location filename="../../ui/updates_ui.py" line="1848"/>
+        <location filename="../../ui/updates_ui.py" line="1872"/>
         <source>Mise à jour d&apos;Azimut</source>
         <translation>Azimut update</translation>
     </message>
@@ -7735,15 +7735,15 @@ The previous state is saved so the action can be undone.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="924"/>
-        <location filename="../../ui/updates_ui.py" line="1680"/>
-        <location filename="../../ui/updates_ui.py" line="1956"/>
+        <location filename="../../ui/updates_ui.py" line="1688"/>
+        <location filename="../../ui/updates_ui.py" line="1964"/>
         <source>Fermer</source>
         <translation>Close</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="184"/>
         <location filename="../../ui/updates_ui.py" line="947"/>
-        <location filename="../../ui/updates_ui.py" line="1949"/>
+        <location filename="../../ui/updates_ui.py" line="1957"/>
         <source>Ouvrir la page de téléchargement</source>
         <translation>Open the download page</translation>
     </message>
@@ -7759,7 +7759,7 @@ The previous state is saved so the action can be undone.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="832"/>
-        <location filename="../../ui/updates_ui.py" line="1919"/>
+        <location filename="../../ui/updates_ui.py" line="1927"/>
         <source>Installer une ancienne version</source>
         <translation>Install an older version</translation>
     </message>
@@ -7834,8 +7834,8 @@ The previous state is saved so the action can be undone.</translation>
         <location filename="../../ui/updates_ui.py" line="1204"/>
         <location filename="../../ui/updates_ui.py" line="1407"/>
         <location filename="../../ui/updates_ui.py" line="1410"/>
-        <location filename="../../ui/updates_ui.py" line="1708"/>
-        <location filename="../../ui/updates_ui.py" line="1711"/>
+        <location filename="../../ui/updates_ui.py" line="1716"/>
+        <location filename="../../ui/updates_ui.py" line="1719"/>
         <source>Vérification du fichier…</source>
         <translation>Verifying the file…</translation>
     </message>
@@ -7846,9 +7846,9 @@ The previous state is saved so the action can be undone.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="1483"/>
-        <location filename="../../ui/updates_ui.py" line="1758"/>
-        <location filename="../../ui/updates_ui.py" line="1836"/>
-        <location filename="../../ui/updates_ui.py" line="1859"/>
+        <location filename="../../ui/updates_ui.py" line="1766"/>
+        <location filename="../../ui/updates_ui.py" line="1844"/>
+        <location filename="../../ui/updates_ui.py" line="1867"/>
         <source>L&apos;installation n&apos;a pas pu être terminée : {message}</source>
         <translation>The installation could not be completed: {message}</translation>
     </message>
@@ -7878,8 +7878,8 @@ The previous state is saved so the action can be undone.</translation>
     <message>
         <location filename="../../ui/updates_ui.py" line="1393"/>
         <location filename="../../ui/updates_ui.py" line="1412"/>
-        <location filename="../../ui/updates_ui.py" line="1669"/>
-        <location filename="../../ui/updates_ui.py" line="1715"/>
+        <location filename="../../ui/updates_ui.py" line="1677"/>
+        <location filename="../../ui/updates_ui.py" line="1723"/>
         <source>Installation de la mise à jour…</source>
         <translation>Installing the update…</translation>
     </message>
@@ -7890,7 +7890,7 @@ The previous state is saved so the action can be undone.</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="1529"/>
-        <location filename="../../ui/updates_ui.py" line="1611"/>
+        <location filename="../../ui/updates_ui.py" line="1619"/>
         <source>Mise à jour installée. Redémarrez Azimut.</source>
         <translation>Update installed. Restart Azimut.</translation>
     </message>
@@ -7914,19 +7914,19 @@ The previous state is saved so the action can be undone.</translation>
     <message>
         <location filename="../../ui/updates_ui.py" line="1200"/>
         <location filename="../../ui/updates_ui.py" line="1390"/>
-        <location filename="../../ui/updates_ui.py" line="1665"/>
+        <location filename="../../ui/updates_ui.py" line="1673"/>
         <source>Progression de l&apos;installation</source>
         <translation>Installation progress</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="1408"/>
-        <location filename="../../ui/updates_ui.py" line="1709"/>
+        <location filename="../../ui/updates_ui.py" line="1717"/>
         <source>Copie des fichiers…</source>
         <translation>Copying files…</translation>
     </message>
     <message>
         <location filename="../../ui/updates_ui.py" line="1409"/>
-        <location filename="../../ui/updates_ui.py" line="1710"/>
+        <location filename="../../ui/updates_ui.py" line="1718"/>
         <source>Extraction des fichiers…</source>
         <translation>Extracting files…</translation>
     </message>
@@ -7938,7 +7938,7 @@ The previous state is saved so the action can be undone.</translation>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="1039"/>
         <location filename="../../ui/updates_ui.py" line="1157"/>
-        <location filename="../../ui/updates_ui.py" line="1649"/>
+        <location filename="../../ui/updates_ui.py" line="1657"/>
         <source>La version {version} sera installée à la fermeture d&apos;Azimut.</source>
         <translation>Version {version} will be installed when Azimut closes.</translation>
     </message>

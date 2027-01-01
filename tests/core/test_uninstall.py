@@ -142,9 +142,10 @@ def test_appimage_removal_never_deletes_regular_file_at_alias_name(tmp_path):
 
 
 @pytest.mark.skipif(os.name != "posix", reason="Liens et scripts POSIX")
-def test_prepare_uninstall_appimage_removes_managed_shortcut_and_icon(tmp_path):
+def test_prepare_uninstall_appimage_removes_managed_shortcut_and_icon(tmp_path, monkeypatch):
     from azimut.core.updates import launchers
 
+    monkeypatch.setenv("XDG_DATA_DIRS", str(tmp_path / "system-share"))
     source = _executable(tmp_path / "Azimut-0.6.0-linux-x86_64.AppImage")
     icon = tmp_path / "azimut.png"
     icon.write_bytes(b"\x89PNG icone")
@@ -152,10 +153,15 @@ def test_prepare_uninstall_appimage_removes_managed_shortcut_and_icon(tmp_path):
     assert setup.desktop_shortcut is not None
     copied_icon = setup.path.parent / launchers.MANAGED_ICON_NAME
     assert copied_icon.is_file()
+    application_entry = launchers.user_applications_dir() / launchers.DESKTOP_ENTRY_NAME
+    assert application_entry.is_file()
+    custom_icon = launchers.user_icon_theme_dir() / "48x48" / "apps" / "azimut.png"
+    custom_icon.parent.mkdir(parents=True)
+    custom_icon.write_bytes(b"icone personnelle")
 
     plan = prepare_uninstall(InstallTarget(
         InstallKind.APPIMAGE, "linux-x64-appimage", install_path=setup.path))
-    assert plan.cleanup == (setup.desktop_shortcut, copied_icon)
+    assert plan.cleanup == (setup.desktop_shortcut, copied_icon, application_entry)
     program, args = removal_command(plan, pid=2**31 - 1)
     result = subprocess.run([program, *args], capture_output=True, text=True,
                             timeout=5, check=False)
@@ -164,6 +170,102 @@ def test_prepare_uninstall_appimage_removes_managed_shortcut_and_icon(tmp_path):
     assert not setup.stable.exists() and not setup.stable.is_symlink()
     assert not setup.desktop_shortcut.exists()
     assert not copied_icon.exists()
+    assert not application_entry.exists()
+    assert custom_icon.read_bytes() == b"icone personnelle"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Liens et scripts POSIX")
+def test_prepare_uninstall_appimage_without_alias_still_removes_launchers(tmp_path, monkeypatch):
+    import struct
+    import zlib
+
+    from azimut.core.updates import launchers
+
+    monkeypatch.setenv("XDG_DATA_DIRS", str(tmp_path / "system-share"))
+
+    def png(size: int) -> bytes:
+        def chunk(kind: bytes, data: bytes) -> bytes:
+            return (struct.pack(">I", len(data)) + kind + data
+                    + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF))
+
+        raw = b"".join(b"\x00" + b"\x10\x20\x30\xff" * size for _ in range(size))
+        return (b"\x89PNG\r\n\x1a\n"
+                + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(raw))
+                + chunk(b"IEND", b""))
+
+    source = _executable(tmp_path / "Downloads" / "Azimut-0.9.0-linux-x86_64.AppImage")
+    hicolor = tmp_path / "mount" / "hicolor"
+    for size in (48, 256):
+        path = hicolor / f"{size}x{size}" / "apps" / "azimut.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(png(size))
+    setup = launchers.install_appimage(source, icon_source=hicolor)
+    assert setup.desktop_shortcut is not None
+    entry = launchers.user_applications_dir() / launchers.DESKTOP_ENTRY_NAME
+    icons = launchers.managed_theme_icons()
+    assert len(icons) == 2
+    # Le lien fixe est supprimé à la main avant la désinstallation.
+    assert setup.stable.is_symlink()
+    setup.stable.unlink()
+
+    plan = prepare_uninstall(InstallTarget(
+        InstallKind.APPIMAGE, "linux-x64-appimage", install_path=setup.path))
+    assert set(plan.cleanup) == {setup.desktop_shortcut, entry, *icons}
+    program, args = removal_command(plan, pid=2**31 - 1)
+    result = subprocess.run([program, *args], capture_output=True, text=True,
+                            timeout=5, check=False)
+    assert result.returncode == 0, result.stderr
+    assert not setup.path.exists()
+    assert not setup.desktop_shortcut.exists()
+    assert not entry.exists()
+    assert all(not icon.exists() for icon in icons)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Liens et scripts POSIX")
+def test_prepare_uninstall_appimage_removes_theme_icons_and_application_entry(tmp_path, monkeypatch):
+    import struct
+    import zlib
+
+    from azimut.core.updates import launchers
+
+    monkeypatch.setenv("XDG_DATA_DIRS", str(tmp_path / "system-share"))
+
+    def png(size: int) -> bytes:
+        def chunk(kind: bytes, data: bytes) -> bytes:
+            return (struct.pack(">I", len(data)) + kind + data
+                    + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF))
+
+        raw = b"".join(b"\x00" + b"\x10\x20\x30\xff" * size for _ in range(size))
+        return (b"\x89PNG\r\n\x1a\n"
+                + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(raw))
+                + chunk(b"IEND", b""))
+
+    source = _executable(tmp_path / "Downloads" / "Azimut-0.9.0-linux-x86_64.AppImage")
+    hicolor = tmp_path / "mount" / "hicolor"
+    for size in (48, 256):
+        path = hicolor / f"{size}x{size}" / "apps" / "azimut.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(png(size))
+    setup = launchers.install_appimage(source, icon_source=hicolor)
+    assert setup.desktop_shortcut is not None
+    entry = launchers.user_applications_dir() / launchers.DESKTOP_ENTRY_NAME
+    icons = launchers.managed_theme_icons()
+    assert entry.is_file()
+    assert len(icons) == 2
+
+    plan = prepare_uninstall(InstallTarget(
+        InstallKind.APPIMAGE, "linux-x64-appimage", install_path=setup.path))
+    assert set(plan.cleanup) == {setup.desktop_shortcut, entry, *icons}
+    program, args = removal_command(plan, pid=2**31 - 1)
+    result = subprocess.run([program, *args], capture_output=True, text=True,
+                            timeout=5, check=False)
+    assert result.returncode == 0, result.stderr
+    assert not setup.path.exists()
+    assert not setup.desktop_shortcut.exists()
+    assert not entry.exists()
+    assert all(not icon.exists() for icon in icons)
 
 
 @pytest.mark.skipif(os.name != "posix", reason="Liens et scripts POSIX")

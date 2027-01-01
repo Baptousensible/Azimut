@@ -138,7 +138,7 @@ lancez-la depuis le Terminal avec `SSL_CERT_FILE=/etc/ssl/cert.pem` en préfixe.
   la progression, puis redémarre ; l'ancienne fenêtre reste ouverte jusqu'à l'affichage de la
   nouvelle. Si l'installation était programmée à la fermeture, Azimut se ferme sans se
   relancer et la nouvelle version s'ouvre au lancement suivant. L'AppImage prend le nom de la nouvelle version (par exemple
-  `Azimut-0.8.3-linux-x86_64.AppImage`). Quand ce nom est libre, un lien fixe
+  `Azimut-0.8.4-linux-x86_64.AppImage`). Quand ce nom est libre, un lien fixe
   `Azimut.AppImage`, dans le même dossier, pointe vers la version installée ; les raccourcis
   `.desktop` de votre compte qui visaient l'ancien fichier sont redirigés vers ce lien (ou vers
   le nouveau fichier s'il est déjà occupé par autre chose, ce qui n'est jamais écrasé). Pour
@@ -147,8 +147,10 @@ lancez-la depuis le Terminal avec `SSL_CERT_FILE=/etc/ssl/cert.pem` en préfixe.
   L'AppImage téléchargée est rendue exécutable automatiquement. Au lancement d'une AppImage,
   Azimut propose une fois de déplacer le fichier et son lien `Azimut.AppImage` dans
   `~/Applications` (créé si besoin) et de créer un raccourci sur le Bureau ; un raccourci
-  Azimut déjà présent est mis à jour, pas dupliqué. L'action reste dans
-  *Préférences → Mises à jour*.
+  Azimut déjà présent est mis à jour, pas dupliqué. Azimut installe aussi ses icônes dans le
+  thème du compte (hicolor) et son entrée d'application dans
+  `~/.local/share/applications/azimut.desktop`, pour un affichage net dans Plank et les
+  menus. L'action reste dans *Préférences → Mises à jour*.
 - **Windows portable** : Azimut remplace le dossier portable par un processus d'aide après
   fermeture et le relance ; si l'installation était programmée à la fermeture, Azimut se ferme
   sans se relancer. En cas d'échec, le dossier est ouvert pour un remplacement manuel.
@@ -165,10 +167,11 @@ ou dossier `.tar.gz`, installeur Windows (désinstalleur `unins000.exe`), dossie
 Windows ou application macOS (déplacée dans la Corbeille). Les préférences, l'historique, les
 journaux et vos fichiers ne sont pas supprimés ; les paquets de mise à jour téléchargés sont
 retirés du cache. Pour une AppImage, le lien fixe `Azimut.AppImage` est retiré avec le
-fichier, ainsi que le raccourci du Bureau et l'icône créés par Azimut (vos propres raccourcis
-et icônes sont conservés). Une installation Microsoft Store se
-désinstalle dans
-*Paramètres → Applications*. Pour une version antérieure ou manuellement :
+fichier, ainsi que le raccourci du Bureau, l'entrée d'application et les icônes du thème
+créés par Azimut (les fichiers `azimut.png` et `azimut.svg` du thème hicolor sont ceux
+d'Azimut ; vos autres raccourcis et icônes sont conservés). Une installation Microsoft
+Store se désinstalle dans *Paramètres → Applications*. Pour une version antérieure ou
+manuellement :
 
 | Format | Désinstallation |
 |---|---|

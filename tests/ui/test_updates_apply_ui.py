@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 from packaging.version import Version
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 
 from azimut.core.updates import (
     Asset,
@@ -275,6 +275,58 @@ def test_dialog_restart_waits_for_a_real_child_ready_marker(tmp_path, tmp_prefs,
         assert _wait_for(lambda: bool(quits), timeout=5.0)
         assert not ready.parent.exists()
     finally:
+        if dialog._ready_path is not None:
+            import shutil
+            shutil.rmtree(dialog._ready_path.parent, ignore_errors=True)
+        dialog.deleteLater()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="script POSIX")
+def test_dialog_restart_accepts_modal_dialog_and_stops_blocking_close(
+        qapp, tmp_path, tmp_prefs, monkeypatch):
+    script = tmp_path / "nouvelle-version.sh"
+    script.write_text(
+        "#!/bin/sh\n"
+        'if [ "$1" = "--update-ready" ]; then printf ready > "$2"; fi\n',
+        encoding="utf-8")
+    script.chmod(0o755)
+    target_path = tmp_path / "Azimut.AppImage"
+    target_path.write_bytes(OLD_BODY)
+    result, _manifest = _appimage_result(tmp_path, target_path)
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    quits: list[bool] = []
+    info: list[str] = []
+    timed_out: list[bool] = []
+    monkeypatch.setattr(updates_ui.QApplication, "quit", lambda: quits.append(True))
+    monkeypatch.setattr(updates_ui.QMessageBox, "information",
+                        lambda _parent, _title, text: info.append(text))
+    watchdog = QTimer()
+    watchdog.setSingleShot(True)
+
+    def bail():
+        timed_out.append(True)
+        QApplication.exit(1)
+
+    watchdog.timeout.connect(bail)
+    watchdog.start(3000)
+    try:
+        def launch():
+            dialog._restart_after_update(str(script))
+            assert dialog._restarting
+            dialog.reject()
+            assert dialog._restarting and not dialog._closing
+
+        QTimer.singleShot(0, launch)
+        code = dialog.exec()
+        watchdog.stop()
+        assert not timed_out
+        assert not info
+        assert code == QDialog.DialogCode.Accepted
+        assert quits == [True]
+        assert not dialog._restarting and dialog._closing
+        assert dialog.result() == QDialog.DialogCode.Accepted
+    finally:
+        watchdog.stop()
         if dialog._ready_path is not None:
             import shutil
             shutil.rmtree(dialog._ready_path.parent, ignore_errors=True)

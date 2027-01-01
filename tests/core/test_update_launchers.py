@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import errno
 import os
+import struct
+import zlib
 from pathlib import Path
 
 import pytest
@@ -16,6 +18,32 @@ def _write(path: Path, text: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(text.encode("utf-8"))
     return path
+
+
+def _png(size: int, color: bytes = b"\x10\x20\x30\xff") -> bytes:
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return (struct.pack(">I", len(data)) + kind + data
+                + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF))
+
+    raw = b"".join(b"\x00" + color * size for _ in range(size))
+    return (b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw))
+            + chunk(b"IEND", b""))
+
+
+def _hicolor_tree(root: Path, sizes: tuple[int, ...] = (16, 48, 256),
+                  svg: bool = True) -> Path:
+    hicolor = root / "hicolor"
+    for size in sizes:
+        path = hicolor / f"{size}x{size}" / "apps" / "azimut.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(_png(size))
+    if svg:
+        path = hicolor / "scalable" / "apps" / "azimut.svg"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('<svg xmlns="http://www.w3.org/2000/svg"/>', encoding="utf-8")
+    return hicolor
 
 
 @POSIX_ONLY
@@ -683,3 +711,243 @@ def test_install_appimage_updates_the_current_process_appimage_variable(tmp_path
     target = detect_install_target(system="linux", executable=executable, env=os.environ)
     assert target.kind is InstallKind.APPIMAGE
     assert target.install_path == result.path.resolve()
+
+
+@POSIX_ONLY
+def test_appimage_icon_source_falls_back_when_hicolor_is_invalid(tmp_path, monkeypatch):
+    mount = tmp_path / "mount"
+    empty_hicolor = mount / "usr" / "share" / "icons" / "hicolor"
+    empty_hicolor.mkdir(parents=True)
+    legacy = mount / "azimut.png"
+    legacy.write_bytes(_png(256))
+    monkeypatch.setenv("APPDIR", str(mount))
+
+    assert launchers.appimage_icon_source() == legacy
+
+    bad = empty_hicolor / "48x48" / "apps" / "azimut.png"
+    bad.parent.mkdir(parents=True)
+    bad.write_bytes(_png(32))
+    assert launchers.appimage_icon_source() == legacy
+
+    bad.write_bytes(_png(48))
+    assert launchers.appimage_icon_source() == empty_hicolor
+
+
+@POSIX_ONLY
+def test_install_appimage_uses_root_icon_when_hicolor_is_invalid(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    source = tmp_path / "Downloads" / "Azimut-0.9.0-linux-x86_64.AppImage"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+    mount = tmp_path / "mount"
+    empty_hicolor = mount / "usr" / "share" / "icons" / "hicolor"
+    empty_hicolor.mkdir(parents=True)
+    root_icon = mount / "azimut.png"
+    root_icon.write_bytes(_png(256))
+
+    result = launchers.install_appimage(source, home=home, icon_source=root_icon)
+
+    assert (result.path.parent / launchers.MANAGED_ICON_NAME).read_bytes() == _png(256)
+    content = result.desktop_shortcut.read_text(encoding="utf-8")
+    assert f"Icon={result.path.parent / launchers.MANAGED_ICON_NAME}\n" in content
+    theme = home / ".local" / "share" / "icons" / "hicolor"
+    assert not (theme / "48x48" / "apps" / "azimut.png").exists()
+
+
+@POSIX_ONLY
+def test_install_appimage_installs_hicolor_theme_and_application_entry(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    source = tmp_path / "Downloads" / "Azimut-0.9.0-linux-x86_64.AppImage"
+    source.parent.mkdir()
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+    hicolor = _hicolor_tree(tmp_path / "mount")
+
+    result = launchers.install_appimage(source, home=home, icon_source=hicolor)
+
+    theme = home / ".local" / "share" / "icons" / "hicolor"
+    for size in (16, 48, 256):
+        copied = theme / f"{size}x{size}" / "apps" / "azimut.png"
+        assert copied.read_bytes() == _png(size)
+    assert (theme / "scalable" / "apps" / "azimut.svg").is_file()
+    content = result.desktop_shortcut.read_text(encoding="utf-8")
+    assert "Icon=azimut\n" in content
+    entry = home / ".local" / "share" / "applications" / "azimut.desktop"
+    entry_text = entry.read_text(encoding="utf-8")
+    assert f"Exec={result.stable} %U\n" in entry_text
+    assert "TryExec=" in entry_text and "Icon=azimut\n" in entry_text
+    assert "StartupWMClass=azimut\n" in entry_text
+    assert launchers.MANAGED_DESKTOP_MARKER in entry_text
+    assert not (result.path.parent / launchers.MANAGED_ICON_NAME).exists()
+    assert launchers.managed_application_entries(result.path, home=home) == [entry]
+    assert set(launchers.managed_theme_icons(home=home)) == {
+        theme / f"{size}x{size}" / "apps" / "azimut.png" for size in (16, 48, 256)
+    } | {theme / "scalable" / "apps" / "azimut.svg"}
+
+
+@POSIX_ONLY
+def test_install_appimage_icon_theme_refuses_wrong_size_and_symlinks(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    source = tmp_path / "Downloads" / "Azimut-0.9.0-linux-x86_64.AppImage"
+    source.parent.mkdir()
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+    hicolor = _hicolor_tree(tmp_path / "mount", sizes=(48,), svg=False)
+    wrong = hicolor / "22x22" / "apps" / "azimut.png"
+    wrong.parent.mkdir(parents=True)
+    wrong.write_bytes(_png(32))
+    outside = tmp_path / "outside.png"
+    outside.write_bytes(_png(256))
+    linked = hicolor / "256x256" / "apps" / "azimut.png"
+    linked.parent.mkdir(parents=True)
+    linked.symlink_to(outside)
+    source64 = hicolor / "64x64" / "apps" / "azimut.png"
+    source64.parent.mkdir(parents=True)
+    source64.write_bytes(_png(64))
+    victim = tmp_path / "victim.png"
+    victim.write_bytes(b"a conserver")
+    destination = home / ".local" / "share" / "icons" / "hicolor" / "64x64" / "apps"
+    destination.mkdir(parents=True)
+    (destination / "azimut.png").symlink_to(victim)
+
+    result = launchers.install_appimage(source, home=home, icon_source=hicolor)
+
+    theme = home / ".local" / "share" / "icons" / "hicolor"
+    assert (theme / "48x48" / "apps" / "azimut.png").read_bytes() == _png(48)
+    assert not (theme / "22x22" / "apps" / "azimut.png").exists()
+    assert not (theme / "256x256" / "apps" / "azimut.png").exists()
+    assert (theme / "64x64" / "apps" / "azimut.png").is_symlink()
+    assert victim.read_bytes() == b"a conserver"
+    assert "Icon=azimut\n" in result.desktop_shortcut.read_text(encoding="utf-8")
+
+
+@POSIX_ONLY
+def test_install_appimage_icon_theme_without_48_copies_nothing(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    source = tmp_path / "Downloads" / "Azimut-0.9.0-linux-x86_64.AppImage"
+    source.parent.mkdir()
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+    hicolor = _hicolor_tree(tmp_path / "mount", sizes=(64, 256), svg=True)
+    bad = hicolor / "48x48" / "apps" / "azimut.png"
+    bad.parent.mkdir(parents=True)
+    bad.write_bytes(_png(32))
+
+    result = launchers.install_appimage(source, home=home, icon_source=hicolor)
+
+    theme = home / ".local" / "share" / "icons" / "hicolor"
+    assert not (theme / "48x48" / "apps" / "azimut.png").exists()
+    assert not (theme / "64x64" / "apps" / "azimut.png").exists()
+    assert not (theme / "256x256" / "apps" / "azimut.png").exists()
+    assert not (theme / "scalable" / "apps" / "azimut.svg").exists()
+    assert result.desktop_shortcut.is_file()
+
+
+@POSIX_ONLY
+def test_ensure_appimage_launcher_installs_theme_and_migrates_shortcut_icon(tmp_path, monkeypatch):
+    mount = tmp_path / "mount"
+    _hicolor_tree(mount / "usr" / "share" / "icons")
+    source = mount / "Azimut-0.9.0-linux-x86_64.AppImage"
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+    legacy_icon = tmp_path / "old" / ".azimut.png"
+    legacy_icon.parent.mkdir(parents=True)
+    legacy_icon.write_bytes(_png(256))
+    entry = _write(
+        Path.home() / "Desktop" / "azimut.desktop",
+        "[Desktop Entry]\nType=Application\nName=Azimut\n"
+        f"Exec={source} %U\nTryExec={source}\nIcon={legacy_icon}\n"
+        f"{launchers.MANAGED_DESKTOP_MARKER}\n")
+    unmanaged = _write(
+        Path.home() / "Desktop" / "mon-azimut.desktop",
+        "[Desktop Entry]\nType=Application\nName=Azimut\n"
+        f"Exec={source} %U\nIcon={legacy_icon}\n")
+    monkeypatch.setenv("APPIMAGE", str(source))
+    monkeypatch.setenv("APPDIR", str(mount))
+    monkeypatch.setenv("XDG_DATA_DIRS", str(tmp_path / "system-share"))
+    monkeypatch.setattr(launchers.sys, "executable", str(source))
+
+    stable = launchers.ensure_appimage_launcher()
+
+    assert stable == mount / launchers.APPIMAGE_ALIAS_NAME
+    text = entry.read_text(encoding="utf-8")
+    assert "Icon=azimut\n" in text and str(legacy_icon) not in text
+    assert f"Exec={source} %U\n" in text
+    unmanaged_text = unmanaged.read_text(encoding="utf-8")
+    assert "Icon=azimut\n" in unmanaged_text and str(legacy_icon) not in unmanaged_text
+    theme = launchers.user_icon_theme_dir()
+    assert (theme / "48x48" / "apps" / "azimut.png").read_bytes() == _png(48)
+    application_entry = launchers.user_applications_dir() / launchers.DESKTOP_ENTRY_NAME
+    application_text = application_entry.read_text(encoding="utf-8")
+    assert "Icon=azimut\n" in application_text
+    assert f"Exec={stable} %U\n" in application_text
+    assert launchers.MANAGED_DESKTOP_MARKER in application_text
+
+
+@POSIX_ONLY
+def test_ensure_appimage_launcher_integrates_a_read_only_appimage_folder(tmp_path, monkeypatch):
+    mount = tmp_path / "mount"
+    _hicolor_tree(mount / "usr" / "share" / "icons")
+    source = mount / "Azimut-0.9.0-linux-x86_64.AppImage"
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+    monkeypatch.setenv("APPIMAGE", str(source))
+    monkeypatch.setenv("APPDIR", str(mount))
+    monkeypatch.setattr(launchers.sys, "executable", str(source))
+    original_access = launchers.os.access
+
+    def fake_access(path, mode):
+        try:
+            target = Path(path).resolve()
+        except OSError:
+            return original_access(path, mode)
+        if target == mount.resolve() and mode & os.W_OK:
+            return False
+        return original_access(path, mode)
+
+    monkeypatch.setattr(launchers.os, "access", fake_access)
+
+    assert launchers.ensure_appimage_launcher() == source
+    assert (launchers.user_icon_theme_dir() / "48x48" / "apps" / "azimut.png").is_file()
+    entry = launchers.user_applications_dir() / launchers.DESKTOP_ENTRY_NAME
+    assert entry.is_file()
+    assert "Icon=azimut\n" in entry.read_text(encoding="utf-8")
+
+
+@POSIX_ONLY
+def test_ensure_application_entry_updates_managed_entry_and_refuses_foreign_files(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    stable = tmp_path / "Applications" / "Azimut.AppImage"
+    stable.parent.mkdir()
+    stable.write_bytes(b"appimage")
+    stable.chmod(0o755)
+
+    entry = launchers.ensure_application_entry(stable, home=home)
+    assert entry == home / ".local" / "share" / "applications" / "azimut.desktop"
+    old_stable = tmp_path / "old" / "Azimut.AppImage"
+    entry.write_text(
+        "[Desktop Entry]\nType=Application\n"
+        f"Exec={old_stable} %U\nIcon=/vieux/.azimut.png\n"
+        f"{launchers.MANAGED_DESKTOP_MARKER}\n", encoding="utf-8")
+
+    assert launchers.ensure_application_entry(stable, home=home) == entry
+    updated = entry.read_text(encoding="utf-8")
+    assert f"Exec={stable} %U\n" in updated and "Icon=azimut\n" in updated
+
+    entry.write_text("fichier personnel\n", encoding="utf-8")
+    assert launchers.ensure_application_entry(stable, home=home) is None
+    assert entry.read_text(encoding="utf-8") == "fichier personnel\n"
+
+    entry.unlink()
+    victim = tmp_path / "victime.desktop"
+    victim.write_text("victime\n", encoding="utf-8")
+    entry.symlink_to(victim)
+    assert launchers.ensure_application_entry(stable, home=home) is None
+    assert victim.read_text(encoding="utf-8") == "victime\n"
+    assert entry.is_symlink()

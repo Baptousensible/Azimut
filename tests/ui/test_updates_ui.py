@@ -1191,13 +1191,14 @@ def test_rpm_downgrade_handoff_asks_the_package_manager_to_downgrade(
         assert dialog.is_downgrade is True
         dialog._downloaded = package
         dialog._handoff()
-        assert _wait_for(lambda: dialog._restarting)
+        assert _wait_for(lambda: bool(calls.get("quit")))
         assert downgrades == [True]
         assert opened == []
         # Ancienne version : pas d'option --update-ready (elle la refuserait).
         assert calls["argv"] == [str(executable)]
-        assert _wait_for(lambda: bool(calls.get("quit")))
         assert dialog._ready_path is None
+        assert not dialog._restarting and dialog._closing
+        assert dialog.result() == QDialog.DialogCode.Accepted
         outcome = read_update_outcome(tmp_path / "cache")
         assert outcome is not None and outcome["status"] == "done"
     finally:

@@ -217,3 +217,26 @@ def test_preferences_shows_appimage_button_only_when_needed(qapp, monkeypatch):
     monkeypatch.setattr(appimage_setup, "setup_needed_now", lambda: False)
     page = PreferencesPage()
     assert page.appimage_install_button.isHidden()
+
+
+def test_icon_source_prefers_bundled_hicolor_theme(tmp_path, monkeypatch):
+    import struct
+
+    mount = tmp_path / "mount"
+    hicolor = mount / "usr" / "share" / "icons" / "hicolor"
+    icon = hicolor / "48x48" / "apps" / "azimut.png"
+    icon.parent.mkdir(parents=True)
+    icon.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR"
+                     + struct.pack(">II", 48, 48) + b"\x08\x06\x00\x00\x00")
+    legacy = mount / "azimut.png"
+    legacy.write_bytes(b"png")
+    monkeypatch.setenv("APPDIR", str(mount))
+    assert appimage_setup._appimage_icon_source() == hicolor
+
+    # Un dossier hicolor sans icône 48 px valide laisse la place à l'icône racine.
+    icon.unlink()
+    assert appimage_setup._appimage_icon_source() == legacy
+    legacy.unlink()
+    assert appimage_setup._appimage_icon_source() is None
+    monkeypatch.setenv("APPDIR", "relatif")
+    assert appimage_setup._appimage_icon_source() is None
