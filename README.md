@@ -100,7 +100,8 @@ Au lancement d'une AppImage, Azimut propose une fois de déplacer l'AppImage et 
 fixe `Azimut.AppImage` dans `~/Applications` (créé si besoin) et de créer un raccourci sur
 le Bureau. Un raccourci Azimut déjà présent sur le Bureau est mis à jour vers ce lien au
 lieu d'être dupliqué. Azimut installe aussi ses icônes dans le thème du compte (hicolor)
-et son entrée d'application dans `~/.local/share/applications/azimut.desktop`, pour un
+et son entrée d'application dans `~/.local/share/applications/azimut.desktop`, avec la
+classe de fenêtre `StartupWMClass=Azimut` qui rattache la fenêtre à cette entrée, pour un
 affichage net dans Plank et les menus. L'action reste disponible dans
 *Préférences → Mises à jour*.
 

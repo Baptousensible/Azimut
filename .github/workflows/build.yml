@@ -611,18 +611,22 @@ jobs:
         run: |
           set -euo pipefail
           cat > notes.md <<'EOF'
-          ## Nouveautés de la 0.8.5
+          ## Nouveautés de la 0.8.6
 
-          ### Interface
+          ### Linux : icône de la fenêtre dans Plank et les menus
 
-          - **Bouton « Désinstaller Azimut… » rouge** : dans *Préférences → Mises à jour*,
-            le bouton de désinstallation prend le rouge des actions destructives. Un
-            maintien complet reste nécessaire pour confirmer ; un clic bref ne fait rien.
-          - **Maintien lisible sur les boutons pleins** : sur un bouton plein (rouge, par
-            exemple), le voile de progression et le rappel de maintien prennent le sens
-            opposé à l'encre (sombre sous une encre claire, clair sous une encre sombre)
-            et sont peints sous le libellé. Le texte reste dans son encre pleine et garde
-            un contraste d'au moins 4,5:1 pendant tout le maintien.
+          - **Classe de fenêtre corrigée** : les raccourcis et l'entrée d'application créés
+            par Azimut déclarent maintenant `StartupWMClass=Azimut`, la classe réelle de
+            la fenêtre Qt. Avec l'ancienne valeur en minuscules (`azimut`), Plank et
+            certains menus n'associaient pas la fenêtre à son entrée et affichaient une
+            icône basse résolution.
+          - **Paquets Linux** : l'entrée d'application des paquets `.deb`, `.rpm`, de
+            l'archive portable et de l'AppImage déclare `StartupWMClass=Azimut` dès
+            l'installation.
+          - **Raccourcis existants mis à jour** : au lancement de l'AppImage, Azimut
+            corrige `StartupWMClass` dans ses raccourcis gérés du Bureau et du menu, et
+            dans son entrée d'application ; la ligne est ajoutée si elle manque. Les
+            raccourcis personnels ne sont pas modifiés, sauf leur icône comme avant.
 
           ## Téléchargements
 

@@ -80,6 +80,7 @@ GenericName=Utilitaires pour fichiers
 Comment=Suite d'utilitaires pour fichiers photo, vidéo, audio et JSON
 Exec=Azimut
 Icon=azimut
+StartupWMClass=Azimut
 Terminal=false
 Categories=Utility;Graphics;AudioVideo;
 X-AppImage-Version=$VERSION

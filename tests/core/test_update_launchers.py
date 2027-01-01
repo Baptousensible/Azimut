@@ -779,7 +779,7 @@ def test_install_appimage_installs_hicolor_theme_and_application_entry(tmp_path)
     entry_text = entry.read_text(encoding="utf-8")
     assert f"Exec={result.stable} %U\n" in entry_text
     assert "TryExec=" in entry_text and "Icon=azimut\n" in entry_text
-    assert "StartupWMClass=azimut\n" in entry_text
+    assert "StartupWMClass=Azimut\n" in entry_text
     assert launchers.MANAGED_DESKTOP_MARKER in entry_text
     assert not (result.path.parent / launchers.MANAGED_ICON_NAME).exists()
     assert launchers.managed_application_entries(result.path, home=home) == [entry]
@@ -862,11 +862,13 @@ def test_ensure_appimage_launcher_installs_theme_and_migrates_shortcut_icon(tmp_
         Path.home() / "Desktop" / "azimut.desktop",
         "[Desktop Entry]\nType=Application\nName=Azimut\n"
         f"Exec={source} %U\nTryExec={source}\nIcon={legacy_icon}\n"
+        "StartupWMClass=azimut\n"
         f"{launchers.MANAGED_DESKTOP_MARKER}\n")
     unmanaged = _write(
         Path.home() / "Desktop" / "mon-azimut.desktop",
         "[Desktop Entry]\nType=Application\nName=Azimut\n"
-        f"Exec={source} %U\nIcon={legacy_icon}\n")
+        f"Exec={source} %U\nIcon={legacy_icon}\n"
+        "StartupWMClass=azimut\n")
     monkeypatch.setenv("APPIMAGE", str(source))
     monkeypatch.setenv("APPDIR", str(mount))
     monkeypatch.setenv("XDG_DATA_DIRS", str(tmp_path / "system-share"))
@@ -877,15 +879,19 @@ def test_ensure_appimage_launcher_installs_theme_and_migrates_shortcut_icon(tmp_
     assert stable == mount / launchers.APPIMAGE_ALIAS_NAME
     text = entry.read_text(encoding="utf-8")
     assert "Icon=azimut\n" in text and str(legacy_icon) not in text
+    assert "StartupWMClass=Azimut\n" in text and "StartupWMClass=azimut\n" not in text
     assert f"Exec={source} %U\n" in text
+    # Un raccourci non géré garde sa classe de fenêtre : seule son icône est migrée.
     unmanaged_text = unmanaged.read_text(encoding="utf-8")
     assert "Icon=azimut\n" in unmanaged_text and str(legacy_icon) not in unmanaged_text
+    assert "StartupWMClass=azimut\n" in unmanaged_text
     theme = launchers.user_icon_theme_dir()
     assert (theme / "48x48" / "apps" / "azimut.png").read_bytes() == _png(48)
     application_entry = launchers.user_applications_dir() / launchers.DESKTOP_ENTRY_NAME
     application_text = application_entry.read_text(encoding="utf-8")
     assert "Icon=azimut\n" in application_text
     assert f"Exec={stable} %U\n" in application_text
+    assert "StartupWMClass=Azimut\n" in application_text
     assert launchers.MANAGED_DESKTOP_MARKER in application_text
 
 
@@ -934,11 +940,13 @@ def test_ensure_application_entry_updates_managed_entry_and_refuses_foreign_file
     entry.write_text(
         "[Desktop Entry]\nType=Application\n"
         f"Exec={old_stable} %U\nIcon=/vieux/.azimut.png\n"
+        "StartupWMClass=azimut\n"
         f"{launchers.MANAGED_DESKTOP_MARKER}\n", encoding="utf-8")
 
     assert launchers.ensure_application_entry(stable, home=home) == entry
     updated = entry.read_text(encoding="utf-8")
     assert f"Exec={stable} %U\n" in updated and "Icon=azimut\n" in updated
+    assert "StartupWMClass=Azimut\n" in updated and "StartupWMClass=azimut\n" not in updated
 
     entry.write_text("fichier personnel\n", encoding="utf-8")
     assert launchers.ensure_application_entry(stable, home=home) is None
@@ -951,3 +959,122 @@ def test_ensure_application_entry_updates_managed_entry_and_refuses_foreign_file
     assert launchers.ensure_application_entry(stable, home=home) is None
     assert victim.read_text(encoding="utf-8") == "victime\n"
     assert entry.is_symlink()
+
+
+@POSIX_ONLY
+def test_ensure_appimage_launcher_adds_missing_startup_wm_class_to_managed_shortcut(
+        tmp_path, monkeypatch):
+    mount = tmp_path / "mount"
+    _hicolor_tree(mount / "usr" / "share" / "icons")
+    source = mount / "Azimut-0.9.0-linux-x86_64.AppImage"
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+    entry = _write(
+        Path.home() / "Desktop" / "azimut.desktop",
+        "[Desktop Entry]\nType=Application\nName=Azimut\n"
+        f"Exec={source} %U\nIcon=azimut\n"
+        f"{launchers.MANAGED_DESKTOP_MARKER}\n")
+    monkeypatch.setenv("APPIMAGE", str(source))
+    monkeypatch.setenv("APPDIR", str(mount))
+    monkeypatch.setattr(launchers.sys, "executable", str(source))
+
+    launchers.ensure_appimage_launcher()
+
+    text = entry.read_text(encoding="utf-8")
+    assert text.count("StartupWMClass=Azimut\n") == 1
+    assert text.index("StartupWMClass=Azimut\n") < text.index(launchers.MANAGED_DESKTOP_MARKER)
+    assert f"Exec={source} %U\n" in text
+
+
+@POSIX_ONLY
+def test_ensure_appimage_launcher_repairs_a_085_install_in_one_pass(tmp_path, monkeypatch):
+    mount = tmp_path / "mount"
+    _hicolor_tree(mount / "usr" / "share" / "icons")
+    source = mount / "Azimut-0.8.5-linux-x86_64.AppImage"
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+    stable = mount / launchers.APPIMAGE_ALIAS_NAME
+    marker = launchers.MANAGED_DESKTOP_MARKER
+    old_content = (
+        "[Desktop Entry]\nType=Application\nVersion=1.0\nName=Azimut\n"
+        "GenericName=Utilitaires pour fichiers\n"
+        "Comment=Suite d'utilitaires pour fichiers photo, vidéo, audio et JSON\n"
+        f"Exec={stable} %U\nTryExec={stable}\nIcon=azimut\n"
+        "Terminal=false\nCategories=Utility;Graphics;AudioVideo;\n"
+        "Keywords=photo;video;audio;convert;dedup;rename;tags;\n"
+        "StartupNotify=true\nStartupWMClass=azimut\n"
+        f"{marker}\n")
+    shortcut = _write(Path.home() / "Desktop" / "azimut.desktop", old_content)
+    entry = _write(
+        launchers.user_applications_dir() / launchers.DESKTOP_ENTRY_NAME, old_content)
+    monkeypatch.setenv("APPIMAGE", str(source))
+    monkeypatch.setenv("APPDIR", str(mount))
+    monkeypatch.setattr(launchers.sys, "executable", str(source))
+
+    assert launchers.ensure_appimage_launcher() == stable
+
+    preserved = (
+        "GenericName=Utilitaires pour fichiers\n",
+        "Comment=Suite d'utilitaires pour fichiers photo, vidéo, audio et JSON\n",
+        f"TryExec={stable}\n",
+        "Icon=azimut\n",
+        "Terminal=false\n",
+        "Categories=Utility;Graphics;AudioVideo;\n",
+        "Keywords=photo;video;audio;convert;dedup;rename;tags;\n",
+        "StartupNotify=true\n",
+    )
+    for path in (shortcut, entry):
+        text = path.read_text(encoding="utf-8")
+        assert "StartupWMClass=Azimut\n" in text
+        assert "StartupWMClass=azimut\n" not in text
+        assert f"Exec={stable} %U\n" in text
+        for line in preserved:
+            assert line in text
+    assert (launchers.user_icon_theme_dir() / "48x48" / "apps" / "azimut.png").read_bytes() == _png(48)
+    first_shortcut = shortcut.read_bytes()
+    first_entry = entry.read_bytes()
+
+    assert launchers.ensure_appimage_launcher() == stable
+    assert shortcut.read_bytes() == first_shortcut
+    assert entry.read_bytes() == first_entry
+
+
+@POSIX_ONLY
+def test_ensure_appimage_launcher_repairs_wm_class_without_hicolor_theme(tmp_path, monkeypatch):
+    mount = tmp_path / "mount"
+    mount.mkdir()
+    source = mount / "Azimut-0.9.0-linux-x86_64.AppImage"
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+    legacy_icon = tmp_path / "old" / ".azimut.png"
+    legacy_icon.parent.mkdir(parents=True)
+    legacy_icon.write_bytes(_png(256))
+    entry = _write(
+        Path.home() / "Desktop" / "azimut.desktop",
+        "[Desktop Entry]\nType=Application\nName=Azimut\n"
+        f"Exec={source} %U\nIcon={legacy_icon}\n"
+        "StartupWMClass=azimut\n"
+        f"{launchers.MANAGED_DESKTOP_MARKER}\n")
+    monkeypatch.setenv("APPIMAGE", str(source))
+    monkeypatch.setenv("APPDIR", str(mount))
+    monkeypatch.setenv("XDG_DATA_DIRS", str(tmp_path / "system-share"))
+    monkeypatch.setattr(launchers.sys, "executable", str(source))
+
+    assert launchers.ensure_appimage_launcher() == mount / launchers.APPIMAGE_ALIAS_NAME
+
+    text = entry.read_text(encoding="utf-8")
+    assert "StartupWMClass=Azimut\n" in text and "StartupWMClass=azimut\n" not in text
+    # Sans thème hicolor installé, l'icône du raccourci reste celle d'avant.
+    assert f"Icon={legacy_icon}\n" in text
+    assert not (launchers.user_icon_theme_dir() / "48x48" / "apps" / "azimut.png").exists()
+    assert not (launchers.user_applications_dir() / launchers.DESKTOP_ENTRY_NAME).exists()
+
+
+def test_startup_wm_class_follows_application_name_and_linux_packaging():
+    import azimut
+
+    assert launchers.STARTUP_WM_CLASS == azimut.APP_NAME == "Azimut"
+    root = Path(__file__).resolve().parents[2] / "packaging"
+    for name in ("make_appimage.sh", "linux_common.sh"):
+        text = (root / name).read_text(encoding="utf-8")
+        assert f"\nStartupWMClass={launchers.STARTUP_WM_CLASS}\n" in text, name

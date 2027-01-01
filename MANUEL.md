@@ -138,7 +138,7 @@ lancez-la depuis le Terminal avec `SSL_CERT_FILE=/etc/ssl/cert.pem` en préfixe.
   la progression, puis redémarre ; l'ancienne fenêtre reste ouverte jusqu'à l'affichage de la
   nouvelle. Si l'installation était programmée à la fermeture, Azimut se ferme sans se
   relancer et la nouvelle version s'ouvre au lancement suivant. L'AppImage prend le nom de la nouvelle version (par exemple
-  `Azimut-0.8.5-linux-x86_64.AppImage`). Quand ce nom est libre, un lien fixe
+  `Azimut-0.8.6-linux-x86_64.AppImage`). Quand ce nom est libre, un lien fixe
   `Azimut.AppImage`, dans le même dossier, pointe vers la version installée ; les raccourcis
   `.desktop` de votre compte qui visaient l'ancien fichier sont redirigés vers ce lien (ou vers
   le nouveau fichier s'il est déjà occupé par autre chose, ce qui n'est jamais écrasé). Pour
@@ -149,8 +149,9 @@ lancez-la depuis le Terminal avec `SSL_CERT_FILE=/etc/ssl/cert.pem` en préfixe.
   `~/Applications` (créé si besoin) et de créer un raccourci sur le Bureau ; un raccourci
   Azimut déjà présent est mis à jour, pas dupliqué. Azimut installe aussi ses icônes dans le
   thème du compte (hicolor) et son entrée d'application dans
-  `~/.local/share/applications/azimut.desktop`, pour un affichage net dans Plank et les
-  menus. L'action reste dans *Préférences → Mises à jour*.
+  `~/.local/share/applications/azimut.desktop` (avec la classe de fenêtre
+  `StartupWMClass=Azimut` qui rattache la fenêtre à cette entrée), pour un affichage net
+  dans Plank et les menus. L'action reste dans *Préférences → Mises à jour*.
 - **Windows portable** : Azimut remplace le dossier portable par un processus d'aide après
   fermeture et le relance ; si l'installation était programmée à la fermeture, Azimut se ferme
   sans se relancer. En cas d'échec, le dossier est ouvert pour un remplacement manuel.

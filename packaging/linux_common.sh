@@ -65,6 +65,7 @@ Comment=Suite d'utilitaires pour fichiers photo, vidéo, audio et JSON
 Exec=azimut
 TryExec=azimut
 Icon=azimut
+StartupWMClass=Azimut
 Terminal=false
 Categories=Utility;Graphics;AudioVideo;
 Keywords=photo;video;audio;convert;dedup;rename;tags;

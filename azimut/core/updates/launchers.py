@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from azimut import APP_NAME
 from azimut.core.icon_sizes import LINUX_HICOLOR_SIZES
 from azimut.core.logs import get_logger
 from azimut.core.system_tools import find_system_tool
@@ -45,6 +46,10 @@ ICON_THEME_NAME = "azimut"
 ICON_FILE_NAME = "azimut.png"
 #: Fichier vectoriel optionnel du thème hicolor.
 ICON_SVG_NAME = "azimut.svg"
+#: Classe WM_CLASS de la fenêtre Qt d'Azimut (``QGuiApplication::applicationName()``)
+#: et nom du binaire lancé par l'AppImage. Plank/BAMF compare StartupWMClass à cette
+#: valeur sans ignorer la casse : la minuscule laisse la fenêtre sans entrée associée.
+STARTUP_WM_CLASS = APP_NAME
 MAX_DESKTOP_FILE_BYTES = 1024 * 1024
 MAX_ICON_FILE_BYTES = 4 * 1024 * 1024
 _PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
@@ -958,7 +963,7 @@ def _desktop_entry_content(stable: Path, icon_value: str) -> str:
         "Categories=Utility;Graphics;AudioVideo;\n"
         "Keywords=photo;video;audio;convert;dedup;rename;tags;\n"
         "StartupNotify=true\n"
-        "StartupWMClass=azimut\n"
+        f"StartupWMClass={STARTUP_WM_CLASS}\n"
         f"{MANAGED_DESKTOP_MARKER}\n"
     )
 
@@ -1385,25 +1390,57 @@ def _shortcut_uses_legacy_icon(path: Path) -> bool:
     return icon is not None and icon.name == MANAGED_ICON_NAME
 
 
-def _rewrite_managed_icon(path: Path, icon_value: str) -> bool:
-    """Réécrit la ligne ``Icon`` d'un raccourci géré ou resté sur ``.azimut.png``."""
-    if not _desktop_safe(icon_value):
+def _rewrite_managed_entry(path: Path, icon_value: str | None) -> bool:
+    """Met à jour ``Icon`` et ``StartupWMClass`` d'un raccourci géré (ou resté sur ``.azimut.png``).
+
+    Seul le groupe ``[Desktop Entry]`` est modifié. La classe de fenêtre n'est corrigée
+    que sur les raccourcis gérés : une valeur en minuscules (``azimut``) ne correspond
+    pas au WM_CLASS de Qt (``Azimut``) et Plank affiche alors l'icône basse résolution de
+    la fenêtre au lieu de celle du thème. Avec ``icon_value`` à None (thème hicolor non
+    installé), seule ``StartupWMClass`` est corrigée et ``Icon`` reste inchangée.
+    """
+    if icon_value is not None and not _desktop_safe(icon_value):
         return False
     text = _desktop_entry_text(path)
     if text is None:
         return False
-    if (MANAGED_DESKTOP_MARKER not in text.splitlines()
-            and not _shortcut_uses_legacy_icon(path)):
-        return False
     lines = text.splitlines(keepends=True)
+    managed = MANAGED_DESKTOP_MARKER in text.splitlines()
+    if not managed and (icon_value is None or not _shortcut_uses_legacy_icon(path)):
+        return False
     changed = False
+    has_wmclass = False
+    marker_index: int | None = None
+    section: str | None = None
     for index, raw in enumerate(lines):
         body = raw.rstrip("\r\n")
+        stripped = body.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped
+            continue
+        if section != "[Desktop Entry]":
+            continue
+        if stripped == MANAGED_DESKTOP_MARKER:
+            if marker_index is None:
+                marker_index = index
+            continue
         ending = raw[len(body):]
         key, separator, value = body.partition("=")
-        if separator and key == "Icon" and value.strip() != icon_value:
-            lines[index] = f"Icon={icon_value}{ending}"
-            changed = True
+        if not separator:
+            continue
+        if key == "Icon":
+            if icon_value is not None and value.strip() != icon_value:
+                lines[index] = f"Icon={icon_value}{ending}"
+                changed = True
+        elif key == "StartupWMClass" and managed:
+            has_wmclass = True
+            if value.strip() != STARTUP_WM_CLASS:
+                lines[index] = f"StartupWMClass={STARTUP_WM_CLASS}{ending}"
+                changed = True
+    if managed and not has_wmclass and marker_index is not None:
+        ending = lines[marker_index][len(lines[marker_index].rstrip("\r\n")):] or "\n"
+        lines.insert(marker_index, f"StartupWMClass={STARTUP_WM_CLASS}{ending}")
+        changed = True
     if not changed:
         return False
     info = _lstat(path)
@@ -1411,7 +1448,7 @@ def _rewrite_managed_icon(path: Path, icon_value: str) -> bool:
         return False
     payload = "".join(lines).encode("utf-8")
     if _replace_desktop_payload(path, payload, stat.S_IMODE(info.st_mode)):
-        log.info("Icône du raccourci Azimut mise à jour : %s", path)
+        log.info("Raccourci Azimut mis à jour : %s", path)
         return True
     return False
 
@@ -1446,11 +1483,18 @@ def _appimage_shortcut_entries(directories: list[Path],
     return entries
 
 
-def _rewrite_managed_shortcut_icons(target_texts: list[str], icon_value: str, *,
-                                    home: Path | None = None) -> list[Path]:
+def _migrate_managed_shortcuts(target_texts: list[str], icon_value: str | None, *,
+                               home: Path | None = None) -> list[Path]:
+    """Met à jour les raccourcis gérés ; l'entrée d'application reste à ensure_application_entry."""
+    excluded = {
+        os.path.normpath(str(directory / DESKTOP_ENTRY_NAME))
+        for directory in _user_application_dirs(home)
+    }
     changed: list[Path] = []
     for path in _appimage_shortcut_entries(_shortcut_search_dirs(home), target_texts):
-        if _rewrite_managed_icon(path, icon_value):
+        if os.path.normpath(str(path)) in excluded:
+            continue
+        if _rewrite_managed_entry(path, icon_value):
             changed.append(path)
     return changed
 
@@ -1497,8 +1541,10 @@ def ensure_appimage_desktop_integration(appimage_path: str | os.PathLike[str],
     """Installe icônes et entrée d'application du compte pour un lanceur net.
 
     Plank et les menus trouvent l'icône par son nom (thème hicolor) et rattachent la
-    fenêtre à son entrée ``.desktop``. Sans jeu hicolor valide, ne fait rien et laisse
-    le raccourci sur son icône actuelle. Ne lève jamais.
+    fenêtre à son entrée ``.desktop`` grâce à ``StartupWMClass=Azimut``, la classe
+    WM_CLASS réelle de la fenêtre Qt. Sans jeu hicolor valide, elle ne crée pas
+    l'entrée d'application et laisse l'icône des raccourcis inchangée, mais corrige
+    quand même ``StartupWMClass`` dans les raccourcis gérés. Ne lève jamais.
     """
     if os.name != "posix":
         return False
@@ -1516,16 +1562,18 @@ def ensure_appimage_desktop_integration(appimage_path: str | os.PathLike[str],
     except (OSError, RuntimeError, TypeError, ValueError):
         return False
     source = icon_source if icon_source is not None else _appimage_hicolor_source()
-    if not _install_icon_theme(source, home):
-        return False
+    theme_installed = _install_icon_theme(source, home)
     targets = _appimage_target_texts(real)
     stable_text = os.path.abspath(str(stable))
     if stable_text not in targets:
         targets.append(stable_text)
     try:
-        _rewrite_managed_shortcut_icons(targets, ICON_THEME_NAME, home=home)
+        _migrate_managed_shortcuts(
+            targets, ICON_THEME_NAME if theme_installed else None, home=home)
     except Exception:
-        log.debug("Icônes des raccourcis AppImage non mises à jour", exc_info=True)
+        log.debug("Raccourcis AppImage non mis à jour", exc_info=True)
+    if not theme_installed:
+        return False
     ensure_application_entry(stable, home=home, icon_value=ICON_THEME_NAME)
     return True
 
@@ -1781,14 +1829,15 @@ def install_appimage(appimage_path: str | os.PathLike[str], *,
             seen.add(key)
             unique_updated.append(entry)
 
-    if theme_icons or legacy_icon is not None:
-        targets = [os.path.abspath(str(path))
-                   for path in (new_path, stable, real, old_alias)
-                   if path is not None]
-        try:
-            _rewrite_managed_shortcut_icons(targets, icon_value, home=home)
-        except Exception:
-            log.debug("Icônes des raccourcis AppImage non mises à jour", exc_info=True)
+    targets = [os.path.abspath(str(path))
+               for path in (new_path, stable, real, old_alias)
+               if path is not None]
+    try:
+        _migrate_managed_shortcuts(
+            targets, icon_value if (theme_icons or legacy_icon is not None) else None,
+            home=home)
+    except Exception:
+        log.debug("Raccourcis AppImage non mis à jour", exc_info=True)
 
     existing = _desktop_launchers(desktop)
     if existing:
