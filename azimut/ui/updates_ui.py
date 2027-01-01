@@ -77,6 +77,46 @@ _APPLY_STAGE_RANGES: dict[str, tuple[int, int]] = {
 }
 
 
+def _restart_process_exited(pid: int) -> bool:
+    """Vrai si le processus relancé n'existe plus (ou est terminé).
+
+    POSIX : ``waitpid`` récolte un enfant direct devenu zombie, puis ``kill(pid, 0)``
+    vérifie un processus détaché. Windows : ``OpenProcess`` puis ``WaitForSingleObject``
+    (jamais ``os.kill(pid, 0)``, qui tuerait le processus sous Windows).
+    """
+    if pid <= 0:
+        return False
+    if sys.platform == "win32":
+        try:
+            import ctypes
+
+            handle = ctypes.windll.kernel32.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
+        except Exception:
+            return False
+        if not handle:
+            return True          # processus déjà terminé ou introuvable
+        try:
+            return ctypes.windll.kernel32.WaitForSingleObject(handle, 0) == 0  # WAIT_OBJECT_0
+        except Exception:
+            return False
+        finally:
+            ctypes.windll.kernel32.CloseHandle(handle)
+    if hasattr(os, "waitpid") and hasattr(os, "WNOHANG"):
+        try:
+            reaped, _status = os.waitpid(pid, os.WNOHANG)
+        except OSError:
+            reaped = 0          # processus détaché : pas notre enfant direct
+        if reaped == pid:
+            return True
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    except OSError:
+        log.debug("Vérification du processus relancé impossible", exc_info=True)
+    return False
+
+
 def _date_text(value: str) -> str:
     """Date ISO du manifeste, affichée au format court de la langue de l'interface."""
     if not isinstance(value, str) or len(value) < 10 or value[4] != "-" or value[7] != "-":
@@ -1485,28 +1525,9 @@ class UpdateDialog(GlassDialog):
         if status == "ready":
             self._finish_restart()
             return
-        if self._restart_pid > 0:
-            # Un enfant direct terminé mais non attendu reste zombie : kill(pid, 0)
-            # répondrait encore « présent ». waitpid le récupère immédiatement.
-            if hasattr(os, "waitpid"):
-                try:
-                    reaped, _status = os.waitpid(self._restart_pid, os.WNOHANG)
-                except ChildProcessError:
-                    reaped = 0          # processus détaché : pas notre enfant direct
-                except OSError:
-                    log.debug("Attente du processus relancé impossible", exc_info=True)
-                    reaped = 0
-                if reaped == self._restart_pid:
-                    self._restart_failed()
-                    return
-            if hasattr(os, "kill"):
-                try:
-                    os.kill(self._restart_pid, 0)
-                except ProcessLookupError:
-                    self._restart_failed()
-                    return
-                except OSError:
-                    log.debug("Vérification du processus relancé impossible", exc_info=True)
+        if self._restart_pid > 0 and _restart_process_exited(self._restart_pid):
+            self._restart_failed()
+            return
         if time.monotonic() - self._restart_started >= RESTART_READY_TIMEOUT_S:
             log.warning("La nouvelle version n'a pas affiché sa fenêtre dans le délai imparti")
             self._finish_restart()
