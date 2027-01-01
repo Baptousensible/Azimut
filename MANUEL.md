@@ -84,21 +84,26 @@ l'interrompre par erreur.
 Quand le paquet est téléchargé et vérifié, Azimut propose « Installer maintenant » et, si le type
 d'installation s'y prête (AppImage, `.tar.gz`, DMG, `.deb`, `.rpm`, dossier portable),
 « Installer à la fermeture d'Azimut » ; « Plus tard » ferme la boîte sans rien programmer.
-« Installer maintenant » installe tout de suite, affiche l'étape en cours et sa progression
-(copie, extraction, synchronisation, installation), puis garde la boîte ouverte jusqu'à ce que
-la nouvelle version affiche sa fenêtre. « Installer à la fermeture d'Azimut » enregistre le
-paquet vérifié : il est installé au moment où vous quittez Azimut (menu Quitter ou fermeture de
-la fenêtre), avec la même progression. Une vérification automatique ne repropose pas cette
-version ; « Vérifier maintenant » et « Choisir une ancienne version… » restent disponibles.
-*Préférences → Mises à jour* affiche la version programmée et permet d'annuler avec « Annuler
-l'installation à la fermeture ». Une fois l'installation terminée à la fermeture, Azimut se
-ferme sans se relancer ; au prochain lancement, la nouvelle version affiche « Azimut utilise
-maintenant la version … ». Si l'installation échoue, un message explique pourquoi et Azimut
-reste ouvert ; pour le dossier portable, un échec survenu après la fermeture d'Azimut est
-signalé au lancement suivant. Pour un paquet Linux (`.rpm` ou `.deb`), le processus administrateur copie le
-paquet dans un dossier privé et le revérifie avant de lancer le gestionnaire. Les installations
-sans mise à jour automatique (installeur Windows Inno, centre de logiciels, ouverture du
-dossier) conservent leur confirmation et leurs actions manuelles.
+« Installer maintenant » installe tout de suite ; pour l'AppImage, le `.tar.gz`, le DMG et les
+paquets `.deb` / `.rpm`, la boîte affiche l'étape en cours et sa progression (copie, extraction,
+synchronisation, installation), puis reste ouverte jusqu'à ce que la nouvelle version affiche sa
+fenêtre. Pour le dossier portable Windows, un processus d'aide remplace le dossier après la
+fermeture d'Azimut, puis relance la nouvelle version. « Installer à la fermeture d'Azimut »
+enregistre le paquet vérifié : il est installé au moment où vous quittez Azimut (menu Quitter ou
+fermeture de la fenêtre), avec la même progression pour l'AppImage, le `.tar.gz`, le DMG et les
+paquets `.deb` / `.rpm` ; le dossier portable est remplacé après la fermeture par le processus
+d'aide, sans relance. Une vérification automatique ne repropose pas cette version ; « Vérifier
+maintenant » et « Choisir une ancienne version… » restent disponibles. *Préférences → Mises à
+jour* affiche la version programmée et permet d'annuler avec « Annuler l'installation à la
+fermeture » ; le plan est effacé une fois la version installée ou remplacée par une plus
+récente. Une fois l'installation terminée à la fermeture, Azimut se ferme sans se relancer ; au
+prochain lancement, la nouvelle version affiche « Azimut utilise maintenant la version … ». Si
+l'installation échoue, un message explique pourquoi et Azimut reste ouvert ; pour le dossier
+portable, un échec survenu après la fermeture d'Azimut est signalé au lancement suivant. Pour un
+paquet Linux (`.rpm` ou `.deb`), le processus administrateur copie le paquet dans un dossier
+privé et le revérifie avant de lancer le gestionnaire. Les installations sans mise à jour
+automatique (installeur Windows Inno, centre de logiciels, ouverture du dossier) conservent
+leur confirmation et leurs actions manuelles.
 
 ### macOS : versions 0.2.2 et 0.3.0
 
